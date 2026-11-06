@@ -774,6 +774,8 @@ public class CompiledQuery<K,V> extends ImmutableObject {
         }
 
         final WhereJoins whereJoins;
+        // the NOT NULL conditions fillInnerJoins puts into the where for the DBMS's index (SQLSyntax.hasNotNullIndexProblem)
+        private ImSet<BaseExpr> notNullIndexExprs = SetFact.EMPTY();
 
         public InnerJoins getInnerJoins() {
             return whereJoins.getInnerJoins();
@@ -967,7 +969,7 @@ public class CompiledQuery<K,V> extends ImmutableObject {
                 if(joinSelect!=null)
                     result = result.and(joinSelect.getInnerWhere());
             }
-            return result;
+            return result.and(BaseExpr.getNotNullWhere(notNullIndexExprs));
         }
 
         public String getFrom(Where where, MCol<String> whereSelect, DebugInfoWriter debugInfoWriter) {
@@ -1073,9 +1075,11 @@ public class CompiledQuery<K,V> extends ImmutableObject {
             mImplicitJoins = null;
             mOuterOrLateralPendingJoins = null;
 
-            if(syntax.hasNotNullIndexProblem())
-                for(BaseExpr notNull : usedNotNulls.result)
+            if(syntax.hasNotNullIndexProblem()) {
+                notNullIndexExprs = usedNotNulls.result;
+                for(BaseExpr notNull : notNullIndexExprs)
                     whereSelect.add(notNull.getNotNullSource(this));
+            }
 
         }
 
