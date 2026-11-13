@@ -1,0 +1,25 @@
+MODULE ColumnsByTreeLowerGroup;
+
+REQUIRE System;
+
+// a property grouped in COLUMNS by a LOWER group of a tree, which a CUSTOM REACT container would carry: a column of such
+// a group is keyed by the rows of the groups above it too, which a column's key does not carry
+CLASS ColumnsLowerFolder;
+CLASS ColumnsLowerKind;
+CLASS ColumnsLowerItem;
+columnsLowerFolder = DATA ColumnsLowerFolder (ColumnsLowerKind);
+columnsLowerQty = DATA INTEGER (ColumnsLowerItem, ColumnsLowerKind);
+
+FORM columnsByTreeLowerGroup
+    TREE kinds f = ColumnsLowerFolder, k = ColumnsLowerKind
+    FILTERS columnsLowerFolder(k) == f
+    OBJECTS i = ColumnsLowerItem
+    PROPERTIES(i, k) columnsLowerQty COLUMNS (k)
+;
+
+DESIGN columnsByTreeLowerGroup {
+    NEW board {
+        custom = 'ColumnsLowerBoard';
+        MOVE BOX(i);
+    }
+}

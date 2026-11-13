@@ -5124,7 +5124,6 @@ public class GReactFormData {
     // refused: an unknown group, a name drawn twice on its group (readOneProperty), a missing property - a bare name
     // an object group draws is told to take its group -, and a property grouped in COLUMNS: one cell per (row, column),
     // where a name here names a row, so a call would land on whatever column is current, a real cell nobody named
-    // (nor is such a property projected)
     public static GPropertyDraw readClassicProperty(GForm form, String errorPrefix, String name) {
         if (name == null)
             throw refusal(errorPrefix + "takes the name of a property, as a string");
@@ -5142,7 +5141,7 @@ public class GReactFormData {
         }
         if (property.hasColumnGroupObjects())
             throw refusal(errorPrefix + "'" + property.integrationSID + "' is grouped in columns - it is one cell"
-                    + " per row AND column, and this names a row, so it is not addressed here (nor projected)");
+                    + " per row AND column, and this names a row, so it is not addressed here");
         return property;
     }
     // ... and a row given with a name of the form level, which has no rows: a mistake, said with the way to name a row

@@ -1,0 +1,27 @@
+MODULE ColumnsInReact;
+
+REQUIRE System;
+
+// properties grouped in COLUMNS that a CUSTOM REACT container carries: a list one React draws - its entry lists its
+// columns, a row carries a cell per column -, a list one the platform draws per row and column, a panel one, and the
+// same in the component of a group's CUSTOM
+CLASS ColumnsItem;
+CLASS ColumnsKind;
+columnsQty = DATA INTEGER (ColumnsItem, ColumnsKind);
+columnsNote = DATA STRING (ColumnsItem, ColumnsKind);
+columnsLimit = DATA INTEGER (ColumnsItem, ColumnsKind);
+
+FORM columnsInReact
+    OBJECTS k = ColumnsKind
+    OBJECTS i = ColumnsItem
+    PROPERTIES(i, k) columnsQty COLUMNS (k), columnsNote NOCUSTOM COLUMNS (k), columnsLimit PANEL COLUMNS (k)
+    OBJECTS j = ColumnsItem CUSTOM 'ColumnsGrid'
+    PROPERTIES(j, k) jQty = columnsQty COLUMNS (k)
+;
+
+DESIGN columnsInReact {
+    NEW board {
+        custom = 'ColumnsBoard';
+        MOVE BOX(i);
+    }
+}

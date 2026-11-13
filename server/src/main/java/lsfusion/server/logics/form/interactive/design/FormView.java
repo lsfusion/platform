@@ -1263,22 +1263,27 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
                     + " everything before the LAST dot is the group. Give it an EXTID without a dot");
     }
 
-    // a property GROUPED IN COLUMNS is one cell per row AND column, and everything a react view has of a property means
-    // one ROW: its name, in `data` and on the controller, its descriptor, read at one key while the platform's own
-    // renderer gives its caption up to it, and a platform-drawn one's per-row renderer, keyed by the row - under a
-    // row-and-column key a value would be written under one key and read under the other, every edit lost without a
-    // word. Where the projection CARRIES the property, that is not a runtime surprise to
-    // report but a form that cannot mean what it says, so it is refused here. Only there: a columns property nothing
-    // projects is nobody's business, and the classic surface that still names it (its own stringly-typed
-    // changeProperty, #1655) refuses it when the call is made. What this DOES settle is what the projection itself
-    // hands out: inside it a name means one ordinary property, and a react view's own state reads those names without
-    // asking again.
+    // a property GROUPED IN COLUMNS is one cell per row AND column, and a react view has it so: its entry lists its
+    // columns, a row carries a cell per column, a call and a <Platform> name the column beside the row. Not in the rows
+    // of a TREE: the platform's own tree draws no property in columns - its cells are read by the row alone -, so a
+    // tree's node has none either, and a form that projects one cannot mean what it says; one in the panel of a tree's
+    // group has its columns as any panel one. Nor in columns by a LOWER group of a tree: a row of such a group is keyed
+    // by the rows of the groups above it too, which a column's key does not carry - a call, a <Platform> and a condition
+    // would name another cell. Only where the projection CARRIES the property: a columns property nothing projects is
+    // nobody's business
     private void checkProjectedColumns(PropertyDrawView property, GroupObjectEntity group) {
-        if (!property.entity.getColumnGroupObjects().isEmpty())
-            throw new IllegalStateException(formErrorPrefix() + "cannot project " + (group == null ? "form property"
-                    : "property of object group '" + group.getSID() + "'") + " '" + property.getSID()
-                    + "': it is grouped in COLUMNS - one cell per row AND column - and a react view names one ROW."
-                    + " Draw it as an ordinary property, or keep it out of what a React view projects");
+        ImOrderSet<GroupObjectEntity> columnGroups = property.entity.getColumnGroupObjects();
+        if (group != null && group.isInTree() && property.entity.isList(entity) && !columnGroups.isEmpty())
+            throw new IllegalStateException(formErrorPrefix() + "cannot project property of object group '" + group.getSID()
+                    + "' '" + property.getSID() + "': it is grouped in COLUMNS, and '" + group.getSID() + "' is a group of a"
+                    + " tree, which draws no property in columns in its rows. Draw it as an ordinary property or in the"
+                    + " panel, or keep it out of what a React view projects");
+        for (GroupObjectEntity columnGroup : columnGroups)
+            if (columnGroup.isInTree() && columnGroup.treeGroup.getGroups().get(0) != columnGroup)
+                throw new IllegalStateException(formErrorPrefix() + "cannot project property '" + property.getSID()
+                        + "': it is grouped in COLUMNS by '" + columnGroup.getSID() + "', a lower group of a tree, whose"
+                        + " columns are keyed by the rows of the groups above it too. Group it in columns by a list group"
+                        + " or by a tree's top group, or keep it out of what a React view projects");
     }
 
     private <K> void claimProjectionName(Map<K, Set<String>> names, K owner, String name, String source, String... reserved) {

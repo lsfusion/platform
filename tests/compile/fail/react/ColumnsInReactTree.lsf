@@ -1,0 +1,23 @@
+MODULE ColumnsInReactTree;
+
+REQUIRE System;
+
+// a property grouped in COLUMNS of a group of a TREE a CUSTOM REACT container would carry: the platform's tree draws
+// no property in columns, so a tree's node has none either
+CLASS ColumnsTreeItem;
+CLASS ColumnsTreeKind;
+columnsTreeParent = DATA ColumnsTreeItem (ColumnsTreeItem);
+columnsTreeQty = DATA INTEGER (ColumnsTreeItem, ColumnsTreeKind);
+
+FORM columnsInReactTree
+    OBJECTS k = ColumnsTreeKind
+    TREE tree t = ColumnsTreeItem PARENT columnsTreeParent(t)
+    PROPERTIES(t, k) columnsTreeQty COLUMNS (k)
+;
+
+DESIGN columnsInReactTree {
+    NEW board {
+        custom = 'ColumnsTreeBoard';
+        MOVE BOX(TREE tree);
+    }
+}

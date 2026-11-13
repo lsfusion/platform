@@ -1,0 +1,25 @@
+MODULE ColumnsInReactTreePanel;
+
+REQUIRE System;
+
+// a property grouped in COLUMNS in the panel of a group of a TREE a CUSTOM REACT container carries: it has its columns
+// as any panel property - only the tree's rows draw no property in columns (ColumnsInReactTree)
+CLASS ColumnsTreePanelItem;
+CLASS ColumnsTreePanelKind;
+columnsTreePanelParent = DATA ColumnsTreePanelItem (ColumnsTreePanelItem);
+columnsTreePanelName = DATA STRING (ColumnsTreePanelItem);
+columnsTreePanelLimit = DATA INTEGER (ColumnsTreePanelItem, ColumnsTreePanelKind);
+
+FORM columnsInReactTreePanel
+    OBJECTS k = ColumnsTreePanelKind
+    TREE tree t = ColumnsTreePanelItem PARENT columnsTreePanelParent(t)
+    PROPERTIES(t) columnsTreePanelName
+    PROPERTIES(t, k) columnsTreePanelLimit PANEL COLUMNS (k)
+;
+
+DESIGN columnsInReactTreePanel {
+    NEW board {
+        custom = 'ColumnsTreePanelBoard';
+        MOVE BOX(TREE tree);
+    }
+}
