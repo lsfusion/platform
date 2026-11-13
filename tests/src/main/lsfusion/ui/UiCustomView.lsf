@@ -260,7 +260,8 @@ DESIGN uiCustomViewEmbedded {
 }
 
 // a group whose CUSTOM is a classic render function named as a component is (UiCustomViewClassicGroup); its first
-// property has a background and is hidden by the toggle
+// property has a background and is hidden by the toggle; the caption of the second one has a class a property gives
+uiCustomViewCaptionClass () = 'ui-custom-view-caption' IF TRUE;
 FORM uiCustomViewClassicGroup 'Classic group'
     OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewClassicGroup'
     PROPERTIES(i) READONLY mark = uiCustomViewName BACKGROUND RGB(255, 0, 0) SHOWIF uiCustomViewShowCells()
@@ -268,6 +269,10 @@ FORM uiCustomViewClassicGroup 'Classic group'
     PROPERTIES() uiCustomViewToggleCells
     FILTERS uiCustomViewShown(i)
 ;
+
+DESIGN uiCustomViewClassicGroup {
+    PROPERTY(uiCustomViewName(i)) { captionClass = uiCustomViewCaptionClass(); }
+}
 
 // an INTERNAL CLIENT action the navigator runs, given 6 and the navigator's controller: through it, the JS function
 // evaluates a script and runs an action by name, which marks what it is given, in a session of its own

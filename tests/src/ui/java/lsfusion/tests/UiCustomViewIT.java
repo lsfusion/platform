@@ -788,6 +788,25 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // the class of a property's caption a property gives stays the property's in a group's custom view, as a
+    // property before it leaves and comes back
+    @Test
+    public void aCustomGroupKeepsACaptionClassWithItsProperty() throws Exception {
+        seed();
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewClassicGroup");
+        Locator view = form.locator("[data-name-caption-class]");
+        Locator toggle = form.locator("button[lsfusion-container='PROPERTY(uiCustomViewToggleCells())']");
+        assertThat(view).hasAttribute("data-marked", "true");
+        assertThat(view).hasAttribute("data-name-caption-class", "ui-custom-view-caption");
+        toggle.click();
+        assertThat(view).hasAttribute("data-marked", "false");
+        assertThat(view).hasAttribute("data-name-caption-class", "ui-custom-view-caption");
+        toggle.click();
+        assertThat(view).hasAttribute("data-marked", "true");
+        assertThat(view).hasAttribute("data-name-caption-class", "ui-custom-view-caption");
+        close(form);
+    }
+
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // of the quantities 1 and 2
     private static String[] seed() throws Exception {

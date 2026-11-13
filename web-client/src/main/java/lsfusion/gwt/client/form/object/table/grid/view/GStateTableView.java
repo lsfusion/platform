@@ -129,6 +129,8 @@ public abstract class GStateTableView extends GPagedListView {
                 index = GwtSharedUtils.relativePosition(property, form.getPropertyDraws(), this.properties);
 
                 this.captions.add(index, null);
+                this.captionElementClasses.add(index, null);
+                this.footerElementClasses.add(index, null);
                 this.properties.add(index, property);
                 this.columnKeys.add(index, null);
                 this.values.add(index, null);
@@ -212,6 +214,8 @@ public abstract class GStateTableView extends GPagedListView {
         properties.remove(index);
         columnKeys.remove(index);
         captions.remove(index);
+        captionElementClasses.remove(index);
+        footerElementClasses.remove(index);
         lastAggrs.remove(index);
         values.remove(index);
         readOnlys.remove(index);

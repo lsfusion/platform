@@ -263,6 +263,7 @@ window.UiCustomViewClassicGroup = function () {
             element.setAttribute('data-marked', String(list.length > 0 && 'mark' in list[0]));
             element.setAttribute('data-name-background',
                 list.length > 0 && controller.getBackground('uiCustomViewName', list[0]) || 'none');
+            element.setAttribute('data-name-caption-class', controller.getCaptionClass('uiCustomViewName') || 'none');
         }
     };
 };
