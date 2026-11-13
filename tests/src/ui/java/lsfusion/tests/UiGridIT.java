@@ -26,6 +26,18 @@ public class UiGridIT extends UiTest {
         close(form);
     }
 
+    // a column whose message for its regexp a property gives, while its regexp is the design's, is drawn: the grid
+    // read the message among the regexps the form sent, of which there were none
+    @Test
+    public void aRegexpMessageGivenByAPropertyIsDrawn() throws Exception {
+        String name = "Item " + System.nanoTime();
+        exec("UiGrid.uiGridSeed", name);
+
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridMessages");
+        assertThat(cell(form, "uiGridName(i)", name)).isVisible();
+        close(form);
+    }
+
     // the footer of a column of images is an image too, which the grid draws as it draws the cells: the server sent it as
     // TRUE, which the grid's image renderer threw on - the footer stayed empty, and the form no longer closed
     @Test

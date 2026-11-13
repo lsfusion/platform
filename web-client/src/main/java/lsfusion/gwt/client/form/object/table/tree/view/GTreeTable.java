@@ -876,8 +876,8 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
                         PValue regexpMessage = null;
                         NativeHashMap<GGroupObjectValue, PValue> propRegexpMessages = regexpMessages.get(property);
                         if (propRegexpMessages != null)
-                            regexpMessage = propRegexps.get(key);
-                        objectRecord.setRegexpMessage(property, regexp == null ? property.regexpMessage : PValue.getStringValue(regexpMessage));
+                            regexpMessage = propRegexpMessages.get(key);
+                        objectRecord.setRegexpMessage(property, regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage));
 
                         PValue valueTooltip = null;
                         NativeHashMap<GGroupObjectValue, PValue> propValueTooltips = valueTooltips.get(property);

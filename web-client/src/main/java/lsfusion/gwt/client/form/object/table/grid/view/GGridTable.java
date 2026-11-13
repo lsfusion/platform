@@ -660,7 +660,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
                             record.setPattern(column.columnSID, pattern == null ? property.getPattern() : PValue.getStringValue(pattern));
                             PValue regexp = propertyRegexps == null ? null : propertyRegexps.get(fullKey);
                             record.setRegexp(column.columnSID, regexp == null ? property.regexp : PValue.getStringValue(regexp));
-                            PValue regexpMessage = propertyRegexpMessages == null ? null : propertyRegexps.get(fullKey);
+                            PValue regexpMessage = propertyRegexpMessages == null ? null : propertyRegexpMessages.get(fullKey);
                             record.setRegexpMessage(column.columnSID, regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage));
                             PValue valueTooltip = propertyValueTooltips == null ? null : propertyValueTooltips.get(fullKey);
                             record.setValueTooltip(column.columnSID, valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip));

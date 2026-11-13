@@ -88,9 +88,22 @@ FORM uiGridColors 'Colors'
     PROPERTIES(p) BACKGROUND #ddffff panelName = uiGridName FOREGROUND #555500
 ;
 
+// a column whose regexp is the design's and whose message for it a property gives
+uiGridMessage () = 'Digits only' IF TRUE;
+
+FORM uiGridMessages 'Messages'
+    OBJECTS i = UiGridItem
+    PROPERTIES(i) uiGridName, uiGridQuantity
+;
+
+DESIGN uiGridMessages {
+    PROPERTY(uiGridName(i)) { regexp = '[0-9]*'; regexpMessage = uiGridMessage(); }
+}
+
 NAVIGATOR {
     NEW FOLDER uiGrid 'UI grid' WINDOW toolbar {
         NEW uiGridItems;
+        NEW uiGridMessages;
         NEW uiGridSelection;
         NEW uiGridPictures;
         NEW uiGridFooters;

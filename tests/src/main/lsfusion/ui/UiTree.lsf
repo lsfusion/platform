@@ -18,9 +18,24 @@ FORM uiTreeItems 'Items by category'
     FILTERS uiTreeCategory(i) = c
 ;
 
+// the same tree, a column of which has the design's regexp and a message for it a property gives
+uiTreeMessage () = 'Digits only' IF TRUE;
+
+FORM uiTreeMessages 'Messages by category'
+    TREE categories c = UiTreeCategory, i = UiTreeItem
+    PROPERTIES(c) READONLY uiTreeCategoryName
+    PROPERTIES(i) uiTreeItemName
+    FILTERS uiTreeCategory(i) = c
+;
+
+DESIGN uiTreeMessages {
+    PROPERTY(uiTreeItemName(i)) { regexp = '[0-9]*'; regexpMessage = uiTreeMessage(); }
+}
+
 NAVIGATOR {
     NEW FOLDER uiTree 'UI tree' WINDOW toolbar {
         NEW uiTreeItems;
+        NEW uiTreeMessages;
     }
 }
 
