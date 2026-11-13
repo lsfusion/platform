@@ -1,0 +1,76 @@
+package lsfusion.tests;
+
+import com.microsoft.playwright.Locator;
+import org.junit.Test;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.Assert.assertEquals;
+
+// properties grouped in COLUMNS in a React view (UiReactColumns.lsf, web/uiReactColumns.jsx, #1676): one the
+// view draws by column, one the platform draws with an editor per row and column
+public class UiReactColumnsIT extends UiTest {
+
+    private final View board = view("window.uiRcState", "");
+
+    // the entry lists a column per row of the column group, with its caption, and a row carries a cell per column; the
+    // member changes the cell it names, on the server too, and has to name the column; a sorting names a column; a
+    // column its SHOWIF hides goes, with its cells
+    @Test
+    public void aViewDrawsAPropertyByColumn() throws Exception {
+        String s = seed();
+        Locator form = open("UiReactColumns.uiRc", "UiReactColumns.uiRcBoard");
+        Locator rows = form.locator(".ui-rc-row");
+        assertThat(form.locator(".ui-rc-caption")).hasText(new String[] {s + "-A", s + "-B"});
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-1", s + "-2"});
+        assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"11", "12"});
+        assertThat(rows.nth(1).locator(".ui-rc-qty")).hasText(new String[] {"21", "22"});
+
+        board.drawn().call("controller.i.qty.change(77, data.i.list[1], data.i.qty.columns[0])");
+        check("UiReactColumns.uiRcCheckQty", s + "-2", s + "-A", "77");
+        check("UiReactColumns.uiRcCheckQty", s + "-2", s + "-B", "22");
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-A", "11");
+        board.waitFor("!data.i.list[1].qty[data.i.qty.columns[0].key].loading");
+        assertThat(rows.nth(1).locator(".ui-rc-qty")).hasText(new String[] {"77", "22"});
+        assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"11", "12"});
+        assertEquals("controller.i.qty.change(): 'qty' is grouped in columns: name the column - one of its entry's `columns`,"
+                + " its objects handle, or its key", board.syncRefusal("controller.i.qty.change(1, data.i.list[0])"));
+
+        board.call("controller.i.orders.change([{property: 'qty', column: data.i.qty.columns[1], desc: true}])");
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 12
+        board.waitFor("data.i.orders.length === 1 && data.i.orders[0].property === 'qty' && data.i.orders[0].column === data.i.qty.columns[1].key");
+
+        board.call("controller.uiRcHideA.exec()");
+        assertThat(form.locator(".ui-rc-caption")).hasText(new String[] {s + "-B"});
+        assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"22"});
+        assertThat(rows.nth(1).locator(".ui-rc-qty")).hasText(new String[] {"12"});
+        close(form);
+    }
+
+    // a property the platform draws has its editor in the host of each row and column, with that cell's value, and
+    // an edit in one changes that cell alone
+    @Test
+    public void thePlatformDrawsAnEditorPerRowAndColumn() throws Exception {
+        String s = seed();
+        Locator form = open("UiReactColumns.uiRc", "UiReactColumns.uiRcBoard");
+        Locator rows = form.locator(".ui-rc-row");
+        assertThat(rows.nth(0).locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"111", "112"});
+        assertThat(rows.nth(1).locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"121", "122"});
+        assertThat(form.locator(".ui-rc-note .lsf-view-error")).hasCount(0);
+
+        Locator editor = rows.nth(1).locator(".ui-rc-note .panel-renderer-value").nth(1);
+        idle();
+        edit(editor, "345");
+        idle();
+        check("UiReactColumns.uiRcCheckNote", s + "-2", s + "-B", "345");
+        check("UiReactColumns.uiRcCheckNote", s + "-2", s + "-A", "121");
+        check("UiReactColumns.uiRcCheckNote", s + "-1", s + "-B", "112");
+        assertThat(rows.nth(1).locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"121", "345"});
+        close(form);
+    }
+
+    private String seed() throws Exception {
+        String suffix = String.valueOf(System.nanoTime());
+        exec("UiReactColumns.uiRcSeed", suffix);
+        return suffix;
+    }
+}

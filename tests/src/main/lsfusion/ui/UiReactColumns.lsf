@@ -1,0 +1,83 @@
+MODULE UiReactColumns;
+
+REQUIRE TestUtils, SystemEvents;
+
+// the properties grouped in COLUMNS UiReactColumnsIT reads and changes through uiReactColumns.jsx: one a React view
+// draws, a cell per row and column, and one the platform draws, an editor per row and column
+CLASS UiRcItem 'Item';
+uiRcName 'Name' = DATA STRING[80] (UiRcItem);
+uiRcItem (STRING[80] name) = GROUP AGGR UiRcItem i BY uiRcName(i);
+uiRcShown = DATA BOOLEAN (UiRcItem); // only the last seeded set is shown
+
+CLASS UiRcKind 'Kind';
+uiRcKindName 'Kind' = DATA STRING[80] (UiRcKind);
+uiRcKind (STRING[80] name) = GROUP AGGR UiRcKind k BY uiRcKindName(k);
+uiRcKindShown = DATA BOOLEAN (UiRcKind);
+uiRcKindHidden = DATA LOCAL NESTED BOOLEAN (UiRcKind); // the SHOWIF of a column, kept when an edit applies
+
+uiRcQty 'Qty' = DATA INTEGER (UiRcItem, UiRcKind);
+uiRcNote 'Note' = DATA INTEGER (UiRcItem, UiRcKind);
+uiRcSuffix = DATA STRING[50] ();
+
+uiRcHideA 'Hide A' () { uiRcKindHidden(UiRcKind k) <- TRUE WHERE uiRcKindName(k) == uiRcSuffix() + '-A'; }
+
+FORM uiRcBoard 'Columns'
+    OBJECTS k = UiRcKind
+    PROPERTIES(k) READONLY kindName = uiRcKindName
+    FILTERS uiRcKindShown(k)
+    ORDERS kindName
+
+    OBJECTS i = UiRcItem
+    PROPERTIES(i) READONLY name = uiRcName
+    PROPERTIES(i, k) qty = uiRcQty COLUMNS (k) HEADER uiRcKindName(k) SHOWIF NOT uiRcKindHidden(k) APPLY
+    PROPERTIES(i, k) note = uiRcNote NOCUSTOM COLUMNS (k) APPLY
+    PROPERTIES() uiRcHideA
+    FILTERS uiRcShown(i)
+    ORDERS name
+    EVENTS ON INIT { // the view, loaded on this form's page alone
+        INTERNAL CLIENT WAIT 'uiReactColumns.jsx';
+    }
+;
+
+DESIGN uiRcBoard {
+    NEW uiRcView FIRST {
+        custom = 'UiRcBoard';
+        MOVE BOX(i);
+        MOVE PROPERTY(uiRcHideA());
+    }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiRc 'UI React columns' WINDOW toolbar {
+        NEW uiRcBoard;
+    }
+}
+
+// two items and two kinds, A and B: the quantity of item n in A is n1, in B n2, its note 100 more
+uiRcSeed (STRING[50] suffix) {
+    uiRcShown(UiRcItem i) <- NULL;
+    uiRcKindShown(UiRcKind k) <- NULL;
+    uiRcSuffix() <- suffix;
+    NEW a = UiRcKind { uiRcKindName(a) <- suffix + '-A'; uiRcKindShown(a) <- TRUE; }
+    NEW b = UiRcKind { uiRcKindName(b) <- suffix + '-B'; uiRcKindShown(b) <- TRUE; }
+    FOR iterate(INTEGER n, 1, 2) DO
+        NEW i = UiRcItem {
+            uiRcName(i) <- suffix + '-' + STRING(n);
+            uiRcShown(i) <- TRUE;
+        }
+    FOR uiRcShown(UiRcItem i) AND uiRcKindShown(UiRcKind k) DO {
+        uiRcQty(i, k) <- (IF uiRcName(i) == suffix + '-1' THEN 10 ELSE 20) + (IF uiRcKindName(k) == suffix + '-A' THEN 1 ELSE 2);
+        uiRcNote(i, k) <- 100 + uiRcQty(i, k);
+    }
+    APPLY;
+}
+
+uiRcCheckQty (STRING[80] item, STRING[80] kind, INTEGER expected) {
+    assertEquals(uiRcQty(uiRcItem(item), uiRcKind(kind)), expected,
+                 CONCAT ' ', 'the quantity of', item, 'in', kind, 'is', uiRcQty(uiRcItem(item), uiRcKind(kind)), 'not', expected);
+}
+
+uiRcCheckNote (STRING[80] item, STRING[80] kind, INTEGER expected) {
+    assertEquals(uiRcNote(uiRcItem(item), uiRcKind(kind)), expected,
+                 CONCAT ' ', 'the note of', item, 'in', kind, 'is', uiRcNote(uiRcItem(item), uiRcKind(kind)), 'not', expected);
+}
