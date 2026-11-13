@@ -84,29 +84,11 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
 
     protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> values = new NativeSIDMap<>();
     protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> loadings = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> readOnlyValues = new NativeSIDMap<>();
+    // ... and what each property is drawn with besides, by the reader that brings it (GPropertyReaderValues)
+    protected final GPropertyReaderValues attributes = new GPropertyReaderValues();
 
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> propertyCaptions = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> propertyFooters = new NativeSIDMap<>();
-
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> captionElementClasses = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> footerElementClasses = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> cellGridElementClasses = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> cellValueElementClasses = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> cellFontValues = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> cellBackgroundValues = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> cellForegroundValues = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> placeholders = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> patterns = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> regexps = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> regexpMessages = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> tooltips = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> valueTooltips = new NativeSIDMap<>();
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> propertyCustomOptions = new NativeSIDMap<>();
     protected NativeHashMap<GGroupObjectValue, PValue> rowBackgroundValues = new NativeHashMap<>();
     protected NativeHashMap<GGroupObjectValue, PValue> rowForegroundValues = new NativeHashMap<>();
-
-    protected NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, PValue>> cellImages = new NativeSIDMap<>();
 
     public static String getCaptionElementClass(NativeHashMap<GGroupObjectValue, PValue> propCaptionElementClasses, GPropertyDraw property, GGroupObjectValue columnKey) {
         if (propCaptionElementClasses != null)
@@ -364,55 +346,55 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
     }
 
     public void updateCellGridElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        cellGridElementClasses.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.gridElementClassReader, values);
     }
 
     public void updateCellValueElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        cellValueElementClasses.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.valueElementClassReader, values);
     }
 
     public void updateCellFontValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        cellFontValues.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.fontReader, values);
     }
 
     public void updateCellBackgroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        cellBackgroundValues.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.backgroundReader, values);
     }
 
     public void updatePlaceholderValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        placeholders.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.placeholderReader, values);
     }
 
     public void updatePatternValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        patterns.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.patternReader, values);
     }
 
     public void updateRegexpValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        regexps.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.regexpReader, values);
     }
 
     public void updateRegexpMessageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        regexpMessages.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.regexpMessageReader, values);
     }
 
     public void updateTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        tooltips.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.tooltipReader, values);
     }
 
     public void updateValueTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        valueTooltips.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.valueTooltipReader, values);
     }
 
     public void updatePropertyCustomOptionsValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        propertyCustomOptions.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.propertyCustomOptionsReader, values);
     }
 
     public void updateCellForegroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        cellForegroundValues.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.foregroundReader, values);
     }
 
     public void updateImageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        cellImages.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.imageReader, values);
     }
 
     public void updateRowBackgroundValues(NativeHashMap<GGroupObjectValue, PValue> values) {
@@ -424,22 +406,22 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
     }
 
     public void updatePropertyCaptions(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        propertyCaptions.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.captionReader, values);
         captionsUpdated = true;
     }
 
     public void updateCaptionElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        captionElementClasses.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.captionElementClassReader, values);
         captionsUpdated = true;
     }
 
     public void updateFooterElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        footerElementClasses.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.footerElementClassReader, values);
         footersUpdated = true;
     }
 
     public void updatePropertyFooters(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        propertyFooters.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.footerReader, values);
         footersUpdated = true;
     }
 
@@ -776,19 +758,19 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
         if (userCaption != null)
             return userCaption;
 
-        return property.getCaption(propertyCaptions.get(property), columnKey);
+        return property.getCaption(attributes.get(property, property.captionReader), columnKey);
     }
 
     protected String getCaptionElementClass(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return getCaptionElementClass(captionElementClasses.get(property), property, columnKey);
+        return getCaptionElementClass(attributes.get(property, property.captionElementClassReader), property, columnKey);
     }
 
     protected String getFooterElementClass(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return getFooterElementClass(footerElementClasses.get(property), property, columnKey);
+        return getFooterElementClass(attributes.get(property, property.footerElementClassReader), property, columnKey);
     }
 
     protected String getFooterPattern(GPropertyDraw property) {
-        NativeHashMap<GGroupObjectValue, PValue> propPatterns = patterns.get(property);
+        NativeHashMap<GGroupObjectValue, PValue> propPatterns = attributes.get(property, property.patternReader);
         if (propPatterns != null) {
             PValue pattern = propPatterns.firstValue();
             if (pattern != null)
@@ -798,16 +780,15 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
     }
 
     protected AppBaseImage getPropertyImage(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return getPropertyImage(cellImages.get(property), property, columnKey);
+        return getPropertyImage(attributes.get(property, property.imageReader), property, columnKey);
     }
 
     protected String getPropertyTooltip(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return getPropertyTooltip(tooltips.get(property), property, columnKey);
+        return getPropertyTooltip(attributes.get(property, property.tooltipReader), property, columnKey);
     }
 
     protected PValue getPropertyFooter(GPropertyDraw property, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> propFooters = propertyFooters.get(property);
-        return propFooters != null ? propFooters.get(columnKey) : null;
+        return attributes.get(property, property.footerReader, columnKey);
     }
 
     protected Boolean isResizeOverflow() {

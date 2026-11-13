@@ -563,7 +563,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     }
 
     public void updateReadOnlyValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> readOnlyValues) {
-        GwtSharedUtils.putUpdate(this.readOnlyValues, property, readOnlyValues, false);
+        attributes.put(property, property.readOnlyReader, readOnlyValues);
 
         dataUpdated = true;
     }
@@ -825,74 +825,40 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
                         boolean loading = loadingMap != null && PValue.getBooleanValue(loadingMap.get(key));
                         objectRecord.setLoading(property, loading);
 
-                        PValue gridElementClass = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propGridElementClasses = cellGridElementClasses.get(property);
-                        if (propGridElementClasses != null)
-                            gridElementClass = propGridElementClasses.get(key);
+                        PValue gridElementClass = attributes.get(property, property.gridElementClassReader, key);
                         objectRecord.setGridElementClass(property, gridElementClass == null ? property.elementClass : PValue.getClassStringValue(gridElementClass));
 
-                        PValue valueElementClass = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propValueElementClasses = cellValueElementClasses.get(property);
-                        if (propValueElementClasses != null)
-                            valueElementClass = propValueElementClasses.get(key);
+                        PValue valueElementClass = attributes.get(property, property.valueElementClassReader, key);
                         objectRecord.setValueElementClass(property, valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass));
 
-                        PValue font = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propFonts = cellFontValues.get(property);
-                        if (propFonts != null)
-                            font = propFonts.get(key);
+                        PValue font = attributes.get(property, property.fontReader, key);
                         objectRecord.setFont(property, font == null ? property.font : PValue.getFontValue(font));
 
-                        PValue background = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propBackgrounds = cellBackgroundValues.get(property);
-                        if (propBackgrounds != null)
-                            background = propBackgrounds.get(key);
+                        PValue background = attributes.get(property, property.backgroundReader, key);
                         objectRecord.setBackground(property, background == null ? property.getBackground() : PValue.getColorStringValue(background));
 
-                        PValue foreground = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propForegrounds = cellForegroundValues.get(property);
-                        if (propForegrounds != null)
-                            foreground = propForegrounds.get(key);
+                        PValue foreground = attributes.get(property, property.foregroundReader, key);
                         objectRecord.setForeground(property, foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground));
 
-                        PValue placeholder = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propPlaceholders = placeholders.get(property);
-                        if (propPlaceholders != null)
-                            placeholder = propPlaceholders.get(key);
+                        PValue placeholder = attributes.get(property, property.placeholderReader, key);
                         objectRecord.setPlaceholder(property, placeholder == null ? property.placeholder : PValue.getStringValue(placeholder));
 
-                        PValue pattern = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propPatterns = patterns.get(property);
-                        if (propPatterns != null)
-                            pattern = propPatterns.get(key);
+                        PValue pattern = attributes.get(property, property.patternReader, key);
                         objectRecord.setPattern(property, pattern == null ? property.getPattern() : PValue.getStringValue(pattern));
 
-                        PValue regexp = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propRegexps = regexps.get(property);
-                        if (propRegexps != null)
-                            regexp = propRegexps.get(key);
+                        PValue regexp = attributes.get(property, property.regexpReader, key);
                         objectRecord.setRegexp(property, regexp == null ? property.regexp : PValue.getStringValue(regexp));
 
-                        PValue regexpMessage = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propRegexpMessages = regexpMessages.get(property);
-                        if (propRegexpMessages != null)
-                            regexpMessage = propRegexpMessages.get(key);
+                        PValue regexpMessage = attributes.get(property, property.regexpMessageReader, key);
                         objectRecord.setRegexpMessage(property, regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage));
 
-                        PValue valueTooltip = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propValueTooltips = valueTooltips.get(property);
-                        if (propValueTooltips != null)
-                            valueTooltip = propValueTooltips.get(key);
+                        PValue valueTooltip = attributes.get(property, property.valueTooltipReader, key);
                         objectRecord.setValueTooltip(property, valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip));
 
-                        PValue propertyCustomOptionsValue = null;
-                        NativeHashMap<GGroupObjectValue, PValue> propPropertyCustomOptions = propertyCustomOptions.get(property);
-                        if (propPropertyCustomOptions != null)
-                            propertyCustomOptionsValue = propPropertyCustomOptions.get(key);
+                        PValue propertyCustomOptionsValue = attributes.get(property, property.propertyCustomOptionsReader, key);
                         objectRecord.setPropertyCustomOptions(property, propertyCustomOptionsValue);
 
-                        NativeHashMap<GGroupObjectValue, PValue> actionImages = property.isAction() ? cellImages.get(property) : null;
-                        objectRecord.setImage(property, actionImages == null ? null : PValue.getImageValue(actionImages.get(key)));
+                        objectRecord.setImage(property, property.isAction() ? PValue.getImageValue(attributes.get(property, property.imageReader, key)) : null);
                     }
                 }
             }
@@ -1064,8 +1030,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     public Boolean isReadOnly(Cell cell) {
         GPropertyDraw property = getProperty(cell);
         if (property != null && property.isReadOnly() == null) {
-            NativeHashMap<GGroupObjectValue, PValue> propReadOnly = readOnlyValues.get(property);
-            return propReadOnly == null ? null : PValue.get3SBooleanValue(propReadOnly.get(getRowKey(cell)));
+            return PValue.get3SBooleanValue(attributes.get(property, property.readOnlyReader, getRowKey(cell)));
         }
         return false;
     }

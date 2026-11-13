@@ -618,19 +618,19 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
                 updatedProperties.foreachKey(property -> {
                     NativeHashMap<GGroupObjectValue, PValue> propValues = values.get(property);
                     NativeHashMap<GGroupObjectValue, PValue> propLoadings = loadings.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propReadOnly = readOnlyValues.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyGridElementClasses = cellGridElementClasses.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyValueElementClasses = cellValueElementClasses.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyFonts = cellFontValues.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyBackgrounds = cellBackgroundValues.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyForegrounds = cellForegroundValues.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyPlaceholders = placeholders.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyPatterns = patterns.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyRegexps = regexps.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyRegexpMessages = regexpMessages.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyValueTooltips = valueTooltips.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> actionImages = property.isAction() ? cellImages.get(property) : null;
-                    NativeHashMap<GGroupObjectValue, PValue> propCustomOptions = propertyCustomOptions.get(property);
+                    NativeHashMap<GGroupObjectValue, PValue> propReadOnly = attributes.get(property, property.readOnlyReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyGridElementClasses = attributes.get(property, property.gridElementClassReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyValueElementClasses = attributes.get(property, property.valueElementClassReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyFonts = attributes.get(property, property.fontReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyBackgrounds = attributes.get(property, property.backgroundReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyForegrounds = attributes.get(property, property.foregroundReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyPlaceholders = attributes.get(property, property.placeholderReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyPatterns = attributes.get(property, property.patternReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyRegexps = attributes.get(property, property.regexpReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyRegexpMessages = attributes.get(property, property.regexpMessageReader);
+                    NativeHashMap<GGroupObjectValue, PValue> propertyValueTooltips = attributes.get(property, property.valueTooltipReader);
+                    NativeHashMap<GGroupObjectValue, PValue> actionImages = property.isAction() ? attributes.get(property, property.imageReader) : null;
+                    NativeHashMap<GGroupObjectValue, PValue> propCustomOptions = attributes.get(property, property.propertyCustomOptionsReader);
 
                     for (GGroupObjectValue columnKey : columnKeys.get(property)) {
                         NativeHashMap<GGroupObjectValue, GridColumn> propertyColumns = columnsMap.get(property);
@@ -841,7 +841,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     }
 
     public void updateReadOnlyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        readOnlyValues.put(propertyDraw, values);
+        attributes.put(propertyDraw, propertyDraw.readOnlyReader, values);
         updatedProperties.put(propertyDraw, TRUE);
         dataUpdated = true;
     }
