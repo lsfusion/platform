@@ -23,8 +23,11 @@ public abstract class GExtraPropertyReader implements GPropertyReader {
         this.sID = "_PROPERTY_" + prefix + "_" + propertyID;
     }
 
-    // where the platform draws the property: its controller's own update for this reader
-    public abstract void updatePlatform(GPlatformPropertyController controller, NativeHashMap<GGroupObjectValue, PValue> values);
+    // where the platform draws the property: an attribute of it, which its controller keeps by this reader - but the
+    // kinds it has an update of its own for, the loading and the SHOWIF
+    public void updatePlatform(GPlatformPropertyController controller, NativeHashMap<GGroupObjectValue, PValue> values) {
+        controller.updateAttribute(this, values);
+    }
 
     @Override
     public void update(GFormController controller, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {

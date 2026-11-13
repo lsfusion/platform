@@ -9,6 +9,7 @@ import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableComponent;
+import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
 
@@ -60,44 +61,16 @@ public interface GTableView extends TableComponent {
         //implemented only in GCustom
     }
 
-    // cells
-    void updateCellGridElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateCellValueElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateCellFontValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateCellBackgroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateCellForegroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updatePlaceholderValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updatePatternValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateRegexpValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateRegexpMessageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateValueTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updatePropertyCustomOptionsValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    // the keys a property gives itself (a design's changeKey / changeMouse given by a property): the form binds them
-    // (GExtraPropReader.update), a view only shows them - by default, nothing
-    default void updateChangeKeyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-    default void updateChangeMouseValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-    void updateImageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updatePropertyCaptions(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateCaptionElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateFooterElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateLoadings(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updatePropertyFooters(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    void updateReadOnlyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values);
-    // what the platform's own views draw none of - a column's comment, a cell's default value -, and the group's view
-    // filters as the form has them, which a view of the platform's states itself and keeps: a React component of
-    // the group's CUSTOM draws from them (GReactCustom)
-    default void updatePropertyComments(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-    default void updateDefaultValueValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-    default void changeViewFilters(List<GPropertyFilter> conditions) {
-    }
+    // cells: a property's loading - the cells whose changes wait for their answers -, its SHOWIF, and any other reader
+    // of it - what the property is drawn with, an attribute of its cells or of its column
+    // (GPropertyReader.isColumnAttribute), which a view keeps by the reader and draws what it does from
+    void updateLoadings(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values);
     default void updateShowIfValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
     }
-    default void updateLastValues(GPropertyDraw property, int index, NativeHashMap<GGroupObjectValue, PValue> values) {
+    void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
+    // ... and the group's view filters as the form has them, which a view of the platform's states itself and keeps:
+    // a React component of the group's CUSTOM draws from them (GReactCustom)
+    default void changeViewFilters(List<GPropertyFilter> conditions) {
     }
 
     // focus

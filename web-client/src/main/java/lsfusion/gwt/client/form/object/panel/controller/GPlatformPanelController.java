@@ -29,14 +29,11 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
         super(formController);
     }
 
-    @Override
-    public void updateCellGridElementClasses(GGridElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-
     // every ATTRIBUTE reader lands here: which property it belongs to and which axis it was read over are the reader's
     // own answers, so this does not repeat them per attribute. The value itself, its loading flag and showIf are NOT
     // attributes and keep their own paths (updateProperty / updateLoadings / updateShowIfValues).
-    private void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
+    @Override
+    public void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         GPropertyDraw property = formController.getProperty(reader.propertyID);
         propertyControllers.get(property).setAttributeValues(reader, values);
 
@@ -155,123 +152,11 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     }
 
     @Override
-    public void updateCellValueElementClasses(GValueElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateCellCaptionElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateCellFooterElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-
-    @Override
-    public void updateCellFontValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateCellBackgroundValues(GBackgroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateCellForegroundValues(GForegroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateImageValues(GImageReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updatePropertyCaptions(GCaptionReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
     public void updateShowIfValues(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         GPropertyDraw property = formController.getProperty(reader.propertyID);
         propertyControllers.get(property).setShowIfs(values);
 
         updatedProperties.put(property, TRUE); // in grid it is a little bit different (when removing showif, updatedProperties is not flagged), however it's not that important
-    }
-
-    @Override
-    public void updateFooterValues(GFooterReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-
-    @Override
-    public void updateReadOnlyValues(GReadOnlyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updatePropertyComments(GCommentReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateCellCommentElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updatePlaceholderValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updatePatternValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateRegexpValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateRegexpMessageValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateValueTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updatePropertyCustomOptionsValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateChangeKeyValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateChangeMouseValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateDefaultValueValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(reader, values);
-    }
-
-    @Override
-    public void updateLastValues(GLastReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
     }
 
     public void focusProperty(GPropertyDraw propertyDraw) {

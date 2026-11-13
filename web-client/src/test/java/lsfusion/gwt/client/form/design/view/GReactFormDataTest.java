@@ -86,19 +86,13 @@ import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
 import lsfusion.gwt.client.form.property.GCaptionReader;
 import lsfusion.gwt.client.form.property.GClassViewType;
 import lsfusion.gwt.client.form.property.GBackgroundReader;
-import lsfusion.gwt.client.form.property.GCommentReader;
 import lsfusion.gwt.client.form.property.GComponentLabelReader;
 import lsfusion.gwt.client.form.property.GComponentReader;
 import lsfusion.gwt.client.form.property.GCustomOptionsReader;
 import lsfusion.gwt.client.form.property.GExtraLabelReader;
 import lsfusion.gwt.client.form.property.GExtraPropReader;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
-import lsfusion.gwt.client.form.property.GFooterReader;
-import lsfusion.gwt.client.form.property.GForegroundReader;
-import lsfusion.gwt.client.form.property.GGridElementClassReader;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
-import lsfusion.gwt.client.form.property.GImageReader;
-import lsfusion.gwt.client.form.property.GLastReader;
 import lsfusion.gwt.client.form.property.GLoadingReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GSelect;
@@ -109,7 +103,6 @@ import lsfusion.gwt.client.form.property.GRowBackgroundReader;
 import lsfusion.gwt.client.form.property.GRowForegroundReader;
 import lsfusion.gwt.client.form.property.GRowSelectReader;
 import lsfusion.gwt.client.form.property.GShowIfReader;
-import lsfusion.gwt.client.form.property.GValueElementClassReader;
 import lsfusion.gwt.client.form.property.GExtInt;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.async.GAsyncInput;
@@ -1096,32 +1089,9 @@ public class GReactFormDataTest extends GWTTestCase {
         public void updateCurrentKey(GGroupObjectValue currentKey) { }
         public void updateOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) { }
 
-        public void updateCellGridElementClasses(GGridElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellValueElementClasses(GValueElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellCaptionElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellFooterElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellFontValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellBackgroundValues(GBackgroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellForegroundValues(GForegroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateImageValues(GImageReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updatePropertyCaptions(GCaptionReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
         public void updateLoadings(GLoadingReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
         public void updateShowIfValues(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateFooterValues(GFooterReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateReadOnlyValues(GReadOnlyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updatePropertyComments(GCommentReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateCellCommentElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updatePlaceholderValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updatePatternValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateRegexpValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateRegexpMessageValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateValueTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updatePropertyCustomOptionsValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateChangeKeyValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateChangeMouseValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateDefaultValueValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
-        public void updateLastValues(GLastReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
+        public void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
         public void updateProperty(GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, boolean updateKeys, NativeHashMap<GGroupObjectValue, PValue> values) { }
         public void removeProperty(GPropertyDraw property) { }
         public boolean focusFirstWidget(FocusUtils.Reason reason) { return false; }

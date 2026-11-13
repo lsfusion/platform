@@ -5,7 +5,6 @@ import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
-import lsfusion.gwt.client.form.object.table.controller.GPlatformPropertyController;
 
 import static lsfusion.gwt.client.GFormChanges.GPropertyReadType.*;
 
@@ -19,38 +18,6 @@ public class GExtraPropReader extends GExtraPropertyReader {
     public GExtraPropReader(int readerID, int groupObjectID, int readerType) {
         super(readerID, groupObjectID, getPrefix(readerType));
         this.readerType = readerType;
-    }
-
-    public void updatePlatform(GPlatformPropertyController controller, NativeHashMap<GGroupObjectValue, PValue> values) {
-        if(readerType == CELL_FONT) {
-            controller.updateCellFontValues(this, values);
-        } else if (readerType == COMMENTELEMENTCLASS) {
-            controller.updateCellCommentElementClasses(this, values);
-        } else if (readerType == PLACEHOLDER) {
-            controller.updatePlaceholderValues(this, values);
-        } else if (readerType == PATTERN) {
-            controller.updatePatternValues(this, values);
-        } else if (readerType == REGEXP) {
-            controller.updateRegexpValues(this, values);
-        } else if (readerType == REGEXPMESSAGE) {
-            controller.updateRegexpMessageValues(this, values);
-        } else if (readerType == TOOLTIP) {
-            controller.updateTooltipValues(this, values);
-        } else if (readerType == VALUETOOLTIP) {
-            controller.updateValueTooltipValues(this, values);
-        } else if (readerType == PROPERTY_CUSTOM_OPTIONS) {
-            controller.updatePropertyCustomOptionsValues(this, values);
-        } else if (readerType == CHANGEKEY) {
-            controller.updateChangeKeyValues(this, values);
-        } else if (readerType == CHANGEMOUSE) {
-            controller.updateChangeMouseValues(this, values);
-        } else if(readerType == CAPTIONELEMENTCLASS) {
-            controller.updateCellCaptionElementClasses(this, values);
-        } else if(readerType == FOOTERELEMENTCLASS) {
-            controller.updateCellFooterElementClasses(this, values);
-        } else if (readerType == DEFAULTVALUE) {
-            controller.updateDefaultValueValues(this, values);
-        }
     }
 
     // a key a property gives itself - a design's changeKey / changeMouse given by a property -: the form's binding of

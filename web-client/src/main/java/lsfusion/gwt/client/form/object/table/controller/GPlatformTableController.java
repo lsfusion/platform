@@ -237,96 +237,6 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     }
 
     @Override
-    public void updateCellGridElementClasses(GGridElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateCellGridElementClasses(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellValueElementClasses(GValueElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateCellValueElementClasses(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellFontValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateCellFontValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellBackgroundValues(GBackgroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateCellBackgroundValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellForegroundValues(GForegroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateCellForegroundValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updatePlaceholderValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updatePlaceholderValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updatePatternValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updatePatternValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateRegexpValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateRegexpValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateRegexpMessageValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateRegexpMessageValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateTooltipValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateValueTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateValueTooltipValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updatePropertyCustomOptionsValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updatePropertyCustomOptionsValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateChangeKeyValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateChangeKeyValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateChangeMouseValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateChangeMouseValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateImageValues(GImageReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateImageValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updatePropertyCaptions(GCaptionReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updatePropertyCaptions(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellCaptionElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateCaptionElementClasses(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellFooterElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateFooterElementClasses(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
     public void updateLoadings(GLoadingReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         view.updateLoadings(formController.getProperty(reader.propertyID), values);
     }
@@ -337,32 +247,8 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     }
 
     @Override
-    public void updateFooterValues(GFooterReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updatePropertyFooters(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateReadOnlyValues(GReadOnlyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateReadOnlyValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updatePropertyComments(GCommentReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updatePropertyComments(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateCellCommentElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-
-    @Override
-    public void updateDefaultValueValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateDefaultValueValues(formController.getProperty(reader.propertyID), values);
-    }
-
-    @Override
-    public void updateLastValues(GLastReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        view.updateLastValues(formController.getProperty(reader.propertyID), reader.index, values);
+    public void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
+        view.updateAttribute(formController.getProperty(reader.propertyID), reader, values);
     }
 
     // ... and of the table's rows, a reader of its groups' (GGroupObjectPropertyReader)

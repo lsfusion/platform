@@ -38,6 +38,7 @@ import lsfusion.gwt.client.form.object.table.view.GGridPropertyTableFooter;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTableHeader;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GGridSortableHeaderManager;
+import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
@@ -840,91 +841,13 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         }
     }
 
-    public void updateReadOnlyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.readOnlyReader, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
+    // ... its cells' redrawn in the property's columns
     @Override
-    public void updateCellGridElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateCellGridElementClasses(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
+    public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
+        super.updateAttribute(property, reader, values);
 
-    @Override
-    public void updateCellValueElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateCellValueElementClasses(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellFontValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateCellFontValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellBackgroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateCellBackgroundValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updatePlaceholderValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updatePlaceholderValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updatePatternValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updatePatternValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateTooltipValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        captionsUpdated = true;
-    }
-
-    @Override
-    public void updateValueTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateValueTooltipValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updatePropertyCustomOptionsValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updatePropertyCustomOptionsValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellForegroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateCellForegroundValues(propertyDraw, values);
-        updatedProperties.put(propertyDraw, TRUE);
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateImageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        super.updateImageValues(propertyDraw, values);
-        if(propertyDraw.isAction()) {
-            updatedProperties.put(propertyDraw, TRUE);
-            dataUpdated = true;
-        } else {
-            captionsUpdated = true;
-        }
+        if (!reader.isColumnAttribute(property))
+            updatedProperties.put(property, TRUE);
     }
 
     @Override

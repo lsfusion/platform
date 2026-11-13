@@ -1,9 +1,6 @@
 package lsfusion.gwt.client.form.property;
 
-import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.design.GComponent;
-import lsfusion.gwt.client.form.object.GGroupObjectValue;
-import lsfusion.gwt.client.form.object.table.controller.GPlatformPropertyController;
 
 public class GCaptionReader extends GExtraLabelReader {
 
@@ -11,10 +8,6 @@ public class GCaptionReader extends GExtraLabelReader {
 
     public GCaptionReader(int readerID, int groupObjectID) {
         super(readerID, groupObjectID, "CAPTION");
-    }
-
-    public void updatePlatform(GPlatformPropertyController controller, NativeHashMap<GGroupObjectValue, PValue> values) {
-        controller.updatePropertyCaptions(this, values);
     }
 
     @Override

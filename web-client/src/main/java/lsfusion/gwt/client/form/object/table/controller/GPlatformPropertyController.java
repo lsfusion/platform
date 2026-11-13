@@ -22,32 +22,11 @@ public abstract class GPlatformPropertyController implements GReactFormData.Plat
         return formController.formLayout;
     }
 
-    public abstract void updateCellGridElementClasses(GGridElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellValueElementClasses(GValueElementClassReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellCaptionElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellFooterElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellFontValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellBackgroundValues(GBackgroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellForegroundValues(GForegroundReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateImageValues(GImageReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updatePropertyCaptions(GCaptionReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
+    // what a reader of a property brings (GExtraPropertyReader.updatePlatform): its loading, its SHOWIF, and any
+    // other - an attribute of it, kept by its reader
     public abstract void updateLoadings(GLoadingReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
     public abstract void updateShowIfValues(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateFooterValues(GFooterReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateReadOnlyValues(GReadOnlyReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updatePropertyComments(GCommentReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateCellCommentElementClasses(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updatePlaceholderValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updatePatternValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateRegexpValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateRegexpMessageValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateValueTooltipValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updatePropertyCustomOptionsValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateChangeKeyValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateChangeMouseValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateDefaultValueValues(GExtraPropReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
-    public abstract void updateLastValues(GLastReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
+    public abstract void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
 
     public abstract boolean isPropertyShown(GPropertyDraw property);
     public abstract void focusProperty(GPropertyDraw propertyDraw);

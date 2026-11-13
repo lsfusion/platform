@@ -20,6 +20,7 @@ import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.view.GPropertyReaderValues;
+import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
@@ -132,39 +133,14 @@ public abstract class GStateTableView extends GPagedListView {
     }
 
     @Override
-    public void updatePropertyCaptions(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(property, property.captionReader, values);
-
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateCaptionElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(property, property.captionElementClassReader, values);
-
-        dataUpdated = true;
-    }
-
-    @Override
-    public void updateFooterElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(property, property.footerElementClassReader, values);
+    public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
+        attributes.put(property, reader, values);
 
         dataUpdated = true;
     }
 
     @Override
     public void updateLoadings(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-
-    @Override
-    public void updatePropertyFooters(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-    }
-
-    @Override
-    public void updateLastValues(GPropertyDraw property, int index, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(property, property.lastReaders.get(index), values);
-
-        dataUpdated = true;
     }
 
     @Override
@@ -227,120 +203,8 @@ public abstract class GStateTableView extends GPagedListView {
     }
 
     @Override
-    public void updateCellGridElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.gridElementClassReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellValueElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.valueElementClassReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellFontValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.fontReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellBackgroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.backgroundReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateCellForegroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.foregroundReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updatePlaceholderValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.placeholderReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updatePatternValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.patternReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateRegexpValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.regexpReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateRegexpMessageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.regexpMessageReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.tooltipReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateValueTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.valueTooltipReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updatePropertyCustomOptionsValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.propertyCustomOptionsReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateChangeKeyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.changeKeyReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateChangeMouseValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.changeMouseReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateImageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-
-    }
-
-    @Override
     public void updateShowIfValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(property, property.showIfReader, values);
-
-        this.dataUpdated = true;
-    }
-
-    @Override
-    public void updateReadOnlyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(propertyDraw, propertyDraw.readOnlyReader, values);
-
-        this.dataUpdated = true;
+        updateAttribute(property, property.showIfReader, values);
     }
 
     @Override

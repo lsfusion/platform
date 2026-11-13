@@ -123,105 +123,16 @@ public final class GReactCustom extends GPagedListView {
     public Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value) {
         return getEntry(property).setLoadingValueAt(property, fullCurrentKey, value);
     }
-    // ... and what a reader of it brings: told with the property alone, so handed on by the reader it came from,
-    // which says what kind it is (GExtraPropertyReader.update) - whole, as the form sends every one but its loading,
-    // which is the cells whose changes are answered
-    private void update(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        reader.update(getEntry(property), values, false);
-    }
+    // ... and what a reader of it brings, handed on by the reader, which says what kind it is
+    // (GExtraPropertyReader.update): whole, as the form sends every one but its loading, which is the cells whose
+    // changes are answered
     @Override
     public void updateLoadings(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
         property.loadingReader.update(getEntry(property), values, true);
     }
     @Override
-    public void updatePropertyCaptions(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.captionReader, values);
-    }
-    @Override
-    public void updateImageValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.imageReader, values);
-    }
-    @Override
-    public void updatePropertyFooters(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.footerReader, values);
-    }
-    @Override
-    public void updatePropertyComments(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.commentReader, values);
-    }
-    @Override
-    public void updateReadOnlyValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.readOnlyReader, values);
-    }
-    @Override
-    public void updateCellBackgroundValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.backgroundReader, values);
-    }
-    @Override
-    public void updateCellForegroundValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.foregroundReader, values);
-    }
-    @Override
-    public void updatePlaceholderValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.placeholderReader, values);
-    }
-    @Override
-    public void updatePatternValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.patternReader, values);
-    }
-    @Override
-    public void updateRegexpValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.regexpReader, values);
-    }
-    @Override
-    public void updateRegexpMessageValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.regexpMessageReader, values);
-    }
-    @Override
-    public void updateTooltipValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.tooltipReader, values);
-    }
-    @Override
-    public void updateValueTooltipValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.valueTooltipReader, values);
-    }
-    @Override
-    public void updatePropertyCustomOptionsValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.propertyCustomOptionsReader, values);
-    }
-    @Override
-    public void updateDefaultValueValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.defaultValueReader, values);
-    }
-    // ... what only an editor the platform draws in a row is drawn with (GroupViewState): its classes, its font, the
-    // keys it shows
-    @Override
-    public void updateCellGridElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.gridElementClassReader, values);
-    }
-    @Override
-    public void updateCellValueElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.valueElementClassReader, values);
-    }
-    @Override
-    public void updateCaptionElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.captionElementClassReader, values);
-    }
-    @Override
-    public void updateFooterElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.footerElementClassReader, values);
-    }
-    @Override
-    public void updateCellFontValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.fontReader, values);
-    }
-    @Override
-    public void updateChangeKeyValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.changeKeyReader, values);
-    }
-    @Override
-    public void updateChangeMouseValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        update(property, property.changeMouseReader, values);
+    public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
+        reader.update(getEntry(property), values, false);
     }
     // ... and nothing to draw: the component draws from what `state` publishes
     @Override
