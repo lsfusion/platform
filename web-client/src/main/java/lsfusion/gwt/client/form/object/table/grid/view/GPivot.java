@@ -148,7 +148,6 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         for (int i = 0; i < properties.size(); i++) {
             List<GGroupObjectValue> propColumnKeys = columnKeys.get(i);
             NativeHashMap<GGroupObjectValue, PValue> propValues = values.get(i);
-            List<NativeHashMap<GGroupObjectValue, PValue>> propLastAggrs = lastAggrs.get(i);
             GPropertyDraw property = properties.get(i);
 
             CellRenderer renderer = null;
@@ -156,7 +155,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
             GType renderType = property.getRenderType(RendererType.PIVOT);
 
             for (GGroupObjectValue columnKey : propColumnKeys) {
-                if (checkShowIf(i, columnKey)) // property is hidden
+                if (checkShowIf(property, columnKey)) // property is hidden
                     continue;
 
                 GGroupObjectValue fullKey = key != null ? GGroupObjectValue.getFullKey(key, columnKey) : GGroupObjectValue.EMPTY;
@@ -164,9 +163,8 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
                 pushValue(rowValues, propValues, fullKey, renderType, renderer, patternValues);
                 // until the group mode first changes the group is pending, and the order has no values yet; they go by
                 // the order's type, since checkLastValue compares them by < and >, which would take 10 before 9 as text
-                for (int j = 0; j < propLastAggrs.size(); j++) {
-                    NativeHashMap<GGroupObjectValue, PValue> propLastAggr = propLastAggrs.get(j);
-                    PValue lastValue = propLastAggr != null ? propLastAggr.get(fullKey) : null;
+                for (int j = 0; j < property.lastReaders.size(); j++) {
+                    PValue lastValue = attributes.get(property, property.lastReaders.get(j), fullKey);
                     rowValues.push(lastValue != null ? convertToJSValue(property.lastReaders.get(j).type, null, false, lastValue) : null);
                 }
             }
@@ -200,11 +198,10 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
 
             int baseOrder = properties.indexOf(property);
             List<GGroupObjectValue> propColumnKeys = columnKeys.get(baseOrder);
-            NativeHashMap<GGroupObjectValue, PValue> propCaptions = captions.get(baseOrder);
-            List<NativeHashMap<GGroupObjectValue, PValue>> propLastAggrs = lastAggrs.get(baseOrder);
+            NativeHashMap<GGroupObjectValue, PValue> propCaptions = attributes.get(property, property.captionReader);
 
             for (GGroupObjectValue columnKey : propColumnKeys) {
-                if(checkShowIf(baseOrder, columnKey))
+                if(checkShowIf(property, columnKey))
                     continue;
 
                 String propCaption = property.getNotEmptyCaption(property.getCaption(propCaptions, columnKey));
@@ -222,7 +219,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
                 propColumns.add(caption);
 
                 JsArrayString lastColumns = JavaScriptObject.createArray().cast();
-                for (int j = 0, size = propLastAggrs.size(); j < size; j++) {
+                for (int j = 0, size = property.lastReaders.size(); j < size; j++) {
                     String lastCaption = caption + "$_" + j;
                     lastColumns.push(lastCaption);
 
@@ -262,7 +259,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
 
         for (int j = 0, propertiesSize = properties.size(); j < propertiesSize; j++) {
             GPropertyDraw property = properties.get(j);
-            NativeHashMap<GGroupObjectValue, PValue> propCaptions = captions.get(j);
+            NativeHashMap<GGroupObjectValue, PValue> propCaptions = attributes.get(property, property.captionReader);
             List<GGroupObjectValue> get = columnKeys.get(j);
 
             for (int i = 0, size = get.size(); i < size; i++) {

@@ -19,6 +19,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
+import lsfusion.gwt.client.form.object.table.view.GPropertyReaderValues;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
@@ -42,32 +43,14 @@ public abstract class GStateTableView extends GPagedListView {
 
     protected List<GPropertyDraw> properties = new ArrayList<>();
     protected List<List<GGroupObjectValue>> columnKeys = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> captions = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> captionElementClasses = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> footerElementClasses = new ArrayList<>();
     protected List<NativeHashMap<GGroupObjectValue, PValue>> values = new ArrayList<>();
-    protected List<List<NativeHashMap<GGroupObjectValue, PValue>>> lastAggrs = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> readOnlys = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> showIfs = new ArrayList<>();
+    // ... and what each is drawn with, by the reader that brings it (GPropertyReaderValues): gone with the property
+    protected final GPropertyReaderValues attributes = new GPropertyReaderValues();
     protected NativeHashMap<GGroupObjectValue, PValue> rowBackgroundValues = new NativeHashMap<>();
     protected NativeHashMap<GGroupObjectValue, PValue> rowForegroundValues = new NativeHashMap<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> cellGridElementClasses = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> cellValueElementClasses = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> cellFontValues = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> cellBackgroundValues = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> cellForegroundValues = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> placeholders = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> patterns = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> regexps = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> regexpMessages = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> tooltips = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> valueTooltips = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> propertyCustomOptions = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> changeKeys = new ArrayList<>();
-    protected List<NativeHashMap<GGroupObjectValue, PValue>> changeMouses = new ArrayList<>();
 
-    protected boolean checkShowIf(int property, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> propertyShowIfs = showIfs.get(property);
+    protected boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
+        NativeHashMap<GGroupObjectValue, PValue> propertyShowIfs = attributes.get(property, property.showIfReader);
         return propertyShowIfs != null && propertyShowIfs.get(columnKey) == null;
     }
 
@@ -128,33 +111,9 @@ public abstract class GStateTableView extends GPagedListView {
             if(index < 0) {
                 index = GwtSharedUtils.relativePosition(property, form.getPropertyDraws(), this.properties);
 
-                this.captions.add(index, null);
-                this.captionElementClasses.add(index, null);
-                this.footerElementClasses.add(index, null);
                 this.properties.add(index, property);
                 this.columnKeys.add(index, null);
                 this.values.add(index, null);
-                this.readOnlys.add(index, null);
-                this.showIfs.add(index, null);
-                this.cellGridElementClasses.add(index, null);
-                this.cellValueElementClasses.add(index, null);
-                this.cellFontValues.add(index, null);
-                this.cellBackgroundValues.add(index, null);
-                this.cellForegroundValues.add(index, null);
-                this.placeholders.add(index, null);
-                this.patterns.add(index, null);
-                this.regexps.add(index, null);
-                this.regexpMessages.add(index, null);
-                this.tooltips.add(index, null);
-                this.valueTooltips.add(index, null);
-                this.propertyCustomOptions.add(index, null);
-                this.changeKeys.add(index, null);
-                this.changeMouses.add(index, null);
-
-                List<NativeHashMap<GGroupObjectValue, PValue>> list = new ArrayList<>();
-                for (int i = 0; i < property.lastReaders.size(); i++)
-                    list.add(null);
-                lastAggrs.add(index, list);
             }
             this.columnKeys.set(index, columnKeys);
         } else
@@ -174,21 +133,21 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public void updatePropertyCaptions(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.captions.set(properties.indexOf(property), values);
+        attributes.put(property, property.captionReader, values);
 
         dataUpdated = true;
     }
 
     @Override
     public void updateCaptionElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.captionElementClasses.set(properties.indexOf(property), values);
+        attributes.put(property, property.captionElementClassReader, values);
 
         dataUpdated = true;
     }
 
     @Override
     public void updateFooterElementClasses(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.footerElementClasses.set(properties.indexOf(property), values);
+        attributes.put(property, property.footerElementClassReader, values);
 
         dataUpdated = true;
     }
@@ -203,7 +162,7 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public void updateLastValues(GPropertyDraw property, int index, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.lastAggrs.get(properties.indexOf(property)).set(index, values);
+        attributes.put(property, property.lastReaders.get(index), values);
 
         dataUpdated = true;
     }
@@ -213,27 +172,8 @@ public abstract class GStateTableView extends GPagedListView {
         int index = properties.indexOf(property);
         properties.remove(index);
         columnKeys.remove(index);
-        captions.remove(index);
-        captionElementClasses.remove(index);
-        footerElementClasses.remove(index);
-        lastAggrs.remove(index);
         values.remove(index);
-        readOnlys.remove(index);
-        showIfs.remove(index);
-        cellGridElementClasses.remove(index);
-        cellValueElementClasses.remove(index);
-        cellFontValues.remove(index);
-        cellBackgroundValues.remove(index);
-        cellForegroundValues.remove(index);
-        placeholders.remove(index);
-        patterns.remove(index);
-        regexps.remove(index);
-        regexpMessages.remove(index);
-        tooltips.remove(index);
-        valueTooltips.remove(index);
-        propertyCustomOptions.remove(index);
-        changeKeys.remove(index);
-        changeMouses.remove(index);
+        attributes.remove(property);
 
         dataUpdated = true;
     }
@@ -288,98 +228,98 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public void updateCellGridElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.cellGridElementClasses.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.gridElementClassReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateCellValueElementClasses(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.cellValueElementClasses.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.valueElementClassReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateCellFontValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.cellFontValues.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.fontReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateCellBackgroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.cellBackgroundValues.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.backgroundReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateCellForegroundValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.cellForegroundValues.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.foregroundReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updatePlaceholderValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.placeholders.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.placeholderReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updatePatternValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.patterns.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.patternReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateRegexpValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.regexps.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.regexpReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateRegexpMessageValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.regexpMessages.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.regexpMessageReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.tooltips.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.tooltipReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateValueTooltipValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.valueTooltips.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.valueTooltipReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updatePropertyCustomOptionsValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.propertyCustomOptions.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.propertyCustomOptionsReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateChangeKeyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.changeKeys.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.changeKeyReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateChangeMouseValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.changeMouses.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.changeMouseReader, values);
 
         this.dataUpdated = true;
     }
@@ -391,14 +331,14 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public void updateShowIfValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.showIfs.set(properties.indexOf(property), values);
+        attributes.put(property, property.showIfReader, values);
 
         this.dataUpdated = true;
     }
 
     @Override
     public void updateReadOnlyValues(GPropertyDraw propertyDraw, NativeHashMap<GGroupObjectValue, PValue> values) {
-        this.readOnlys.set(properties.indexOf(propertyDraw), values);
+        attributes.put(propertyDraw, propertyDraw.readOnlyReader, values);
 
         this.dataUpdated = true;
     }
@@ -436,7 +376,7 @@ public abstract class GStateTableView extends GPagedListView {
         List<Pair<Column, String>> result = new ArrayList<>();
         for(int i=0,size=properties.size();i<size;i++) {
             GPropertyDraw property = properties.get(i);
-            NativeHashMap<GGroupObjectValue, PValue> propertyCaptions = captions.get(i);
+            NativeHashMap<GGroupObjectValue, PValue> propertyCaptions = attributes.get(property, property.captionReader);
             List<GGroupObjectValue> columns = columnKeys.get(i);
             for (GGroupObjectValue column : columns)
                 result.add(property.getFilterColumn(column, property.getCaption(propertyCaptions, column)));
@@ -470,123 +410,55 @@ public abstract class GStateTableView extends GPagedListView {
         if(rendered && !property.hasExternalChangeActionForRendering(RendererType.SIMPLE))
             return true;
 
-        NativeHashMap<GGroupObjectValue, PValue> readOnlyValues = readOnlys.get(properties.indexOf(property));
-        if(readOnlyValues == null)
-            return false;
-
-        return PValue.getBooleanValue(readOnlyValues.get(GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getBooleanValue(attributes.get(property, property.readOnlyReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getCellGridElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellGridElementClass = cellGridElementClasses.get(properties.indexOf(property));
-        if(cellGridElementClass == null)
-            return null;
-
-        return PValue.getClassStringValue(cellGridElementClass.get(GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getClassStringValue(attributes.get(property, property.gridElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getCellValueElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellValueElementClass = cellValueElementClasses.get(properties.indexOf(property));
-        if(cellValueElementClass == null)
-            return null;
-
-        return PValue.getClassStringValue(cellValueElementClass.get(GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getClassStringValue(attributes.get(property, property.valueElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getCaptionElementClass(GPropertyDraw property, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellCaptionElementClass = captionElementClasses.get(properties.indexOf(property));
-        if(cellCaptionElementClass == null)
-            return null;
-
-        return PValue.getClassStringValue(cellCaptionElementClass.get(columnKey));
+        return PValue.getClassStringValue(attributes.get(property, property.captionElementClassReader, columnKey));
     }
 
     protected PValue getCellFont(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellFont = cellFontValues.get(properties.indexOf(property));
-        if(cellFont == null)
-            return null;
-
-        return cellFont.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.fontReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellBackground(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellBackground = cellBackgroundValues.get(properties.indexOf(property));
-        if(cellBackground == null)
-            return null;
-
-        return cellBackground.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.backgroundReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellPlaceholder(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> placeholder = placeholders.get(properties.indexOf(property));
-        if(placeholder == null)
-            return null;
-
-        return placeholder.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
-    }
-
-    protected PValue getCellChangeKey(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> changeKey = changeKeys.get(properties.indexOf(property));
-        if(changeKey == null)
-            return null;
-
-        return changeKey.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
-    }
-
-    protected PValue getCellChangeMouse(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> changeMouse = changeMouses.get(properties.indexOf(property));
-        if(changeMouse == null)
-            return null;
-
-        return changeMouse.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.placeholderReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellPattern(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> pattern = patterns.get(properties.indexOf(property));
-        if(pattern == null)
-            return null;
-
-        return pattern.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.patternReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellRegexp(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> regexp = regexps.get(properties.indexOf(property));
-        if(regexp == null)
-            return null;
-
-        return regexp.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.regexpReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellRegexpMessage(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> regexpMessage = regexpMessages.get(properties.indexOf(property));
-        if(regexpMessage == null)
-            return null;
-
-        return regexpMessage.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.regexpMessageReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellTooltip(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> tooltip = tooltips.get(properties.indexOf(property));
-        if(tooltip == null)
-            return null;
-
-        return tooltip.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.tooltipReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellValueTooltip(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> valueTooltip = valueTooltips.get(properties.indexOf(property));
-        if(valueTooltip == null)
-            return null;
-
-        return valueTooltip.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.valueTooltipReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellPropertyCustomOptions(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellPropertyCustomOptions = propertyCustomOptions.get(properties.indexOf(property));
-        if(cellPropertyCustomOptions == null)
-            return null;
-
-        return cellPropertyCustomOptions.get(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property, property.propertyCustomOptionsReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected String getGridElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
@@ -642,21 +514,15 @@ public abstract class GStateTableView extends GPagedListView {
     }
 
     protected String getChangeKey(GPropertyDraw property, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellChangeKey = changeKeys.get(properties.indexOf(property));
-        return cellChangeKey == null ? null : PValue.getStringValue(cellChangeKey.get(columnKey));
+        return PValue.getStringValue(attributes.get(property, property.changeKeyReader, columnKey));
     }
 
     protected String getChangeMouse(GPropertyDraw property, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellChangeMouse = changeMouses.get(properties.indexOf(property));
-        return cellChangeMouse == null ? null : PValue.getStringValue(cellChangeMouse.get(columnKey));
+        return PValue.getStringValue(attributes.get(property, property.changeMouseReader, columnKey));
     }
 
     protected String getCellForeground(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> cellForeground = cellForegroundValues.get(properties.indexOf(property));
-        if(cellForeground == null)
-            return null;
-
-        return PValue.getColorStringValue(cellForeground.get(GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getColorStringValue(attributes.get(property, property.foregroundReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getForeground(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {

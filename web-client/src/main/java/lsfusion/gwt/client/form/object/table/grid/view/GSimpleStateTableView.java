@@ -142,7 +142,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
 
             for (int j = 0; j < propColumnKeys.size(); j++) {
                 GGroupObjectValue columnKey = propColumnKeys.get(j);
-                if(checkShowIf(i, columnKey))
+                if(checkShowIf(property, columnKey))
                     continue;
 
                 GGroupObjectValue fullKey = key != null ? GGroupObjectValue.getFullKey(key, columnKey) : GGroupObjectValue.EMPTY;
@@ -162,7 +162,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
             List<GGroupObjectValue> propColumnKeys = columnKeys.get(i);
             for (int c = 0; c < propColumnKeys.size(); c++) {
                 GGroupObjectValue columnKey = propColumnKeys.get(c);
-                if(checkShowIf(i, columnKey))
+                if(checkShowIf(property, columnKey))
                     continue;
 
                 String columnName = getColumnSID(property, c, columnKey);
@@ -308,8 +308,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
             return null;
 
         GPropertyDraw columnProperty = column.property;
-        int propertyIndex = properties.indexOf(columnProperty);
-        return columnProperty.getCaption(captions.get(propertyIndex), column.columnKey);
+        return columnProperty.getCaption(attributes.get(columnProperty, columnProperty.captionReader), column.columnKey);
     }
 
     protected String getCaptionElementClass(String property) {
