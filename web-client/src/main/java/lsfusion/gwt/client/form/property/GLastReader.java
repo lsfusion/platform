@@ -14,7 +14,7 @@ public class GLastReader extends GExtraPropertyReader {
     }
 
     public GLastReader(int readerID, int index, int groupObjectID, GType type) {
-        super(readerID, groupObjectID, "LAST");
+        super(readerID, groupObjectID, "LAST_" + index); // one of the property's orders: a reader, and a name, of its own
         this.index = index;
         this.type = type;
     }

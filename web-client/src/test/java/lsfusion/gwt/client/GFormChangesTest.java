@@ -12,6 +12,7 @@ import lsfusion.gwt.client.form.filter.user.GPropertyFilterDTO;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
+import lsfusion.gwt.client.form.property.GLastReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReaderDTO;
 import lsfusion.gwt.client.form.view.Column;
@@ -170,6 +171,21 @@ public class GFormChangesTest extends GWTTestCase {
         assertTrue(changes.properties.containsKey(card.captionReader));
         assertEquals(Collections.singletonList(page), changes.activateTabs);
         assertEquals(Collections.singletonList(card), changes.collapseContainers);
+    }
+
+    // the last values of two orders of one property - a pivot's LAST aggregation over two orders - are two readers'
+    public void testTheLastValuesOfTwoOrdersOfAPropertyAreKeptApart() {
+        setUpForm();
+        price.lastReaders = new ArrayList<>(Arrays.asList(new GLastReader(21, 0, 10, null), new GLastReader(21, 1, 10, null)));
+        GFormChangesDTO dto = noChanges();
+        dto.properties = new GPropertyReaderDTO[] {new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 0),
+                                                   new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 1)};
+        dto.propertiesValueKeys = new GGroupObjectValue[][] {{GGroupObjectValue.EMPTY}, {}};
+        dto.propertiesValueValues = new Serializable[][] {{"first"}, {}};
+
+        GFormChanges changes = GFormChanges.remap(form, dto);
+        assertEquals(1, changes.properties.get(price.lastReaders.get(0)).size());
+        assertEquals(0, changes.properties.get(price.lastReaders.get(1)).size());
     }
 
     private static GContainer container(int id, GContainer parent) {
