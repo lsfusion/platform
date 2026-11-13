@@ -65,7 +65,7 @@ Each row contains:
 | --- | --- |
 | `key` | A stable public id for the row — use it as the React key |
 | `current` | Whether the row is the current one in its group (`true` or `false`) |
-| `<integrationSID>` | Each list property, an object `{ value, ...cell attributes }` keyed by the property's integration SID — read its value as `.value` |
+| `<integrationSID>` | Each list property, keyed by its integration SID. The field holds one cell `{ value, ...cell attributes }` or, for a property [grouped in columns](React_trees_sortings_selection.md#columns), one cell per column |
 | `objects` | An opaque row handle the controller uses to address the row |
 | `objectValues` | [Values of the row's objects](Form_and_navigator_controllers.md#row-identity-contract) |
 | `background`, `foreground`, `selected` | The row's own [display options](#display-options): its background and text colors and whether it is selected |
@@ -82,17 +82,17 @@ Asking [`<List>`](React_rendering.md#rendering-rows) for rows that are not there
 
 #### Properties and actions {#properties-and-actions}
 
-A group's panel properties are members of the group node in the container each property itself is in, keyed by integration SID. The top level of `props.data` is the node of the empty group (the form level): each property of the empty group is a member of `props.data` directly, under its integration SID. A list property's column attributes are a member of the group too, at `data.<g>.<prop>` — one entry per column — while its per-row value and cell attributes are on each row. A group's node holds both kinds of entry, so each says which it is in `kind`: `column` for a list property's column entry, `panel` for a panel or empty-group one — whoever draws the property, React or the platform. A component that reads a node's entries tells its columns by it.
+A group's panel properties are members of the group node in the container each property itself is in, keyed by integration SID. The top level of `props.data` is the node of the empty group (the form level): each property of the empty group is a member of `props.data` directly, under its integration SID. Each list property also has one entry on the group node, at `data.<g>.<prop>`. Its cell values and attributes are on the rows. A group's node holds both kinds of entry, so each says which it is in `kind`: `column` for a list property's entry, `panel` for a panel or empty-group one — whoever draws the property, React or the platform. A component that reads a node's entries tells its columns by it.
 
 Actions React draws are projected the same way as properties — an action drawn on a group is a field of each row (a list action) or of the group node (a panel action), an object of its attributes like a property, so `controller.<group>.<action>.exec(row)` runs it (a panel action's `.exec()` takes no row). It has no value: its cells and its entry carry no `value`, and its entry no `type`. What says it is an action is `action: true` — on the column entry `data.<g>.<action>` of a list action, on the entry itself of a panel one. An action the platform draws has only its entry, and the platform's button runs it.
 
 #### `COLUMNS` and coinciding names {#columns}
 
-A property grouped in columns (`COLUMNS`) cannot be projected: its values are addressed by a row-and-column key, and everything here — a row of `list`, an entry of `byKey`, a name on the controller — means one row. So a React container may not contain one — a column of the rows it draws, or a panel property or a property of the empty group standing in it: such a form is rejected when it is built, naming the property.
+A property [grouped in columns](React_trees_sortings_selection.md#columns) (`COLUMNS`) is projected under one integration SID.
 
-Elsewhere on the form it stays as it is, and a React view simply has no name for it: the [controller](React_view_controller.md) includes the same entries as the projection, so what is not projected has no member. Declare an ordinary property if the view has to read those values.
+A form that projects a property grouped in columns in the rows of a tree group is rejected when built. The error identifies the property. One in the panel of a tree group is projected as any panel property. A form that projects a property grouped in columns by a lower group of a tree is rejected too: a row of such a group is identified together with the rows of the groups above it, and a column does not name them.
 
-Where a name does not single out one property in a view, the form is rejected the same way: two properties of a projected group may share an integration name only when their entries are in different containers, and each view then means the one its own node contains. Within one container they may not, because one entry and one member cannot stand for two properties; nor anywhere, one drawn by the platform included, when a view draws a part that names a property of the group ([Reserved names](#reserved-names)). Give one of them an explicit `EXTID`.
+Two properties of a projected group may share an integration SID only when their entries are in different containers. Each view then uses the property in its own node. When a view draws a part that refers to properties by the group's names, each name must be unique across the group, including properties drawn by the platform ([Reserved names](#reserved-names)). To resolve a conflict, give one property an explicit `EXTID`.
 
 #### Paged reading {#paged-reading}
 
@@ -145,7 +145,7 @@ The reservation depends on what a row or a node contains:
 
 A tree's own `current` and `expandCurrent` and its sortings, where its rows are drawn, and its user filters, filter controls and toolbar write their names on [its node](React_trees_sortings_selection.md#trees). A container carrying just a panel property of the group has none of the names of the other parts, so a property called `list` is refused there by nothing.
 
-`__proto__` is reserved everywhere: assigning it does not add a field, it replaces the object's prototype. There is no `meta` object anywhere.
+`__proto__` is reserved as a field name on every row and node. Assigning to it replaces the object's prototype. There is no `meta` object anywhere.
 
 A form whose projected integration SID takes a reserved name, or where two projected items claim the same name at one data level, is rejected with an explicit error when it is built. So is a form in which a group whose rows or user filters a view draws, or its toolbar with the statistics, has two properties with the same name anywhere, one drawn by the platform included: a [sorting](React_trees_sortings_selection.md#orders), a [condition](React_filters_and_toolbar.md#filters), the [toolbar](React_filters_and_toolbar.md#toolbar)'s `getStatistics` names the group's property by that name. Give it an explicit `EXTID`, or rename it.
 
@@ -181,6 +181,8 @@ Native element classes and fonts are not projected: a React component owns its C
 
 #### Option locations {#option-locations}
 
+The locations below are for properties without [`COLUMNS`](React_trees_sortings_selection.md#columns).
+
 For a property the React container draws itself, the semantic result is projected into `data` as sibling fields of the property's value, so the view does not have to recompute it.
 
 The projection follows what an option describes — a whole column, one cell, or the row:
@@ -208,20 +210,20 @@ When the view [places](React_platform_components.md#child-entry) a panel or form
 
 The entry is always there; a shown component with neither a caption nor an image has an empty one.
 
-Each attribute is delivered at one point, already resolved: a property's static design value and its per-row `BACKGROUND` / `READONLYIF` / … result are combined into a single effective value before the view receives it, so the view reads an attribute directly from its entry and never merges a column base with a row override. A list property's whole-column attributes — `caption`, `image`, `footer`, `comment`, `tooltip`, `defaultValue` — are on its column node `data.<g>.<prop>`, while its per-row value and the cell attributes that can vary by row are on the cell `data.<g>.list[i].<prop>`:
+Each attribute is delivered at one point, already resolved: a property's static design value and its per-row `BACKGROUND` / `READONLYIF` / … result are combined into a single effective value before the view receives it, so the view reads an attribute directly from its entry and never merges a column base with a row override. For a list property without `COLUMNS`, whole-column attributes are on `data.<g>.<prop>` and the value and cell attributes are on `data.<g>.list[i].<prop>`:
 
 ```jsx
 const caption = props.data.o.sum.caption;   // a column attribute, once for the column
 const cell = row.sum;                        // { value, background, readOnly, ... } for this row
 ```
 
-The server computes a dynamic `IMAGE` for a property once at the column key (using the current object), while an action's dynamic `IMAGE` is computed for every row. The projection preserves that distinction: a property's image is on its column node `data.<g>.<prop>`, while an action's image is on its row cell `data.<g>.list[i].<action>`.
+The server computes a dynamic `IMAGE` for a property once per column key using the current object. The projection puts the property's image with its other column attributes. An action's dynamic `IMAGE` is computed for each row and is on its row cell.
 
 An option the platform computed nothing for is absent — a property with no `BACKGROUND` has no `background` in its cell entry — and a row the platform computed no row options for has no `background`, `foreground` or `selected`.
 
 #### Hidden properties {#hidden-properties}
 
-`SHOWIF` controls the property itself, and what it changes is the entry's `hidden`, never whether the entry is there. When it hides a table column, the column entry says `hidden: true`, and the column's cells stay on the rows without a `value`. When it hides a panel property or a property of the empty group, its entry says `hidden: true` and has no `value`.
+`SHOWIF` leaves the property entry in place. For a property without `COLUMNS`, hiding it sets `hidden: true` and removes the `value` from its cells in the rows or from its panel entry.
 
 A property the form hides when it opens is `hidden` until it is first sent. Read `hidden` when a hidden property must be distinguished from one whose `value` is `null`. An entry the form shows has no `hidden` at all, as any option the platform computed nothing for is absent.
 
@@ -235,8 +237,8 @@ A property the form hides when it opens is `hidden` until it is first sent. Read
 | `askConfirm` | The question to ask before a change or before running an action, where the design requests [confirmation](React_view_controller.md#confirmation) (`CONFIRM` or `askConfirm = TRUE`): the design's `askConfirmMessage`, or the platform's own. A view asks where the field is there, an empty question too. It is on the property's entry, but not on that of a column the platform draws, which has no member to call | string; absent where no confirmation is requested |
 | `notNull` | Whether the form marks the property as required — the design's [`notNull`](DESIGN_statement.md#propertyprops), or a property declared with [`NONULL`](Property_options.md) —, as the platform marks its column's header and, while it can be changed, its field. It is on the property's entry | `true`; absent otherwise |
 | `valueType` | The class of the property's value, as the language spells it: `NUMERIC[14,2]`, `DATE`, `DATETIME`, `TIME`, `TBOOLEAN`, `COLOR`, `HTMLTEXT`, `LINK`, the name of a custom class, and so on — what `type` does not tell apart: the scale of a number, the kind of a date, a three-state logical, a color, a link, a file. It is on the property's entry | string; absent for an action |
-| `change` | What a change of the property is — the call a view makes for what the platform's cell does on it: `input` — a value given with `change(value)`; `list` — a value typed against the list of values the platform suggests, looked up with `getValues(text, {mode: 'change'})` and given with `change(value)`; `exec` — the change run with no value, `exec()`: a form opened, an action run. A property edited with `WAIT` whose change takes a value says `input`, as its list is not sent in advance. It is on the property's entry, but not on that of a column the platform draws, which has no member to call | string; absent for a property with no change and for an action that asks for a value first, which no call can give |
-| `contextMenu` | The events of the property's context menu a call can run, in their order: each `{event, caption}`, run by `exec(row, {event})` — its actions (`ON CONTEXTMENU`), and the platform's own `groupChange` and `editObject` where the platform's menu offers them; an event that asks for a value first is not among them — where the platform knows it in advance: with `WAIT` nothing is sent in advance, and the value such an event asks for as it runs is cancelled, as for `exec`. It is on the entry of a property the view draws | array; absent where there are none |
+| `change` | What a change of the property is — the call a view makes for what the platform's cell does on it: `input` — a value given with `change(value)`; `list` — a value typed against the list of values the platform suggests, looked up with `getValues(text, {mode: 'change'})` and given with `change(value)`; `exec` — the change run with no value, `exec()`: a form opened, an action run; of a property [grouped in columns](React_trees_sortings_selection.md#columns), each call names the row and the column. A property edited with `WAIT` whose change takes a value says `input`, as its list is not sent in advance. It is on the property's entry, but not on that of a column the platform draws, which has no member to call | string; absent for a property with no change and for an action that asks for a value first, which no call can give |
+| `contextMenu` | The events of the property's context menu a call can run, in their order: each `{event, caption}`, run by `exec(row, {event})` — of a property [grouped in columns](React_trees_sortings_selection.md#columns), `exec(row, column, {event})` — its actions (`ON CONTEXTMENU`), and the platform's own `groupChange` and `editObject` where the platform's menu offers them; an event that asks for a value first is not among them — where the platform knows it in advance: with `WAIT` nothing is sent in advance, and the value such an event asks for as it runs is cancelled, as for `exec`. It is on the entry of a property the view draws | array; absent where there are none |
 | `hidden` | Whether the form hides the property now — by its `SHOWIF`, or by the `SHOWIF` of a container above it. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent while the form shows it |
 | `loading` | Whether a change of the cell still waits for the server's answer, whoever sent it — this view, through the property's member (`change` or `exec`, in a batch or outside one), or another part of the form | `true`; absent otherwise |
 | `pending` | Whether the server holds the property's values back: it does not read them while the form does not show what draws them, or while the group's manual update defers its changes. The values the view has — none before the first reading, a change of its own included — stay until the server reads them, and may not be current. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent otherwise |
@@ -305,7 +307,7 @@ The column entry of a table property the view draws also says what the platform'
 | `quickFilter` | What typing on the column filters by, where it is not the column itself: the property the design names for it (`QUICKFILTER`), as the table's [`filters`](React_filters_and_toolbar.md#filters) name it — a grid's by its integration SID, a tree's by its group's name and its own | string; absent where typing filters by the column, or where `filters` cannot name the property |
 | `highlightDuplicate` | The grid shows a cell apart where its value is the one of the row above: the property's design, else the user's setting, as the server resolves it. The platform compares the values as the server sends them; a view compares the values it is given | `true`; absent otherwise, and on a tree's column, as the platform's tree shows none |
 
-A value is written as text and read back from it as the platform's grid does by the property's member: `format(value[, row])` returns the text the grid shows for a value — by the class of the value, the cell's `pattern` and the user's date, time and number formats —, `parse(text[, row])` the value a text is read as for a change of the cell — by the class a change of the property takes and the cell's `pattern`, as a pasted text is read —, in the shape `change` takes, an empty text being `null`; a text that class cannot read is refused, and so is `parse` of a property with no change. Neither is there for an action, for a [selection](#select), whose value is already the text of its options, nor for a file, which the grid shows as no text. Without a row they take the cell of the current object:
+A value is written as text and read back from it as the platform's grid does by the property's member: `format(value[, row[, column]])` returns the text the grid shows for a value — by the class of the value, the cell's `pattern` and the user's date, time and number formats —, `parse(text[, row[, column]])` the value a text is read as for a change of the cell — by the class a change of the property takes and the cell's `pattern`, as a pasted text is read —, in the shape `change` takes, an empty text being `null`; a text that class cannot read is refused, and so is `parse` of a property with no change. Neither is there for an action, for a [selection](#select), whose value is already the text of its options, nor for a file, which the grid shows as no text. Without a row they take the cell of the current object; a property [grouped in columns](React_trees_sortings_selection.md#columns) names its column as `change` does:
 
 ```jsx
 const text = controller.o.sum.format(row.sum.value, row);   // '1,234.50', as the grid shows it

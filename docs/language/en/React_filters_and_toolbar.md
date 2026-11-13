@@ -30,19 +30,20 @@ Each condition is an object:
 | Field | Meaning |
 | --- | --- |
 | `property` | The filtered property's integration SID — the group's one property of that name, wherever it is drawn; on a [tree](React_trees_sortings_selection.md#trees)'s node, with its group's name, as below |
+| `column` | The column's key, for a property [grouped in columns](React_trees_sortings_selection.md#columns) |
 | `compare` | The comparison operator: `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains), `@` (match) |
 | `value` | The value compared against, converted like any other property value |
 | `negation` | Whether the condition is negated |
 | `or` | Whether this condition is joined to the **next** one by OR rather than AND — so `or` on the first of two makes the pair a disjunction |
 
-[`FILTER`](FILTER_ORDER_operators.md) reads this structure using the [form's property naming convention](Form_and_navigator_controllers.md#property-names). `FILTERS` writes it with the value as a string and `or` only on a condition joined by OR.
+[`FILTER`](FILTER_ORDER_operators.md) reads the condition without `column` using the [form's property naming convention](Form_and_navigator_controllers.md#property-names). `FILTERS` writes it with the value as a string and `or` only on a condition joined by OR.
 
 A condition identifies a property by its [name within the group](React_projection.md#reserved-names). The filter area can be in a different container from all the group's columns.
 
 `data.<g>.properties` lists the entries of the node it is on, so on a node that holds only the user filters it is
 empty: the properties a condition can name are the group's, not the node's — `filterProperties` lists them.
 
-The controller takes a condition in the same shape, so a projected condition can be passed back to it as it is. What a
+The controller takes a condition in the same shape, so a projected condition can be passed back while the form still has its [column](React_trees_sortings_selection.md#columns). What a
 condition leaves out of `compare`, `negation` and `or` is read as below:
 
 - in an array, as for a new condition — the property's default comparison (its `defaultCompare` in `filterProperties`),
@@ -57,8 +58,8 @@ the controller refuses one that has a value; one with none is read as any other 
 `controller.<group>.filters.change(condition)` — a member of the group where `filters` is — changes **one** condition
 and leaves the group's other conditions, and their order, alone:
 
-- it takes the place of the FIRST condition on the same property — a range is two conditions on one property, and its
-  other bound stays —, keeping what it does not state of that condition's comparison, negation and `or`;
+- it replaces the first condition on the same property and column. For a range, the other bound stays. The existing
+  comparison, negation and `or` are kept where the new condition omits them;
 - when there is none, it takes the place of the property's [filter](#property-filters), where the group has one, else
   is appended — the default way, either way.
 
@@ -117,23 +118,23 @@ property it names none by, below, keeps its place —, while a single condition 
 (`controller.i.filters.change([])` — the [filter controls](#filter-controls)' `resetFilters()` clears every condition,
 at once), or when the view genuinely owns the entire condition set.
 
-The array is the list of conditions, as `FILTER` reads one in `.lsf`: an element with no `value` is a condition
+In the array, as in `FILTER`, an element with no `value` is a condition
 comparing with `NULL` — "is empty", with `negation` "is not empty" —, so a condition `filters` lists with a `null`
 `value` — one F3 states on an empty cell, say — is taken back as it is, a `BOOLEAN` property's too, listed with `false`,
-which reads back as `NULL`. A property filtered by no more is one the array leaves out.
+which reads back as `NULL`. To stop filtering by a property or one of its columns, omit its conditions from the array.
 
-A condition set elsewhere is not listed when it is on a property with no integration SID (`NOEXTID`), which the
-projection has no name for, on an action, which is not something a form is filtered by, or on a property grouped in
-columns, as a condition here names a property, not one of its columns. The console says which and why.
+A condition set elsewhere is omitted if it is on a property with no integration SID (`NOEXTID`) or on an action.
+The console reports why it was omitted.
 
-Passing `data.<group>.filters` back through the array form therefore leaves those conditions where they are, as changing
-ONE condition never changes the conditions on other properties.
+Passing `data.<group>.filters` back through the array form leaves those conditions in place. Changing a single
+condition leaves the other conditions in place.
 
 #### Refused conditions {#refused-conditions}
 
-Either form of `change` reports an author's mistake instead of dropping a condition: an unknown property, an unknown
-comparison or `IN ARRAY`, which no condition compares by, an unknown field in a condition, a `negation` or `or` that
-is not a boolean, a condition on an action or on a property grouped in columns.
+A condition on a property grouped in columns requires `column`. Use `property` alone to name other properties.
+
+Both forms of `change` report an error for an unknown property or column, an unknown comparison or `IN ARRAY`, an
+unknown field, a non-boolean `negation` or `or`, or a condition on an action.
 
 #### A tree's user filters {#tree-user-filters}
 
@@ -160,9 +161,10 @@ the properties of all its groups, those of the upper groups first. Each is an ob
 | `compares` | The comparisons the platform's own filter editor offers for it, in the format used by `filters` |
 | `defaultCompare` | The one that editor starts with — the one the design named, which need not be one of `compares` |
 
-An action, a property grouped in columns and one with no integration SID are not listed: no condition can be on them.
-Nor is a file property: a condition on one is listed in `filters` all the same, and is stated with no value alone, as
-above.
+A property grouped in columns appears once in `filterProperties`.
+
+`filterProperties` omits actions, properties with no integration SID and file properties. A condition on a file
+property still appears in `filters`. It can only be set without a value, as described above.
 
 ### Filter controls {#filter-controls}
 
@@ -385,8 +387,9 @@ Some combinations are refused when the form is built:
 
 - a filter of a group in `PANEL` view, which has no user filters: one a view draws, and one given `custom = NULL` in a
   view;
-- a filter a view draws on a property its condition cannot name or give a value to: one with no integration name
-  (`NOEXTID`), one grouped in columns, an action;
+- a filter a view draws on a property with no integration name (`NOEXTID`) or on an action;
+- a filter a view draws on a property grouped in columns. Use `filters.change` to set the condition on a specific
+  column;
 - a filter the platform draws over the conditions a view draws, on an action, which is never filtered by.
 
 ### Custom filter panel {#custom-filter-panel}
@@ -462,8 +465,7 @@ group's view filters, as a calendar filters its group by the period it shows. Th
 with those, with the form's own `FILTERS` and with its filter groups.
 
 `viewFilters` lists them beside `list` and `keys`, where the rows are drawn: always there, and empty until the view
-states any. Each entry is a condition in the same format as [`filters`](#filters) — `property`, `compare`, `value`,
-`negation`, `or` —, on a property of the group named the same way, wherever it is drawn.
+states any. Each entry uses the same fields as [`filters`](#filters). It can name a property of the group wherever it is drawn.
 
 `controller.<group>.viewFilters.change(conditions)` — a member in the same place, and only there — states the whole
 list, an array, read as an array of `filters.change` is: what a condition leaves out of `compare` and `negation` is the
@@ -531,7 +533,7 @@ it on the node, no members, no names taken.
 | `updatePending` | `update()` | retrieves the changes the server defers while the update is manual | the update |
 | `filterControlsVisible` | `filterControlsVisible.change(shown)` | whether the platform's filter controls are shown — the buttons of its FILTERCONTROLS and the condition editors of its FILTERS panel and of the property filters' rows it draws; shown on a panel with no conditions, with one to fill in | the filter button |
 | `listView`, `listViews` | `listView.change(name)` | the rows of the platform's table shown in another view type, one of `listViews`: `grid`, `pivot`, and `custom`, `map` or `calendar` where the group has one | the view type switch |
-| | `getStatistics(type[, property])` | the [statistics](#column-statistics) of the group's rows — of the marked ones only, where the user has marked any, as the platform counts them —, as a `Promise` of the server's answer, a request as `getValues` is: those `type` names — `'count'` the number of the rows, `'sum'` the sum of a column of them, `'all'` all the statistics of the column; the column, `property`, a property of the group named as a [sorting](React_trees_sortings_selection.md#orders) names one, not one grouped in columns — for `'sum'` a number property, for `'all'` one of any class, none for `'count'` | the count, the sum and the statistics — of the grid's current column; the call names its column itself, the view's current one or any other |
+| | `getStatistics(type[, property[, column]])` | returns a `Promise` of the server's [statistics](#column-statistics) for the group's rows, restricted to marked rows when any are marked. Use `'count'` for the number of rows with no property argument, `'sum'` for the sum of a numeric property, or `'all'` for the statistics of a property of any class. Use the property's integration SID as in a [sorting](React_trees_sortings_selection.md#orders). For `'sum'` or `'all'` on a property grouped in columns, also pass the [`column`](React_trees_sortings_selection.md#columns) argument | the count, the sum and the statistics — of the grid's current column; the call names its column itself, the view's current one or any other |
 | | `export()` | the group's rows exported to Excel, the server's report of them | the export — which on a pivot exports the pivot |
 
 What the buttons act on is the platform's: `filterControlsVisible` shows and hides the PLATFORM's filter controls — its

@@ -195,11 +195,11 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `changeFilterControlsVisible(table, shown)` | the [toolbar](React_filters_and_toolbar.md#toolbar)'s `filterControlsVisible.change(shown)` | a list group's SID, or a tree's name |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | the filter group's name |
 | `changeViewFilters(group, conditions)` | `<group>.viewFilters.change(conditions)` — the [view filters](React_filters_and_toolbar.md#view-filters) of the rows another container draws; refused where the platform draws them | the SID of a list group not in a tree |
-| `getStatistics(group, type[, property])` | `<group>.getStatistics(type[, property])` — a `Promise` | a list group's SID |
+| `getStatistics(group, type[, property[, column]])` | [`<group>.getStatistics(type[, property[, column]])`](React_filters_and_toolbar.md#toolbar) — a `Promise` | a list group's SID |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | a list group's SID |
 | `export(table)` | `<table>.export()` | a list group's SID, or a tree's name |
-| `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given | `'<group>.<property>'`, a property of the empty group by its name |
-| `getValues(property, value[, {row, mode, count}])` | `<group>.<property>.getValues(value[, options])`, the [suggestion list](#looking-up-values) — a `Promise`. The [row](#row-identity-contract) belongs to the named group | the same |
+| `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given. The call refuses a property [grouped in columns](React_trees_sortings_selection.md#columns). Use its member to specify the column | `'<group>.<property>'`, a property of the empty group by its name |
+| `getValues(property, value[, {row, column, mode, count}])` | `<group>.<property>.getValues(value[, row[, column]][, options])`, the [suggestion list](#looking-up-values) — a `Promise`. The [row](#row-identity-contract) belongs to the named group | the same |
 
 `changeFilter` is refused if the design removes the property's `FILTER` component or a container holding it. `changeFilters` can still state a condition on that property.
 
@@ -256,12 +256,13 @@ controller.form.batch(() => {                     // one request, the tab select
 A query too short for the server to search rejects it with the message the platform's editor shows then — "String too short to search", in the user's language —, as `form.exec` and `form.eval` reject with the server's message. An answer the server gave before it was sure the form's unsaved changes do not affect it contains `more` too — the `Promise` of the final answer.
 
 ```js
-controller.<group>.<property>.getValues(value[, {row, mode, count}]);
-controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   // the same, by the property's name
+controller.<group>.<property>.getValues(value[, row[, column]][, {mode, count}]);
+controller.form.getValues('<group>.<property>', value[, {row, column, mode, count}]);   // the same, by the property's name - the row and the column in its options
 ```
 
 - `value` — the typed query to match against, a string.
 - `row` — the optional [row](#row-identity-contract) to restrict the lookup to. A list property's member and the form controller use the current object if it is omitted. A property of the empty group takes no row. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
+- `column` — the [column](React_trees_sortings_selection.md#columns) of a property grouped in columns.
 - `mode` — one of:
 
   | `mode` | result | `item.objects` | `item.key` |
@@ -364,7 +365,7 @@ A field the filter does not know, a group the form does not have and a window th
 
 In addition to the [value format requirements](#value-formats), three restrictions apply. A call refuses a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
 
-What the form's controller cannot name is not in the state: a property with no name of its own in its group — one drawn twice under one name, one with `NOEXTID` — and a property grouped in columns. A sorting or a condition on such a property is not in `orders` or `filters` either, so `changeOrders` given the array back drops such a sorting, and `changeFilters` such a condition on a property drawn twice under one name.
+The state omits properties without a unique name in their group, such as a property drawn twice under one name or one with `NOEXTID`, and properties grouped in columns. It also omits their sortings and filter conditions. Passing the state's arrays to `changeOrders` or `changeFilters` can therefore remove omitted sortings or conditions, including those on properties grouped in columns.
 
 ### Batch {#batch}
 
@@ -454,7 +455,7 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 A value from a view or the [form's state](#state) can be passed back unchanged to a member's `change`, to `form.changeProperty` or as a condition's `value`, except for a file and for a change that requires a different type. A download link does not supply the file. When the property entry in the state has `changeType`, the change takes a value of that type. A date or time string has no time zone, but a `ZDATETIME`'s offset, and must use a format of its class, as in the table. Any other string is refused, and so is a day its month does not have. For a number, the client refuses `NaN` and infinities, including their string representations. A value of another kind is refused for a number or a logical as well: `true`, `[1]` or `'many'` for a number, `'yes'`, `[]` or an object for a logical.
 
 :::info
-A [row handle](#row-identity-contract) such as `otherRow.objects` identifies a row. Passing it as an FK value is refused because the value must be the target object's numeric id.
+An `objects` handle identifies a [row](#row-identity-contract) or a [column](React_trees_sortings_selection.md#columns). Passing it as an FK value is refused because the value must be the target object's numeric id.
 :::
 
 The format is the same in the read direction: an object property's value arrives in the data row as this same numeric id, so it can be compared with the target row's `row.objectValues.<object>` or passed back as an FK value without conversion.
