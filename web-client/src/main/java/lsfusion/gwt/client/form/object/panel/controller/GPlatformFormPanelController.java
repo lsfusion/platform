@@ -48,11 +48,6 @@ public final class GPlatformFormPanelController extends GPlatformPanelController
     }
 
     @Override
-    public GGroupObjectValue getColumnKey(GGroupObjectValue rendererKey) {
-        return rendererKey; // the renderer key IS the column key here, so there is nothing to project
-    }
-
-    @Override
     public GGroupObjectValue getRowKey(GGroupObjectValue rendererKey) {
         return null; // a panel renderer draws its group's current object, so it has no row of its own
     }

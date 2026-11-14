@@ -85,7 +85,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         NativeHashMap<GGroupObjectValue, Integer> newRenderedColumnKeys = new NativeHashMap<>();
         for (int i = 0; i < rendererKeys.size(); i++) {
             GGroupObjectValue rendererKey = rendererKeys.get(i);
-            if (showIfs == null || PValue.getBooleanValue(showIfs.get(panelController.getColumnKey(rendererKey)))) {
+            if (showIfs == null || PValue.getBooleanValue(showIfs.get(property.filterColumnKeys(rendererKey)))) {
                 Integer oldColumnKeyOrder = renderedKeys.remove(rendererKey);
                 if (oldColumnKeyOrder != null) {
                     if (panelController.recreateRendererOnMove(oldColumnKeyOrder, i)) {
@@ -154,7 +154,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     }
 
     public ComponentViewWidget addPanelRenderer(GGroupObjectValue rendererKey, Result<CaptionWidget> caption) {
-        PanelRenderer newRenderer = property.createPanelRenderer(form, GPropertyPanelController.this, panelController.getColumnKey(rendererKey), panelController.getRowKey(rendererKey), caption);
+        PanelRenderer newRenderer = property.createPanelRenderer(form, GPropertyPanelController.this, property.filterColumnKeys(rendererKey), panelController.getRowKey(rendererKey), caption);
         ComponentViewWidget component = newRenderer.getComponentViewWidget();
         component.setPropertyName(property); // wherever it is put: by the form's layout, or into a row a React view draws
         renderers.put(rendererKey, newRenderer);
@@ -189,7 +189,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         NativeHashMap<GGroupObjectValue, PValue> values = attribute(reader);
         if (values == null)
             return null;
-        return values.get(reader.isColumnAttribute(property) ? panelController.getColumnKey(rendererKey) : rendererKey);
+        return values.get(reader.isColumnAttribute(property) ? property.filterColumnKeys(rendererKey) : rendererKey);
     }
 
     private void updateRenderer(GGroupObjectValue rendererKey, PanelRenderer renderer) {

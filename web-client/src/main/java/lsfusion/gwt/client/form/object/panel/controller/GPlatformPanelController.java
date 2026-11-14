@@ -61,10 +61,6 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     // server rather than as a bug
     public abstract GGroupObjectValue getRendererKey(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
 
-    // where the readers the server reads over the COLUMN axis land for this renderer - they arrive at the column key
-    // even for a grid property, while the rest arrive per cell (GPropertyReader.isColumnAttribute says which is which)
-    public abstract GGroupObjectValue getColumnKey(GGroupObjectValue rendererKey);
-
     // the ROW a renderer draws, or null when it draws its group's current object. It becomes the renderer's row key,
     // which is what makes its full key - and so every value it reads and every change it makes - address that row
     public abstract GGroupObjectValue getRowKey(GGroupObjectValue rendererKey);

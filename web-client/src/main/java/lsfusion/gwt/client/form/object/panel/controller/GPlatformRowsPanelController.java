@@ -153,11 +153,6 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
     }
 
     @Override
-    public GGroupObjectValue getColumnKey(GGroupObjectValue rendererKey) {
-        return GGroupObjectValue.EMPTY; // a per-row property has no column groups, so that axis is empty for every row
-    }
-
-    @Override
     public GGroupObjectValue getRowKey(GGroupObjectValue rendererKey) {
         return rendererKey; // the key IS the row: that is what makes the renderer read and write that row
     }

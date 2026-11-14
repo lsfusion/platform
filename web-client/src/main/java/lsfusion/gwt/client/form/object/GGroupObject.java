@@ -157,28 +157,21 @@ public class GGroupObject implements Serializable, HasNativeSID {
     }
 
     public static ArrayList<GGroupObjectValue> mergeGroupValues(LinkedHashMap<GGroupObject, ArrayList<GGroupObjectValue>> groupObjectColumnKeys) {
-        if (groupObjectColumnKeys.isEmpty()) {
-            return GGroupObjectValue.SINGLE_EMPTY_KEY_LIST;
-        } else if (groupObjectColumnKeys.size() == 1) {
+        if (groupObjectColumnKeys.size() == 1) {
             return groupObjectColumnKeys.values().iterator().next();
         }
 
-        //находим декартово произведение ключей колонок
+        // the product of the column groups' keys, as the server joins their rows (FormInstance.queryPropertyObjectValues):
+        // none where a group has none, the key of no objects where there is no group
         ArrayList<GGroupObjectValue> propColumnKeys = GGroupObjectValue.SINGLE_EMPTY_KEY_LIST;
-        for (Map.Entry<GGroupObject, ArrayList<GGroupObjectValue>> entry : groupObjectColumnKeys.entrySet()) {
-            ArrayList<GGroupObjectValue> groupColumnKeys = entry.getValue(); // mutable
-
-            if(propColumnKeys.isEmpty()) {
-                propColumnKeys = new ArrayList<>(groupColumnKeys);
-            } else {
-                ArrayList<GGroupObjectValue> newPropColumnKeys = new ArrayList<>();
-                for (GGroupObjectValue propColumnKey : propColumnKeys) {
-                    for (GGroupObjectValue groupObjectKey : groupColumnKeys) {
-                        newPropColumnKeys.add(GGroupObjectValue.getFullKey(propColumnKey, groupObjectKey));
-                    }
+        for (ArrayList<GGroupObjectValue> groupColumnKeys : groupObjectColumnKeys.values()) {
+            ArrayList<GGroupObjectValue> newPropColumnKeys = new ArrayList<>();
+            for (GGroupObjectValue propColumnKey : propColumnKeys) {
+                for (GGroupObjectValue groupObjectKey : groupColumnKeys) {
+                    newPropColumnKeys.add(GGroupObjectValue.getFullKey(propColumnKey, groupObjectKey));
                 }
-                propColumnKeys = newPropColumnKeys;
             }
+            propColumnKeys = newPropColumnKeys;
         }
 
         return propColumnKeys;

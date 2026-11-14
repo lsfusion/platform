@@ -183,8 +183,21 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return asyncExec instanceof GAsyncInput ? ((GAsyncInput) asyncExec).inputListActions : null;
     }
 
+    // the column groups its columns are keyed by: those in a grid, as on the server
+    // (PropertyDrawInstance.getColumnGroupObjectsInGrid) - one in a panel has no rows, so its object is in no column's key,
+    // as getColumnKeys finds no rows of it
+    public List<GGroupObject> getColumnGroupObjectsInGrid() {
+        List<GGroupObject> inGrid = new ArrayList<>();
+        if (columnGroupObjects != null)
+            for (GGroupObject columnGroupObject : columnGroupObjects)
+                if (columnGroupObject.viewType.isList())
+                    inGrid.add(columnGroupObject);
+        return inGrid;
+    }
+
+    // ... and the key of the column a full key names: of these groups' objects
     public GGroupObjectValue filterColumnKeys(GGroupObjectValue fullCurrentKey) {
-        return fullCurrentKey.filter(columnGroupObjects != null ? columnGroupObjects : Collections.emptyList());
+        return fullCurrentKey.filter(getColumnGroupObjectsInGrid());
     }
 
     public Boolean loadingReplaceImage;
@@ -956,12 +969,14 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
     public static ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property, NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> currentGridObjects) {
         ArrayList<GGroupObjectValue> columnKeys = GGroupObjectValue.SINGLE_EMPTY_KEY_LIST;
         if (property.columnGroupObjects != null) {
+            // of its column groups in a grid - one in a panel keys no column -, none while the form has not got the rows
+            // of one of them
             LinkedHashMap<GGroupObject, ArrayList<GGroupObjectValue>> groupColumnKeys = new LinkedHashMap<>();
-            for (GGroupObject columnGroupObject : property.columnGroupObjects) {
+            for (GGroupObject columnGroupObject : property.getColumnGroupObjectsInGrid()) {
                 ArrayList<GGroupObjectValue> columnGroupKeys = currentGridObjects.get(columnGroupObject);
-                if (columnGroupKeys != null) {
-                    groupColumnKeys.put(columnGroupObject, columnGroupKeys);
-                }
+                if (columnGroupKeys == null)
+                    return new ArrayList<>();
+                groupColumnKeys.put(columnGroupObject, columnGroupKeys);
             }
 
             columnKeys = GGroupObject.mergeGroupValues(groupColumnKeys);

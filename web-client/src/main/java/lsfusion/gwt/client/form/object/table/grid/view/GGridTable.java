@@ -795,7 +795,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     // a column's bindings: taken with the grid while the property is a column of it, and pressed on its selected row
     @Override
     public Widget getBindingWidget(GPropertyDraw property) {
-        return properties.contains(property) ? getWidget() : null;
+        return containsProperty(property) ? getWidget() : null;
     }
     @Override
     public void onBinding(GPropertyDraw property, Event event) {

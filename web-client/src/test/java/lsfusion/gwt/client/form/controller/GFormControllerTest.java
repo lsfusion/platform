@@ -163,6 +163,7 @@ import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
 import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
+import lsfusion.gwt.client.form.object.table.grid.view.GStateTableView;
 import lsfusion.gwt.client.form.property.cell.classes.view.HTMLTextCellRenderer;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
@@ -3623,6 +3624,90 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // a column group in a PANEL has no rows, so its object is in no column's key, as on the server
+    // (PropertyDrawInstance.getColumnGroupObjectsInGrid): a cell's full key, which holds the current object of every
+    // group, gives the key of the column the form has, and that key gives itself
+    public void testAColumnGroupInAPanelIsInNoColumnsKey() {
+        RowsForm rows = new RowsForm();
+        columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        columnGroup(rows, 95, "mode", GClassViewType.PANEL);
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7);
+        GGroupObjectValue cell = GGroupObjectValue.getFullKey(GGroupObjectValue.getFullKey(rows.one, seven), new GGroupObjectValue(95, 3));
+        assertEquals(seven, rows.qty.filterColumnKeys(cell));
+        assertEquals(seven, rows.qty.filterColumnKeys(seven));
+    }
+    // ... and the columns of a property of two column groups are the product of their rows, as the server joins them:
+    // none where one of them has no rows, or none the form has got yet, not the other's rows alone
+    public void testTheColumnsOfTwoColumnGroupsAreTheProductOfTheirRows() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST), modes = columnGroup(rows, 95, "mode", GClassViewType.LIST);
+        NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> gridObjects = new NativeSIDMap<>();
+        gridObjects.put(modes, new ArrayList<>(Arrays.asList(new GGroupObjectValue(95, 3), new GGroupObjectValue(95, 4))));
+        assertEquals(new ArrayList<GGroupObjectValue>(), GPropertyDraw.getColumnKeys(rows.qty, gridObjects));
+        gridObjects.put(kinds, new ArrayList<>());
+        assertEquals(new ArrayList<GGroupObjectValue>(), GPropertyDraw.getColumnKeys(rows.qty, gridObjects));
+
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7);
+        gridObjects.put(kinds, new ArrayList<>(Collections.singletonList(seven)));
+        assertEquals(Arrays.asList(GGroupObjectValue.getFullKey(seven, new GGroupObjectValue(95, 3)), GGroupObjectValue.getFullKey(seven, new GGroupObjectValue(95, 4))),
+                GPropertyDraw.getColumnKeys(rows.qty, gridObjects));
+    }
+    // ... and one with no columns, its column group with no rows, is no column of the view of its rows: the platform's
+    // table takes no binding of it, which it has nowhere to press, so another one takes the key; and a classic CUSTOM's
+    // current column - the one a sum and a FILTER start on - is the first column it has, of the property after it
+    public void testAPropertyInColumnsWithNoColumnIsNoColumnOfAView() {
+        GForm form = form("noColumns");
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i"), j = platformGrid(form, 70, "j");
+        j.listViewType = GListViewType.CUSTOM; j.customRenderFunction = "noColumnsView"; // CUSTOM 'noColumnsView'
+        GPropertyDraw iQty = column(form, 85, "iQty", i), jQty = column(form, 75, "jQty", j), jName = column(form, 76, "jName", j);
+        iQty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        jQty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        installCustomView("noColumnsView");
+        try {
+            GFormController controller = controllerApart(form);
+            GGroupObjectValue i1 = new GGroupObjectValue(80, 1), j1 = new GGroupObjectValue(70, 1);
+            GFormChanges shown = new GFormChanges();
+            shown.gridObjects.put(d, new ArrayList<>());
+            shown.gridObjects.put(i, new ArrayList<>(Collections.singletonList(i1))); shown.objects.put(i, i1);
+            shown.gridObjects.put(j, new ArrayList<>(Collections.singletonList(j1))); shown.objects.put(j, j1);
+            for (GPropertyDraw property : Arrays.asList(iQty, jQty, jName))
+                shown.properties.put(property, new NativeHashMap<>());
+            controller.applyRemoteChanges(shown, 1);
+            assertNull(platformGridView(controller, i).getBindingWidget(iQty));
+            GStateTableView custom = stateView(controller, j.grid);
+            assertSame(jName, custom.getCurrentProperty());
+            assertEquals(GGroupObjectValue.EMPTY, custom.getCurrentColumnKey());
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "noColumnsView");
+        }
+    }
+    // one more column group of qty, of one object - a LIST one with its grid, which the platform draws
+    private static GGroupObject columnGroup(RowsForm rows, int id, String name, GClassViewType viewType) {
+        GGroupObject columnGroup = new GGroupObject();
+        columnGroup.ID = id; columnGroup.nativeSID = "g" + id; columnGroup.sID = name + "s"; columnGroup.viewType = viewType;
+        columnGroup.objects.add(new GObject(columnGroup, name, id, name, GIntegerType.instance));
+        rows.form.groupObjects.add(columnGroup);
+        if (viewType.isList()) {
+            GGrid grid = new GGrid();
+            grid.ID = id + 1; grid.nativeSID = "c" + grid.ID; grid.sID = "GRID(" + columnGroup.sID + ")"; grid.groupObject = columnGroup;
+            grid.width = -2; grid.height = -2; grid.lineWidth = -1; grid.lineHeight = -1;
+            grid.container = rows.form.mainContainer; rows.form.mainContainer.children.add(grid);
+            layout(grid);
+            grid.toolbar = new GToolbar();
+            grid.toolbar.ID = id + 2; grid.toolbar.sID = "TOOLBARSYSTEM(" + columnGroup.sID + ")"; grid.toolbar.visible = false;
+            grid.filterControls = new GFilterControls();
+            grid.filterControls.ID = id + 3; grid.filterControls.sID = "FILTERCONTROLS(" + columnGroup.sID + ")";
+            grid.filtersContainer = new GContainer();
+            grid.filtersContainer.ID = id + 4; grid.filtersContainer.sID = "FILTERS(" + columnGroup.sID + ")";
+            columnGroup.grid = grid;
+            columnGroup.listViewType = GListViewType.GRID;
+        }
+        if (rows.qty.columnGroupObjects == null)
+            rows.qty.columnGroupObjects = new ArrayList<>();
+        rows.qty.columnGroupObjects.add(columnGroup);
+        return columnGroup;
+    }
     // a host registered before the property arrives waits for its row's renderer, and receives that row's value
     public void testARowHostPlacedBeforeItsRendererReceivesItsOwnValue() {
         RowsForm rows = new RowsForm();
@@ -4625,6 +4710,11 @@ public class GFormControllerTest extends GWTTestCase {
     }-*/;
     // ... and the view the platform draws a table's rows in - a grid, a tree
     private static native DataGrid<?> platformView(GFormController controller, GGridProperty table) /*-{
+        var rows = @lsfusion.gwt.client.form.controller.GFormControllerTest::tableController(*)(controller, table);
+        return rows.@lsfusion.gwt.client.form.object.table.controller.GPlatformTableController::view;
+    }-*/;
+    // ... a classic CUSTOM, a pivot
+    private static native GStateTableView stateView(GFormController controller, GGridProperty table) /*-{
         var rows = @lsfusion.gwt.client.form.controller.GFormControllerTest::tableController(*)(controller, table);
         return rows.@lsfusion.gwt.client.form.object.table.controller.GPlatformTableController::view;
     }-*/;
