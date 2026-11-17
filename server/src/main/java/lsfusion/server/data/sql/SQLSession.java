@@ -4043,14 +4043,18 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
 
     private boolean balanceConnection(DataAdapter.NeedServer needServer, boolean alreadyLocked) throws SQLException, SQLHandledException {
 
-        // we want to create connection outside the lock (because it's done async), but inside the lock create only if needed
-        if(alreadyLocked) {
-            DataAdapter.NeedServer fNeedServer = needServer;
-            needServer = (adapter, lsn) -> {
-                DataAdapter.Server server = fNeedServer.getServer(adapter, lsn);
-                return server.equals(DataAdapter.getServer(privateConnection.sql)) ? null : server;
-            };
-        }
+        // a connection is opened only to move the session to another server : one already on the server asked for has nothing to move - with a single database server that is every session,
+        // and the balancing round would open and close a connection for each of them every few seconds. Without the lock (the connection is opened outside it, since that takes a while)
+        // the session's connection is read as a hint - it can change or go meanwhile -, and the lock below asks again
+        DataAdapter.NeedServer fNeedServer = needServer;
+        needServer = (adapter, lsn) -> {
+            ExConnection current = privateConnection;
+            DataAdapter.Server currentServer = current != null ? DataAdapter.getServer(current.sql) : null;
+            if(currentServer == null) // no connection, or one its owner closed since : nothing to move
+                return null;
+            DataAdapter.Server server = fNeedServer.getServer(adapter, lsn);
+            return currentServer.equals(server) ? null : server;
+        };
 
         Connection newConnection = connectionPool.getBalanceConnection(needServer, lsnProvider);
         if(newConnection != null) { // if we are already on that server - return

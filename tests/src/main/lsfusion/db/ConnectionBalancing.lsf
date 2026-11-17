@@ -14,3 +14,13 @@ testClosedSessionBalanced 'A session closed after the balancing took it is skipp
     cbBalanceClosed();
     assertNull(cbFailure(), cbFailure());
 }
+
+// it moves a session to the server that suits it best, opening the connection for the move before it locks the session
+// - also where that server is the one the session is on, which with a single database server is every session : the
+// connection was opened only to be closed, for every session holding one, every few seconds
+cbBalanceOnItsServer INTERNAL 'lsfusion.tests.BalanceSessionOnItsServerAction' ();
+
+testSessionOnItsServerNotBalanced 'A session on the server the balancing picks opens no connection' () {
+    cbBalanceOnItsServer();
+    assertNull(cbFailure(), cbFailure());
+}
