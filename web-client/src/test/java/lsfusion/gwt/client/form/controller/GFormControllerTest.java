@@ -991,7 +991,12 @@ public class GFormControllerTest extends GWTTestCase {
         };
         var columnOnly = { // ... of a column's entry
             current: "whether the grid's selection is on the column: the drawn grid's, which a call moves (changeColumn) before it copies or pastes",
-            selected: "the same, of the columns selected"
+            selected: "the same, of the columns selected",
+            width: "how the platform's grid lays the column out, for a view's own drawing: no call takes it",
+            flex: "the same",
+            sticky: "the same",
+            align: "the same",
+            focusable: "the same"
         };
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };

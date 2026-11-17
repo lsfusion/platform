@@ -177,7 +177,7 @@ The root is the exception: the platform passes it a new `props.data` on every ch
 
 For every property drawn on a form the platform computes semantic options that determine how it is shown — its caption, image, background and text colors, whether it is read-only or disabled, its comment, the text shown in an empty cell, its tooltip. They come from the property's design and from the data-dependent options of the [properties and actions block](Properties_and_actions_block.md) (`HEADER`, `IMAGE`, `BACKGROUND`, `FOREGROUND`, `READONLYIF`, `OPTIONS` and the rest), so an option that depends on the data is recomputed per row.
 
-Native element classes and fonts are not projected: a React component owns its CSS. `background` and `foreground` are projected — they are `BACKGROUND` / `FOREGROUND` highlighting, a data-dependent business signal, not a theme the component's own CSS should own.
+Native element classes and fonts are not projected: a React component owns its CSS. A table property's column carries how the platform's grid lays it out — its [width and alignment](#column-layout) —, so a view that draws a table need not state them again. `background` and `foreground` are projected — they are `BACKGROUND` / `FOREGROUND` highlighting, a data-dependent business signal, not a theme the component's own CSS should own.
 
 #### Option locations {#option-locations}
 
@@ -271,6 +271,29 @@ function Row(props) {
     );
 }
 ```
+
+#### Column layout {#column-layout}
+
+The column entry of a table property `data.<g>.<prop>` also carries how the platform's grid lays the column out — its design resolved as the grid resolves it:
+
+| Option | What it is | JS value |
+| --- | --- | --- |
+| `width` | The width of a value: `valueWidth`, else `charWidth` characters, else the default of its type | string, a CSS length that follows the font, as the grid's does |
+| `flex` | The share of the free width the column takes (`flex`) | number; absent where it takes none |
+| `sticky` | The column stays in sight while the table is scrolled sideways (`sticky`) | `true`; absent otherwise |
+| `align` | The alignment of the value: the design's `valueAlignmentHorz`, else its type's — a number to the end, a logical to the center | `center` / `end` / `stretch`; absent for `start` |
+| `focusable` | The grid's keys skip the column (`focusable = FALSE`) | `false`; absent otherwise |
+
+```jsx
+function HeaderCell({ column }) {
+    return <div className="header-cell"
+                style={{ width: column.width, flexGrow: column.flex || 0, display: 'flex', justifyContent: column.align }}>
+        {column.caption}
+    </div>;
+}
+```
+
+A panel property's entry carries none of them: a panel is laid out by its containers.
 
 ### A selection {#select}
 

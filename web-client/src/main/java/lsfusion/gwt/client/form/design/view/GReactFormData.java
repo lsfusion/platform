@@ -21,6 +21,7 @@ import static lsfusion.gwt.client.form.design.view.GPropertyProjection.*;
 import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.GFormChanges;
+import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.classes.data.GFileType;
 import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
@@ -3123,11 +3124,31 @@ public class GReactFormData {
         public void focusProperty(GPropertyDraw property) {
             rowsPart.activateColumn(this);
         }
-        // the column: its attributes, what the property is, and what its rows say of it (emitColumn)
+        // the column: its attributes, what the property is, how the platform's grid lays it out, and what its rows say
+        // of it (emitColumn)
         void emit(JavaScriptObject entry) {
             emitAttributes(entry, columnReaders, GGroupObjectValue.EMPTY, property);
             emitPropertyFacts(entry, property, GValueFormat.JS);
+            emitLayout(entry);
             rowsPart.emitColumn(entry, this);
+        }
+        // ... its layout in the platform's grid, the design resolved as the grid resolves it: the width of a value -
+        // charWidth / valueWidth, else its type's -, as a CSS length, which follows the font as the grid's does
+        // (GGridPropertyTable.getColumnBaseWidth); the share of the free width it takes, where it takes one; whether it
+        // stays in sight on a sideways scroll; the value's alignment - the design's, else its type's -, where it is not
+        // the start; and whether the grid's keys skip it. Each is absent at its default, the width having none. No
+        // reader brings any of it: the language has no option of these that depends on the data
+        void emitLayout(JavaScriptObject entry) {
+            setField(entry, "width", property.getValueWidth(null, true, true).getString());
+            double flex = property.getFlex(RendererType.GRID);
+            if (flex > 0)
+                setField(entry, "flex", flex);
+            setFlag(entry, "sticky", property.sticky);
+            GFlexAlignment align = property.getHorzTextAlignment();
+            if (align != GFlexAlignment.START)
+                setField(entry, "align", align.name().toLowerCase());
+            if (!GGridPropertyTable.isFocusable(property))
+                setField(entry, "focusable", false);
         }
         void writeCell(GGroupObjectValue key) {
             JavaScriptObject row = rowsPart.editRow(key);

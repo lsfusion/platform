@@ -1059,6 +1059,7 @@ public class GReactFormDataTest extends GWTTestCase {
         property.ID = id; property.nativeSID = "p" + id; property.sID = name; property.integrationSID = name;
         property.groupObject = group; property.isList = list; property.container = scope;
         property.valueType = GIntegerType.instance;
+        property.valueAlignmentHorz = GFlexAlignment.START; // the server resolves one for every property
         property.loadingReader = new GLoadingReader(id, group != null ? group.ID : -1);
         property.pendingReader = new GPendingReader(id, group != null ? group.ID : -1);
         form.propertyDraws.add(property); scope.children.add(property);
@@ -3430,6 +3431,27 @@ public class GReactFormDataTest extends GWTTestCase {
         assertFalse(flag(field(f.node(), "price"), "askConfirm"));
         assertEquals("undefined", typeOf(field(f.node(), "price"), "askConfirmMessage"));
         assertEquals("boolean", typeOf(field(f.data(), "single"), "askConfirm"));
+    }
+
+    // a column's layout in the platform's grid (N116, G2): its width as a CSS length, always; its flex only where it
+    // takes a share of the free width; sticky only where it stays in sight; its value's alignment only where it is not
+    // the start; focusable only where the grid's keys skip it - a column's alone, a panel property's entry has none of them
+    public void testAColumnSaysItsLayoutInThePlatformsGrid() {
+        Fixture f = new Fixture(r -> {
+            r.price.setFlex(2); r.price.sticky = true; r.price.valueAlignmentHorz = GFlexAlignment.END;
+            r.quantity.focusable = false;
+        });
+        JavaScriptObject price = field(f.node(), "price"), quantity = field(f.node(), "quantity");
+        assertEquals("string", typeOf(price, "width"));
+        assertEquals(2.0, number(price, "flex"));
+        assertTrue(flag(price, "sticky"));
+        assertEquals("end", text(price, "align"));
+        assertEquals("undefined", typeOf(price, "focusable"));
+        assertEquals("undefined", typeOf(quantity, "flex"));
+        assertEquals("undefined", typeOf(quantity, "sticky"));
+        assertEquals("undefined", typeOf(quantity, "align"));
+        assertTrue(isFalseField(quantity, "focusable"));
+        assertEquals("undefined", typeOf(field(field(f.snapshots[1], "items"), "panel"), "width"));
     }
 
     // ===== A SELECTION a view draws (N32): its cell holds the options, as the platform's element gets them - each
