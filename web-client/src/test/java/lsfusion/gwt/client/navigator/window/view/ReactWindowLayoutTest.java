@@ -193,6 +193,35 @@ public class ReactWindowLayoutTest extends GWTTestCase {
         });
     }
 
+    // one element a component gives to two <Platform>s (their refs merged): both views are told it changed size - and
+    // the one left, after the other is taken away
+    public void testEveryWindowInOneHostIsToldItsSizeChanged() {
+        Element host = host();
+        mount(element, "System.forms", host);
+        mount(element, "System.root", host);
+        View formsView = views.get(forms), rootView = views.get(root);
+
+        delayTestFinish(5000);
+        Scheduler.get().scheduleDeferred(() -> {
+            int formsResized = formsView.resized, rootResized = rootView.resized;
+            JsniTestSupport.resize(host);
+            Scheduler.get().scheduleDeferred(() -> {
+                assertEquals(formsResized + 1, formsView.resized);
+                assertEquals(rootResized + 1, rootView.resized);
+
+                unmount(element, "System.forms", host);
+                Scheduler.get().scheduleDeferred(() -> {
+                    int left = rootView.resized;
+                    JsniTestSupport.resize(host);
+                    Scheduler.get().scheduleDeferred(() -> {
+                        assertEquals(left + 1, rootView.resized);
+                        finishTest();
+                    });
+                });
+            });
+        });
+    }
+
     private static Element host() {
         Element host = Document.get().createDivElement();
         RootPanel.getBodyElement().appendChild(host);

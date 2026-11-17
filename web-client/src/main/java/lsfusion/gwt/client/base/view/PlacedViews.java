@@ -72,6 +72,10 @@ public class PlacedViews<K> {
     // a host comes and goes only through addHost / removeHost, which watch its size while it is here
     private final NativeHashMap<K, Element> hosts = new NativeHashMap<>();  // where a view was asked for, moved or not
     private final NativeHashMap<K, Element> filled = new NativeHashMap<>(); // where one actually sits
+    // ... and the names each host in `hosts` was asked for, which a host that changed size is told by: a table that
+    // places the platform's cells in its rows has thousands of hosts, each told of once as it is drawn. Usually one
+    // name, but a component may give one element to several <Platform>s (their refs merged), and each is told
+    private final NativeHashMap<Element, ArrayList<K>> hostNames = new NativeHashMap<>();
     // the hosts that asked for a name another host already had. React renders the same <Platform> until its own props
     // change, so a host refused here is never offered again - and a component that stops rendering the one that WON
     // would leave the view parked with a place for it still on the screen. Kept in order: the eldest asks first
@@ -255,21 +259,37 @@ public class PlacedViews<K> {
 
     // a host changed size - what the browser says after the layout: the view in it, if one is, is told
     private void resized(Element host) {
-        filled.foreachEntry((name, filledHost) -> {
-            if (filledHost == host)
-                views.resized(name);
-        });
+        ArrayList<K> names = hostNames.get(host);
+        if (names != null)
+            for (K name : names)
+                if (filled.get(name) == host)
+                    views.resized(name);
     }
 
+    // the host is watched while any name holds it: a second <Platform> given the same element taken away leaves the
+    // first one's view still told
     private void addHost(K name, Element host) {
         hosts.put(name, host);
-        observe(host);
+        ArrayList<K> names = hostNames.get(host);
+        if (names == null) {
+            names = new ArrayList<>();
+            hostNames.put(host, names);
+            observe(host);
+        }
+        if (!names.contains(name)) // the same host mounted again for its name
+            names.add(name);
     }
 
     private void removeHost(K name) {
         Element host = hosts.remove(name);
-        if (host != null)
-            unobserve(host);
+        if (host != null) {
+            ArrayList<K> names = hostNames.get(host);
+            names.remove(name);
+            if (names.isEmpty()) {
+                hostNames.remove(host);
+                unobserve(host);
+            }
+        }
     }
 
     private native void observe(Element host)/*-{

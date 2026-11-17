@@ -52,7 +52,10 @@ public final class JsniTestSupport {
             this.targets = [];
             observers.push(this);
         };
-        $wnd.ResizeObserver.prototype.observe = function (target) { this.targets.push(target); };
+        $wnd.ResizeObserver.prototype.observe = function (target) { // a target observed again stays one, as in a browser
+            if (this.targets.indexOf(target) < 0)
+                this.targets.push(target);
+        };
         $wnd.ResizeObserver.prototype.unobserve = function (target) {
             var index = this.targets.indexOf(target);
             if (index >= 0)
