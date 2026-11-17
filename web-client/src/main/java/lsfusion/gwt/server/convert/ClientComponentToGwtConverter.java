@@ -322,6 +322,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         propertyDraw.differentFooter = clientPropertyDraw.footerType != null;
         propertyDraw.footerType = propertyDraw.differentFooter ? typeConverter.convertOrCast(clientPropertyDraw.footerType) : propertyDraw.valueType;
         propertyDraw.returnClass = typeConverter.convertOrCast(clientPropertyDraw.returnClass);
+        propertyDraw.valueClassName = clientPropertyDraw.valueClassName;
 
         propertyDraw.tag = clientPropertyDraw.tag;
         propertyDraw.footerTag = propertyDraw.differentFooter ? clientPropertyDraw.footerTag : propertyDraw.tag;

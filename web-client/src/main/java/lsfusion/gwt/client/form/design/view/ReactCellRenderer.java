@@ -180,6 +180,10 @@ public final class ReactCellRenderer extends CellRenderer {
         public PValue getCellValue(String errorPrefix, GGroupObjectValue key) {
             return context.getValue();
         }
+        public String getCellPattern(GGroupObjectValue key) {
+            String pattern = context.getPattern();
+            return pattern != null ? pattern : property.getPattern();
+        }
     }
 
     // the node the component is drawn in, a child of the cell's: mounted as it comes into the page and unmounted as

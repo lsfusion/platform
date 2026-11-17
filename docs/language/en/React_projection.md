@@ -234,6 +234,7 @@ A property the form hides when it opens is `hidden` until it is first sent. Read
 | `askConfirm` | Whether the design requests [confirmation](React_view_controller.md#confirmation) for a change or for running an action (`CONFIRM` or `askConfirm = TRUE`). Located alongside `type` | `true` / `false` |
 | `askConfirmMessage` | The question to ask: the design's `askConfirmMessage`, or the platform's own | string; only where `askConfirm` is `true` |
 | `notNull` | Whether the form marks the property as required — the design's [`notNull`](DESIGN_statement.md#propertyprops), or a property declared with [`NONULL`](Property_options.md) —, as the platform marks its column's header and, while it can be changed, its field. It is where `type` is | `true`; absent otherwise |
+| `valueType` | The class of the property's value, as the language spells it: `NUMERIC[14,2]`, `DATE`, `DATETIME`, `TIME`, `TBOOLEAN`, `COLOR`, `HTMLTEXT`, `LINK`, the name of a custom class, and so on — what `type` does not tell apart: the scale of a number, the kind of a date, a three-state logical, a color, a link, a file. It is where `type` is | string; absent for an action |
 | `hidden` | Whether the form hides the property now — by its `SHOWIF`, or by the `SHOWIF` of a container above it. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent while the form shows it |
 | `loading` | Whether a change of the cell still waits for the server's answer, whoever sent it — this view, through the property's member (`change` or `exec`, in a batch or outside one), or another part of the form | `true`; absent otherwise |
 | `pending` | Whether the server holds the property's values back: it does not read them while the form does not show what draws them, or while the group's manual update defers its changes. The values the view has — none before the first reading, a change of its own included — stay until the server reads them, and may not be current. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent otherwise |
@@ -294,6 +295,13 @@ function HeaderCell({ column }) {
 ```
 
 A panel property's entry carries none of them: a panel is laid out by its containers.
+
+A value is written as text and read back from it as the platform's grid does by the property's member: `format(value[, row])` returns the text the grid shows for a value — by the class of the value, the cell's `pattern` and the user's date, time and number formats —, `parse(text[, row])` the value a text is read as for a change of the cell — by the class a change of the property takes and the cell's `pattern`, as a pasted text is read —, in the shape `change` takes, an empty text being `null`; a text that class cannot read is refused, and so is `parse` of a property with no change. Neither is there for an action, for a [selection](#select), whose value is already the text of its options, nor for a file, which the grid shows as no text. Without a row they take the cell of the current object:
+
+```jsx
+const text = controller.o.sum.format(row.sum.value, row);   // '1,234.50', as the grid shows it
+controller.o.sum.change(controller.o.sum.parse(input, row), row);
+```
 
 ### A selection {#select}
 

@@ -131,6 +131,8 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
     public boolean differentFooter;
 
     public GClass returnClass;
+    // the class of its value as the language spells it, an action's none
+    public String valueClassName;
 
     public String tag;
     public String footerTag;

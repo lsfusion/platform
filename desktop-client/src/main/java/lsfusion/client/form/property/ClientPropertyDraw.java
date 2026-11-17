@@ -106,6 +106,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
     public ClientType valueType;
     public ClientType footerType;
     public ClientClass returnClass;
+    public String valueClassName;
 
     public String tag;
     public String footerTag;
@@ -728,6 +729,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         }
 
         returnClass = inStream.readBoolean() ? ClientTypeSerializer.deserializeClientClass(inStream) : null;
+        valueClassName = pool.readString(inStream);
         
         customRenderFunction = pool.readString(inStream);
         customCanBeRenderedInTD = pool.readBoolean(inStream);

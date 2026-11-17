@@ -57,6 +57,8 @@ public class GPropertyProjection {
     }
     public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
         setField(entry, "type", getTypeName(property, format));
+        // ... and the class of its value as the language spells it: NUMERIC[14,2], DATE, TBOOLEAN, a custom class's name
+        emitPresent(entry, "valueType", property.valueClassName);
         // whether it is an action - which a change runs, the platform drawing it as a button: there while it is
         if (property.isAction())
             setField(entry, "action", true);

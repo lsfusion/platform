@@ -6,6 +6,7 @@ import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.ui.Widget;
 
 import java.io.Serializable;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,6 +23,7 @@ import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.GFormChanges;
 import lsfusion.gwt.client.base.view.GFlexAlignment;
+import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GFileType;
 import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
@@ -2962,6 +2964,15 @@ public class GReactFormData {
         PValue getValueAt(GGroupObjectValue key) {
             return values.get(property, key);
         }
+        // the pattern of the cell a call names - and the one a value pasted into a cell is read by: the cell's, of a
+        // cell the view has, else the property's
+        public String getCellPattern(GGroupObjectValue key) {
+            return getPattern(getCellKey(key));
+        }
+        String getPattern(GGroupObjectValue cellKey) {
+            PValue pattern = cellKey != null && property.patternReader != null ? values.get(property.patternReader, cellKey) : null;
+            return pattern != null ? PValue.getStringValue(pattern) : property.getPattern();
+        }
 
         // ===== its controller (GFormController.propertyControllers): whether the form shows it now - a dropped one is
         // not, so a reconciliation does not make an old value up for it
@@ -3161,11 +3172,6 @@ public class GReactFormData {
             if (property.select != null)
                 return ReactSelect.getValue(property, getValueAt(key));
             return property.formatCopy(getValueAt(key), property.getPasteType(), getPattern(key));
-        }
-        // the pattern a value pasted into a cell is read by: the cell's, of a row the view has, else the property's
-        String getPattern(GGroupObjectValue key) {
-            PValue pattern = key != null && property.patternReader != null ? values.get(property.patternReader, key) : null;
-            return pattern != null ? PValue.getStringValue(pattern) : property.getPattern();
         }
         // a cell, in the row
         void fillRow(JavaScriptObject row, GGroupObjectValue key) {
@@ -4484,6 +4490,9 @@ public class GReactFormData {
         GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey);
         // ... and the value of that cell, a change not answered yet included: what a pick is made against
         PValue getCellValue(String errorPrefix, GGroupObjectValue key);
+        // ... and the pattern its value is written and read by: the cell's PATTERN where the form computes one, else the
+        // property's
+        String getCellPattern(GGroupObjectValue key);
 
         // change(value[, row]): the value is given - null clears it - since running the property's change event without
         // one is exec(), and an action has no value to set
@@ -4508,6 +4517,51 @@ public class GReactFormData {
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' asks for a value" + (property.isAction()
                         ? ", which no call can give an action" : ", which a view gives itself: call change(value)"));
             return changeValue(errorPrefix, objectOrKey, UNDEFINED);
+        }
+        // format(value[, row]): the text the platform's grid shows for a value in the cell a call names - the renderer of
+        // the type the cell is drawn by, with the cell's pattern and the user's formats; none for none. Not of a
+        // selection, whose value is already the text of its options
+        default String format(String surface, JavaScriptObject value, JavaScriptObject objectOrKey) {
+            String errorPrefix = controllerPrefix(surface);
+            GPropertyDraw property = getProperty();
+            checkFormatted(errorPrefix, property, "format");
+            GType type = property.getRenderType(RendererType.CELL);
+            PValue pValue = JSValueConverter.convertFromJSValue(type, value);
+            String pattern = getCellPattern(getMemberKey(errorPrefix, objectOrKey));
+            return pValue != null ? type.createCellRenderer(property).format(pValue, RendererType.CELL, pattern) : null;
+        }
+        // ... parse(text[, row]): back - the value a text is read as for a change of the cell, by the type a change of
+        // the property takes (getExternalChangeType, as change() reads its value) and the cell's pattern, as a pasted
+        // text is read, in the shape change() takes; an empty text is none, one the type cannot read is refused, and so
+        // is a property with no change to read a value for
+        default JavaScriptObject parse(String surface, String text, JavaScriptObject objectOrKey) {
+            String errorPrefix = controllerPrefix(surface);
+            GPropertyDraw property = getProperty();
+            checkFormatted(errorPrefix, property, "parse");
+            if (text == null)
+                throw refusal(errorPrefix + "the text must be a string");
+            GType type = property.getExternalChangeType();
+            if (type == null)
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' has no change to read a value for");
+            String pattern = getCellPattern(getMemberKey(errorPrefix, objectOrKey));
+            if (text.isEmpty())
+                return null;
+            try {
+                return JSValueConverter.convertToJSValue(type, null, false, type.parseString(text, pattern));
+            } catch (ParseException e) {
+                throw refusal(errorPrefix + "'" + text + "' is not a value of '" + property.integrationSID + "'"
+                        + (property.valueClassName != null ? " (" + property.valueClassName + ")" : ""));
+            }
+        }
+        // ... which an action has no value for, a selection none of its own, and a file none the grid shows as text - it
+        // draws a file as its icon or its picture
+        static void checkFormatted(String errorPrefix, GPropertyDraw property, String verb) {
+            if (property.isAction())
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' is an action, which has no value to " + verb);
+            if (property.getRenderType(RendererType.CELL) instanceof GFileType)
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' is a file, which has no text to " + verb);
+            if (property.select != null)
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection: its value is the text of its options, as `select` gives them");
         }
         // whether its change asks a value before it runs - its change type -, in the cell the change is made in, which
         // neither a call nor a binding of a view has: exec() is refused, and no binding is taken (getBindingWidget) -
@@ -4553,6 +4607,14 @@ public class GReactFormData {
             //   .getValues(value, {row, mode, count})   ... for that row, from that lookup, that many more
             getValues: function (value, options) {
                 return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::getValues(*)(prefix + "getValues()", typeof value === 'string' ? value : null, options);
+            },
+            //   .format(value)          the text the platform shows for the value in the current cell       .format(value, row)   ... in that row's
+            format: function (value, object) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::format(*)(prefix + "format()", value === undefined ? null : value, object === undefined ? null : object);
+            },
+            //   .parse(text)            the value the text is read as in the current cell       .parse(text, row)   ... in that row's
+            parse: function (text, object) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::parse(*)(prefix + "parse()", typeof text === 'string' ? text : null, object === undefined ? null : object);
             }
         };
         return member;

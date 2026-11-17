@@ -780,8 +780,9 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
             }
         }
 
+        ValueClass valueClass = null;
         if(isProperty(pool.context)) {
-            ValueClass valueClass = ((PropertyObjectEntity<?>) debug).property.getValueClass(ClassType.formPolicy);
+            valueClass = ((PropertyObjectEntity<?>) debug).property.getValueClass(ClassType.formPolicy);
             outStream.writeBoolean(valueClass != null);
             if(valueClass != null)
                 valueClass.serialize(outStream);
@@ -789,6 +790,9 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
             outStream.writeBoolean(true);
             outStream.writeByte(DataType.ACTION);
         }
+        // ... and as the language spells it (NUMERIC[14,2], DATE, TBOOLEAN, a custom class's name): what a React view is
+        // told its value is
+        pool.writeString(outStream, valueClass != null ? valueClass.getParsedName() : null);
 
         pool.writeString(outStream, getCustomRenderFunction(pool.context));
         pool.writeBoolean(outStream, isCustomCanBeRenderedInTD(pool.context));

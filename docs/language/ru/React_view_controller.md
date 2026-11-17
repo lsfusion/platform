@@ -36,7 +36,8 @@ title: 'Контроллер представления React'
 | `<group>.<property>.change(value[, row])` | задаёт значение — на текущем объекте или на переданной строке | `Promise` |
 | `<group>.<property>.exec([row])` | выполняет событие изменения свойства либо действие — на текущем объекте или на переданной строке | `Promise` |
 | `<group>.<property>.getValues(value[, {row, mode, count}])` | ограниченный список подсказок с сервера | `Promise` |
-| `<property>.change(value)` / `.exec()` / `.getValues(...)` | то же для свойства пустой группы — без строки | `Promise` |
+| `<group>.<property>.format(value[, row])` / `.parse(text[, row])` | текст, который таблица платформы показывает для значения, и значение, которым читается текст, — по классу значения, `pattern` ячейки и форматам пользователя ([Раскладка колонки](React_projection.md#column-layout)) | строка / значение |
+| `<property>.change(value)` / `.exec()` / `.getValues(...)` / `.format(value)` / `.parse(text)` | то же для свойства пустой группы — без строки | то же |
 | `<group>.expand(row)` / `.collapse(row)` / `.toggle(row)` | раскрывает или сворачивает один узел [дерева](React_trees_sortings_selection.md#trees) — узел это строка группы; только там, где рисуются строки дерева | `Promise` |
 | `<group>.expandAll()` / `.collapseAll()` | раскрывает все узлы группы и групп под ней — у верхней группы всё дерево — или сворачивает их; там, где рисуются строки дерева | `Promise` |
 | `<group>.filters.change(condition)` | меняет одно условие пользовательского фильтра группы, не трогая остальные: первое по его свойству, сохраняя то, чего не указывает, как фильтр по свойству, — там, где стоит `FILTERS(<group>)`. У дерева это `<tree>.filters` там, где стоит `FILTERS(TREE <tree>)`, и каждое свойство называется `<group>.<property>` ([Фильтры](React_filters_and_toolbar.md#filters)) | `Promise` |

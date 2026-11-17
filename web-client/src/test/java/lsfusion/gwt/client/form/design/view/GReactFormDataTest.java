@@ -25,6 +25,7 @@ import lsfusion.gwt.client.classes.data.GDateIntervalType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GImageType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GNumericType;
 import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GPDFType;
@@ -3432,6 +3433,33 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("undefined", typeOf(field(f.node(), "price"), "askConfirmMessage"));
         assertEquals("boolean", typeOf(field(f.data(), "single"), "askConfirm"));
     }
+
+    // the class of a property's value, as the language spells it (N116, G1): `valueType` beside `type`, where the server
+    // names one - an action has none; and the value written and read as the platform's grid writes and reads it, by the
+    // type the cell is drawn by and the cell's pattern: format / parse of the member, an empty text none, a text that is
+    // no value of the type refused, and so is a file, which the grid shows as no text (its renderer cannot write one)
+    public void testAPropertySaysItsValueClassAndFormatsAndParsesAsTheGrid() {
+        Fixture f = new Fixture(r -> {
+            GPropertyDraw amount = r.property(79, "amount", r.group, true, r.a);
+            amount.cellType = amount.valueType = amount.externalChangeType = new GNumericType(new GExtInt(14), new GExtInt(2));
+            amount.valueClassName = "NUMERIC[14,2]";
+            amount.pattern = "#,##0.00";
+            GPropertyDraw doc = r.property(80, "doc", r.group, true, r.a);
+            doc.cellType = doc.valueType = new GCustomStaticFormatFileType();
+        });
+        assertEquals("NUMERIC[14,2]", text(field(f.node(), "amount"), "valueType"));
+        assertEquals("undefined", typeOf(field(f.node(), "quantity"), "valueType"));
+        JavaScriptObject amount = member(f.sa, "items", "amount");
+        assertEquals("1,234.50", format(amount, 1234.5));
+        assertEquals(1234.5, parseNumber(amount, "1,234.50"));
+        assertTrue(parsesToNull(amount, ""));
+        assertEquals("controller.items.amount.parse(): '1x2' is not a value of 'amount' (NUMERIC[14,2])", refusedWith(amount, "parse", "1x2"));
+        assertEquals("controller.items.doc.format(): 'doc' is a file, which has no text to format",
+                refusedWith(member(f.sa, "items", "doc"), "format", "https://host/files/doc.txt"));
+    }
+    private static native String format(JavaScriptObject member, double value) /*-{ return member.format(value); }-*/;
+    private static native double parseNumber(JavaScriptObject member, String text) /*-{ return member.parse(text); }-*/;
+    private static native boolean parsesToNull(JavaScriptObject member, String text) /*-{ return member.parse(text) === null; }-*/;
 
     // a column's layout in the platform's grid (N116, G2): its width as a CSS length, always; its flex only where it
     // takes a share of the free width; sticky only where it stays in sight; its value's alignment only where it is not

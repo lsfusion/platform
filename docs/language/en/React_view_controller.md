@@ -36,7 +36,8 @@ Optional arguments are bracketed.
 | `<group>.<property>.change(value[, row])` | set the value — on the current object, or on a given row | `Promise` |
 | `<group>.<property>.exec([row])` | run the property's change event, or the action — on the current object, or on a given row | `Promise` |
 | `<group>.<property>.getValues(value[, {row, mode, count}])` | a capped server suggestion list | `Promise` |
-| `<property>.change(value)` / `.exec()` / `.getValues(...)` | the same, for a property of the empty group — with no row | `Promise` |
+| `<group>.<property>.format(value[, row])` / `.parse(text[, row])` | the text the platform's grid shows for a value, and the value a text is read as — by the class of the value, the cell's `pattern` and the user's formats ([Column layout](React_projection.md#column-layout)) | string / value |
+| `<property>.change(value)` / `.exec()` / `.getValues(...)` / `.format(value)` / `.parse(text)` | the same, for a property of the empty group — with no row | the same |
 | `<group>.expand(row)` / `.collapse(row)` / `.toggle(row)` | open or close one node of a [tree](React_trees_sortings_selection.md#trees) — a node is a row of a group; only where the tree's rows are drawn | `Promise` |
 | `<group>.expandAll()` / `.collapseAll()` | open every node of the group and of the groups below it — the whole tree on its top group — or close them; where the tree's rows are drawn | `Promise` |
 | `<group>.filters.change(condition)` | change one of the group's user filter conditions, leaving the rest: the first on its property, what it does not state kept, as a property's filter does — where `FILTERS(<group>)` is. A tree's are `<tree>.filters`, where `FILTERS(TREE <tree>)` is, each property named `<group>.<property>` ([Filters](React_filters_and_toolbar.md#filters)) | `Promise` |
