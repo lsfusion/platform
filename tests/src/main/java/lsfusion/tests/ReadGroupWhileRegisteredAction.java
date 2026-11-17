@@ -46,7 +46,10 @@ public class ReadGroupWhileRegisteredAction extends AtOnceAction {
             holding.changeChildrenToSimple(version);
             group.add(registered, version);
             group.add(holding, version);
-            Property<?> property = PropertyFact.createStatic(LocalizedString.create("gm", false), StringClass.text).property;
+            // a static property is cached by its value, and a property already in a group leaves it for the one it is
+            // added to - the earlier run's group, whose children are iterated by now: a value of this run's own keeps a
+            // rerun on one server off the property of the run before
+            Property<?> property = PropertyFact.createStatic(LocalizedString.create("gm " + System.nanoTime(), false), StringClass.text).property;
 
             String failure = runWhileHolding(context, hold, group::getProperties, () -> registered.add(property, version));
             if (failure == null && !group.getActionOrProperties().contains(property))

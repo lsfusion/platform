@@ -16,3 +16,12 @@ testGroupReadWhileRegistered 'A group read while a property is registered under 
     gmReadWhileRegistered();
     assertNull(gmFailure(), gmFailure());
 }
+
+// ... and again on the same server, as a rerun of the test by hand does (failsafe's rerun starts a new server): the
+// property the run registers is a run's own
+testGroupReadWhileRegisteredAgain 'A group read while a property is registered under it, run twice on one server' () {
+    gmReadWhileRegistered();
+    assertNull(gmFailure(), gmFailure());
+    gmReadWhileRegistered();
+    assertNull(gmFailure(), gmFailure());
+}
