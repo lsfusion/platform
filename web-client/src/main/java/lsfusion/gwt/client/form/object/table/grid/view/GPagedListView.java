@@ -44,11 +44,16 @@ public abstract class GPagedListView extends FlexPanel implements GListView {
 //        setElement(DOM.createDiv());
 
         drawWidget = new DivWidget();
-        addFill(drawWidget);
+        addDrawWidget(drawWidget);
 
         initPageSizeWidget();
 
         GFormController.setBindingGroupObject(this, grid.groupObject);
+    }
+
+    // the element the view draws in, filling the view
+    protected void addDrawWidget(Widget drawWidget) {
+        addFill(drawWidget);
     }
 
     private final Label messageLabel = new Label();

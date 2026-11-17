@@ -551,6 +551,65 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // the component of a group's CUSTOM is drawn in an element that fills the place of the table whatever it draws, and
+    // scrolls what does not fit there: the rows scroll in a box of the view's own, and nothing overflows the table's box
+    // (where it would cover the page size message under the element)
+    @Test
+    public void reactCustomGroupFillsThePlaceOfTheTable() throws Exception {
+        int count = 100;
+        exec("UiCustomView.uiCustomViewSeedCards", "Card " + System.nanoTime(), String.valueOf(count));
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewReactGroup");
+        Locator cards = form.locator(".ui-custom-cards");
+        assertThat(cards.locator(".ui-custom-card")).hasCount(count);
+        assertTrue("the element the component is drawn in fills the place of the table",
+                (Boolean) cards.evaluate("c => Math.abs(c.parentElement.offsetHeight - c.closest('.table-container').clientHeight) <= 1"));
+        assertTrue("the rows scroll in that element, as useSeekOnScroll finds a box that scrolls them",
+                (Boolean) cards.evaluate("c => { const e = c.parentElement; return getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight; }"));
+        assertTrue("nothing overflows the table's box",
+                (Boolean) cards.evaluate("c => { const t = c.closest('.table-container'); return t.scrollHeight <= t.clientHeight + 1 && t.scrollTop === 0; }"));
+        close(form);
+    }
+
+    // ... and is that size as the component is mounted: in a window, which draws the component as it is attached, when
+    // the toolbar switches the table back to it
+    @Test
+    public void reactCustomGroupIsMountedInThePlaceOfTheTable() throws Exception {
+        int count = 100;
+        exec("UiCustomView.uiCustomViewSeedCards", "Card " + System.nanoTime(), String.valueOf(count));
+        open(FOLDER, "UiCustomView.uiCustomViewReactGroupWindow");
+        Locator form = form("UiCustomView.uiCustomViewReactGroup");
+        Locator cards = form.locator(".ui-custom-cards");
+        assertThat(cards.locator(".ui-custom-card")).hasCount(count);
+        form.locator("[title='Table']").click();
+        assertThat(cards).hasCount(0);
+        form.locator("[title='Custom view']").click();
+        assertThat(cards.locator(".ui-custom-card")).hasCount(count);
+        Object mounted = page.evaluate("() => window.uiCustomViewCardsMounted");
+        assertTrue("the component, mounted, measured " + mounted + " for the place of the table",
+                (Boolean) cards.evaluate("c => Math.abs(window.uiCustomViewCardsMounted - c.closest('.table-container').clientHeight) <= 1"));
+        close(form);
+    }
+
+    // ... and where the design gives the table no size, the table grows with what the component draws: nothing scrolls
+    // in the element or in the table's box. What does not fit the element goes as the table's overflowHorz / overflowVert
+    // say, as in the view of any component
+    @Test
+    public void reactCustomGroupWithNoSizeGrowsWithItsRows() throws Exception {
+        int count = 60;
+        exec("UiCustomView.uiCustomViewSeedCards", "Card " + System.nanoTime(), String.valueOf(count));
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewReactGroupFree");
+        Locator cards = form.locator(".ui-custom-cards");
+        assertThat(cards.locator(".ui-custom-card")).hasCount(count);
+        assertTrue("the element the component is drawn in is as high as what it draws",
+                (Boolean) cards.evaluate("c => { const e = c.parentElement; return e.scrollHeight <= e.clientHeight + 1; }"));
+        assertTrue("the table's box is as high as the element",
+                (Boolean) cards.evaluate("c => { const t = c.closest('.table-container'); return t.scrollHeight <= t.clientHeight + 1; }"));
+        assertTrue("the rows are higher than the page",
+                (Boolean) cards.evaluate("c => c.offsetHeight > window.innerHeight"));
+        assertEquals("the table's overflowHorz / overflowVert on the element", "clip", cards.evaluate("c => getComputedStyle(c.parentElement).overflowY"));
+        close(form);
+    }
+
     // the component of a group's CUSTOM follows what the form does to the group as a view of the form does: a property
     // it draws, activated, is the current column, and the component's handler gives the focus to its button on the
     // current card - which the form's active property then is, the blur of the button pressed taking nothing back -,

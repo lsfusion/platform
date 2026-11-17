@@ -18,7 +18,7 @@ import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.GFormLayout;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.grid.view.GCustom;
-import lsfusion.gwt.client.form.object.table.grid.view.GStateTableView;
+import lsfusion.gwt.client.form.object.table.grid.view.GPagedListView;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.view.GTreeTable;
 import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
@@ -114,7 +114,9 @@ public class TableContainer extends ResizableSimplePanel implements HasMaxPrefer
     public void changeTableComponent(TableComponent tableComponent, boolean boxed) {
         this.tableComponent = tableComponent;
         Widget widget = tableComponent.getWidget();
-        if(tableComponent instanceof GStateTableView)
+        // a view that lays out its rows itself - a pivot, a map, a CUSTOM view, classic or React - fills the place of
+        // the table, and scrolls inside it as it likes; the platform's grid and tree are sized by their rows
+        if(tableComponent instanceof GPagedListView)
             setPercentMain(widget);
         else
             setWidget(widget);

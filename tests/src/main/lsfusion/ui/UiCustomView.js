@@ -193,7 +193,9 @@ function UiCustomViewCard({row, controller, caption}) {
 }
 lsfusion.custom.register('UiCustomViewCards', function ({data, controller}) {
     const h = React.createElement;
+    // the height of the element it is drawn in, as it is mounted, in window.uiCustomViewCardsMounted
     const cards = React.useRef(null);
+    React.useLayoutEffect(() => { window.uiCustomViewCardsMounted = cards.current.parentElement.clientHeight; }, []);
     React.useEffect(() => controller.properties.onActivate(name => {
         const button = cards.current.querySelector(`.ui-custom-card[data-current="true"] [data-column="${name}"]`);
         if (button)

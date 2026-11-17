@@ -35,9 +35,10 @@ public class ResizableSimplePanel extends SimplePanel implements RequiresResize,
         }
     }
 
+    // sized before it is attached: what it draws as it is attached - a React view rendered at once - is drawn at that size
     public void setPercentMain(Widget widget) {
-        setWidget(widget);
         GwtClientUtils.setupPercentParent(widget.getElement());
+        setWidget(widget);
     }
 
     @Override

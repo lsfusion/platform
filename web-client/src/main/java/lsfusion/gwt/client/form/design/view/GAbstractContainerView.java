@@ -1,5 +1,6 @@
 package lsfusion.gwt.client.form.design.view;
 
+import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.base.BaseImage;
 import lsfusion.gwt.client.base.GwtClientUtils;
@@ -74,12 +75,19 @@ public abstract class GAbstractContainerView {
         boolean shrink = component.isShrink();
         boolean alignShrink = component.isAlignShrink();
 
-        if((width != null || component.getWidth() != null || (!vertical ? shrink : alignShrink) || fixFlexBasis)) {
-            GwtClientUtils.setupOverflowHorz(view.getElement(), component.getOverflowHorz());
-        }
-        if((height != null || component.getHeight() != null || (vertical ? shrink : alignShrink) || fixFlexBasis)) {
-            GwtClientUtils.setupOverflowVert(view.getElement(), component.getOverflowVert());
-        }
+        setupOverflow(component, view.getElement(),
+                width != null || component.getWidth() != null || (!vertical ? shrink : alignShrink) || fixFlexBasis,
+                height != null || component.getHeight() != null || (vertical ? shrink : alignShrink) || fixFlexBasis);
+    }
+
+    // the component's overflowHorz / overflowVert on the element that has its size, in each direction it has one: what
+    // does not fit there is scrolled, clipped or shown as the design says - the view of a component in its container,
+    // the element a group's React CUSTOM is drawn in in the place of its table (GReactCustom)
+    public static void setupOverflow(GComponent component, Element element, boolean sizedHorz, boolean sizedVert) {
+        if(sizedHorz)
+            GwtClientUtils.setupOverflowHorz(element, component.getOverflowHorz());
+        if(sizedVert)
+            GwtClientUtils.setupOverflowVert(element, component.getOverflowVert());
     }
 
     private Widget wrapAndOverflowView(int index, Widget view, ResizableComplexPanel attachContainer, boolean fixFlexBasis) {

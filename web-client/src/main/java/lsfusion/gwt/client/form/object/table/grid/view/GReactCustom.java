@@ -19,6 +19,7 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.EventHandler;
 import lsfusion.gwt.client.base.view.ReactRoot;
 import lsfusion.gwt.client.form.controller.GFormController;
+import lsfusion.gwt.client.form.design.view.GAbstractContainerView;
 import lsfusion.gwt.client.form.design.view.GReactFormData;
 import lsfusion.gwt.client.form.design.view.ReactBaseComponentView;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
@@ -53,9 +54,19 @@ public final class GReactCustom extends GPagedListView {
         GwtClientUtils.setZeroZIndex(element);
         CustomCellRenderer.setCustomElement(element);
         // drawn while the view is attached - a grid switched to another view detaches it -, and, in a form whose size
-        // is fixed as it is shown, before the form is measured: a grid in CUSTOM view takes the size of what it draws.
-        // Where a React view places the grid, in that view's tree (ReactRoot.settle)
+        // is fixed as it is shown, before the form is measured. It fills the place of the table, as a classic CUSTOM
+        // view does (TableContainer.changeTableComponent), so the component has a box of its own to scroll its rows
+        // in. Where a React view places the grid, in that view's tree (ReactRoot.settle)
         form.getFormLayout().mountReactView(root, this, element);
+    }
+    // ... shrunk to the table's place whatever it draws, which is its size in both directions: what does not fit there
+    // goes as the table's overflowHorz / overflowVert say, as in the view of any component - by default the rows a
+    // component draws one after another scroll in a box of the view's own (useSeekOnScroll follows it), and nothing it
+    // draws covers the page size message below it
+    @Override
+    protected void addDrawWidget(Widget drawWidget) {
+        addFillShrink(drawWidget);
+        GAbstractContainerView.setupOverflow(grid.groupObject.grid, drawWidget.getElement(), true, true);
     }
     private void publish(JavaScriptObject data) {
         root.updateData(data);

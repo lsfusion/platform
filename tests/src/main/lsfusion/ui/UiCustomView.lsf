@@ -183,11 +183,28 @@ EXTEND FORM uiCustomViewReactGroup
 ;
 
 DESIGN uiCustomViewReactGroup {
+    GRID(i) { height = 300; } // the place of the table, which the component fills
     PROPERTY(uiCustomViewQuantity(i)) {
         comment = uiCustomViewHint();
         defaultValue = uiCustomViewHint();
     }
     PROPERTY(uiCustomViewName(i)) { focusable = FALSE; }
+}
+
+// ... opened as a window, which draws a React view as it is attached
+uiCustomViewReactGroupWindow 'React group window' () { SHOW uiCustomViewReactGroup FLOAT; }
+
+// ... and the same group with no size the design gives its table
+FORM uiCustomViewReactGroupFree 'React group, no height'
+    OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewCards' OPTIONS uiCustomViewCardsOptions()
+    PROPERTIES(i) READONLY uiCustomViewName
+    PROPERTIES(i) uiCustomViewQuantity
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
+DESIGN uiCustomViewReactGroupFree {
+    GRID(i) { overflowHorz = 'clip'; overflowVert = 'clip'; } // what does not fit the table's place, which grows with its rows: none
 }
 
 // ... and the same group inside a React container (UiCustomViewCardsOuter): its grid stays the platform's, in its
@@ -325,6 +342,8 @@ NAVIGATOR {
         NEW uiCustomViewPlacedProperties;
         NEW uiCustomViewEmbedded;
         NEW uiCustomViewReactGroup;
+        NEW uiCustomViewReactGroupWindow;
+        NEW uiCustomViewReactGroupFree;
         NEW uiCustomViewPlacedGroup;
         NEW uiCustomViewClassicGroup;
         NEW uiCustomViewReactCells;
@@ -346,6 +365,16 @@ uiCustomViewSeed (STRING[50] first, STRING[50] second) {
     NEW i = UiCustomViewItem {
         uiCustomViewName(i) <- second;
         uiCustomViewQuantity(i) <- 2;
+        uiCustomViewShown(i) <- TRUE;
+    }
+    APPLY;
+}
+
+uiCustomViewSeedCards (STRING[50] prefix, INTEGER count) {
+    uiCustomViewShown(UiCustomViewItem i) <- NULL;
+    FOR iterate(INTEGER k, 1, count) DO NEW i = UiCustomViewItem {
+        uiCustomViewName(i) <- prefix + ' ' + STRING(k);
+        uiCustomViewQuantity(i) <- k;
         uiCustomViewShown(i) <- TRUE;
     }
     APPLY;
