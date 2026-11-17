@@ -24,6 +24,7 @@ import lsfusion.gwt.client.form.design.view.ReactBaseComponentView;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
+import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
 import lsfusion.gwt.client.form.property.cell.view.CustomCellRenderer;
 import lsfusion.gwt.client.form.view.Column;
 
@@ -192,12 +193,17 @@ public final class GReactCustom extends GPagedListView {
     public void onBinding(GPropertyDraw property, Event event) {
         getEntry(property).onBinding(property, event);
     }
+    // ... and a property activated: one the platform draws in the current row takes the focus there; one the component
+    // draws, made the current column - one the form shows now, which the grid's keys do not skip, as in a view that
+    // draws the group's rows (GReactFormData's activateColumn) -: the focus goes to the table, and then the column is
+    // made the current one - in the order the platform's grid takes (DataGrid.focusColumn), so that the blur of the
+    // field the focus leaves does not take the form's active property back from the column
     @Override
     public void focusProperty(GPropertyDraw property) {
-        if (property.explicitCustom)
-            getEntry(property).focusProperty(property);
-        else
+        GPropertyController entry = getEntry(property);
+        if (!property.explicitCustom && entry.isPropertyShown(property) && GGridPropertyTable.isFocusable(property))
             super.focusProperty(property);
+        entry.focusProperty(property);
     }
     // ... and by the grid, its toolbar and its filters, of its rows and columns
     @Override

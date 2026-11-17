@@ -194,7 +194,8 @@ lsfusion.custom.register('UiCustomViewCards', function ({data, controller}) {
     const h = React.createElement;
     return h('div', {className: 'ui-custom-cards', 'data-properties': data.properties.join(','), 'data-theme': React.useContext(window.UiCustomViewTheme),
             'data-comment': data.uiCustomViewQuantity.comment || 'none',
-            'data-default': data.uiCustomViewQuantity.defaultValue || 'none', 'data-view-filters': String(data.viewFilters.length)},
+            'data-default': data.uiCustomViewQuantity.defaultValue || 'none', 'data-view-filters': String(data.viewFilters.length),
+            'data-current-column': data.properties.filter(name => data[name].current).join(',')},
         data.options && data.options.title,
         // the view's own filter of its rows: the quantities over 1
         h('button', {className: 'ui-custom-cards-filter',

@@ -925,7 +925,9 @@ protected Double getUserFlex(int i) {
         }
     }
 
-    protected boolean isFocusable(GPropertyDraw property) {
+    // whether the grid's keys stop on a column of the property: unless it says focusable = FALSE - a React view's grid
+    // too (GReactFormData's activateColumn)
+    public static boolean isFocusable(GPropertyDraw property) {
         return property.focusable == null || property.focusable;
     }
 
@@ -945,7 +947,7 @@ protected Double getUserFlex(int i) {
 
         @Override
         public boolean isFocusable() {
-            return GGridPropertyTable.this.isFocusable(property);
+            return GGridPropertyTable.isFocusable(property);
         }
 
         @Override

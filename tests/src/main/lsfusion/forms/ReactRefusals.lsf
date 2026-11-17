@@ -7,9 +7,10 @@ REQUIRE TestUtils;
 // platform-drawn container the component places is placed, so refused as well, but what is inside it the platform draws
 // again: a tab or a collapsible container there is activated or collapsed as anywhere else - unless the platform-drawn
 // container is a nested CUSTOM REACT one, which draws its insides itself - a custom of its own makes it platform-drawn.
-// Nor has a property the component draws - a panel one, a column of the rows it draws - a field of the platform's to
-// focus, so ACTIVATE PROPERTY of it is refused as well; one the platform draws there - given custom = NULL, or inside a
-// platform-drawn container - is activated as anywhere else
+// Nor has a panel property the component draws, or a column of a tree's rows it draws, a field of the platform's to
+// focus, so ACTIVATE PROPERTY of it is refused as well; a column of a grid's rows it draws - an action's too - is made
+// the grid's current column, the component told by the column's entry; one the platform draws there - given
+// custom = NULL, or inside a platform-drawn container - is activated as anywhere else
 
 rrScript = DATA LOCAL STRING ();
 rrShown = DATA LOCAL BOOLEAN ();
@@ -27,11 +28,17 @@ rrHostedNote = DATA LOCAL STRING ();
 
 CLASS RrLine;
 rrLineNote = DATA STRING (RrLine);
+CLASS RrNode;
+rrNodeName = DATA STRING (RrNode);
+rrNodeParent = DATA RrNode (RrNode);
+rrLineMark 'Mark' (RrLine l) { rrLineNote(l) <- 'marked'; }
 
 FORM rrBoard 'Board'
     PROPERTIES() rrIslandNote, rrPlacedNote, rrPlatformNote, rrReactNote, rrHostedNote
     OBJECTS rrl = RrLine
-    PROPERTIES(rrl) rrLineNote
+    PROPERTIES(rrl) rrLineNote, rrLineMark GRID
+    TREE rrTree rrn = RrNode PARENT rrNodeParent(rrn)
+    PROPERTIES(rrn) rrNodeName
 ;
 
 DESIGN rrBoard {
@@ -40,6 +47,7 @@ DESIGN rrBoard {
         MOVE PROPERTY(rrReactNote());
         MOVE PROPERTY(rrHostedNote()) { custom = NULL; }
         MOVE BOX(rrl);
+        MOVE BOX(TREE rrTree);
         NEW rrPages {
             tabbed = TRUE;
             NEW rrFirstPage;
@@ -97,6 +105,8 @@ EXTEND FORM rrBoard
         IF rrScript() = 'activate platform tab' THEN ACTIVATE TAB rrBoard.rrPlatformSecond;
         IF rrScript() = 'activate react property' THEN ACTIVATE PROPERTY rrBoard.rrReactNote();
         IF rrScript() = 'activate react column' THEN ACTIVATE PROPERTY rrBoard.rrLineNote(rrl);
+        IF rrScript() = 'activate react action column' THEN ACTIVATE PROPERTY rrBoard.rrLineMark(rrl);
+        IF rrScript() = 'activate react tree column' THEN ACTIVATE PROPERTY rrBoard.rrNodeName(rrn);
         IF rrScript() = 'activate hosted property' THEN ACTIVATE PROPERTY rrBoard.rrHostedNote();
         IF rrScript() = 'activate island property' THEN ACTIVATE PROPERTY rrBoard.rrIslandNote();
         IF rrScript() = 'activate platform property' THEN ACTIVATE PROPERTY rrBoard.rrPlatformNote();
@@ -177,10 +187,20 @@ testActivatePropertyReactDrawsIsRefused 'ACTIVATE PROPERTY of a property a React
     assertTrue(messageCaughtException() LIKE '%ACTIVATE PROPERTY%rrReactNote%CUSTOM REACT%', 'ACTIVATE PROPERTY failed with ' + messageCaughtException());
 }
 
-testActivatePropertyReactRowsIsRefused 'ACTIVATE PROPERTY of a column of the rows a React component draws is refused' () {
+testActivatePropertyReactRowsGoesThrough 'ACTIVATE PROPERTY of a column of a grid\'s rows a React component draws goes through' () {
     rrShow('activate react column');
-    assertNotNull(messageCaughtException(), 'ACTIVATE PROPERTY of a column React draws was not refused');
-    assertTrue(messageCaughtException() LIKE '%ACTIVATE PROPERTY%rrLineNote%CUSTOM REACT%', 'ACTIVATE PROPERTY failed with ' + messageCaughtException());
+    assertNull(messageCaughtException(), 'ACTIVATE PROPERTY of a column of a grid\'s rows React draws failed with ' + messageCaughtException());
+}
+
+testActivatePropertyReactActionColumnGoesThrough 'ACTIVATE PROPERTY of an action column of a grid\'s rows a React component draws goes through' () {
+    rrShow('activate react action column');
+    assertNull(messageCaughtException(), 'ACTIVATE PROPERTY of an action column of a grid\'s rows React draws failed with ' + messageCaughtException());
+}
+
+testActivatePropertyReactTreeColumnIsRefused 'ACTIVATE PROPERTY of a column of a tree\'s rows a React component draws is refused' () {
+    rrShow('activate react tree column');
+    assertNotNull(messageCaughtException(), 'ACTIVATE PROPERTY of a column of a tree\'s rows React draws was not refused');
+    assertTrue(messageCaughtException() LIKE '%ACTIVATE PROPERTY%rrNodeName%CUSTOM REACT%', 'ACTIVATE PROPERTY failed with ' + messageCaughtException());
 }
 
 testActivatePropertyHostedGoesThrough 'ACTIVATE PROPERTY of a property the platform draws and a React component places goes through' () {

@@ -6651,6 +6651,46 @@ public class GReactFormDataTest extends GWTTestCase {
         call(items, "paste", "7");
         assertEquals("paste [[]] by [[]]", lastOf(f.edits)); // nothing to fill
     }
+    // ... and ACTIVATE PROPERTY of one of its columns: the current column, as the platform's grid makes it - its entry
+    // says it, the form is told the active property, the range of columns stays; a column the form does not show now
+    // is not made current, as the platform's grid has no column of it, nor one the grid's keys skip (focusable = FALSE)
+    public void testActivatePropertyOfAGridsColumn() {
+        Fixture f = new Fixture(fixture -> fixture.price.hasSelectProperty = true);
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        call(properties, "change", "quantity", parse("{\"selection\": \"start\"}"));
+        f.projection.flush();
+        assertEquals("false false, true true", columns(f.node()));
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals("column price", lastOf(f.edits));
+        f.projection.flush();
+        assertEquals("true false, false true", columns(f.node()));
+        int edits = f.edits.size();
+        f.apply(drop(f.quantity));
+        f.controller(f.quantity).focusProperty(f.quantity);
+        f.projection.flush();
+        assertEquals(edits, f.edits.size());
+        assertEquals("true false", columnOf(f.node(), "price"));
+
+        Fixture skipped = new Fixture(fixture -> fixture.price.focusable = false);
+        int skippedEdits = skipped.edits.size();
+        skipped.controller(skipped.price).focusProperty(skipped.price);
+        skipped.projection.flush();
+        assertEquals(skippedEdits, skipped.edits.size());
+        assertEquals("false false", columnOf(skipped.node(), "price"));
+
+        GPropertyDraw[] approve = new GPropertyDraw[1]; // an action's column too (testAnActionIsAGridsColumn)
+        Fixture actions = new Fixture(fixture -> {
+            approve[0] = fixture.property(73, "approve", fixture.group, true, fixture.a);
+            approve[0].valueType = GActionType.instance;
+        });
+        GFormChanges delivered = new GFormChanges();
+        put(delivered, approve[0], actions.one, true); put(delivered, approve[0], actions.two, true);
+        actions.apply(delivered);
+        actions.controller(approve[0]).focusProperty(approve[0]);
+        assertEquals("column approve", lastOf(actions.edits));
+        actions.projection.flush();
+        assertEquals("true false", columnOf(actions.node(), "approve"));
+    }
     private static native String columnOf(JavaScriptObject node, String name) /*-{
         return node[name].current + ' ' + node[name].selected;
     }-*/;

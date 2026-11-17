@@ -56,6 +56,7 @@ import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridSelection;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
+import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
@@ -2046,6 +2047,9 @@ public class GReactFormData {
         // what a column's entry says of the column besides - a grid's alone
         void emitColumn(JavaScriptObject entry, ReactColumnPropertyEntry column) {
         }
+        // ACTIVATE PROPERTY of one of its columns (focusProperty) - a grid's alone: the server refuses it of a tree's
+        void activateColumn(ReactColumnPropertyEntry column) {
+        }
         // the row of THIS group a call names (resolveRow), narrowed by the group's own rule (readGroupRow)
         GGroupObjectValue resolveGroupRow(String errorPrefix, JavaScriptObject objectOrKey) {
             return readGroupRow(errorPrefix, node.group, resolveRow(errorPrefix, objectOrKey));
@@ -2208,6 +2212,16 @@ public class GReactFormData {
             currentColumn = current;
             for (ReactColumnPropertyEntry column : changed)
                 column.updateEntry();
+        }
+        // ... ACTIVATE PROPERTY of one: the current column, as the platform's grid makes it current
+        // (GGridPropertyTable.activateColumn) - a column the form shows now, which the grid's keys do not skip -, and
+        // the form's active property; the view moves its focus by the entry's `current`
+        @Override
+        void activateColumn(ReactColumnPropertyEntry column) {
+            if (column.isShown() && GGridPropertyTable.isFocusable(column.property)) {
+                updateCurrentColumn(getColumns().indexOf(column));
+                verbs.changeActiveProperty(node.group, column.property, new ArrayList<>());
+            }
         }
         // ... and the range of columns selected, between two columns, as the platform's table sets its own
         // (GGridTable.updateColumnSelection): the entry of every column it changes rebuilt, each saying it
@@ -2929,8 +2943,9 @@ public class GReactFormData {
         // ===== its controller (GFormController.propertyControllers): whether the form shows it now - a dropped one is
         // not, so a reconciliation does not make an old value up for it
         // (GFormController.modifyFormChangesWithChangePropertyAsyncs) - where focus goes: nowhere, React draws it, and
-        // the server refuses ACTIVATE PROPERTY of it (FormInstance.activateProperty) - and the client's own value for a
-        // cell, an optimistic change, into the draft only, published once the change that wrote it is over (change)
+        // the server refuses ACTIVATE PROPERTY of it (FormInstance.activateProperty), but of a column of a grid's rows
+        // (ReactColumnPropertyEntry) - and the client's own value for a cell, an optimistic change, into the draft only,
+        // published once the change that wrote it is over (change)
         public boolean isPropertyShown(GPropertyDraw property) {
             return shown;
         }
@@ -3080,6 +3095,11 @@ public class GReactFormData {
         }
         void valueChanged(GGroupObjectValue key) {
             writeCell(key);
+        }
+        // ACTIVATE PROPERTY of it: its rows' to show (activateColumn)
+        @Override
+        public void focusProperty(GPropertyDraw property) {
+            rowsPart.activateColumn(this);
         }
         // the column: its attributes, what the property is, and what its rows say of it (emitColumn)
         void emit(JavaScriptObject entry) {

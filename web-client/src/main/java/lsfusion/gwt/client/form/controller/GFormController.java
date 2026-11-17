@@ -2923,7 +2923,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public void focusProperty(GPropertyDraw propertyDraw) {
-        // react-owned -> nowhere, React draws it; non-react -> the real controller
+        // the controller of what draws it: a React view makes a column of a grid's rows it draws the current column
+        // (GReactFormData's activateColumn) and has nowhere to focus anything else it draws - which the server refuses
+        // (FormInstance.activateProperty) -, the platform focuses its own field
         getPropertyController(propertyDraw).focusProperty(propertyDraw);
     }
 

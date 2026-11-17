@@ -552,8 +552,10 @@ public class UiCustomViewIT extends UiTest {
     }
 
     // the component of a group's CUSTOM follows what the form does to the group as a view of the form does: a property
-    // it draws, activated, gives the focus to the grid; a row removed goes, and the row beside it is the current one;
-    // the view filters the component states are read back from its data, and filter its rows
+    // it draws, activated, is the current column and gives the focus to the grid - which the form's active property then
+    // is, the blur of the button pressed taking nothing back -, one the grid's keys skip (focusable = FALSE) is not, and
+    // leaves the focus where it was; a row removed goes, and the row beside it is the current one; the view filters the
+    // component states are read back from its data, and filter its rows
     @Test
     public void reactCustomGroupFollowsTheFormsFocusRemovalAndViewFilters() throws Exception {
         String[] items = seed();
@@ -562,8 +564,17 @@ public class UiCustomViewIT extends UiTest {
         Locator rows = cards.locator(".ui-custom-card");
         assertThat(rows).hasCount(2);
 
+        assertThat(cards).hasAttribute("data-current-column", "");
+        Locator activateName = form.locator("button[lsfusion-container='PROPERTY(uiCustomViewActivateName())']");
+        settled(); // the requests counted from here on
+        activateName.click();
+        settled();
+        assertThat(activateName).isFocused();
+        assertThat(cards).hasAttribute("data-current-column", "");
         form.locator("button[lsfusion-container='PROPERTY(uiCustomViewActivateQuantity())']").click();
+        assertThat(cards).hasAttribute("data-current-column", "uiCustomViewQuantity");
         assertThat(form.locator("[lsfusion-container='GRID(i)']:focus, [lsfusion-container='GRID(i)'] :focus")).hasCount(1);
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiCustomViewQuantityActive())'] input")).isChecked();
 
         assertThat(cards).hasAttribute("data-view-filters", "0");
         rows.nth(1).getByText(items[1]).click();

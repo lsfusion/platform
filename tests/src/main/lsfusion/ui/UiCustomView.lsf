@@ -170,10 +170,16 @@ FORM uiCustomViewReactGroup 'React group'
 uiCustomViewHint () = 'pcs' IF uiCustomViewShowCells();
 uiCustomViewRemove 'Remove row' (UiCustomViewItem i) { DELETE i; }
 uiCustomViewActivateQuantity 'Activate quantity' () { ACTIVATE PROPERTY uiCustomViewReactGroup.uiCustomViewQuantity(i); }
+// ... and its name, which the grid's keys skip (focusable = FALSE), activated
+uiCustomViewActivateName 'Activate name' () { ACTIVATE PROPERTY uiCustomViewReactGroup.uiCustomViewName(i); }
+
+// ... whether the quantity is the form's active property - the blur of the button that activates it must not take that
+// back
+uiCustomViewQuantityActive 'Quantity active' = ACTIVE PROPERTY uiCustomViewReactGroup.uiCustomViewQuantity(i);
 
 EXTEND FORM uiCustomViewReactGroup
     PROPERTIES(i) uiCustomViewRemove
-    PROPERTIES() uiCustomViewActivateQuantity
+    PROPERTIES() uiCustomViewActivateQuantity, uiCustomViewActivateName, uiCustomViewQuantityActive READONLY
 ;
 
 DESIGN uiCustomViewReactGroup {
@@ -181,6 +187,7 @@ DESIGN uiCustomViewReactGroup {
         comment = uiCustomViewHint();
         defaultValue = uiCustomViewHint();
     }
+    PROPERTY(uiCustomViewName(i)) { focusable = FALSE; }
 }
 
 // ... and the same group inside a React container (UiCustomViewCardsOuter): its grid stays the platform's, in its
