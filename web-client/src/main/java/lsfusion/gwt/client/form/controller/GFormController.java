@@ -912,7 +912,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         String errorPrefix = controllerPrefix(surface);
         GPropertyDraw property = readClassicProperty(form, errorPrefix, name); // refused: an unknown or ambiguous name
         GGroupObjectValue key = getControllerColumnKey(resolveClassicObject(surface, name, objectOrKey));
-        return GReactFormData.changeCell(this, errorPrefix, property, key, value, () -> {
+        return GReactFormData.changeCell(this, errorPrefix, property, key, getCellChangeSID(property, !isUndefined(value)), value, () -> {
             GPropertyController controller = getPropertyController(property);
             if (controller instanceof GTableController)
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection drawn in the rows of a table, whose"
@@ -939,8 +939,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // its own (UNDEFINED) - an optimistic overlay (+ optimistic react through the property's controller,
     // ReactPropertyEntry.setLoadingValueAt), reconciled by requestIndex - and the Promise of its request returned
     @Override
-    public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, PValue value, PValue shownValue) {
-        return executePropertyEventAction(property, key, value, requestIndex -> setLoadingValueAt(property, key, shownValue, requestIndex));
+    public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, String actionSID, PValue value, PValue shownValue) {
+        return executePropertyEventAction(property, key, actionSID, value, requestIndex -> setLoadingValueAt(property, key, shownValue, requestIndex));
     }
     // maps the public getPropertyValues `mode` to the server async actionSID (the strings coincide). null/'objects' => OBJECTS
     // (the only mode that returns object handles); 'values' => DISTINCT property values; 'change' => the property's edit-time
@@ -2320,22 +2320,26 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         executePropertyEventAction(handler, editContext, editContext, actionSID, eventSource, requestIndex -> setLoading(editContext, requestIndex));
     }
 
-    // a custom view's change of one cell - a React member's, a custom grid view's: the value pushed, the property's
-    // change event taking it instead of the user's input, or, with PValue.UNDEFINED, its change event run with none -,
-    // the Promise of its request returned (requestPromise); refused on a closed form, whose requests are not sent
-    // (RemoteDispatchAsync.gwtExecute). Several cells are changed in a batch (batch), each by its own change
-    public JavaScriptObject executePropertyEventAction(GPropertyDraw property, GGroupObjectValue fullKey, PValue newValue, ExecCallback onExec) {
-        return requestPromise(call -> changeCell(property, fullKey, newValue, call.andThen(onExec::onSuccess)));
+    // the event a custom view's change of a cell runs: the property's change - a group change, while the group change
+    // mode is on, of a list property where no value is given. The guard GPropertyDraw states for the same mistake, in
+    // the terms this path has: a property that is not a list has no group to change, and a call that CARRIES a value
+    // carries the value its caller wrote, which is not the cell gesture a group change is for. Without it a change made
+    // while the user happens to hold Shift - typing a capital letter into a view's own input does exactly that - became
+    // a GROUP change and the value was dropped. A call with no value is left alone: that is a view forwarding a click,
+    // where a held modifier still means what it means anywhere else. GPropertyDraw says it as
+    // changeOrGroupChange(isCharAddKeyEvent(editEvent))
+    public static String getCellChangeSID(GPropertyDraw property, boolean valueGiven) {
+        return GEditBindingMap.changeOrGroupChange(!property.isList || valueGiven);
     }
-    private void changeCell(GPropertyDraw property, GGroupObjectValue fullKey, PValue newValue, ExecCallback onRequest) {
+    // a custom view's event of one cell - a React member's, a custom grid view's: the value pushed, the event taking it
+    // instead of the user's input, or, with PValue.UNDEFINED, the event run with none -, the Promise of its request
+    // returned (requestPromise); refused on a closed form, whose requests are not sent (RemoteDispatchAsync.gwtExecute).
+    // Several cells are changed in a batch (batch), each by its own event
+    public JavaScriptObject executePropertyEventAction(GPropertyDraw property, GGroupObjectValue fullKey, String actionSID, PValue newValue, ExecCallback onExec) {
+        return requestPromise(call -> changeCell(property, fullKey, actionSID, newValue, call.andThen(onExec::onSuccess)));
+    }
+    private void changeCell(GPropertyDraw property, GGroupObjectValue fullKey, String actionSID, PValue newValue, ExecCallback onRequest) {
         GPushAsyncResult pushAsyncResult = newValue == PValue.UNDEFINED ? null : new GPushAsyncInput(GUserInputResult.singleValue(newValue));
-        // the guard GPropertyDraw states for the same mistake, in the terms this path has: a property that is not a
-        // list has no group to change, and a call that CARRIES a value carries the value its caller wrote, which is
-        // not the cell gesture a group change is for. Without it a change made while the user happens to hold Shift -
-        // typing a capital letter into a view's own input does exactly that - became a GROUP change and the value was
-        // dropped. A call with no value is left alone: that is a view forwarding a click, where a held modifier still
-        // means what it means anywhere else. GPropertyDraw says it as changeOrGroupChange(isCharAddKeyEvent(editEvent))
-        String actionSID = GEditBindingMap.changeOrGroupChange(!property.isList || pushAsyncResult != null);
         // an action / event run goes as the click it is - in a batch as its plain request, which the batch's request
         // carries: a click's predictions are keyed by its request's index, which all the parts of a batch share; and so in
         // a row named by its key (GUnreadObject), which the client has not read: no row to predict anything of

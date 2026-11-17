@@ -43,6 +43,9 @@ import lsfusion.gwt.client.form.event.GInputBindingEvent;
 import lsfusion.gwt.client.form.event.GKeyInputEvent;
 import lsfusion.gwt.client.form.event.GKeyStroke;
 import lsfusion.gwt.client.form.property.async.GAsyncInput;
+import lsfusion.gwt.client.form.property.cell.classes.controller.suggest.GCompletionType;
+import lsfusion.gwt.client.form.property.async.GAsyncOpenForm;
+import lsfusion.gwt.client.form.property.async.GInputList;
 import lsfusion.gwt.client.form.property.async.GAsyncNoWaitExec;
 import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
 import lsfusion.gwt.client.form.filter.GFilterGroupController;
@@ -353,10 +356,10 @@ public class GReactFormDataTest extends GWTTestCase {
                     edits.add("paste" + names(properties) + " " + table + " by " + patterns + (groupChange ? " into every cell" : ""));
                     return requestPromise;
                 }
-                public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, PValue value, PValue shownValue) {
+                public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, String actionSID, PValue value, PValue shownValue) {
                     changed = key;
                     changedTo = value;
-                    edits.add("cell " + property.integrationSID + "@" + key.toKeyString(form));
+                    edits.add("cell " + property.integrationSID + (actionSID.equals(GEditBindingMap.CHANGE) ? "" : " " + actionSID) + "@" + key.toKeyString(form));
                     sent.add(value);
                     shownAs.add(shownValue);
                     return batching ? batchPromise : changePromise; // a change made in a batch: the batch's
@@ -673,7 +676,7 @@ public class GReactFormDataTest extends GWTTestCase {
             controllers.groups.get(group).changeCurrentKey(key);
             return batching ? batchPromise : requestPromise;
         }
-        public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, PValue value, PValue shownValue) { return null; }
+        public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, String actionSID, PValue value, PValue shownValue) { return null; }
         public JavaScriptObject getPropertyValues(String surface, GPropertyDraw property, GGroupObjectValue key, String value, String actionSID, int increaseValuesNeededCount) { return null; }
         public JavaScriptObject getStatistics(String surface, GGroupObject group, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) { return null; }
         public JavaScriptObject runTableReport(String surface, GGridProperty table) {
@@ -1061,6 +1064,7 @@ public class GReactFormDataTest extends GWTTestCase {
         property.groupObject = group; property.isList = list; property.container = scope;
         property.valueType = GIntegerType.instance;
         property.valueAlignmentHorz = GFlexAlignment.START; // the server resolves one for every property
+        property.asyncExecMap = new HashMap<>(); // ... and sends what its events do in advance, none here
         property.loadingReader = new GLoadingReader(id, group != null ? group.ID : -1);
         property.pendingReader = new GPendingReader(id, group != null ? group.ID : -1);
         form.propertyDraws.add(property); scope.children.add(property);
@@ -3481,6 +3485,77 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(isFalseField(quantity, "focusable"));
         assertEquals("undefined", typeOf(field(field(f.snapshots[1], "items"), "panel"), "width"));
     }
+
+    // what a change of a property is (N116, G3): `change` - a value given ('input'), typed against a list ('list'), the
+    // change run with none ('exec'), none where it has no change, nor for an action that asks a value first -, the
+    // events of its context menu a call can run as `contextMenu` - the platform's own group change and object edit
+    // among them where its menu has them, not one that asks a value -, and exec's `event`: 'change' or one of the menu,
+    // each sent as its event; any other refused, naming what it has
+    public void testAPropertySaysWhatItsChangeIsAndExecRunsItsOtherEvents() {
+        GPropertyDraw[] extra = new GPropertyDraw[2];
+        Fixture f = new Fixture(r -> {
+            GStringType string = new GStringType(GExtInt.UNLIMITED, false, false);
+            r.price.hasChangeAction = true;
+            r.price.cellType = r.price.externalChangeType = GIntegerType.instance; // a value given, as the server sends it
+            r.price.asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(string, false, null, null, null));
+            r.quantity.hasChangeAction = true;
+            r.quantity.cellType = r.quantity.externalChangeType = GIntegerType.instance;
+            r.quantity.asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(string, false,
+                    new GInputList(GCompletionType.STRICT, GCompare.CONTAINS), null, null));
+            LinkedHashMap<String, String> menu = new LinkedHashMap<>(); // as the server gives a list property's
+            menu.put(GEditBindingMap.GROUP_CHANGE, "Change for all");
+            menu.put(GEditBindingMap.EDIT_OBJECT, "Edit object");
+            menu.put("menuAction", "Menu action");
+            menu.put("rename", "Rename"); // a context action that asks a value first
+            r.quantity.asyncExecMap.put("rename", new GAsyncInput(string, false, null, null, null));
+            r.quantity.editBindingMap = new GEditBindingMap(new HashMap<>(), menu, null);
+            r.single.hasChangeAction = true;
+            r.single.asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncOpenForm());
+            r.panel.hasChangeAction = true;
+            extra[0] = r.property(81, "note", r.group, true, r.a); // WAIT: no asyncs sent, a value given all the same
+            extra[0].hasChangeAction = true;
+            extra[0].cellType = extra[0].externalChangeType = GIntegerType.instance;
+            extra[1] = r.property(82, "ask", r.group, true, r.a); // an action that asks a value first: no call makes it
+            extra[1].valueType = GActionType.instance;
+            extra[1].hasChangeAction = true;
+            extra[1].externalChangeType = string;
+            extra[1].asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(string, false, null, null, null));
+        });
+        assertEquals("input", text(field(f.node(), "price"), "change"));
+        assertEquals("list", text(field(f.node(), "quantity"), "change"));
+        assertEquals("input", text(field(f.node(), "note"), "change"));
+        assertEquals("undefined", typeOf(field(f.node(), "ask"), "change"));
+        assertEquals("exec", text(field(f.data(), "single"), "change"));
+        assertEquals("exec", text(field(field(f.snapshots[1], "items"), "panel"), "change"));
+        assertEquals("undefined", typeOf(field(f.node(), "price"), "contextMenu"));
+        JavaScriptObject menu = field(field(f.node(), "quantity"), "contextMenu");
+        assertEquals(3, length(menu)); // not 'rename'
+        assertEquals("groupChange", text(at(menu, 0), "event"));
+        assertEquals("menuAction", text(at(menu, 2), "event"));
+        assertEquals("Menu action", text(at(menu, 2), "caption"));
+        JavaScriptObject entry = field(f.node(), "quantity"); // made once: the same array in every snapshot
+        call(field(field(f.sa.controller, "items"), "properties"), "change", "quantity");
+        f.projection.flush();
+        assertNotSame(entry, field(f.node(), "quantity")); // the entry rebuilt - it is the current column now
+        assertSame(menu, field(field(f.node(), "quantity"), "contextMenu"));
+
+        JavaScriptObject quantity = member(f.sa, "items", "quantity");
+        for (String event : new String[] {"groupChange", "editObject", "menuAction"}) {
+            int before = f.edits.size();
+            execWith(quantity, parse("{\"event\": \"" + event + "\"}"));
+            assertTrue(f.edits.get(before), f.edits.get(before).startsWith("cell quantity " + event + "@"));
+        }
+        assertEquals("controller.items.quantity.exec(): 'quantity' has no event 'nope': it has 'change' and the events of its 'contextMenu'",
+                refusedWith(quantity, "exec", null, parse("{\"event\": \"nope\"}")));
+        assertEquals("controller.items.quantity.exec(): 'quantity' asks for a value for 'rename', which no call can give",
+                refusedWith(quantity, "exec", null, parse("{\"event\": \"rename\"}")));
+        assertEquals("controller.items.quantity.exec(): unknown field 'row'; the options has event",
+                refusedWith(quantity, "exec", null, parse("{\"row\": 1}")));
+        // a property whose menu has no group change
+        assertEquals("controller.single.exec(): 'single' has no event 'groupChange': it has 'change' and the events of its 'contextMenu'",
+                refusedWith(member(f.sa, null, "single"), "exec", null, parse("{\"event\": \"groupChange\"}")));
+    }
+    private static native void execWith(JavaScriptObject member, JavaScriptObject options) /*-{ member.exec(null, options); }-*/;
 
     // ===== A SELECTION a view draws (N32): its cell holds the options, as the platform's element gets them - each
     // option's view, the object it is, whether it is picked -, and its entry gives them as `select`, each by its key -

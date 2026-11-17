@@ -577,7 +577,7 @@ public class GFormControllerTest extends GWTTestCase {
         }
         // a change of the note, as its member makes it: the Promise of its request
         JavaScriptObject change(int value) {
-            return controller.changeProperty(note, GGroupObjectValue.EMPTY, PValue.getPValue(value), PValue.getPValue(value));
+            return controller.changeProperty(note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.getPValue(value), PValue.getPValue(value));
         }
     }
     // ... and the requests of a table's filter commands - the user filters set, a batch of them -, of a form whose
@@ -996,7 +996,8 @@ public class GFormControllerTest extends GWTTestCase {
             flex: "the same",
             sticky: "the same",
             align: "the same",
-            focusable: "the same"
+            focusable: "the same",
+            contextMenu: "the events of its context menu a view's member runs (exec): the page's tools take no event"
         };
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
@@ -1875,7 +1876,7 @@ public class GFormControllerTest extends GWTTestCase {
     public void testAnExecIsThePromiseOfItsRequest() {
         ChangeServer changes = changes();
         changes.note.asyncExecMap = new HashMap<>(); // no asynchronous exec of its own: the event goes as the request it is
-        JavaScriptObject promise = changes.controller.executePropertyEventAction(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED, index -> { });
+        JavaScriptObject promise = changes.controller.executePropertyEventAction(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED, index -> { });
         assertEquals(1, changes.actions.size());
         assertTrue(changes.actions.get(0) instanceof ExecuteEventAction);
         ArrayList<String> settled = new ArrayList<>();
@@ -1898,7 +1899,7 @@ public class GFormControllerTest extends GWTTestCase {
         GFormChanges confirm = new GFormChanges();
         confirm.needConfirm = true;
         changes.controller.applyRemoteChanges(confirm, -1);
-        JavaScriptObject promise = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED, PValue.UNDEFINED);
+        JavaScriptObject promise = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED, PValue.UNDEFINED);
         ArrayList<String> settled = new ArrayList<>();
         then(promise, answer -> settled.add("resolved"), error -> fail(error));
         delayTestFinish(5000);
@@ -1936,7 +1937,7 @@ public class GFormControllerTest extends GWTTestCase {
         dispatchApart(MainFrame.logicsDispatchAsync);
         JavaScriptObject promise;
         try {
-            promise = changes.controller.executePropertyEventAction(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED,
+            promise = changes.controller.executePropertyEventAction(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED,
                     index -> fail("no event request was made"));
         } finally {
             MainFrame.logicsDispatchAsync = pageLogics;
@@ -1967,7 +1968,7 @@ public class GFormControllerTest extends GWTTestCase {
         dispatchApart(MainFrame.logicsDispatchAsync);
         JavaScriptObject promise;
         try {
-            promise = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED, PValue.UNDEFINED);
+            promise = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED, PValue.UNDEFINED);
         } finally {
             MainFrame.logicsDispatchAsync = pageLogics;
         }
@@ -2005,7 +2006,7 @@ public class GFormControllerTest extends GWTTestCase {
         dispatchApart(MainFrame.logicsDispatchAsync);
         JavaScriptObject promise;
         try {
-            promise = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED, PValue.UNDEFINED);
+            promise = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED, PValue.UNDEFINED);
         } finally {
             MainFrame.logicsDispatchAsync = pageLogics;
         }
@@ -2038,7 +2039,7 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject promise = changes.controller.batch(() -> {
             for (GAsyncEventExec exec : new GAsyncEventExec[] {new GAsyncCloseForm(), new GAsyncAddRemove(90, false), new GAsyncAddRemove(90, true)}) {
                 changes.note.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE, exec);
-                made.add(changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED, PValue.UNDEFINED));
+                made.add(changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED, PValue.UNDEFINED));
             }
         });
         for (JavaScriptObject member : made)
@@ -2080,7 +2081,7 @@ public class GFormControllerTest extends GWTTestCase {
                         execContext.getProperty(), execContext.getFullKey(), pushAsyncResult, actionSID, eventSource, onExec));
             }
         });
-        JavaScriptObject late = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, PValue.UNDEFINED, PValue.UNDEFINED);
+        JavaScriptObject late = changes.controller.changeProperty(changes.note, GGroupObjectValue.EMPTY, GEditBindingMap.CHANGE, PValue.UNDEFINED, PValue.UNDEFINED);
         assertEquals(1, changes.actions.size()); // the change's request has not been made yet
         ArrayList<String> settled = new ArrayList<>();
         then(earlier, answer -> settled.add("earlier"), error -> fail(error));

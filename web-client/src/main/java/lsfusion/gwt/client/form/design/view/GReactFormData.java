@@ -88,6 +88,7 @@ import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.GGroupAttributeScope;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
+import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
 import lsfusion.gwt.client.form.view.Column;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 
@@ -167,11 +168,12 @@ public class GReactFormData {
         JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties);
         JavaScriptObject copyText(String surface, String text);
         JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, List<List<String>> table, List<List<String>> patterns, boolean groupChange);
-        // ===== a property: its cell - its key (EMPTY: the current objects), its value (PValue.UNDEFINED: its change
-        // event, or the action) and what the cell shows until the answer (PValue.UNDEFINED: the value it has) -, the
+        // ===== a property: its cell - its key (EMPTY: the current objects), the event run on it (`actionSID`: its
+        // change, group change, object edit or a context menu action), its value (PValue.UNDEFINED: the event, or the
+        // action, run with none) and what the cell shows until the answer (PValue.UNDEFINED: the value it has) -, the
         // Promise of the change's request returned, and the Promise of the cell's suggestion list, from the server's
         // lookup `actionSID`
-        JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, PValue value, PValue shownValue);
+        JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, String actionSID, PValue value, PValue shownValue);
         JavaScriptObject getPropertyValues(String surface, GPropertyDraw property, GGroupObjectValue key, String value, String actionSID, int increaseValuesNeededCount);
         // ===== the nodes of a tree whose rows a view draws: one of a group's rows opened ...
         JavaScriptObject expandNode(GGroupObject group, GGroupObjectValue key);
@@ -2905,8 +2907,16 @@ public class GReactFormData {
     // a property React draws - a panel entry, a column and its cells: carried by name on its group's node, its values
     // and the attributes it is drawn with kept here, React's alone - the platform has no view of it
     private abstract class ReactPropertyEntry extends PropertyEntry implements PropertyMember {
+        final JavaScriptObject contextMenu; // the events of its context menu its member can run (getContextMenu)
+
         ReactPropertyEntry(Node node, GPropertyDraw property) {
             super(node, property);
+            contextMenu = getContextMenu(property);
+        }
+        // what the property is, and the events of its context menu its member runs
+        void emitFacts(JavaScriptObject entry) {
+            emitPropertyFacts(entry, property, GValueFormat.JS);
+            emitPresent(entry, "contextMenu", contextMenu);
         }
         // its values, as the server sends them: it arrives with the first whole delivery and is rebuilt then whole;
         // after that, by the keys that changed
@@ -3087,7 +3097,7 @@ public class GReactFormData {
         // its one cell - its value while the form shows it, its attributes - and what the property is
         void emit(JavaScriptObject entry) {
             emitCell(entry, readers, GGroupObjectValue.EMPTY);
-            emitPropertyFacts(entry, property, GValueFormat.JS);
+            emitFacts(entry);
         }
         // its one cell, keyed by its column objects: what is dropped is the groups' current objects
         GGroupObjectValue getCellKey(GGroupObjectValue fullCurrentKey) {
@@ -3139,7 +3149,7 @@ public class GReactFormData {
         // of it (emitColumn)
         void emit(JavaScriptObject entry) {
             emitAttributes(entry, columnReaders, GGroupObjectValue.EMPTY, property);
-            emitPropertyFacts(entry, property, GValueFormat.JS);
+            emitFacts(entry);
             emitLayout(entry);
             rowsPart.emitColumn(entry, this);
         }
@@ -4453,22 +4463,23 @@ public class GReactFormData {
     }-*/;
 
     // A CELL A CALL NAMES CHANGED TO THE VALUE IT GIVES - by a property's member (PropertyMember.changeValue), by
-    // changeProperty of the form's controller (GFormController.classicChangeProperty) -, the cell showing until the
-    // answer what the change makes of it, the Promise of the request returned: with none given (UNDEFINED, exec()), its
-    // change event run as it is; of a selection, by the options it picks among those the cell holds, `cell` read for
-    // them (ReactSelect.change) - one change sent as it is, several in one batch
-    public static JavaScriptObject changeCell(Verbs verbs, String errorPrefix, GPropertyDraw property, GGroupObjectValue key, JavaScriptObject value, Supplier<PValue> cell) {
+    // changeProperty of the form's controller (GFormController.classicChangeProperty) -, by the event `actionSID` (its
+    // change, group change, object edit or a context menu action), the cell showing until the answer what the change
+    // makes of it, the Promise of the request returned: with none given (UNDEFINED, exec()), the event run as it is; of
+    // a selection, by the options it picks among those the cell holds, `cell` read for them (ReactSelect.change) - one
+    // change sent as it is, several in one batch
+    public static JavaScriptObject changeCell(Verbs verbs, String errorPrefix, GPropertyDraw property, GGroupObjectValue key, String actionSID, JavaScriptObject value, Supplier<PValue> cell) {
         if (property.select == null || isUndefined(value)) {
             PValue change = JSValueConverter.convertFromJSUndefValue(property, value);
-            return verbs.changeProperty(property, key, change, property.getExternalChangeRenderValue(change, RendererType.SIMPLE));
+            return verbs.changeProperty(property, key, actionSID, change, property.getExternalChangeRenderValue(change, RendererType.SIMPLE));
         }
         ArrayList<PValue> changes = new ArrayList<>();
         PValue shown = ReactSelect.change(errorPrefix, property, cell.get(), value, changes);
         if (changes.size() == 1)
-            return verbs.changeProperty(property, key, changes.get(0), shown);
+            return verbs.changeProperty(property, key, actionSID, changes.get(0), shown);
         return verbs.batch(() -> {
             for (PValue change : changes)
-                verbs.changeProperty(property, key, change, shown);
+                verbs.changeProperty(property, key, actionSID, change, shown);
         });
     }
 
@@ -4503,20 +4514,37 @@ public class GReactFormData {
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is an action, which has no value to set: call exec()");
             if (noValue)
                 throw refusal(errorPrefix + "the value is missing - pass null to clear it, or call exec() to run the property's change event");
-            return changeValue(errorPrefix, objectOrKey, value);
+            return changeValue(errorPrefix, objectOrKey, GEditBindingMap.CHANGE, value); // a value given is never a group change (GFormController.getCellChangeSID)
         }
-        // ... exec([row]): the property's change event, or the action, with no value given - but a value the platform
-        // asks for before it runs the event - its change type; the group change it makes of the change asks it first
-        // too - is asked in the cell the change is made in, and a call has none: the view gives a property's value
-        // itself, and an action's no call can give. One the event asks for only as it runs finds no cell either, and is
-        // cancelled (GFormActionDispatcher)
-        default JavaScriptObject exec(String surface, JavaScriptObject objectOrKey) {
+        // ... exec([row[, {event}]]): an event of the property run with no value given - its change event, or the
+        // action, where no `event` is named (a group change of a list property while the group change mode is on, as
+        // a click on its cell); else the one named: 'change', or an event of its context menu - the platform's own
+        // 'groupChange' and 'editObject' among them where its menu offers them -, as the entry's `contextMenu` gives
+        // them. A value the platform asks for
+        // before it runs the event - its input; a group change asks it first too - is asked in the cell the event is
+        // run in, and a call has none: the view gives a property's value itself, and an action's no call can give. One
+        // the event asks for only as it runs finds no cell either, and is cancelled (GFormActionDispatcher)
+        default JavaScriptObject exec(String surface, JavaScriptObject objectOrKey, JavaScriptObject options) {
             String errorPrefix = controllerPrefix(surface);
             GPropertyDraw property = getProperty();
-            if (asksValue())
+            String actionSID;
+            if (isUndefinedOrNull(options))
+                actionSID = GFormController.getCellChangeSID(property, false);
+            else {
+                checkAuthorObject(errorPrefix, options, "the options", "event");
+                actionSID = getOwnString(options, "event");
+                if (actionSID == null)
+                    throw refusal(errorPrefix + "'event' must be the name of an event, as a string");
+                LinkedHashMap<String, String> contextMenu = property.getContextMenuItems();
+                if (!actionSID.equals(GEditBindingMap.CHANGE) && (contextMenu == null || !contextMenu.containsKey(actionSID)))
+                    throw refusal(errorPrefix + "'" + property.integrationSID + "' has no event '" + actionSID
+                            + "': it has 'change' and the events of its 'contextMenu'");
+            }
+            if (asksInput(property, actionSID))
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' asks for a value" + (property.isAction()
-                        ? ", which no call can give an action" : ", which a view gives itself: call change(value)"));
-            return changeValue(errorPrefix, objectOrKey, UNDEFINED);
+                        ? ", which no call can give an action" : !actionSID.equals(GEditBindingMap.CHANGE)
+                        ? " for '" + actionSID + "', which no call can give" : ", which a view gives itself: call change(value)"));
+            return changeValue(errorPrefix, objectOrKey, actionSID, UNDEFINED);
         }
         // format(value[, row]): the text the platform's grid shows for a value in the cell a call names - the renderer of
         // the type the cell is drawn by, with the cell's pattern and the user's formats; none for none. Not of a
@@ -4569,11 +4597,12 @@ public class GReactFormData {
         default boolean asksValue() {
             return getProperty().getChangeType() != null;
         }
-        // ... the cell a call names changed to the value it gives (changeCell), a selection's against the value of that cell
-        default JavaScriptObject changeValue(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject value) {
+        // ... the cell a call names changed to the value it gives by the event `actionSID` (changeCell), a selection's
+        // against the value of that cell
+        default JavaScriptObject changeValue(String errorPrefix, JavaScriptObject objectOrKey, String actionSID, JavaScriptObject value) {
             checkShown(errorPrefix);
             GGroupObjectValue key = getMemberKey(errorPrefix, objectOrKey);
-            return changeCell(getVerbs(), errorPrefix, getProperty(), key, value, () -> getCellValue(errorPrefix, key));
+            return changeCell(getVerbs(), errorPrefix, getProperty(), key, actionSID, value, () -> getCellValue(errorPrefix, key));
         }
         // ... getValues(value[, {row, mode, count}]): the Promise of the suggestion list of the cell the call names
         // (lookupValues), its row read as a member names one, by a member the form shows
@@ -4600,8 +4629,9 @@ public class GReactFormData {
                 return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::change(*)(prefix + "change()", value === undefined ? null : value, object === undefined ? null : object, value === undefined);
             },
             //   .exec()                 run its change event on the current object       .exec(row)   ... on that row
-            exec: function (object) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", object === undefined ? null : object);
+            //   .exec(row, {event})     ... that event of it: 'groupChange', 'editObject', a context menu action's
+            exec: function (object, options) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", object === undefined ? null : object, options === undefined ? null : options);
             },
             //   .getValues(value)       the Promise of its suggestions for the current object
             //   .getValues(value, {row, mode, count})   ... for that row, from that lookup, that many more

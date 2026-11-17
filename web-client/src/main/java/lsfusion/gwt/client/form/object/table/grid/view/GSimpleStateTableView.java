@@ -292,7 +292,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
         }
         GPropertyDraw property = gridColumn.property;
         GGroupObjectValue fullKey = GGroupObjectValue.getFullKey(objectsKey, gridColumn.columnKey);
-        return form.executePropertyEventAction(property, fullKey, newValue, changeRequestIndex -> {
+        return form.executePropertyEventAction(property, fullKey, GFormController.getCellChangeSID(property, newValue != PValue.UNDEFINED), newValue, changeRequestIndex -> {
             PValue shownValue = property.getExternalChangeRenderValue(newValue, RendererType.SIMPLE);
             if(shownValue != PValue.UNDEFINED) { // or use the old value instead of the new value in that case
                 PValue oldValue = getValue(property, fullKey);

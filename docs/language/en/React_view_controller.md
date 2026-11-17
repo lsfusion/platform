@@ -34,7 +34,7 @@ Optional arguments are bracketed.
 | `<group>.orders.change(order)` | change one of the group's [sortings](React_trees_sortings_selection.md#orders), leaving the rest and their priority — only where the group's rows are drawn. A tree's are `<tree>.orders`, on the tree's node where its rows are drawn, each property named `<group>.<property>` | `Promise` |
 | `<group>.orders.change(orders)` | an array states them all, its order being the priority | `Promise` |
 | `<group>.<property>.change(value[, row])` | set the value — on the current object, or on a given row | `Promise` |
-| `<group>.<property>.exec([row])` | run the property's change event, or the action — on the current object, or on a given row | `Promise` |
+| `<group>.<property>.exec([row[, {event}]])` | run the property's change event, or the action — on the current object, or on a given row; with `event`, another event of the property: one of its [`contextMenu`](React_projection.md#option-list) — `groupChange`, `editObject`, its actions — or `change` | `Promise` |
 | `<group>.<property>.getValues(value[, {row, mode, count}])` | a capped server suggestion list | `Promise` |
 | `<group>.<property>.format(value[, row])` / `.parse(text[, row])` | the text the platform's grid shows for a value, and the value a text is read as — by the class of the value, the cell's `pattern` and the user's formats ([Column layout](React_projection.md#column-layout)) | string / value |
 | `<property>.change(value)` / `.exec()` / `.getValues(...)` / `.format(value)` / `.parse(text)` | the same, for a property of the empty group — with no row | the same |
@@ -160,7 +160,7 @@ A date is given as a JS `Date` (`new Date(year, month - 1, day)`) or as the stri
 
 `controller.<group>.<property>.change(value)` changes the property for the group's current object, and `.change(value, row)` for the given row. The arguments come in this order, and nothing is guessed from them: the value first — it is required, and `null` clears it — then the row, which is optional. A [selection](React_projection.md#select) is changed by what is picked — the forms are given there.
 
-`.exec()` runs the property's change event, the one a user fires by editing the cell, on the current object — for an action, it runs the action — and `.exec(row)` does it on the given row. An action has no value to set, so `.change` on one is refused: call `exec`.
+`.exec()` runs the property's change event, the one a user fires by editing the cell, on the current object — for an action, it runs the action — and `.exec(row)` does it on the given row. `.exec(row, {event})` runs another event of the property, the ones a user fires on the platform's cell by other gestures: one of the entry's [`contextMenu`](React_projection.md#option-list), by its `event` — `'groupChange'`, the [`GROUPCHANGE`](../paradigm/Form_events.md#property) event, and `'editObject'`, the [`EDIT`](../paradigm/Form_events.md#property) event, where the platform's menu offers them, and the actions of its context menu —, or `'change'`; any other is refused. A panel property's or an empty-group property's member takes `null` for the row: `.exec(null, {event})`. An event that asks for a value first is refused, as `.exec()` is. An action has no value to set, so `.change` on one is refused: call `exec`.
 
 See [Row argument](#row-argument) for which property members take a row.
 

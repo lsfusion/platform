@@ -31,8 +31,11 @@ public final class ReactCellRenderer extends CellRenderer {
     private static final String CELL_VIEW = "reactCellView";
     private static final ReactRoot.Placement NO_PLACEMENT = ReactRoot.noPlacement("A property's component");
 
+    private final JavaScriptObject contextMenu; // the events of its context menu the cell's member can run
+
     public ReactCellRenderer(GPropertyDraw property) {
         super(property);
+        contextMenu = GPropertyProjection.getContextMenu(property);
     }
 
     @Override
@@ -62,6 +65,7 @@ public final class ReactCellRenderer extends CellRenderer {
         JavaScriptObject data = newObject();
         GPropertyProjection.emitPropertyValue(data, property, value, GValueFormat.JS);
         GPropertyProjection.emitPropertyFacts(data, property, GValueFormat.JS);
+        GPropertyProjection.emitPresent(data, "contextMenu", contextMenu);
         ((CellAttributes) extraValue).emit(data);
         ((CellView) element.getPropertyObject(CELL_VIEW)).root.updateData(data);
         return false;
