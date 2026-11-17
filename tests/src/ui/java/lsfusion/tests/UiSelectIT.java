@@ -15,7 +15,7 @@ import static org.junit.Assert.assertEquals;
 
 // a property's selection (UiSelect.lsf): the platform's own element of it (select.js) in each of its kinds the server
 // picks - how it is drawn, what a pick changes, in a panel and in a table, by the mouse and by the keys, read-only, over
-// the rows of a group, and as the server changes it -, and under a React view (its views in web/init/uiSelect.jsx): who
+// the rows of a group, and as the server changes it -, and under a React view (its views in web/uiSelect.jsx): who
 // draws it, and what a pick through the view changes
 public class UiSelectIT extends UiTest {
 

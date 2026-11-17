@@ -11,7 +11,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 // the platform's editors of a grid property NOCUSTOM in the rows a React view draws (UiReactRowEditors.lsf,
-// web/init/uiReactRowEditors.jsx): edits, row changes, paging, SHOWIF, the current row, filtering and sorting
+// web/uiReactRowEditors.jsx): edits, row changes, paging, SHOWIF, the current row, filtering and sorting
 public class UiReactRowEditorsIT extends UiTest {
 
     // every row has one host holding the platform's editor with that row's value, beside the same projected value

@@ -38,7 +38,10 @@ FORM uiRreRows 'Row editors'
     PROPERTIES() uiRreAdd, uiRreToggle
     FILTERS uiRreShown(i)
     ORDERS ordinal
-    EVENTS ON INIT { uiRreEditorsShown() <- TRUE; }
+    EVENTS ON INIT { // the view, loaded on this form's page alone
+        INTERNAL CLIENT WAIT 'uiReactRowEditors.jsx';
+        uiRreEditorsShown() <- TRUE;
+    }
 ;
 
 uiRreLast 'Last from server' () { ACTIVATE LAST uiRreRows.i; }

@@ -3,7 +3,7 @@ MODULE UiSelect;
 REQUIRE TestUtils, SystemEvents;
 
 // the forms UiSelectIT works on in the browser - a property's selection, its options read all at once, under a React
-// view (web/init/uiSelect.jsx) - and the actions it seeds and checks its orders with
+// view (web/uiSelect.jsx) - and the actions it seeds and checks its orders with
 
 CLASS UiSelectStatus 'Status';
 uiSelectStatusName 'Name' = DATA STRING[30] (UiSelectStatus);
@@ -30,6 +30,7 @@ FORM uiSelectPlaced 'Placed'
                   fnStatus = uiSelectNameStatus SELECT CUSTOM 'uiSelectFn' PANEL
     FILTERS uiSelectShown(o)
     ORDERS uiSelectNumber(o)
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; } // the views, loaded on this form's page alone
 ;
 
 DESIGN uiSelectPlaced {
@@ -47,6 +48,7 @@ FORM uiSelectPicked 'Picked'
                       ON CHANGE { INPUT s = uiSelectStatusOf(o) LIST uiSelectStatusName(s) DO uiSelectStatusOf(o) <- s; }
     FILTERS uiSelectShown(o)
     ORDERS uiSelectNumber(o)
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; } // the views, loaded on this form's page alone
 ;
 
 DESIGN uiSelectPicked {
@@ -84,6 +86,7 @@ FORM uiSelectChecked 'Checked'
     PROPERTIES(o) READONLY doneId = uiSelectDoneId PANEL, lostId = uiSelectLostId PANEL
     FILTERS uiSelectShown(o)
     ORDERS uiSelectNumber(o)
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; } // the views, loaded on this form's page alone
 ;
 
 DESIGN uiSelectChecked {
@@ -128,6 +131,7 @@ FORM uiSelectFnKinds 'Render function kinds'
                   tags 'Tags' = uiSelectTaskTags SELECT CUSTOM 'uiSelectFn',
                   status 'Status' = uiSelectTaskStatus SELECT CUSTOM 'uiSelectFn'
     FILTERS uiSelectTaskShown(t)
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; } // the views, loaded on this form's page alone
 ;
 
 // a change of the server's own, never saved - an option renamed, one deleted, one added -: of the statuses New renamed
