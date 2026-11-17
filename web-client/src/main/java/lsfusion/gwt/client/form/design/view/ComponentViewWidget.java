@@ -24,7 +24,7 @@ public interface ComponentViewWidget {
 
     void setDebugInfo(String sID);
 
-    void setPropertyName(GPropertyDraw property); // of a property's view in a panel (GFormLayout.setPropertyName)
+    void setPropertyName(GPropertyDraw property, String column); // of a property's view of a column in a panel (GFormLayout.setPropertyName)
 
     // CUSTOM HTML container usages
 

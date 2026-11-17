@@ -388,13 +388,18 @@ public class GFormLayout extends SizedFlexPanel {
     // ... and a PROPERTY'S NAME on what shows the property - each of its views in a panel
     // (GPropertyPanelController.addPanelRenderer), its cells and its column's header in a table -, for what reads the
     // page: the name the form's controller's methods take (GReactFormData.getName), which the browser's agent names
-    // the property to the page's tool by (WebMCP); none for a property that has no such name
-    public static void setPropertyName(Element element, GPropertyDraw property) {
+    // the property to the page's tool by (WebMCP); none for a property that has no such name. Of a property grouped
+    // in COLUMNS, the column's key too, as a call names it beside the property ({property, column})
+    public static void setPropertyName(Element element, GPropertyDraw property, String column) {
         String name = property != null ? GReactFormData.getName(property) : null;
         if (name != null)
             element.setAttribute("lsfusion-property", name);
         else
             element.removeAttribute("lsfusion-property");
+        if (column != null)
+            element.setAttribute("lsfusion-column", column);
+        else
+            element.removeAttribute("lsfusion-column");
     }
 
     public void add(GComponent key, ComponentWidget view, DefaultFocusReceiver focusReceiver) {

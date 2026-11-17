@@ -59,6 +59,7 @@ The web client sets these attributes on the elements it draws. A CSS attribute s
 | `lsfusion-property` | Property or action in a panel (each separate part for an inline property), table cell or column header | The name used by the [form controller](Form_and_navigator_controllers.md#across-containers), `group.property` or `property` without a group. Absent if the property has no integration name. |
 | `lsfusion-group` | Data row (`tr`) of a table or tree | Name of the row’s object group. |
 | `lsfusion-row` | Data row (`tr`) of a table or tree | The [row key](Form_and_navigator_controllers.md#row-identity-contract) as a string, `String(row.key)`. |
+| `lsfusion-column` | Table cell, column header or panel field of a property grouped in columns | The [column key](React_trees_sortings_selection.md#columns). |
 
 [WebMCP](../paradigm/MCP_server.md#webmcp) uses these attributes to address forms and their elements. Rows drawn by a custom view have the attributes only if the view sets them. React's `<Platform>` and `usePlatform` have their own [attributes for custom placement](React_platform_components.md#custom-placement).
 

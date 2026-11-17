@@ -84,8 +84,8 @@ public class SizedWidget {
             GFormLayout.setDebugInfo(widget, sID);
         }
 
-        public void setPropertyName(GPropertyDraw property) {
-            GFormLayout.setPropertyName(widget.getElement(), property);
+        public void setPropertyName(GPropertyDraw property, String column) {
+            GFormLayout.setPropertyName(widget.getElement(), property, column);
         }
 
         // CUSTOM container usages

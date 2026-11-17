@@ -25,6 +25,7 @@ import lsfusion.gwt.client.form.event.*;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.GFormObjects;
 import lsfusion.gwt.client.form.property.async.*;
 import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
 import lsfusion.gwt.client.form.property.cell.classes.view.InputBasedCellRenderer;
@@ -162,6 +163,11 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
 
     public boolean hasColumnGroupObjects() {
         return columnGroupObjects != null && !columnGroupObjects.isEmpty();
+    }
+
+    // the key of a column of it as the page shows it (lsfusion-column) - of a property grouped in COLUMNS, none of any other
+    public String getColumnKeyString(GGroupObjectValue columnKey, GFormObjects form) {
+        return hasColumnGroupObjects() && columnKey != null ? columnKey.toKeyString(form) : null;
     }
 
     // the component that draws its values: the one that draws its group's rows (GGroupObject.getDrawComponent) where it

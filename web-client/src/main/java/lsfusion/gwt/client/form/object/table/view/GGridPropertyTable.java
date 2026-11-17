@@ -976,7 +976,7 @@ protected Double getUserFlex(int i) {
             GPropertyDraw property = getProperty(cell);
             // the cell can be re-rendered for another property in a tree; the hidden column row (no row value, used for sizing) is not labeled
             if(cell.getRow() != null)
-                setColumnDebugInfo(cellElement, property);
+                setColumnDebugInfo(cellElement, property, getColumnKey(cell));
 
             if(property == null) // in tree there can be no property in groups other than last
                 return;
@@ -1018,13 +1018,14 @@ protected Double getUserFlex(int i) {
         }
     }
 
-    // debug info, the same label as the property has in the panel
-    public static void setColumnDebugInfo(Element element, GPropertyDraw property) {
+    // debug info, the same label as the property has in the panel - and, of a property grouped in COLUMNS, the key of
+    // its column (GFormLayout.setPropertyName)
+    public void setColumnDebugInfo(Element element, GPropertyDraw property, GGroupObjectValue columnKey) {
         if(property != null)
             element.setAttribute("lsfusion-container", property.sID);
         else
             element.removeAttribute("lsfusion-container");
-        GFormLayout.setPropertyName(element, property);
+        GFormLayout.setPropertyName(element, property, property != null ? property.getColumnKeyString(columnKey, form.form) : null);
     }
 
     public GridPropertyColumn getGridColumn(int column) {

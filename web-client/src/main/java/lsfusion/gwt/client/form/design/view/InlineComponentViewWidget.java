@@ -79,9 +79,9 @@ public class InlineComponentViewWidget implements ComponentViewWidget {
     }
 
     @Override
-    public void setPropertyName(GPropertyDraw property) {
+    public void setPropertyName(GPropertyDraw property, String column) {
         for (ComponentViewWidget widget : widgets)
-            widget.setPropertyName(property);
+            widget.setPropertyName(property, column);
     }
 
     @Override

@@ -56,6 +56,10 @@ public class UiReactColumnsIT extends UiTest {
         assertThat(rows.nth(0).locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"111", "112"});
         assertThat(rows.nth(1).locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"121", "122"});
         assertThat(form.locator(".ui-rc-note .lsf-view-error")).hasCount(0);
+        // ... each showing the key of its column, by which the page's tool names it (lsfusion-column)
+        Object columnKeys = page.evaluate("() => window.uiRcState.data.i.note.columns.map(column => String(column.key)).join()");
+        assertEquals(columnKeys + "," + columnKeys, form.locator("[lsfusion-property='i.note'][lsfusion-column]")
+                .evaluateAll("elements => elements.map(element => element.getAttribute('lsfusion-column')).join()"));
 
         Locator editor = rows.nth(1).locator(".ui-rc-note .panel-renderer-value").nth(1);
         idle();

@@ -145,7 +145,7 @@ public class GGridPropertyTableHeader extends Header<String> {
                     });
         }
         if(property != null)
-            GGridPropertyTable.setColumnDebugInfo(th, property);
+            table.setColumnDebugInfo(th, property, table.getColumnKey(table.getHeaderIndex(this)));
 
         renderedSortDir = sortDir;
         renderedCaption = caption;

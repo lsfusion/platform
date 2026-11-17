@@ -154,9 +154,10 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     }
 
     public ComponentViewWidget addPanelRenderer(GGroupObjectValue rendererKey, Result<CaptionWidget> caption) {
-        PanelRenderer newRenderer = property.createPanelRenderer(form, GPropertyPanelController.this, property.filterColumnKeys(rendererKey), panelController.getRowKey(rendererKey), caption);
+        GGroupObjectValue columnKey = property.filterColumnKeys(rendererKey);
+        PanelRenderer newRenderer = property.createPanelRenderer(form, GPropertyPanelController.this, columnKey, panelController.getRowKey(rendererKey), caption);
         ComponentViewWidget component = newRenderer.getComponentViewWidget();
-        component.setPropertyName(property); // wherever it is put: by the form's layout, or into a row a React view draws
+        component.setPropertyName(property, property.getColumnKeyString(columnKey, form.form)); // wherever it is put: by the form's layout, or into a row a React view draws
         renderers.put(rendererKey, newRenderer);
         return component;
     }
