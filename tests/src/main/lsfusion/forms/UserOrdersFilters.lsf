@@ -1,6 +1,6 @@
 MODULE UserOrdersFilters;
 
-REQUIRE TestUtils;
+REQUIRE TestUtils, Security;
 
 // ORDER and FILTER set a group's user orders and filters on the server, so ORDERS and FILTERS later in the same action
 // read what they set (#1856). They used to ask the client to set the lists and send them back: a read in between got
@@ -136,6 +136,40 @@ testOtherGroupPropertyIsSkipped 'ORDER and FILTER skip a property of another gro
                  'FILTER kept a property of another group: ' + STRING(uofFilters()));
     assertEquals(STRING(uofOrders()), STRING(JSON(r'[{"property": "uofNumber(o)", "desc": true}]')),
                  'ORDER kept a property of another group: ' + STRING(uofOrders()));
+}
+
+uofSecret 'Secret' = DATA INTEGER (UofItem);
+
+FORM uofPolicy 'Items with a property the security policy hides'
+    OBJECTS i = UofItem
+    PROPERTIES(i) READONLY qty = uofQty, secret = uofSecret
+;
+
+// forbids the user's roles to see uofSecret, or with NULL takes the forbiddance back: the server's policies of the roles,
+// which a form opened later gets, are changed as an applied permission changes them (Security.lsf), with nothing applied
+uofForbidSecret (STRING permission) {
+    FOR has(currentUser(), UserRole r) DO
+        updatePermissionUserRoleActionOrProperty(r, 'UserOrdersFilters.uofSecret[UserOrdersFilters.UofItem]', TRUE, permission, 'view');
+}
+
+// the form has the property, the user's form does not: ORDER and FILTER skip it - an error would fail a name that is
+// right for the users who see it - and keep the rest
+testHiddenPropertyIsSkipped 'ORDER and FILTER skip a property the security policy hides from the user' () {
+    TRY {
+        uofForbidSecret('Security_Permission.forbid');
+        SHOW uofPolicy NOWAIT {
+            FILTER uofPolicy.i FROM JSON(r'[{"property": "secret", "compare": ">", "value": 9}, {"property": "qty", "compare": ">", "value": 2}]');
+            FILTERS uofPolicy.i TO uofFilters;
+            ORDER uofPolicy.i FROM JSON(r'[{"property": "secret", "desc": false}, {"property": "qty", "desc": true}]');
+            ORDERS uofPolicy.i TO uofOrders;
+        };
+    } FINALLY {
+        uofForbidSecret(NULL);
+    }
+    assertEquals(STRING(uofFilters()), STRING(JSON(r'[{"property": "qty", "compare": ">", "negation": false, "value": "2"}]')),
+                 'FILTER kept a property the policy hides: ' + STRING(uofFilters()));
+    assertEquals(STRING(uofOrders()), STRING(JSON(r'[{"property": "qty", "desc": true}]')),
+                 'ORDER kept a property the policy hides: ' + STRING(uofOrders()));
 }
 
 uofName 'Name' = DATA STRING[20] (UofItem);
