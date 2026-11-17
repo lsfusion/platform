@@ -120,7 +120,7 @@ Options:
 - `enabled` (default `true`) turns the tracking on, and `false` suspends it;
 - `threshold` (`0.6`) is how much of an element's height must be visible to count as on screen — visible in what the box shows: its client area without a scrollbar's strip, less the `inset`;
 - `inset` (`{top, bottom}`, in pixels, none by default) is how much of the box's top and bottom the view's own sticky header and footer cover;
-- `settle` (`250` ms) is how long the rows on screen must stay the same before the view seeks — the wait starts over whenever a row comes on screen or leaves it, not on every scroll event;
+- `settle` (`250` ms) is how long after a row comes on screen or leaves it the rows on screen are measured and the view seeks — a scroll that goes on does not put it off, so the next page is read while the scroll goes on;
 - `onSeek(row)` is called for each issued seek.
 
 Only a change of `enabled` starts the tracking anew; the other options are read as they are when they are needed.
