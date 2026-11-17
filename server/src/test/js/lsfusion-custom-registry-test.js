@@ -3,8 +3,8 @@
 //
 //   node server/src/test/js/lsfusion-custom-registry-test.js
 //
-// No browser, no build step and no dependencies - the same way the JS it tests is shipped. It is not wired into
-// maven: it needs node, which the build does not require.
+// No browser, no build step and no dependencies - the same way the JS it tests is shipped. The server's unit tests
+// run it (CustomRegistryJsTest), and skip it where there is no node, which the build does not require.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
