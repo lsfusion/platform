@@ -6619,6 +6619,41 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("selectAll rows 1+ 2+", lastOf(f.edits)); // every column is selected already - the rows say it by the answer
         assertEquals("price,quantity", join(field(f.node(), "properties"))); // the names, as they were
     }
+    // ... an action drawn in its rows is a column of it, as in the platform's grid: it can be the current column - the
+    // keyboard of the view reaches a button in a row - and a range of columns holds it, but the clipboard takes none of
+    // it, an action having no value
+    public void testAnActionIsAGridsColumn() {
+        GPropertyDraw[] approve = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            approve[0] = fixture.property(73, "approve", fixture.group, true, fixture.a);
+            approve[0].valueType = GActionType.instance;
+        });
+        GFormChanges delivered = new GFormChanges();
+        put(delivered, approve[0], f.one, true); put(delivered, approve[0], f.two, true);
+        f.apply(delivered);
+        JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
+        assertSame(f.requestPromise, call(properties, "change", "approve"));
+        assertEquals("column approve", lastOf(f.edits));
+        f.projection.flush();
+        assertEquals("true true", columnOf(f.node(), "approve")); // a range starting from there, as of any column
+        call(properties, "change", "price");
+        call(properties, "change", "approve", parse("{\"selection\": \"extend\"}"));
+        f.projection.flush();
+        assertEquals("false true, false true", columns(f.node()));
+        assertEquals("true true", columnOf(f.node(), "approve"));
+        call(items, "copy");
+        assertEquals("copy '10\t1'", lastOf(f.edits));
+        call(items, "paste", "7");
+        assertEquals("paste price quantity [[7, 7]] by [[null, null]]", lastOf(f.edits)); // a value fills the range's properties
+        call(items, "paste", "7\t8");
+        assertEquals("paste [[7, 8]] by [[]]", lastOf(f.edits)); // a table goes from the current column, an action: nowhere
+        call(properties, "change", "approve"); // a range of the action alone
+        call(items, "paste", "7");
+        assertEquals("paste [[]] by [[]]", lastOf(f.edits)); // nothing to fill
+    }
+    private static native String columnOf(JavaScriptObject node, String name) /*-{
+        return node[name].current + ' ' + node[name].selected;
+    }-*/;
     private static native boolean frozenEdges(JavaScriptObject form) /*-{
         return form.HOME.to === 'home' && form.END.to === 'end' && Object.isFrozen(form.HOME) && Object.isFrozen(form.END);
     }-*/;
@@ -6691,9 +6726,9 @@ public class GReactFormDataTest extends GWTTestCase {
         });
         JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
         int edits = f.edits.size();
-        for (String name : Arrays.asList("panel", "approve", "missing"))
-            assertEquals("controller.items.properties.change(): '" + name + "' is no column of 'items': a list property the view draws in"
-                    + " its rows, not an action", refusedWith(properties, "change", name));
+        for (String name : Arrays.asList("panel", "missing"))
+            assertEquals("controller.items.properties.change(): '" + name + "' is no column of 'items': a list property or action the"
+                    + " view draws in its rows", refusedWith(properties, "change", name));
         assertEquals("controller.items.properties.change(): takes the name of the column, as a string", refusedWith(properties, "change", parse("5")));
         f.apply(drop(f.price));
         assertRefusal("controller.items.properties.change(): 'price' is not shown by the form now", refusedWith(properties, "change", "price"));

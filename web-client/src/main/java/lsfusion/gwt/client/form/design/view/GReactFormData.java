@@ -2147,7 +2147,7 @@ public class GReactFormData {
                     return i;
                 }
             throw refusal(errorPrefix + (name == null ? "takes the name of the column, as a string"
-                    : "'" + name + "' is no column of '" + node.name + "': a list property the view draws in its rows, not an action"));
+                    : "'" + name + "' is no column of '" + node.name + "': a list property or action the view draws in its rows"));
         }
         // ... selectAll(): every row the filter leaves - the server's, those the view has said so by its answer, the
         // form told which of them are not selected yet (GGridSelection.getAllRowChanges) - and every column; the
@@ -2155,12 +2155,13 @@ public class GReactFormData {
         JavaScriptObject selectAll() {
             return selectGridAll(node.group, this);
         }
-        // its columns: the list properties React draws in these rows, with a value - an action has none -, in the
-        // form's order, as data.<group>.properties lists them
+        // its columns: the list properties and actions React draws in these rows, in the form's order, as
+        // data.<group>.properties lists them - an action's a column the current one and the range go over, as in the
+        // platform's grid, though the clipboard takes none of it (isClipboardColumn)
         ArrayList<ReactColumnPropertyEntry> getColumns() {
             ArrayList<ReactColumnPropertyEntry> columns = new ArrayList<>();
             for (PropertyEntry propertyEntry : node.properties)
-                if (propertyEntry instanceof ReactColumnPropertyEntry && !propertyEntry.property.isAction())
+                if (propertyEntry instanceof ReactColumnPropertyEntry)
                     columns.add((ReactColumnPropertyEntry) propertyEntry);
             return columns;
         }
@@ -2228,10 +2229,8 @@ public class GReactFormData {
         @Override
         void emitColumn(JavaScriptObject entry, ReactColumnPropertyEntry column) {
             int index = getColumns().indexOf(column);
-            if (index >= 0) {
-                setField(entry, "current", index == currentColumn);
-                setField(entry, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
-            }
+            setField(entry, "current", index == currentColumn);
+            setField(entry, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
         }
         // ===== its clipboard. The cells are rows in columns, each side its own: the rows selected, the server's, while
         // the view shows one as selected (hasRowSelection), else the current row; the columns of the range, else the
@@ -2258,10 +2257,12 @@ public class GReactFormData {
                     return true;
             return false;
         }
-        // its cells as the clipboard takes them: those of a column the form shows now
+        // its cells as the clipboard takes them: those of a column the form shows now, not an action's, which has no
+        // value (GGridTable.isClipboardColumn)
         @Override
         public boolean isClipboardColumn(int column) {
-            return getColumns().get(column).isShown();
+            ReactColumnPropertyEntry entry = getColumns().get(column);
+            return entry.isShown() && !entry.property.isAction();
         }
         @Override
         public String getCopy(int row, int column) {
