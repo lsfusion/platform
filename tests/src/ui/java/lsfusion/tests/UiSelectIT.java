@@ -291,8 +291,8 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
-    // a panel's native radios (also btn-check): arrows focus and pick the adjacent option; clearing a picked radio is
-    // mouse-only. Space toggles a check box of several values; the other elements and the server agree
+    // a panel's native radios (also btn-check): arrows focus and pick the adjacent option (Space on a picked one:
+    // spaceOnAPickedRadioClearsIt). Space toggles a check box of several values; the other elements and the server agree
     @Test
     public void optionsInAPanelByTheKeys() throws Exception {
         for (String element : new String[] {"List", "Button", "ButtonGroup"}) {
@@ -325,6 +325,30 @@ public class UiSelectIT extends UiTest {
                 save(form);
                 check("UiSelect.uiSelectCheckTask", task, "Lost / Lost / red");
             }
+            close(form);
+        }
+    }
+
+    // Space on a picked radio of one value or none clears it, as a click on it does - a browser fires no click for Space
+    // on a radio already checked -, and the other elements agree; one that has to be there stays picked
+    @Test
+    public void spaceOnAPickedRadioClearsIt() throws Exception {
+        for (String element : new String[] {"List", "Button", "ButtonGroup"}) {
+            seedTask();
+            Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelect" + element);
+            Locator inputs = property(form, "status").locator("input");
+            press(inputs.first(), "ArrowDown");
+            shownBy(form, STATUSES, "Done");
+            press(property(form, "status").locator("input:checked"), "Space");
+            shownBy(form, STATUSES);
+            press(inputs.first(), "ArrowDown");
+            shownBy(form, STATUSES, "Done");
+            Locator phases = property(form, "phase").locator("input");
+            press(phases.first(), "ArrowDown");
+            shownBy(form, PHASES, "Done");
+            press(property(form, "phase").locator("input:checked"), "Space");
+            shownBy(form, PHASES, "Done");
+            cancel(form);
             close(form);
         }
     }

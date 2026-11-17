@@ -382,6 +382,11 @@ function _option(selection, isGroup, divClasses, inputClasses, labelClasses) {
 
             options.addEventListener('keydown', function (e) {
                 handleOptionKeyEvent(isButton, e, true, isInGrid);
+                // a browser fires no click for Space on a radio already checked: the click that clears it, as the mouse's does
+                if (e.key === ' ' && !e.ctrlKey && !e.altKey && !e.metaKey && !multi && !shouldBeSelected && e.target.checked) {
+                    e.preventDefault();
+                    e.target.click();
+                }
             });
 
         }, update: function (element, controller, list, extraValue) {
