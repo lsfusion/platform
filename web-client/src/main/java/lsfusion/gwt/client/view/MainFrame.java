@@ -560,6 +560,12 @@ public class MainFrame implements EntryPoint {
         return modalPopup;
     }
 
+    // a modal popup holds the keyboard too: a form closed under one (a displaced form's clock, a CLOSE FORM) would
+    // otherwise pull the keyboard out of the popup and into a form nobody touched
+    public static boolean isKeyboardFree() {
+        return currentForm == null && !modalPopup;
+    }
+
     private void initializeWindows(NavigatorInfo result, final FormsController formsController, final WindowsController windowsController, final GNavigatorController navigatorController, final Linker<GAbstractWindow> formsWindowLink, final Linker<Map<GAbstractWindow, Widget>> commonWindowsLink) {
         GwtClientUtils.removeLoaderFromHostedPage();
 

@@ -927,6 +927,23 @@ public class UiFormsWindowIT extends UiTest {
         launcherHasTheKeyboard();
     }
 
+    // the form the keyboard works in closes while the form another window shows is still the client's placeholder,
+    // which cannot take the keyboard: the form takes it as it arrives, not at the user's next click
+    @Test
+    public void aFormArrivingAfterTheKeyboardsFormClosedTakesTheKeyboard() throws Exception {
+        Locator launcher = launcher(), keep = window("keep"), second = in(keep, "uiFormsWindowSecond");
+        hold("ExecuteNavigatorAction");
+        open(FOLDER, "UiFormsWindow.uiFormsWindowSecondIntoKeep");
+        // the placeholder the client shows for the open: without it the form would take the keyboard as any form does
+        assertThat(keep.locator(".loading-async-icon")).isVisible();
+        assertThat(second).hasCount(0);
+        action(launcher, "uiFormsWindowFirstIntoKeep").focus(); // the launcher takes the keyboard from the placeholder
+        close(launcher);
+        release();
+        assertThat(second).isVisible();
+        assertThat(second.locator(":focus")).hasCount(1);
+    }
+
     // ---------------------------------------------------------------- a window a React component draws
 
     // a window a React component draws closes nothing by itself, though it is declared to close a displaced form at

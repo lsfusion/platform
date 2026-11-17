@@ -11,11 +11,13 @@ import lsfusion.gwt.client.base.*;
 import lsfusion.gwt.client.base.view.*;
 import lsfusion.gwt.client.form.WidgetForm;
 import lsfusion.gwt.client.form.controller.FormsController;
+import lsfusion.gwt.client.form.controller.FormsWindowController;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.GFormLayout;
 import lsfusion.gwt.client.form.property.cell.controller.EndReason;
 import lsfusion.gwt.client.navigator.controller.GAsyncFormController;
 import lsfusion.gwt.client.navigator.window.GWindowFormType;
+import lsfusion.gwt.client.view.MainFrame;
 
 public final class FormDockable extends WidgetForm {
     private String canonicalName;
@@ -128,6 +130,17 @@ public final class FormDockable extends WidgetForm {
     @Override
     protected void arrived(FormsController formsController) {
         formsController.getFormsWindow(this).formArrived(this);
+    }
+
+    // the placeholder this form arrived in was no form to take the keyboard, so a form that closed meanwhile may have
+    // handed it to nobody: then this form takes it as it arrives, if it is the form its window shows
+    @Override
+    public void onAsyncInitialized() {
+        FormsWindowController window = formsController.getFormsWindow(this);
+        if (MainFrame.isKeyboardFree() && window.isSelected(this))
+            window.focusCurrent();
+        else
+            super.onAsyncInitialized();
     }
 
     public Widget getTabWidget() {

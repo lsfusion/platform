@@ -853,12 +853,9 @@ public abstract class FormsController {
     }
 
     // the keyboard-current form left and handed the keyboard to nobody: a form a window shows takes it - System.forms
-    // first - rather than nothing while forms are visible.
-    // The form itself, not what getCurrentForm answers: that reads as "none" while a modal popup is up, and a form
-    // closed under one - a displaced form's clock, a CLOSE FORM - would have pulled the keyboard out of the popup and
-    // into a form nobody touched
+    // first - rather than nothing while forms are visible
     public void focusShownForm() {
-        if (MainFrame.getAssertCurrentForm() == null && !MainFrame.isModalPopup())
+        if (MainFrame.isKeyboardFree())
             for (FormsWindowController window : formsWindows.values())
                 if (window.focusCurrent())
                     break;

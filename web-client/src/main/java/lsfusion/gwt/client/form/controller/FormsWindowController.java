@@ -415,6 +415,11 @@ public class FormsWindowController {
         }, true);
     }-*/;
 
+    public boolean isSelected(FormDockable dockable) {
+        int current = formsView.getCurrent();
+        return current >= 0 && forms.get(current) == dockable;
+    }
+
     // the keyboard goes to this window's selected form, if it shows one: what a window does when the current form of
     // another window closed and nothing in that window took its place
     public boolean focusCurrent() {
