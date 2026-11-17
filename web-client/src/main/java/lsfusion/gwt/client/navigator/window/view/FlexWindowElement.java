@@ -73,9 +73,7 @@ public class FlexWindowElement extends WindowElement {
 
             panel.setFlex(child.getView(), flexLayoutData.baseFlex, flexLayoutData.baseFlexBasis);
 
-            if (child instanceof FlexWindowElement) {
-                ((FlexWindowElement) child).resetWindowSize();
-            }
+            child.resetWindowSize();
         }
     }
 
