@@ -253,9 +253,9 @@ public abstract class UiTest {
         public void evaluate() throws Throwable {
             String name = description.getTestClass().getSimpleName() + "." + description.getMethodName();
             InTimeZone zone = description.getAnnotation(InTimeZone.class);
-            // no service worker, which the client registers at every load for push notifications no test uses:
-            // playwright 1.63's driver keeps a closed context's page alive by its session (microsoft/playwright#43009),
-            // so the driver grew by every test's requests and responses - with the ~40 MB gwt-dev bundle tracing reads
+            // no service worker, which the client registers at every load for push notifications: a browser context is an
+            // incognito one, where Chrome refuses the push subscription - an uncaught "Registration failed - permission
+            // denied" in the page, which fails the test (crbug.com/41124656)
             BrowserContext context = browser.newContext(new Browser.NewContextOptions().setServiceWorkers(ServiceWorkerPolicy.BLOCK)
                     .setLocale("en-US").setTimezoneId(zone != null ? zone.value() : "UTC").setViewportSize(1280, 800).setReducedMotion(ReducedMotion.REDUCE));
             context.tracing().start(new Tracing.StartOptions().setScreenshots(true).setSnapshots(true));

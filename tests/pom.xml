@@ -110,7 +110,7 @@
             <!-- the browser tests: the web client's war in a web container of its own, against a test server, driven by playwright -->
             <id>ui</id>
             <properties>
-                <playwright.version>1.63.0</playwright.version>
+                <playwright.version>1.64.0</playwright.version>
                 <!-- the jetty the web client is developed with (web-client/pom.xml) -->
                 <jetty.version>9.4.58.v20250814</jetty.version>
                 <!-- the installed chrome; -Dui.browser overrides it : see UiTest -->
