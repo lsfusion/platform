@@ -38,6 +38,17 @@ public class UiReactFileIT extends UiTest {
         close(form);
     }
 
+    // a file in a row's cell of a column the view draws is a link to it too: a file of a class other than an image's as
+    // the file itself, an image as an image made of the file
+    @Test
+    public void aFileInARowCellIsALinkToIt() throws Exception {
+        Locator form = open("UiReactFile.uiReactFile", "UiReactFile.uiRfForm");
+        page.waitForFunction("() => window.uiRfData && uiRfData.r?.list?.[0]?.uiRfRowFile?.value && uiRfData.r.list[0].uiRfRowPicture?.value");
+        assertEquals("a row text", fetch("uiRfData.r.list[0].uiRfRowFile.value"));
+        assertEquals("a row image", fetch("uiRfData.r.list[0].uiRfRowPicture.value"));
+        close(form);
+    }
+
     // what the link an expression gives - awaited, 10 s at most - points at: its text, or the status it is refused with
     private String fetch(String link) {
         return (String) page.evaluate("async () => {"
