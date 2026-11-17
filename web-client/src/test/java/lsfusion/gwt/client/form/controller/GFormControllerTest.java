@@ -44,6 +44,7 @@ import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.base.view.SizedWidget;
 import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.base.view.grid.cell.Cell;
+import lsfusion.gwt.client.base.view.popup.PopupMenuItem;
 import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
@@ -128,6 +129,7 @@ import lsfusion.gwt.client.form.object.table.GToolbar;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
 import lsfusion.gwt.client.form.property.GClassViewType;
+import lsfusion.gwt.client.form.property.GCaptionReader;
 import lsfusion.gwt.client.form.property.GExtraPropReader;
 import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.GExtInt;
@@ -167,6 +169,8 @@ import lsfusion.gwt.client.form.object.table.controller.GListViewController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
+import lsfusion.gwt.client.form.object.table.GOrders;
+import lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
@@ -342,6 +346,39 @@ public class GFormControllerTest extends GWTTestCase {
             GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValuesView");
         }
     }
+    // Of two columns of the same property, ORDERS offers only the one SHOWIF leaves in the custom view.
+    // Both columns remain available to filters.
+    public void testACustomViewsOrdersOfferOnlyShownColumns() {
+        GForm form = form("customOrders");
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        i.listViewType = GListViewType.CUSTOM; i.customRenderFunction = "ordersView";
+        GPropertyDraw qty = column(form, 85, "qty", i);
+        qty.cellType = qty.valueType;
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.captionReader = new GCaptionReader(qty.ID, i.ID);
+        qty.showIfReader = new GShowIfReader(qty.ID, i.ID);
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        installCustomView("ordersView");
+        try {
+            GFormController controller = controllerApart(form);
+            GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), d2 = new GGroupObjectValue(d.ID, 2);
+            GFormChanges shown = new GFormChanges();
+            shown.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d2)));
+            shown.properties.put(qty, new NativeHashMap<>());
+            NativeHashMap<GGroupObjectValue, PValue> showIf = new NativeHashMap<>();
+            showIf.put(d1, null);
+            showIf.put(d2, PValue.getPValue(true));
+            shown.properties.put(qty.showIfReader, showIf);
+            controller.applyRemoteChanges(shown, 1);
+
+            GTableController rows = tableController(controller, i.grid);
+            assertEquals(2, rows.getFilterColumns().size());
+            assertEquals(Collections.singletonList(qty.getFilterColumn(d2, null)), rows.getOrderColumns());
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "ordersView");
+        }
+    }
+
     // a custom view of this name in the page's window, drawn by its render / update / clear; its controller and the rows
     // it was last given are kept in what is returned
     private static native JavaScriptObject installCustomView(String name) /*-{
@@ -971,7 +1008,7 @@ public class GFormControllerTest extends GWTTestCase {
         // columns, in two rows with a cell of each, and the FILTER of price with its condition
         assertEquals("[[\"price\",\"quantity\"],2,true,true]", drawn(nodes));
         assertEquals("", drift(state, nodes,
-                "list,orders,filter,filters,filterProperties,filtersManual,filtersPending,manual,updatePending,listView,listViews"));
+                "list,orders,orderProperties,filter,filters,filterProperties,filtersManual,filtersPending,manual,updatePending,listView,listViews"));
     }
     // the form's state says which entry of its group a property's is, as a React view's entry says it - a column of
     // the group's rows here -; an action's says it is one, with no kind of a value, as it has none, but the kind of the
@@ -2776,6 +2813,85 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
+    // an ORDERS editor changes one column over the form's whole state: an unshown column sorting keeps its place,
+    // a noSort order of another tree group stays, and taking the visible order off sends the hidden one too.
+    public void testAnOrdersEditorKeepsSortingsItDoesNotShow() {
+        GroupServer groups = groups();
+        GFormController controller = groups.controller;
+        GForm form = controller.getForm();
+        GGroupObject group = form.groupObjects.get(0), other = form.groupObjects.get(1);
+        GPropertyDraw property = form.propertyDraws.get(0), noSort = form.propertyDraws.get(1);
+        noSort.noSort = true;
+        Column visible = new Column(property, GGroupObjectValue.EMPTY);
+        GGroupObjectValue columnKey = new GGroupObjectValue(other.ID, 1);
+        Column hidden = new Column(property, columnKey);
+        LinkedHashMap<Column, Boolean> initial = new LinkedHashMap<>(), otherOrders = new LinkedHashMap<>();
+        initial.put(visible, true);
+        initial.put(hidden, false);
+        otherOrders.put(new Column(noSort, GGroupObjectValue.EMPTY), true);
+        GFormChanges reported = new GFormChanges();
+        reported.userOrders.put(group, initial);
+        reported.userOrders.put(other, otherOrders);
+        controller.applyRemoteChanges(reported, 0);
+        GPlatformOrdersController editor = new GPlatformOrdersController(controller, group.parent, tableController(controller, group.parent));
+        editor.changeOrder(visible, false);
+        List<GPropertyOrderDTO> changed = ((SetPropertyOrders) groups.actions.get(0)).orders.get(group.ID);
+        assertEquals(2, changed.size());
+        assertEquals(GGroupObjectValue.EMPTY, changed.get(0).columnKey);
+        assertFalse(changed.get(0).ascending);
+        assertEquals(columnKey, changed.get(1).columnKey);
+        assertFalse(changed.get(1).ascending);
+        assertTrue(initial.get(visible)); // the form's former list was not mutated
+        assertSame(otherOrders, controller.getOrders(other));
+        editor.changeOrder(visible, null);
+        List<GPropertyOrderDTO> remaining = ((SetPropertyOrders) groups.actions.get(1)).orders.get(group.ID);
+        assertEquals(1, remaining.size());
+        assertEquals(columnKey, remaining.get(0).columnKey);
+        assertFalse(remaining.get(0).ascending);
+        assertEquals(Collections.singletonList(hidden), new ArrayList<>(controller.getOrders(group).keySet()));
+        editor.destroy();
+    }
+
+    // A column offered by the open menu may have disappeared or acquired a descending sorting in the meantime.
+    // Choosing it then leaves the server's sortings alone and sends no request.
+    public void testAnOrdersMenuChecksItsColumnAgainWhenChosen() {
+        ColumnsForm columns = new ColumnsForm("price", "qty", "amount");
+        columns.form.sessionID = "ordersMenu" + (++groupsForms);
+        GFormController controller = columns.controller;
+        server = new GroupServer(controller);
+        GGroupObject group = columns.group;
+        GPlatformOrdersController editor = new GPlatformOrdersController(controller, group.grid, tableController(controller, group.grid));
+        try {
+            editor.showMenu();
+            columns.hide("price");
+            selectedOrder(editor).getCommand().execute();
+            assertTrue(controller.getOrders(group).isEmpty());
+
+            editor.showMenu();
+            Column qty = new Column(columns.property("qty"), GGroupObjectValue.EMPTY);
+            GFormChanges reported = new GFormChanges();
+            LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+            orders.put(qty, false);
+            reported.userOrders.put(group, orders);
+            controller.applyRemoteChanges(reported, 3);
+            selectedOrder(editor).getCommand().execute();
+            assertEquals(Boolean.FALSE, controller.getOrders(group).get(qty));
+            assertTrue(server.actions.isEmpty());
+
+            editor.showMenu();
+            selectedOrder(editor).getCommand().execute();
+            assertEquals(Boolean.TRUE, controller.getOrders(group).get(new Column(columns.property("amount"), GGroupObjectValue.EMPTY)));
+            assertEquals(1, server.actions.size());
+        } finally {
+            editor.destroy();
+        }
+    }
+    private static native PopupMenuItem selectedOrder(GPlatformOrdersController editor) /*-{
+        var view = editor.@lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController::view;
+        var menu = view.@lsfusion.gwt.client.form.order.user.view.GOrdersView::menu;
+        return menu.@lsfusion.gwt.client.base.view.popup.PopupMenuPanel::selectedItem;
+    }-*/;
+
     // A tree's groups are sorted in ONE request, each group's whole list in it - its sortings, of its properties -, the
     // Promise settled by its answer; in a batch the batch's.
     public void testOrdersOfSeveralGroupsGoInOneRequestAndJoinABatch() {
@@ -4060,6 +4176,8 @@ public class GFormControllerTest extends GWTTestCase {
             grid.filterControls.ID = id + 3; grid.filterControls.sID = "FILTERCONTROLS(" + columnGroup.sID + ")";
             grid.filtersContainer = new GContainer();
             grid.filtersContainer.ID = id + 4; grid.filtersContainer.sID = "FILTERS(" + columnGroup.sID + ")";
+            grid.orders = new GOrders();
+            grid.orders.ID = id + 5; grid.orders.sID = "ORDERS(" + columnGroup.sID + ")";
             columnGroup.grid = grid;
             columnGroup.listViewType = GListViewType.GRID;
         }
@@ -5239,6 +5357,7 @@ public class GFormControllerTest extends GWTTestCase {
         grid.container = form.mainContainer; form.mainContainer.children.add(grid);
         layout(grid);
         grid.toolbar = new GToolbar(); grid.toolbar.ID = id + 2; grid.toolbar.sID = "TOOLBARSYSTEM(" + sID + ")"; grid.toolbar.visible = false;
+        grid.orders = new GOrders(); grid.orders.ID = grid.ID + 1000;
         grid.filterControls = new GFilterControls(); grid.filterControls.ID = id + 3; grid.filterControls.sID = "FILTERCONTROLS(" + sID + ")";
         grid.filtersContainer = container(id + 4, "FILTERS(" + sID + ")", null);
         group.grid = grid;
@@ -5257,6 +5376,7 @@ public class GFormControllerTest extends GWTTestCase {
         layout(tree);
         tree.container = form.mainContainer; form.mainContainer.children.add(tree);
         tree.toolbar = new GToolbar(); tree.toolbar.ID = 31; tree.toolbar.sID = "TOOLBARSYSTEM(TREE t)"; tree.toolbar.visible = false;
+        tree.orders = new GOrders(); tree.orders.ID = tree.ID + 1000;
         tree.filterControls = new GFilterControls(); tree.filterControls.ID = 32; tree.filterControls.sID = "FILTERCONTROLS(TREE t)";
         tree.filtersContainer = container(33, "FILTERS(TREE t)", null);
         return tree;
@@ -5558,6 +5678,7 @@ public class GFormControllerTest extends GWTTestCase {
         layout(grid);
         grid.toolbar = new GToolbar(); // the design hides it, and the filters with it: nothing of them to build
         grid.toolbar.ID = 12; grid.toolbar.sID = "TOOLBARSYSTEM(items)"; grid.toolbar.visible = false;
+        grid.orders = new GOrders(); grid.orders.ID = grid.ID + 1000;
         grid.filterControls = new GFilterControls();
         grid.filterControls.ID = 13; grid.filterControls.sID = "FILTERCONTROLS(items)";
         grid.filtersContainer = new GContainer();
@@ -7080,6 +7201,7 @@ public class GFormControllerTest extends GWTTestCase {
             grid.toolbar = new GToolbar(); // hidden, its filters shown: the platform builds its filter panel
             grid.toolbar.ID = 12; grid.toolbar.sID = "TOOLBARSYSTEM(items)"; grid.toolbar.visible = false;
             grid.toolbar.showFilters = true;
+            grid.orders = new GOrders(); grid.orders.ID = grid.ID + 1000;
             grid.filterControls = new GFilterControls();
             grid.filterControls.ID = 13; grid.filterControls.nativeSID = "c13"; grid.filterControls.sID = "FILTERCONTROLS(items)";
             layout(grid.filterControls);

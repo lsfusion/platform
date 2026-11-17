@@ -51,6 +51,7 @@ public interface GListView extends GTableView {
     // toolbar features
     void runGroupReport();
     List<Pair<Column, String>> getFilterColumns(); // for filter to get all columns with keys and captions
+    List<Pair<Column, String>> getOrderColumns(); // only the columns the view shows
     PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey); // for filter to set default value
 
     boolean hasUserPreferences();

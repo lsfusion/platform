@@ -304,6 +304,11 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
         return view.getFilterColumns();
     }
 
+    @Override
+    public List<Pair<Column, String>> getOrderColumns() {
+        return view.getOrderColumns();
+    }
+
     public ArrayList<ArrayList<GPropertyDrawOrPivotColumn>> getPivotColumns() {
         return formController.getPivotColumns(groupObject);
     }

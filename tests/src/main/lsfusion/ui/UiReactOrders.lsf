@@ -65,6 +65,12 @@ FORM uiRorClassic 'Classic'
     PROPERTIES() READONLY uiRorPings
 ;
 
+DESIGN uiRorClassic {
+    NEW sorting {
+        MOVE ORDERS(c);
+    }
+}
+
 // the state the server applies to a grid and a tab strip, and the user events of what the user changes there, which
 // the handlers answer as the switches say
 uiRorEcho = DATA LOCAL BOOLEAN ();

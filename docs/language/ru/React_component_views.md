@@ -3,7 +3,7 @@ slug: "/React_component_views"
 title: 'Собственные представления компонентов и CUSTOM'
 ---
 
-Как и контейнер ([Представления React](React_views.md)), таблица дерева, тулбар, управляющие элементы фильтров, группа фильтров и фильтр по свойству [дизайна формы](../paradigm/Form_design.md) могут рисоваться собственным компонентом React вместо их представления платформы. Компонент React может быть и функцией отображения, которую опция `CUSTOM` задаёт свойству или группе объектов: он рисует одну ячейку свойства или строки группы как один из её [видов отображения](../paradigm/View_type_VIEWTYPE.md).
+Как и контейнер ([Представления React](React_views.md)), таблица дерева, тулбар, управляющие элементы фильтров, редактор сортировок, группа фильтров и фильтр по свойству [дизайна формы](../paradigm/Form_design.md) могут рисоваться собственным компонентом React вместо их представления платформы. Компонент React может быть и функцией отображения, которую опция `CUSTOM` задаёт свойству или группе объектов: он рисует одну ячейку свойства или строки группы как один из её [видов отображения](../paradigm/View_type_VIEWTYPE.md).
 
 ### Собственное представление компонента {#component-views}
 
@@ -23,6 +23,7 @@ DESIGN items {
 'OrderToolbar'; MOVE TOOLBARSYSTEM(j); }`: часть группы или дерева на её узле, под теми же именами ([таблица частей и узлов](React_projection.md#parts)), например:
 
 - состояние и члены тулбара — на `data.j` и `controller.j`;
+- `ORDERS(j)` даёт `data.j.orders`, `data.j.orderProperties` и `controller.j.orders.change(...)`.
 - строки дерева — на узлах его групп, а его собственное — на `data.<tree>`;
 - группа фильтров — на `data.<group>.<filterGroup>`;
 - фильтр по свойству — на `data.<group>.filter.<property>`.
@@ -92,7 +93,7 @@ FORM items
 
 Компоненту передаётся его единственная группа, без имени над ней:
 
-- `data` — узел группы, такой же, какой контейнер, рисующий строки группы, получает под именем группы ([Чтение проекции](React_projection.md#reading)), — её строки (`data.list`, `data.byKey`, `data.keys`), записи её свойств, её [сортировки](React_trees_sortings_selection.md#orders) и [фильтры представления](React_filters_and_toolbar.md#view-filters) и `OPTIONS` группы в `data.options`;
+- `data` — узел группы, такой же, какой контейнер, рисующий строки группы, получает под именем группы ([Чтение проекции](React_projection.md#reading)), — её строки (`data.list`, `data.byKey`, `data.keys`), записи её свойств, её [сортировки](React_trees_sortings_selection.md#orders), `orderProperties` и [фильтры представления](React_filters_and_toolbar.md#view-filters) и `OPTIONS` группы в `data.options`;
 - `controller` — [член](React_view_controller.md#members) группы: `change(row)`, `orders.change(...)`, `viewFilters.change(...)` и член на каждое свойство, — с контроллером формы в `controller.form` и с `controller.batch`.
 
 [`List`](React_rendering.md#rendering-rows) и [`BucketScope`](React_rendering.md#bucketing) там задаются без `group`. Свойство, которому форма задаёт собственное представление, — `NOCUSTOM` или функция отображения `CUSTOM`, — компонент не рисует, а размещает в каждой строке без имени группы, например [`<Platform name="quantity" row={row}/>`](React_platform_components.md#live-editor) или, для [сгруппированного свойства](React_trees_sortings_selection.md#columns), `<Platform name="quantity" row={row} column={column}/>`; ничего другого компонент не размещает.

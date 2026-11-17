@@ -1,0 +1,23 @@
+MODULE OrdersComponent;
+
+REQUIRE System;
+
+// A grid and a tree each have one ORDERS component, unplaced by default.
+CLASS OrdersComponentItem;
+ordersComponentName = DATA STRING[50] (OrdersComponentItem);
+ordersComponentParent = DATA OrdersComponentItem (OrdersComponentItem);
+
+FORM ordersComponent
+    OBJECTS i = OrdersComponentItem
+    PROPERTIES(i) ordersComponentName
+    TREE t p = OrdersComponentItem PARENT ordersComponentParent(p), c = OrdersComponentItem
+    PROPERTIES(p) ordersComponentName
+    PROPERTIES(c) ordersComponentName
+;
+
+DESIGN ordersComponent {
+    NEW sorting {
+        MOVE ORDERS(i);
+        MOVE ORDERS(TREE t);
+    }
+}

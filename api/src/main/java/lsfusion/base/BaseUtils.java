@@ -68,7 +68,7 @@ public class BaseUtils {
     }
 
     public static Integer getApiVersion() {
-        return 432;
+        return 433;
     }
 
     public static String getPlatformVersion() {

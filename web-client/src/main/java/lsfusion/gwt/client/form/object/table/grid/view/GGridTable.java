@@ -685,6 +685,16 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         return result;
     }
 
+    @Override
+    public List<Pair<lsfusion.gwt.client.form.view.Column, String>> getOrderColumns() {
+        List<Pair<lsfusion.gwt.client.form.view.Column, String>> result = new ArrayList<>();
+        for (int i = 0; i < getColumnCount(); i++) {
+            GridColumn column = getGridColumn(i);
+            result.add(getFilterColumn(column.property, column.columnKey));
+        }
+        return result;
+    }
+
     public void removeProperty(GPropertyDraw property) {
         int index = properties.indexOf(property);
         properties.remove(index);

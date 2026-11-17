@@ -11,6 +11,8 @@ import lsfusion.server.physics.dev.debug.DebugInfo;
 // в этот класс вынесено автоматическое создание контейнеров при создании GroupObject
 // сейчас полный клон TreeGroupContainerSet, потом надо рефакторить
 public class GroupObjectContainerSet {
+    public static final String ORDERS_COMPONENT = "ORDERS";
+
     public static final String BOX_CONTAINER = "BOX";
         public static final String FILTERBOX_CONTAINER = "FILTERBOX";
             public static final String FILTERS_CONTAINER = "FILTERS";

@@ -243,6 +243,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         setComponentSID(treeGroupView.toolbarSystem, getToolbarSystemSID(treeGroupView), version);
         setComponentSID(treeGroupView.filtersContainer, getFiltersContainerSID(treeGroupView), version);
         setComponentSID(treeGroupView.filterControls, getFilterControlsComponentSID(treeGroupView), version);
+        setComponentSID(treeGroupView.orders, getOrdersComponentSID(treeGroupView), version);
     }
 
     private void setComponentSIDs(RegularFilterGroupView filterGroupView, Version version) {
@@ -421,15 +422,16 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         return scopes;
     }
     // ... the scopes of the parts of a TABLE - a list's grid, or a tree -, on its node: its GRID, where its rows are
-    // drawn, with its sortings - a tree's part being the tree as a whole, as a group's node is where its rows are -;
+    // drawn, with its sortings - also where ORDERS is drawn, once where both coincide -;
     // what its FILTERS box holds, the user filters of its groups; and its FILTERCONTROLS and its TOOLBARSYSTEM, shown,
     // whose parts are their buttons (the twin of the factories of a table's parts: GReactFormData.createGridController,
-    // createTreeController (with the table's sortings), createFiltersControllers, createFilterControlsController,
-    // createGridToolbarController, createTreeToolbarController)
+    // createTreeController (with the table's sortings), createOrdersController, createFiltersControllers,
+    // createFilterControlsController, createGridToolbarController, createTreeToolbarController)
     private void addTableScopes(List<ComponentView> scopes, GridPropertyView<?, ?> table) {
         addScope(scopes, componentScope(table));
         addScope(scopes, filtersScope(table.filtersContainer));
         addScope(scopes, filterControlsScope(table));
+        addScope(scopes, ordersScope(table));
         addScope(scopes, toolbarScope(table));
     }
     private static void addScope(List<ComponentView> scopes, ComponentView scope) {
@@ -495,6 +497,11 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     private ComponentView filterControlsScope(GridPropertyView<?, ?> table) {
         return componentScope(table.filterControls);
     }
+    // ... and where its ORDERS is drawn, an additional place for the table's sortings, whose rows keep their part
+    // wherever they are drawn (mirrors GReactFormData.ordersScope)
+    private ComponentView ordersScope(GridPropertyView<?, ?> table) {
+        return componentScope(table.orders);
+    }
     // ... and where its TOOLBARSYSTEM is, shown (mirrors GReactFormData.toolbarScope)
     private ComponentView toolbarScope(GridPropertyView<?, ?> table) {
         return table.toolbarSystem.isVisible() ? componentScope(table.toolbarSystem) : null;
@@ -509,7 +516,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // ... and what those parts WRITE on the node in this scope, which is what a projected name can collide with: the
     // node's own names, and the names of the parts of the group placed in this container - asked once per place a part
     // goes to (mirrors where GReactFormData's createGridController, createTreeController - with the table's sortings -,
-    // createFiltersControllers, createFilterControlsController, createGridToolbarController and createFilterController
+    // createOrdersController, createFiltersControllers, createFilterControlsController, createGridToolbarController
+    // and createFilterController
     // place the parts; a filter group's part is named by its own name, claimed as a property's is)
     private String[] getReservedNodeNames(GroupObjectEntity group, ComponentView scope) {
         // the top level, the empty group's node: named on the controller too, so the controller's names
@@ -534,11 +542,11 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         if (getFilterComponents(group).stream().anyMatch(filter -> filterScope(filter) == scope))
             reserved = ArrayUtils.addAll(reserved, FILTER_PART_NAMES);
         // ... and the parts of a list's table, on its group's node - a tree's are on the tree's node, which carries no
-        // property: the sortings, where its rows are drawn; what FILTERS(g) holds; FILTERCONTROLS(g); TOOLBARSYSTEM(g),
-        // its buttons
+        // property: the sortings, where its rows or ORDERS(g) are drawn; what FILTERS(g) holds; FILTERCONTROLS(g);
+        // TOOLBARSYSTEM(g), its buttons
         GridView grid = getListGrid(group);
         if (grid != null) {
-            if (rowsScope(group) == scope)
+            if (rowsScope(group) == scope || ordersScope(grid) == scope)
                 reserved = ArrayUtils.addAll(reserved, ORDERS_PART_NAMES);
             if (filtersScope(grid.filtersContainer) == scope)
                 reserved = ArrayUtils.addAll(reserved, FILTERS_PART_NAMES);
@@ -723,6 +731,10 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         return FILTER_CONTROLS_COMPONENT + "(" + entity.getPropertyGroupContainerSID() + ")";
     }
     
+    private static String getOrdersComponentSID(PropertyGroupContainersView entity) {
+        return ORDERS_COMPONENT + "(" + entity.getPropertyGroupContainerSID() + ")";
+    }
+
     private static String getCalculationsSID(PropertyGroupContainersView entity) {
         return entity.getPropertyGroupContainerSID() + ".calculations";
     }
@@ -1070,10 +1082,10 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
             String source = "tree '" + name + "'";
             for (ComponentView scope : getTreeScopes(tree))
                 claimProjectionName(inScope(nodeNames, scope), null, name, source, getReservedNodeNames(null, scope));
-            // ... but a condition of its user filters names a property by its group's name, one word - read up to its
-            // first dot (GReactFormData.TreeNode.readPropertyName) -, whether or not a view draws a part of the
-            // group itself
-            if (filtersScope(tree.filtersContainer) != null)
+            // ... but a sorting or a condition of its user filters names a property by its group's name, one word -
+            // read up to its first dot (GReactFormData.TreeNode.readPropertyName) -, whether or not a view draws a
+            // part of the group itself
+            if (filtersScope(tree.filtersContainer) != null || ordersScope(tree) != null)
                 for (GroupObjectEntity group : tree.entity.getGroups())
                     checkProjectedGroupSID(group);
         }
@@ -1133,14 +1145,15 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
             claimProjectionName(inScope(nodeNames, scope), group, name, source, getReservedNodeNames(group, scope));
         }
 
-        // ... and where a group's state is projected - its sortings, with its rows, its user filters, or its toolbar's
-        // sum and statistics, which name a column -, a name the group carries on two properties anywhere - asked once the
-        // names are claimed, so a name two projected properties share on one node is told as that
+        // ... and where a group's state is projected - its sortings, with its rows or ORDERS, its user filters, or its
+        // toolbar's sum and statistics, which name a column -, a name the group carries on two properties anywhere - asked
+        // once the names are claimed, so a name two projected properties share on one node is told as that
         for (GroupObjectView groupObject : getGroupObjectsIt()) {
             GroupObjectEntity group = groupObject.entity;
             GridView grid = getListGrid(group);
             if (rowsScope(group) != null || userFiltersScope(group) != null
-                    || grid != null && toolbarScope(grid) != null
+                    || grid != null && (toolbarScope(grid) != null || ordersScope(grid) != null)
+                    || group.isInTree() && ordersScope(get(group.treeGroup)) != null
                     || getFilterComponents(group).stream().anyMatch(filter -> filterScope(filter) != null))
                 checkStateNames(group);
         }
@@ -1192,8 +1205,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     private static final String[] VIEW_FILTERS_PART_NAMES = reserved(ReactProjectionNames.VIEW_FILTERS_PART);
     // ... and what selects its rows and columns, which a tree has none of either
     private static final String[] SELECTION_PART_NAMES = reserved(ReactProjectionNames.SELECTION_PART);
-    // the sortings' part, placed with the rows - the order they are drawn in -, as a group's design has no box of its
-    // sortings to place them by
+    // the sortings' part, where the rows or ORDERS(g) are drawn, and what a sorting can be on
+    // (mirrors GReactFormData.OrdersPart)
     private static final String[] ORDERS_PART_NAMES = reserved(ReactProjectionNames.ORDERS_PART);
     // the user filters' part, where what FILTERS(g) holds is drawn: the conditions, and what a condition can be on
     private static final String[] FILTERS_PART_NAMES = reserved(ReactProjectionNames.FILTERS_PART);

@@ -46,6 +46,7 @@ public class ServerSerializationPool {
         addMapping(ToolbarView.class);
         addMapping(FilterView.class);
         addMapping(FilterControlsView.class);
+        addMapping(OrdersView.class);
         addMapping(CalculationsView.class);
         addMapping(ObjectView.class);
         addMapping(PropertyDrawView.class);

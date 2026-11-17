@@ -45,6 +45,7 @@ When defining the form design, the developer can use the following base componen
 -   *Table/Tree* (`GRID`): a component consisting of rows and columns in which the rows correspond to object collections of the corresponding [group of objects](Form_structure.md) and columns correspond to [properties](Properties.md) and [actions](Actions.md).
 -   *System toolbar* (`TOOLBARSYSTEM`): a panel consisting of buttons with which the user can execute various system actions on the rows in the table. Automatically hidden if the table becomes invisible.
 -   *User filter* (`FILTERS`): a component with which the user can create and apply their own filters to a table.
+-   *Sorting editor* (`ORDERS`) – a component that lets the user change the [sortings](Interactive_view.md#userfilters) of a table or tree in the web client. By default, the editor is not placed in any container.
 -   *Calculations* (`CALCULATIONS`): a component that shows the results of aggregate calculations over the table columns (for example, column sums).
 
 *Filter groups*

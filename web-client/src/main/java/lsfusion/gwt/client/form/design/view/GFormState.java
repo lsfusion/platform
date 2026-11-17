@@ -474,14 +474,15 @@ public class GFormState {
 
     // ... of a table - a list group's grid, or a tree -: its sortings and its user filters, the working list of the
     // table's model - its first group's -, as a React view's lists give them: no condition a view lists none of
-    // (isProjectableCondition) - an action's, which the platform's list holds while it has no value -; what a condition
-    // can be on (filterProperties), and whether the conditions wait for an apply - its mode, and whether anything waits
-    // (filtersManual, filtersPending)
+    // (isProjectableCondition) - an action's, which the platform's list holds while it has no value -; what a sorting
+    // or a condition can be on (orderProperties, filterProperties), the apply mode and whether any conditions wait
+    // for an apply (filtersManual, filtersPending)
     // - changeOrders and changeFilters take them back
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         GUserFiltersController userFilters = form.getUserFiltersController(table.getGroups().get(0));
         Predicate<GPropertyDraw> listed = property -> isNamed(property) && isProjectableCondition(property);
         setField(node, "orders", writeOrders(table, form, this::isNamed, model));
+        setField(node, "orderProperties", getOrderProperties(model, table, this::isNamed));
         setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON, model));
         setField(node, "filterProperties", getFilterProperties(model, table, listed, GValueFormat.JSON));
         setField(node, "filtersManual", userFilters.isManual());

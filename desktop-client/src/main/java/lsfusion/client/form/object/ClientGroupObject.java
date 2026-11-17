@@ -10,6 +10,7 @@ import lsfusion.client.form.design.ClientContainer;
 import lsfusion.client.form.filter.user.ClientFilter;
 import lsfusion.client.form.filter.user.ClientFilterControls;
 import lsfusion.client.form.object.table.ClientToolbar;
+import lsfusion.client.form.object.table.ClientOrders;
 import lsfusion.client.form.object.table.controller.TableController;
 import lsfusion.client.form.object.table.grid.ClientGrid;
 import lsfusion.client.form.object.table.grid.user.toolbar.ClientCalculations;
@@ -54,6 +55,7 @@ public class ClientGroupObject extends ClientIdentityObject {
 
     public ClientContainer filtersContainer;
     public ClientFilterControls filterControls;
+    public ClientOrders orders;
     public List<ClientFilter> filters;
     public ClientGrid grid;
     public ClientToolbar toolbar;
@@ -150,6 +152,7 @@ public class ClientGroupObject extends ClientIdentityObject {
             toolbar = pool.deserializeObject(inStream);
             filtersContainer = pool.deserializeObject(inStream);
             filterControls = pool.deserializeObject(inStream);
+            orders = pool.deserializeObject(inStream);
             filters = new ArrayList<>();
             pool.deserializeCollection(filters, inStream);
             calculations = pool.deserializeObject(inStream);

@@ -9,6 +9,7 @@ import lsfusion.client.form.filter.user.ClientFilter;
 import lsfusion.client.form.filter.user.ClientFilterControls;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.table.ClientToolbar;
+import lsfusion.client.form.object.table.ClientOrders;
 import lsfusion.client.form.object.table.grid.ClientGridProperty;
 import lsfusion.client.form.property.ClientPropertyReader;
 import lsfusion.interop.form.property.PropertyReadType;
@@ -25,6 +26,7 @@ public class ClientTreeGroup extends ClientGridProperty{
 
     public ClientContainer filtersContainer;
     public ClientFilterControls filterControls;
+    public ClientOrders orders;
     public List<ClientFilter> filters = new ArrayList<>();
     
     public ClientToolbar toolbar;
@@ -62,6 +64,7 @@ public class ClientTreeGroup extends ClientGridProperty{
         toolbar = pool.deserializeObject(inStream);
         filtersContainer = pool.deserializeObject(inStream);
         filterControls = pool.deserializeObject(inStream);
+        orders = pool.deserializeObject(inStream);
         pool.deserializeCollection(filters, inStream);
 
         plainTreeMode = inStream.readBoolean();

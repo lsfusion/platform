@@ -5,10 +5,10 @@ import lsfusion.gwt.client.form.view.Column;
 
 import java.util.LinkedHashMap;
 
-// what shows a group's USER ORDERS, settled once where the design says who draws its rows
-// (GFormController.userOrdersControllers): React's part of them where a view draws the rows
-// (GReactFormData.OrdersPart), else the platform's grid or tree (GPlatformTableController), whose header shows them. A
-// sorting is the order the rows are drawn in, so it is shown wherever they are
+// a presentation of a group's USER ORDERS (GFormController.userOrdersControllers): whoever draws its rows, and
+// whoever draws ORDERS(g), each told of both the server's lists and optimistic changes over the form's one state.
+// React has a part in each distinct scope (GReactFormData.OrdersPart); the platform's header and ORDERS editor show
+// the same lists. A tree has one presentation for all its groups, the changes handed over group by group
 public interface GUserOrdersController {
     // the group's user orders as the server reports them - the form's own ORDERS in the first changes, then every list
     // it sets -: shown, not sent; true - ascending

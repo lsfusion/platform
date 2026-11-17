@@ -12,7 +12,7 @@ Client code can draw the following parts of the interface:
 | Part of the interface | Client code |
 | --- | --- |
 | A container of the [form design](Form_design.md), with everything inside it | A React component |
-| A tree's table, a toolbar, filter controls, a filter group or a property's filter | A React component |
+| A tree's table, a toolbar, filter controls, a sorting editor (`ORDERS`), a filter group or a property's filter | A React component |
 | The [rows of an object group](Interactive_view.md#objects) — the custom list view alongside the table, pivot table, map and calendar | A React component or a JavaScript function |
 | A [property's value](Interactive_view.md#property) in a table cell or on a panel | A React component or a JavaScript function |
 | A value editor for changing a property or [inputting a value](Primitive_input_INPUT.md) — an extension of the standard input, a separate window or a replacement of the cell content | A JavaScript function |
@@ -63,7 +63,7 @@ An [HTML template](../language/HTML_templates.md#form-container-places) specifie
 ### React {#react}
 
 - [Component selection](../language/React_views.md#selecting-the-component) explains how the design assigns a React component to draw a form container.
-- [A component's own view](../language/React_component_views.md#component-views) shows how to use a separate React component to draw a tree's table, a toolbar, filter controls, a filter group or a property's filter.
+- [A component's own view](../language/React_component_views.md#component-views) shows how to use a separate React component to draw a tree's table, a toolbar, filter controls, a sorting editor (`ORDERS`), a filter group or a property's filter.
 - [A React component in `CUSTOM`](../language/React_component_views.md#form-custom) shows how a React component draws the rows of an object group in its custom list view or draws a property's value.
 - [Form projection](../language/React_projection.md) describes the state a React component receives for the part it draws, including object groups with their rows and current objects, property values, and the options of properties shown as selection elements.
 - [Value lookup](../language/Form_and_navigator_controllers.md#looking-up-values) shows how a React component asks the server for a property's asynchronous value list.

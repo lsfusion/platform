@@ -1,0 +1,36 @@
+MODULE OrdersLayouts;
+
+REQUIRE System;
+
+// the sortings have a part where ORDERS is drawn and keep one with their rows; a name is reserved only there.
+CLASS OrdersLayoutItem;
+ordersLayoutName = DATA STRING[20] (OrdersLayoutItem);
+ordersLayoutNote = DATA STRING[20] (OrdersLayoutItem);
+
+FORM ordersLayouts
+    OBJECTS i = OrdersLayoutItem
+    PROPERTIES(i) ordersLayoutName
+    PROPERTIES(i) PANEL ordersLayoutNote EXTID 'orders'
+    OBJECTS j = OrdersLayoutItem
+    PROPERTIES(j) ordersLayoutName
+    OBJECTS k = OrdersLayoutItem
+    PROPERTIES(k) ordersLayoutName
+;
+
+DESIGN ordersLayouts {
+    NEW rows {
+        custom = 'OrderRows';
+        MOVE GRID(i);
+        MOVE GRID(j);
+        MOVE ORDERS(j);
+    }
+    NEW sorting {
+        custom = 'OrderEditor';
+        MOVE ORDERS(i);
+    }
+    NEW side {
+        custom = 'OrderSide';
+        MOVE PROPERTY(ordersLayoutNote(i));
+    }
+    MOVE ORDERS(k) { custom = 'OwnOrders'; }
+}

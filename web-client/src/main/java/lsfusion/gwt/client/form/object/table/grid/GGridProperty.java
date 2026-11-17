@@ -11,6 +11,7 @@ import lsfusion.gwt.client.form.filter.user.GFilterControls;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.GToolbar;
+import lsfusion.gwt.client.form.object.table.GOrders;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.view.GTableView;
 import lsfusion.gwt.client.form.property.GComponentReader;
@@ -24,13 +25,14 @@ import java.util.function.Function;
 
 // a TABLE - the grid of a list's group not in a tree (GGrid), or a tree, one for all its groups (GTreeGroup) -: what
 // draws the rows, and what goes over them: its toolbar, its FILTERS box with the filters it holds, and its filter
-// controls (as the server's GridPropertyView has them)
+// controls and its additional orders editor (as the server's GridPropertyView has them)
 public abstract class GGridProperty extends GComponent {
 
     public GToolbar toolbar;
     public GContainer filtersContainer;
     public ArrayList<GFilter> filters = new ArrayList<>();
     public GFilterControls filterControls;
+    public GOrders orders;
 
     // ... and the groups whose rows it draws: the grid's group, or the tree's groups, top down
     public abstract List<GGroupObject> getGroups();

@@ -480,6 +480,15 @@ public class GReactFormData {
     public GFilterControlsController createFilterControlsController(GGridProperty table, Supplier<GFilterControlsController> platform) {
         return reactOrPlatform(filterControlsScope(table), state -> new FilterControlsPart(state.getOrCreateTableNode(table)), platform);
     }
+    // ... and its ORDERS, an additional presentation of the sortings. The rows keep theirs: where both are drawn
+    // by the same view, TablePart has already made the one part of that scope. Else the part goes on the table's node
+    // where ORDERS is drawn, or the platform makes its editor, only where the design places the component.
+    public GUserOrdersController createOrdersController(GGridProperty table, Supplier<GUserOrdersController> platform) {
+        GComponent scope = ordersScope(table);
+        if (scope != null && scope == componentScope(table))
+            return GUserOrdersController.NONE;
+        return reactOrPlatform(scope, state -> new OrdersPart(state.getOrCreateTableNode(table), table), platform);
+    }
     // ... and the USER FILTERS of a table - its groups', the grid's group or the tree's, one FILTERS box for all of
     // them -: their model (GUserFiltersController), there with no box too, sending through the form (Transport), its manual
     // apply mode by the apply button the toggle shows; and what draws each of what the design has of them, chosen here,
@@ -1215,10 +1224,10 @@ public class GReactFormData {
             return false;
         }
     }
-    // a TABLE's USER ORDERS where React draws its rows - of a list's group not in a tree, or of a tree, one list for
-    // all its groups: a part of the table of their own, as if a table's design had a box of its sortings, as FILTERS is
-    // of its filters - placed on the table's node where its rows are drawn, a sorting being the order those are drawn
-    // in, made with the rows' part of the table (TablePart). `orders` lists the sortings of the table's groups, group
+    // a TABLE's USER ORDERS where React draws its rows or ORDERS - of a list's group not in a tree, or of a tree,
+    // one list for all its groups: a part on the table's node in each distinct scope, over the form's one state
+    // (GFormController.currentOrders), made with the rows (TablePart) and where ORDERS is drawn
+    // (createOrdersController). `orders` lists the sortings of the table's groups, group
     // by group, top down, each in its priority order - a group's sortings are its own: no group's outrank another's -,
     // each property named as the table's lists name it (getListName). It is rebuilt only when the form hands over
     // another list of a group - so it keeps its identity across renders in which nothing sorts the table anew. The
@@ -1226,6 +1235,12 @@ public class GReactFormData {
     private final class OrdersPart extends ListPart implements GUserOrdersController {
         OrdersPart(OwnerNode node, GGridProperty table) {
             super(node, table, ordersList);
+        }
+        // what a sorting can be on, design data beside the list, as filterProperties is beside the conditions
+        @Override
+        void initialize() {
+            super.initialize();
+            setField(node.edit(), "orderProperties", getOrderProperties(form, table, list::canList));
         }
         // a group's sortings as the form has them now: its own ORDERS in the first changes, then every list the server
         // reports - an ORDER action's too -, handed over only when it is another one; the other groups' as the form
@@ -1971,6 +1986,16 @@ public class GReactFormData {
                     NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? propertyEntry.values.get(property.captionReader) : null;
                     for (GGroupObjectValue columnKey : propertyEntry.getViewColumnKeys())
                         columns.add(property.getFilterColumn(columnKey, property.getCaption(captions, columnKey)));
+                }
+            return columns;
+        }
+        List<Pair<Column, String>> getOrderColumns() {
+            List<Pair<Column, String>> columns = new ArrayList<>();
+            for (PropertyEntry propertyEntry : node.properties)
+                if (propertyEntry.property.isList && propertyEntry.isShown()) {
+                    GPropertyDraw property = propertyEntry.property;
+                    NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? propertyEntry.values.get(property.captionReader) : null;
+                    columns.add(property.getFilterColumn(GGroupObjectValue.EMPTY, property.getCaption(captions, GGroupObjectValue.EMPTY)));
                 }
             return columns;
         }
@@ -2724,6 +2749,12 @@ public class GReactFormData {
             List<Pair<Column, String>> columns = new ArrayList<>();
             for (GGroupObject group : node.groups)
                 columns.addAll(rowsParts.get(group).getFilterColumns());
+            return columns;
+        }
+        public List<Pair<Column, String>> getOrderColumns() {
+            List<Pair<Column, String>> columns = new ArrayList<>();
+            for (GGroupObject group : node.groups)
+                columns.addAll(rowsParts.get(group).getOrderColumns());
             return columns;
         }
         public boolean focusFirstWidget(FocusUtils.Reason reason) {
@@ -3708,6 +3739,11 @@ public class GReactFormData {
     // FormView.filterControlsScope)
     private GComponent filterControlsScope(GGridProperty table) {
         return componentScope(table.filterControls);
+    }
+    // ... and where its ORDERS is drawn, an additional place for the table's sortings, whose rows keep their part
+    // wherever they are drawn (mirrors FormView.ordersScope)
+    private GComponent ordersScope(GGridProperty table) {
+        return componentScope(table.orders);
     }
     // ... and where its TOOLBARSYSTEM is, shown (mirrors FormView.toolbarScope)
     private GComponent toolbarScope(GGridProperty table) {
@@ -5075,6 +5111,22 @@ public class GReactFormData {
         };
         return member;
     }-*/;
+
+    // what a sorting can be on, beside the sortings in a view (OrdersPart) and in the form's state (GFormState):
+    // the properties the list can name, wherever they are drawn, except those the design forbids sorting by.
+    // Group by group, in the form's order, with the same names and captions as in filterProperties.
+    static JavaScriptObject getOrderProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed) {
+        JavaScriptObject properties = emptyArray();
+        for (GGroupObject group : table.getGroups())
+            for (GPropertyDraw property : form.propertyDraws)
+                if (property.groupObject == group && listed.test(property) && !property.noSort) {
+                    JavaScriptObject entry = newObject();
+                    setField(entry, "property", getListName(table, property));
+                    setFieldOrNull(entry, "caption", property.caption);
+                    push(properties, entry);
+                }
+        return properties;
+    }
 
     // what a condition of user filters can be on - FILTERS(g)'s or FILTERS(TREE t)'s, beside its conditions
     // (FiltersPart): the properties of its groups a condition can be stated on - one the caller's `filters` lists

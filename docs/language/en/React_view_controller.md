@@ -31,7 +31,7 @@ Optional arguments are bracketed.
 | `<group>.selectAll()` | select all the rows and columns — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.copy()` | the text of the selected cells, for the [clipboard](React_trees_sortings_selection.md#clipboard) — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.paste(text)` | paste a text into the selected cells — only where the rows of a group not in a tree are drawn | `Promise` |
-| `<group>.orders.change(order)` | change one of the group's [sortings](React_trees_sortings_selection.md#orders), leaving the rest and their priority — only where the group's rows are drawn. A tree's are `<tree>.orders`, on the tree's node where its rows are drawn, each property named `<group>.<property>` | `Promise` |
+| `<group>.orders.change(order)` | change one of the group's [sortings](React_trees_sortings_selection.md#orders), leaving the rest and their priority — where the group's rows or `ORDERS(<group>)` are drawn. `orderProperties` beside the list gives the sortable properties' names and captions. A tree's are `<tree>.orders`, on the tree's node where its rows or `ORDERS(TREE t)` are drawn, each property named `<group>.<property>` | `Promise` |
 | `<group>.orders.change(orders)` | an array states them all, its order being the priority | `Promise` |
 | `<group>.<property>.change(value[, row[, column]])` | set the value on the current object or on a given row | `Promise` |
 | `<group>.<property>.exec([row[, column]][, {event}])` | run the property's change event or the action on the current object or on a given row; with `event`, another event of the property: one of its [`contextMenu`](React_projection.md#option-list) — `groupChange`, `editObject`, its actions — or `change` | `Promise` |
@@ -80,7 +80,9 @@ So a group is a member of the controller of every container that has `data.<grou
 
 A member is there as long as its entry is — from the start, `hidden` or not: a `SHOWIF` that hides the property leaves the member in place, and a call through it is refused while the entry is `hidden`, with an error indicating the property is not shown by the form now. A property's change event is the one a user fires by editing the cell, so the user cannot trigger that event by editing a property the form is not showing.
 
-`<group>.change(row)` is there only where the group's rows are drawn — the current object is chosen among them — and so is `orders.change(...)` — the group's, or a tree's on the tree's node —, since a sorting is the order those rows are drawn in. See [Row argument](#row-argument) for which members take a row.
+`<group>.change(row)` is available only where the group's rows are drawn, since the current object is chosen among them. See [Row argument](#row-argument) for which members take a row.
+
+`orders.change(...)` is available wherever the view draws the rows or the sorting editor, on the group's node or, for a tree, on the tree's node.
 
 What a view cannot see it has no member for either: the rest of the form is reached through the form's controller, `form` — its [methods across containers](Form_and_navigator_controllers.md#across-containers), and `change` / `exec` / `eval` / `evalAction`, which take lsf names and code rather than projection names.
 
@@ -110,7 +112,10 @@ Calls on the user filters — including a change the [manual apply mode](React_f
 
 A name that is not a JavaScript identifier is addressed with brackets: a property with `EXTID 'unit price'` is `controller.o['unit price'].change(v)`. A [group SID](React_projection.md#reserved-names) is always an identifier.
 
-A tree's sortings, its current row and its own `expandCurrent`, where its rows are drawn, and its user filters, toolbar and filter controls are on [the tree's node](React_trees_sortings_selection.md#trees), which contains no property.
+[The tree's node](React_trees_sortings_selection.md#trees) contains no property. It holds the tree's user filters, toolbar and filter controls where the view draws them.
+
+- Where the view draws the tree's rows, the node has the current row and the tree's own `expandCurrent`.
+- Where the view draws the rows or `ORDERS(TREE t)`, it has `orders` and `orderProperties`.
 
 ### Form edits and server calls {#edits-and-server-calls}
 

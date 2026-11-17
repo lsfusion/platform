@@ -1,0 +1,23 @@
+MODULE TreeOrdersGroupUnnamed;
+
+REQUIRE System;
+
+// an orders-only view names a tree's groups as one word, as its filters and rows do
+CLASS TreeOrdersFolder;
+CLASS TreeOrdersTag;
+treeOrdersName = DATA STRING[50] (TreeOrdersFolder, TreeOrdersTag);
+CLASS TreeOrdersItem;
+treeOrdersItemName = DATA STRING[50] (TreeOrdersItem);
+
+FORM treeOrdersGroupUnnamed
+    TREE t (f = TreeOrdersFolder, g = TreeOrdersTag), i = TreeOrdersItem
+    PROPERTIES(f, g) treeOrdersName
+    PROPERTIES(i) treeOrdersItemName
+;
+
+DESIGN treeOrdersGroupUnnamed {
+    NEW sorting {
+        custom = 'OrderEditor';
+        MOVE ORDERS(TREE t);
+    }
+}

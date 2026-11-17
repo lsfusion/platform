@@ -66,6 +66,7 @@ public class TreeGroupView extends GridPropertyView<TreeGroupView, TreeGroupEnti
         pool.serializeObject(outStream, toolbarSystem);
         pool.serializeObject(outStream, filtersContainer);
         pool.serializeObject(outStream, filterControls);
+        pool.serializeObject(outStream, orders);
         pool.serializeCollection(outStream, getFilters());
 
         outStream.writeBoolean(false);

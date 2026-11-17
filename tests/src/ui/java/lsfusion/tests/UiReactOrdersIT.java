@@ -158,6 +158,26 @@ public class UiReactOrdersIT extends UiTest {
         close(form);
     }
 
+    // ORDERS(c) is an additional editor of the header's state: a header sort appears as a chip, and removing the
+    // chip removes the header's indicator and the sorting the form sends to the server.
+    @Test
+    public void theOrdersEditorShowsAndRemovesAHeaderSorting() throws Exception {
+        seed();
+        List<String> sent = requests();
+        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorClassic");
+        header(form, "cQty").dblclick();
+        Locator chips = form.locator(".orders-chip");
+        assertThat(chips).hasCount(1);
+        assertThat(chips).containsText("Qty ▲");
+        chips.locator(".orders-remove").click();
+        assertThat(chips).hasCount(0);
+        assertArrows(form);
+        action(form, "uiRorPing").click();
+        assertThat(value(form, "uiRorPings")).hasText("1");
+        assertEquals("the header and editor's requests", 2, countActions(sent, "SetPropertyOrders"));
+        close(form);
+    }
+
     // a header's sorting is shown at once, before the answer - held back here until it is seen -, and the next double
     // click starts from what the first one showed: the price sorted by, then turned round, one request each, the rows
     // following the last one once the answers come

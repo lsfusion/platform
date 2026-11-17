@@ -5945,7 +5945,7 @@ groupObjectTreeComponentSelector returns [String sid]
 
 groupObjectTreeComponentSelectorType
     :
-    	'TOOLBARSYSTEM' | 'FILTERGROUPS' | 'GRID' | 'FILTERBOX' | 'FILTERS' | 'FILTERCONTROLS'
+        'TOOLBARSYSTEM' | 'FILTERGROUPS' | 'GRID' | 'FILTERBOX' | 'FILTERS' | 'FILTERCONTROLS' | 'ORDERS'
     ;
 
 setObjectPropertyStatement[Object propertyReceiver] returns [String id, Object value]

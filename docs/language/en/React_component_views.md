@@ -3,7 +3,7 @@ slug: "/React_component_views"
 title: 'Component views and CUSTOM'
 ---
 
-Like a container ([React views](React_views.md)), a tree's table, a toolbar, filter controls, a filter group and a property's filter of the [form design](../paradigm/Form_design.md) can be drawn by a React component of their own instead of the platform's view of them. A React component can also be the render function that the `CUSTOM` option gives a property or an object group: it draws one cell of the property, or the rows of the group as one of its [view types](../paradigm/View_type_VIEWTYPE.md).
+Like a container ([React views](React_views.md)), a tree's table, a toolbar, filter controls, a sorting editor, a filter group and a property's filter of the [form design](../paradigm/Form_design.md) can be drawn by a React component of their own instead of the platform's view of them. A React component can also be the render function that the `CUSTOM` option gives a property or an object group: it draws one cell of the property, or the rows of the group as one of its [view types](../paradigm/View_type_VIEWTYPE.md).
 
 ### A component's own view {#component-views}
 
@@ -24,6 +24,7 @@ MOVE TOOLBARSYSTEM(j); }` —: the part of the group or of the tree on its node,
 nodes](React_projection.md#parts)), for example:
 
 - the toolbar's state and members on `data.j` and `controller.j`;
+- `ORDERS(j)` gives `data.j.orders`, `data.j.orderProperties` and `controller.j.orders.change(...)`.
 - a tree's rows on its groups' nodes and its own on `data.<tree>`;
 - a filter group on `data.<group>.<filterGroup>`;
 - a property's filter on `data.<group>.filter.<property>`.
@@ -92,7 +93,7 @@ The component of a group draws the rows of the group where the platform's table 
 
 The component is given its one group, with no name above it:
 
-- `data` is the group's node, as a container that draws the group's rows has it under the group's name ([Projection reading](React_projection.md#reading)) — its rows (`data.list`, `data.byKey`, `data.keys`), the entries of its properties, its [sortings](React_trees_sortings_selection.md#orders) and [view filters](React_filters_and_toolbar.md#view-filters), and the `OPTIONS` of the group as `data.options`;
+- `data` is the group's node, as a container that draws the group's rows has it under the group's name ([Projection reading](React_projection.md#reading)) — its rows (`data.list`, `data.byKey`, `data.keys`), the entries of its properties, its [sortings](React_trees_sortings_selection.md#orders), `orderProperties` and [view filters](React_filters_and_toolbar.md#view-filters), and the `OPTIONS` of the group as `data.options`;
 - `controller` is the group's [member](React_view_controller.md#members) — `change(row)`, `orders.change(...)`, `viewFilters.change(...)` and a member per property —, with the form's controller as `controller.form` and `controller.batch`.
 
 [`List`](React_rendering.md#rendering-rows) and [`BucketScope`](React_rendering.md#bucketing) are given no `group` there. A property the form gives a view of its own — `NOCUSTOM`, or a `CUSTOM` render function — is not drawn by the component but placed by it in each row, without the group prefix, for example [`<Platform name="quantity" row={row}/>`](React_platform_components.md#live-editor) or, for a [grouped property](React_trees_sortings_selection.md#columns), `<Platform name="quantity" row={row} column={column}/>`; the component places nothing else.

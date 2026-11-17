@@ -11,6 +11,7 @@ import lsfusion.client.form.filter.ClientRegularFilter;
 import lsfusion.client.form.filter.ClientRegularFilterGroup;
 import lsfusion.client.form.filter.user.ClientFilter;
 import lsfusion.client.form.filter.user.ClientFilterControls;
+import lsfusion.client.form.object.table.ClientOrders;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientObject;
 import lsfusion.client.form.object.table.ClientToolbar;
@@ -38,6 +39,7 @@ import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.filter.user.GFilter;
 import lsfusion.gwt.client.form.filter.user.GFilterControls;
+import lsfusion.gwt.client.form.object.table.GOrders;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GObject;
 import lsfusion.gwt.client.form.object.table.GToolbar;
@@ -237,6 +239,12 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         return initGwtComponent(clientControls, new GFilterControls());
     }
     
+    @Cached
+    @Converter(from = ClientOrders.class)
+    public GOrders convertOrders(ClientOrders clientOrders) {
+        return initGwtComponent(clientOrders, new GOrders());
+    }
+
     @Cached
     @Converter(from = ClientCalculations.class)
     public GCalculations convertCalculations(ClientCalculations clientCalculations) {
@@ -566,7 +574,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         GTreeGroup treeGroup = initGwtGridProperty(clientTreeGroup, new GTreeGroup());
 
         treeGroup.name = clientTreeGroup.name;
-        convertChrome(treeGroup, clientTreeGroup.toolbar, clientTreeGroup.filtersContainer, clientTreeGroup.filterControls, clientTreeGroup.filters);
+        convertChrome(treeGroup, clientTreeGroup.toolbar, clientTreeGroup.filtersContainer, clientTreeGroup.filterControls, clientTreeGroup.orders, clientTreeGroup.filters);
 
         treeGroup.hierarchicalWidth = clientTreeGroup.hierarchicalWidth;
         treeGroup.hierarchicalCaption = clientTreeGroup.hierarchicalCaption;
@@ -595,11 +603,12 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
     }
 
     // what goes over the rows of a table or a tree (GGridProperty): its toolbar, its FILTERS box with the filters it
-    // holds, and its filter controls
-    private void convertChrome(GGridProperty table, ClientToolbar toolbar, ClientContainer filtersContainer, ClientFilterControls filterControls, List<ClientFilter> filters) {
+    // holds, its filter controls and its additional orders editor
+    private void convertChrome(GGridProperty table, ClientToolbar toolbar, ClientContainer filtersContainer, ClientFilterControls filterControls, ClientOrders orders, List<ClientFilter> filters) {
         table.toolbar = convertOrCast(toolbar);
         table.filtersContainer = convertOrCast(filtersContainer);
         table.filterControls = convertOrCast(filterControls);
+        table.orders = convertOrCast(orders);
         if (filters != null)
             for (ClientFilter filter : filters)
                 table.filters.add(convertOrCast(filter));
@@ -623,7 +632,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         
         groupObject.grid = convertOrCast(clientGroupObject.grid);
         if (groupObject.grid != null) // a group in a tree has none: its tree has what goes over the rows
-            convertChrome(groupObject.grid, clientGroupObject.toolbar, clientGroupObject.filtersContainer, clientGroupObject.filterControls, clientGroupObject.filters);
+            convertChrome(groupObject.grid, clientGroupObject.toolbar, clientGroupObject.filtersContainer, clientGroupObject.filterControls, clientGroupObject.orders, clientGroupObject.filters);
 
         groupObject.viewType = GClassViewType.valueOf(clientGroupObject.viewType.name());
         groupObject.listViewType = GListViewType.valueOf(clientGroupObject.listViewType.name());

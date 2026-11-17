@@ -31,6 +31,7 @@ public abstract class GridPropertyView<This extends GridPropertyView<This, AddPa
     public ToolbarView<This> toolbarSystem;
     public ContainerView filtersContainer;
     public FilterControlsView<This> filterControls;
+    public OrdersView<This> orders;
     public NFOrderSet<FilterView> filters = NFFact.orderSet();
     public ImSet<FilterView> getFilters() {
         return filters.getSet();
@@ -58,6 +59,7 @@ public abstract class GridPropertyView<This extends GridPropertyView<This, AddPa
         toolbarSystem.finalizeAroundInit();
         filtersContainer.finalizeAroundInit();
         filterControls.finalizeAroundInit();
+        orders.finalizeAroundInit();
         for (FilterView filter : getFiltersIt()) {
             filter.finalizeAroundInit();
         }
@@ -114,6 +116,7 @@ public abstract class GridPropertyView<This extends GridPropertyView<This, AddPa
 //        filtersContainer.setCaption(LocalizedString.create(ThreadLocalContext.localize("{form.view.filters.container}")));
 
         filterControls = new FilterControlsView<>(idGen, (This) this);
+        orders = new OrdersView<>(idGen, (This) this);
     }
 
     @Override
@@ -275,6 +278,7 @@ public abstract class GridPropertyView<This extends GridPropertyView<This, AddPa
         toolbarSystem = mapping.get(src.toolbarSystem);
         filtersContainer = mapping.get(src.filtersContainer);
         filterControls = mapping.get(src.filterControls);
+        orders = mapping.get(src.orders);
 
         containers = mapping.get(src.containers);
     }

@@ -62,6 +62,7 @@ import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GGridToolbarController;
 import lsfusion.gwt.client.form.object.table.controller.GListViewController;
 import lsfusion.gwt.client.form.object.table.controller.GUserOrdersController;
+import lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformComponentController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformPropertyController;
@@ -164,10 +165,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // platform's. Settled once by initializeControllers: who draws what is design data, so one asked for per delta
     // re-derived what the controllers themselves were built from.
     private final NativeSIDMap<GGroupObject, GGroupController> groupControllers = new NativeSIDMap<>();
-    // ... what shows each group's user orders, settled beside it (GTableController.getUserOrdersController), and the
-    // controller of its user filters - its table's, one for a tree's groups: their model, which every writer and view
-    // of them goes through (GReactFormData.createFiltersControllers); GUserFiltersController.NONE in PANEL view
-    private final NativeSIDMap<GGroupObject, GUserOrdersController> userOrdersControllers = new NativeSIDMap<>();
+    // ... what shows each group's user orders, the rows' presentation and ORDERS(g)'s, over the one currentOrders,
+    // and the controller of its user filters - its table's, one for a tree's groups: their model, which every writer
+    // and view of them goes through (GReactFormData.createFiltersControllers); GUserFiltersController.NONE in PANEL view
+    private final NativeSIDMap<GGroupObject, ArrayList<GUserOrdersController>> userOrdersControllers = new NativeSIDMap<>();
+    private final NativeSIDMap<GGridProperty, GPlatformOrdersController> platformOrdersControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GGroupObject, GUserFiltersController> userFiltersControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GPropertyDraw, GPropertyController> propertyControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GComponent, GComponentController> componentControllers = new NativeSIDMap<>();
@@ -1160,8 +1162,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (filters.input != null)
             rows.bindFilter(filters.input);
         GUserOrdersController userOrders = rows.getUserOrdersController();
-        for (GGroupObject group : table.getGroups())
+        GUserOrdersController orders = reactData.createOrdersController(table, () -> {
+            if (!table.orders.isInForm())
+                return GUserOrdersController.NONE;
+            GPlatformOrdersController controller = new GPlatformOrdersController(this, table, rows);
+            platformOrdersControllers.put(table, controller);
+            return controller;
+        });
+        for (GGroupObject group : table.getGroups()) {
             initializeGroupControllers(group, rows.getGroupController(group), userOrders, filters.userFilters);
+            userOrdersControllers.get(group).add(orders);
+        }
     }
     // A TABLE of its KIND: its toolbar and what draws its rows, each of the kind the projection answers, the platform's
     // made only then (GReactFormData's create* factories), given back - what draws the rows and the toolbar - for what
@@ -1200,7 +1211,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // controller it is (getPlatformPropertyController)
     private void initializeGroupControllers(GGroupObject group, GGroupController controller, GUserOrdersController userOrders, GUserFiltersController userFilters) {
         groupControllers.put(group, controller);
-        userOrdersControllers.put(group, userOrders);
+        ArrayList<GUserOrdersController> orders = new ArrayList<>();
+        orders.add(userOrders);
+        userOrdersControllers.put(group, orders);
         userFiltersControllers.put(group, userFilters);
         for (GPropertyDraw draw : form.propertyDraws)
             if (draw.groupObject == group && draw.isPlatformDrawnPerRow()) {
@@ -1473,7 +1486,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         fc.userOrders.foreachEntry((group, orders) -> {
             if (!equalOrders(orders, currentOrders.get(group))) {
                 currentOrders.put(group, orders);
-                userOrdersControllers.get(group).updateOrders(group, orders);
+                for (GUserOrdersController controller : userOrdersControllers.get(group))
+                    controller.updateOrders(group, orders);
             }
         });
     }
@@ -1527,6 +1541,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
 
         tableControllers.foreachValue(table -> table.update(requestIndex, fc));
+        platformOrdersControllers.foreachValue(GPlatformOrdersController::update);
 
         platformRowsPanelControllers.foreachValue(GPlatformRowsPanelController::update);
 
@@ -2839,7 +2854,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 }
             if (!equalOrders(groupOrders, currentOrders.get(group))) {
                 currentOrders.put(group, groupOrders);
-                userOrdersControllers.get(group).changeOrders(group, groupOrders);
+                for (GUserOrdersController controller : userOrdersControllers.get(group))
+                    controller.changeOrders(group, groupOrders);
             }
             sent.put(group.ID, groupSent);
         }
@@ -3300,6 +3316,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // the same for the table views (grid / pivot / calendar / custom / map and the tree table) - each of them
         // registers in that list too, and each of them holds this form controller
         tableControllers.foreachValue(GTableController::destroy);
+        platformOrdersControllers.foreachValue(GPlatformOrdersController::destroy);
 
         FormDispatchAsync closeDispatcher = dispatcher;
         Scheduler.get().scheduleDeferred(() -> {

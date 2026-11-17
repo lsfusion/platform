@@ -55,6 +55,7 @@ import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.filter.user.GFilter;
 import lsfusion.gwt.client.form.filter.user.GFilterControls;
+import lsfusion.gwt.client.form.object.table.GOrders;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.filter.user.GUserFiltersController;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilterDTO;
@@ -311,6 +312,7 @@ public class GReactFormDataTest extends GWTTestCase {
             group.ID = 10; group.nativeSID = "g10"; group.sID = "items"; group.viewType = GClassViewType.LIST;
             group.grid = new GGrid(); group.grid.ID = 11; group.grid.nativeSID = "c11"; group.grid.sID = "grid"; group.grid.container = a;
             group.grid.groupObject = group;
+            group.grid.orders = orders(group.grid);
             a.children.add(group.grid);
             group.objects.add(new GObject(group, "item", 10, "item", GIntegerType.instance));
             group.rowSelectReader = new GRowSelectReader(10);
@@ -527,6 +529,11 @@ public class GReactFormDataTest extends GWTTestCase {
             form.regularFilterGroups.add(filterGroup);
             return filterGroup;
         }
+        // ORDERS(g), normally on no form, placed in scope
+        void ordersIn(GContainer scope) {
+            group.grid.orders.container = scope;
+            scope.children.add(group.grid.orders);
+        }
         // FILTERCONTROLS(g) in scope
         void filterControlsIn(GContainer scope) {
             GFilterControls controls = new GFilterControls();
@@ -557,6 +564,7 @@ public class GReactFormDataTest extends GWTTestCase {
             kinds.ID = 90; kinds.nativeSID = "g90"; kinds.sID = "kinds"; kinds.viewType = GClassViewType.LIST;
             kinds.grid = new GGrid(); kinds.grid.ID = 93; kinds.grid.nativeSID = "c93"; kinds.grid.sID = "kindsGrid";
             kinds.grid.groupObject = kinds;
+            kinds.grid.orders = orders(kinds.grid);
             kinds.grid.container = form.mainContainer;
             form.mainContainer.children.add(kinds.grid);
             kinds.objects.add(new GObject(kinds, "kind", 90, "kind", GIntegerType.instance));
@@ -610,6 +618,7 @@ public class GReactFormDataTest extends GWTTestCase {
             outer.ID = 50; outer.nativeSID = "g50"; outer.sID = "outer"; outer.viewType = GClassViewType.LIST;
             outer.grid = new GGrid(); outer.grid.ID = 51; outer.grid.nativeSID = "c51"; outer.grid.sID = "outerGrid";
             outer.grid.groupObject = outer;
+            outer.grid.orders = orders(outer.grid);
             outer.grid.container = form.mainContainer;
             form.mainContainer.children.add(outer.grid);
             outer.objects.add(new GObject(outer, "o", 50, "o", GIntegerType.instance));
@@ -870,6 +879,7 @@ public class GReactFormDataTest extends GWTTestCase {
             a.container = form.mainContainer;
             form.mainContainer.children.add(a);
             tree.ID = 62; tree.nativeSID = "c62"; tree.sID = "tree"; tree.name = "t";
+            tree.orders = orders(tree);
             tree.container = a;
             a.children.add(tree);
             group(cat, 60, "cat");
@@ -907,6 +917,10 @@ public class GReactFormDataTest extends GWTTestCase {
             GContainer filters = container(5); filters.react = false; filters.custom = null;
             filters.container = scope; scope.children.add(filters);
             tree.filtersContainer = filters;
+        }
+        void ordersIn(GContainer scope) {
+            tree.orders.container = scope;
+            scope.children.add(tree.orders);
         }
         // FILTERCONTROLS(TREE tree) in scope
         void filterControlsIn(GContainer scope) {
@@ -1247,6 +1261,8 @@ public class GReactFormDataTest extends GWTTestCase {
         final LinkedHashMap<GComponent, GComponentController> components = new LinkedHashMap<>();
 
         final LinkedHashMap<GGroupObject, GGridToolbarController> toolbars = new LinkedHashMap<>();
+        // each table's additional orders presentation, NONE where its scope coincides with the rows'
+        final LinkedHashMap<GGridProperty, GUserOrdersController> ordersComponents = new LinkedHashMap<>();
         // each table's filter controls
         final LinkedHashMap<GGridProperty, GFilterControlsController> filterControls = new LinkedHashMap<>();
         final LinkedHashMap<GRegularFilterGroup, GFilterGroupController> filterGroups = new LinkedHashMap<>();
@@ -1304,8 +1320,20 @@ public class GReactFormDataTest extends GWTTestCase {
             GFilterControlsToggle toggle = new GFilterControlsToggle(() -> { }, controls != null ? controls : GFilterControlsController.NONE, toolbar);
             GReactFormData.FiltersControllers tableFilters = projection.createFiltersControllers(table, rows, transport, toggle, GReactFormData.PlatformFilters.NONE);
             GUserOrdersController tableOrders = rows.getUserOrdersController();
+            GUserOrdersController componentOrders = projection.createOrdersController(table, () -> GUserOrdersController.NONE);
+            ordersComponents.put(table, componentOrders);
+            GUserOrdersController orders = new GUserOrdersController() {
+                public void updateOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
+                    tableOrders.updateOrders(group, orders);
+                    componentOrders.updateOrders(group, orders);
+                }
+                public void changeOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
+                    tableOrders.changeOrders(group, orders);
+                    componentOrders.changeOrders(group, orders);
+                }
+            };
             for (GGroupObject group : table.getGroups())
-                initializeGroupControllers(group, rows.getGroupController(group), tableOrders, tableFilters.userFilters);
+                initializeGroupControllers(group, rows.getGroupController(group), orders, tableFilters.userFilters);
         }
         // A TABLE of its kind, as the form makes it (GFormController.initializeGrid, initializeTree): a GRID's toolbar,
         // then what draws its rows - the recording table, giving itself to the toolbar, and the view it shows, as the
@@ -1870,6 +1898,7 @@ public class GReactFormDataTest extends GWTTestCase {
             other.ID = 50; other.nativeSID = "g50"; other.sID = "others"; other.viewType = GClassViewType.LIST;
             other.grid = new GGrid(); other.grid.ID = 51; other.grid.nativeSID = "c51"; other.grid.sID = "otherGrid"; other.grid.container = fixture.a;
             other.grid.groupObject = other;
+            other.grid.orders = orders(other.grid);
             fixture.a.children.add(other.grid);
             other.objects.add(new GObject(other, "other", 50, "other", GIntegerType.instance));
             other.rowSelectReader = new GRowSelectReader(50);
@@ -3293,6 +3322,7 @@ public class GReactFormDataTest extends GWTTestCase {
             g.ID = 80; g.nativeSID = "g80"; g.sID = "plain"; g.viewType = GClassViewType.LIST;
             g.grid = new GGrid(); g.grid.ID = 81; g.grid.nativeSID = "c81"; g.grid.sID = "plainGrid"; g.grid.container = t.a;
             g.grid.groupObject = g;
+            g.grid.orders = orders(g.grid);
             t.a.children.add(g.grid);
             g.objects.add(new GObject(g, "plain", 80, "plain", GIntegerType.instance));
             t.form.groupObjects.add(g);
@@ -3376,6 +3406,104 @@ public class GReactFormDataTest extends GWTTestCase {
         Fixture f = new Fixture();
         assertEquals(0, length(field(f.node(), "orders"))); // always there, empty while sorted by nothing
         assertNull(field(field(f.snapshots[1], "items"), "orders")); // b holds a panel property of the group, no rows
+    }
+
+    // ORDERS is an additional scope of the one state: its editor gets the list and the sortable properties even
+    // with no rows there, while the rows keep them. Both server reports and optimistic changes reach both parts.
+    public void testOrdersAreProjectedWhereTheirComponentAndRowsAreDrawn() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.ordersIn(fixture.c);
+            fixture.quantity.noSort = true;
+            fixture.property(74, "perColumn", fixture.group, true, fixture.a).columnGroupObjects = new ArrayList<>(Arrays.asList(new GGroupObject()));
+            fixture.property(75, "unnamedOrder", fixture.group, true, fixture.a).integrationSID = null;
+        });
+        JavaScriptObject editor = field(f.snapshots[2], "items");
+        assertEquals(0, length(field(editor, "orders")));
+        assertFalse(own(editor, "list"));
+        JavaScriptObject properties = field(editor, "orderProperties");
+        assertEquals(3, length(properties));
+        assertEquals("price", text(at(properties, 0), "property"));
+        assertEquals("Price", text(at(properties, 0), "caption"));
+        assertEquals("panel", text(at(properties, 1), "property"));
+        assertTrue(isNullField(at(properties, 1), "caption"));
+        assertEquals("perColumn", text(at(properties, 2), "property")); // a sorting names one of its columns
+        assertEquals(length(properties), length(field(f.node(), "orderProperties")));
+        assertFalse(own(field(f.snapshots[1], "items"), "orderProperties"));
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(column(f.price), true);
+        f.reportOrders(orders);
+        f.projection.flush();
+        assertEquals("price", text(at(field(field(f.snapshots[2], "items"), "orders"), 0), "property"));
+        assertTrue(isFalse(at(field(f.node(), "orders"), 0), "desc"));
+        callChange(field(field(f.sc.controller, "items"), "orders"), parse("{\"property\": \"price\", \"desc\": true}"));
+        f.projection.flush();
+        assertTrue(flag(at(field(f.node(), "orders"), 0), "desc"));
+        assertTrue(flag(at(field(field(f.snapshots[2], "items"), "orders"), 0), "desc"));
+        assertSame(properties, field(field(f.snapshots[2], "items"), "orderProperties"));
+    }
+
+    public void testOrdersComponentDoesNotRequireReactRows() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.rowsByThePlatform();
+            fixture.ordersIn(fixture.c);
+        });
+        assertFalse(own(field(f.snapshots[2], "items"), "list"));
+        assertEquals(3, length(field(field(f.snapshots[2], "items"), "orderProperties")));
+        callChange(field(field(f.sc.controller, "items"), "orders"), parse("{\"property\": \"price\", \"desc\": false}"));
+        f.projection.flush();
+        assertEquals("price", text(at(field(field(f.snapshots[2], "items"), "orders"), 0), "property"));
+        assertEquals(1, f.formOrders.get(f.group).size());
+    }
+
+    // one part when both scopes coincide, rather than two writers of orders and its member on the same node
+    public void testOrdersInTheRowsScopeHaveOnePart() {
+        Fixture f = new Fixture(fixture -> fixture.ordersIn(fixture.a));
+        assertSame(GUserOrdersController.NONE, f.controllers.ordersComponents.get(f.group.grid));
+        assertEquals(3, length(field(f.node(), "orderProperties")));
+        assertNodeReserved("the orders with rows", f.node(), field(f.sa.controller, "items"), "price,quantity,panel",
+                ReactProjectionNames.NODE_OWN, ReactProjectionNames.GRID_PART, ReactProjectionNames.VIEW_FILTERS_PART,
+                ReactProjectionNames.SELECTION_PART, ReactProjectionNames.ORDERS_PART);
+    }
+
+    // the component's own React CUSTOM draws its content; custom = NULL leaves the editor to the platform even
+    // inside a React scope, which keeps only its descriptor. The rows keep their own orders in either case.
+    public void testOrdersUseTheirComponentsContentScope() {
+        Fixture own = new Fixture(f -> {
+            f.ordersIn(f.c);
+            f.ownView(f.group.grid.orders);
+        });
+        assertNotNull(field(field(own.ownData(own.group.grid.orders), "items"), "orders"));
+        assertNull(field(own.snapshots[2], "items"));
+        Fixture platform = new Fixture(f -> {
+            f.ordersIn(f.c);
+            f.group.grid.orders.platformDrawn = true;
+        });
+        assertNull(field(platform.snapshots[2], "items"));
+        assertNotNull(field(platform.node(), "orders"));
+    }
+
+    // an orders-only view beside a tree gets one list, grouped top down and named as its filters name properties
+    public void testOrdersOfATreeAreProjectedBesideItsRows() {
+        TreeFixture f = new TreeFixture(t -> {
+            t.column(63, "rank", t.cat).caption = "Rank";
+            t.column(64, "price", t.item).caption = "Price";
+            t.ordersIn(t.b());
+        });
+        f.projection.flush();
+        JavaScriptObject data = field(f.sb.data, "t");
+        JavaScriptObject properties = field(data, "orderProperties");
+        assertEquals("cat.rank", text(at(properties, 0), "property"));
+        assertEquals("item.price", text(at(properties, 1), "property"));
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(column(byName(f.form, "price")), false);
+        f.verbs.orders.report(f.item, orders);
+        f.projection.flush();
+        assertEquals("item.price", text(at(field(field(f.sb.data, "t"), "orders"), 0), "property"));
+        assertEquals("item.price", text(at(field(field(f.data, "t"), "orders"), 0), "property"));
+        callChange(field(field(f.sb.controller, "t"), "orders"), parse("{\"property\": \"cat.rank\", \"desc\": false}"));
+        f.projection.flush();
+        assertEquals(2, length(field(field(f.sb.data, "t"), "orders")));
+        assertEquals(2, length(field(field(f.data, "t"), "orders")));
     }
 
     // the sortings the form hands their part - its own ORDERS in the first changes, then what the server reports - are
@@ -3497,6 +3625,13 @@ public class GReactFormDataTest extends GWTTestCase {
     }
     // ... and the same sortings in another priority are other ones, as the form compares them
     // (GFormController.equalOrders)
+    private static GOrders orders(GGridProperty table) {
+        GOrders orders = new GOrders();
+        orders.ID = table.ID + 1000;
+        orders.sID = "ORDERS(" + table.sID + ")";
+        return orders;
+    }
+
     private static boolean equalOrders(LinkedHashMap<Column, Boolean> orders, LinkedHashMap<Column, Boolean> current) {
         return current != null && new ArrayList<>(orders.entrySet()).equals(new ArrayList<>(current.entrySet()));
     }
@@ -6438,6 +6573,10 @@ public class GReactFormDataTest extends GWTTestCase {
                 assertReserved("a row of " + group.getSID(), at(list, i), "", ReactProjectionNames.GRID_ROW,
                         ReactProjectionNames.TREE_ROW);
         }
+
+        Fixture orders = new Fixture(fixture -> fixture.ordersIn(fixture.c));
+        assertNodeReserved("the orders", field(orders.snapshots[2], "items"), field(orders.sc.controller, "items"),
+                "", ReactProjectionNames.NODE_OWN, ReactProjectionNames.ORDERS_PART);
 
         // what the FILTERS box holds, the filter controls, a filter group - each alone in c
         Fixture filters = new Fixture(Fixture::filtersApart);

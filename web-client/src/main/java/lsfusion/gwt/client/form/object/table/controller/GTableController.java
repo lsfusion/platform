@@ -32,6 +32,10 @@ public interface GTableController {
     int getSelectedRow();
     PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey);
     List<Pair<Column, String>> getFilterColumns();
+    // the columns the orders editor offers: a grid's shown columns, whose preferences may hide filter columns
+    default List<Pair<Column, String>> getOrderColumns() {
+        return getFilterColumns();
+    }
 
     boolean focusFirstWidget(FocusUtils.Reason reason);
 

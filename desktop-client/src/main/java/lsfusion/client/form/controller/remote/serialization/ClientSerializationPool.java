@@ -15,6 +15,7 @@ import lsfusion.client.form.filter.user.ClientFilterControls;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientObject;
 import lsfusion.client.form.object.table.ClientToolbar;
+import lsfusion.client.form.object.table.ClientOrders;
 import lsfusion.client.form.object.table.grid.ClientGrid;
 import lsfusion.client.form.object.table.grid.user.toolbar.ClientCalculations;
 import lsfusion.client.form.object.table.tree.ClientTreeGroup;
@@ -52,6 +53,7 @@ public class ClientSerializationPool {
         addMapping(ClientToolbar.class);
         addMapping(ClientFilter.class);
         addMapping(ClientFilterControls.class);
+        addMapping(ClientOrders.class);
         addMapping(ClientCalculations.class);
         addMapping(ClientObject.class);
         addMapping(ClientPropertyDraw.class);

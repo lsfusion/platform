@@ -71,6 +71,7 @@ public class GroupObjectView extends IdentityView<GroupObjectView, GroupObjectEn
             pool.serializeObject(outStream, grid.toolbarSystem);
             pool.serializeObject(outStream, grid.filtersContainer);
             pool.serializeObject(outStream, grid.filterControls);
+            pool.serializeObject(outStream, grid.orders);
             pool.serializeCollection(outStream, grid.getFilters());
             pool.serializeObject(outStream, grid.calculations);
         }

@@ -1,0 +1,20 @@
+MODULE OrderPropertiesComponentReservedName;
+
+REQUIRE System;
+
+// a property drawn beside ORDERS in a React scope cannot shadow the sortings' part, even without the rows there
+CLASS OrderPropertiesComponentReservedNameItem;
+orderPropertiesComponentReservedNameText = DATA STRING[20] (OrderPropertiesComponentReservedNameItem);
+
+FORM orderPropertiesComponentReservedName
+    OBJECTS i = OrderPropertiesComponentReservedNameItem
+    PROPERTIES(i) PANEL orderPropertiesComponentReservedNameText EXTID 'orderProperties'
+;
+
+DESIGN orderPropertiesComponentReservedName {
+    NEW sorting {
+        custom = 'OrderEditor';
+        MOVE ORDERS(i);
+        MOVE PROPERTY(orderPropertiesComponentReservedNameText(i));
+    }
+}
