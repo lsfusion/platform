@@ -555,7 +555,7 @@ console.log('useSeekOnScroll');
     let order = 0;
     const node = (parent, own) => Object.assign({
         order: order++, parentElement: parent || null, isConnected: true, style: {},
-        scrollTop: 0, scrollHeight: 100, clientHeight: 100, overflowY: 'visible', rect: { top: 0, bottom: 10 },
+        scrollTop: 0, scrollHeight: 100, clientHeight: 100, clientTop: 0, overflowY: 'visible', rect: { top: 0, bottom: 10 },
         getBoundingClientRect() { return this.rect; },
         contains(other) { for (let p = other; p; p = p.parentElement) if (p === this) return true; return false; },
         compareDocumentPosition(other) { return other.order > this.order ? 4 : 2; },
@@ -563,20 +563,29 @@ console.log('useSeekOnScroll');
     const scrolling = { overflowY: 'auto', scrollHeight: 1000, clientHeight: 100, rect: { top: 0, bottom: 100 } };
 
     // the browser around the hook: the observer it watches the rows with, and the timers it settles on
+    // run() runs what is due, whatever it schedules on the way, all at once; run.after(ms) lets that much time pass
+    // and runs only what has come due by then - a frame is due at once
     const browser = (w) => {
         const timers = [];
+        let now = 0;
         w.getComputedStyle = (e) => ({ overflowY: e.overflowY });
         w.Node = { DOCUMENT_POSITION_FOLLOWING: 4 };
-        w.setTimeout = w.requestAnimationFrame = (fn) => timers.push(fn);
+        w.setTimeout = (fn, ms) => timers.push({ fn, due: now + (ms || 0) });
+        w.requestAnimationFrame = (fn) => timers.push({ fn, due: now });
         w.innerHeight = 100;
         w.clearTimeout = w.cancelAnimationFrame = (id) => { if (id) timers[id - 1] = null; };
         w.IntersectionObserver = function (callback) { w.__observer = this; this.callback = callback; };
         w.IntersectionObserver.prototype.observe = () => {};
         w.IntersectionObserver.prototype.unobserve = () => {};
         w.IntersectionObserver.prototype.disconnect = () => {};
-        return () => { // run what is due, whatever it schedules on the way
-            for (let i = 0; i < timers.length; i++) { const fn = timers[i]; if (fn) { timers[i] = null; fn(); } }
+        const run = () => {
+            for (let i = 0; i < timers.length; i++) { const t = timers[i]; if (t) { timers[i] = null; t.fn(); } }
         };
+        run.after = (ms) => {
+            now += ms;
+            for (let i = 0; i < timers.length; i++) { const t = timers[i]; if (t && t.due <= now) { timers[i] = null; t.fn(); } }
+        };
+        return run;
     };
     // a mounted card view over five rows, the first one current; `scroller` says where the rows scroll
     const mount = (w, rootOf) => {
@@ -597,11 +606,11 @@ console.log('useSeekOnScroll');
         draw();
         return { rowNodes, rows, seeks, draw };
     };
-    // the user scrolls: the current row leaves the screen, the third and the fourth are on it
+    // the user scrolls: the current row leaves the screen, the third and the fourth are on it - the observer only
+    // says that something crossed, the hook measures what is on screen
     const scrollAway = (w, view, run) => {
-        w.__observer.callback([{ target: view.rowNodes[0], isIntersecting: false, intersectionRatio: 0 },
-                               { target: view.rowNodes[2], isIntersecting: true, intersectionRatio: 1 },
-                               { target: view.rowNodes[3], isIntersecting: true, intersectionRatio: 1 }]);
+        [-20, -10, 40, 50, 150].forEach((top, i) => { view.rowNodes[i].rect = { top, bottom: top + 10 }; });
+        w.__observer.callback([{ target: view.rowNodes[0] }]);
         run();
     };
     // a click elsewhere makes the last row current, and it is below what the scroller shows
@@ -701,13 +710,18 @@ console.log('useSeekOnScroll');
     // show() is one answer of the server - drawn, committed in React's order (the refs of the rows gone let go, the DOM
     // changed, the rows come handed over; the rows kept are not handed again) and its effects run -, frame() the
     // browser's next frame: what it scheduled, then what the box shows told to the observer, then the settle
-    const windowed = (w, run) => {
+    // `shape` - what is not the plain one: the box's client height under a horizontal scrollbar (`clientHeight`), rows
+    // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), the hook's options
+    const windowed = (w, run, shape) => {
+        shape = shape || {};
+        const client = shape.clientHeight || 100, wide = shape.wide || 1;
+        let options = shape.options;
         const root = node(null);
-        const box = node(root, { overflowY: 'auto', clientHeight: 100, rect: { top: 0, bottom: 100 } });
+        const box = node(root, { overflowY: 'auto', clientHeight: client, rect: { top: 0, bottom: 100 } });
         let laid = [], top = 0, head = 0;
         Object.defineProperties(box, { // the browser keeps the scroll within the content
             scrollHeight: { get: () => head + laid.length * 10 },
-            scrollTop: { get: () => top, set: (v) => { top = Math.max(0, Math.min(v, head + laid.length * 10 - 100)); } },
+            scrollTop: { get: () => top, set: (v) => { top = Math.max(0, Math.min(v, head + laid.length * 10 - client)); } },
         });
         const elements = new Map();
         const rowOf = (n) => {
@@ -723,9 +737,10 @@ console.log('useSeekOnScroll');
         };
         const seeks = [], controller = { change: (row, options) => { check('a seek keeps the selection', options && options.selection === 'keep'); seeks.push(row.key); } }, hook = instance();
         let refs = new Map();
-        const show = (from, to, current) => {
+        const show = (from, to, current, newOptions) => {
+            if (newOptions) options = newOptions;
             makeReact.__ctxValue = { element: root, view: null, store: null };
-            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller));
+            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller, options));
             const next = new Map();
             for (let n = from; n <= to; n++)
                 next.set(n, seekRef({ key: String(n), current: n === current }));
@@ -735,15 +750,16 @@ console.log('useSeekOnScroll');
             refs = next;
             flushEffects();
         };
+        const cross = () => w.__observer.callback(laid.map(el => {
+            const r = el.getBoundingClientRect(), seen = Math.max(0, Math.min(r.bottom, 100) - Math.max(r.top, 0)) / 10;
+            return { target: el, isIntersecting: seen > 0, intersectionRatio: seen / wide };
+        }));
         const frame = () => {
             run();
-            w.__observer.callback(laid.map(el => {
-                const r = el.getBoundingClientRect(), seen = Math.max(0, Math.min(r.bottom, 100) - Math.max(r.top, 0)) / 10;
-                return { target: el, isIntersecting: seen > 0, intersectionRatio: seen };
-            }));
+            cross();
             run();
         };
-        return { box, seeks, show, frame, at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; } };
+        return { box, seeks, show, frame, cross, at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; } };
     };
     // a page of 50, rows 1..150 read, the first one current; the user scrolls 111..120 into sight, so the hook reseats
     // the current on 111; the server answers with 111 current and the window a page further down, 51..200
@@ -769,8 +785,8 @@ console.log('useSeekOnScroll');
         check('...then a jump from outside that keeps that row in the window: the new current is scrolled into view',
             view.at(250) >= 0 && view.at(250) <= 90, view.at(250));
         check('...and nothing is sought away from it', view.seeks.join() === '111', view.seeks.join());
-        check("...and the box's own anchoring is given back", view.box.style.overflowAnchor === undefined,
-            view.box.style.overflowAnchor);
+        check("...and the box's own anchoring stays leased: the new current holds its place from there on",
+            view.box.style.overflowAnchor === 'none', view.box.style.overflowAnchor);
     }
     {
         const w = load(), run = browser(w);
@@ -779,6 +795,66 @@ console.log('useSeekOnScroll');
         view.show(40, 189, 115);
         view.frame();
         check('a current moved from outside onto a row on screen, the window shifting under it: it stays where it was',
+            view.at(115) === 40, view.at(115));
+        check('...and nothing is sought away from it', view.seeks.join() === '111', view.seeks.join());
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = windowed(w, run, { clientHeight: 90 }); // a horizontal scrollbar takes the box's last 10px
+        view.show(1, 150, 1);
+        view.frame();
+        // END from outside: the last row read is current
+        view.show(1, 150, 150);
+        view.frame();
+        check('a current moved from outside to the last row, under a horizontal scrollbar: shown whole above the bar',
+            view.at(150) === 80, view.at(150));
+        check('...and not sought away from as a row off screen', view.seeks.length === 0, view.seeks.join());
+    }
+    {
+        const w = load(), run = browser(w);
+        // the view's own sticky header covers the box's first 20px
+        const view = windowed(w, run, { options: { inset: { top: 20 } } });
+        view.show(1, 150, 3);
+        view.frame();
+        view.box.scrollTop = 115; // rows 12 and 13 under the header, row 14 half under it
+        view.frame();
+        check('a sticky header inside the box: a row under it is off screen, the current reseated below it',
+            view.seeks.join() === '15', view.seeks.join());
+        view.show(1, 150, 13);
+        view.frame();
+        check('...and a current moved from outside is shown below it', view.at(13) === 20, view.at(13));
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = windowed(w, run, { wide: 2 }); // a table scrolled sideways: the box shows half of each row
+        view.show(1, 150, 1);
+        view.frame();
+        view.box.scrollTop = 1100;
+        view.frame();
+        check('rows twice as wide as the box: on screen by their height, the current reseated',
+            view.seeks.join() === '111', view.seeks.join());
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = windowed(w, run, { options: { threshold: 0.6 } });
+        view.show(1, 150, 1);
+        view.frame();
+        view.box.scrollTop = 1100;
+        view.show(1, 150, 1, { threshold: 0.5 }); // the view asks another share while the scroll settles
+        check('a threshold changed: the hook goes on where the scroll is, not back to the current row',
+            view.box.scrollTop === 1100, view.box.scrollTop);
+        view.frame();
+        check('...and reseats the current there', view.seeks.join() === '111', view.seeks.join());
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = soughtOnShift(w, run);
+        view.show(51, 200, 113); // a click on 113, 20px down
+        view.frame();
+        // a click on 115, 40px down, near enough to the edge that its answer reads a page further: 101..250
+        view.show(101, 250, 115);
+        view.frame();
+        check('a click whose answer reads the next page, after another click: the row clicked stays where it was',
             view.at(115) === 40, view.at(115));
         check('...and nothing is sought away from it', view.seeks.join() === '111', view.seeks.join());
     }

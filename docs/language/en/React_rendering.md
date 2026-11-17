@@ -105,7 +105,7 @@ A view that lays rows out in their own order — a sequence of cards, a scrollin
 - while the current record is on screen, scrolling changes nothing;
 - when it leaves the visible area, the row at that edge becomes current, which also requests the next page;
 - on a page change the newly current row keeps its on-screen position, so the visible rows do not shift;
-- a current record moved from outside — a click, a programmatic seek — is scrolled into view instead.
+- a current record moved from outside — a click, a programmatic seek — is scrolled into view instead, and keeps its on-screen position from there on, so a page the move makes the server read does not take it away from where it was clicked.
 
 These rules hold under the same condition as the table's own, and meeting it is up to the developer: the page must hold more rows than the viewport can show — set `PAGESIZE` on the [`OBJECTS`](Object_blocks.md) block accordingly. The rows read then always extend a page beyond the current record, so it leaves the viewport — and is replaced as current by the row at that edge, requesting the next page — before scrolling reaches the first or last loaded row:
 
@@ -118,11 +118,16 @@ const seekRef = useSeekOnScroll(controller.o, { enabled: follow });
 Options:
 
 - `enabled` (default `true`) turns the tracking on, and `false` suspends it;
-- `threshold` (`0.6`) is how much of an element must be visible to count as on screen;
+- `threshold` (`0.6`) is how much of an element's height must be visible to count as on screen — visible in what the box shows: its client area without a scrollbar's strip, less the `inset`;
+- `inset` (`{top, bottom}`, in pixels, none by default) is how much of the box's top and bottom the view's own sticky header and footer cover;
 - `settle` (`250` ms) is how long the rows on screen must stay the same before the view seeks — the wait starts over whenever a row comes on screen or leaves it, not on every scroll event;
 - `onSeek(row)` is called for each issued seek.
 
-Use one `useSeekOnScroll` per scrolling element. The rows delivered for the new position replace `list`, and everything built from it — values and [placed lsFusion views](React_platform_components.md#placing) alike — follows.
+Only a change of `enabled` starts the tracking anew; the other options are read as they are when they are needed.
+
+Use one `useSeekOnScroll` per scrolling element. The current row must be drawn: a row says nothing of its place among the rows read, so the hook knows where the current record is only by its element — a view that draws only the rows in sight keeps the current one drawn too.
+
+The rows delivered for the new position replace `list`, and everything built from it — values and [placed lsFusion views](React_platform_components.md#placing) alike — follows.
 
 The hook moves the scroll position of that box and switches off the browser's own scroll anchoring there, so it touches nothing outside the element the view is drawn in: everything there — a platform container, a box another view shares, the page, a portal's box — belongs to something else.
 
