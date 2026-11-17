@@ -34,9 +34,6 @@ public class ClientForm extends ClientIdentityObject {
 
     public static ClientGroupObject lastActiveGroupObject;
 
-    // пока используется только для сериализации туда-назад
-    public Integer overridePageWidth;
-
     public ClientContainer mainContainer;
 
     public Set<ClientTreeGroup> treeGroups = new HashSet<>();
@@ -174,7 +171,6 @@ public class ClientForm extends ClientIdentityObject {
         canonicalName = pool.readString(inStream);
         creationPath = pool.readString(inStream);
         path = pool.readString(inStream);
-        overridePageWidth = pool.readInt(inStream);
         asyncExecMap = deserializeAsyncExecMap(inStream);
     }
 

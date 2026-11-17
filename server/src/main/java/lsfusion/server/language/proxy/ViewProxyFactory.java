@@ -2,7 +2,6 @@ package lsfusion.server.language.proxy;
 
 import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
-import lsfusion.server.logics.form.interactive.design.FormView;
 import lsfusion.server.logics.form.interactive.design.filter.FilterView;
 import lsfusion.server.logics.form.interactive.design.object.GridView;
 import lsfusion.server.logics.form.interactive.design.object.ToolbarView;
@@ -26,7 +25,6 @@ public class ViewProxyFactory {
     private ViewProxyFactory() {
         proxyClasses.put(ComponentView.class, ComponentViewProxy.class);
         proxyClasses.put(ContainerView.class, ContainerViewProxy.class);
-        proxyClasses.put(FormView.class, FormViewProxy.class);
         proxyClasses.put(GridView.class, GridViewProxy.class);
         proxyClasses.put(PropertyDrawView.class, PropertyDrawViewProxy.class);
         proxyClasses.put(ToolbarView.class, ToolbarViewProxy.class);

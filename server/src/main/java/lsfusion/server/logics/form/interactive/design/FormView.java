@@ -59,8 +59,6 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
 
     public FormEntity entity;
 
-    public Integer overridePageWidth;
-
     // список деревеьев
     protected NFSet<TreeGroupView> treeGroups = NFFact.set();
     public ImSet<TreeGroupView> getTreeGroups() {
@@ -732,7 +730,6 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         pool.writeString(outStream, entity.getSID());
         pool.writeString(outStream, entity.getCreationPath());
         pool.writeString(outStream, entity.getPath());
-        pool.writeInt(outStream, overridePageWidth);
         serializeAsyncExecMap(outStream, entity.getAsyncExecMap(pool.context), pool.context);
     }
 

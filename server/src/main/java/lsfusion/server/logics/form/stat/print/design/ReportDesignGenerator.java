@@ -99,9 +99,6 @@ public class ReportDesignGenerator {
     }
 
     private int calculatePageWidth(FormPrintType printType) {
-        if (formView.overridePageWidth != null)
-            return formView.overridePageWidth;
-
         int maxGroupWidth = defaultPageWidth;
         if(printType.ignorePagination()) {
             for (ImList<ReportDrawField> fields : groupFields.values()) {
