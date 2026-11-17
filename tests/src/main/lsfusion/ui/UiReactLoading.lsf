@@ -1,0 +1,32 @@
+MODULE UiReactLoading;
+
+REQUIRE System, SystemEvents;
+
+// the form UiReactLoadingIT works on in the browser - a React view drawing the form's Refresh button and one beside it
+// that does not (UiReactLoading.js) - and the action the first runs on the server
+
+uiRlRuns 'Runs' = DATA LOCAL INTEGER ();
+uiRlRun 'Run' () { uiRlRuns() <- (OVERRIDE uiRlRuns(), 0) + 1; }
+
+FORM uiRlRefresh 'Refresh'
+    PROPERTIES() READONLY uiRlRuns
+;
+
+DESIGN uiRlRefresh {
+    NEW board FIRST {
+        custom = 'UiRlBoard';
+        MOVE PROPERTY(formRefresh());
+        MOVE PROPERTY(uiRlRuns()); // that the exec ran, read by the test
+    }
+    NEW other AFTER board { custom = 'UiRlOther'; }
+}
+
+onWebClientInit() + {
+    onWebClientInit('UiReactLoading.js') <- 1;
+}
+
+NAVIGATOR {
+    NEW FOLDER uiReactLoading 'UI React loading' WINDOW toolbar {
+        NEW uiRlRefresh;
+    }
+}
