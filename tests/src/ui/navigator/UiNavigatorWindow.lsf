@@ -20,14 +20,70 @@ uiNavigatorWindowSometimes 'Sometimes' () {
     MESSAGE 'Sometimes';
 }
 
+// what the component draws itself, from the elements' entries: an action whose caption, class and image are given by
+// expressions, which its run changes, and a folder, with a child of its own the window draws as well. The
+// component's buttons call the navigator controller's activate, as a click on the platform's button does
+uiNavigatorWindowRan = DATA BOOLEAN ();
+
+uiNavigatorWindowRun 'Run' () {
+    uiNavigatorWindowRan() <- TRUE;
+    APPLY;
+}
+
+uiNavigatorWindowInner 'Inner' () {
+    MESSAGE 'Inner';
+}
+
+// a window drawn from an HTML template: the head it writes and the place of one of its two elements' buttons - the
+// other one has no place, so it is not drawn
+WINDOW uiNavigatorWindowTemplate VERTICAL POSITION(80, 20, 20, 60);
+
+uiNavigatorWindowTemplateRuns = DATA INTEGER ();
+
+uiNavigatorWindowTemplated 'Templated' () {
+    uiNavigatorWindowTemplateRuns() <- (OVERRIDE uiNavigatorWindowTemplateRuns(), 0) + 1;
+    APPLY;
+}
+
+uiNavigatorWindowUnplaced 'Unplaced' () {
+    MESSAGE 'Unplaced';
+}
+
+// what UiNavigatorWindowIT resets before it reloads the page, and checks after a click (the application has no
+// TestUtils)
+uiNavigatorWindowReset () {
+    uiNavigatorWindowRan() <- NULL;
+    uiNavigatorWindowTemplateRuns() <- NULL;
+    APPLY;
+}
+
+// an Error: inline code is wrapped in a catch of Exception, which logs it and goes on, so /exec would answer 200
+uiNavigatorWindowWrongRuns INTERNAL <{ if (true) throw new AssertionError("the templated element's action ran another number of times"); }>;
+uiNavigatorWindowCheckTemplateRuns (INTEGER runs) {
+    IF NOT (OVERRIDE uiNavigatorWindowTemplateRuns(), 0) == runs THEN
+        uiNavigatorWindowWrongRuns();
+}
+
 NAVIGATOR {
-    // the first section, which the navigator selects at the start: its items are System.toolbar's, both of them
-    // NOCUSTOM - the component places the platform's buttons
+    // the first section, which the navigator selects at the start: its items are System.toolbar's - two NOCUSTOM ones,
+    // whose platform's buttons the component places, and two it draws itself -, and two the template window's
     NEW FOLDER uiNavigatorWindowSection 'Navigator window' WINDOW toolbar FIRST {
         NEW uiNavigatorWindowToggle NOCUSTOM;
         NEW uiNavigatorWindowSometimes NOCUSTOM SHOWIF uiNavigatorWindowShown();
+        NEW uiNavigatorWindowRun HEADER (IF uiNavigatorWindowRan() THEN 'Ran' ELSE 'Run')
+                                 CLASS (IF uiNavigatorWindowRan() THEN 'ui-nw-ran' ELSE 'ui-nw-fresh')
+                                 IMAGE (IF uiNavigatorWindowRan() THEN 'bi bi-check-circle' ELSE 'bi bi-circle');
+        NEW FOLDER uiNavigatorWindowFolder 'Folder' {
+            NEW uiNavigatorWindowInner;
+        }
+        NEW uiNavigatorWindowTemplated WINDOW uiNavigatorWindowTemplate PARENT;
+        NEW uiNavigatorWindowUnplaced WINDOW uiNavigatorWindowTemplate PARENT;
     }
 }
+
+// a template names the elements it places, so it is given once they are declared
+EXTEND WINDOW uiNavigatorWindowTemplate CUSTOM
+    '<div class="ui-nw-template"><div class="ui-nw-template-head">Templated window</div><Platform:uiNavigatorWindowTemplated></div>';
 
 onWebClientInit() + {
     onWebClientInit('UiNavigatorWindow.js') <- 1;
