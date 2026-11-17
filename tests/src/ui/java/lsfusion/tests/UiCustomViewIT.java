@@ -821,7 +821,7 @@ public class UiCustomViewIT extends UiTest {
 
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // of the quantities 1 and 2
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"First " + id, "Second " + id};
         exec("UiCustomView.uiCustomViewSeed", items);

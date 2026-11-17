@@ -590,7 +590,7 @@ public class UiReactTreeIT extends UiTest {
 
     // the categories of a tree, named after a prefix no other attempt has - what a failed attempt saved stays in the
     // database for its rerun -, shown from now on: Fruit with Banana, Apple and Cherry, Veg with Potato, Empty
-    private static String seed() throws Exception {
+    private String seed() throws Exception {
         String prefix = "T" + System.nanoTime();
         exec("UiReactTree.uiRtrSeed", prefix);
         return prefix;

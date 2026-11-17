@@ -161,7 +161,7 @@ public class UiPropertyFilterIT extends UiTest {
     // Apple, Banana, Cherry and Date under names no other attempt has - what a failed attempt saved stays in the
     // database for its rerun -: Apple and Cherry in Minsk, Banana in Riga, Date in Vilnius; Apple and Banana the cheap
     // ones
-    private static List<String> seed() throws Exception {
+    private List<String> seed() throws Exception {
         long id = System.nanoTime();
         List<String> items = Arrays.asList("Apple " + id, "Banana " + id, "Cherry " + id, "Date " + id);
         exec("UiPropertyFilter.uiPfSeed", items.toArray(new String[0]));

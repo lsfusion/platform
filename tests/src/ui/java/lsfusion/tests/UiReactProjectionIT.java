@@ -238,7 +238,7 @@ public class UiReactProjectionIT extends UiTest {
     // a category shown from now on, under names no other attempt has - what a failed attempt saved stays in the
     // database for its rerun -, with its two items: the first priced 10, of qty 1, red, of January 2026, the second
     // priced 20, of qty 2, of no color and no period
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Apple " + id, "Banana " + id};
         exec("UiReactProjection.uiRpjSeed", "Category " + id, "note " + id, items[0], items[1]);

@@ -68,7 +68,7 @@ public class UiAbstractInputIT extends UiTest {
     // an order and an invoice, two ways, a post and two couriers under names no other attempt has - what a failed
     // attempt saved stays in the database for its rerun -, the order and the invoice shown from now on. A dialog lists
     // its objects by name and a test picks the second way or courier of its own, never the first row, the current one
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] seed = {"Order " + id, "Invoice " + id, "Mail " + id, "Pickup " + id, "Post " + id,
                          "Courier A " + id, "Courier B " + id};

@@ -394,7 +394,7 @@ public class UiFormStateIT extends UiTest {
 
     // three items shown from now on, under names no other attempt has - what a failed attempt saved stays in the
     // database for its rerun -: the first of qty 5, the second of qty 20 under the first in the tree, the third of qty 7
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"A " + id, "B " + id, "C " + id};
         exec("UiFormState.uiFsSeed", items[0], items[1], items[2]);

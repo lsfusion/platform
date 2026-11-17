@@ -316,7 +316,7 @@ public class UiReactPlacingIT extends UiTest {
 
     // the board's category under a name no other attempt has - what a failed attempt saved stays in the database for
     // its rerun -, shown from now on; its note
-    private static String seed() throws Exception {
+    private String seed() throws Exception {
         long id = System.nanoTime();
         String note = "note " + id;
         exec("UiReactPlacing.uiRplSeed", "Category " + id, note);

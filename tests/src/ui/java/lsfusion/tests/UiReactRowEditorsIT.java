@@ -170,7 +170,7 @@ public class UiReactRowEditorsIT extends UiTest {
         close(form);
     }
 
-    private static String seed(int count) throws Exception {
+    private String seed(int count) throws Exception {
         String suffix = String.valueOf(System.nanoTime());
         exec("UiReactRowEditors.uiRreSeed", suffix, String.valueOf(count));
         return suffix;
@@ -228,7 +228,7 @@ public class UiReactRowEditorsIT extends UiTest {
         idle();
     }
 
-    private static void checkQty(String suffix, int ordinal, int quantity) throws Exception {
+    private void checkQty(String suffix, int ordinal, int quantity) throws Exception {
         check("UiReactRowEditors.uiRreCheckQty", suffix + "-" + ordinal, String.valueOf(quantity));
     }
 

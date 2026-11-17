@@ -137,7 +137,7 @@ public class UiGridRecordIT extends UiTest {
 
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // shown from now on in this order: the first with the note "ripe" and the code A1, the second with no note and B2
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Apple " + id, "Banana " + id};
         exec("UiGridRecord.uiGridRecordSeed", items);
@@ -145,7 +145,7 @@ public class UiGridRecordIT extends UiTest {
     }
 
     // what the record's events did since the seed, in turn
-    private static void log(String... done) throws Exception {
+    private void log(String... done) throws Exception {
         check("UiGridRecord.uiGridRecordCheckLog", String.join(", ", done));
     }
 

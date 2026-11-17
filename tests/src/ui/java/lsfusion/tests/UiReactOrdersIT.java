@@ -476,7 +476,7 @@ public class UiReactOrdersIT extends UiTest {
 
     // the items, named with a suffix no other attempt has - what a failed attempt saved stays in the database for its
     // rerun -, shown from now on: Apple of 1.5 and 5, Banana of 0.75 and 9, Cherry of 2.25 and 1
-    private static String seed() throws Exception {
+    private String seed() throws Exception {
         String suffix = String.valueOf(System.nanoTime());
         exec("UiReactOrders.uiRorSeed", suffix);
         return suffix;

@@ -222,7 +222,7 @@ public class UiToolbarTreeIT extends UiTest {
     // three categories under names no other attempt has - what a failed attempt saved stays in the database for its
     // rerun -, by name the full one with two items in it, the dearer first by name, another with one cheap item, and
     // the empty one: the full category, the empty one, the dearer item, the cheaper one, the other category, its item
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] names = {"Fruit" + id, "Veg" + id, "Apple" + id, "Banana" + id, "Nuts" + id, "Walnut" + id};
         exec("UiToolbarTree.uiTtrSeed", names);

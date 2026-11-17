@@ -376,7 +376,7 @@ public class UiPivotIT extends UiTest {
 
     // three items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // shown from now on
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Apple " + id, "Banana " + id, "Cherry " + id};
         exec("UiPivot.uiPivotSeed", items);

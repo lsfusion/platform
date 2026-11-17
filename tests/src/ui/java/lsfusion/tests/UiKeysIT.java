@@ -408,7 +408,7 @@ public class UiKeysIT extends UiTest {
 
     // three items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -:
     // Apple, Banana under Apple, Cherry, the price of Banana alone 100 or less
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Apple " + id, "Banana " + id, "Cherry " + id};
         exec("UiKeys.uiKeysSeed", items);
@@ -416,7 +416,7 @@ public class UiKeysIT extends UiTest {
     }
 
     // what the bound actions did since the seed, in turn
-    private static void log(String... done) throws Exception {
+    private void log(String... done) throws Exception {
         check("UiKeys.uiKeysCheckLog", String.join(", ", done));
     }
 

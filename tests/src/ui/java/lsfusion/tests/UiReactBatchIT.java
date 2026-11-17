@@ -375,14 +375,14 @@ public class UiReactBatchIT extends UiTest {
 
     // ... and every item's note then as the server has it, a dash for none: a value a view shows before the server's
     // answer would not tell a change the server never made, or made in another row
-    private static void saveAndCheckNotes(Locator form, String[] items, String first, String second, String third) throws Exception {
+    private void saveAndCheckNotes(Locator form, String[] items, String first, String second, String third) throws Exception {
         save(form);
         check("UiReactBatch.uiRbCheckNotes", items[0] + ":" + first + ";" + items[1] + ":" + second + ";" + items[2] + ":" + third);
     }
 
     // three items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // in this order: their sums 10, 30, 20, their weights 3, 1, 2, their quantities 1, 2, 3
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Alpha" + id, "Beta" + id, "Gamma" + id};
         exec("UiReactBatch.uiRbSeed", items);

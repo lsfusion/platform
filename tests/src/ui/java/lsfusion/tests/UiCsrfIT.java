@@ -128,13 +128,13 @@ public class UiCsrfIT extends UiTest {
 
     // the request did not run (checked first, as a request that ran tells more than the answer's status), and the web
     // client refused it. Returns the answer
-    private static Response assertRefused(String tag, Response response) throws Exception {
+    private Response assertRefused(String tag, Response response) throws Exception {
         ranAs(tag, "none");
         assertEquals(403, response.status());
         return response;
     }
 
-    private static void ranAs(String tag, String user) throws Exception {
+    private void ranAs(String tag, String user) throws Exception {
         check("UiCsrf.uiCsrfCheck", tag, user);
     }
 

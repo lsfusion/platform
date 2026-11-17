@@ -337,7 +337,7 @@ public class UiReactFiltersIT extends UiTest {
 
     // a category with two items in it, under names no other attempt has - what a failed attempt saved stays in the
     // database for its rerun -, the dearer item first by name; returns the items
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Apple" + id, "Banana" + id};
         exec("UiReactFilters.uiRflSeed", "Fruit" + id, items[0], items[1]);

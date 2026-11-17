@@ -245,7 +245,7 @@ public class UiCustomContainerIT extends UiTest {
     }
 
     // the value the form holds saved by its Record button, and what it saved for the run since the test seeded it
-    private static void record(Locator form, String run, String expected) throws Exception {
+    private void record(Locator form, String run, String expected) throws Exception {
         form.locator("button[lsfusion-container='PROPERTY(uiCustomContainerRecord())']").click();
         check("UiCustomContainer.uiCustomContainerCheckEdits", run, expected);
     }

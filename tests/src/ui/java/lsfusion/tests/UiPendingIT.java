@@ -143,7 +143,7 @@ public class UiPendingIT extends UiTest {
     }
 
     // two items shown from now on, of quantities 1 and 2, and the note 'old'; two months, the first shown
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long nonce = System.nanoTime();
         String[] items = {"Pending A " + nonce, "Pending B " + nonce};
         exec("UiPending.uiPendingSeed", items);

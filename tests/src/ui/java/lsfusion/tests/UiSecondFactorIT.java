@@ -1,7 +1,7 @@
 package lsfusion.tests;
 
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.net.CookieManager;
@@ -25,19 +25,20 @@ public class UiSecondFactorIT extends UiTest {
     private static final String PASSWORD = "usfPassword1";
     private static final String WHO = "/exec?action=HttpSecondFactor.hsfWho";
 
-    // the login reads the setting through a cache the server flushes every second
-    @BeforeClass
-    public static void secondFactorOn() throws Exception {
+    // the login reads the setting through a cache the server flushes every second. Turned on for each test, as check
+    // is the test's (UiTest.httpPort)
+    @Before
+    public void secondFactorOn() throws Exception {
         check("HttpSecondFactor.hsfOn");
         Thread.sleep(2_000);
     }
 
-    @AfterClass
-    public static void secondFactorOff() throws Exception {
+    @After
+    public void secondFactorOff() throws Exception {
         check("HttpSecondFactor.hsfOff");
     }
 
-    private static String user(String prefix) throws Exception {
+    private String user(String prefix) throws Exception {
         String login = prefix + System.nanoTime();
         check("HttpSecondFactor.hsfUser", login, PASSWORD);
         return login;

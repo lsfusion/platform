@@ -118,8 +118,9 @@ public abstract class UiTest {
 
     // an application of a class's own, for what the suite's cannot hold - a page drawn otherwise as a whole: a test
     // server beside the suite's, with its own database and the modules of the root given, on the same web client, which
-    // a page asks for it by its rmi port (?port=). The class stops it, and the database is dropped then. `settings` are
-    // the server's settings beyond the suite's (user.navbar=vertical)
+    // a page asks for it by its rmi port (?port=, the class's main()). exec and check reach it only where the class also
+    // overrides httpPort() with its http port - this does not switch them. The class stops it, and the database is dropped then. `settings` are the server's settings
+    // beyond the suite's (user.navbar=vertical)
     protected static Process startServer(String database, int[] ports, Path root, String... settings) throws Exception {
         Path log = UI.resolve(database + ".log");
         String[] all = Arrays.copyOf(SERVER_SETTINGS, SERVER_SETTINGS.length + settings.length);
@@ -736,7 +737,12 @@ public abstract class UiTest {
         return rmiPort;
     }
 
-    protected static void exec(String action, String... params) throws Exception {
+    // the http port exec and check reach: the suite's server, unless the class overrides it with its own server's
+    protected int httpPort() {
+        return httpPort;
+    }
+
+    protected void exec(String action, String... params) throws Exception {
         exec(0, action, params);
     }
 
@@ -750,12 +756,12 @@ public abstract class UiTest {
     }
 
     // the server applies what the browser sent a moment after the click that sent it, so a check is retried for 10 s
-    protected static void check(String action, String... params) throws Exception {
+    protected void check(String action, String... params) throws Exception {
         exec(10_000, action, params);
     }
 
-    private static void exec(long retry, String action, String... params) throws Exception {
-        StringBuilder url = new StringBuilder("http://localhost:" + httpPort + "/exec?action=" + URLEncoder.encode(action, StandardCharsets.UTF_8));
+    private void exec(long retry, String action, String... params) throws Exception {
+        StringBuilder url = new StringBuilder("http://localhost:" + httpPort() + "/exec?action=" + URLEncoder.encode(action, StandardCharsets.UTF_8));
         for (String param : params)
             url.append("&p=").append(URLEncoder.encode(param, StandardCharsets.UTF_8));
         HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString())).timeout(Duration.ofMinutes(1)).POST(HttpRequest.BodyPublishers.noBody()).build();

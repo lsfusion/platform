@@ -248,7 +248,7 @@ public class UiReactToolbarIT extends UiTest {
 
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // the dearer one first by name
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] items = {"Apple" + id, "Banana" + id};
         exec("UiReactToolbar.uiRtbSeed", items);

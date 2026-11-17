@@ -1218,14 +1218,14 @@ public class UiFormsWindowIT extends UiTest {
 
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // the first and the second of the forms; what the server counts and marks starts over, the stored value none
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         String[] items = {"First " + System.nanoTime(), "Second " + System.nanoTime()};
         exec("UiFormsWindow.uiFormsWindowSeed", items);
         return items;
     }
 
     // what the actions marked since the seed, in turn
-    private static void marks(String... marks) throws Exception {
+    private void marks(String... marks) throws Exception {
         check("UiFormsWindow.uiFormsWindowCheckMarks", String.join(",", marks));
     }
 

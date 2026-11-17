@@ -1355,14 +1355,14 @@ public class UiSelectIT extends UiTest {
     }
 
     // a task under a name no other attempt has, of the phase New, the status New and the tag red, shown from now on
-    private static String seedTask() throws Exception {
+    private String seedTask() throws Exception {
         String task = "t-" + System.nanoTime();
         exec("UiSelect.uiSelectSeedTask", task);
         return task;
     }
 
     // ... two of them, the second of the phase Done, no status and no tag
-    private static String[] seedTasks() throws Exception {
+    private String[] seedTasks() throws Exception {
         String[] tasks = {"t1-" + System.nanoTime(), "t2-" + System.nanoTime()};
         exec("UiSelect.uiSelectSeedTasks", tasks);
         return tasks;
@@ -1370,7 +1370,7 @@ public class UiSelectIT extends UiTest {
 
     // two orders under names no other attempt has - what a failed attempt saved stays in the database for its rerun -:
     // the first New and red, the second with no status and no tag
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         String[] orders = {"1-" + System.nanoTime(), "2-" + System.nanoTime()};
         exec("UiSelect.uiSelectSeed", orders);
         return orders;

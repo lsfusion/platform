@@ -222,7 +222,7 @@ public class UiReactBatchChromeIT extends UiTest {
     // rerun -, by name the full one with two items in it, the dearer first by name, another with one item, which only a
     // tree shows, and the empty one: the full category, the empty one, the dearer item, the cheaper one, the other
     // category, its item
-    private static String[] seed() throws Exception {
+    private String[] seed() throws Exception {
         long id = System.nanoTime();
         String[] names = {"Fruit" + id, "Veg" + id, "Apple" + id, "Banana" + id, "Nuts" + id, "Walnut" + id};
         exec("UiReactBatchChrome.uiRbcSeed", names);
