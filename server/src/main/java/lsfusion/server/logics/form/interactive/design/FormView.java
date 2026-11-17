@@ -811,22 +811,31 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // or nothing to lay the children out in order. Anything else is a mistake and not a fourth kind - without this a
     // misspelled component name is markup that happens to contain no tag, and the container draws that name as its text
     private void checkCustomValue() {
-        for (ComponentView component : getComponents())
-            if (component instanceof ContainerView) {
-                ContainerView<?> container = (ContainerView<?>) component;
-                String custom = container.getCustom();
-                if (custom != null && !custom.isEmpty() && !Custom.isReactComponent(custom) && !Custom.isHtmlTemplate(custom))
-                    throw new IllegalStateException(formErrorPrefix() + "custom '" + custom + "' of container '" + container.getSID()
-                            + "' is neither a React component name (an uppercase letter followed by letters, digits, '_' or '$')"
-                            + " nor an HTML template (it must contain a tag)");
-
-                // said here rather than let the client meet it: a written value longer than one modified-UTF string is
-                // not refused when the form is serialized but thrown, and the form then refuses to open at all
-                if (Custom.isTooLong(custom))
-                    throw new IllegalStateException(formErrorPrefix() + "custom of container '" + container.getSID() + "' is "
-                            + custom.length() + " characters long, which is more than the " + Custom.MAX_LENGTH
-                            + " a written value can carry; a template this size is computed by a property instead");
+        for (ComponentView component : getComponents()) {
+            checkCustomValue(component, component.getSID());
+            // a grid's record is a container outside the form's components, given its custom through PARENT of a child
+            if (component instanceof GridView) {
+                ContainerView<?> record = ((GridView) component).getRecord();
+                if (record != null)
+                    checkCustomValue(record, "record of " + component.getSID());
             }
+        }
+    }
+
+    private void checkCustomValue(ComponentView component, String name) {
+        String custom = component.getCustom();
+        if (component instanceof ContainerView && custom != null && !custom.isEmpty() && !Custom.isReactComponent(custom) && !Custom.isHtmlTemplate(custom))
+            throw new IllegalStateException(formErrorPrefix() + "custom '" + custom + "' of container '" + name
+                    + "' is neither a React component name (an uppercase letter followed by letters, digits, '_' or '$')"
+                    + " nor an HTML template (it must contain a tag)");
+
+        // said here rather than let the client meet it: a written value longer than one modified-UTF string is
+        // not refused when the form is serialized but thrown, and the form then refuses to open at all - a
+        // container's template and any component's React name alike
+        if (Custom.isTooLong(custom))
+            throw new IllegalStateException(formErrorPrefix() + "custom of component '" + name + "' is "
+                    + custom.length() + " characters long, which is more than the " + Custom.MAX_LENGTH + " a written value can carry"
+                    + (component instanceof ContainerView ? "; a template this size is computed by a property instead" : ""));
     }
 
     // the element type SELECT gives a property ('list', 'dropdown', ...) is the platform's own element's - how that element
