@@ -1,0 +1,109 @@
+MODULE GridSettingsScope;
+
+REQUIRE TestUtils, Reflection, Security;
+
+// a grid's settings are saved or reset for all users only by a user of an enabled role that shows detailed info; any
+// user saves the user's own. The settings and the role a test gives its user are saved in sessions of their own, so a
+// test drops them itself
+
+// the scope: 'user' - the user's own, 'all' - for all users, 'each' - for each user in place of the user's own
+gssSaveGridSettings INTERNAL 'lsfusion.tests.SaveGridSettingsAction' (STRING, STRING, STRING, STRING);
+
+CLASS GssItem 'Item';
+gssName 'Name' = DATA STRING[20] (GssItem);
+
+FORM gssItems 'Items'
+    OBJECTS i = GssItem
+    PROPERTIES(i) name = gssName
+;
+
+gssColumn () = propertyDrawByFormNameAndPropertyDrawSid('GridSettingsScope.gssItems', 'name');
+
+gssDrop () {
+    NEWSESSION {
+        columnCaption(gssColumn()) <- NULL;
+        columnCaption(gssColumn(), CustomUser u) <- NULL WHERE columnCaption(gssColumn(), u);
+        hasUserPreferences(groupObject(gssColumn())) <- NULL;
+        hasUserPreferences(groupObject(gssColumn()), CustomUser u) <- NULL WHERE hasUserPreferences(groupObject(gssColumn()), u);
+        in(CustomUser u, UserRole r) <- NULL WHERE in(u, r) AND sid(r) == 'gssRole';
+        APPLY;
+    }
+    NEWSESSION {
+        DELETE UserRole r WHERE sid(r) == 'gssRole';
+        APPLY;
+    }
+}
+
+// the user the test runs as gets a role that shows detailed info
+gssGiveRole () {
+    NEWSESSION {
+        NEW r = UserRole {
+            sid(r) <- 'gssRole';
+            showDetailedInfo(r) <- TRUE;
+            in(currentUser(), r) <- TRUE;
+        }
+        APPLY;
+    }
+}
+
+gssDisableRole () {
+    NEWSESSION {
+        disableRole(userRoleSID('gssRole')) <- TRUE;
+        APPLY;
+    }
+}
+
+gssSave (STRING scope) {
+    SHOW gssItems NOWAIT {
+        TRY {
+            gssSaveGridSettings('i', 'name', 'Saved', scope);
+        } CATCH {
+        }
+    };
+}
+
+gssRefused (STRING what) {
+    assertNotNull(messageCaughtException(), what + ' was not refused');
+    assertTrue(messageCaughtException() LIKE '%{form.navigator.not.enough.permissions}%', what + ' failed with ' + messageCaughtException());
+}
+
+testGridSettingsForAllUsersNeedARoleShowingDetailedInfo () {
+    gssDrop();
+    gssSave('all');
+    gssRefused('saving for all users');
+    assertNull(columnCaption(gssColumn()), 'a user of no role that shows detailed info saved a caption for all users');
+}
+
+testGridSettingsResetForAllUsersNeedARoleShowingDetailedInfo () {
+    gssDrop();
+    gssSave('each');
+    gssRefused('resetting for all users');
+    assertNull(columnCaption(gssColumn(), currentUser()), 'a user of no role that shows detailed info reset the captions of all users');
+}
+
+testGridSettingsForAllUsersNeedARoleNotDisabled () {
+    gssDrop();
+    gssGiveRole();
+    gssDisableRole();
+    gssSave('all');
+    gssRefused('saving for all users');
+    assertNull(columnCaption(gssColumn()), 'a user of a disabled role that shows detailed info saved a caption for all users');
+    gssDrop();
+}
+
+testGridSettingsForAllUsersByARoleShowingDetailedInfo () {
+    gssDrop();
+    gssGiveRole();
+    gssSave('all');
+    assertNull(messageCaughtException(), 'saving for all users failed');
+    assertEquals(columnCaption(gssColumn()), 'Saved', 'the caption saved for all users is ' + (OVERRIDE columnCaption(gssColumn()), 'none'));
+    gssDrop();
+}
+
+testGridSettingsOfTheUserByAnyRole () {
+    gssDrop();
+    gssSave('user');
+    assertNull(messageCaughtException(), 'saving the user\'s own failed');
+    assertEquals(columnCaption(gssColumn(), currentUser()), 'Saved', 'the caption the user saved is ' + (OVERRIDE columnCaption(gssColumn(), currentUser()), 'none'));
+    gssDrop();
+}
