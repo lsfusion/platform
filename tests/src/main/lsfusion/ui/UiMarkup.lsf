@@ -1,0 +1,39 @@
+MODULE UiMarkup;
+
+REQUIRE TestUtils, Chat;
+
+// one value the test sets, drawn as a rich text, as a chat message and the input of the next one
+
+uiMarkupValue 'Value' = DATA TEXT ();
+uiMarkupRich 'Rich text' = DATA RICHTEXT ();
+
+uiMarkupMessage () = JSON FROM
+        author = uiMarkupValue(),
+        time = uiMarkupValue(),
+        text = uiMarkupValue(),
+        own = 0,
+        replyAuthor = uiMarkupValue(),
+        replyText = uiMarkupValue(),
+        status = uiMarkupValue();
+
+uiMarkupInputMessage () = JSON FROM
+        replyAuthor = uiMarkupValue(),
+        replyText = uiMarkupValue(),
+        text = uiMarkupValue();
+
+FORM uiMarkupForm 'Markup'
+    PROPERTIES() READONLY uiMarkupRich
+    PROPERTIES() uiMarkupMessage CUSTOM 'chatMessageRender', uiMarkupInputMessage CUSTOM 'chatMessageInputRender'
+;
+
+NAVIGATOR {
+    NEW FOLDER uiMarkup 'UI markup' WINDOW toolbar {
+        NEW uiMarkupForm;
+    }
+}
+
+uiMarkupSet (TEXT value) {
+    uiMarkupValue() <- value;
+    uiMarkupRich() <- value;
+    APPLY;
+}
