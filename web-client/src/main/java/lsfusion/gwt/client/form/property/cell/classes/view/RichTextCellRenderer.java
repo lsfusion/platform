@@ -135,7 +135,7 @@ public class RichTextCellRenderer extends CellRenderer {
         }
 
         if (innerText != null)
-            element.quill.root.innerHTML = innerText.includes('<div') ? innerText.replaceAll('<div', '<p').replaceAll('</div>', '</p>') : innerText;
+            element.quill.root.innerHTML = $wnd.sanitizeHtml(innerText.includes('<div') ? innerText.replaceAll('<div', '<p').replaceAll('</div>', '</p>') : innerText);
     }-*/;
 
     protected native static JavaScriptObject getConfig(Element quillParent, JavaScriptObject options)/*-{

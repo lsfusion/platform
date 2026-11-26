@@ -578,3 +578,107 @@ function deepEquals(obj1, obj2) {
 
     return true;
 }
+
+// markup that comes from data (a rich text, a chat message), as markup a page shows: only the elements and attributes
+// of the rich text editor's (quill's) formats are kept - its format classes, colors of the text and of its background,
+// text alignment, links to web, mail and phone addresses (opened in a new tab), images of data or of another host (an
+// image loads by itself, so not one of the page's own host) -, another element gives way to its content, and an element
+// whose content is no text (a script, a style, a frame, svg) goes with its content
+const sanitizedHtmlTags = new Map(Object.entries({
+    p: ['align'], div: ['data-language', 'spellcheck'], br: [], span: ['contenteditable'], b: [], strong: [], i: [], em: [], u: [], s: [],
+    strike: [], sub: [], sup: [], code: [], pre: ['data-language', 'spellcheck'], blockquote: [], h1: [], h2: [], h3: [], h4: [], h5: [],
+    h6: [], ol: [], ul: [], li: ['data-list'], a: ['href', 'rel', 'target'], img: ['src', 'alt', 'width', 'height'],
+    table: [], tbody: [], tr: [], td: ['data-row']
+}));
+const droppedHtmlTags = new Set(['script', 'style', 'template', 'noscript', 'iframe', 'frame', 'frameset', 'object', 'embed', 'svg', 'math', 'textarea', 'title']);
+const sanitizedHtmlClass = /^ql-(align-(center|right|justify)|indent-[1-8]|direction-rtl|size-(small|large|huge)|font-(serif|monospace)|code-block|code-block-container|syntax|ui)$/;
+const sanitizedHtmlStyles = ['color', 'background-color', 'text-align'];
+const htmlChildNodes = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
+const htmlNodeType = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get;
+const htmlNodeValue = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeValue').get;
+const htmlLocalName = Object.getOwnPropertyDescriptor(Element.prototype, 'localName').get;
+const htmlNamespaceURI = Object.getOwnPropertyDescriptor(Element.prototype, 'namespaceURI').get;
+const htmlAttributeNames = Element.prototype.getAttributeNames;
+const htmlAttribute = Element.prototype.getAttribute;
+
+function sanitizeHtml(html) {
+    if (html == null || html === '')
+        return html;
+
+    let source = document.createElement('template');
+    source.innerHTML = html;
+    let result = document.createElement('template');
+    sanitizeHtmlNodes(source.content, result.content);
+    return result.innerHTML;
+}
+
+function sanitizeHtmlNodes(source, target) {
+    let document = target.ownerDocument;
+    for (let node of Array.from(htmlChildNodes.call(source))) {
+        let type = htmlNodeType.call(node);
+        if (type === Node.TEXT_NODE)
+            target.appendChild(document.createTextNode(htmlNodeValue.call(node)));
+        else if (type === Node.ELEMENT_NODE) {
+            let tag = htmlLocalName.call(node);
+            let attributes = htmlNamespaceURI.call(node) === 'http://www.w3.org/1999/xhtml' ? sanitizedHtmlTags.get(tag) : undefined;
+            if (attributes !== undefined) {
+                let element = document.createElement(tag);
+                for (let name of htmlAttributeNames.call(node))
+                    sanitizeHtmlAttribute(element, name, htmlAttribute.call(node, name), attributes, node);
+                if (tag === 'a' && element.hasAttribute('href')) { // the attributes of quill's links, in its order
+                    element.setAttribute('rel', 'noopener noreferrer');
+                    element.setAttribute('target', '_blank');
+                } else if (tag === 'img' && !element.hasAttribute('src'))
+                    continue;
+                sanitizeHtmlNodes(node, element);
+                target.appendChild(element);
+            } else if (!droppedHtmlTags.has(tag))
+                sanitizeHtmlNodes(node, target);
+        }
+    }
+}
+
+function sanitizeHtmlAttribute(element, name, value, attributes, node) {
+    if (name === 'class')
+        value = value.split(/[ \t\n\f\r]+/).filter(className => sanitizedHtmlClass.test(className)).join(' ');
+    else if (name === 'style') {
+        element.setAttribute('style', value);
+        let style = element.style;
+        let kept = [];
+        for (let i = 0; i < style.length; i++)
+            if (sanitizedHtmlStyles.includes(style[i]))
+                kept.push([style[i], style.getPropertyValue(style[i])]);
+        element.removeAttribute('style');
+        for (let [property, propertyValue] of kept)
+            style.setProperty(property, propertyValue);
+        return;
+    } else if (!attributes.includes(name))
+        return;
+    else if (name === 'href' || name === 'src')
+        value = sanitizeHtmlUrl(value, name === 'src');
+    else if (name === 'rel' || name === 'target') // set with href
+        return;
+    else if (name === 'contenteditable') // quill's list marker
+        value = value === 'false' && (htmlAttribute.call(node, 'class') || '').split(/[ \t\n\f\r]+/).includes('ql-ui') ? value : null;
+    else if (name === 'spellcheck')
+        value = value === 'false' ? value : null;
+    else if (name === 'align')
+        value = ['left', 'center', 'right', 'justify'].includes(value) ? value : null;
+
+    if (value || (value === '' && (name === 'alt' || name === 'href')))
+        element.setAttribute(name, value);
+}
+
+function sanitizeHtmlUrl(value, image) {
+    let url;
+    try {
+        url = new URL(value, document.baseURI);
+    } catch (e) {
+        return null;
+    }
+
+    let web = url.protocol === 'http:' || url.protocol === 'https:';
+    if (image)
+        return (url.protocol === 'data:' && /^data:image\//i.test(url.href)) || (web && url.hostname !== location.hostname) ? value : null;
+    return web || url.protocol === 'mailto:' || url.protocol === 'tel:' || url.protocol === 'sms:' ? value : null;
+}
