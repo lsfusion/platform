@@ -21,6 +21,7 @@ public class SecurityLogicsModule extends ScriptingLogicsModule {
     public LA<?> createSystemUserRoles;
     public LP disableRole;
     public LP disableRoleSID;
+    public LP showDetailedInfoUser;
 
     public LP<?> permissionUserRoleNavigatorElement;
     public LP<?> permissionViewUserRoleActionOrProperty;
@@ -54,6 +55,7 @@ public class SecurityLogicsModule extends ScriptingLogicsModule {
         createSystemUserRoles = findAction("createSystemUserRoles[]");
         disableRole = findProperty("disableRole[UserRole]");
         disableRoleSID = findProperty("disableRole[STRING]");
+        showDetailedInfoUser = findProperty("showDetailedInfo[User]");
 
         //permissions
         permissionUserRoleNavigatorElement = findProperty("namePermission[UserRole,NavigatorElement]");

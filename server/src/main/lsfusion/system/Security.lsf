@@ -183,6 +183,7 @@ abstractForbidDuplicateForms(CustomUser u) = ABSTRACT BOOLEAN (CustomUser);
 autoReconnectOnConnectionLost '{security.auto.reconnect.on.connection.lost}' = DATA BOOLEAN (UserRole) CHARWIDTH 10;
 
 showDetailedInfo '{security.user.role.show.detailed.info}' = DATA BOOLEAN (UserRole) CHARWIDTH 10;
+showDetailedInfo (User user) = GROUP MAX showDetailedInfo(UserRole ur) IF has(user, ur) AND NOT disableRole(ur);
 
 // Default forms
 defaultNumber '{security.default.forms.number}' = DATA INTEGER (UserRole, NavigatorElement);
