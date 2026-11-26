@@ -59,6 +59,10 @@ public class OAuth2ToLSFTokenFilter extends OncePerRequestFilter {
         if (!(authentication instanceof OAuth2AuthenticationToken) || clientRegistrations == null) {
             return authentication;
         }
+        // a provider's login is no login of the application: it is dropped from the request's authentication before the
+        // application server is asked for a token, which takes its place only if the application server gives one
+        SecurityContextHolder.getContext().setAuthentication(null);
+
         String authorizedClientRegistrationId = ((OAuth2AuthenticationToken) authentication).getAuthorizedClientRegistrationId();
         String userNameAttributeName = clientRegistrations.
                 findByRegistrationId(authorizedClientRegistrationId)

@@ -16,14 +16,18 @@ public abstract class ApiSecurityTest {
 
     @BeforeClass
     public static void loadSecurity() {
+        security = loadSecurity((LogicsProvider) Proxy.newProxyInstance(LogicsProvider.class.getClassLoader(), new Class[]{LogicsProvider.class}, (proxy, method, args) -> {
+            throw new UnsupportedOperationException(method.getName());
+        }));
+    }
+
+    // the filters of the chains, with the given application servers behind them
+    public static Filter loadSecurity(LogicsProvider logicsProvider) {
         XmlWebApplicationContext context = new XmlWebApplicationContext();
         context.setServletContext(new MockServletContext());
         context.setConfigLocation("file:src/main/webapp/WEB-INF/security-config.xml");
-        Object logicsProvider = Proxy.newProxyInstance(LogicsProvider.class.getClassLoader(), new Class[]{LogicsProvider.class}, (proxy, method, args) -> {
-            throw new UnsupportedOperationException(method.getName());
-        });
         context.addBeanFactoryPostProcessor(beanFactory -> beanFactory.registerSingleton("logicsProvider", logicsProvider));
         context.refresh();
-        security = context.getBean("springSecurityFilterChain", Filter.class);
+        return context.getBean("springSecurityFilterChain", Filter.class);
     }
 }
