@@ -71,7 +71,7 @@ public class ReactFormsViewTest extends GWTTestCase {
     public void testFormsControllerHasNavigatorMethods() {
         JavaScriptObject controller = controller(view);
         JsniTestSupport.assertNavigatorController(navigatorController, controller);
-        for (String method : new String[] {"select", "close", "closeAll", "setEditMode", "toggleFullScreen"}) {
+        for (String method : new String[] {"activateForm", "closeForm", "closeAllForms", "setEditMode", "toggleFullScreen"}) {
             assertTrue(method, JsniTestSupport.own(controller, method));
             assertFalse(method, JsniTestSupport.own(navigatorController, method));
         }
@@ -219,12 +219,12 @@ public class ReactFormsViewTest extends GWTTestCase {
     // a refused call reaches the component as an Error with the reason alone, so it can catch and show that reason
     public void testControllerRefusesSelectingAFormThatIsNotOpen() {
         assertEquals("'nope' is not an open form, so it cannot be made the current one",
-                refusalOf(controller(view), "select", "nope"));
+                refusalOf(controller(view), "activateForm", "nope"));
     }
 
     public void testControllerRefusesClosingAFormThatIsNotOpen() {
         assertEquals("'nope' is not an open form, so it cannot be closed",
-                refusalOf(controller(view), "close", "nope"));
+                refusalOf(controller(view), "closeForm", "nope"));
     }
 
     public void testControllerRefusesClosingAFormBlockedByItsChild() {
@@ -233,7 +233,7 @@ public class ReactFormsViewTest extends GWTTestCase {
         view.formsChanged();
         assertEquals("form '" + form.formName + "' is blocked by a form opened from it and cannot be closed"
                         + "; the entry's `blocked` says so before it is tried",
-                refusalOf(controller(view), "close", form.formName));
+                refusalOf(controller(view), "closeForm", form.formName));
         assertTrue(formsWindow.getForms().contains(form));
     }
 

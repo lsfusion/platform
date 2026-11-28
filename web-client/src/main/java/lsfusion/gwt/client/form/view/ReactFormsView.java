@@ -24,7 +24,7 @@ import java.util.List;
 // form's own view in, the same crossing <Platform name/> makes for a design child and a navigator element.
 //
 // A form the component places nowhere stays OPEN and hidden in the park, which is what a background tab already is -
-// the tab strip only flips setVisible. Closing is the application's call, through controller.close(name).
+// the tab strip only flips setVisible. Closing is the application's call, through controller.closeForm(name).
 //
 // The platform's toolbar goes with the tab strip and is not attached here, so what it and the tab menu carry is on the
 // controller instead - the edit mode, full screen, closing every form - and the two the platform holds the state of
@@ -181,7 +181,7 @@ public class ReactFormsView implements FormsView {
     // called back from the component's controller. The focus entering a form is heard by the window instead - once,
     // for every kind of view, since the keyboard-current form is one for the whole page - and the window then says
     // which form it shows, the same way this does
-    public void selectForm(String name) {
+    public void activateForm(String name) {
         FormDockable dockable = byName.get(name);
         if (dockable == null) { // a name no open form has - a typo, or one kept after the form closed. Without this the
             // index would be -1, and making "no form" current would blur the one the user is in and leave nothing current
@@ -223,22 +223,24 @@ public class ReactFormsView implements FormsView {
         formsController.switchFullScreenMode();
     }
 
-    public void closeAll() {
+    public void closeAllForms() {
         formsWindow.closeAllForms();
     }
 
-    // the component has no standard tab strip, so it gets its toolbar and tab menu operations beside the navigator's
+    // the component has no standard tab strip, so it gets its toolbar and tab menu operations beside the navigator's -
+    // named for the form they act on, as ACTIVATE FORM and CLOSE FORM are, apart from the navigator's own activate,
+    // which takes an element of the navigator
     private native JavaScriptObject createController(JavaScriptObject navigatorController)/*-{
         var formsView = this;
         return @lsfusion.gwt.client.form.controller.GController::extendController(Lcom/google/gwt/core/client/JavaScriptObject;Lcom/google/gwt/core/client/JavaScriptObject;)(navigatorController, {
-            select: function(name) {
-                formsView.@lsfusion.gwt.client.form.view.ReactFormsView::selectForm(Ljava/lang/String;)(name);
+            activateForm: function(name) {
+                formsView.@lsfusion.gwt.client.form.view.ReactFormsView::activateForm(Ljava/lang/String;)(name);
             },
-            close: function(name) {
+            closeForm: function(name) {
                 formsView.@lsfusion.gwt.client.form.view.ReactFormsView::closeForm(Ljava/lang/String;)(name);
             },
-            closeAll: function() {
-                formsView.@lsfusion.gwt.client.form.view.ReactFormsView::closeAll()();
+            closeAllForms: function() {
+                formsView.@lsfusion.gwt.client.form.view.ReactFormsView::closeAllForms()();
             },
             setEditMode: function(mode) {
                 formsView.@lsfusion.gwt.client.form.view.ReactFormsView::setEditMode(Ljava/lang/String;)(mode);

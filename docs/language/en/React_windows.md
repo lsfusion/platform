@@ -146,14 +146,14 @@ and each edit mode in `editModes` contains what the mode button shows it with:
 
 `props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods — `exec`, `eval`, `evalAction`, `change`, `activate` — for calls in the navigator's session. It also does what only the platform can do to an open form:
 
-- `select(name)` makes it the current one, the way clicking its tab does;
-- `close(name)` asks it to close, the way its close button does.
+- `activateForm(name)` makes it the current one, the way clicking its tab does;
+- `closeForm(name)` asks it to close, the way its close button does.
 
-Closing is a request — a form with unsaved changes asks the user first and may stay open — so a form leaves `open` when it is actually closed, not when `close` is called.
+Closing is a request — a form with unsaved changes asks the user first and may stay open — so a form leaves `open` when it is actually closed, not when `closeForm` is called.
 
-What the standard tab's context menu offers is here too: `closeAll()` asks every open form to close, starting from the last one in the order of `open`. Closing each of them is a request as well, so a form that did not close stays open and the rest are closed.
+What the standard tab's context menu offers is here too: `closeAllForms()` asks every open form to close, starting from the last one in the order of `open`. Closing each of them is a request as well, so a form that did not close stays open and the rest are closed.
 
-A form the component places nowhere stays **open and hidden**, which is what a background tab already is: the standard strip only hides the forms it does not show. So a component that places only the current form gives an application without tabs, where every form opened so far is still there, and placing one again shows it as it was left. A form is closed only through `close(name)` or `closeAll()`, or the way it is closed without a component view.
+A form the component places nowhere stays **open and hidden**, which is what a background tab already is: the standard strip only hides the forms it does not show. So a component that places only the current form gives an application without tabs, where every form opened so far is still there, and placing one again shows it as it was left. A form is closed only through `closeForm(name)` or `closeAllForms()`, or the way it is closed without a component view.
 
 In a forms window drawn by a React component, form shortcuts act on the current form even if the component places it nowhere. The component should therefore place the current form.
 
@@ -172,9 +172,9 @@ The mobile menu is not something a component needs: on the mobile web client the
 
 #### Results and refusals of the calls {#forms-window-calls}
 
-`select`, `close`, `closeAll`, `setEditMode` and `toggleFullScreen` return nothing, so `await controller.close(name)` does not wait for the form to close. Read changes from `props.data`: `select`, `setEditMode` and `toggleFullScreen` take effect at once.
+`activateForm`, `closeForm`, `closeAllForms`, `setEditMode` and `toggleFullScreen` return nothing, so `await controller.closeForm(name)` does not wait for the form to close. Read changes from `props.data`: `activateForm`, `setEditMode` and `toggleFullScreen` take effect at once.
 
-`select` and `close` refuse a name no open form has, `close` refuses a blocked form, and `setEditMode` refuses a mode not in `editModes`. The call throws an `Error` with the reason in its `message`.
+`activateForm` and `closeForm` refuse a name no open form has, `closeForm` refuses a blocked form, and `setEditMode` refuses a mode not in `editModes`. The call throws an `Error` with the reason in its `message`.
 
 #### The window's element {#forms-window-element}
 

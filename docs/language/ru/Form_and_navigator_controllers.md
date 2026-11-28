@@ -33,13 +33,13 @@ title: 'Контроллеры формы и навигатора'
 | [React-представление](React_views.md) | `DESIGN c { custom = 'Name'; }` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` |
 | [Компонент React в CUSTOM](React_component_views.md#form-custom) | `OBJECTS g = Cls CUSTOM 'Name'` или `PROPERTIES p CUSTOM 'Name'` | компонент, зарегистрированный с видом `reactView`, принимающий `props` (`data`, `controller`) | `props.controller.form` |
 | [Окно навигатора](React_windows.md#navigator-window) | `EXTEND WINDOW System.toolbar CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — [контроллер навигатора](#navigator-controller) |
-| [Окно форм](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — методы [контроллера навигатора](#navigator-controller) и `select`, `close`, `closeAll`, `setEditMode`, `toggleFullScreen` |
+| [Окно форм](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — методы [контроллера навигатора](#navigator-controller) и `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen` |
 | [Окно сообщений](React_windows.md#log-window) | `EXTEND WINDOW System.log CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — методы [контроллера навигатора](#navigator-controller) и `togglePin` |
 | [Расположение окон](React_windows.md#window-layout) | `NAVIGATOR CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — [контроллер навигатора](#navigator-controller) |
 | [Классическая CUSTOM группа объектов](Render_functions.md#object-group) | `OBJECTS g = Cls CUSTOM 'name'` | колбэки `render` / `update` | `controller.form` |
 | [Классическая CUSTOM ячейка свойства](Render_functions.md#property) | `PROPERTIES p CUSTOM 'name'` | колбэки `render` / `update` | `controller.form` |
 
-В React-представлении формы запросы через члены контроллера или `controller.form` возвращают `Promise`. Операции окон `select`, `close`, `closeAll`, `setEditMode`, `toggleFullScreen`, `togglePin` и `activate` ничего не возвращают.
+В React-представлении формы запросы через члены контроллера или `controller.form` возвращают `Promise`. Операции окон `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen`, `togglePin` и `activate` ничего не возвращают.
 
 **React-представление** отрисовывает целый пользовательский контейнер, поэтому `controller` в его `props` — это собственный контроллер этого контейнера: его [члены](React_view_controller.md#members) вызываются прямо на нём, а контроллер формы — его `form`, `props.controller.form`.
 

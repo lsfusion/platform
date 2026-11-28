@@ -943,8 +943,8 @@ public class UiFormsWindowIT extends UiTest {
     }
 
     // the component is given the forms its window holds - in the order they were opened, the last one current - and
-    // places the ones it wants: a form it places nowhere stays open, and is placed again as it was left; its select
-    // makes a form the current one, its close closes one
+    // places the ones it wants: a form it places nowhere stays open, and is placed again as it was left; its
+    // activateForm makes a form the current one, its closeForm closes one
     @Test
     public void aComponentPlacesTheFormsItsWindowHolds() throws Exception {
         seed();
@@ -1054,7 +1054,7 @@ public class UiFormsWindowIT extends UiTest {
         assertThat(board.locator(".ui-forms-window-board-none .lsf-view-error")).containsText("is not an open form");
     }
 
-    // a component's select of the form its window already draws still moves the keyboard into it from a form of
+    // a component's activateForm of the form its window already draws still moves the keyboard into it from a form of
     // another window
     @Test
     public void aComponentsSelectMovesTheKeyboardIntoTheFormItDraws() throws Exception {

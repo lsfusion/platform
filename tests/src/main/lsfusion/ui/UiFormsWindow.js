@@ -34,17 +34,17 @@ window.UiFormsWindowBoard = function (props) {
                 return e('span', { key: name, 'data-form': entry.canonicalName,
                                    className: 'ui-forms-window-board-tab' + (entry.selected ? ' ui-forms-window-board-selected' : '')
                                               + (entry.blocked ? ' ui-forms-window-board-blocked' : '') },
-                    e('button', { className: 'ui-forms-window-board-select', onClick: function () { controller.select(name); } }, entry.caption),
+                    e('button', { className: 'ui-forms-window-board-select', onClick: function () { controller.activateForm(name); } }, entry.caption),
                     e('button', { className: 'ui-forms-window-board-close', onClick: function () {
                         try {
-                            controller.close(name);
+                            controller.closeForm(name);
                             refusal[1]('');
                         } catch (error) {
                             refusal[1](error.message);
                         }
                     } }, 'x'));
             }),
-            e('button', { className: 'ui-forms-window-board-close-all', onClick: function () { controller.closeAll(); } }, 'Close all')),
+            e('button', { className: 'ui-forms-window-board-close-all', onClick: function () { controller.closeAllForms(); } }, 'Close all')),
         e('div', { className: 'ui-forms-window-board-modes' },
             data.editModes.map(function (mode) {
                 return e('button', { key: mode.name, 'data-mode': mode.name, className: 'ui-forms-window-board-mode',

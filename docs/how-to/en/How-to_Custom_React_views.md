@@ -413,8 +413,8 @@ export function FormsBoard({ data, controller }) {
         <div className="board-bar">{data.open.map(name => {
             const e = data.byName[name];
             return <span key={name} className={e.selected ? 'on' : ''}>
-                <a onClick={() => controller.select(name)}><Caption value={e.caption || '...'}/></a>
-                {!e.blocked && <a onClick={() => controller.close(name)}>x</a>}
+                <a onClick={() => controller.activateForm(name)}><Caption value={e.caption || '...'}/></a>
+                {!e.blocked && <a onClick={() => controller.closeForm(name)}>x</a>}
             </span>;
         })}</div>
         {current && <Platform key={current} name={current} className="board-current"/>}

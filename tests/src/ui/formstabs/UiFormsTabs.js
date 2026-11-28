@@ -7,10 +7,10 @@ window.UiFormsTabs = function (props) {
         e('div', { className: 'ui-forms-tabs-bar', style: { display: 'flex' } }, data.open.map(function (name) {
             var entry = data.byName[name];
             return e('span', { key: name, className: 'nav-link' + (entry.selected ? ' active' : ''),
-                onClick: function () { controller.select(name); } },
+                onClick: function () { controller.activateForm(name); } },
                 e(Caption, { value: entry.caption }),
                 e('button', { type: 'button', className: 'tab-close-button', disabled: entry.blocked,
-                    onClick: function (event) { event.stopPropagation(); controller.close(name); } }, 'Close'));
+                    onClick: function (event) { event.stopPropagation(); controller.closeForm(name); } }, 'Close'));
         })),
         current && e(Platform, { key: current, name: current, className: 'ui-forms-tabs-current',
             style: { flex: '1', minHeight: 0 } }));
