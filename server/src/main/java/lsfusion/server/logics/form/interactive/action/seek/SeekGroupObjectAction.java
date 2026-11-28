@@ -6,6 +6,7 @@ import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.UpdateType;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
+import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstance;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
@@ -28,6 +29,9 @@ public class SeekGroupObjectAction extends SeekAction {
     }
 
     protected void executeForm(FormInstance form, ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        form.seekObjects(form.instanceFactory.getExInstance(groupObject), objects.mapOrderSetValues(form.instanceFactory::getExInstance).mapOrderValues((int i) -> context.getKeyValue(getOrderInterfaces().get(i))), type, context.stack);
+        GroupObjectInstance group = form.instanceFactory.getExInstance(groupObject);
+        if(group == null) // a group of another form: nothing to seek - its objects, of another form too, would all map to null
+            return;
+        form.seekObjects(group, objects.mapOrderSetValues(form.instanceFactory::getExInstance).mapOrderValues((int i) -> context.getKeyValue(getOrderInterfaces().get(i))), type, context.stack);
     }
 }

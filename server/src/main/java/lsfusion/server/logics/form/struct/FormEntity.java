@@ -2117,12 +2117,19 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return null;
     }
 
+    // a component the design removes stays among the form's components, in no container: none of the form's. Checked after
+    // the mapping - a form made of another may put back what that one removes
     public ComponentView getExEntity(ComponentView entity) {
+        ComponentView exEntity = getExComponent(entity);
+        return exEntity != null && exEntity.isInForm() ? exEntity : null;
+    }
+
+    private ComponentView getExComponent(ComponentView entity) {
         if(view.getComponents().contains(entity))
             return entity;
 
         for(Pair<FormEntity, ObjectMapping> form : forms) {
-            ComponentView exEntity = form.first.getExEntity(entity);
+            ComponentView exEntity = form.first.getExComponent(entity);
             if(exEntity != null)
                 return form.second.getFinal(exEntity);
         }

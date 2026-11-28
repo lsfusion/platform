@@ -9,17 +9,17 @@ The *activation* operator creates an [action](Actions.md) that makes one of the 
 
 Activation of a form, tab, or property changes the focus / selection in the user interface:
 
--   Property — sets the focus on the specified [property](Properties.md) (or [action](Actions.md)) on the form. Applied to the currently active form, which must contain the specified property.
--   Tab — selects one of the tabs in the specified [tab panel](Form_design.md#containers). Applied only if the form that owns the tab is the active form at the moment of execution.
+-   Property — sets the focus on the specified [property](Properties.md) (or [action](Actions.md)) on the form. Applied to the currently active form, if it contains the specified property.
+-   Tab — selects one of the tabs in the specified [tab panel](Form_design.md#containers). Applied only if the form in the action's context has the tab.
 -   Form — activates the specified [form](Forms.md), if it is opened for the user. If the same form is open several times, the first one found is activated: the windows that hold forms are searched starting from `System.forms`, then in the order they are declared, each in the order it holds its forms. If the form is not open, the action has no effect.
 
-If the form is not open, or the tab does not belong to the active form, the action simply performs no changes. Property activation, in contrast, expects to be called from the context of the form that contains the property: if there is no form in the action's context or the property does not belong to that form, the behavior is undefined.
+If the form is not open, or the tab or the property does not belong to the form in the action's context, the action simply performs no changes. Property activation, however, expects a form in the action's context: if there is none, the behavior is undefined.
 
 Activation of these kinds only switches focus / selection in the user interface and does not modify data or open forms: if the target form is not yet opened for the user, it has to be [opened first](In_an_interactive_view_SHOW_DIALOG.md). Activating a form in a [window that draws one form at a time](Navigator_design.md#systemwindows) does displace the form drawn there, and that window then closes it the way it closes any displaced form.
 
 ### Activation of objects in a group {#search}
 
-Object activation (object search) makes a specified collection of objects [current](Form_structure.md#currentObject) in a form's object group. The objects involved in the operation shall be called *seek objects*.
+Object activation (object search) makes a specified collection of objects [current](Form_structure.md#currentObject) in a form's object group. The objects involved in the operation shall be called *seek objects*. The object group is that of the form in the action's context: if that form does not have it, the action performs no changes.
 
 #### Seek direction {#direction}
 

@@ -22,6 +22,8 @@ The first form creates an action that is used to expand specific elements of the
 
 The form with the `CONTAINER` keyword creates an action that expands a container of the form in whose context the action is executing, revealing its contents. A customized copy of the form expands its own copy of the container.
 
+If the form in whose context the action is executing does not have the object group or the container, the action has no effect.
+
 ### Parameters
 
 - `expandType`

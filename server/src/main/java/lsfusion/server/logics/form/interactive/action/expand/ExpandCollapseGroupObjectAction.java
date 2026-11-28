@@ -37,9 +37,9 @@ public class ExpandCollapseGroupObjectAction extends SeekAction {
     }
 
     protected void executeForm(FormInstance form, ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-
-        FormInstance formInstance = context.getFormInstance(false, true);
-        GroupObjectInstance groupObjectInstance = formInstance.instanceFactory.getExInstance(groupObject);
+        GroupObjectInstance groupObjectInstance = form.instanceFactory.getExInstance(groupObject);
+        if(groupObjectInstance == null) // a group of another form: no rows to open or close, as SEEK seeks none there
+            return;
 
         ImMap<ObjectInstance, DataObject> value;
         if(objects.isEmpty()) {

@@ -7,7 +7,6 @@ import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.form.interactive.action.FormAddress;
 import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
-import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 
@@ -15,22 +14,19 @@ import java.sql.SQLException;
 
 public class ActivateAction extends SystemExplicitAction {
 
-    // ACTIVATE TAB: the form the tab is on, and the tab
-    private final FormEntity requestedForm;
+    // ACTIVATE TAB: the tab
     private final ComponentView requestedTab;
     // ACTIVATE FORM: the address, of which the form is one part and may itself be absent
     private final FormAddress address;
 
-    public ActivateAction(LocalizedString caption, FormEntity form, ComponentView requestedTab) {
+    public ActivateAction(LocalizedString caption, ComponentView requestedTab) {
         super(caption);
-        this.requestedForm = form;
         this.requestedTab = requestedTab;
         this.address = null;
     }
 
     public ActivateAction(LocalizedString caption, FormAddress address) {
         super(caption);
-        this.requestedForm = null;
         this.requestedTab = null;
         this.address = address;
     }
@@ -42,11 +38,11 @@ public class ActivateAction extends SystemExplicitAction {
             return;
         }
 
-        // the tab is activated only on the form that is running the action: a tab of a form the user is not in is
-        // not something to select
-        FormInstance activeFormInstance = context.getFormInstance(false, true);
-        FormEntity activeForm = activeFormInstance == null ? null : activeFormInstance.entity;
-        if(activeForm != null && activeForm.isOrHasExEntity(requestedForm))
-            activeFormInstance.activateTab(activeFormInstance.instanceFactory.getExInstance(requestedTab).entity);
+        // the tab of the form that runs the action - a customized copy's own -, none when it is another form's: a tab of
+        // a form the user is not in is not something to select
+        FormInstance formInstance = context.getFormInstance(false, true);
+        ComponentView tab = formInstance != null ? formInstance.entity.getExEntity(requestedTab) : null;
+        if(tab != null)
+            formInstance.activateTab(tab);
     }
 }

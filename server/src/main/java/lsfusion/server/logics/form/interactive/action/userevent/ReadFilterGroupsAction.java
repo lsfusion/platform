@@ -6,7 +6,6 @@ import lsfusion.server.logics.action.SystemExplicitAction;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.instance.filter.RegularFilterGroupInstance;
-import lsfusion.server.logics.form.interactive.instance.filter.RegularFilterInstance;
 import lsfusion.server.logics.form.struct.filter.RegularFilterGroupEntity;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 
@@ -28,14 +27,9 @@ public class ReadFilterGroupsAction extends SystemExplicitAction {
         FormInstance formInstance = context.getFormInstance(true, true);
         RegularFilterGroupInstance regularFilterGroup = formInstance.instanceFactory.getExInstance(filterGroup);
 
-        Integer index = 0;
-        for (RegularFilterInstance filter : formInstance.regularFilterValues.values()) {
-            int filterIndex = regularFilterGroup.filters.indexOf(filter);
-            if (filterIndex >= 0) {
-                index = filterIndex + 1;
-                break;
-            }
-        }
+        Integer index = 0; // no filter selected, as in a filter group of another form, which has none here
+        if (regularFilterGroup != null)
+            index = regularFilterGroup.filters.indexOf(formInstance.regularFilterValues.get(regularFilterGroup)) + 1;
 
         nvl(toProperty, context.getBL().userEventsLM.filterGroups).change(index, context.getSession());
     }

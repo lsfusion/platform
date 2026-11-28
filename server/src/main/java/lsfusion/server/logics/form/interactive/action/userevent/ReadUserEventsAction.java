@@ -7,6 +7,8 @@ import lsfusion.server.language.property.LP;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.action.SystemExplicitAction;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
+import lsfusion.server.logics.form.interactive.instance.FormInstance;
+import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstance;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import org.json.JSONArray;
@@ -14,9 +16,10 @@ import org.json.JSONObject;
 
 import java.nio.charset.Charset;
 import java.sql.SQLException;
+import java.util.Collections;
 import java.util.List;
 
-public abstract class ReadUserEventsAction<T> extends SystemExplicitAction {
+public abstract class ReadUserEventsAction extends SystemExplicitAction {
     protected final GroupObjectEntity groupObject;
     protected final LP<?> toProperty;
 
@@ -25,8 +28,15 @@ public abstract class ReadUserEventsAction<T> extends SystemExplicitAction {
         this.toProperty = toProperty;
     }
 
-    public void store(ExecutionContext<ClassPropertyInterface> context, T items) throws SQLException, SQLHandledException {
-        List<JSONObject> objects = createJSON(items);
+    @Override
+    protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
+        FormInstance formInstance = context.getFormInstance(true, true);
+        GroupObjectInstance groupObjectInstance = formInstance.instanceFactory.getExInstance(groupObject);
+        // a group of another form has none here: the empty value, as a group with none gets
+        store(context, groupObjectInstance != null ? createJSON(groupObjectInstance) : Collections.emptyList());
+    }
+
+    public void store(ExecutionContext<ClassPropertyInterface> context, List<JSONObject> objects) throws SQLException, SQLHandledException {
         LP<?> filterEventProperty = toProperty;
         if (filterEventProperty == null) {
             filterEventProperty = getDefaultToProperty(context.getBL());
@@ -40,6 +50,6 @@ public abstract class ReadUserEventsAction<T> extends SystemExplicitAction {
         writeResult(filterEventProperty, writeObject != null ? new RawFileData(writeObject, jsonCharset) : RawFileData.EMPTY, "json", context, jsonCharset.toString());
     }
 
-    public abstract List<JSONObject> createJSON(T items);
+    public abstract List<JSONObject> createJSON(GroupObjectInstance group);
     public abstract LP<?> getDefaultToProperty(BusinessLogics BL);
 }

@@ -1,34 +1,25 @@
 package lsfusion.server.logics.form.interactive.action.userevent;
 
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
-import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.language.property.LP;
 import lsfusion.server.logics.BusinessLogics;
-import lsfusion.server.logics.action.controller.context.ExecutionContext;
-import lsfusion.server.logics.form.interactive.instance.FormInstance;
+import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstance;
 import lsfusion.server.logics.form.interactive.instance.object.PropertyColumn;
 import lsfusion.server.logics.form.stat.struct.hierarchy.json.OrderedJSONObject;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
-import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import org.json.JSONObject;
 
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ReadOrdersAction extends ReadUserEventsAction<ImOrderMap<PropertyColumn, Boolean>> {
+public class ReadOrdersAction extends ReadUserEventsAction {
     public ReadOrdersAction(GroupObjectEntity groupObject, LP<?> toProperty) {
         super(groupObject, toProperty);
     }
 
     @Override
-    protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(true, true);
-        store(context, formInstance.instanceFactory.getExInstance(groupObject).getUserOrders());
-    }
-
-    @Override
-    public List<JSONObject> createJSON(ImOrderMap<PropertyColumn, Boolean> orders) {
+    public List<JSONObject> createJSON(GroupObjectInstance group) {
+        ImOrderMap<PropertyColumn, Boolean> orders = group.getUserOrders();
         List<JSONObject> objects = new ArrayList<>();
         for (PropertyColumn column : orders.keyOrderSet()) {
             Boolean order = orders.get(column);

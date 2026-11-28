@@ -19,6 +19,9 @@ public class FocusAction extends SystemExplicitAction {
 
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         FormInstance formInstance = context.getFormInstance(false, true);
-        formInstance.activateProperty((PropertyDrawEntity) formInstance.instanceFactory.getExInstance(property).entity);
+        // a customized copy's own property, none of another form: nothing to focus, as ACTIVATE TAB selects no tab there
+        PropertyDrawEntity property = formInstance.entity.getExEntity(this.property);
+        if(property != null)
+            formInstance.activateProperty(property);
     }
 }

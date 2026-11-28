@@ -4709,7 +4709,6 @@ activeFormActionDefinitionBody[List<TypedParameter> context, ActionStatementCont
 activateActionDefinitionBody[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [LAWithParams action]
 @init {
     FormAddress address = null;
-    FormEntity form = null;
     ComponentView component = null;
     PropertyDrawEntity propertyDraw = null;
 }
@@ -4717,15 +4716,15 @@ activateActionDefinitionBody[List<TypedParameter> context, ActionStatementContex
 	if (inMainParseState()) {
 	    if(address != null)
 	        $action = self.addScriptedActivateFormAProp(address);
-	    else if(form != null)
-		    $action = self.addScriptedActivateAProp(form, component);
+	    else if(component != null)
+		    $action = self.addScriptedActivateAProp(component);
         else
             $action = self.addScriptedFocusAction(propertyDraw);
 	}
 }
 	:	'ACTIVATE'
 		(	'FORM' fa=formAddress { address = $fa.address; }
-		|	'TAB' fc = formComponentID { form = $fc.form; component = $fc.component; }
+		|	'TAB' fc = formComponentID { component = $fc.component; }
 		|   'PROPERTY' fp = formPropertyID { propertyDraw = $fp.propertyDraw; }
 		)
 	;
@@ -6237,7 +6236,7 @@ formObjectID returns [String sid]
     :	(namespacePart=ID '.')? formPart=ID '.' namePart=ID { $sid = ($namespacePart != null ? $namespacePart.text + '.' : "") + $formPart.text + '.' + $namePart.text; }
     ;
 
-formComponentID returns [FormEntity form, ComponentView component]
+formComponentID returns [ComponentView component]
 @init {
 	ScriptingFormView formView = null;
 }
@@ -6249,11 +6248,6 @@ formComponentID returns [FormEntity form, ComponentView component]
             }
         }
         cs = formComponentSelector[formView] { $component = $cs.component; }
-        {
-            if(inMainParseState()) {
-                $form = formView.getView().entity;
-            }
-        }
     ;
 
 formPropertyID returns [PropertyDrawEntity propertyDraw]

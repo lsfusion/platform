@@ -12,6 +12,8 @@ import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 
 import java.sql.SQLException;
 
+import static lsfusion.base.BaseUtils.nvl;
+
 public class ReadFiltersPropertyAction extends SystemExplicitAction {
     private final PropertyDrawEntity property;
     private final LP<?> toProperty;
@@ -24,7 +26,7 @@ public class ReadFiltersPropertyAction extends SystemExplicitAction {
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         FormInstance formInstance = context.getFormInstance(true, true);
-        PropertyDrawEntity propertyEntity = (PropertyDrawEntity) formInstance.instanceFactory.getExInstance(property).entity;
+        PropertyDrawEntity propertyEntity = formInstance.entity.getExEntity(property);
         if(propertyEntity != null) {
             GroupObjectEntity toDraw = propertyEntity.getToDraw(formInstance.entity);
             String groupObject = formInstance.entity.getSID() + "." + toDraw.getSID();
@@ -32,6 +34,7 @@ public class ReadFiltersPropertyAction extends SystemExplicitAction {
 
             if (toProperty != null)
                 toProperty.change((String) context.getBL().userEventsLM.filtersProperty.read(context), context);
-        }
+        } else // a property of another form has no filter here: NULL, the value of no filter
+            nvl(toProperty, context.getBL().userEventsLM.filtersProperty).change((String) null, context);
     }
 }

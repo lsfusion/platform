@@ -1,0 +1,139 @@
+MODULE FormOperatorsElsewhere;
+
+REQUIRE TestUtils, SystemEvents, UserEvents;
+
+// The operators of an open form take their element from the form the action runs in. When that form does not have it,
+// an operator has no effect and a reader writes an empty value; most used to fail with a NullPointerException
+
+CLASS FoeItem 'Item';
+foeQty 'Qty' = DATA INTEGER (FoeItem);
+foeParent = DATA FoeItem (FoeItem);
+
+foeNote 'Note' = DATA LOCAL STRING ();
+
+FORM foeItems 'Items'
+    PROPERTIES() foeNote
+
+    OBJECTS i = FoeItem
+    PROPERTIES(i) READONLY qty = foeQty
+    FILTERGROUP foeQtyGroup
+        FILTER 'Qty > 2' foeQty(i) > 2
+
+    OBJECTS p = (a = FoeItem, b = FoeItem)
+    OBJECTS q = (q1 = FoeItem, q2 = FoeItem, q3 = FoeItem, q4 = FoeItem)
+
+    TREE t r = FoeItem, c = FoeItem
+    FILTERS foeParent(c) == r
+;
+
+DESIGN foeItems {
+    NEW foeTabs FIRST {
+        tabbed = TRUE;
+        NEW foeFirst { caption = 'First'; MOVE BOX(p); }
+        NEW foeSecond { caption = 'Second'; MOVE BOX(i); }
+        NEW foeThird { caption = 'Third'; NEW foeThirdInner; }
+    }
+    NEW foeFolded { caption = 'Folded'; collapsible = TRUE; MOVE PROPERTY(foeNote()); }
+}
+
+FORM foeOther 'Another form'
+    OBJECTS o = FoeItem
+    PROPERTIES(o) READONLY foeQty
+;
+
+foeItem1 = DATA LOCAL FoeItem ();
+foeItem2 = DATA LOCAL FoeItem ();
+foeSeed () {
+    NEW x = FoeItem { foeQty(x) <- 1; foeItem1() <- x; }
+    NEW x = FoeItem { foeQty(x) <- 3; foeParent(x) <- foeItem1(); foeItem2() <- x; }
+}
+
+// what the readers write: an earlier value, which they replace. For ORDERS and FILTERS it is NULL: the empty JSON value
+// they write for no orders or filters is no JSON the database takes, and an expression on it, a comparison or a cast to
+// a string, fails there - it is read back by IMPORT instead, as UserEvents reads it
+foeOrders = DATA LOCAL JSON ();
+foeFilters = DATA LOCAL JSON ();
+foeFilterGroup = DATA LOCAL INTEGER ();
+foeFilterValue = DATA LOCAL STRING ();
+foeEarlierValues () {
+    foeOrders() <- NULL;
+    foeFilters() <- NULL;
+    foeFilterGroup() <- 1;
+    foeFilterValue() <- '2';
+}
+
+// the operators of foeItems, run in the form the caller runs in; every one that fails adds itself to foeFailed()
+foeFailed = DATA LOCAL STRING ();
+foeFail (STRING operator) {
+    foeFailed() <- CONCAT '; ', foeFailed(), operator + ': ' + messageCaughtException();
+}
+foeRun () {
+    TRY { ACTIVATE PROPERTY foeItems.qty; } CATCH { foeFail('ACTIVATE PROPERTY'); }
+    TRY { ACTIVATE TAB foeItems.foeSecond; } CATCH { foeFail('ACTIVATE TAB'); }
+    TRY { ACTIVATE foeItems.i = foeItem1(); } CATCH { foeFail('ACTIVATE object'); }
+    TRY { ACTIVATE foeItems.p; } CATCH { foeFail('ACTIVATE group'); }
+    TRY { ACTIVATE foeItems.p OBJECTS a = foeItem1(), b = foeItem2(); } CATCH { foeFail('ACTIVATE OBJECTS'); }
+    TRY { ACTIVATE foeItems.q OBJECTS q1 = foeItem1(), q2 = foeItem2(), q3 = foeItem1(), q4 = foeItem2(); } CATCH { foeFail('ACTIVATE 4 OBJECTS'); }
+    // seeks the objects of the class in whatever form runs the action, so in another form those of its own
+    TRY { seek(foeItem1()); } CATCH { foeFail('seek'); }
+    TRY { EXPAND DOWN foeItems.r; } CATCH { foeFail('EXPAND'); }
+    TRY { COLLAPSE DOWN foeItems.c OBJECTS r = foeItem1(), c = foeItem2(); } CATCH { foeFail('COLLAPSE OBJECTS'); }
+    TRY { COLLAPSE CONTAINER foeItems.foeFolded; } CATCH { foeFail('COLLAPSE CONTAINER'); }
+    TRY { EXPAND CONTAINER foeItems.foeFolded; } CATCH { foeFail('EXPAND CONTAINER'); }
+    TRY { ORDER foeItems.i FROM JSON(r'[{"property": "qty", "desc": true}]'); } CATCH { foeFail('ORDER'); }
+    TRY { ORDERS foeItems.i TO foeOrders; } CATCH { foeFail('ORDERS'); }
+    TRY { FILTER foeItems.i FROM JSON(r'[{"property": "qty", "compare": ">", "value": "2"}]'); } CATCH { foeFail('FILTER'); }
+    TRY { FILTERS foeItems.i TO foeFilters; } CATCH { foeFail('FILTERS'); }
+    TRY { FILTERGROUP foeItems.foeQtyGroup FROM 1; } CATCH { foeFail('FILTERGROUP'); }
+    TRY { FILTERGROUPS foeItems.foeQtyGroup TO foeFilterGroup; } CATCH { foeFail('FILTERGROUPS'); }
+    TRY { FILTER PROPERTY foeItems.qty FROM '2'; } CATCH { foeFail('FILTER PROPERTY'); }
+    TRY { FILTERS PROPERTY foeItems.qty TO foeFilterValue; } CATCH { foeFail('FILTERS PROPERTY'); }
+}
+
+// nothing failed, and the readers wrote an empty value, the message naming the case
+foeAssertNothingRead (STRING where) {
+    assertNull(foeFailed(), foeFailed());
+    assertNotNull(foeOrders(), 'ORDERS ' + where + ' wrote no empty value');
+    assertNotNull(foeFilters(), 'FILTERS ' + where + ' wrote no empty value');
+    // read back the way UserEvents reads them
+    UserEvents.property(INTEGER i) <- NULL;
+    IMPORT UserEvents.orders FROM foeOrders();
+    assertNull((GROUP SUM 1 IF UserEvents.property(INTEGER i)), 'ORDERS ' + where + ' wrote orders');
+    UserEvents.property(INTEGER i) <- NULL;
+    IMPORT UserEvents.filters FROM foeFilters();
+    assertNull((GROUP SUM 1 IF UserEvents.property(INTEGER i)), 'FILTERS ' + where + ' wrote filters');
+    assertEquals(foeFilterGroup(), 0, 'FILTERGROUPS ' + where + ' wrote no 0');
+    assertNull(foeFilterValue(), 'FILTERS PROPERTY ' + where + ' wrote no NULL');
+}
+
+testOperatorsOfAnotherForm 'An operator naming an element of a form another form runs has no effect, and a reader writes an empty value' () {
+    foeSeed();
+    foeEarlierValues();
+    SHOW foeOther NOWAIT { foeRun(); };
+    foeAssertNothingRead('of an element of another form');
+}
+
+// a component the design of a customized copy removes is none of the copy's, though the copy keeps it among its
+// components: ACTIVATE TAB of the removed tab has no effect. It used to fail on the container the tab is in no more
+foeRemovedRan = DATA LOCAL BOOLEAN ();
+foeRunRemoved () {
+    foeRemovedRan() <- TRUE;
+    TRY { ACTIVATE TAB foeItems.foeThird; } CATCH { foeFail('ACTIVATE TAB'); }
+}
+
+// the code for all users, as CustomizedForms gives it
+foeCustomize (TEXT code) {
+    dataExtendCode(form('FormOperatorsElsewhere.foeItems')) <- code;
+    APPLY;
+}
+
+testRemovedInACustomizedForm 'An operator naming a component a customized copy removes has no effect' () {
+    foeCustomize(r'EXTEND FORM foeItems EVENTS ON INIT foeRunRemoved(); DESIGN foeItems { REMOVE foeThird; }');
+    TRY {
+        SHOW foeItems NOWAIT;
+        assertTrue(foeRemovedRan(), 'the customized copy did not run its ON INIT');
+        assertNull(foeFailed(), foeFailed());
+    } FINALLY {
+        foeCustomize(NULL);
+    }
+}

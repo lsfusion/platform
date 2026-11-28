@@ -165,10 +165,6 @@ public class InstanceFactory {
         return actionInstance;
     }
 
-    public PropertyDrawInstance getExInstance(PropertyDrawEntity<? extends PropertyInterface, ?> entity) {
-        return getInstance(context.entity.getExEntity(entity));
-    }
-
     public PropertyDrawInstance getInstance(PropertyDrawEntity<? extends PropertyInterface, ?> entity) {
 
         PropertyDrawInstance propertyDrawInstance = propertyDrawInstances.get(entity);
@@ -207,10 +203,6 @@ public class InstanceFactory {
         return containerViewInstance;
     }
 
-    public BaseComponentViewInstance getExInstance(ComponentView entity) {
-        return getInstance(context.entity.getExEntity(entity));
-    }
-
     public BaseComponentViewInstance getInstance(ComponentView entity) {
         BaseComponentViewInstance baseComponentViewInstance = baseComponentViewInstances.get(entity);
         if (baseComponentViewInstance == null) {
@@ -239,6 +231,11 @@ public class InstanceFactory {
     }
 
     public RegularFilterGroupInstance getInstance(RegularFilterGroupEntity entity) {
+
+        if (entity == null) {
+            return null;
+        }
+
         RegularFilterGroupInstance regularFilterGroupInstance = regularFilterGroupInstances.get(entity);
         if(regularFilterGroupInstance == null) {
             RegularFilterGroupInstance group = new RegularFilterGroupInstance(entity);

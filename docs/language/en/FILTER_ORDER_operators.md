@@ -41,6 +41,8 @@ The value is in a serialized form that depends on the element:
 
 When the group object has no user orders or no user filters, `ORDERS` and `FILTERS` write an empty `JSON` value of zero length — not `NULL` and not `[]`: a test for `NULL` does not detect it, and the web client shows it as an empty string. `ORDER` and `FILTER` take all three alike: an empty value, `[]` and `NULL` each clear the user orders or the user filters of the group object.
 
+The element is looked for on the form in whose context the action is executing. When that form does not have it — an action of one form's module is run from a button or an event of another form —, a singular operator has no effect, and a plural one writes an empty value: an empty `JSON` value for `ORDERS` and `FILTERS`, 0 for `FILTERGROUPS`, `NULL` for `FILTERS PROPERTY`.
+
 An item's `property`, when specified, must name a property of the form. Otherwise, the action fails with an error. `ORDER` and `FILTER` skip an item with no `property` or one naming a property the user cannot view under the [security policy](../paradigm/Security_policy.md), a property of another group object, or a property with the `COLUMNS` option, since an item names no column.
 
 A filter condition's `compare` takes one of the comparison signs `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains) or `@` (full-text search). An unknown comparison fails the action. A filter condition with no comparison gets the default comparison of the property.

@@ -9,6 +9,7 @@ import lsfusion.server.logics.form.interactive.UpdateType;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapChange;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapEventExec;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
+import lsfusion.server.logics.form.interactive.instance.object.ObjectInstance;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
@@ -28,7 +29,10 @@ public class SeekObjectAction extends SeekAction {
     }
 
     protected void executeForm(FormInstance form, ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        form.seekObjects(null, MapFact.singleton(form.instanceFactory.getExInstance(object), context.getSingleKeyValue()), type, context.stack);
+        ObjectInstance object = form.instanceFactory.getExInstance(this.object);
+        if(object == null) // an object of another form: nothing to seek
+            return;
+        form.seekObjects(null, MapFact.singleton(object, context.getSingleKeyValue()), type, context.stack);
     }
 
     @Override

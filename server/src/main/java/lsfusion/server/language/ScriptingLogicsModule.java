@@ -2599,8 +2599,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         return new LAWithParams(addAProp(null, new IsActiveFormAction(LocalizedString.NONAME, form, baseLM.getIsActiveFormProperty())), new ArrayList<>());
     }
 
-    public LAWithParams addScriptedActivateAProp(FormEntity form, ComponentView component) {
-        return new LAWithParams(addAProp(null, new ActivateAction(LocalizedString.NONAME, form, component)), new ArrayList<>());
+    public LAWithParams addScriptedActivateAProp(ComponentView component) {
+        return new LAWithParams(addAProp(null, new ActivateAction(LocalizedString.NONAME, component)), new ArrayList<>());
     }
 
     public LAWithParams addScriptedCloseFormAProp(FormAddress address) {
