@@ -1,0 +1,48 @@
+MODULE UiCollapse;
+
+REQUIRE System, SystemEvents;
+
+// the form UiCollapseIT works on in the browser - a captioned container, collapsible, that the form's action collapses
+// with COLLAPSE CONTAINER -, the code that customizes the form, and another form the action runs in
+
+uiCollapseNote 'Note' = DATA LOCAL STRING[50] ();
+uiCollapseExtra 'Extra' = DATA LOCAL STRING[50] ();
+
+FORM uiCollapse 'Collapse'
+    PROPERTIES() uiCollapseNote
+;
+
+DESIGN uiCollapse {
+    NEW uiCollapsePane {
+        caption = 'Pane';
+        collapsible = TRUE;
+        MOVE PROPERTY(uiCollapseNote());
+    }
+}
+
+uiCollapseFold 'Collapse' () {
+    COLLAPSE CONTAINER uiCollapse.uiCollapsePane;
+}
+
+EXTEND FORM uiCollapse
+    PROPERTIES() uiCollapseFold
+;
+
+// another form, with the form's action on a button and no such container
+FORM uiCollapseOther 'Collapse other'
+    PROPERTIES() uiCollapseNote, uiCollapseFold
+;
+
+NAVIGATOR {
+    NEW FOLDER uiCollapseFolder 'UI collapse' WINDOW toolbar {
+        NEW uiCollapse;
+        NEW uiCollapseOther;
+    }
+}
+
+// the form customized for all users by a code that adds a property - a copy of the form, with containers of its own -;
+// with no parameter, the code dropped
+uiCollapseCustomize (BOOLEAN on) {
+    dataExtendCode(form('UiCollapse.uiCollapse')) <- 'EXTEND FORM uiCollapse PROPERTIES() uiCollapseExtra' IF on;
+    APPLY;
+}

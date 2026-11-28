@@ -23,6 +23,10 @@ public class ExpandCollapseContainerAction extends SystemExplicitAction {
     
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
+        FormInstance formInstance = context.getFormInstance(false, true);
+        // the container of the form that runs the action, as ACTIVATE TAB takes the tab (ActivateAction): a form a code
+        // customizes is a copy with containers of its own, and a form that is not the container's has none of it
+        ComponentView component = formInstance != null ? formInstance.entity.getExEntity(this.component) : null;
         if (component instanceof ContainerView) {
             ContainerView container = (ContainerView) component;
             // the visibility of a container a React component draws or places is that component's, not a scripted
@@ -31,7 +35,6 @@ public class ExpandCollapseContainerAction extends SystemExplicitAction {
                 throw new RuntimeException("cannot COLLAPSE / EXPAND container '" + container.getSID() + "', which a CUSTOM"
                         + " REACT component draws or places: its visibility is controlled by that component");
             if (container.isCollapsible()) {
-                FormInstance formInstance = context.getFormInstance(false, true);
                 if (collapse) {
                     formInstance.collapseContainer(container);
                 } else {
