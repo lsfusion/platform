@@ -24,11 +24,6 @@ public interface RemoteFormInterface extends RemoteRequestInterface {
 
     ServerResponse gainedFocus(long requestIndex, long lastReceivedRequestIndex) throws RemoteException;
 
-    ServerResponse setTabActive(long requestIndex, long lastReceivedRequestIndex, int tabPaneID, int childId) throws RemoteException;
-
-    // user-driven hide of a component: a collapsed container or a CUSTOM REACT component hiding a delegated child
-    ServerResponse setUserHidden(long requestIndex, long lastReceivedRequestIndex, int componentID, boolean hidden) throws RemoteException;
-
     ServerResponse executeEventAction(long requestIndex, long lastReceivedRequestIndex, FormEvent formEvent, byte[] pushAsyncResult) throws RemoteException;
 
     // events : group objects
@@ -52,9 +47,7 @@ public interface RemoteFormInterface extends RemoteRequestInterface {
 
     // events : filters + orders
 
-    // the requests a BatchRequest kind holds - a group's current object and the rows selected, the active property and
-    // the columns selected, a property's event action, a tree's nodes, sortings, user filters, a filter group's filter
-    // -, one or several, in their order: one processing, one answer
+    // the requests a BatchRequest kind holds, one or several, in their order: one processing, one answer
     ServerResponse executeBatch(long requestIndex, long lastReceivedRequestIndex, List<BatchRequest> requests) throws RemoteException;
 
 

@@ -1303,7 +1303,7 @@ public class ClientFormController implements AsyncListener {
 
             @Override
             protected ServerResponse doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return remoteForm.setTabActive(requestIndex, lastReceivedRequestIndex, container.getID(), component.getID());
+                return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetTabActive(component.getID()));
             }
         });
     }
@@ -1325,7 +1325,7 @@ public class ClientFormController implements AsyncListener {
         rmiQueue.adaptiveSyncRequest(new ProcessServerResponseRmiRequest("setContainerCollapsed") {
             @Override
             protected ServerResponse doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return remoteForm.setUserHidden(requestIndex, lastReceivedRequestIndex, container.getID(), collapsed);
+                return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetUserHidden(container.getID(), collapsed));
             }
         });
 

@@ -784,17 +784,15 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         });
     }
 
-    public ServerResponse setTabActive(long requestIndex, long lastReceivedRequestIndex, final int tabPaneID, final int childId) throws RemoteException {
-        return processPausableRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
+    @Override
+    public void setTabActive(ExecutionStack stack, BatchRequest.SetTabActive request) throws SQLException, SQLHandledException {
+        if (logger.isDebugEnabled()) {
+            logger.debug("setTabActive Action");
+        }
 
-            if (logger.isDebugEnabled()) {
-                logger.debug("setTabActive Action");
-            }
-
-            ComponentView tab = richDesign.findById(childId);
-            form.setTabActive((ContainerView) richDesign.findById(tabPaneID), tab);
-            form.fireContainerEvent(stack, tab, false);
-        });
+        ComponentView tab = richDesign.findById(request.tabID);
+        form.setTabActive(tab.getContainer(), tab);
+        form.fireContainerEvent(stack, tab, false);
     }
 
     @Override
@@ -836,18 +834,15 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     }
 
     @Override
-    public ServerResponse setUserHidden(long requestIndex, long lastReceivedRequestIndex, int componentID, boolean hidden) throws RemoteException {
-        return processPausableRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
+    public void setUserHidden(ExecutionStack stack, BatchRequest.SetUserHidden request) throws SQLException, SQLHandledException {
+        if (logger.isDebugEnabled()) {
+            logger.debug("setUserHidden Action");
+        }
 
-            if (logger.isDebugEnabled()) {
-                logger.debug("setUserHidden Action");
-            }
-
-            ComponentView component = richDesign.findById(componentID);
-            form.setUserHidden(component, hidden); // the client only sends user-hidable ids; a non-user-hidable one just adds ignored membership
-            if (component instanceof ContainerView) // a hidden container — collapsed OR react-placed platform-drawn view — fires COLLAPSE, shown fires EXPAND
-                form.fireContainerEvent(stack, (ContainerView) component, hidden);
-        });
+        ComponentView component = richDesign.findById(request.componentID);
+        form.setUserHidden(component, request.hidden); // the client only sends user-hidable ids; a non-user-hidable one just adds ignored membership
+        if (component instanceof ContainerView) // a hidden container — collapsed OR react-placed platform-drawn view — fires COLLAPSE, shown fires EXPAND
+            form.fireContainerEvent(stack, (ContainerView) component, request.hidden);
     }
 
     @Override

@@ -923,7 +923,10 @@ public class UiWebMCPIT extends UiTest {
     // the form's chrome as the user changes it: a tab selected - the server told, its ON TAB run, ACTIVE TAB written -,
     // a container collapsed and expanded, each sent once, as a click on what the page shows does. What the user cannot
     // click is refused: a tab SHOWIF hides, what is no tab or no collapsible container, the tabs a React component draws
-    // itself; and a batch carries none of them
+    // itself. A batch carries them, in their order with the other calls - a property's change on the tab selected after
+    // it -, the call's Promise the batch's, and they take the place of what a call before them in the batch had the
+    // server do to the same tabs or container, as a later COLLAPSE takes the place of an EXPAND; the form itself is not
+    // made the current one in a batch
     @Test
     public void theClientToolSelectsATabAndCollapsesAContainer() {
         loadWithAgent();
@@ -963,15 +966,44 @@ public class UiWebMCPIT extends UiTest {
             String refusal = callForm(refused[0], refused[1]);
             assertTrue(refusal, refusal.startsWith(error) && refusal.contains(refused[2]));
         }
-        assertEquals(error + "`batch[0]`: `activateTab` is not made in `batch`, which carries changes only: it is called alone, with `method`",
-                callFormMethods("activateTab", "{\"tab\":\"chromeFirst\"}"));
-        // ... nor the controller's batch, which a view begins: the call refused, the batch made
+        // in `batch`: one request each, the second tab the server's before the change of a property on it
+        List<String> requests = requests();
+        assertEquals("{}", callFormMethods("activateTab", "{\"tab\":\"chromeFirst\"}", "collapseContainer", "{\"container\":\"chromePane\"}"));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onFirst)']")).isVisible();
+        assertThat(pane).isHidden();
+        assertEquals("", call("lsfusion_eval", active, VALUES));
+        assertEquals("{}", callFormMethods("activateTab", "{\"tab\":\"chromeSecond\"}", "changeProperty", "{\"property\":\"onSecond\",\"value\":\"typed\"}"));
+        assertThat(second.locator("input")).hasValue("typed");
+        assertEquals("second, inner second, pane collapsed, pane expanded, pane collapsed, second, typed", call("lsfusion_eval", done, VALUES));
+        assertEquals("typed", call("lsfusion_eval", "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPChromeText(); }\",\"form\":{}}", VALUES));
+        assertEquals(error + "`batch[0]`: `activate` is not made in `batch`, which carries changes only: it is called alone, with `method`",
+                callFormMethods("activate", "{}"));
+        // ... and the controller's batch, which a view begins: the call's Promise the batch's; the form's own activate refused
         keepFormController();
-        assertEquals("controller.form.activateTab('chromeFirst'): a batch is running, which carries changes only: make this call before the batch or after it",
-                page.evaluate("async () => { const controller = window.uiWebMCPController; let tab;"
-                        + " await controller.batch(() => { tab = controller.activateTab('chromeFirst'); });"
-                        + " return tab.then(() => 'made', e => e.message); }"));
+        assertEquals("the batch's", page.evaluate("async () => { const controller = window.uiWebMCPController; let tab;"
+                + " const batch = controller.batch(() => { tab = controller.activateTab('chromeFirst'); controller.expandContainer('chromePane'); });"
+                + " await batch; return tab === batch ? \"the batch's\" : 'another'; }"));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onFirst)']")).isVisible();
+        assertThat(pane).isVisible();
+        assertEquals("controller.form.activate(): a batch is running, which carries changes only: make this call before the batch or after it",
+                page.evaluate("() => { const controller = window.uiWebMCPController;"
+                        + " try { controller.batch(() => controller.activate()); return 'made'; } catch (e) { return e.message; } }"));
+        assertEquals("second, inner second, pane collapsed, pane expanded, pane collapsed, second, typed, pane expanded", call("lsfusion_eval", done, VALUES));
+        // ... after an action that selects the first tab and expands the pane: the batch's tab and collapse are what
+        // the page and the server have
+        assertEquals("{}", callFormMethods("changeProperty", "{\"property\":\"back\"}", "activateTab", "{\"tab\":\"chromeSecond\"}",
+                "collapseContainer", "{\"container\":\"chromePane\"}"));
         assertThat(second).isVisible();
+        assertThat(pane).isHidden();
+        assertEquals("true", call("lsfusion_eval", active, VALUES));
+        assertEquals("second, inner second, pane collapsed, pane expanded, pane collapsed, second, typed, pane expanded, second, pane collapsed",
+                call("lsfusion_eval", done, VALUES));
+        assertEquals(4, count(requests, "ExecuteBatch"));
+        assertEquals(requests.toString(), 0, requests.stream().filter(body -> !body.contains(signature("ExecuteBatch")) && Stream.of("SetTabActive",
+                "SetUserHidden", "ExecuteEventAction").anyMatch(kind -> body.contains(signature(kind)))).count());
+        // ... and an action that expands the pane and collapses it again, in one request: collapsed on the page too
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"flip\"}"));
+        assertThat(pane).isHidden();
     }
 
     // with no form the method is the navigator's: an element of the navigator activated by its name, which the page

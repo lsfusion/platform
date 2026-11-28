@@ -18,8 +18,7 @@ uiRbcCategory = DATA UiRbcCategory (UiRbcItem);
 uiRbcShown = DATA BOOLEAN (UiRbcItem); // the items of the test that seeded last: the forms show only them
 
 // the toolbar drawn by a view over the platform's grid, the name an ACTIVE PROPERTY - the form follows the focus of
-// its cell -, and tabs of the platform's below: a click on one sends a request of the platform's own, which no batch
-// carries
+// its cell -, and tabs of the platform's below, a click on one of which sends the tab
 uiRbcFirst 'First' = DATA LOCAL STRING[10] ();
 uiRbcSecond 'Second' = DATA LOCAL STRING[10] ();
 

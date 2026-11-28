@@ -2224,8 +2224,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     // component is not showing. A component is in at most one user-hidable role (a platform-drawn container is not collapsible)
     protected Set<ComponentView> userHidden = new HashSet<>();
 
+    // the tab active in its container from now on, whoever makes it so - an ACTIVATE TAB, the client (SetTabActive) -:
+    // the tab an ACTIVATE TAB queued for the client there and not sent yet - earlier in this request, a batch's, or in
+    // one whose changes went unsent (ASYNCUPDATE) - is not sent at all, ACTIVATE TAB queuing its own after this. The
+    // client takes the commands of the answer to its own request, and would show that tab, the form having this one
     public void setTabActive(ContainerView view, ComponentView page) throws SQLException, SQLHandledException {
         assert view.isTabbed();
+        userActivateTabs = userActivateTabs.filterList(tab -> tab.getContainer() != view);
         updateActiveTabProperty(page);
         activeTabs.put(view, page);
     }
@@ -2252,8 +2257,11 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     
     // a user hid a component: a collapsed container, or a CUSTOM REACT component hiding a platform-drawn child. A
     // non-user-hidable id just adds ignored membership (isUserHidden only tests contains() on a resolved user-hidable
-    // ancestor).
+    // ancestor). The COLLAPSE or EXPAND queued for it and not sent yet is not sent at all, as a tab's is (setTabActive),
+    // COLLAPSE and EXPAND queuing their own after this: the client makes every collapse before every expand
     public void setUserHidden(ComponentView component, boolean hidden) {
+        userCollapseContainers = userCollapseContainers.filterList(container -> container != component);
+        userExpandContainers = userExpandContainers.filterList(container -> container != component);
         if (hidden) {
             userHidden.add(component);
         } else {

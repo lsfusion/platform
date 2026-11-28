@@ -235,15 +235,19 @@ What the user does with the form itself, and with the tabs and the collapsible c
 
 `activateTab` selects only a tab shown in its tabbed container, and throws for a tab hidden by `SHOWIF`. It selects the tab in that container only: a tab inside another tab that is not selected is selected there and shown once the outer tab is selected, by a call of its own. `collapseContainer` and `expandContainer` take a container whose caption collapses it, and throw for any other.
 
-Their `Promise` is resolved when the server has answered the request the call sent. When nothing changes — the tab is already selected, the container is already collapsed or expanded —, nothing is sent, and the `Promise` is resolved at once, whatever earlier request is still under way.
+Their `Promise` is resolved when the server has answered the request the call sent. When nothing changes — the tab is already selected, the container is already collapsed or expanded —, nothing is sent, and outside a batch the `Promise` is resolved at once, whatever earlier request is still under way.
 
 A tab or a container a React view draws or places has no tab and no collapse of the platform's: the view shows it or not, so these methods throw for it, as [`ACTIVATE TAB`, `COLLAPSE CONTAINER` and `EXPAND CONTAINER`](React_form_behavior.md#hidden-view) are an error there. A view that has to be told which of its tabs to show reads that from a property of the form.
 
-None of them is made in a [batch](#batch-calls).
+`activateTab`, `collapseContainer` and `expandContainer` go with a [batch](#batch-request). `activate` and `close` are [refused in it](#batch-calls).
 
 ```js
 await controller.form.activateTab('linesTab');   // the tab's data is read once this resolves
 controller.form.expandContainer('stock');
+controller.form.batch(() => {                     // one request, the tab selected first
+    controller.form.activateTab('paymentsTab');
+    controller.form.changeProperty('paid', true);   // a property on that tab
+});
 ```
 
 ### Value lookup {#looking-up-values}
@@ -288,6 +292,7 @@ Only the requests wait: when `fn` returns, the members' changes and action runs 
 - property values;
 - a group's current object and its selected rows and columns, its sortings, its user filters and view filters, its update mode and the view its rows are shown as, the filters selected in its filter groups;
 - a tree's nodes;
+- a tab selected, a container collapsed or expanded — by the form's controller's [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs);
 - an action run with `exec()` — it runs as part of that request, which, like a property change, does not hold up the user.
 
 The server makes them in the order the calls were made, whatever their kind, and answers once, reading the form again once for all of them.
@@ -305,7 +310,7 @@ A batch includes changes only. Inside `fn`, these are refused:
 - `getValues` and a server call of the form's controller (`form.exec`, `form.eval`, `form.evalAction`, `form.change`), their promise rejected;
 - a toolbar's calls that ask the server — `getCount`, `getSum`, `getStatistics`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
 - the form's controller's methods that stand for them;
-- the form's controller's [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs), their `Promise` rejected, and its `activate` and `close`, which throw.
+- the form's controller's [`activate` and `close`](#form-tabs), which throw.
 
 Make them before the batch or after it.
 
@@ -332,9 +337,10 @@ When a change fails, the property values the batch changed are shown as they wer
 The rest of what the batch changed stays as the batch showed it, whether the server made it or not:
 
 - a group's current object, its current column and selected columns, its sortings, user filters and view filters, its update mode and the view its rows are shown as, the filters selected in its filter groups;
-- the nodes of a tree it opened or closed.
+- the nodes of a tree it opened or closed;
+- the tab it selected, the containers it collapsed or expanded.
 
-The server sends these only when it changes them itself, so after a failure set them again where it matters — the user filters as another list than the batch's, the update mode and the view by way of another one: what the batch set is taken for what was sent, and is not sent again.
+The server sends these only when it changes them itself, so after a failure set them again where it matters — the user filters as another list than the batch's, the update mode, the view and a tab by way of another one, a container by way of the opposite state: what the batch set is taken for what was sent, and is not sent again.
 
 #### The batch's `Promise` {#batch-promise}
 

@@ -13,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 // the members of a table's chrome a React view draws, called in controller.batch (UiReactBatchChrome.lsf, its view
 // UiReactBatchChrome.js): a toolbar's calls that ask the server refused, the client's own made at once, the condition
 // they start on a property the form follows the focus of started after the batch; a tree's members and a filter group's
-// going with the batch (#1884)
+// going with the batch (#1884); clicks on what the platform draws (#1875)
 public class UiReactBatchChromeIT extends UiTest {
 
     private static final String FOLDER = "UiReactBatchChrome.uiRbc";
@@ -47,34 +47,51 @@ public class UiReactBatchChromeIT extends UiTest {
         close(form);
     }
 
-    // against the contract: a request a batch does not carry - the platform's own, a tab of the platform's chosen by a
-    // click made in fn (SetTabActive) - fails the batch on the server, which the client says, and the form goes on
-    // (#1875); the grid's column changed by such a click while the name, whose focus the form follows, is current
-    // (ChangePropertyActive), is one a batch carries, and goes with it
+    // a click made in fn on what the platform draws: the grid's column changed while the name, whose focus the form
+    // follows, is current (ChangePropertyActive), and a tab of the platform's chosen (SetTabActive) are requests a batch
+    // carries, and go with it, in its one request; against the contract, a request a batch does not carry - the platform's own, the form's
+    // focus (GainedFocus) a click on its tab in the forms window sends while another form is the current one - fails
+    // the batch on the server, which the client says, and the form goes on (#1875)
     @Test
     public void aRequestABatchDoesNotCarryFailsIt() throws Exception {
         String[] items = items(seed());
-        Locator form = open(FOLDER, "UiReactBatchChrome.uiRbcHeader");
-        view.waitFor("data.i.listView === 'grid'");
-        cell(form, "name", items[0]).click();
-        idle();
-        List<String> requests = requests(request -> request.method().equals("POST"));
-        view.drawn().call("controller.batch(() => { const price = document.querySelector(\"td[lsfusion-container='PROPERTY(price)']\");"
-                + " for (const type of ['mousedown', 'mouseup', 'click']) price.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, view: window})); })");
-        idle();
-        assertEquals(1, requests.stream().filter(request -> request.contains(signature("ExecuteBatch")) && request.contains(signature("ChangePropertyActive"))).count());
-        assertEquals(0, requests.stream().filter(request -> !request.contains(signature("ExecuteBatch")) && request.contains(signature("ChangePropertyActive"))).count());
-        assertThat(page.locator(".modal-content")).hasCount(0);
+        String mode = pinMode();
+        try {
+            pinMode(ALL_PINNED); // the folder stays out, so a second form opens beside the first
+            Locator form = open(FOLDER, "UiReactBatchChrome.uiRbcHeader");
+            view.waitFor("data.i.listView === 'grid'");
+            cell(form, "name", items[0]).click();
+            idle();
+            List<String> requests = requests();
+            view.drawn().call("controller.batch(() => { const price = document.querySelector(\"td[lsfusion-container='PROPERTY(price)']\");"
+                    + " for (const type of ['mousedown', 'mouseup', 'click']) price.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, view: window}));"
+                    + " document.querySelector(\"[lsfusion-tab='uiRbcSecondTab']\").dispatchEvent(new MouseEvent('mousedown', {bubbles: true, cancelable: true, view: window})); })");
+            assertThat(form.locator("[lsfusion-container='PROPERTY(uiRbcSecond())']")).isVisible();
+            idle();
+            assertEquals(1, requests.stream().filter(request -> carries(request, "ChangePropertyActive") || carries(request, "SetTabActive")).count());
+            assertEquals(1, requests.stream().filter(request -> request.contains(signature("ExecuteBatch")) && carries(request, "ChangePropertyActive")
+                    && carries(request, "SetTabActive")).count());
+            assertThat(page.locator(".modal-content")).hasCount(0);
 
-        view.drawn().call("controller.batch(() => { const tab = document.querySelectorAll(\"[lsfusion-container='uiRbcTabs'] .nav-link\")[1];"
-                + " for (const type of ['mousedown', 'mouseup', 'click']) tab.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, view: window})); })");
-        assertThat(dialog("SetTabActive is no request a batch carries")).isVisible();
-        assertEquals(1, requests.stream().filter(request -> request.contains(signature("ExecuteBatch")) && request.contains(signature("SetTabActive"))).count());
-        assertEquals(0, requests.stream().filter(request -> !request.contains(signature("ExecuteBatch")) && request.contains(signature("SetTabActive"))).count());
-        closeDialog("SetTabActive is no request a batch carries");
-        reported("SetTabActive is no request a batch carries");
-        assertEquals("2", view.drawn().answer("controller.i.getCount()"));
-        close(form);
+            page.evaluate("() => { window.uiRbcFirst = window.uiRbcView; }"); // the view of the other form takes its place
+            View first = view("window.uiRbcFirst", "");
+            Locator other = open(FOLDER, "UiReactBatchChrome.uiRbcFilterGroup");
+            assertThat(other).isVisible();
+            idle();
+            first.call("controller.batch(() => [...document.querySelectorAll('.forms-container .nav-link')]"
+                    + ".find(link => link.textContent.includes('Toolbar of a view in a batch'))"
+                    + ".dispatchEvent(new MouseEvent('mousedown', {bubbles: true, cancelable: true, view: window})))");
+            assertThat(dialog("GainedFocus is no request a batch carries")).isVisible();
+            assertEquals(1, requests.stream().filter(request -> request.contains(signature("ExecuteBatch")) && carries(request, "GainedFocus")).count());
+            closeDialog("GainedFocus is no request a batch carries");
+            reported("GainedFocus is no request a batch carries");
+            assertThat(form).isVisible();
+            assertEquals("2", first.answer("controller.i.getCount()"));
+            close(form); // the other one is shown then
+            close(other);
+        } finally {
+            pinMode(mode);
+        }
     }
 
     // the filter button's member in a batch is the client's alone, made at once: the name - the form follows its focus

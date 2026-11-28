@@ -93,7 +93,9 @@ uiWebMCPChromeThirdShown = DATA LOCAL BOOLEAN ();
 uiWebMCPChromeText 'Text' = DATA LOCAL STRING[20] ();
 
 FORM uiWebMCPChrome 'WebMCP chrome'
-    PROPERTIES() onFirst = uiWebMCPNote, onSecond = uiWebMCPChromeText, onInnerFirst = uiWebMCPNote, onInnerSecond = uiWebMCPChromeText,
+    PROPERTIES() onFirst = uiWebMCPNote,
+                 onSecond = uiWebMCPChromeText ON CHANGE { INPUT s = STRING[20] DO { uiWebMCPChromeText() <- s; uiWebMCPChromeSay('typed'); } },
+                 onInnerFirst = uiWebMCPNote, onInnerSecond = uiWebMCPChromeText,
                  onThird = uiWebMCPNote, onPane = uiWebMCPChromeText, onDrawnFirst = uiWebMCPNote, onDrawnSecond = uiWebMCPChromeText
 ;
 
@@ -130,6 +132,18 @@ EXTEND FORM uiWebMCPChrome
            ON EXPAND chromePane { uiWebMCPChromeSay('pane expanded'); }
 ;
 uiWebMCPChromeSecondActive = ACTIVE TAB uiWebMCPChrome.chromeSecond;
+
+// what a batch's earlier call can have the server do to the chrome, which the tab and the collapse the client sends
+// later in the batch take the place of; and a pane expanded and collapsed again in one request, which stays collapsed
+uiWebMCPChromeBack 'Back' () {
+    ACTIVATE TAB uiWebMCPChrome.chromeFirst;
+    EXPAND CONTAINER uiWebMCPChrome.chromePane;
+}
+uiWebMCPChromeFlip 'Flip' () {
+    EXPAND CONTAINER uiWebMCPChrome.chromePane;
+    COLLAPSE CONTAINER uiWebMCPChrome.chromePane;
+}
+EXTEND FORM uiWebMCPChrome PROPERTIES() back = uiWebMCPChromeBack, flip = uiWebMCPChromeFlip;
 
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {

@@ -1820,8 +1820,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // setContainerCollapsed) - the server goes by it: ACTIVE TAB, ON TAB, ON COLLAPSE / EXPAND, a tab's data. What the
     // server decides the client only shows (setActiveTabs, setContainerExtCollapsed), telling it nothing. A container
     // is named by its name in the design; what a CUSTOM REACT component draws or places that component shows, and is
-    // refused, as the server refuses its ACTIVATE TAB and COLLAPSE / EXPAND there. Not made in a batch: their requests
-    // are none a batch carries (FormDispatchAsync.sendBatch)
+    // refused, as the server refuses its ACTIVATE TAB and COLLAPSE / EXPAND there
     private GContainer readContainer(String errorPrefix, String name) {
         if (name == null)
             throw refusal(errorPrefix + "takes the name of a container, as a string");
@@ -1842,9 +1841,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             throw refusal(errorPrefix + "'" + name + "' is no tab: the container it is in is not tabbed");
         if (!tabbedView.isTabVisible(tab))
             throw refusal(errorPrefix + "tab '" + name + "' is not shown, so it cannot be selected");
-        String refusal = getBatchOrClosedRefusal(surface);
-        if (refusal != null)
-            return closedPromise(refusal);
         return requestPromise(call -> {
             // the click sends the tab unless it is selected already (TabbedContainerView.onTabSelected), its request
             // then kept as the container's (setTabActive)
@@ -1865,9 +1861,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         CollapsiblePanel panel = getCollapsiblePanel(container);
         if (panel == null)
             throw refusal(errorPrefix + "container '" + name + "' is not collapsible: it has no caption that collapses it");
-        String refusal = getBatchOrClosedRefusal(surface);
-        if (refusal != null)
-            return closedPromise(refusal);
         return requestPromise(call -> {
             if (panel.collapsed == collapsed)
                 call.onCancel();
@@ -2637,7 +2630,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public void setTabActive(GContainer tabbedPane, GComponent visibleComponent) {
-        long requestIndex = asyncResponseDispatch(new SetTabActive(tabbedPane.ID, visibleComponent.ID));
+        long requestIndex = asyncResponseDispatch(new SetTabActive(visibleComponent.ID));
         pendingChangeTabRequests.put(tabbedPane, requestIndex);
 
         formLayout.updatePanels(); // maybe it's not needed, but we want to make it symmetrical to the container collapsed call

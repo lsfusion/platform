@@ -84,6 +84,10 @@ public abstract class BatchRequest implements Serializable {
         void setViewFilters(S stack, SetViewFilters request) throws Exception;
 
         void changeMode(S stack, ChangeMode request) throws Exception;
+
+        void setTabActive(S stack, SetTabActive request) throws Exception;
+
+        void setUserHidden(S stack, SetUserHidden request) throws Exception;
     }
 
     public static final class ChangeGroupObject extends BatchRequest {
@@ -335,6 +339,35 @@ public abstract class BatchRequest implements Serializable {
 
         public <S> void make(Requests<S> requests, S stack) throws Exception {
             requests.changeMode(stack, this);
+        }
+    }
+
+    // a tab the user has selected in its tabbed container
+    public static final class SetTabActive extends BatchRequest {
+        public final int tabID;
+
+        public SetTabActive(int tabID) {
+            this.tabID = tabID;
+        }
+
+        public <S> void make(Requests<S> requests, S stack) throws Exception {
+            requests.setTabActive(stack, this);
+        }
+    }
+
+    // a component the user hides or shows again: a container collapsed or expanded, a child a CUSTOM REACT component
+    // hides or shows
+    public static final class SetUserHidden extends BatchRequest {
+        public final int componentID;
+        public final boolean hidden;
+
+        public SetUserHidden(int componentID, boolean hidden) {
+            this.componentID = componentID;
+            this.hidden = hidden;
+        }
+
+        public <S> void make(Requests<S> requests, S stack) throws Exception {
+            requests.setUserHidden(stack, this);
         }
     }
 

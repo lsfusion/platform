@@ -74,20 +74,6 @@ public class RemoteFormProxy extends RemoteRequestObjectProxy<RemoteFormInterfac
         return result;
     }
 
-    public ServerResponse setTabActive(long requestIndex, long lastReceivedRequestIndex, int tabPaneID, int childId) throws RemoteException {
-        logRemoteMethodStartVoidCall("setTabActive");
-        ServerResponse result = target.setTabActive(requestIndex, lastReceivedRequestIndex, tabPaneID, childId);
-        logRemoteMethodEndVoidCall("setTabActive");
-        return result;
-    }
-
-    public ServerResponse setUserHidden(long requestIndex, long lastReceivedRequestIndex, int componentID, boolean hidden) throws RemoteException {
-        logRemoteMethodStartVoidCall("setUserHidden");
-        ServerResponse result = target.setUserHidden(requestIndex, lastReceivedRequestIndex, componentID, hidden);
-        logRemoteMethodEndVoidCall("setUserHidden");
-        return result;
-    }
-
     public ServerResponse pasteExternalTable(long requestIndex, long lastReceivedRequestIndex, ArrayList<Integer> propertyIDs, List<byte[]> columnKeys, List<List<byte[]>> values, ArrayList<ArrayList<String>> rawValues, boolean forceGroupChange) throws RemoteException {
         logRemoteMethodStartCall("pasteExternalTable");
         ServerResponse result = target.pasteExternalTable(requestIndex, lastReceivedRequestIndex, propertyIDs, columnKeys, values, rawValues, forceGroupChange);
