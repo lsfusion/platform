@@ -1,13 +1,19 @@
 package lsfusion.gwt.client.form.controller;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArrayString;
+import lsfusion.gwt.client.base.view.DialogBoxHelper;
+
+import java.util.function.IntConsumer;
 
 // WebMCP: the page hands the browser's AI agent its tools, through document.modelContext where the browser has one.
 // The tools of the application's MCP server (/mcp, at url): a tool is the server's - its description, what it is called
 // with and what it answers -, and so is its run. The page substitutes one thing, the run of lsfusion_eval and of
 // lsfusion_exec: the script, or the action, runs where the user works, who sees what it shows - in the navigator, or
 // in the form the call's `form` says. And a tool of the page's own, lsfusion_client: a method of the client's, called by
-// its name - of a form's controller, or of the navigator's
+// its name - of a form's controller, or of the navigator's. Every call is an operation, which answers once it is done,
+// or before, where it waits for the user or takes long - and then lsfusion_operation, a tool of the page's own too,
+// gives its answer
 public class WebMCP {
 
     public static native void register(String url, FormsController formsController, JavaScriptObject navigatorController)/*-{
@@ -16,23 +22,150 @@ public class WebMCP {
         if (!modelContext)
             return;
 
-        // a tool handed to the agent, with its run. A tool's failure is its answer, an MCP tool result as the server's
-        // failures are: what a tool throws does not reach the agent, which is told only that the call failed. A tool
-        // the browser refuses - a name another script of the page has taken - does not keep the others out; the refusal
-        // is thrown where registerTool returns no promise yet
-        function registerTool(tool, run) {
-            var name = tool.name;
-            tool.execute = function (args) {
-                return new $wnd.Promise(function (resolve) {
-                    resolve(run(args));
-                }).then(null, function (e) {
-                    return { content: [{ type: 'text', text: name + ' error: ' + e.message }], isError: true };
-                });
-            };
+        // a tool handed to the agent, with what its call runs (execute). A tool the browser refuses - a name another
+        // script of the page has taken - does not keep the others out; the refusal is thrown where registerTool returns no
+        // promise yet
+        function registerTool(tool, execute) {
+            tool.execute = execute;
             new $wnd.Promise(function (resolve) {
                 resolve(modelContext.registerTool(tool));
             }).then(null, function (e) {
-                $wnd.console.warn('WebMCP: ' + name + ' is not registered: ' + e.message);
+                $wnd.console.warn('WebMCP: ' + tool.name + ' is not registered: ' + e.message);
+            });
+        }
+        // ... the answer of a tool's run: its failure too, an MCP tool result as the server's failures are - what a tool
+        // throws does not reach the agent, which is told only that the call failed
+        function answered(name, run) {
+            return new $wnd.Promise(function (resolve) {
+                resolve(run());
+            }).then(null, function (e) {
+                return { content: [{ type: 'text', text: name + ' error: ' + e.message }], isError: true };
+            });
+        }
+
+        // EVERY CALL IS AN OPERATION, which the call answers once it is done - or before, where it waits for the user,
+        // which the platform tells it (operation: a form an action opened to wait for, a question, a message), or where it
+        // takes long (BUDGET) - with the operation, whose answer lsfusion_operation gives, answering its question or
+        // message too. A browser gives the agent's call only so long, and a form the action waits for is the agent's to
+        // fill in, which it can only once the call has answered
+        var BUDGET = 10000, KEPT = 50;
+        var operations = Object.create(null), done = [], lastOperation = 0;
+        function operate(name, run) {
+            var operation = { name: name, prompt: null, told: null, done: false, answer: undefined, listeners: [] };
+            var running;
+            @lsfusion.gwt.client.form.controller.WebMCP::operation = function (prompt) { // what it waits for now, if anything
+                if (prompt == null)
+                    operation.prompt = operation.told = null;
+                else if (!operation.done) {
+                    operation.prompt = prompt;
+                    changed(operation);
+                }
+            };
+            try {
+                running = answered(name, run);
+            } finally {
+                @lsfusion.gwt.client.form.controller.WebMCP::operation = null;
+            }
+            running.then(function (answer) {
+                operation.done = true;
+                operation.prompt = operation.told = null;
+                operation.answer = answer;
+                if (operation.id != null) { // its answer is to be asked for: kept, the last KEPT of the operations done
+                    done.push(operation);
+                    if (done.length > KEPT)
+                        delete operations[done.shift().id];
+                }
+                changed(operation);
+            });
+            return answerOf(operation);
+        }
+        function changed(operation) {
+            operation.listeners.slice().forEach(function (listener) {
+                listener();
+            });
+        }
+        // ... what is answered of an operation: its run's answer once it is done; before, what it waits for as soon as
+        // that is not told yet - at the call, the first wait; asked again (lsfusion_operation), the next one, which an
+        // action answered may ask, also before lsfusion_operation is called -, or what it is when BUDGET is over. A
+        // wait that has ended, before the next one or the answer, is no answer: the operation goes on
+        function answerOf(operation) {
+            return new $wnd.Promise(function (resolve) {
+                var timeout = $wnd.setTimeout(function () {
+                    answer(interim(operation));
+                }, BUDGET);
+                function answer(value) {
+                    $wnd.clearTimeout(timeout);
+                    operation.listeners.splice(operation.listeners.indexOf(check), 1);
+                    resolve(value);
+                }
+                function check() {
+                    if (operation.done)
+                        answer(operation.answer);
+                    else if (operation.prompt != null && operation.prompt !== operation.told)
+                        answer(interim(operation));
+                }
+                operation.listeners.push(check);
+                check();
+            });
+        }
+        // ... the answer of an operation that is not done: the operation to ask for its answer, and what it waits for
+        function interim(operation) {
+            if (operation.id == null)
+                operations[operation.id = String(++lastOperation)] = operation;
+            operation.told = operation.prompt;
+            var answer = { operation: operation.id, status: operation.prompt != null ? 'waiting' : 'running' };
+            var again = " lsfusion_operation with this `operation` gives its answer; calling " + operation.name + " again would run it again.";
+            if (operation.prompt != null) {
+                answer.waiting = operation.prompt.waiting;
+                answer.note = "The call is not done: it waits for the user to do what `waiting` says." + again;
+            } else
+                answer.note = "The call is not done: it takes long, or it waits behind another action that waits for the user. If that action is run by another call that answered with an `operation`, the answer for that `operation` says what it waits for." + again;
+            return answer;
+        }
+        // ... and the answer lsfusion_operation gives of the operation it names: what answerOf gives - with an answer,
+        // after the wait the operation told is answered, in the user's place: the box's option chosen, as its button
+        // chooses it. A form the action waits for is answered by closing it, as the user does: it has no answer
+        function answerOperation(args) {
+            checkFields(args, ['operation', 'answer'], "the call");
+            if (typeof args.operation !== 'string')
+                throw new Error("`operation` must be a string");
+            var operation = operations[args.operation];
+            if (operation === undefined)
+                throw new Error("no operation `" + args.operation + "` on this page: an operation is the `operation` of a call's answer, and the page loaded again has none of the ones before");
+            if (args.answer !== undefined) {
+                var prompt = operation.prompt;
+                if (prompt == null)
+                    throw new Error("operation `" + operation.id + "` waits for no answer: " + (operation.done ? "it is done, lsfusion_operation without `answer` gives its answer" : "it runs"));
+                if (prompt !== operation.told) // what it waited for when it was told has been answered, by the user
+                    throw new Error("operation `" + operation.id + "` waits for what it has not told yet: lsfusion_operation without `answer` tells it");
+                if (prompt.choose == null)
+                    throw new Error("operation `" + operation.id + "` waits for a form, which is answered by closing it: lsfusion_client with `form` " + JSON.stringify(prompt.waiting.form) + ", `close` - or, for a form docked into no `FORMS` window, `changeProperty` of `formClose`");
+                var chosen = prompt.waiting.answers.indexOf(args.answer);
+                if (chosen < 0)
+                    throw new Error("`answer` must be one of " + prompt.waiting.answers.join(', '));
+                prompt.choose(chosen);
+            }
+            return answerOf(operation);
+        }
+        // ... an interim answer, as an output schema has it
+        var INTERIM_SCHEMA = {
+            type: 'object',
+            properties: {
+                operation: { type: 'string', description: "The operation, for lsfusion_operation." },
+                status: { type: 'string', 'enum': ['waiting', 'running'] },
+                waiting: { type: 'object', description: "What the call waits for the user to do: `form`, the address of a form an action opened; `question` or `message`, the text the user is shown, with `answers`, the names of the answers." },
+                note: { type: 'string' }
+            },
+            required: ['operation', 'status']
+        };
+        // ... and a tool that the page runs as an operation
+        function registerOperation(tool, run) {
+            if (tool.outputSchema)
+                tool.outputSchema = { type: 'object', anyOf: [tool.outputSchema, INTERIM_SCHEMA] };
+            registerTool(tool, function (args) {
+                return operate(tool.name, function () {
+                    return run(args);
+                });
             });
         }
 
@@ -259,10 +392,10 @@ public class WebMCP {
         var methodSchema = { type: 'string', 'enum': Object.keys(formMethods).concat(Object.keys(navigatorMethods).filter(function (name) {
             return !formMethods.hasOwnProperty(name);
         })), description: "The method to call." };
-        registerTool({
+        registerOperation({
             name: 'lsfusion_client',
             description: "Call a method of the application's client, where the user works: of an open form — what the user does with the form's tables, sortings, filters and values —, or of the navigator; done in what the user sees.\n\n" +
-                "`method` names the method and `args` gives its arguments by their names, as listed below. `form` says whose method it is: with `form`, a form's — of the form it addresses, `{}` being the form the user is in; with no `form`, the navigator's. The answer is `{result}`: what the method answers with, nothing for a method that only changes what the user sees. A call that is refused is an error, with the reason.\n\n" +
+                "`method` names the method and `args` gives its arguments by their names, as listed below. `form` says whose method it is: with `form`, a form's — of the form it addresses, `{}` being the form the user is in; with no `form`, the navigator's. The answer is `{result}`: what the method answers with, nothing for a method that only changes what the user sees. A call that is refused is an error, with the reason. A call that waits for the user — for a form an action opened, a question, a message — or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer, and answers a question it asks.\n\n" +
                 "`batch`, given with `form` in place of `method` and `args`, contains several calls of the form's methods, `[{method, args}]`, whose changes are sent to the server in one request, made in their order; the answer is `{}`. A call sees what the calls before it changed as the page has it before the server answers: a row is one the form showed before, and a row the server finds — `changeObject` to `{to}` — is not yet the current one. These methods are called alone, not in `batch`, as they answer something, or the client does them with the form itself: " + aloneMethods + ". A call the page refuses stops the calls after it, and the error says which one it is; the changes of the calls before it are sent. A failure on the server is the request's. What was made before a failure stays done, nothing is taken back.\n\n" +
                 "**Names in a form.** `group` is an object group of the form, by its name; `tree`, a tree by its name; `table`, the table of an object group's rows, by the group's name, or a tree, by its name; `filterGroup`, a filter group by its name. The page shows them in `lsfusion-container`: `GRID(group)` on a group's table, `GRID(TREE tree)` on a tree, `FILTERGROUP(filterGroup)` on a filter group. A `property` is named as the page shows it in `lsfusion-property`, on the property's cells, its column's header and its field: `group.property`, and `property` alone for a property of no group. Beside its `group`, and in the sortings and conditions of a group's `table`, it is the part after the group, `property`; in a tree's sortings and conditions it is whole.\n\n" +
                 "**Rows.** `row` is a row of `group` that the form shows: the `lsfusion-row` of a table's or a tree's row element, a string or a number, whose `lsfusion-group` is the group. Beside a `property` it is a row of the property's group.\n\n" +
@@ -306,16 +439,39 @@ public class WebMCP {
             annotations: { consequentialHint: true }
         }, callClientMethod);
 
+        // THE ANSWER OF A CALL THAT ANSWERED BEFORE IT WAS DONE, by its operation (answerOperation): the call's own once
+        // it is done; while it is not, what it is again, when it waits for something not told yet or BUDGET is over. Not
+        // an operation itself - it answers within BUDGET
+        registerTool({
+            name: 'lsfusion_operation',
+            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says, or `running`, it takes long, or waits behind another action that waits for the user. Once the call is done, its own answer, a failure too; until then its `status` again - as soon as the action waits for something new (an answered action may wait for the user again), or after some seconds. With `answer`, one of `waiting.answers`, it first answers the question or the message in the user's place, as the user does on the page, and the action goes on with it: give the answer the user decided. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the ones done the last " + KEPT + ".",
+            inputSchema: {
+                type: 'object',
+                properties: {
+                    operation: { type: 'string', description: "The `operation` of the call's answer." },
+                    answer: { type: 'string', description: "One of `waiting.answers`, to answer what the call waits for." }
+                },
+                required: ['operation'],
+                additionalProperties: false
+            },
+            annotations: { consequentialHint: true }
+        }, function (args) {
+            return answered('lsfusion_operation', function () {
+                return answerOperation(args);
+            });
+        });
+
         request('tools/list').then(function (list) {
             list.tools.forEach(function (tool) {
                 var name = tool.name;
                 var own = inContext.hasOwnProperty(name);
                 if (own) { // what is run can save what it changes: the agent is to ask the user before a call that it cannot take back.
-                    // The one thing added to a descriptor: the hint is WebMCP's own, an MCP server has no name for it
+                    // A thing added to a descriptor, as its interim answer is to the output schema (registerOperation):
+                    // the hint is WebMCP's own, an MCP server has no name for it
                     tool.annotations = tool.annotations || {};
                     tool.annotations.consequentialHint = true;
                 }
-                registerTool(tool, function (args) {
+                registerOperation(tool, function (args) {
                     return own ? runInContext(name, args) : onServer(name, args);
                 });
             });
@@ -351,7 +507,7 @@ public class WebMCP {
             changeObject: { takes: ['group', 'row', 'options'],
                 does: "Make `row` the current row of the group: the row `changeProperty` and `getValues` are of when they are given none. Where the group's rows are shown as a grid - not a tree's, nor as a pivot or another view -, `row` is also `{to: 'home'}` or `{to: 'end'}`, the first or the last row, and `options.selection` says what becomes of the rows selected: `start` (the default) selects none, `extend` selects the rows up to this one, `keep` leaves them." },
             changeProperty: { takes: ['property', 'row', 'value'],
-                does: "Set the property's value in `row` - with no `row`, in the current row: `value`, `null` for none. With no `value`, start the property's change there as a click on it does: an action is run, a value may be asked of the user — the call then waits for the user's answer.",
+                does: "Set the property's value in `row` - with no `row`, in the current row: `value`, `null` for none. With no `value`, start the property's change there as a click on it does: an action is run.",
                 // the controller's method takes (property, value) and (property, row, value): no row is no argument
                 call: function (form, controller, given, row) {
                     return row != null ? controller.changeProperty(given.property, row, given.value) : controller.changeProperty(given.property, given.value);
@@ -417,9 +573,9 @@ public class WebMCP {
                     form.@GFormController::activate()();
                 } },
             close: { alone: true, takes: [],
-                does: "Close the form, as the close button of its tab does: a form docked into a `FORMS` window. An edit under way in it is committed first. The call answers at once: a form with unsaved changes asks the user first, and may stay open.",
+                does: "Close the form, as the close button of its tab does: a form docked into a `FORMS` window. An edit under way in it is committed first. A form with unsaved changes asks first whether to close it without them, and stays open if the answer is no.",
                 call: function (form) {
-                    form.@GFormController::close()();
+                    return form.@GFormController::close()();
                 } }
         };
     }-*/;
@@ -431,5 +587,46 @@ public class WebMCP {
             activate: { takes: ['element'],
                 does: "Activate an element of the navigator, as a click on it does: its form is opened, its action run, its folder shown. `element` is the element's name, as the page shows it in the `lsfusion-container` of the element. The call answers at once, before the form is open or the action done; what the action fails with is not this call's error." }
         };
+    }-*/;
+
+    // THE OPERATION OF AN AGENT'S CALL running now, if any: set while the call runs up to its requests, which is at
+    // once (operate). The Promise of a request made then is for the operation (GFormController.RequestPromise, an exec /
+    // eval / change of a controller - GController), kept by the request's index while the request runs, its
+    // continuations too; so a dispatcher paused for the user finds the operation of the request it dispatches
+    // (GwtActionDispatcher.getOperation)
+    static JavaScriptObject operation;
+    // ... set what its call waits for the user to do now (formPrompt, boxPrompt) - an action's pause, or a question the
+    // client asks before it sends the request (GFormController.asyncCloseFormConfirmed) -, null once it waits no more
+    public static native void setPrompt(JavaScriptObject operation, JavaScriptObject prompt)/*-{
+        if (operation != null)
+            operation(prompt);
+    }-*/;
+
+    // WHAT AN ACTION WAITS FOR THE USER TO DO, as the call's operation is told it (setPrompt):
+    // `waiting`, as the call says it, and for what the user answers, how the agent answers it, `choose`. A form opened,
+    // by the address the tools take it at
+    public static native JavaScriptObject formPrompt(String name, String label, String window)/*-{
+        var form = {};
+        if (name != null) form.name = name;
+        form.label = label != null ? label : ''; // '' the form opened with none, not one of a label too
+        if (window != null) form.window = window;
+        return { waiting: { form: form } };
+    }-*/;
+    // ... a question, a message: its text, after the caption, and the names of the box's options, the answers - the
+    // agent's, one of them, chooses its option as its button does
+    public static JavaScriptObject boxPrompt(String kind, String caption, String text, DialogBoxHelper.MessageBox box) {
+        DialogBoxHelper.OptionType[] options = box.getOptions();
+        JsArrayString answers = JavaScriptObject.createArray().cast();
+        for (DialogBoxHelper.OptionType option : options)
+            answers.push(option.name().toLowerCase());
+        return boxPrompt(kind, caption == null || caption.isEmpty() ? text : caption + ": " + text, answers, index -> box.hide(options[index]));
+    }
+    private static native JavaScriptObject boxPrompt(String kind, String text, JsArrayString answers, IntConsumer choose)/*-{
+        var waiting = {};
+        waiting[kind] = text;
+        waiting.answers = answers;
+        return { waiting: waiting, choose: function (index) {
+            choose.@java.util.function.IntConsumer::accept(I)(index);
+        } };
     }-*/;
 }

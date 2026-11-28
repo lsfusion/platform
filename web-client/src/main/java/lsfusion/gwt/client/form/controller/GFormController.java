@@ -514,17 +514,28 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // batch make one request, so they share one Promise, the batch's. A failure is the platform's to show, as it shows
     // the failure of a user's edit (GwtActionDispatcher.dispatchServerFailed), so the Promise is handled already: a call
     // the view does not wait for is not reported again, as an unhandled rejection
-    private final NativeHashMap<Long, PendingPromise> requestPromises = new NativeHashMap<>();
-    private static PendingPromise newRequestPromise() {
-        PendingPromise promise = new PendingPromise();
+    private final NativeHashMap<Long, RequestPromise> requestPromises = new NativeHashMap<>();
+    // ... made for the agent's call that makes it, if any (WebMCP.operation): what the request's action waits for the
+    // user to do is told to that call (getOperation)
+    private static final class RequestPromise extends PendingPromise {
+        private final JavaScriptObject operation = WebMCP.operation;
+    }
+    private static RequestPromise newRequestPromise() {
+        RequestPromise promise = new RequestPromise();
         handled(promise.promise);
         return promise;
+    }
+    // the agent's call a request to the form is made for: a view's call, or an exec / eval / change of the form's
+    // controller (GController)
+    public JavaScriptObject getOperation(long requestIndex) {
+        RequestPromise promise = requestPromises.get(requestIndex);
+        return promise != null ? promise.operation : gController.getOperation(requestIndex);
     }
     private static native void handled(JavaScriptObject promise) /*-{
         promise['catch'](function () { });
     }-*/;
     // ... the batch's, while it runs (batch): what each call made in it returns
-    private PendingPromise batchPromise;
+    private RequestPromise batchPromise;
     private void resolveRequest(long requestIndex) {
         PendingPromise promise = requestPromises.remove(requestIndex);
         if (promise != null)
@@ -532,8 +543,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
     // ... the Promise kept under a request's index while it runs: the one kept there already - a batch's, a change's -,
     // else a new one
-    private PendingPromise requestPromise(long requestIndex) {
-        PendingPromise promise = requestPromises.get(requestIndex);
+    private RequestPromise requestPromise(long requestIndex) {
+        RequestPromise promise = requestPromises.get(requestIndex);
         if (promise == null)
             requestPromises.put(requestIndex, promise = newRequestPromise());
         return promise;
@@ -554,7 +565,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // -, or later, the Promise returned taking the request. In a batch it is the batch's, which the batch's request
     // settles
     private final class PromiseExecCallback implements ExecCallback {
-        private PendingPromise promise;
+        private RequestPromise promise;
 
         @Override
         public void onSuccess(long requestIndex) {
@@ -576,7 +587,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 promise.reject(reason);
         }
 
-        PendingPromise get() {
+        RequestPromise get() {
             if (promise == null)
                 promise = dispatcher.isBatching() ? batchPromise : newRequestPromise();
             return promise;
@@ -647,7 +658,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // first - a part of the batch that fails does not take it along
         commitDelayedGroupObjectChanges();
         long requestIndex = dispatcher.startBatch();
-        PendingPromise promise = batchPromise = requestPromise(requestIndex);
+        RequestPromise promise = batchPromise = requestPromise(requestIndex);
         try {
             run.run();
         } finally {
@@ -1262,16 +1273,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // no close reason to hand the response, no local question, and no optimistic hiding of a form that is in no
     // window to hide
     public void closePressed(EndReason reason, boolean unshown) {
-        GFormEventClose eventClose = new GFormEventClose(!unshown && reason instanceof CommitReason);
-
         if (unshown) {
-            ExecuteFormEventAction closeAction = new ExecuteFormEventAction(eventClose);
+            ExecuteFormEventAction closeAction = new ExecuteFormEventAction(new GFormEventClose(false));
             closeAction.pushAsyncResult = new GPushAsyncClose();
             syncResponseDispatch(closeAction);
-            return;
-        }
-
-        executeFormEventAction(eventClose, new ServerResponseCallback() {
+        } else
+            closePressed(reason, requestIndex -> {});
+    }
+    // ... an ordinary one, what comes of it told: its request made, or none, the user saying no to closing a form with
+    // unsaved changes (asyncCloseFormConfirmed) - what a call closing the form waits for (close)
+    private void closePressed(EndReason reason, ExecCallback onExec) {
+        executeFormEventAction(new GFormEventClose(reason instanceof CommitReason), new ServerResponseCallback() {
             @Override
             protected Runnable getOnRequestFinished() {
                 Runnable requestFinished = super.getOnRequestFinished();
@@ -1286,20 +1298,26 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 actionDispatcher.editFormCloseReason = reason;
                 super.onSuccess(response, onDispatchFinished);
             }
-        });
+        }, onExec);
     }
 
     private void executeFormEventAction(GFormEvent formEvent, ServerResponseCallback serverResponseCallback) {
+        executeFormEventAction(formEvent, serverResponseCallback, requestIndex -> {});
+    }
+    // ... what comes of it told: the request made, or none, its async exec not run (GAsyncExecutor.cancel)
+    private void executeFormEventAction(GFormEvent formEvent, ServerResponseCallback serverResponseCallback, ExecCallback onExec) {
         ExecuteFormEventAction executeFormEventAction = new ExecuteFormEventAction(formEvent);
 
         GAsyncExec asyncExec = getAsyncExec(form.asyncExecMap.get(formEvent));
         if (asyncExec != null) {
             asyncExec.exec(formsController, this, formContainer, editEvent, new GAsyncExecutor(actionDispatcher, pushAsyncResult -> {
                 executeFormEventAction.pushAsyncResult = pushAsyncResult;
-                return asyncDispatch(executeFormEventAction, serverResponseCallback);
-            }));
+                long requestIndex = asyncDispatch(executeFormEventAction, serverResponseCallback);
+                onExec.onSuccess(requestIndex);
+                return requestIndex;
+            }, onExec::onCancel));
         } else {
-            syncDispatch(executeFormEventAction, serverResponseCallback);
+            onExec.onSuccess(syncDispatch(executeFormEventAction, serverResponseCallback));
         }
     }
 
@@ -1731,16 +1749,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             throw GwtClientUtils.refusal("the form is not made the current one: its FORMS window is not shown, a form opened from it blocks it, or a"
                     + " modal popup is open");
     }
-    // ... and closed, by the ordinary close - a request: a form with unsaved changes asks the user, and may stay. An
+    // ... and closed, by the ordinary close - a request: a form with unsaved changes asks the user first, and stays if
+    // the answer is no -, the Promise of the close returned, its request's or, with a no, resolved (requestPromise). An
     // edit under way in it is committed first, as a key of the form's commits it (checkCommitEditing): the answer to
     // the close would wait for the editor to end. A form that one opened from it blocks is not closed while that one
     // is open: its tab offers no close then
-    public void close() {
+    public JavaScriptObject close() {
         FormDockable dockable = getDockable("closed");
         if (dockable.hasBlockingForm())
             throw GwtClientUtils.refusal("the form is blocked by a form opened from it, and is not closed while that one is open");
         checkCommitEditing();
-        dockable.closePressed();
+        return requestPromise(call -> closePressed(CancelReason.HIDE, call));
     }
     // a ROW of a group named by its KEY as the page shows it - on the row's element (lsfusion-row), and a React view
     // in its rows (GGroupObjectValue.toKeyString) -: the row of that key among the rows the form has of the group,
@@ -2282,21 +2301,28 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public PopupOwner getPopupOwner() {
         return new PopupOwner(getWidget());
     }
+    // a close the user is asked about first if the form has unsaved changes: runnable once they say yes, onCancel once
+    // they say no. The agent's call closing it, if one does, is told the question, and goes on with the answer, the
+    // user's or its own: the close's request takes the call's Promise (close, changeProperty), and the call with it
     public void asyncCloseFormConfirmed(Runnable runnable, Runnable onCancel) {
         if(needConfirm) {
-            DialogBoxHelper.showConfirmBox("lsFusion", messages.doYouReallyWantToCloseForm(), getPopupOwner(), chosenOption -> {
+            JavaScriptObject operation = WebMCP.operation;
+            String question = messages.doYouReallyWantToCloseForm();
+            DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox("lsFusion", question, getPopupOwner(), chosenOption -> {
+                WebMCP.setPrompt(operation, null);
                 if(chosenOption == DialogBoxHelper.OptionType.YES) {
                     runnable.run();
                 } else
                     onCancel.run();
             });
+            WebMCP.setPrompt(operation, WebMCP.boxPrompt("question", "lsFusion", question, box));
         } else {
             runnable.run();
         }
     }
 
     public void asyncCloseForm(GAsyncExecutor asyncExecutor) {
-        asyncCloseFormConfirmed(() -> formsController.asyncCloseForm(asyncExecutor, formContainer), () -> {});
+        asyncCloseFormConfirmed(() -> formsController.asyncCloseForm(asyncExecutor, formContainer), asyncExecutor::cancel);
     }
 
     public void asyncCloseForm(EditContext editContext, ExecContext execContext, EventHandler handler, String actionSID, GPushAsyncInput pushAsyncResult, GEventSource eventSource, ExecCallback onExec) {

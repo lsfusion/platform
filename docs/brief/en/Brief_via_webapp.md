@@ -5,7 +5,7 @@ title: 'Brief: browser WebMCP tools'
 
 ## Tools in the user's client
 
-This kind extends [`via_app`](Brief_via_app.md): the application's page gives the agent the user's client. `lsfusion_client` changes what the user sees — filters, sortings, the current row, values — and `lsfusion_eval` / `lsfusion_exec` run where the user works, in the navigator or in a form's session, as their descriptions say. `Authentication.currentUser[]` is the client's user, and that user's access rights apply. A dialog shown to the user keeps the call waiting for the answer.
+This kind extends [`via_app`](Brief_via_app.md): the application's page gives the agent the user's client. `lsfusion_client` changes what the user sees — filters, sortings, the current row, values — and `lsfusion_eval` / `lsfusion_exec` run where the user works, in the navigator or in a form's session, as their descriptions say. `Authentication.currentUser[]` is the client's user, and that user's access rights apply. A call that waits for the user — a form an action opened, a question, a message — or takes long answers before it is done, with an `operation`: `lsfusion_operation` gives its answer.
 
 ## Recreating a form
 

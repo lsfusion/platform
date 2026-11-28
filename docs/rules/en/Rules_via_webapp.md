@@ -7,7 +7,7 @@ title: 'Rules: browser WebMCP tools'
 
 1. The assistant MUST choose the execution context deliberately: without `form` a call of `lsfusion_eval` / `lsfusion_exec` runs in a new navigator session, with `form` in that form's own session together with the user's unsaved edits. Before applying in a form's session, it MUST include the user's unsaved edits in the scope confirmed with the user: `APPLY` saves them along with the script's changes.
 
-2. The assistant MUST NOT treat waiting for the user's answer as proof of a failed call and repeat a changing action: a synchronous dialog keeps the call waiting for that answer.
+2. When a call returns before it is done — `status` `waiting` or `running` —, the assistant MUST get its result with `lsfusion_operation` and MUST NOT call the tool again: a repeated call runs a changing action again. While the action waits for a form it opened, the assistant works in that form at the address in `waiting.form`. When the assistant answers a question or a message — `answer` of `lsfusion_operation` —, it MUST give the answer the user decided: the question or the message is shown to the user.
 
 ## Client operations
 

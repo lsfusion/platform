@@ -69,6 +69,11 @@ public class GFormActionDispatcher extends GwtActionDispatcher {
     }
 
     @Override
+    protected JavaScriptObject getOperation(long requestIndex) {
+        return form.getOperation(requestIndex);
+    }
+
+    @Override
     public Object execute(GChooseClassAction action) {
         return executeAsyncResult(onResult -> {
             GClassDialog.showDialog(action.baseClass, action.defaultClass, action.concreate, chosenClass -> onResult.accept(chosenClass == null ? null : chosenClass.ID, null), getPopupOwner());

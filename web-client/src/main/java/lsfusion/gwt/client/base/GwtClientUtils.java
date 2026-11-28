@@ -2213,7 +2213,7 @@ public class GwtClientUtils {
     // a Promise and what settles it, for an answer that comes later - a request's, a lookup's: resolved, or rejected
     // with an Error saying why - a lookup's saying whether a later lookup cancelled it, as a server call on a
     // controller does (GController)
-    public static final class PendingPromise {
+    public static class PendingPromise {
         public final JavaScriptObject promise;
         private JavaScriptObject resolve, reject;
 

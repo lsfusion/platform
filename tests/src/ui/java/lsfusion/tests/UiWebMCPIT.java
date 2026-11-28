@@ -67,8 +67,31 @@ public class UiWebMCPIT extends UiTest {
 
     // ... and `pick`, a JS function, of that data
     private String call(String tool, String arguments, String pick) {
-        return String.valueOf(page.evaluate("([tool, args]) => Promise.resolve(window.uiWebMCPTools[tool].execute(JSON.parse(args)))"
-                + ".then(answer => answer && answer.isError ? answer.content[0].text : (" + pick + ")(answer))", Arrays.asList(tool, arguments)));
+        return String.valueOf(page.evaluate("([tool, args]) => " + answer(pick), Arrays.asList(tool, arguments)));
+    }
+    private static String answer(String pick) {
+        return answer("window.uiWebMCPTools[tool].execute(JSON.parse(args))", pick);
+    }
+    private static String answer(String call, String pick) {
+        return "Promise.resolve(" + call + ").then(answer => answer && answer.isError ? answer.content[0].text : (" + pick + ")(answer))";
+    }
+
+    // ... and what it answers in `seconds`, or that it did not: a browser gives an agent's call only so long, and the
+    // page answers a call that is not done in BUDGET (10 s, WebMCP.java) or sooner
+    private String callWithin(int seconds, String tool, String arguments, String pick) {
+        return within(seconds, tool, "([tool, args, ms]) => Promise.race([" + answer(pick) + ", " + TIMEOUT + "])", Arrays.asList(tool, arguments, seconds * 1000));
+    }
+    // ... of a call made before (start): no answer by then fails the test, naming the call
+    private String within(int seconds, String what, String script, List<Object> args) {
+        Object answer = page.evaluate(script, args);
+        if (answer == null)
+            throw new AssertionError(what + " gave no answer in " + seconds + " s");
+        return String.valueOf(answer);
+    }
+    private static final String TIMEOUT = "new Promise(resolve => setTimeout(() => resolve(null), ms))";
+    // a call made now and not waited for: its answer read later (startedInterim)
+    private void start(String started, String tool, String arguments) {
+        page.evaluate("([started, tool, args]) => { window[started] = window.uiWebMCPTools[tool].execute(JSON.parse(args)); }", Arrays.asList(started, tool, arguments));
     }
 
     // what the script returned, each result as its value. An answer does not say where the script ran: a form's
@@ -88,8 +111,9 @@ public class UiWebMCPIT extends UiTest {
         String described = "tools => tools.map(tool => tool.name + ': ' + tool.description + JSON.stringify(window.uiWebMCPShape(tool.inputSchema))).sort().join('\\n')";
         Object listed = page.evaluate("() => window.uiWebMCPServer('tools/list').then(list => (" + described + ")(list.tools))");
         assertTrue("the server lists lsfusion_eval among its tools: " + listed, String.valueOf(listed).contains("lsfusion_eval: "));
-        assertTrue("... and not the page's own: " + listed, !String.valueOf(listed).contains(CLIENT_TOOL + ": "));
-        assertEquals(listed, page.evaluate("() => (" + described + ")(Object.keys(window.uiWebMCPTools).filter(name => name !== '" + CLIENT_TOOL + "').map(name => window.uiWebMCPTools[name]))"));
+        for (String own : PAGE_TOOLS)
+            assertTrue("... and not the page's own: " + listed, !String.valueOf(listed).contains(own + ": "));
+        assertEquals(listed, page.evaluate("own => (" + described + ")(Object.keys(window.uiWebMCPTools).filter(name => own.indexOf(name) < 0).map(name => window.uiWebMCPTools[name]))", PAGE_TOOLS));
         assertEquals("form,params,script", page.evaluate("() => Object.keys(window.uiWebMCPTools.lsfusion_eval.inputSchema.properties).sort().join()"));
     }
 
@@ -382,10 +406,15 @@ public class UiWebMCPIT extends UiTest {
     }
 
     private static final String CLIENT_TOOL = "lsfusion_client";
+    private static final String OPERATION_TOOL = "lsfusion_operation";
+    private static final List<String> PAGE_TOOLS = Arrays.asList(CLIENT_TOOL, OPERATION_TOOL);
 
     // a method of the form the user is in
     private String callForm(String method, String args) {
-        return call(CLIENT_TOOL, "{\"method\":\"" + method + "\",\"args\":" + args + ",\"form\":{}}");
+        return call(CLIENT_TOOL, formMethod(method, args));
+    }
+    private static String formMethod(String method, String args) {
+        return "{\"method\":\"" + method + "\",\"args\":" + args + ",\"form\":{}}";
     }
 
     // the page's own tool calls a method of the form the user is in, by the method's name, its arguments by theirs:
@@ -855,5 +884,199 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(noArguments, noArguments.startsWith("lsfusion_eval error: ") && noArguments.contains("'script' is required"));
         String missing = call("lsfusion_files_read", "{\"path\":\"/ui/UiWebMCPNoSuchFile.lsf\"}");
         assertTrue(missing, missing.startsWith("lsfusion_files_read error: "));
+    }
+
+    // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON
+    private String[] interim(int seconds, String tool, String arguments) {
+        return callWithin(seconds, tool, arguments, INTERIM).split(" \\| ");
+    }
+    private String[] startedInterim(int seconds, String started) {
+        return within(seconds, started, "([started, ms]) => Promise.race([" + answer("window[started]", INTERIM) + ", " + TIMEOUT + "])",
+                Arrays.asList(started, seconds * 1000)).split(" \\| ");
+    }
+    private static final String INTERIM = "answer => [answer.status, answer.operation, JSON.stringify(answer.waiting)].join(' | ')";
+    // ... that it waits for the user to answer a question or a message - its text, after the caption, the box's
+    // answers
+    private static void assertAsks(String[] interim, String kind, String text, String answers) {
+        assertEquals(String.join(" | ", interim), "waiting", interim[0]);
+        assertTrue(interim[2], interim[2].startsWith("{\"" + kind + "\":\"") && interim[2].endsWith(text + "\",\"answers\":" + answers + "}"));
+    }
+    // ... and lsfusion_operation's arguments, the operation's answer asked for, with the answer given, if it is
+    private static String operation(String operation) {
+        return "{\"operation\":\"" + operation + "\"}";
+    }
+    private static String operation(String operation, String answer) {
+        return "{\"operation\":\"" + operation + "\",\"answer\":\"" + answer + "\"}";
+    }
+    // the note, as the form the user is in has it
+    private String formNote() {
+        return call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPReadNote\",\"form\":{}}", VALUES);
+    }
+
+    // a call whose action opens a form and waits until it is closed - a NEW of a list does, opening the card - answers
+    // as the form opens that it waits, and for which form, by the address the tools take: the agent works in the form,
+    // closes it, and lsfusion_operation gives the call's own answer once the action, going on, is done
+    @Test
+    public void aCallWaitingForAFormAnswersWhatItWaitsFor() throws Exception {
+        openItems();
+        String[] waiting = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPOpenWait\"}"));
+        assertEquals(String.join(" | ", waiting), "waiting", waiting[0]);
+        String other = "{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}";
+        assertEquals("{\"form\":" + other + "}", waiting[2]);
+        assertThat(form("UiWebMCP.uiWebMCPOther")).isVisible();
+        assertEquals(OPERATION_TOOL + " error: operation `" + waiting[1] + "` waits for a form, which is answered by closing it: lsfusion_client with `form` " + other
+                        + ", `close` - or, for a form docked into no `FORMS` window, `changeProperty` of `formClose`",
+                call(OPERATION_TOOL, operation(waiting[1], "yes")));
+        // ... the form the agent works in by that address, and closes
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"in the form\"},\"form\":" + other + "}"));
+        assertThat(form("UiWebMCP.uiWebMCPOther").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue("in the form");
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"close\",\"form\":" + other + "}"));
+        assertThat(form("UiWebMCP.uiWebMCPOther")).hasCount(0);
+
+        // the call's answer, the action done after the form - and again, as an answer lost on its way is asked again
+        assertEquals("{}", call(OPERATION_TOOL, operation(waiting[1])));
+        assertEquals("{}", call(OPERATION_TOOL, operation(waiting[1])));
+        assertEquals(OPERATION_TOOL + " error: operation `" + waiting[1] + "` waits for no answer: it is done, lsfusion_operation without `answer` gives its answer", call(OPERATION_TOOL, operation(waiting[1], "yes")));
+        assertEquals("after the form", formNote());
+        assertEquals(OPERATION_TOOL + " error: no operation `none` on this page: an operation is the `operation` of a call's answer, and the page loaded again has none of the ones before",
+                call(OPERATION_TOOL, operation("none")));
+    }
+
+    // ... and one whose action asks a question, and, answered, asks again: each question is told in turn -
+    // lsfusion_operation tells the next one at once, even one asked before it was called -, the user answering it,
+    // until the action is done. An answer is to the question told: the agent's answer to the first, which the user has
+    // answered, is no answer to the second
+    @Test
+    public void aCallAskingAgainAnswersEachQuestionInTurn() throws Exception {
+        openItems();
+        String[] first = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
+        assertAsks(first, "question", "First?", "[\"yes\",\"no\"]");
+        answerDialog("First?", "Yes");
+        assertThat(dialog("Second?")).isVisible();
+        assertEquals(OPERATION_TOOL + " error: operation `" + first[1] + "` waits for what it has not told yet: lsfusion_operation without `answer` tells it",
+                call(OPERATION_TOOL, operation(first[1], "yes")));
+        assertThat(dialog("Second?")).isVisible();
+        String[] next = interim(5, OPERATION_TOOL, operation(first[1]));
+        assertAsks(next, "question", "Second?", "[\"yes\",\"no\"]");
+        assertEquals(first[1], next[1]);
+        answerDialog("Second?", "Yes");
+        assertEquals("{}", call(OPERATION_TOOL, operation(first[1])));
+        assertEquals("asked twice", formNote());
+    }
+
+    // ... and the agent answers them itself, as the user does: lsfusion_operation, given the answer - one of those the
+    // call says -, answers what the operation is then - the next question at once, its answer once it is done; an
+    // answer that is none of them is refused, the question left asked. A message is answered as a question is
+    @Test
+    public void anAgentAnswersWhatTheCallAsks() throws Exception {
+        openItems();
+        String[] first = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
+        assertAsks(first, "question", "First?", "[\"yes\",\"no\"]");
+        assertEquals(OPERATION_TOOL + " error: `answer` must be one of yes, no", call(OPERATION_TOOL, operation(first[1], "maybe")));
+        assertThat(dialog("First?")).isVisible();
+        assertAsks(interim(5, OPERATION_TOOL, operation(first[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");
+        assertThat(dialog("First?")).hasCount(0);
+        assertThat(dialog("Second?")).isVisible();
+        assertEquals("{}", call(OPERATION_TOOL, operation(first[1], "yes")));
+        assertThat(dialog("Second?")).hasCount(0);
+        assertEquals("asked twice", formNote());
+
+        String[] told = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPTell\"}"));
+        assertAsks(told, "message", "Told", "[\"close\"]");
+        assertEquals("{}", call(OPERATION_TOOL, operation(told[1], "close")));
+        assertThat(dialog("Told")).hasCount(0);
+        assertEquals("told", formNote());
+    }
+
+    // ... and a question the client asks itself, before any request: closing a form whose changes are not saved - the
+    // form's close button pressed by the agent, lsfusion_client's `close` -, the call answers it as it does an
+    // action's, and goes on with the answer as the call: a no leaves the form open, the call done; after a yes, the
+    // question the close's request asks is the call's next
+    @Test
+    public void aCallClosingAChangedFormAnswersTheClientsQuestion() throws Exception {
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPClosing");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).isVisible();
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"uiWebMCPNote\",\"value\":\"not saved\"}"));
+        String question = "Do you really want close the form without applying the changes ?";
+        String[] pressed = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"formClose\"}"));
+        assertAsks(pressed, "question", question, "[\"yes\",\"no\"]");
+        answerDialog(question, "No");
+        assertEquals("{}", call(OPERATION_TOOL, operation(pressed[1])));
+        assertThat(form).isVisible();
+
+        String[] asked = interim(8, CLIENT_TOOL, formMethod("close", "{}"));
+        assertAsks(asked, "question", question, "[\"yes\",\"no\"]");
+        assertThat(dialog(question)).isVisible();
+        assertAsks(interim(5, OPERATION_TOOL, operation(asked[1], "yes")), "question", "Closing?", "[\"yes\",\"no\"]");
+        assertThat(dialog(question)).hasCount(0);
+        assertThat(dialog("Closing?")).isVisible();
+        assertEquals("{}", call(OPERATION_TOOL, operation(asked[1], "yes")));
+        assertThat(dialog("Closing?")).hasCount(0);
+        assertThat(form).hasCount(0);
+    }
+
+    // a call held up by a question another call's action asks in the same form - its request waits behind that one's -
+    // is not told that question: it answers as one that takes long, and has no question to answer; the call whose
+    // action asks is told both of its questions, and once they are answered through it both calls are done
+    @Test
+    public void aCallHeldUpByAnotherCallsQuestionIsNotToldIt() throws Exception {
+        openItems();
+        hold(); // both calls' requests made before the answer to the first one comes
+        start("uiWebMCPAsking", CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
+        start("uiWebMCPHeldUp", CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPNote\",\"value\":\"held up\"}"));
+        release();
+        String[] asking = startedInterim(8, "uiWebMCPAsking");
+        assertAsks(asking, "question", "First?", "[\"yes\",\"no\"]");
+        String[] heldUp = startedInterim(12, "uiWebMCPHeldUp"); // once the call has run 10 s
+        assertEquals(String.join(" | ", heldUp), "running", heldUp[0]);
+        String noAnswer = OPERATION_TOOL + " error: operation `" + heldUp[1] + "` waits for no answer: it runs";
+        assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes")));
+        assertAsks(interim(5, OPERATION_TOOL, operation(asking[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");
+        assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes"))); // nor is the next question told to it
+        assertEquals("{}", call(OPERATION_TOOL, operation(asking[1], "yes")));
+        assertEquals("{}", call(OPERATION_TOOL, operation(heldUp[1])));
+        assertEquals("held up", formNote());
+    }
+
+    // an exec of the navigator whose action asks, and fails once answered: the call is told the question - the
+    // navigator's controller knows the call its exec is for -, and its answer is the failure, which the server sends
+    // to the request's continuation: the navigator's controller rejects the exec's Promise then too, as a form's does
+    @Test
+    public void aNavigatorCallFailingAfterItsQuestionAnswersTheFailure() {
+        loadWithAgent();
+        String[] asked = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
+        assertAsks(asked, "question", "Crash?", "[\"yes\",\"no\"]");
+        String failed = call(OPERATION_TOOL, operation(asked[1], "yes"));
+        assertTrue(failed, failed.startsWith("lsfusion_exec error: ") && failed.contains("uiWebMCPCrash: the action failed"));
+        closeDialog("uiWebMCPCrash: the action failed");
+        reported("uiWebMCPCrash: the action failed");
+    }
+
+    // the items form, open, of the three items
+    private void openItems() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator items = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(items.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
+    }
+
+    // a call that takes longer than the page waits answers, before it is done, that it runs; lsfusion_operation gives
+    // its answer once it is
+    @Test
+    public void aLongCallAnswersThatItRuns() {
+        loadWithAgent();
+        String[] running = interim(15, "lsfusion_eval", "{\"script\":\"run() { sleep(12000); RETURN 7; }\"}");
+        assertEquals(String.join(" | ", running), "running", running[0]);
+        assertEquals("7", call(OPERATION_TOOL, operation(running[1]), VALUES));
+    }
+
+    // ... and a wait of the client's own, which ends by itself - a function of the page that answers later -, is no
+    // wait for the user: the call answers when it is done, with the answer
+    @Test
+    public void aWaitThatEndsByItselfIsNoWaitForTheUser() {
+        loadWithAgent();
+        page.evaluate("() => { window.uiWebMCPLater = (controller, onResult) => { setTimeout(() => onResult('later'), 1500); }; }");
+        assertEquals("later", callWithin(8, "lsfusion_eval", "{\"script\":\"run() { LOCAL r = STRING (); INTERNAL CLIENT 'uiWebMCPLater' TO r; RETURN r(); }\"}", VALUES));
     }
 }

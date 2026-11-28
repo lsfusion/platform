@@ -4,7 +4,6 @@ import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.action.GControllerResultAction;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.ServerResponseCallback;
-import lsfusion.gwt.client.form.controller.dispatch.ExceptionResult;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
 
@@ -120,18 +119,27 @@ public abstract class GController {
     protected abstract GwtActionDispatcher getControllerDispatcher();
 
     // dispatch already ran and assigned the requestIndex; register {resolve, reject} under it (synchronously, before the
-    // response macrotask). If the context is already closed the dispatch was skipped -> reject so the Promise can't hang.
+    // response macrotask) - and the agent's call it is made for, if any (WebMCP.operation, getOperation). If
+    // the context is already closed the dispatch was skipped -> reject so the Promise can't hang.
     private native JavaScriptObject createControllerPromise(double requestIndex) /*-{
         var self = this;
         var callbacks = this.@GController::controllerCallbacks;
+        var operation = @lsfusion.gwt.client.form.controller.WebMCP::operation;
         return new $wnd.Promise(function (resolve, reject) {
-            callbacks[requestIndex] = { resolve: resolve, reject: reject };
+            callbacks[requestIndex] = { resolve: resolve, reject: reject, operation: operation };
             if(self.@GController::isClosed()())
                 @GController::rejectControllerCallback(*)(callbacks, requestIndex, "Form is closed", false);
         });
     }-*/;
+    // ... and the agent's call the promise pending under a request's index is for
+    public native JavaScriptObject getOperation(double requestIndex) /*-{
+        var callbacks = this.@GController::controllerCallbacks;
+        var callback = callbacks[requestIndex];
+        return callback && callback.operation || null;
+    }-*/;
 
-    // rejects the pending controller promise on transport/RPC failure (the terminal action would never arrive)
+    // the answer to a request, dispatched by the controller's dispatcher - which, the request failed, rejects the
+    // pending promise (onServerInvocationFailed, the form's and the navigator's), the terminal action never arriving
     protected class ControllerServerResponseCallback extends ServerResponseCallback {
         public ControllerServerResponseCallback() {
             super(false);
@@ -139,11 +147,6 @@ public abstract class GController {
         @Override
         protected GwtActionDispatcher getDispatcher() {
             return getControllerDispatcher();
-        }
-        @Override
-        public void onFailure(ExceptionResult exceptionResult) {
-            super.onFailure(exceptionResult);
-            controllerCallbackException(exceptionResult.requestIndex, "Request failed", false);
         }
     }
 

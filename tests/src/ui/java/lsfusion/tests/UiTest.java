@@ -454,12 +454,16 @@ public abstract class UiTest {
         assertThat(popup).hasCount(0);
     }
 
-    // a dialog the platform shows, saying the text - a message, an error -, and it closed by its Close button
+    // a dialog the platform shows, saying the text - a message, an error -, and it closed by its Close button, or
+    // answered by another of its buttons
     protected Locator dialog(String text) {
         return page.locator(".modal-content").filter(new Locator.FilterOptions().setHasText(text));
     }
     protected void closeDialog(String text) {
-        dialog(text).getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Close").setExact(true)).click();
+        answerDialog(text, "Close");
+    }
+    protected void answerDialog(String text, String button) {
+        dialog(text).getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(button).setExact(true)).click();
         assertThat(dialog(text)).hasCount(0);
     }
 

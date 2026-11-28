@@ -25,9 +25,38 @@ uiWebMCPParent 'Parent' = DATA UiWebMCPItem (UiWebMCPItem);
 uiWebMCPTouch 'Touch' (UiWebMCPItem i) { uiWebMCPNote() <- 'touched ' + uiWebMCPName(i); }
 // ... and one the server fails
 uiWebMCPCrash 'Crash' INTERNAL <{ if (true) throw new Error("uiWebMCPCrash: the action failed"); }>;
+// ... and what waits for the user: one that opens a form into the FORMS window and waits until it is closed - as a
+// NEW of a list does, opening the card -, going on after that, one that asks a question and another once the first is
+// answered, and one that shows a message
+uiWebMCPOpenWait 'Open and wait' () {
+    SHOW uiWebMCPOther WINDOW WAIT;
+    uiWebMCPNote() <- 'after the form';
+}
+uiWebMCPAskTwice 'Ask twice' () {
+    ASK 'First?' DO
+        ASK 'Second?' DO
+            uiWebMCPNote() <- 'asked twice';
+}
+uiWebMCPTell 'Tell' () {
+    MESSAGE 'Told';
+    uiWebMCPNote() <- 'told';
+}
+// ... and one that asks, and the server fails once it is answered: in the continuation of the request
+uiWebMCPAskCrash 'Ask, then crash' () {
+    ASK 'Crash?' DO
+        uiWebMCPCrash();
+}
+
+// ... and a form that asks once it closes: a question of the close's own request
+FORM uiWebMCPClosing 'WebMCP closing'
+    PROPERTIES() uiWebMCPNote
+    EVENTS ON CLOSE {
+        ASK 'Closing?';
+    }
+;
 
 FORM uiWebMCPItems 'WebMCP items'
-    PROPERTIES() uiWebMCPNote, uiWebMCPCrash
+    PROPERTIES() uiWebMCPNote, uiWebMCPCrash, uiWebMCPOpenWait, uiWebMCPAskTwice, uiWebMCPTell
     OBJECTS i = UiWebMCPItem
     PROPERTIES(i) name = uiWebMCPName, quantity = uiWebMCPQuantity, date = uiWebMCPDate, touch = uiWebMCPTouch
     FILTERGROUP many
@@ -43,6 +72,7 @@ NAVIGATOR {
         NEW uiWebMCPOther;
         NEW uiWebMCPLabelled;
         NEW uiWebMCPItems;
+        NEW uiWebMCPClosing;
     }
 }
 

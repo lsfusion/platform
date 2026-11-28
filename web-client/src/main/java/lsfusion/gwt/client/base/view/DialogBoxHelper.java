@@ -57,20 +57,22 @@ public class DialogBoxHelper {
         showMessageBox(caption, contents, null, popupOwner, closeCallback);
     }
 
-    public static void showMessageBox(String caption, Widget contents, String backgroundClass, PopupOwner popupOwner, final CloseCallback closeCallback) {
-        new MessageBox(caption, contents, backgroundClass, 0, closeCallback, OptionType.CLOSE, OptionType.CLOSE).show(popupOwner);
+    public static MessageBox showMessageBox(String caption, Widget contents, String backgroundClass, PopupOwner popupOwner, final CloseCallback closeCallback) {
+        MessageBox messageBox = new MessageBox(caption, contents, backgroundClass, 0, closeCallback, OptionType.CLOSE, OptionType.CLOSE);
+        messageBox.show(popupOwner);
+        return messageBox;
     }
 
-    public static void showConfirmBox(String caption, String message, PopupOwner popupOwner, final CloseCallback closeCallback) {
-        showConfirmBox(caption, new HTML(message), popupOwner, closeCallback);
+    public static MessageBox showConfirmBox(String caption, String message, PopupOwner popupOwner, final CloseCallback closeCallback) {
+        return showConfirmBox(caption, new HTML(message), popupOwner, closeCallback);
     }
 
-    public static void showConfirmBox(String caption, Widget widget, PopupOwner popupOwner, final CloseCallback closeCallback) {
-        showConfirmBox(caption, widget, false, 0, 0, popupOwner, closeCallback);
+    public static MessageBox showConfirmBox(String caption, Widget widget, PopupOwner popupOwner, final CloseCallback closeCallback) {
+        return showConfirmBox(caption, widget, false, 0, 0, popupOwner, closeCallback);
     }
 
-    public static void showConfirmBox(String caption, Widget contents, boolean cancel, int timeout, int initialValue, PopupOwner popupOwner, final CloseCallback closeCallback) {
-        showConfirmBox(caption, contents, timeout, cancel ? new OptionType[]{OptionType.YES, OptionType.NO, OptionType.CLOSE} : new OptionType[] {OptionType.YES, OptionType.NO}, initialValue, popupOwner, closeCallback);
+    public static MessageBox showConfirmBox(String caption, Widget contents, boolean cancel, int timeout, int initialValue, PopupOwner popupOwner, final CloseCallback closeCallback) {
+        return showConfirmBox(caption, contents, timeout, cancel ? new OptionType[]{OptionType.YES, OptionType.NO, OptionType.CLOSE} : new OptionType[] {OptionType.YES, OptionType.NO}, initialValue, popupOwner, closeCallback);
     }
     
     public static MessageBox showConfirmBox(String caption, Widget contents, OptionType[] options, PopupOwner popupOwner, final CloseCallback closeCallback) {
@@ -85,6 +87,7 @@ public class DialogBoxHelper {
     @SuppressWarnings("GWTStyleCheck")
     public static final class MessageBox extends DialogModalWindow {
         private final CloseCallback closeCallback;
+        private final OptionType[] options;
         private FormButton activeButton;
         private Timer timeoutTimer;
 
@@ -98,6 +101,7 @@ public class DialogBoxHelper {
             GwtClientUtils.addClassName(dialog, "modal-dialog-scrollable");
 
             this.closeCallback = closeCallback;
+            this.options = options;
 
             setBodyWidget(contents);
 
@@ -154,7 +158,11 @@ public class DialogBoxHelper {
             return optionButton;
         }
         
-        private void hide(final OptionType option) {
+        // the box's options, and one chosen as its button chooses it - by an agent too (WebMCP.boxPrompt)
+        public OptionType[] getOptions() {
+            return options;
+        }
+        public void hide(final OptionType option) {
             hide();
             if (closeCallback != null) {
                 closeCallback.closed(option);
