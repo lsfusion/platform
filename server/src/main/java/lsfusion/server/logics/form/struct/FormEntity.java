@@ -70,6 +70,7 @@ import lsfusion.server.logics.form.interactive.design.auto.DefaultFormView;
 import lsfusion.server.logics.form.interactive.event.FormServerEvent;
 import lsfusion.server.logics.form.interactive.event.FormServerScheduler;
 import lsfusion.server.logics.form.open.FormSelector;
+import lsfusion.server.logics.form.open.interactive.ContainerWindowFormType;
 import lsfusion.server.logics.form.stat.FormGroupHierarchyCreator;
 import lsfusion.server.logics.form.stat.GroupObjectHierarchy;
 import lsfusion.server.logics.form.stat.StaticDataGenerator;
@@ -2115,6 +2116,13 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
                 return form.second.getFinal(exEntity);
         }
         return null;
+    }
+
+    // the container SHOW / DIALOG ... IN opens a form in, in this form: this form's own one - a customized copy's -, none
+    // when this form's design has none
+    public ContainerWindowFormType getExEntity(ContainerWindowFormType windowType) {
+        ComponentView container = getExEntity(windowType.container);
+        return container != null ? new ContainerWindowFormType(container) : null;
     }
 
     // a component the design removes stays among the form's components, in no container: none of the form's. Checked after

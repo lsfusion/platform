@@ -13,7 +13,6 @@ grammar LsfLogics;
     import lsfusion.base.col.interfaces.immutable.ImList;
     import lsfusion.interop.action.ServerResponse;
     import lsfusion.interop.form.WindowFormType;
-    import lsfusion.interop.form.ContainerWindowFormType;
     import lsfusion.interop.form.DockedWindowFormType;
     import lsfusion.server.logics.navigator.window.FormsWindow;
     import lsfusion.interop.form.ModalityWindowFormType;
@@ -88,6 +87,7 @@ grammar LsfLogics;
     import lsfusion.server.logics.form.interactive.property.GroupObjectStateProp;
     import lsfusion.server.logics.form.interactive.property.ColumnProp;
     import lsfusion.server.logics.form.open.MappedForm;
+    import lsfusion.server.logics.form.open.interactive.ContainerWindowFormType;
     import lsfusion.server.logics.form.stat.FormSelectTop;
     import lsfusion.server.logics.form.stat.SelectTop;
     import lsfusion.server.logics.form.stat.struct.FormIntegrationType;
@@ -3872,7 +3872,7 @@ windowTypeLiteral returns [WindowFormType val]
 	|   'IN' fc = formComponentID {
 	        if(inMainParseState()) {
                 self.getChecks().checkComponentIsContainer($fc.component);
-                $val = new ContainerWindowFormType($fc.component.getID());
+                $val = new ContainerWindowFormType($fc.component);
 	        }
 	     }
 	;

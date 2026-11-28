@@ -25,7 +25,7 @@ public interface WindowFormType {
     static WindowFormType deserialize(DataInputStream inStream) throws IOException {
         int type = inStream.readByte();
         if (type == 0) {
-            return ContainerWindowFormType.deserialize(inStream);
+            return ClientContainerWindowFormType.deserialize(inStream);
         } else if (type == 2) {
             return DockedWindowFormType.deserialize(inStream);
         } else {

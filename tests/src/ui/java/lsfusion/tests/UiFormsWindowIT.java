@@ -643,12 +643,12 @@ public class UiFormsWindowIT extends UiTest {
         assertEquals(0, gained.size());
     }
 
-    // a form shown in a container that closes itself and shows itself there again, in one answer: the form that comes
-    // takes the place the closed one leaves, laid out as it was, as a form in a FORMS window takes its tab. The client
-    // compared the two opens' types by identity, built the form a container of its own in the form just closed, which
-    // has no such container, and failed
+    // a form shown in a container that recreates itself - closes and opens again as it was opened, in one answer -: the
+    // form that comes takes the place the closed one leaves, laid out as it was, as a form in a FORMS window takes its
+    // tab. The client compared the two opens' types by identity, built the form a container of its own in the form just
+    // closed, which has no such container, and failed
     @Test
-    public void aFormInAContainerShownThereAgainAsItClosesTakesItsPlace() throws Exception {
+    public void aFormInAContainerRecreatedTakesItsPlace() throws Exception {
         Locator launcher = launcher(), guest = launcher.locator("[lsfusion-form='" + GUEST + "']"),
                 fresh = launcher.locator("[lsfusion-form='" + GUEST + "']:not([ui-test-closed])");
         String text = "[lsfusion-container='PROPERTY(uiFormsWindowText())']";
@@ -657,11 +657,25 @@ public class UiFormsWindowIT extends UiTest {
         guest.evaluate("form => form.setAttribute('ui-test-closed', '')");
         String closed = box(guest.locator(text));
 
-        action(guest, "uiFormsWindowGuestAgain").click();
+        action(guest, "uiFormsWindowGuestRecreate").click();
         assertThat(fresh).isVisible();
         assertThat(guest).hasCount(1);
         settled();
         assertEquals(closed, box(fresh.locator(text)));
+    }
+
+    // a form shown in a container that closes itself and, in one answer, shows itself naming the launcher's container
+    // again: IN looks it up in the design of the form in context, the closing guest, which has none, so the form is
+    // shown as with no IN, a tab (sacrificed: a form keeps no link to the form whose container it is shown in)
+    @Test
+    public void aFormInAContainerShownThereAgainByItselfOpensAsWithNoIn() throws Exception {
+        Locator launcher = launcher(), guest = launcher.locator("[lsfusion-form='" + GUEST + "']");
+        action(launcher, "uiFormsWindowGuestIntoLauncher").click();
+        assertThat(guest).isVisible();
+
+        action(guest, "uiFormsWindowGuestAgain").click();
+        assertThat(guest).hasCount(0);
+        assertThat(form(GUEST)).hasAttribute("lsfusion-form-window", "System.forms");
     }
 
     // a form shown in a container of a form whose close, asked before, is answered while the client's placeholder for

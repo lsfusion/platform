@@ -9,7 +9,7 @@ import lsfusion.gwt.client.navigator.window.GDockedWindowFormType;
 import lsfusion.gwt.client.navigator.window.GModalityWindowFormType;
 import lsfusion.gwt.server.MainDispatchServlet;
 import lsfusion.http.provider.form.FormSessionObject;
-import lsfusion.interop.form.ContainerWindowFormType;
+import lsfusion.interop.form.ClientContainerWindowFormType;
 import lsfusion.interop.form.DockedWindowFormType;
 import lsfusion.interop.form.ModalityWindowFormType;
 
@@ -99,8 +99,8 @@ public class ClientAsyncToGwtConverter extends CachedFormObjectConverter {
         return null;
     }
 
-    @Converter(from = ContainerWindowFormType.class)
-    public GContainerWindowFormType convertContainerWindowFormType(ContainerWindowFormType containerWindowFormType) {
+    @Converter(from = ClientContainerWindowFormType.class)
+    public GContainerWindowFormType convertContainerWindowFormType(ClientContainerWindowFormType containerWindowFormType) {
         return new GContainerWindowFormType(containerWindowFormType.inContainerId);
     }
 

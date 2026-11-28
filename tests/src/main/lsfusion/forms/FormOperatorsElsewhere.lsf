@@ -34,7 +34,14 @@ DESIGN foeItems {
         NEW foeThird { caption = 'Third'; NEW foeThirdInner; }
     }
     NEW foeFolded { caption = 'Folded'; collapsible = TRUE; MOVE PROPERTY(foeNote()); }
+    NEW foeShowPane;
 }
+
+// whether the guest was shown as with no IN - docked, NOWAIT - rather than IN a container
+foeGuestDocked = DATA LOCAL BOOLEAN ();
+FORM foeGuest 'Guest'
+    EVENTS ON INIT { foeGuestDocked() <- isDocked(); }
+;
 
 FORM foeOther 'Another form'
     OBJECTS o = FoeItem
@@ -131,11 +138,13 @@ testOperatorsOfAnotherForm 'An operator naming an element of a form another form
 }
 
 // a component the design of a customized copy removes is none of the copy's, though the copy keeps it among its
-// components: ACTIVATE TAB of the removed tab has no effect. It used to fail on the container the tab is in no more
+// components: ACTIVATE TAB of the removed tab has no effect, and SHOW IN the removed container shows the form as with no
+// IN. They used to fail on the container the tab is in no more, and on looking for the container in the copy's design
 foeRemovedRan = DATA LOCAL BOOLEAN ();
 foeRunRemoved () {
     foeRemovedRan() <- TRUE;
     TRY { ACTIVATE TAB foeItems.foeThird; } CATCH { foeFail('ACTIVATE TAB'); }
+    TRY { SHOW foeGuest IN foeItems.foeShowPane NOWAIT; } CATCH { foeFail('SHOW IN'); }
 }
 
 // the code for all users, as CustomizedForms gives it
@@ -145,11 +154,12 @@ foeCustomize (TEXT code) {
 }
 
 testRemovedInACustomizedForm 'An operator naming a component a customized copy removes has no effect' () {
-    foeCustomize(r'EXTEND FORM foeItems EVENTS ON INIT foeRunRemoved(); DESIGN foeItems { REMOVE foeThird; }');
+    foeCustomize(r'EXTEND FORM foeItems EVENTS ON INIT foeRunRemoved(); DESIGN foeItems { REMOVE foeThird; REMOVE foeShowPane; }');
     TRY {
         SHOW foeItems NOWAIT;
         assertTrue(foeRemovedRan(), 'the customized copy did not run its ON INIT');
         assertNull(foeFailed(), foeFailed());
+        assertTrue(foeGuestDocked(), 'SHOW IN the removed container did not show the form as with no IN');
     } FINALLY {
         foeCustomize(NULL);
     }

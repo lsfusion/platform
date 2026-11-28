@@ -27,6 +27,7 @@ import lsfusion.server.logics.form.interactive.controller.remote.serialization.C
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.listener.FocusListener;
 import lsfusion.server.logics.form.interactive.listener.RemoteFormListener;
+import lsfusion.server.logics.form.open.interactive.ContainerShowFormType;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
@@ -47,7 +48,9 @@ public abstract class RemoteUIContext extends AbstractContext {
     }
 
     protected void requestFormUserInteraction(RemoteForm remoteForm, FormOptions options, ExecutionStack stack) throws SQLException, SQLHandledException {
-        FormClientAction action = new FormClientAction(options.activateType, options.syncType, remoteForm, remoteForm.initClientData(stack), options.type, options.formId);
+        // IN a container: the client gets the container's id
+        ShowFormType clientType = options.type instanceof ContainerShowFormType ? ((ContainerShowFormType) options.type).getClientType() : options.type;
+        FormClientAction action = new FormClientAction(options.activateType, options.syncType, remoteForm, remoteForm.initClientData(stack), clientType, options.formId);
         if(options.type.isModal() && options.syncType)
             requestUserInteraction(action);
         else

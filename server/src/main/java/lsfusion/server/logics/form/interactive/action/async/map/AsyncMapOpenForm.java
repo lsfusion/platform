@@ -12,8 +12,10 @@ import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.form.interactive.action.async.AsyncEventExec;
 import lsfusion.server.logics.form.interactive.action.async.AsyncOpenForm;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.ConnectionContext;
+import lsfusion.server.logics.form.interactive.controller.remote.serialization.FormInstanceContext;
 import lsfusion.server.logics.form.interactive.dialogedit.ClassFormSelector;
 import lsfusion.server.logics.form.open.FormSelector;
+import lsfusion.server.logics.form.open.interactive.ContainerWindowFormType;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
@@ -102,10 +104,17 @@ public class AsyncMapOpenForm<T extends PropertyInterface> extends AsyncMapExec<
         
         FormEntity staticForm = formSelector != null ? formSelector.getStaticForm(ThreadLocalContext.getBusinessLogics(), objectClass) : null;
 
+        WindowFormType mappedType = type;
+        if(mappedType instanceof ContainerWindowFormType) { // IN: the container the form the property is on has
+            mappedType = context instanceof FormInstanceContext ? ((FormInstanceContext) context).entity.getExEntity((ContainerWindowFormType) mappedType) : null;
+            if(mappedType == null) // none: the form is shown as with no IN, which the answer brings
+                return null;
+        }
+
         return new AsyncOpenForm(staticForm != null ? staticForm.getCanonicalName() : null, 
                                  staticForm != null ? staticForm.getLocalizedCaption() : null,
                                  staticForm != null ? staticForm.getImage(context) : null,
-                                 activateType, formId, modal, type);
+                                 activateType, formId, modal, mappedType);
     }
 
     @Override
@@ -157,10 +166,13 @@ public class AsyncMapOpenForm<T extends PropertyInterface> extends AsyncMapExec<
     // the type byte doubles as a priority - the lower one wins - which is enough while a type is only a kind. A docked
     // open also carries WHERE it goes, and two branches that name different windows have no common destination, so
     // they do not merge: the branch fallback (Action.getBranchAsyncEventExec) predicts one of them, and when the form
-    // arrives for the other window, the placeholder put in the predicted one is closed on arrival
+    // arrives for the other window, the placeholder put in the predicted one is closed on arrival. An open IN a
+    // container goes only there, so it merges only with one IN the same container
     private static WindowFormType mergeType(WindowFormType type, WindowFormType other) {
         if(type instanceof DockedWindowFormType && other instanceof DockedWindowFormType
                 && !((DockedWindowFormType) type).window.equals(((DockedWindowFormType) other).window))
+            return null;
+        if((type instanceof ContainerWindowFormType || other instanceof ContainerWindowFormType) && !type.equals(other))
             return null;
         return type.getType() <= other.getType() ? type : other;
     }

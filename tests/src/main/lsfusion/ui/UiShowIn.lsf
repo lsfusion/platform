@@ -1,0 +1,50 @@
+MODULE UiShowIn;
+
+REQUIRE System, SystemEvents;
+
+// the forms UiShowInIT works on in the browser: a host with a container its action shows a guest IN, the host
+// customized by a code - a copy, with containers of its own -, and another form with the same action and no such
+// container
+
+uiShowInNote 'Note' = DATA LOCAL STRING[50] ();
+uiShowInExtra 'Extra' = DATA LOCAL STRING[50] ();
+uiShowInGuestNote 'Guest note' = DATA LOCAL STRING[50] ();
+
+FORM uiShowInGuest 'Guest'
+    PROPERTIES() uiShowInGuestNote
+;
+
+FORM uiShowInHost 'Host'
+    PROPERTIES() uiShowInNote
+;
+
+DESIGN uiShowInHost {
+    NEW uiShowInPane {
+        tabbed = TRUE;
+    }
+}
+
+uiShowInOpen 'Open guest' () {
+    SHOW uiShowInGuest IN uiShowInHost.uiShowInPane NOWAIT;
+}
+
+EXTEND FORM uiShowInHost
+    PROPERTIES() uiShowInOpen
+;
+
+FORM uiShowInOther 'Other'
+    PROPERTIES() uiShowInNote, uiShowInOpen
+;
+
+NAVIGATOR {
+    NEW FOLDER uiShowInFolder 'UI show in' WINDOW toolbar {
+        NEW uiShowInHost;
+        NEW uiShowInOther;
+    }
+}
+
+// the host customized for all users by a code that adds a property; with no parameter, the code dropped
+uiShowInCustomize (BOOLEAN on) {
+    dataExtendCode(form('UiShowIn.uiShowInHost')) <- 'EXTEND FORM uiShowInHost PROPERTIES() uiShowInExtra' IF on;
+    APPLY;
+}

@@ -315,12 +315,15 @@ uiFormsWindowGuestIntoBox 'Guest into box' () { SHOW uiFormsWindowGuest IN uiFor
 uiFormsWindowGuestIntoTabs 'Guest into tabs' () { SHOW uiFormsWindowGuest IN uiFormsWindowLauncher.guestTabs NOWAIT; }
 EXTEND FORM uiFormsWindowLauncher PROPERTIES() uiFormsWindowGuestIntoBox, uiFormsWindowGuestIntoTabs;
 
-// the guest's own action that closes it and shows it again in the launcher's container it is in, in the same answer
+// the guest's own actions: one that closes it and, in the same answer, shows it again naming the launcher's container it
+// is in, which the guest's own design does not have, and one that recreates it - closes it and opens it again as it was
+// opened
 uiFormsWindowGuestAgain 'Guest again' () {
     formClose();
     SHOW uiFormsWindowGuest IN uiFormsWindowLauncher.guestPane NOWAIT;
 }
-EXTEND FORM uiFormsWindowGuest PROPERTIES() uiFormsWindowGuestAgain;
+uiFormsWindowGuestRecreate 'Recreate guest' () { formRecreate(); }
+EXTEND FORM uiFormsWindowGuest PROPERTIES() uiFormsWindowGuestAgain, uiFormsWindowGuestRecreate;
 
 // the launcher's close, after a mark: the client does not predict what stands after the mark's APPLY, so the launcher
 // stays in its window until the answer - and, NOWAIT, in use: the request does not block the page meanwhile

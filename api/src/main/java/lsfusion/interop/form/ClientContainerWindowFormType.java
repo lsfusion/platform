@@ -4,11 +4,11 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
-public class ContainerWindowFormType implements WindowFormType {
+public class ClientContainerWindowFormType implements WindowFormType {
 
     public Integer inContainerId;
 
-    public ContainerWindowFormType(Integer inContainerId) {
+    public ClientContainerWindowFormType(Integer inContainerId) {
         this.inContainerId = inContainerId;
     }
 
@@ -27,7 +27,7 @@ public class ContainerWindowFormType implements WindowFormType {
         outStream.writeInt(inContainerId);
     }
 
-    public static ContainerWindowFormType deserialize(DataInputStream inStream) throws IOException {
-        return new ContainerWindowFormType(inStream.readInt());
+    public static ClientContainerWindowFormType deserialize(DataInputStream inStream) throws IOException {
+        return new ClientContainerWindowFormType(inStream.readInt());
     }
 }

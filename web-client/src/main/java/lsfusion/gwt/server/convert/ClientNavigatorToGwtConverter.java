@@ -15,7 +15,7 @@ import lsfusion.gwt.client.navigator.GNavigatorFolder;
 import lsfusion.gwt.client.navigator.window.*;
 import lsfusion.gwt.server.MainDispatchServlet;
 import lsfusion.interop.action.ClientAction;
-import lsfusion.interop.form.ContainerWindowFormType;
+import lsfusion.interop.form.ClientContainerWindowFormType;
 import lsfusion.interop.form.DockedWindowFormType;
 import lsfusion.interop.form.ModalityWindowFormType;
 import lsfusion.interop.navigator.NavigatorScheduler;
@@ -150,8 +150,8 @@ public class ClientNavigatorToGwtConverter extends CachedObjectConverter {
         return null;
     }
 
-    @Converter(from = ContainerWindowFormType.class)
-    public GContainerWindowFormType convertContainerWindowFormType(ContainerWindowFormType containerWindowFormType) {
+    @Converter(from = ClientContainerWindowFormType.class)
+    public GContainerWindowFormType convertContainerWindowFormType(ClientContainerWindowFormType containerWindowFormType) {
         return new GContainerWindowFormType(containerWindowFormType.inContainerId);
     }
 

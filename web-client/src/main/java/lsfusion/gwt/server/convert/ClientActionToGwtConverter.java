@@ -44,7 +44,7 @@ import lsfusion.gwt.server.FileUtils;
 import lsfusion.gwt.server.MainDispatchServlet;
 import lsfusion.http.provider.form.FormSessionObject;
 import lsfusion.interop.action.*;
-import lsfusion.interop.form.ContainerShowFormType;
+import lsfusion.interop.form.ClientContainerShowFormType;
 import lsfusion.interop.form.DockedShowFormType;
 import lsfusion.interop.form.ModalityShowFormType;
 import lsfusion.interop.form.print.FormPrintType;
@@ -132,8 +132,8 @@ public class ClientActionToGwtConverter extends ObjectConverter {
         return modalityType;
     }
 
-    @Converter(from = ContainerShowFormType.class)
-    public GContainerShowFormType convertModalityType(ContainerShowFormType containerShowTypeX) {
+    @Converter(from = ClientContainerShowFormType.class)
+    public GContainerShowFormType convertModalityType(ClientContainerShowFormType containerShowTypeX) {
         return new GContainerShowFormType(containerShowTypeX.inContainerId);
     }
 

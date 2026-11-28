@@ -53,20 +53,18 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
     private final WindowFormType windowType;
 
     private ShowFormType getShowFormType(boolean syncType) {
-        WindowFormType windowType = this.windowType;
-        if (windowType == null) {
-            windowType = syncType ? ModalityWindowFormType.FLOAT : new DockedWindowFormType(FormsWindow.DEFAULT_DOCKED_WINDOW_NAME);
-        }
+        if (windowType == null)
+            return getDefaultShowFormType(syncType);
 
         if (windowType instanceof ContainerWindowFormType) {
-            return new ContainerShowFormType(((ContainerWindowFormType) windowType).getInContainerId());
+            return new ContainerShowFormType((ContainerWindowFormType) windowType);
         } else if (windowType instanceof DockedWindowFormType) { // docked: into the window it names, or System.forms when it names none
             return new DockedShowFormType(((DockedWindowFormType) windowType).window, syncType);
         } else {
             if (syncType) {
                 switch ((ModalityWindowFormType) windowType) {
                     case FLOAT:
-                        return inputObjects.isEmpty() ? ModalityShowFormType.MODAL : ModalityShowFormType.DIALOG_MODAL;
+                        return getFloatShowFormType();
                     case EMBEDDED:
                         return ModalityShowFormType.EMBEDDED;
                     case POPUP:
@@ -77,11 +75,20 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
             } else
                 switch ((ModalityWindowFormType) windowType) {
                     case FLOAT:
-                        return inputObjects.isEmpty() ? ModalityShowFormType.MODAL : ModalityShowFormType.DIALOG_MODAL;
+                        return getFloatShowFormType();
                     default: // an asynchronous EMBEDDED or POPUP has no editor to sit in, and falls back to a tab
-                        return new DockedShowFormType(FormsWindow.DEFAULT_DOCKED_WINDOW_NAME, false);
+                        return getDefaultShowFormType(false);
                 }
         }
+    }
+
+    // with no window named, or IN a container the form in context has not: a floating window waited for, a tab otherwise
+    private ShowFormType getDefaultShowFormType(boolean syncType) {
+        return syncType ? getFloatShowFormType() : new DockedShowFormType(FormsWindow.DEFAULT_DOCKED_WINDOW_NAME, false);
+    }
+
+    private ShowFormType getFloatShowFormType() {
+        return inputObjects.isEmpty() ? ModalityShowFormType.MODAL : ModalityShowFormType.DIALOG_MODAL;
     }
 
     // SYSTEM ACTIONS
@@ -166,15 +173,22 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
         boolean syncType = heuristicSyncType(context, this.syncType);
         ShowFormType showFormType = getShowFormType(syncType);
 
+        // IN takes the container the design of the form in context has - a customized copy's own -, and with none - another
+        // form, or no form - the form is shown as with no IN. Sacrificed: a form shown IN a container of another keeps no link
+        // to that form, so a SHOW ... IN naming that form's container from it, even of itself again as it closes, opens as
+        // with no IN, unless its own design has the container
         if (showFormType instanceof ContainerShowFormType) {
-            FormInstance contextFormInstance = context.getFormInstance(false, false);
-            if (contextFormInstance != null) {
-                ComponentView container = contextFormInstance.entity.view.findById(((ContainerShowFormType) showFormType).inContainerId);
+            FormInstance contextForm = context.getFormInstance(false, false);
+            ContainerWindowFormType containerType = contextForm != null ? contextForm.entity.getExEntity(((ContainerShowFormType) showFormType).windowType) : null;
+            if (containerType != null) {
+                ComponentView container = containerType.container;
                 // The inserted form has no entry a React view can draw, so the platform must draw the container's content.
-                if (container != null && container.getContentReactPlace() != null)
+                if (container.getContentReactPlace() != null)
                     throw new RuntimeException("cannot SHOW a form IN container '" + container.getSID() + "', whose content a CUSTOM REACT"
                             + " component draws: give it custom = NULL for the platform to draw it and place it with <Platform>");
-            }
+                showFormType = new ContainerShowFormType(containerType);
+            } else
+                showFormType = getDefaultShowFormType(syncType);
         }
 
         // The client reused a form at click time. Only this matching open is answered by that activation;
@@ -254,7 +268,7 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
     @Override
     public AsyncMapEventExec<ClassPropertyInterface> calculateAsyncEventExec(boolean optimistic, ImSet<Action<?>> recursiveAbstracts) {
         boolean syncType = this.syncType != null ? this.syncType : heuristicSyncType();
-        ShowFormType showFormType = getShowFormType(syncType);
+        ShowFormType showFormType = getShowFormType(syncType); // IN as declared: its container is taken in the form the property is on (AsyncMapOpenForm.map)
         return new AsyncMapOpenForm<>(form, activateType, formId, showFormType.isModal() && syncType, showFormType.getWindowType(), null, mapObjects.size() == 1 ? mapObjects.singleValue() : null);
     }
 }
