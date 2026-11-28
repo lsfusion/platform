@@ -9,19 +9,15 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 import static lsfusion.tests.TestServer.BASE;
-import static lsfusion.tests.TestServer.excerpt;
-import static lsfusion.tests.TestServer.read;
 
 /** The module LogicsExtendCode, its code kept in SystemEvents.logicsExtendCode[], on a server of its own : a code is
- *  saved, and the server is started again on the same database to compile it with the logics. The logics is the
+ *  saved, compiled with the logics, and the server is started again on the same database with it. The logics is the
  *  platform's and a module of calls, its top module (startextendcode/StartCodeCalls.lsf); the modules included have
  *  one it does not require besides (StartCodeOutside.lsf), which the code requires. target/classes is there for
  *  ReadInlineFilesAction. */
 public class StartExtendCodeIT {
 
     private static final String DATABASE = "lsfusion_test_start_code_" + ProcessHandle.current().pid();
-
-    private static final String STARTED = "Server has successfully started";
 
     // what only a module of the logics declares : a class with a table of its own, data stored, an action added to the
     // start actions, counting the starts. Besides : an action, a literal naming a resource, and a folder of the navigator,
@@ -54,8 +50,8 @@ public class StartExtendCodeIT {
             // the module LogicsExtendCode, with no code, goes over the modules of the logics, not over every module of
             // the classpath
             assertNotFound("sccOutside");
-            call("StartCodeCalls.sccSetLogics&p=" + URLEncoder.encode(START_CODE, "UTF-8"));
-            // saved, and not compiled till the next start : nor is the resource a literal of it names read
+            Assert.assertEquals("a code that compiles", "saved", call("StartCodeCalls.sccSetLogics&p=" + URLEncoder.encode(START_CODE, "UTF-8")));
+            // saved and compiled apart : none of it till the next start, nor is the resource a literal of it names read
             assertNotFound("sccTwice&p=21");
             Assert.assertEquals("a resource a literal of a code only saved names", "not found", call("StartCodeCalls.sccResourceNamed"));
 
@@ -84,18 +80,13 @@ public class StartExtendCodeIT {
             Assert.assertEquals("an object of a class of the code, after a start", "first", call("sccThings"));
             Assert.assertEquals("the start actions the code adds to, after a start", "2", call("sccStartsValue"));
 
-            // a code that does not compile is saved, and stops the next start as an error in any module does : the
-            // error names the module, at the line of the code
-            call("StartCodeCalls.sccSetLogics&p=" + URLEncoder.encode("sccTwice(INTEGER a) { RETURN a * 2; }\nsccBroken( {", "UTF-8"));
-            TestServer.kill(server);
-            server = launch(4);
-            Process failed = server;
-            TestServer.waitFor(() -> !failed.isAlive() || read(log(4)).contains(STARTED), failed, log(4),
-                    "the server neither started nor stopped");
-            String output = read(log(4));
-            Assert.assertFalse("started with a code that does not compile\n" + excerpt(output), output.contains(STARTED));
-            Assert.assertTrue("the error does not name the module at the line of the code\n" + excerpt(output),
-                    output.contains("LogicsExtendCode:2:"));
+            // a code that does not compile is not saved : the save is refused with the error of the build, which names the
+            // module at the line of the code, and the next start builds the logics with the code saved before
+            String refusal = call("StartCodeCalls.sccSetLogics&p=" + URLEncoder.encode("sccTwice(INTEGER a) { RETURN a * 2; }\nsccBroken( {", "UTF-8"));
+            Assert.assertTrue("a code that does not compile was not refused with the error at its line: " + refusal,
+                    refusal.contains("The code is not saved:") && refusal.contains("LogicsExtendCode:2:"));
+            restart(4);
+            Assert.assertEquals("an action of the code saved before", "42", call("sccTwice&p=21"));
         } finally {
             if (server != null)
                 TestServer.stop(server, DATABASE);
@@ -106,7 +97,8 @@ public class StartExtendCodeIT {
         int[] ports = TestServer.freePorts(4);
         httpPort = ports[0];
         return TestServer.start(DATABASE, ports, log(number), Arrays.asList(BASE.resolve("target/classes"), BASE.resolve("startextendcode")),
-                "logics.includePaths=/StartCodeCalls.lsf;/StartCodeOutside.lsf", "logics.topModule=StartCodeCalls", "settings.enableAPI=2");
+                "logics.includePaths=/StartCodeCalls.lsf;/StartCodeOutside.lsf", "logics.topModule=StartCodeCalls", "settings.enableAPI=2",
+                "user.setLanguage=en"); // a refusal is asserted by its English text
     }
 
     private void start(int number) throws Exception {

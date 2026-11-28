@@ -49,8 +49,7 @@ public class BusinessLogicsBootstrap {
 
         boolean instanceCreated = false;
         try {
-            springContext = new ClassPathXmlApplicationContext(getSettingsPath());
-            logicsInstance = (LogicsInstance) springContext.getBean("logicsInstance");
+            logicsInstance = createLogicsInstance();
             instanceCreated = true;
         } catch (Throwable t) {
             startLogError("Error creating logics instance: ", t);
@@ -90,6 +89,12 @@ public class BusinessLogicsBootstrap {
                 }
             }
         }
+    }
+
+    // also made by the check of a code of the logics, in a JVM of its own (CompileLogicsExtendCodeAction)
+    public static LogicsInstance createLogicsInstance() throws IOException {
+        springContext = new ClassPathXmlApplicationContext(getSettingsPath());
+        return (LogicsInstance) springContext.getBean("logicsInstance");
     }
 
     public static Object getSpringContextBean(String name) {

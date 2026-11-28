@@ -1139,8 +1139,8 @@ extendCode(STRING sid) = PREV(extendCode(form(sid)));
 // and let go as a code is applied (WAIT), for a connection made right after that to take the code that was saved
 connectionExtendCode (User user) = CONCAT '\n', dataExtendCode(), dataExtendCode(user) LAZY WAIT;
 
-// why a code changed is refused - its compilation failed, with what it failed with, or the user may not change a code -,
-// NULL if it is not
+// why a code changed is refused - its compilation failed, with what it failed with, the check of a code of the logics
+// gave no result, with the reason, or the user may not change a code -, NULL if it is not
 extendCodeError = DATA LOCAL TEXT ();
 // compile a code as it is compiled where it is used, running nothing of it: a form's (by its canonical name) under the
 // connection's code given before it, as the form opens in a connection that code customizes, the connection's as a
@@ -1341,8 +1341,7 @@ TABLE logicsExtendCode 'SystemEvents_logicsExtendCode' () NODEFAULT;
 logicsExtendCode = DATA TEXT () TABLE logicsExtendCode MATERIALIZED 'SystemEvents_logicsExtendCode';
 
 // a change of the code changes the logics, and so does a drop, which drops what the module declares : both are checked
-// as any code changed is. Nothing is compiled - a module of the logics is compiled with the whole logics, as the server
-// starts
+// as any code changed is. The code saved is compiled as the next start compiles it, with the whole logics
 compileLogicsExtendCode INTERNAL 'lsfusion.server.physics.admin.interpreter.action.CompileLogicsExtendCodeAction' (TEXT) NULL;
 WHEN CHANGED(logicsExtendCode()) DO {
     compileLogicsExtendCode(logicsExtendCode());
@@ -1373,7 +1372,7 @@ resetExtendCode '{action.form.customize.reset.all}' (Form f) {
 // a code for all users or of the logics breaks : the application's and the forms', for all users and for one, and the
 // code the logics is extended by at start. A code is edited where it is shown and saved as anywhere else, only by a user
 // who may write a code, a drop as well : the application's or a form's compiled as it is used after the change, the
-// logics' with the logics, as the server starts
+// logics' as the next start compiles it, with the whole logics
 FORM customization '{logics.customization}' IMAGE 'settings'
     PROPERTIES extendCodeAll '{action.form.customize.all.users}' = jsonCode(dataExtendCode()) CUSTOM 'interpreter' ON CHANGE {
         INPUT s = TEXT DO

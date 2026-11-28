@@ -385,7 +385,7 @@ public class UiConnectionCustomizeIT extends UiTest {
         open(FOLDER, element("UiConnectionCustomize.uiCcDropForm"));
         String refusal = "Only a user who may evaluate a script may write or drop a customization code";
         assertThat(dialog(refusal)).isVisible();
-        assertThat(dialog(refusal)).not().containsText("does not compile");
+        assertThat(dialog(refusal)).not().containsText("The code is not saved:");
         closeDialog(refusal);
 
         Locator form = open(FOLDER, FORM);
@@ -407,7 +407,7 @@ public class UiConnectionCustomizeIT extends UiTest {
     private void refuseCode(Locator editor, String code, String missingName) {
         type(editor, code);
         action(editor, "formOk").click();
-        String refusal = "The code does not compile and is not saved:";
+        String refusal = "The code is not saved:";
         assertThat(dialog(refusal)).containsText(missingName);
         closeDialog(refusal);
         assertThat(editor).isVisible();

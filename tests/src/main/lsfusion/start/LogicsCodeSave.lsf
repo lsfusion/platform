@@ -1,0 +1,22 @@
+MODULE LogicsCodeSave;
+
+REQUIRE TestUtils, SystemEvents;
+
+// an interrupt of the thread - a scheduler task's timeout, a cancel in the process monitor - while a save of a code of the
+// logics waits for its check is no refusal of the code : it stops the action, as it stops any. It comes after 1 s, and
+// the check takes several - a JVM of its own builds the whole logics (CompileLogicsExtendCodeAction)
+lcsWentOn = DATA LOCAL BOOLEAN ();
+lcsInterrupted = DATA LOCAL BOOLEAN ();
+lcsRunInterrupted INTERNAL 'lsfusion.tests.RunInterruptedAction' (STRING, LONG, STRING);
+
+lcsSave () {
+    logicsExtendCode() <- 'lcsSaved = DATA INTEGER ();';
+    APPLY;
+    lcsWentOn() <- TRUE;
+}
+
+testLogicsCodeCheckInterrupted 'An interrupt of the check of a code of the logics stops the action' () {
+    lcsRunInterrupted('lcsSave[]', 1000, 'lcsInterrupted[]');
+    assertTrue(lcsInterrupted(), 'the interrupt did not come out of the save');
+    assertNull(lcsWentOn(), 'the action went on after the interrupted check');
+}

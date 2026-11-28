@@ -243,12 +243,7 @@ public class LogicsInstance implements InitializingBean {
 
             startLog("Logics instance has successfully started");
         } catch (Throwable throwable) {
-            Throwable rootThrowable = ExceptionUtils.getRootCause(throwable);
-            ThrowableWithStack[] throwables = rootThrowable instanceof NestedThreadException // don't need NestedThreadException message+stack (they are always the same / don't matter)
-                                     ? ((NestedThreadException) rootThrowable).getThrowables()
-                                     : new ThrowableWithStack[]{new ThrowableWithStack(rootThrowable)};
-            
-            for (ThrowableWithStack nestedThrowable : throwables) {
+            for (ThrowableWithStack nestedThrowable : getStartThrowables(throwable)) {
                 nestedThrowable.log("Exception while starting logics instance", ServerLoggers.startLogger);
             }
 
@@ -256,6 +251,13 @@ public class LogicsInstance implements InitializingBean {
 
             Throwables.propagate(throwable);
         }
+    }
+
+    public static ThrowableWithStack[] getStartThrowables(Throwable throwable) {
+        Throwable rootThrowable = ExceptionUtils.getRootCause(throwable);
+        return rootThrowable instanceof NestedThreadException // don't need NestedThreadException message+stack (they are always the same / don't matter)
+                ? ((NestedThreadException) rootThrowable).getThrowables()
+                : new ThrowableWithStack[]{new ThrowableWithStack(rootThrowable)};
     }
 
     public void stop() {

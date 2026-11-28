@@ -3,11 +3,12 @@ MODULE StartCodeCalls;
 REQUIRE SystemEvents;
 
 // the code of the module LogicsExtendCode (SystemEvents.logicsExtendCode[]) and the code of the connections for all
-// users, saved by a call through the Action API. The first is compiled with the logics at the next start
-// (StartExtendCodeIT)
+// users, saved by a call through the Action API. The first is compiled with the logics as it is saved, and the logics is
+// built with it at the next start (StartExtendCodeIT) : the call answers that it is saved, or why it is not
 sccSetLogics (TEXT code) {
     logicsExtendCode() <- code;
     APPLY;
+    RETURN IF canceled() THEN applyMessage() ELSE 'saved';
 }
 sccSetConnection (TEXT code) {
     dataExtendCode() <- code;

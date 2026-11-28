@@ -3283,13 +3283,22 @@ public class DBManager extends LogicsManager implements InitializingBean {
     // the table of SystemEvents.logicsExtendCode[] and its field, both named so in SystemEvents.lsf for the read below
     private static final String LOGICS_EXTEND_CODE_DB_NAME = "SystemEvents_logicsExtendCode";
 
+    // the code a dry run builds the module with, as it reads no database : the check of a save builds the logics in a dry
+    // run of a JVM of its own (CompileLogicsExtendCodeAction) with the code being saved, which is not in the database yet -
+    // the save is not applied. Null in any other dry run : the module is empty there
+    private String dryRunLogicsExtendCode;
+
+    public void setDryRunLogicsExtendCode(String dryRunLogicsExtendCode) {
+        this.dryRunLogicsExtendCode = dryRunLogicsExtendCode;
+    }
+
     // the code of the module LogicsExtendCode (BusinessLogics.createLogicsExtendCodeModule) : read before the logics is
     // built, so not through a property but from its table, over a connection of its own - no session has a server yet.
-    // Null in a dry run, which opens no connection, and with no table or no field yet - a new database, the first start
-    // of a version that has none
+    // Null with no table or no field yet - a new database, the first start of a version that has none. A dry run opens
+    // no connection, and takes the code it is given
     public String readLogicsExtendCode() {
         if (Settings.get().isDryRun())
-            return null;
+            return dryRunLogicsExtendCode;
 
         SQLSyntax syntax = adapter.getSyntax();
         try {
