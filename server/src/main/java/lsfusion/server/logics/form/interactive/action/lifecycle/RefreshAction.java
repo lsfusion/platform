@@ -25,12 +25,6 @@ public class RefreshAction extends FormFlowAction {
         return false;
     }
 
-    // так как вызывают откуда попало
-    @Override
-    protected boolean isAssertExists() {
-        return false;
-    }
-
     protected void executeForm(FormInstance form, ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         form.formRefresh();
     }

@@ -405,12 +405,9 @@ public class ExecutionContext<P extends PropertyInterface> implements UserIntera
         return getFormInstance(true, false);
     }
     
-    // подразумевают вызов только из Top Action'ов (FORM.NEW, form*, DefaultChange)
+    // for what only the form itself runs - the NEW of one of its objects (formAddObject) -, so the form is there
     public FormInstance getFormFlowInstance() {
-        return getFormFlowInstance(true, true);
-    }
-    public FormInstance getFormFlowInstance(boolean assertExists, boolean sameSession) {
-        return getFormInstance(sameSession, assertExists);
+        return getFormInstance(true, true);
     }
     
     // использование формы, чисто для того чтобы передать дальше 

@@ -23,9 +23,10 @@ public class ExpandCollapseContainerAction extends SystemExplicitAction {
     
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(false, true);
+        FormInstance formInstance = context.getFormInstance(false, false);
         // the container of the form that runs the action, as ACTIVATE TAB takes the tab (ActivateAction): a form a code
-        // customizes is a copy with containers of its own, and a form that is not the container's has none of it
+        // customizes is a copy with containers of its own, and a form that is not the container's - or no form - has
+        // none of it
         ComponentView component = formInstance != null ? formInstance.entity.getExEntity(this.component) : null;
         if (component instanceof ContainerView) {
             ContainerView container = (ContainerView) component;

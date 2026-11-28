@@ -32,7 +32,9 @@ public class SeekInternalAction extends InternalAction {
     }
 
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance form = context.getFormInstance(false, true);
+        FormInstance form = context.getFormInstance(false, false);
+        if (form == null) // nothing to seek, as SEEK seeks nothing with no form (SeekAction)
+            return;
 
         ImSet<ObjectInstance> objects;
         ObjectValue value;

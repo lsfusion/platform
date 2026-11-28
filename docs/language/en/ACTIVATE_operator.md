@@ -34,7 +34,7 @@ The `ACTIVATE FORM`, `ACTIVATE TAB` and `ACTIVATE PROPERTY` forms create an acti
 
 - `FORM` — activates for the user the first form the address names among the forms open in the [`FORMS` windows](WINDOW_statement.md) (sent to the client as a delayed user-interaction request). The address names a form by any combination of the label it was opened with, its name, and the window it was opened into. At least one of the three has to be specified, and a part that is not specified does not narrow the address. If several forms match, the windows are searched in turn, `System.forms` first, and within a window the forms in the order they were opened. If the address names no open form, the action has no effect.
 - `TAB` — selects the specified tab in the containing tab panel. The activation happens only if the tab is on the form that is executing the action, a customized copy of the form having a tab of its own. Otherwise, the action has no effect. Empty containers (with no children) cannot be activated as tabs. The [form event](../paradigm/Form_events.md) `TAB` does not occur: it occurs when the user selects a tab.
-- `PROPERTY` — moves the focus to the specified property or action displayed on the currently active form. The focus moves only if the property is on the form that is executing the action. Otherwise, the action has no effect.
+- `PROPERTY` — moves the focus to the specified property or action displayed on the currently active form. The focus moves only if the property is on the form that is executing the action. Otherwise, or with no form in the action's context, the action has no effect.
 
 #### Activating objects in a group
 

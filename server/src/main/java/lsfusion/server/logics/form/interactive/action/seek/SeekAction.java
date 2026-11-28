@@ -17,7 +17,7 @@ public abstract class SeekAction extends SystemExplicitAction {
     }
     
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(false, true);
+        FormInstance formInstance = context.getFormInstance(false, false);
         if(formInstance != null) {
             executeForm(formInstance, context);
         }

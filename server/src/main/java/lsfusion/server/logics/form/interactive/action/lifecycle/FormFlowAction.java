@@ -20,14 +20,11 @@ public abstract class FormFlowAction extends FormToolbarAction {
     protected boolean isSameSession() {
         return true;
     }
-    protected boolean isAssertExists() {
-        return true;
-    }
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
 //        Property enableIf = getEnableIf();
 //        if(enableIf != null && enableIf.read(context) == null)
 //            return;
-        FormInstance formInstance = context.getFormFlowInstance(isAssertExists(), isSameSession());
+        FormInstance formInstance = context.getFormInstance(isSameSession(), false);
         if(formInstance != null)
             executeForm(formInstance, context);
     }

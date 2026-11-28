@@ -37,8 +37,8 @@ public class FilterAction extends UserEventAction {
     
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(true, true);
-        GroupObjectInstance groupObjectInstance = formInstance.instanceFactory.getExInstance(groupObject);
+        FormInstance formInstance = context.getFormInstance(true, false);
+        GroupObjectInstance groupObjectInstance = formInstance != null ? formInstance.instanceFactory.getExInstance(groupObject) : null;
         if(groupObjectInstance != null) {
             List<JSONObject> objectList = readJSON(context);
             MList<UserFilterInstance> mFilters = ListFact.mList();

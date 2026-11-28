@@ -30,8 +30,8 @@ public class FilterPropertyAction extends SystemExplicitAction {
     
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(true, true);
-        PropertyDrawEntity propertyEntity = formInstance.entity.getExEntity(property);
+        FormInstance formInstance = context.getFormInstance(true, false);
+        PropertyDrawEntity propertyEntity = formInstance != null ? formInstance.entity.getExEntity(property) : null;
         if(propertyEntity != null) {
             GroupObjectEntity toDraw = propertyEntity.getToDraw(formInstance.entity);
             String groupObject = formInstance.entity.getSID() + "." + toDraw.getSID();

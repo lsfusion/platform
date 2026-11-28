@@ -30,9 +30,9 @@ public abstract class ReadUserEventsAction extends SystemExplicitAction {
 
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(true, true);
-        GroupObjectInstance groupObjectInstance = formInstance.instanceFactory.getExInstance(groupObject);
-        // a group of another form has none here: the empty value, as a group with none gets
+        FormInstance formInstance = context.getFormInstance(true, false);
+        GroupObjectInstance groupObjectInstance = formInstance != null ? formInstance.instanceFactory.getExInstance(groupObject) : null;
+        // a group of another form, or of no form, has none here: the empty value, as a group with none gets
         store(context, groupObjectInstance != null ? createJSON(groupObjectInstance) : Collections.emptyList());
     }
 

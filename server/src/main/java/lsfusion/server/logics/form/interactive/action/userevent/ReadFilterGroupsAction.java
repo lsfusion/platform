@@ -24,10 +24,10 @@ public class ReadFilterGroupsAction extends SystemExplicitAction {
 
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance formInstance = context.getFormInstance(true, true);
-        RegularFilterGroupInstance regularFilterGroup = formInstance.instanceFactory.getExInstance(filterGroup);
+        FormInstance formInstance = context.getFormInstance(true, false);
+        RegularFilterGroupInstance regularFilterGroup = formInstance != null ? formInstance.instanceFactory.getExInstance(filterGroup) : null;
 
-        Integer index = 0; // no filter selected, as in a filter group of another form, which has none here
+        Integer index = 0; // no filter selected, as in a filter group of another form, or of no form, which has none here
         if (regularFilterGroup != null)
             index = regularFilterGroup.filters.indexOf(formInstance.regularFilterValues.get(regularFilterGroup)) + 1;
 

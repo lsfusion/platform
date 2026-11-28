@@ -86,6 +86,8 @@ Inside a `CATCH` block, `messageCaughtException[]`, `javaStackTraceCaughtExcepti
 | `forceUpdate[STRING]`                             | apply the pending update of an object group (given by its name on the form) that is in manual update mode |
 | `seek[Object]`                                    | locate and activate an object on the current form              |
 
+The actions of the current form have no effect when there is no form in the action's context, such as an action run by the scheduler or through the HTTP API.
+
 ### Form context flags
 
 `isActiveForm[]`, `isDocked[]`, `isEditing[]`, `isAdd[]`, `isManageSession[]`, `isExternal[]`, `showOk[]`, `showDrop[]`, `isDataChanged[]` reflect the state of the current form and its interaction with the session. `isEditable[]` / `isReadonly[]` track whether the form is editable.

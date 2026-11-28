@@ -67,6 +67,16 @@ foeFailed = DATA LOCAL STRING ();
 foeFail (STRING operator) {
     foeFailed() <- CONCAT '; ', foeFailed(), operator + ': ' + messageCaughtException();
 }
+foeRunOrdersFilters () {
+    TRY { ORDER foeItems.i FROM JSON(r'[{"property": "qty", "desc": true}]'); } CATCH { foeFail('ORDER'); }
+    TRY { ORDERS foeItems.i TO foeOrders; } CATCH { foeFail('ORDERS'); }
+    TRY { FILTER foeItems.i FROM JSON(r'[{"property": "qty", "compare": ">", "value": "2"}]'); } CATCH { foeFail('FILTER'); }
+    TRY { FILTERS foeItems.i TO foeFilters; } CATCH { foeFail('FILTERS'); }
+    TRY { FILTERGROUP foeItems.foeQtyGroup FROM 1; } CATCH { foeFail('FILTERGROUP'); }
+    TRY { FILTERGROUPS foeItems.foeQtyGroup TO foeFilterGroup; } CATCH { foeFail('FILTERGROUPS'); }
+    TRY { FILTER PROPERTY foeItems.qty FROM '2'; } CATCH { foeFail('FILTER PROPERTY'); }
+    TRY { FILTERS PROPERTY foeItems.qty TO foeFilterValue; } CATCH { foeFail('FILTERS PROPERTY'); }
+}
 foeRun () {
     TRY { ACTIVATE PROPERTY foeItems.qty; } CATCH { foeFail('ACTIVATE PROPERTY'); }
     TRY { ACTIVATE TAB foeItems.foeSecond; } CATCH { foeFail('ACTIVATE TAB'); }
@@ -80,14 +90,21 @@ foeRun () {
     TRY { COLLAPSE DOWN foeItems.c OBJECTS r = foeItem1(), c = foeItem2(); } CATCH { foeFail('COLLAPSE OBJECTS'); }
     TRY { COLLAPSE CONTAINER foeItems.foeFolded; } CATCH { foeFail('COLLAPSE CONTAINER'); }
     TRY { EXPAND CONTAINER foeItems.foeFolded; } CATCH { foeFail('EXPAND CONTAINER'); }
-    TRY { ORDER foeItems.i FROM JSON(r'[{"property": "qty", "desc": true}]'); } CATCH { foeFail('ORDER'); }
-    TRY { ORDERS foeItems.i TO foeOrders; } CATCH { foeFail('ORDERS'); }
-    TRY { FILTER foeItems.i FROM JSON(r'[{"property": "qty", "compare": ">", "value": "2"}]'); } CATCH { foeFail('FILTER'); }
-    TRY { FILTERS foeItems.i TO foeFilters; } CATCH { foeFail('FILTERS'); }
-    TRY { FILTERGROUP foeItems.foeQtyGroup FROM 1; } CATCH { foeFail('FILTERGROUP'); }
-    TRY { FILTERGROUPS foeItems.foeQtyGroup TO foeFilterGroup; } CATCH { foeFail('FILTERGROUPS'); }
-    TRY { FILTER PROPERTY foeItems.qty FROM '2'; } CATCH { foeFail('FILTER PROPERTY'); }
-    TRY { FILTERS PROPERTY foeItems.qty TO foeFilterValue; } CATCH { foeFail('FILTERS PROPERTY'); }
+    foeRunOrdersFilters();
+}
+
+// the actions of the form in context System declares, run with none; every one that fails adds itself to foeFailed()
+foeRunFormActions () {
+    TRY { formApply(); } CATCH { foeFail('formApply'); }
+    TRY { formCancel(); } CATCH { foeFail('formCancel'); }
+    TRY { formOk(); } CATCH { foeFail('formOk'); }
+    TRY { formClose(); } CATCH { foeFail('formClose'); }
+    TRY { formDrop(); } CATCH { foeFail('formDrop'); }
+    TRY { formRefresh(); } CATCH { foeFail('formRefresh'); }
+    TRY { formEditReport(); } CATCH { foeFail('formEditReport'); }
+    TRY { formShare(); } CATCH { foeFail('formShare'); }
+    TRY { formCustomize(); } CATCH { foeFail('formCustomize'); }
+    TRY { forceUpdate('i'); } CATCH { foeFail('forceUpdate'); }
 }
 
 // nothing failed, and the readers wrote an empty value, the message naming the case
@@ -136,4 +153,36 @@ testRemovedInACustomizedForm 'An operator naming a component a customized copy r
     } FINALLY {
         foeCustomize(NULL);
     }
+}
+
+// With no form in context - /exec calls this test - the operators and the actions of the form have no effect. They used
+// to fail with a NullPointerException, or, under -ea, with the assertion that there is a form
+testOperatorsWithNoForm 'With no form in context an operator has no effect, and a reader writes an empty value' () {
+    foeSeed();
+    foeEarlierValues();
+    foeRun();
+    foeRunFormActions();
+    foeAssertNothingRead('with no form');
+}
+
+// ORDER, FILTER, FILTERGROUP, FILTER PROPERTY and their readers take only a form of the session they run in: in a
+// NEWSESSION of a form they take none, and the form stays as it is: its readers read nothing set after it
+testOrdersFiltersInNewSession 'In a new session ORDER, FILTER and the like have no effect on the form that runs it' () {
+    foeSeed();
+    SHOW foeItems NOWAIT {
+        // checked inside: the readers' targets are no locals NESTED would bring back, since no reader declares that it
+        // changes its target
+        NEWSESSION {
+            foeEarlierValues();
+            foeRunOrdersFilters();
+            foeAssertNothingRead('in a new session');
+        }
+
+        foeEarlierValues();
+        ORDERS foeItems.i TO foeOrders;
+        FILTERS foeItems.i TO foeFilters;
+        FILTERGROUPS foeItems.foeQtyGroup TO foeFilterGroup;
+        FILTERS PROPERTY foeItems.qty TO foeFilterValue;
+    };
+    foeAssertNothingRead('of the form after a new session');
 }

@@ -23,7 +23,7 @@ The first form creates an action that is used to collapse specific elements of t
 
 The form with the `CONTAINER` keyword creates an action that collapses a container of the form in whose context the action is executing, hiding its contents. A customized copy of the form collapses its own copy of the container.
 
-If the form in whose context the action is executing does not have the object group or the container, the action has no effect.
+If the form in whose context the action is executing does not have the object group or the container, or there is no form in the context, the action has no effect.
 
 ### Parameters
 

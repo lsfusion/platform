@@ -32,8 +32,8 @@ public class FilterGroupAction extends SystemExplicitAction {
     @Override
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         Integer index = nvl((Integer) context.getKeyObject(fromInterface), 0);
-        FormInstance formInstance = context.getFormInstance(true, true);
-        RegularFilterGroupInstance filterGroupInstance = formInstance.instanceFactory.getExInstance(filterGroup);
+        FormInstance formInstance = context.getFormInstance(true, false);
+        RegularFilterGroupInstance filterGroupInstance = formInstance != null ? formInstance.instanceFactory.getExInstance(filterGroup) : null;
         if(filterGroupInstance != null) {
             List<RegularFilterInstance> filters = filterGroupInstance.filters;
             // filters are numbered from 1, 0 is none - the way FILTERGROUPS reads them, in a NONULL group too, whose

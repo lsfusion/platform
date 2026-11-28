@@ -38,9 +38,9 @@ public class ActivateAction extends SystemExplicitAction {
             return;
         }
 
-        // the tab of the form that runs the action - a customized copy's own -, none when it is another form's: a tab of
-        // a form the user is not in is not something to select
-        FormInstance formInstance = context.getFormInstance(false, true);
+        // the tab of the form that runs the action - a customized copy's own -, none when it is another form's or there
+        // is no form: a tab of a form the user is not in is not something to select
+        FormInstance formInstance = context.getFormInstance(false, false);
         ComponentView tab = formInstance != null ? formInstance.entity.getExEntity(requestedTab) : null;
         if(tab != null)
             formInstance.activateTab(tab);
