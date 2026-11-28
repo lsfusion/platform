@@ -84,6 +84,53 @@ FORM uiWebMCPItem 'WebMCP item'
     PROPERTIES(r) rowParent = uiWebMCPNameParent SELECT 'dropdown', panelParent = uiWebMCPNameParent SELECT 'dropdown' PANEL
 ;
 
+// what the form's chrome is selected, collapsed and expanded on: tabs - one inside another, one SHOWIF hides -, a
+// collapsible container, and tabs a React component draws (UiWebMCP.js). Its events say, in the form's session, what
+// the server was told
+uiWebMCPChromeDone 'Done' = DATA LOCAL STRING[200] ();
+uiWebMCPChromeSay (STRING[50] what) { uiWebMCPChromeDone() <- CONCAT ', ', uiWebMCPChromeDone(), what; }
+uiWebMCPChromeThirdShown = DATA LOCAL BOOLEAN ();
+uiWebMCPChromeText 'Text' = DATA LOCAL STRING[20] ();
+
+FORM uiWebMCPChrome 'WebMCP chrome'
+    PROPERTIES() onFirst = uiWebMCPNote, onSecond = uiWebMCPChromeText, onInnerFirst = uiWebMCPNote, onInnerSecond = uiWebMCPChromeText,
+                 onThird = uiWebMCPNote, onPane = uiWebMCPChromeText, onDrawnFirst = uiWebMCPNote, onDrawnSecond = uiWebMCPChromeText
+;
+
+DESIGN uiWebMCPChrome {
+    NEW chromeTabs {
+        tabbed = TRUE;
+        NEW chromeFirst { caption = 'First'; MOVE PROPERTY(onFirst); }
+        NEW chromeSecond {
+            caption = 'Second';
+            MOVE PROPERTY(onSecond);
+            NEW chromeInner {
+                tabbed = TRUE;
+                NEW chromeInnerFirst { caption = 'Inner first'; MOVE PROPERTY(onInnerFirst); }
+                NEW chromeInnerSecond { caption = 'Inner second'; MOVE PROPERTY(onInnerSecond); }
+            }
+        }
+        NEW chromeThird { caption = 'Third'; showIf = uiWebMCPChromeThirdShown(); MOVE PROPERTY(onThird); }
+    }
+    NEW chromePane { caption = 'Pane'; collapsible = TRUE; MOVE PROPERTY(onPane); }
+    NEW chromeDrawn {
+        custom = 'UiWebMCPDrawn';
+        NEW chromeDrawnTabs {
+            tabbed = TRUE;
+            NEW chromeDrawnFirst { caption = 'Drawn first'; MOVE PROPERTY(onDrawnFirst); }
+            NEW chromeDrawnSecond { caption = 'Drawn second'; MOVE PROPERTY(onDrawnSecond); }
+        }
+    }
+}
+
+EXTEND FORM uiWebMCPChrome
+    EVENTS ON TAB chromeSecond { uiWebMCPChromeSay('second'); },
+           ON TAB chromeInnerSecond { uiWebMCPChromeSay('inner second'); },
+           ON COLLAPSE chromePane { uiWebMCPChromeSay('pane collapsed'); },
+           ON EXPAND chromePane { uiWebMCPChromeSay('pane expanded'); }
+;
+uiWebMCPChromeSecondActive = ACTIVE TAB uiWebMCPChrome.chromeSecond;
+
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {
         NEW uiWebMCP;
@@ -92,7 +139,12 @@ NAVIGATOR {
         NEW uiWebMCPItems;
         NEW uiWebMCPClosing;
         NEW uiWebMCPItem;
+        NEW uiWebMCPChrome;
     }
+}
+
+onWebClientInit() + {
+    onWebClientInit('UiWebMCP.js') <- 1;
 }
 
 // the items form customized for all users: a code that adds a button, and a saved grid layout - the column `name` alone,

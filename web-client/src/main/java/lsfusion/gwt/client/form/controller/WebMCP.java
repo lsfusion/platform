@@ -397,8 +397,8 @@ public class WebMCP {
             name: 'lsfusion_client',
             description: "Call a method of the application's client, where the user works: of an open form — what the user does with the form's tables, sortings, filters and values —, or of the navigator; done in what the user sees.\n\n" +
                 "`method` names the method and `args` gives its arguments by their names, as listed below. `form` says whose method it is: with `form`, a form's — of the form it addresses, `{}` being the form the user is in; with no `form`, the navigator's. The answer is `{result}`: what the method answers with, nothing for a method that only changes what the user sees. A call that is refused is an error, with the reason. A call that waits for the user — for a form an action opened, a question, a message — or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer, and answers a question it asks.\n\n" +
-                "`batch`, given with `form` in place of `method` and `args`, contains several calls of the form's methods, `[{method, args}]`, whose changes are sent to the server in one request, made in their order; the answer is `{}`. A call sees what the calls before it changed as the page has it before the server answers: a row is one the form showed before, and a row the server finds — `changeObject` to `{to}` — is not yet the current one. These methods are called alone, not in `batch`, as they answer something, or the client does them with the form itself: " + aloneMethods + ". A call the page refuses stops the calls after it, and the error says which one it is; the changes of the calls before it are sent. A failure on the server is the request's. What was made before a failure stays done, nothing is taken back.\n\n" +
-                "**Names in a form.** `group` is an object group of the form, by its name; `tree`, a tree by its name; `table`, the table of an object group's rows, by the group's name, or a tree, by its name; `filterGroup`, a filter group by its name. The page shows them in `lsfusion-container`: `GRID(group)` on a group's table, `GRID(TREE tree)` on a tree, `FILTERGROUP(filterGroup)` on a filter group. A `property` is named as the page shows it in `lsfusion-property`, on the property's cells, its column's header and its field: `group.property`, and `property` alone for a property of no group. Beside its `group`, and in the sortings and conditions of a group's `table`, it is the part after the group, `property`; in a tree's sortings and conditions it is whole.\n\n" +
+                "`batch`, given with `form` in place of `method` and `args`, contains several calls of the form's methods, `[{method, args}]`, whose changes are sent to the server in one request, made in their order; the answer is `{}`. A call sees what the calls before it changed as the page has it before the server answers: a row is one the form showed before, and a row the server finds — `changeObject` to `{to}` — is not yet the current one. These methods are called alone, not in `batch`, as they answer something, or do what the user does with the form, its tabs and its containers: " + aloneMethods + ". A call the page refuses stops the calls after it, and the error says which one it is; the changes of the calls before it are sent. A failure on the server is the request's. What was made before a failure stays done, nothing is taken back.\n\n" +
+                "**Names in a form.** `group` is an object group of the form, by its name; `tree`, a tree by its name; `table`, the table of an object group's rows, by the group's name, or a tree, by its name; `filterGroup`, a filter group by its name; `container`, a container of the form's design by its name, and `tab`, a container that is a tab. The page shows them in `lsfusion-container`: `GRID(group)` on a group's table, `GRID(TREE tree)` on a tree, `FILTERGROUP(filterGroup)` on a filter group, the name itself on a container; and a tab's name in `lsfusion-tab` on its header. A `property` is named as the page shows it in `lsfusion-property`, on the property's cells, its column's header and its field: `group.property`, and `property` alone for a property of no group. Beside its `group`, and in the sortings and conditions of a group's `table`, it is the part after the group, `property`; in a tree's sortings and conditions it is whole.\n\n" +
                 "**Rows.** `row` is a row of `group` that the form shows: the `lsfusion-row` of a table's or a tree's row element, a string or a number, whose `lsfusion-group` is the group. Beside a `property` it is a row of the property's group.\n\n" +
                 "**Values.** A value is given as JSON: a number, a string, `true` or `false`, an object or an array for a JSON property, `null` for no value; a date or a time as its ISO string with no time zone, as the form shows it — `2026-11-15`, `10:30`, `2026-11-15T10:30`.\n\n" +
                 "**Methods of a form.**\n" + describeMethods(formMethods) + "\n\n" +
@@ -505,11 +505,9 @@ public class WebMCP {
     // or a function is not here (startEditing, stopEditing, isEditing, batch), nor are the controller's calls of the
     // logic (exec, eval, evalAction, change, mcp), which lsfusion_eval and lsfusion_exec are, nor a view's own filters
     // of the rows it draws (changeViewFilters), which the agent is no view to state: a table's user filters are its
-    // changeFilters. And two that are no method of the controller - `call`, what is called in its place -: the form
-    // made the current one, and closed, which the client does with the form (GFormController.activate, close), where
-    // code of the application runs an operator. `alone`: a method that is not made in a batch (`batch`) - it answers
-    // something, which it asks the server for (GFormController.getBatchOrClosedRefusal), or it is what the client does
-    // with the form (activate, close), whose requests a batch does not carry
+    // changeFilters. `alone`: a method that is not made in a batch (`batch`) - it answers something, which it asks the
+    // server for (GFormController.getBatchOrClosedRefusal), or it is what the user does with the form and its chrome
+    // (activate, close, activateTab, collapseContainer, expandContainer), whose requests a batch does not carry
     private static native JavaScriptObject getFormMethods()/*-{
         // a lookup's answer: its last one - the server answers before it is sure of the form's unsaved changes, and
         // then again, in `more` -, each value as its strings, its `objects` being the handle of a row
@@ -585,15 +583,15 @@ public class WebMCP {
             paste: { alone: true, takes: ['group', 'text'],
                 does: "Paste such a text into those cells: one value into every one of them; several, into the cells from the current one on, to the right and down - none while the current column is none of the cells." },
             activate: { alone: true, takes: [],
-                does: "Make the form the current one, the form the user is in, as a click on its tab does. Only a form docked into a `FORMS` window - one that has `lsfusion-form-window` - is made the current one.",
-                call: function (form) {
-                    form.@GFormController::activate()();
-                } },
+                does: "Make the form the current one, the form the user is in, as a click on its tab does. Only a form docked into a `FORMS` window - one that has `lsfusion-form-window` - is made the current one." },
             close: { alone: true, takes: [],
-                does: "Close the form, as the close button of its tab does: a form docked into a `FORMS` window. An edit under way in it is committed first. A form with unsaved changes asks first whether to close it without them, and stays open if the answer is no.",
-                call: function (form) {
-                    return form.@GFormController::close()();
-                } }
+                does: "Close the form, as the close button of its tab does: a form docked into a `FORMS` window. An edit under way in it is committed first. A form with unsaved changes asks first whether to close it without them, and stays open if the answer is no." },
+            activateTab: { alone: true, takes: ['tab'],
+                does: "Select `tab` in its container, as a click on its header does. The call answers once the server has it: its events have run, and a tab that is shown has its data read. Only a tab shown in its container is selected, and only there: a tab inside another tab that is not selected waits for that one, which is selected by a call of its own. A tab a React component of the application draws, with no `lsfusion-tab`, is refused." },
+            collapseContainer: { alone: true, takes: ['container'],
+                does: "Collapse `container`, as a click on its caption does: only a container whose caption has the `collapsible` class." },
+            expandContainer: { alone: true, takes: ['container'],
+                does: "Expand it again." }
         };
     }-*/;
 

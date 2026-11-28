@@ -450,6 +450,13 @@ public class UiWebMCPIT extends UiTest {
         return "{\"method\":\"" + method + "\",\"args\":" + args + ",\"form\":{}}";
     }
 
+    // the controller of the form the user is in, kept as window.uiWebMCPController: an INTERNAL CLIENT action's function
+    // is given it, and uiWebMCPKeep keeps it
+    private void keepFormController() {
+        page.evaluate("() => { window.uiWebMCPKeep = controller => { window.uiWebMCPController = controller; }; }");
+        assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { INTERNAL CLIENT 'uiWebMCPKeep'; }\",\"form\":{}}", VALUES));
+    }
+
     // the page's own tool calls a method of the form the user is in, by the method's name, its arguments by theirs:
     // what the form's toolbar, sortings, filters and cells do, which the form shows. A value is JSON, a date its string
     @Test
@@ -678,8 +685,7 @@ public class UiWebMCPIT extends UiTest {
 
         // a call that throws - which the controller's method does with a property the group has not: the calls before
         // it sent, the one after it not made - the sorting is not changed
-        page.evaluate("() => { window.uiWebMCPKeep = controller => { window.uiWebMCPController = controller; }; }");
-        assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { INTERNAL CLIENT 'uiWebMCPKeep'; }\",\"form\":{}}", VALUES));
+        keepFormController();
         assertEquals("thrown", page.evaluate("() => { try { window.uiWebMCPController.changeOrders('i', [{property: 'none', desc: true}]); return 'not thrown'; }"
                 + " catch (e) { return 'thrown'; } }"));
         String thrown = callFormMethods(
@@ -914,6 +920,60 @@ public class UiWebMCPIT extends UiTest {
         }
     }
 
+    // the form's chrome as the user changes it: a tab selected - the server told, its ON TAB run, ACTIVE TAB written -,
+    // a container collapsed and expanded, each sent once, as a click on what the page shows does. What the user cannot
+    // click is refused: a tab SHOWIF hides, what is no tab or no collapsible container, the tabs a React component draws
+    // itself; and a batch carries none of them
+    @Test
+    public void theClientToolSelectsATabAndCollapsesAContainer() {
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPChrome");
+        Locator second = form.locator("[lsfusion-container='PROPERTY(onSecond)']");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onFirst)']")).isVisible();
+        // what the form's session holds: what its events said, and whether the second tab is active
+        String done = "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPChromeDone(); }\",\"form\":{}}";
+        String active = "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPChromeSecondActive(); }\",\"form\":{}}";
+        assertEquals("", call("lsfusion_eval", active, VALUES));
+
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"chromeSecond\"}"));
+        assertThat(second).isVisible();
+        assertEquals("second", call("lsfusion_eval", done, VALUES)); // answered once the server has it
+        assertEquals("true", call("lsfusion_eval", active, VALUES));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"chromeSecond\"}")); // selected already: nothing sent
+        // ... a tab inside it, in its own container
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"chromeInnerSecond\"}"));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onInnerSecond)']")).isVisible();
+        assertEquals("second, inner second", call("lsfusion_eval", done, VALUES));
+
+        Locator pane = form.locator("[lsfusion-container='PROPERTY(onPane)']");
+        assertEquals("{}", callForm("collapseContainer", "{\"container\":\"chromePane\"}"));
+        assertThat(pane).isHidden();
+        assertEquals("{}", callForm("collapseContainer", "{\"container\":\"chromePane\"}")); // collapsed already
+        assertEquals("{}", callForm("expandContainer", "{\"container\":\"chromePane\"}"));
+        assertThat(pane).isVisible();
+        assertEquals("second, inner second, pane collapsed, pane expanded", call("lsfusion_eval", done, VALUES));
+
+        String error = CLIENT_TOOL + " error: ";
+        for (String[] refused : new String[][] {
+                {"activateTab", "{\"tab\":\"chromeThird\"}", "tab 'chromeThird' is not shown, so it cannot be selected"},
+                {"activateTab", "{\"tab\":\"chromePane\"}", "'chromePane' is no tab: the container it is in is not tabbed"},
+                {"activateTab", "{\"tab\":\"chromeNone\"}", "unknown container 'chromeNone'"},
+                {"activateTab", "{\"tab\":\"chromeDrawnSecond\"}", "'chromeDrawnSecond' is drawn or placed by a CUSTOM REACT component"},
+                {"collapseContainer", "{\"container\":\"chromeTabs\"}", "container 'chromeTabs' is not collapsible"}}) {
+            String refusal = callForm(refused[0], refused[1]);
+            assertTrue(refusal, refusal.startsWith(error) && refusal.contains(refused[2]));
+        }
+        assertEquals(error + "`batch[0]`: `activateTab` is not made in `batch`, which carries changes only: it is called alone, with `method`",
+                callFormMethods("activateTab", "{\"tab\":\"chromeFirst\"}"));
+        // ... nor the controller's batch, which a view begins: the call refused, the batch made
+        keepFormController();
+        assertEquals("controller.form.activateTab('chromeFirst'): a batch is running, which carries changes only: make this call before the batch or after it",
+                page.evaluate("async () => { const controller = window.uiWebMCPController; let tab;"
+                        + " await controller.batch(() => { tab = controller.activateTab('chromeFirst'); });"
+                        + " return tab.then(() => 'made', e => e.message); }"));
+        assertThat(second).isVisible();
+    }
+
     // with no form the method is the navigator's: an element of the navigator activated by its name, which the page
     // shows on it (`lsfusion-container`, what a test opens a form by), as a click on it does - a folder's, shown, and a
     // form's, opened
@@ -959,15 +1019,12 @@ public class UiWebMCPIT extends UiTest {
         loadWithAgent();
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCP");
         assertThat(form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).isVisible(); // the user is in the form
-        // an INTERNAL CLIENT action's function is given the form's controller
-        page.evaluate("() => { window.uiWebMCPKeep = controller => { window.uiWebMCPController = controller; }; }");
-        assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { INTERNAL CLIENT 'uiWebMCPKeep'; }\",\"form\":{}}", VALUES));
+        keepFormController();
         String functions = "() => Object.keys(window.uiWebMCPController).filter(name => typeof window.uiWebMCPController[name] === 'function').sort().join()";
-        // ... but what the client does with the form itself, which is no method of its controller
         String methods = "([heading, leftOut]) => { const description = window.uiWebMCPTools." + CLIENT_TOOL + ".description, from = description.indexOf(heading);"
-                + " const till = description.indexOf('\\n\\n', from), own = heading.includes('form') ? ['activate', 'close'] : [];"
+                + " const till = description.indexOf('\\n\\n', from);"
                 + " return (description.slice(from, till < 0 ? undefined : till).match(/^- `\\w+/gm) || []).map(name => name.slice(3))"
-                + "   .filter(name => !own.includes(name)).concat(leftOut).sort().join(); }";
+                + "   .concat(leftOut).sort().join(); }";
         List<String> logic = Arrays.asList("exec", "eval", "evalAction", "change");
         List<String> leftOut = new ArrayList<>(Arrays.asList("startEditing", "stopEditing", "isEditing", "batch", "changeViewFilters"));
         leftOut.addAll(logic);

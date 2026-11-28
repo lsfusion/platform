@@ -467,6 +467,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // ... the batch: the form's, whoever begins it - a React view through its own controller, any surface through the
     // form's (batch) -, and a property changed, or its change event run, by its name: the classic changeProperty, the
     // same function, by the same rule (classicChangeProperty).
+    // ... and what the user does with the form and its chrome, which no view projects, so no member of a view has it:
+    // the form made the current one and closed (activate, close), a tab selected, a container collapsed or expanded
+    // (activateUserTab, changeUserCollapsed).
     // The page's WebMCP tool lists them by hand: a change here goes with its catalog (web-client/AGENTS.md)
     private native JavaScriptObject addFormVerbs(JavaScriptObject controller)/*-{
         var thisObj = this;
@@ -484,6 +487,21 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         };
         controller.changeProperty = function (property, object, value) {
             return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty('" + property + "')", object, value);
+        };
+        controller.activate = function () {
+            thisObj.@GFormController::activate(*)("form.activate()");
+        };
+        controller.close = function () {
+            return thisObj.@GFormController::close(*)("form.close()");
+        };
+        controller.activateTab = function (tab) {
+            return thisObj.@GFormController::activateUserTab(*)("form.activateTab('" + tab + "')", typeof tab === 'string' ? tab : null);
+        };
+        controller.collapseContainer = function (container) {
+            return thisObj.@GFormController::changeUserCollapsed(*)("form.collapseContainer('" + container + "')", typeof container === 'string' ? container : null, true);
+        };
+        controller.expandContainer = function (container) {
+            return thisObj.@GFormController::changeUserCollapsed(*)("form.expandContainer('" + container + "')", typeof container === 'string' ? container : null, false);
         };
         return controller;
     }-*/;
@@ -1564,13 +1582,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private void setContainerExtCollapsed(GContainer container, boolean collapsed) {
+        CollapsiblePanel panel = getCollapsiblePanel(container);
+        if (panel != null)
+            panel.setCollapsed(collapsed);
+    }
+
+    // the caption a container is collapsed by, null where it has none: a container React draws has no view, a
+    // platform-drawn one React places no caption
+    private CollapsiblePanel getCollapsiblePanel(GContainer container) {
         GAbstractContainerView parentContainerView = container.container != null ? formLayout.getContainerView(container.container) : null;
-        if (parentContainerView != null) { // a container React draws has no view: nothing to collapse
-            Widget childWidget = parentContainerView.getChildWidget(container);
-            if (childWidget instanceof CollapsiblePanel) {
-                ((CollapsiblePanel) childWidget).setCollapsed(collapsed);
-            }
-        }
+        Widget childWidget = parentContainerView != null ? parentContainerView.getChildWidget(container) : null;
+        return childWidget instanceof CollapsiblePanel ? (CollapsiblePanel) childWidget : null;
     }
 
     private void modifyFormChangesWithModifyObjectAsyncs(final int currentDispatchingRequestIndex, GFormChanges fc) {
@@ -1757,35 +1779,103 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public GComponentController getComponentController(GComponent component) {
         return componentControllers.get(component);
     }
-    // THE FORM ITSELF as a call of the browser's agent asks of it (WebMCP: lsfusion_client) - what ACTIVATE FORM and
-    // CLOSE FORM do of the forms their address names (FormsController), for this one: what a click on its tab does,
-    // and on the tab's close button. So of a form a forms window holds: what is in none - a float, a popup, an
-    // in-place editor, a form in a container of another - has no tab, and what closes it is where it is shown
-    private FormDockable getDockable(String asked) {
+    // THE FORM ITSELF as the user changes it (controller.form.activate, close) - what ACTIVATE FORM and CLOSE FORM do
+    // of the forms their address names (FormsController), for this one: what a click on its tab does, and on the tab's
+    // close button. So of a form a forms window holds: what is in none - a float, a popup, an in-place editor, a form
+    // in a container of another - has no tab, and what closes it is where it is shown. Neither is made in a batch: the
+    // requests they make - the form's focus, its close - are none a batch carries (FormDispatchAsync.sendBatch), and a
+    // call after a close would be made in a form that goes
+    private FormDockable getDockable(String surface, String asked) {
+        String refusal = getBatchOrClosedRefusal(surface);
+        if (refusal != null)
+            throw GwtClientUtils.refusal(refusal);
         if (!(formContainer instanceof FormDockable))
-            throw GwtClientUtils.refusal("the form is in no FORMS window: only a form docked into one is " + asked + " by this call");
+            throw GwtClientUtils.refusal(controllerPrefix(surface) + "the form is in no FORMS window: only a form docked into one is " + asked + " by this call");
         return (FormDockable) formContainer;
     }
     // ... made the current one - and said not to be where its window did not make it so: a window that is not shown,
     // a form that one opened from it blocks, a modal popup over the page
-    public void activate() {
-        FormDockable dockable = getDockable("made the current one");
+    public void activate(String surface) {
+        FormDockable dockable = getDockable(surface, "made the current one");
         formsController.setCurrentForm(dockable);
         if (MainFrame.getCurrentForm() != dockable)
-            throw GwtClientUtils.refusal("the form is not made the current one: its FORMS window is not shown, a form opened from it blocks it, or a"
-                    + " modal popup is open");
+            throw GwtClientUtils.refusal(controllerPrefix(surface) + "the form is not made the current one: its FORMS window is not shown, a form"
+                    + " opened from it blocks it, or a modal popup is open");
     }
     // ... and closed, by the ordinary close - a request: a form with unsaved changes asks the user first, and stays if
     // the answer is no -, the Promise of the close returned, its request's or, with a no, resolved (requestPromise). An
     // edit under way in it is committed first, as a key of the form's commits it (checkCommitEditing): the answer to
     // the close would wait for the editor to end. A form that one opened from it blocks is not closed while that one
     // is open: its tab offers no close then
-    public JavaScriptObject close() {
-        FormDockable dockable = getDockable("closed");
+    public JavaScriptObject close(String surface) {
+        FormDockable dockable = getDockable(surface, "closed");
         if (dockable.hasBlockingForm())
-            throw GwtClientUtils.refusal("the form is blocked by a form opened from it, and is not closed while that one is open");
+            throw GwtClientUtils.refusal(controllerPrefix(surface) + "the form is blocked by a form opened from it, and is not closed while that one is open");
         checkCommitEditing();
         return requestPromise(call -> closePressed(CancelReason.HIDE, call));
+    }
+
+    // THE FORM'S CHROME as the user changes it (controller.form.activateTab, collapseContainer, expandContainer): what a
+    // click on a tab's header, or on a container's caption, does, its request sent as the click sends it (setTabActive,
+    // setContainerCollapsed) - the server goes by it: ACTIVE TAB, ON TAB, ON COLLAPSE / EXPAND, a tab's data. What the
+    // server decides the client only shows (setActiveTabs, setContainerExtCollapsed), telling it nothing. A container
+    // is named by its name in the design; what a CUSTOM REACT component draws or places that component shows, and is
+    // refused, as the server refuses its ACTIVATE TAB and COLLAPSE / EXPAND there. Not made in a batch: their requests
+    // are none a batch carries (FormDispatchAsync.sendBatch)
+    private GContainer readContainer(String errorPrefix, String name) {
+        if (name == null)
+            throw refusal(errorPrefix + "takes the name of a container, as a string");
+        GContainer container = form.mainContainer.findContainerBySID(name);
+        if (container == null)
+            throw refusal(errorPrefix + "unknown container '" + name + "'");
+        if (container.getReactPlace() != null)
+            throw refusal(errorPrefix + "'" + name + "' is drawn or placed by a CUSTOM REACT component, which shows it itself");
+        return container;
+    }
+    // ... a tab selected: one shown in its tabbed container - the user selects no other -, and only in that container:
+    // a tab inside a tab not selected is selected there all the same, shown once the outer one is
+    public JavaScriptObject activateUserTab(String surface, String name) {
+        String errorPrefix = controllerPrefix(surface);
+        GContainer tab = readContainer(errorPrefix, name);
+        TabbedContainerView tabbedView = getTabbedView(tab);
+        if (tabbedView == null)
+            throw refusal(errorPrefix + "'" + name + "' is no tab: the container it is in is not tabbed");
+        if (!tabbedView.isTabVisible(tab))
+            throw refusal(errorPrefix + "tab '" + name + "' is not shown, so it cannot be selected");
+        String refusal = getBatchOrClosedRefusal(surface);
+        if (refusal != null)
+            return closedPromise(refusal);
+        return requestPromise(call -> {
+            // the click sends the tab unless it is selected already (TabbedContainerView.onTabSelected), its request
+            // then kept as the container's (setTabActive)
+            Long selected = pendingChangeTabRequests.get(tab.container);
+            tabbedView.activateTab(tab);
+            Long requestIndex = pendingChangeTabRequests.get(tab.container);
+            if (requestIndex != null && !requestIndex.equals(selected))
+                call.onSuccess(requestIndex);
+            else
+                call.onCancel();
+        });
+    }
+    // ... and a container collapsed or expanded: one with a caption that collapses it - the user has nothing else to
+    // click
+    public JavaScriptObject changeUserCollapsed(String surface, String name, boolean collapsed) {
+        String errorPrefix = controllerPrefix(surface);
+        GContainer container = readContainer(errorPrefix, name);
+        CollapsiblePanel panel = getCollapsiblePanel(container);
+        if (panel == null)
+            throw refusal(errorPrefix + "container '" + name + "' is not collapsible: it has no caption that collapses it");
+        String refusal = getBatchOrClosedRefusal(surface);
+        if (refusal != null)
+            return closedPromise(refusal);
+        return requestPromise(call -> {
+            if (panel.collapsed == collapsed)
+                call.onCancel();
+            else {
+                panel.setCollapsed(collapsed); // as the click does (CollapsiblePanel.toggleCollapsed)
+                call.onSuccess(setContainerCollapsed(container, collapsed));
+            }
+        });
     }
     // a ROW of a group named by its KEY as the page shows it - on the row's element (lsfusion-row), and a React view
     // in its rows (GGroupObjectValue.toKeyString) -: the row of that key among the rows the form has of the group,
@@ -2587,16 +2677,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         prevPropertyActive = property;
     }
     
-    public void setContainerCollapsed(GContainer container, boolean collapsed) {
-        setUserHidden(container, collapsed);
+    public long setContainerCollapsed(GContainer container, boolean collapsed) {
+        long requestIndex = setUserHidden(container, collapsed);
 
         formLayout.updatePanels(); // we want to avoid blinking between setting visibility and getting response (and having updatePanels there)
+        return requestIndex;
     }
 
     // one RPC for every user-driven hide: a collapsed container (above), or a CUSTOM REACT component showing / hiding a
     // platform-drawn child so its data is not read while React does not show it
-    public void setUserHidden(GComponent component, boolean hidden) {
-        asyncResponseDispatch(new SetUserHidden(component.ID, hidden));
+    public long setUserHidden(GComponent component, boolean hidden) {
+        return asyncResponseDispatch(new SetUserHidden(component.ID, hidden));
     }
 
     // the filter selected in the platform's view of a filter group (GPlatformFilterGroupController), sent at once

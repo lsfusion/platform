@@ -331,6 +331,13 @@ export function Steps({data, controller}) {
 }
 ```
 
+Заголовок вкладки `lines` и заголовок `details` рисует платформа, поэтому представление может и щёлкнуть по ним через [`activateTab` и `collapseContainer`](../language/Form_and_navigator_controllers.md#form-tabs) контроллера формы, без действий:
+
+```jsx
+<button onClick={() => controller.form.activateTab('lines')}>Строки</button>
+<button onClick={() => controller.form.collapseContainer('details')}>Скрыть детали</button>
+```
+
 ### Своё меню {#app-menu}
 
 Нужно рисовать меню навигатора своим компонентом, а для части элементов оставить кнопку платформы. Для решения используются [окно навигатора](../language/React_windows.md#navigator-window), [стандартная кнопка](../language/React_windows.md#standard-button) и [`activate`](../language/Form_and_navigator_controllers.md#navigator-controller) контроллера навигатора.

@@ -67,6 +67,8 @@ An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action is another entry poi
 | `form.stopEditing(element)` | declare that they are not — only if `element` is the declared one | — |
 | `form.isEditing(element)` | whether that declaration stands | `boolean` |
 | `form.changeObject(group, row)`, `form.changeOrders(table, …)`, … | what the members do, to what another container or the platform draws, named by strings — [across containers](#across-containers) | as the member |
+| `form.activate()` / `form.close()` | make the form the current one, close it — [the form, its tabs and containers](#form-tabs) | — / `Promise` |
+| `form.activateTab(tab)` / `form.collapseContainer(container)` / `form.expandContainer(container)` | select a tab, collapse or expand a container — [the form, its tabs and containers](#form-tabs) | `Promise` |
 
 ### Server calls {#calling-the-server}
 
@@ -218,6 +220,32 @@ controller.form.changeFilterGroup('stock', 0);
 controller.form.changeObject('i', found.objects);   // a row found by a lookup
 ```
 
+### The form, its tabs and containers {#form-tabs}
+
+What the user does with the form itself, and with the tabs and the collapsible containers the platform draws, a view does through the form's controller: no view's data has them, so no member stands for them. Each call does what the user's click does:
+
+| method | does what this click does | named by |
+| --- | --- | --- |
+| `activate()` | on the form's tab: the form becomes the current one | — |
+| `close()` | on the close button of the form's tab | — |
+| `activateTab(tab)` | on the tab's header: the tab is selected, [`ACTIVE TAB`](ACTIVE_operator.md) changes, the form's [`ON TAB`](Event_block.md) runs, and the tab's data is read | the tab's name in the design, as the page shows it in the `lsfusion-tab` attribute of the header |
+| `collapseContainer(container)` / `expandContainer(container)` | on the container's caption: the container is collapsed or expanded, and the form's [`ON COLLAPSE` or `ON EXPAND`](Event_block.md) runs | the container's name in the design, as the page shows it in the `lsfusion-container` attribute |
+
+`activate` and `close` act on a form docked into a [forms window](React_windows.md#forms-window), and throw for any other form — a floating one, a popup, a form in a container of another. `activate` throws if the form has not become the current one: its window is not shown, a form opened from it blocks it, or a modal window is open. `close` commits an edit under way in the form first, and throws for a form blocked by a form opened from it. Closing is a request: a form with unsaved changes asks the user first, and stays open if the answer is no. `activate` returns nothing. `close` returns a `Promise`, resolved when the server has answered the close or, if the user answers no, at the answer.
+
+`activateTab` selects only a tab shown in its tabbed container, and throws for a tab hidden by `SHOWIF`. It selects the tab in that container only: a tab inside another tab that is not selected is selected there and shown once the outer tab is selected, by a call of its own. `collapseContainer` and `expandContainer` take a container whose caption collapses it, and throw for any other.
+
+Their `Promise` is resolved when the server has answered the request the call sent. When nothing changes — the tab is already selected, the container is already collapsed or expanded —, nothing is sent, and the `Promise` is resolved at once, whatever earlier request is still under way.
+
+A tab or a container a React view draws or places has no tab and no collapse of the platform's: the view shows it or not, so these methods throw for it, as [`ACTIVATE TAB`, `COLLAPSE CONTAINER` and `EXPAND CONTAINER`](React_form_behavior.md#hidden-view) are an error there. A view that has to be told which of its tabs to show reads that from a property of the form.
+
+None of them is made in a [batch](#batch-calls).
+
+```js
+await controller.form.activateTab('linesTab');   // the tab's data is read once this resolves
+controller.form.expandContainer('stock');
+```
+
 ### Value lookup {#looking-up-values}
 
 `getValues` asks the server for a capped suggestion list for a property — a suggestion list, not a full `SELECT DISTINCT` — and returns the `Promise` of the answer, `{ data: [ { displayString, rawString, objects }, ... ] }`.
@@ -276,7 +304,8 @@ A batch includes changes only. Inside `fn`, these are refused:
 
 - `getValues` and a server call of the form's controller (`form.exec`, `form.eval`, `form.evalAction`, `form.change`), their promise rejected;
 - a toolbar's calls that ask the server — `getCount`, `getSum`, `getStatistics`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
-- the form's controller's methods that stand for them.
+- the form's controller's methods that stand for them;
+- the form's controller's [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs), their `Promise` rejected, and its `activate` and `close`, which throw.
 
 Make them before the batch or after it.
 
