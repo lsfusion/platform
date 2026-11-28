@@ -20,3 +20,14 @@ testLogicsCodeCheckInterrupted 'An interrupt of the check of a code of the logic
     assertTrue(lcsInterrupted(), 'the interrupt did not come out of the save');
     assertNull(lcsWentOn(), 'the action went on after the interrupted check');
 }
+
+// a code of the logics requiring its own module is refused as a circular dependency whatever the top modules : with none,
+// as here, the logics was built with it - the requirements of the module are replaced by the modules of the logics
+
+testLogicsCodeRequiringItself 'A code of the logics requiring its own module is not saved' () {
+    logicsExtendCode() <- 'REQUIRE LogicsExtendCode;';
+    APPLY;
+    assertTrue(canceled(), 'a code requiring its own module was saved');
+    assertTrue(applyMessage() LIKE '%circular dependency between required modules: LogicsExtendCode <- LogicsExtendCode%',
+        'a code requiring its own module was refused without the error of the build: ' + applyMessage());
+}

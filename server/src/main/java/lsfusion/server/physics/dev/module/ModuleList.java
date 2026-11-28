@@ -40,8 +40,12 @@ public class ModuleList {
     }
     
     // the modules of the logics, in order, and a module over them all : with top modules given, only the system modules,
-    // the top modules and what they and that module require are kept
+    // the top modules and what they and that module require are kept. That module is in no graph of the modules, so its
+    // requiring itself is refused here, as the check of the graph refuses it of any other : with no top modules it would
+    // pass unnoticed, its requirements replaced
     public void orderModules(String topModuleNames, LogicsModule overModule) {
+        if (overModule.getRequiredNames().contains(overModule.getName()))
+            throw new RuntimeException(String.format("[error]:\tthere is a circular dependency between required modules: %1$s <- %1$s", overModule.getName()));
         if (!isRedundantString(topModuleNames))
             filterWithTopModule(topModuleNames, overModule);
 //        outDotFile();
