@@ -47,6 +47,7 @@ filtersProperty(STRING groupObject, STRING property) {
 
     IMPORT filters FROM filters();
     
+    filtersProperty() <- NULL;
     FOR property(INTEGER f) = property DO
         filtersProperty() <- value(f);
 }

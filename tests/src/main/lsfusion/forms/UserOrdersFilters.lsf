@@ -220,3 +220,36 @@ testFilterOfAnOrderHandlerIsTheGroupsFilter 'A FILTER of ON ORDER is what the FI
     // A, qty 1, does not pass the handler's filter, qty > 2
     assertNull(uofAPasses(), 'FILTER of the group passes A, which the handler\'s filter does not');
 }
+
+uofQtyFilter = DATA LOCAL STRING ();
+uofNoFilter = DATA LOCAL STRING ();
+
+FORM uofPropertyFiltered 'Items filtered by a property'
+    OBJECTS i = UofItem
+    PROPERTIES(i) READONLY name = uofName, qty = uofQty
+;
+
+// FILTERS PROPERTY of a property with no filter writes NULL, as FILTERS writes an empty value for a group with no
+// filters. It used to write the value the last FILTERS PROPERTY of the session had read: a filter of another property,
+// or one cleared since. Each read of a property with no filter comes right after a read of qty's filter, '5', into the
+// same property, so it has to write NULL over it
+testFiltersPropertyOfAnotherProperty 'FILTERS PROPERTY of a property with no filter writes NULL while another property has one' () {
+    SHOW uofPropertyFiltered NOWAIT {
+        FILTER PROPERTY uofPropertyFiltered.qty FROM '5';
+        FILTERS PROPERTY uofPropertyFiltered.qty TO uofQtyFilter;
+        FILTERS PROPERTY uofPropertyFiltered.qty TO uofNoFilter;
+        FILTERS PROPERTY uofPropertyFiltered.name TO uofNoFilter;
+    };
+    assertEquals(uofQtyFilter(), '5', CONCAT '', 'FILTERS PROPERTY read the filter of qty as ', (OVERRIDE uofQtyFilter(), 'NULL'));
+    assertNull(uofNoFilter(), 'FILTERS PROPERTY read ' + uofNoFilter() + ' as the filter of name, which has none');
+}
+
+testFiltersPropertyAfterFiltersCleared 'FILTERS PROPERTY of a property whose filter is cleared writes NULL' () {
+    SHOW uofPropertyFiltered NOWAIT {
+        FILTER PROPERTY uofPropertyFiltered.qty FROM '5';
+        FILTERS PROPERTY uofPropertyFiltered.qty TO uofNoFilter;
+        FILTER uofPropertyFiltered.i FROM JSON(r'[]');
+        FILTERS PROPERTY uofPropertyFiltered.qty TO uofNoFilter;
+    };
+    assertNull(uofNoFilter(), 'FILTERS PROPERTY read ' + uofNoFilter() + ' as the filter of qty after FILTER cleared the filters');
+}

@@ -35,7 +35,7 @@ The value is in a serialized form that depends on the element:
 - for a group object's orders (`ORDER` / `ORDERS`) — `JSON`: a list of orders (the property's [name on the form](Properties_and_actions_block.md#name), such as `number(o)`, and the descending flag);
 - for a group object's filters (`FILTER` / `FILTERS`) — `JSON`: a list of filter conditions (the property's name on the form, comparison, negation, value, and `OR` junction);
 - for a filter group (`FILTERGROUP` / `FILTERGROUPS`) — `INTEGER`: the number of the active filter in the group, counting from 1, or 0 when no filter is active, in a `NONULL` group too; a number naming no filter of the group changes nothing;
-- for a property's filter (`FILTER PROPERTY` / `FILTERS PROPERTY`) — `STRING`: the property's filter value.
+- for a property's filter (`FILTER PROPERTY` / `FILTERS PROPERTY`) — `STRING`: the property's filter value, and for a property with no filter `FILTERS PROPERTY` writes `NULL`.
 
 `ORDERS` and `FILTERS` write the keys of each item in the order listed above, so a `JSONTEXT` property, which keeps the text as it is written, gets the same text for the same orders or filters.
 
