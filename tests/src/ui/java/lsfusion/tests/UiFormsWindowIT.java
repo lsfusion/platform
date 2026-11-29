@@ -566,6 +566,82 @@ public class UiFormsWindowIT extends UiTest {
         assertEquals(1, sent.size());
     }
 
+    // ... and when the form's answer comes after its placeholder - the tab the client shows for an open it predicts, 100 ms
+    // after the click, which the form then arrives in -: nothing is sent as the form arrives, which takes the keyboard,
+    // and the close sends the last tab. The placeholder was never taken for the form's window, so the client took it out
+    // as the form came, which sent the last tab while the form was shown, and the close then sent nothing
+    @Test
+    public void onlyTheTabShownOnceAFormInATabbedContainerLeftIsSentWhenTheFormCameLate() throws Exception {
+        String[] items = seed();
+        Locator launcher = launcher(), guest = form(GUEST);
+        trackRequests(); // before the open: a focus the arrival sends is waited for
+        hold();
+        action(launcher, "uiFormsWindowGuestIntoTabs").click();
+        assertThat(launcher.locator(".loading-async-icon")).isVisible();
+        List<String> arrived = requests("SetTabActive"), gained = requests("GainedFocus");
+        release();
+        assertThat(launcher.locator("[lsfusion-form='" + GUEST + "']")).isVisible();
+        page.waitForCondition(() -> !gained.isEmpty());
+        settled();
+        assertEquals(1, gained.size());
+        action(launcher, "uiFormsWindowHideTabA").click();
+        assertThat(launcher.locator("[lsfusion-tab='guestTabA']")).hasCount(0);
+        assertEquals(0, arrived.size());
+
+        List<String> sent = requests("SetTabActive");
+        action(launcher, "uiFormsWindowCloseGuest").click();
+        assertThat(guest).hasCount(0);
+        assertThat(secondName(launcher).locator(".panel-renderer-value")).hasText("Name: " + items[1]);
+        assertEquals(1, sent.size());
+    }
+
+    // ... and when another tab was chosen while the answer was awaited: the form is left in its tab, not shown, and takes
+    // no keyboard - as a FORMS window leaves a form in a tab not selected. Built anew as it came, it chose its tab
+    @Test
+    public void aFormInATabbedContainerThatCameLateIsLeftInItsTab() throws Exception {
+        Locator launcher = launcher(), guest = launcher.locator("[lsfusion-form='" + GUEST + "']"),
+                note = launcher.locator("[lsfusion-container='PROPERTY(uiFormsWindowTabNote())']");
+        trackRequests(); // before the open: a focus the arrival sends is waited for
+        hold();
+        action(launcher, "uiFormsWindowGuestIntoTabs").click();
+        assertThat(launcher.locator(".loading-async-icon")).isVisible();
+        launcher.locator("[lsfusion-tab='guestTabB']").click();
+        assertThat(note).isVisible();
+
+        List<String> gained = requests("GainedFocus");
+        release();
+        assertThat(guest).hasCount(1);
+        settled();
+        assertThat(guest).isHidden();
+        assertThat(note).isVisible();
+        assertEquals(0, gained.size());
+    }
+
+    // ... and when a form of another window was chosen meanwhile: the form, shown, takes the keyboard from none, as a form
+    // any window brings after its placeholder takes none from a form chosen in the meantime. It took the keyboard
+    // whatever form was chosen
+    @Test
+    public void aFormInAContainerThatCameLateLeavesTheKeyboardToAFormChosenMeanwhile() throws Exception {
+        Locator launcher = launcher(), second = in(window("one"), "uiFormsWindowSecond");
+        action(launcher, "uiFormsWindowSecondIntoOne").click();
+        assertThat(second).isVisible();
+
+        trackRequests(); // before the open: a focus the arrival sends is waited for
+        hold("ExecuteEventAction"); // the open's - the one action run while it is held
+        action(launcher, "uiFormsWindowGuestIntoTabs").click();
+        assertThat(launcher.locator(".loading-async-icon")).isVisible();
+        List<String> chosen = requests("GainedFocus");
+        second.locator("[lsfusion-container='PROPERTY(uiFormsWindowText())']").click();
+        page.waitForCondition(() -> !chosen.isEmpty());
+
+        List<String> gained = requests("GainedFocus");
+        release();
+        assertThat(launcher.locator("[lsfusion-form='" + GUEST + "']")).isVisible();
+        settled();
+        assertThat(second.locator(":focus")).hasCount(1);
+        assertEquals(0, gained.size());
+    }
+
     // a floating form not waited for whose answer comes after the client's placeholder - the window the client shows
     // for an open it predicts, 100 ms after the click, which the form then arrives in -: the placeholder and the form
     // in it are a window not waited for - no backdrop, the page around it in use, a floating form the launcher under it

@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.form;
 
 import com.google.gwt.user.client.Event;
+import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.GContainer;
@@ -9,9 +10,11 @@ import lsfusion.gwt.client.form.design.view.ComponentWidget;
 import lsfusion.gwt.client.form.design.view.GFormLayout;
 import lsfusion.gwt.client.form.design.view.TabbedContainerView;
 import lsfusion.gwt.client.form.property.cell.controller.EndReason;
+import lsfusion.gwt.client.form.view.FormContainer;
 import lsfusion.gwt.client.navigator.controller.GAsyncFormController;
 import lsfusion.gwt.client.navigator.window.GContainerWindowFormType;
 import lsfusion.gwt.client.navigator.window.GWindowFormType;
+import lsfusion.gwt.client.view.MainFrame;
 
 public class ContainerForm extends WidgetForm {
     private final GContainerWindowFormType windowType;
@@ -59,6 +62,13 @@ public class ContainerForm extends WidgetForm {
         return formController.getForm().findContainerByID(windowType.getInContainerId());
     }
 
+    private FormContainer containerForm;
+
+    @Override
+    protected FormContainer getContainerForm() {
+        return containerForm;
+    }
+
     @Override
     public void show(GAsyncFormController asyncFormController) {
         innerComponent = new GFormComponent();
@@ -76,6 +86,19 @@ public class ContainerForm extends WidgetForm {
 
         if (!async)
             onSyncFocus(true);
+        else
+            containerForm = MainFrame.getAssertCurrentForm();
+    }
+
+    @Override
+    public void onAsyncInitialized() {
+        // actually it's already in place, but laid out for the «Loading» placeholder
+        contextForm.getFormLayout().update(-1);
+
+        // another tab may have been chosen meanwhile: the form is left in its tab, as a FORMS window leaves a form in a tab
+        // not selected, and a form not shown takes no keyboard
+        if (GwtClientUtils.isShowing(contentWidget))
+            super.onAsyncInitialized();
     }
 }
 
