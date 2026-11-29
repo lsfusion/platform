@@ -27,6 +27,8 @@ title: 'Rules: running application'
 
 2. Before writing the logics' code, the assistant MUST agree with the user who starts the server again and when: the change takes effect only then, and the start disconnects every user. It MUST NOT drop from the code, without the user's consent, a class or a stored property that holds data, or a `REQUIRE` that alone brings a module into the logics: their data leaves the application, and writing the code back does not return it, or the start stops while dropping a table with data (`db.denyDropTables`) or a module (`db.denyDropModules`) is denied. After the start, it MUST check that what the code declares is there.
 
+3. When a page's tool or another code must address what the application's code declares by a full name that holds across compilations, the assistant MUST give that code a namespace of its own (`NAMESPACE`): without it, the name changes with every compilation.
+
 ## A call over `/mcp`
 
 1. The assistant MUST NOT report `MESSAGE` output in `messages` as shown to the user, or an empty answer as successful execution of an `@@ui` action: the output only returns to the caller, and the action is queued for the interface instead of running.
