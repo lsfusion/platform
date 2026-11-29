@@ -15,7 +15,7 @@ import static org.junit.Assert.assertTrue;
 // The customization of a connection (SystemEvents.dataExtendCode[]): its code is compiled as a connection is made, its
 // NAVIGATOR statements over a copy of the navigator, so a page loaded after the code is saved draws the navigator the
 // code made, and the navigator of the logics is back once the code is dropped (UiConnectionCustomize.lsf).
-// The code is written in the dialog a form's code is written in (SystemEvents.customizeForm).
+// The code is written in the dialog a form's code is written in (SystemEvents.customizeForm), opened from the account.
 // What draws its windows and lays them out, and what it schedules, are the copy's too.
 // A client can be started without the code, the way to that dialog when the code hides it.
 // Every user's code, and every form's, the administration sees in one form (SystemEvents.customization).
@@ -27,6 +27,7 @@ public class UiConnectionCustomizeIT extends UiTest {
     private static final String FORM = "UiConnectionCustomize.uiCcForm";
     private static final String OTHER = "UiConnectionCustomize.uiCcOther";
     private static final String ITEM = "UiConnectionCustomize.uiCcItem";
+    private static final String ACCOUNT = "Authentication.account";
 
     // the codes are for all users, so that it does not matter which user the browser is : a test leaves none of them to
     // the next one, whose navigator would be made of them too
@@ -192,11 +193,11 @@ public class UiConnectionCustomizeIT extends UiTest {
         close(open(FOLDER, FORM));
     }
 
-    // the editor of the code is the dialog a form's code is written in, opened for the connection's code from the administration.
+    // the editor of the code is the dialog a form's code is written in, opened for the connection's code from the account.
     // The code written there for the user is saved and the client reloaded, so the navigator is the code's at once
     @Test
     public void theEditorSavesTheCodeAndReloads() {
-        open("System.administration", element("SystemEvents.customize"));
+        open(ACCOUNT, element("SystemEvents.customize"));
         Locator editor = form("SystemEvents.customizeForm");
         type(editor, "NAVIGATOR {\n    " + FOLDER + " 'Folder of the editor';\n}");
         action(editor, "formOk").click();
@@ -326,11 +327,11 @@ public class UiConnectionCustomizeIT extends UiTest {
     // and for the connection's
     @Test
     public void theEditorRefusesBrokenConnectionCode() {
-        open("System.administration", element("SystemEvents.customize"));
+        open(ACCOUNT, element("SystemEvents.customize"));
         Locator editor = form("SystemEvents.customizeForm");
         refuseCode(editor, "NAVIGATOR { NEW uiCcNoSuchForm; }", "uiCcNoSuchForm");
 
-        answered(0, () -> open("System.administration", element("SystemEvents.customize")));
+        answered(0, () -> open(ACCOUNT, element("SystemEvents.customize")));
         assertEquals("", personalEditor(editor).evaluate("ace => ace.parentElement.currentValue"));
         close(editor);
     }
@@ -338,13 +339,21 @@ public class UiConnectionCustomizeIT extends UiTest {
     // a code for all users of the form, which customizes it for the user who may not evaluate a script below as well
     private static final String SAVED = "uiCcSaved 'Saved by the code' () = 'saved';\nEXTEND FORM uiCcForm PROPERTIES() uiCcSaved;";
 
-    // a user who may not evaluate a script may write no code, so has no Customize on a form, which its codes, for all
-    // users and the user's own written while the user could, customize still
+    // a user who may not evaluate a script may write no code, so has no Customize : not among the items of the account -
+    // there while the user could, gone once the navigator is evaluated anew, as the client starting evaluates it -, nor on
+    // a form, which its codes, for all users and the user's own written while the user could, customize still
     @Test
     public void aClientThatMayNotEvaluateHasNoCustomize() throws Exception {
         exec("UiConnectionCustomize.uiCcSetForm", FORM, SAVED);
         exec("UiConnectionCustomize.uiCcSetOwnForm", FORM, "EXTEND FORM uiCcForm PROPERTIES() uiCcAdded;");
+        element(ACCOUNT).click();
+        assertThat(element("SystemEvents.customize")).isInViewport();
+
         exec("UiConnectionCustomize.uiCcEnableAPI", "0");
+        open(FOLDER, element("UiConnectionCustomize.uiCcRefreshNavigator"));
+        element(ACCOUNT).click();
+        assertThat(element("Authentication.changePasswordAction")).isInViewport();
+        assertThat(element("SystemEvents.customize")).isHidden();
 
         Locator form = open(FOLDER, FORM);
         assertThat(form.locator("[lsfusion-container='PROPERTY(uiCcSaved())']")).isVisible();
@@ -354,15 +363,17 @@ public class UiConnectionCustomizeIT extends UiTest {
     }
 
     // the dialog shows the code for all users, so it is not opened for that user by the name of its action either, as a
-    // request may run an action the client does not show
+    // request may run an action the client does not show : neither a form's nor the application's
     @Test
     public void aClientThatMayNotEvaluateOpensNoCustomize() throws Exception {
         exec("UiConnectionCustomize.uiCcEnableAPI", "0");
-        open(FOLDER, element("UiConnectionCustomize.uiCcCustomizeForm"));
         String refusal = "Only a user who may evaluate a script may write";
-        assertThat(dialog(refusal)).isVisible();
-        closeDialog(refusal);
-        assertThat(form("SystemEvents.customizeForm")).hasCount(0);
+        for (String entry : new String[] {"UiConnectionCustomize.uiCcCustomizeForm", "UiConnectionCustomize.uiCcCustomizeApplication"}) {
+            open(FOLDER, element(entry));
+            assertThat(dialog(refusal)).isVisible();
+            closeDialog(refusal);
+            assertThat(form("SystemEvents.customizeForm")).hasCount(0);
+        }
     }
 
     private void refuseCode(Locator editor, String code, String missingName) {
@@ -442,15 +453,13 @@ public class UiConnectionCustomizeIT extends UiTest {
         close(codes);
     }
 
-    // a code that compiles can still leave its editor out of reach : this one moves the editor's element into a folder of a
-    // window it hides
+    // a code that compiles can still leave its editor out of reach : this one draws the editor's element, where it is, in
+    // a window it hides
     private static final String HIDING =
             "WINDOW uiCcHidden 'Hidden' HORIZONTAL BOTTOM;\n" +
             "HIDE WINDOW uiCcHidden;\n" +
             "NAVIGATOR {\n" +
-            "    NEW FOLDER uiCcAway 'Away' WINDOW uiCcHidden {\n" +
-            "        MOVE SystemEvents.customize;\n" +
-            "    }\n" +
+            "    SystemEvents.customize WINDOW uiCcHidden PARENT;\n" +
             "}";
 
     // so a client whose page asks for it - customize=false in the page's address - is started without the code, with the
@@ -461,14 +470,14 @@ public class UiConnectionCustomizeIT extends UiTest {
     public void aClientStartedWithoutTheCodeReachesItsEditor() throws Exception {
         exec("UiConnectionCustomize.uiCcSet", HIDING);
         restart();
-        element("System.administration").click();
-        assertThat(element("System.performance")).isInViewport();
+        element(ACCOUNT).click();
+        assertThat(element("Authentication.changePasswordAction")).isInViewport();
         assertThat(element("SystemEvents.customize")).isHidden();
 
         String address = page.url();
         page.navigate(address + "?customize=false");
         element("System.root").waitFor();
-        open("System.administration", element("SystemEvents.customize"));
+        open(ACCOUNT, element("SystemEvents.customize"));
         Locator editor = form("SystemEvents.customizeForm");
         assertEquals(HIDING, codeEditor(editor, "extendCodeAll").evaluate("ace => ace.parentElement.aceEditor.getValue()"));
         // not the editor's default code, which it takes for no code
@@ -483,7 +492,7 @@ public class UiConnectionCustomizeIT extends UiTest {
         page.navigate(address);
         element("System.root").waitFor();
         assertThat(element(FOLDER)).containsText("Fixed folder");
-        open("System.administration", element("SystemEvents.customize"));
+        open(ACCOUNT, element("SystemEvents.customize"));
         close(form("SystemEvents.customizeForm"));
     }
 

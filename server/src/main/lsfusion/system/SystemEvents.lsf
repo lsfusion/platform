@@ -1302,8 +1302,13 @@ customizeFormUser(STRING sid, TEXT code) {
     }
 }
 
-// the code is saved before the client is reloaded : the client then makes its navigator anew, of the saved code
+// the code is saved before the client is reloaded : the client then makes its navigator anew, of the saved code. The
+// dialog shows the code for all users : as a form's, it is opened for a user who may write a code only
 customize '{logics.customize}' () {
+    IF NOT canEvaluate() THEN {
+        MESSAGE '{action.form.customize.forbidden}';
+        RETURN;
+    }
     DIALOG customizeForm OBJECTS defaultCode = 'NAVIGATOR \{\n\}' NEWSESSION MANAGESESSION NOCANCEL DO
         reload();
 } IMAGE 'settings.png';
@@ -1317,10 +1322,12 @@ customizeNavigatorUser(TEXT code) {
     }
 }
 
-// in the web client only : the code is written in its editor, and the client is reloaded to take it
+// in the web client only : the code is written in its editor, and the client is reloaded to take it. Among the items of
+// the user's account, as the administration is mostly closed to all but the administrators, and only to a user who may
+// write a code, as the button of a form
 NAVIGATOR {
-    system {
-        NEW customize[] BEFORE performance SHOWIF isWeb();
+    account {
+        NEW customize[] AFTER changePasswordAction WINDOW toolbar PARENT SHOWIF isWeb() AND canEvaluate();
     }
 }
 

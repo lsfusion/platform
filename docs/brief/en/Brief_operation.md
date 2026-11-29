@@ -27,7 +27,7 @@ The [`SystemEvents` module](../paradigm/System_SystemEvents.md) supports saved c
 
 The common and personal code fragments are joined and compiled when the form opens. If they do not compile, the error is reported and the form opens without customization. This mechanism is reached for when a form needs an added property or a design change that table preferences cannot express. Its effect is tied to creation of the form, rather than to editing values in an already open one.
 
-The application as a whole is customized the same way: `customize[]` edits the code held in `dataExtendCode[]` (all users) and `dataExtendCode[User]` (one user), which adds and moves navigator elements and windows and declares what they need. It is compiled when a connection starts: `customize[]` saves the code and starts its client again, and the other clients see the change when they start again.
+The application as a whole is customized the same way: `customize[]`, in the navigator's `account` folder, edits the code held in `dataExtendCode[]` (all users) and `dataExtendCode[User]` (one user), which adds and moves navigator elements and windows and declares what they need. It is compiled when a connection starts: `customize[]` saves the code and starts its client again, and the other clients see the change when they start again.
 
 ## Interpreter
 

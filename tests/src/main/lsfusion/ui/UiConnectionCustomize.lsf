@@ -114,9 +114,14 @@ uiCcSetLogics (TEXT code) {
 uiCcCustomizeForm 'Customize the form by name' () {
     customize('UiConnectionCustomize.uiCcForm', '');
 }
+// and the application's
+uiCcCustomizeApplication 'Customize the application by name' () {
+    customize();
+}
 NAVIGATOR {
     uiConnectionCustomize {
         NEW uiCcCustomizeForm;
+        NEW uiCcCustomizeApplication;
     }
 }
 
@@ -134,6 +139,17 @@ uiCcEnableAPI (STRING value) {
     Service.baseValue(setting('enableAPI')) <- value;
     APPLY;
 } @@noauth;
+
+// the navigator's properties evaluated anew, as the client starting evaluates them : a test that changes what they read
+// sees them so without starting the client again
+uiCcRefreshNavigator 'Refresh the navigator' () {
+    navigatorRefresh();
+}
+NAVIGATOR {
+    uiConnectionCustomize {
+        NEW uiCcRefreshNavigator;
+    }
+}
 
 // with what the editor saved for any user, the items a test saved, and the code of the logics
 uiCcReset () {
