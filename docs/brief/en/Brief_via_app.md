@@ -33,3 +33,7 @@ FOR userLogin(Connection c) = 'alice' AND connectionStatus(c) = ConnectionStatus
 Here the connections are those of the user with the login `alice`. A user can have several connected connections — browser tabs, a desktop client — and `FOR` reaches each. `lastActivity[Connection]` tells the most recently active one. The delivered action runs on the server in a new session at that connection's navigator, not in an open form's session. Its interactive operators address that client's UI, and `Authentication.currentUser[]` there is the connection's user. `NOWAIT` returns at once, without waiting for the action to finish; `WAIT` waits, with an optional timeout.
 
 On the application's page this is not needed for the user's own client: there [eval and exec](Brief_via_webapp.md) already run in it. Delivery to a connection remains there only for the rare case of acting in another tab or client of the user.
+
+## The application's page
+
+The application's page is usually at the address of `/mcp` with `/main` in place of `/mcp`. In a browser that supports WebMCP, over https or at `localhost`, the page gives the browser's AI agent [its tools](Brief_via_webapp.md): `lsfusion_client` and `lsfusion_eval` / `lsfusion_exec` in the user's client. A call over `/mcp` cannot change a form the user has open or see its unsaved edits; the page's tools can, as the user signed in there. The page an agent works on and the `/mcp` it is connected to can be of different applications.

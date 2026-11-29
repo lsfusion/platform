@@ -47,7 +47,7 @@ the name in the first column.
 |---|---|---|
 | `via_dev` | none | working on `.lsf` source through skills or a direct documentation-server connection |
 | `via_idedev` | `via_dev` | using the IntelliJ plugin's project search or diagnostics |
-| `via_app` | none | working in a running application through its `/mcp` |
+| `via_app` | none | choosing how to work in a running application, or working in it through its `/mcp` |
 | `via_webapp` | `via_app` | using the browser's tools on the application's page, in the user's client |
 
 ## Reading an area's rules (MANDATORY)

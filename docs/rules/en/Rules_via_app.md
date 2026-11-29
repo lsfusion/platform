@@ -7,6 +7,8 @@ title: 'Rules: running application'
 
 1. For a running-the-system task, the assistant SHOULD read `lsfusion_get_guidance(brief='operation')` before choosing a mechanism. It MUST read the area rules its code triggers, temporary scripts included.
 
+2. The assistant SHOULD use the application's existing forms, filters, properties and actions before declaring its own in a script or a [customization](#logic-changes).
+
 ## Action execution
 
 1. The assistant MUST treat `lsfusion_eval` and `lsfusion_exec` calls as execution on live data and MUST confirm the target, scope and effects of a change with the user before making it. Before treating a call as read-only, it MUST check the called actions for their own `APPLY` and external effects: discarding the call's session does not undo them.
@@ -34,3 +36,7 @@ title: 'Rules: running application'
 1. To show something to a user or open a form for them from a call over `/mcp`, the assistant MUST deliver the action to that user's connection with [`NEWEXECUTOR ... CLIENT`](../language/NEWEXECUTOR_operator.md) and a nested plain `NEWTHREAD`: in the call itself a `MESSAGE` only returns to the caller, and a form cannot open. Before delivering, it MUST establish which user and which of the user's connections are meant. It MUST NOT assume the delivered action shares an open form's session: it runs in a separate navigator session, which matters when the task depends on an open form's pending changes.
 
 2. The assistant MUST NOT substitute [`NEWTHREAD ... CLIENT`](../language/NEWTHREAD_operator.md) with a local property for that delivery: it only records a notification id. It MUST NOT treat a returning `NOWAIT` delivery as proof that the action has completed.
+
+## The application's page
+
+1. Where the assistant can use a browser that gives the application's [page](../brief/Brief_via_app.md#the-applications-page) its tools — a browser already open, or one it can open itself —, it SHOULD handle the user's request, including a question about data, on that page with those tools, opening the page if it is not open and leaving the sign-in to the user. Over `/mcp` it SHOULD call only what it cannot do on the page, where the token's account and a session of its own suit the call, and SHOULD tell the user where the application shows the result, if it does.
