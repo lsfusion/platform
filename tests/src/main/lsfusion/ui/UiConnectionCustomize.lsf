@@ -89,6 +89,22 @@ uiCcSetForm (STRING name, TEXT code) {
     APPLY;
 }
 
+// and for the user /exec is called as, the browser's too : neither logs in
+uiCcSetOwnForm (STRING name, TEXT code) {
+    dataExtendCode(form(name), currentUser()) <- code;
+    APPLY;
+}
+
+// the dialog of the form's code opened by the name of its action, as a request may open it, whatever the client shows
+uiCcCustomizeForm 'Customize the form by name' () {
+    customize('UiConnectionCustomize.uiCcForm', '');
+}
+NAVIGATOR {
+    uiConnectionCustomize {
+        NEW uiCcCustomizeForm;
+    }
+}
+
 // evaluates a script that names what only the connection's code declares
 uiCcEvaluate 'Evaluate' () { EVAL ACTION 'uiCcSay();'; }
 EXTEND FORM uiCcOther PROPERTIES() uiCcEvaluate;

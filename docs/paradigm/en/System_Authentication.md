@@ -80,7 +80,7 @@ Lookups: `customUserLogin[ISTRING]` finds a user by login (case-insensitively), 
 
 ### Current user
 
-`currentUser[]` is the user of the current connection. `currentUserName[]` is `name[User]` of that user, and `currentUserLogin[]` is `login[CustomUser]` of that user.
+`currentUser[]` is the user of the current connection. `currentUserName[]` is `name[User]` of that user, and `currentUserLogin[]` is `login[CustomUser]` of that user. `canEvaluate[]` tells whether that user may evaluate a script, by the API access check `/eval` makes, and so write a customization code ([`SystemEvents`](System_SystemEvents.md)); it is checked as the session is created and as each call of the [Action API](Access_from_an_external_system.md) starts, and in the server's own sessions it is `TRUE`.
 
 ### Authentication providers and settings
 

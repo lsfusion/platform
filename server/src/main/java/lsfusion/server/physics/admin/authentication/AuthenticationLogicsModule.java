@@ -12,6 +12,7 @@ import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.classes.user.AbstractCustomClass;
 import lsfusion.server.logics.classes.user.ConcreteCustomClass;
 import lsfusion.server.physics.admin.Settings;
+import lsfusion.server.physics.admin.authentication.property.CanEvaluateProperty;
 import lsfusion.server.physics.admin.authentication.property.CurrentAuthTokenProperty;
 import lsfusion.server.physics.admin.authentication.property.CurrentComputerProperty;
 import lsfusion.server.physics.admin.authentication.property.CurrentUserProperty;
@@ -53,6 +54,7 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
     public LP currentUserName;
 
     public LP currentAuthToken;
+    public LP canEvaluate;
     public LP secret;
     public LP resultAuthToken;
 
@@ -178,6 +180,8 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
         makePropertyPublic(currentComputer, "currentComputer");
         currentAuthToken = addProperty(null, new LP<>(new CurrentAuthTokenProperty()));
         makePropertyPublic(currentAuthToken, "currentAuthToken");
+        canEvaluate = addProperty(null, new LP<>(new CanEvaluateProperty()));
+        makePropertyPublic(canEvaluate, "canEvaluate");
 
         super.initMainLogic();
 

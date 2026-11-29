@@ -181,8 +181,12 @@ public class RemoteSession extends RemoteConnection implements RemoteSessionInte
 
     @Override
     public ExecSession getExecSession() throws SQLException, SQLHandledException {
-        if(userContextInitialized) // the client context is not changed yet (after the initialization), or the changes could have been canceled (when the pooled session was cleaned, or by the previous request in the same session)
+        if(userContextInitialized) { // the client context is not changed yet (after the initialization), or the changes could have been canceled (when the pooled session was cleaned, or by the previous request in the same session)
             changeUserContext(connectionInfo.userInfo, dataSession);
+            // the session is made before any user, and one of the pool is taken by the calls of others : the user's
+            // right is read again for each call, under its role's settings, as a session made for a call reads it
+            dataSession.env.canEvaluate = dataSession.user.canEvaluate();
+        }
 
         return new ExecSession(dataSession);
     }

@@ -873,7 +873,7 @@ public class DataSession extends ExecutionEnvironment implements SessionChanges,
         if(sql.isExplainTemporaryTablesEnabled())
             sql.addTTDSLog("DCR", getOwner());
 
-        env = new ContextQueryEnvironment(sql.contextProvider, this.owner, isServerRestarting, timeout, form, locale);
+        env = new ContextQueryEnvironment(sql.contextProvider, this.owner, isServerRestarting, timeout, form, locale, user.canEvaluate());
 
         this.fixedForms = fixedForms;
     }
@@ -2278,6 +2278,10 @@ public class DataSession extends ExecutionEnvironment implements SessionChanges,
             }
 
             public ValueParseInterface getIsServerRestarting() {
+                return empty;
+            }
+
+            public ValueParseInterface getCanEvaluate() {
                 return empty;
             }
 

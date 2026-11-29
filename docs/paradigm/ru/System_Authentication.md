@@ -80,7 +80,7 @@ title: 'Authentication'
 
 ### Текущий пользователь
 
-`currentUser[]` — пользователь текущего соединения. `currentUserName[]` — это `name[User]` этого пользователя, а `currentUserLogin[]` — его `login[CustomUser]`.
+`currentUser[]` — пользователь текущего соединения. `currentUserName[]` — это `name[User]` этого пользователя, а `currentUserLogin[]` — его `login[CustomUser]`. `canEvaluate[]` — разрешено ли этому пользователю выполнять скрипты — по той же проверке доступа к API, что у `/eval`, — а значит, и писать код настройки ([`SystemEvents`](System_SystemEvents.md)); проверяется при создании сессии и в начале каждого вызова [Action API](Access_from_an_external_system.md), а в собственных сессиях сервера — `TRUE`.
 
 ### Провайдеры и настройки аутентификации
 

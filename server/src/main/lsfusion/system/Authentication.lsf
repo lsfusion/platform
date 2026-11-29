@@ -498,6 +498,8 @@ clearPassResetToken () + {
 currentUser = NATIVE User ();
 currentUserName '{authentication.current.user.name}' () = name(currentUser());
 currentUserLogin () = login(currentUser());
+// the user of the connection may evaluate a script, and so write a customization code : the gate of /eval
+canEvaluate = NATIVE BOOLEAN ();
 
 // User management
 logOut (restart, reconnect)  INTERNAL  'lsfusion.server.physics.admin.authentication.action.LogOutAction' (BOOLEAN, BOOLEAN);

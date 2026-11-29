@@ -333,26 +333,34 @@ public class UiConnectionCustomizeIT extends UiTest {
         close(editor);
     }
 
-    // and a code of a user who may not evaluate a script : the editor shows the refusal and stays open, and the form
-    // opened again has the code saved
-    @Test
-    public void theEditorRefusesTheCodeOfAClientThatMayNotEvaluate() throws Exception {
-        exec("UiConnectionCustomize.uiCcSetForm", FORM, "uiCcSaved 'Saved by the code' () = 'saved';\nEXTEND FORM uiCcForm PROPERTIES() uiCcSaved;");
-        exec("UiConnectionCustomize.uiCcEnableAPI", "0");
-        Locator form = open(FOLDER, FORM);
-        action(form, "formCustomize").click();
-        Locator editor = form("SystemEvents.customizeForm");
-        type(editor, "EXTEND FORM uiCcForm PROPERTIES() uiCcAdded;");
-        action(editor, "formOk").click();
-        closeDialog("Only a user who may evaluate a script may write a customization code");
-        assertThat(editor).isVisible();
-        closeDropping(editor);
-        close(form);
+    // a code for all users of the form, which customizes it for the user who may not evaluate a script below as well
+    private static final String SAVED = "uiCcSaved 'Saved by the code' () = 'saved';\nEXTEND FORM uiCcForm PROPERTIES() uiCcSaved;";
 
-        Locator reopened = open(FOLDER, FORM);
-        assertThat(reopened.locator("[lsfusion-container='PROPERTY(uiCcSaved())']")).isVisible();
-        assertThat(reopened.locator("[lsfusion-container='PROPERTY(uiCcAdded())']")).hasCount(0);
-        close(reopened);
+    // a user who may not evaluate a script may write no code, so has no Customize on a form, which its codes, for all
+    // users and the user's own written while the user could, customize still
+    @Test
+    public void aClientThatMayNotEvaluateHasNoCustomize() throws Exception {
+        exec("UiConnectionCustomize.uiCcSetForm", FORM, SAVED);
+        exec("UiConnectionCustomize.uiCcSetOwnForm", FORM, "EXTEND FORM uiCcForm PROPERTIES() uiCcAdded;");
+        exec("UiConnectionCustomize.uiCcEnableAPI", "0");
+
+        Locator form = open(FOLDER, FORM);
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiCcSaved())']")).isVisible();
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiCcAdded())']")).isVisible();
+        assertThat(action(form, "formCustomize")).isHidden();
+        close(form);
+    }
+
+    // the dialog shows the code for all users, so it is not opened for that user by the name of its action either, as a
+    // request may run an action the client does not show
+    @Test
+    public void aClientThatMayNotEvaluateOpensNoCustomize() throws Exception {
+        exec("UiConnectionCustomize.uiCcEnableAPI", "0");
+        open(FOLDER, element("UiConnectionCustomize.uiCcCustomizeForm"));
+        String refusal = "Only a user who may evaluate a script may write";
+        assertThat(dialog(refusal)).isVisible();
+        closeDialog(refusal);
+        assertThat(form("SystemEvents.customizeForm")).hasCount(0);
     }
 
     private void refuseCode(Locator editor, String code, String missingName) {

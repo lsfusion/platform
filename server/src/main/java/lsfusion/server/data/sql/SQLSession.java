@@ -369,6 +369,7 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
     public final static String formParam = getParamName("form");
     public final static String activeFormParam = getParamName("activeForm");
     public final static String connectionParam = getParamName("connection");
+    public final static String canEvaluateParam = getParamName("canEvaluate");
     public final static String isDevParam = getParamName("isDev");
     public final static String isLightStartParam = getParamName("isLightStart");
     public final static String inTestModeParam = getParamName("inTestMode");

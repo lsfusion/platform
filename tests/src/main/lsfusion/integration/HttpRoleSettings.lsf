@@ -98,3 +98,9 @@ hrsServer (STRING enableAPI) {
 hrsPing () {
     RETURN 'pong';
 }
+
+// whether the user of the call may evaluate a script, as a query of the call's session reads it. Open to any call, so
+// that a call of a user who may not is answered as well
+hrsCanEvaluate () {
+    RETURN IF canEvaluate() THEN 'yes' ELSE 'no';
+} @@noauth;

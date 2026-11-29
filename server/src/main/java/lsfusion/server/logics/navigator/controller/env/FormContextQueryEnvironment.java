@@ -66,4 +66,8 @@ public class FormContextQueryEnvironment implements QueryEnvironment {
     public ValueParseInterface getIsServerRestarting() {
         return env.getIsServerRestarting();
     }
+
+    public ValueParseInterface getCanEvaluate() {
+        return env.getCanEvaluate();
+    }
 }

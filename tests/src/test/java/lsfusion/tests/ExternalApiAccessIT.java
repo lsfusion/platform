@@ -267,6 +267,36 @@ public class ExternalApiAccessIT {
         Assert.assertEquals("default NULL", roles.body());
     }
 
+    // canEvaluate() is the right of the user of the call, read as the call starts : the users' calls take turns, and a
+    // call is made by a session of its own or by one the API's pool keeps after a call of the other user, whichever the
+    // pool has back by then - either made before any user -, and the right is read under the settings of the user's
+    // role, as by the gate
+    @Test
+    public void aCallReadsTheRightOfItsUserToEvaluate() throws Exception {
+        String user = "Bearer " + userToken("eaaCanEvaluate", null);
+        for (int round = 0; round < 3; round++) {
+            Assert.assertEquals("yes", canEvaluate(user));
+            Assert.assertEquals("no", canEvaluate(null));
+        }
+
+        try {
+            Assert.assertEquals(200, post("/exec?action=HttpRoleSettings.hrsServer&p=0", "").statusCode());
+            String open = "Bearer " + userToken("eaaCanEvaluateOpen", "1");
+            for (int round = 0; round < 3; round++) {
+                Assert.assertEquals("yes", canEvaluate(open));
+                Assert.assertEquals("no", canEvaluate(user));
+            }
+        } finally {
+            Assert.assertEquals(200, post("/exec?action=HttpRoleSettings.hrsServer", "").statusCode());
+        }
+    }
+
+    private static String canEvaluate(String authorization) throws Exception {
+        HttpResponse<String> response = post("/exec?action=HttpRoleSettings.hrsCanEvaluate", "", "text/plain", authorization);
+        Assert.assertEquals(response.body(), 200, response.statusCode());
+        return response.body();
+    }
+
     private static String disabledFirstRoleUserToken(String login, String first, String second) throws Exception {
         HttpResponse<String> user = post("/exec?action=HttpRoleSettings.hrsDisabledFirstRoleUser&p=" + login + "&p=" + first + (second != null ? "&p=" + second : ""), "");
         Assert.assertEquals(user.body(), 200, user.statusCode());

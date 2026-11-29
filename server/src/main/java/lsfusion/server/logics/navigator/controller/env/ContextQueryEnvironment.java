@@ -22,8 +22,13 @@ public class ContextQueryEnvironment implements QueryEnvironment {
     public final TimeoutController timeout;
     public final FormController form;
     public final LocaleController locale;
+    // whether the user of the session may evaluate a script (UserController.canEvaluate, the gate of /eval), read as
+    // the session is made : so as it is then, as a form's rights are as the form is opened. A session of the Action
+    // API, made before any user and, in the pool, taken by the calls of many, reads it again for each call
+    // (RemoteSession.getExecSession)
+    public boolean canEvaluate;
 
-    public ContextQueryEnvironment(SQLSessionContextProvider contextProvider, OperationOwner owner, IsServerRestartingController isServerRestarting, TimeoutController timeout, FormController form, LocaleController locale) {
+    public ContextQueryEnvironment(SQLSessionContextProvider contextProvider, OperationOwner owner, IsServerRestartingController isServerRestarting, TimeoutController timeout, FormController form, LocaleController locale, boolean canEvaluate) {
         this.contextProvider = contextProvider;
         this.owner = owner;
 
@@ -31,6 +36,7 @@ public class ContextQueryEnvironment implements QueryEnvironment {
         this.timeout = timeout;
         this.form = form;
         this.locale = locale;
+        this.canEvaluate = canEvaluate;
     }
 
     public ValueParseInterface getSQLUser() {
@@ -100,6 +106,14 @@ public class ContextQueryEnvironment implements QueryEnvironment {
         return new LogicalParseInterface() {
             public boolean isTrue() {
                 return isServerRestarting.isServerRestarting();
+            }
+        };
+    }
+
+    public ValueParseInterface getCanEvaluate() {
+        return new LogicalParseInterface() {
+            public boolean isTrue() {
+                return canEvaluate;
             }
         };
     }
