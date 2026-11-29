@@ -547,21 +547,24 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     @Override
     public void setPropertyOrders(ExecutionStack stack, BatchRequest.SetPropertyOrders request) throws IOException, SQLException, SQLHandledException {
-        GroupObjectInstance groupObject = form.getGroupObjectInstance(request.groupObjectID);
+        for (Map.Entry<Integer, List<BatchRequest.SetPropertyOrders.PropertyOrder>> groupOrders : request.orders.entrySet()) {
+            GroupObjectInstance groupObject = form.getGroupObjectInstance(groupOrders.getKey());
 
-        if (logger.isDebugEnabled()) {
-            logger.debug(String.format("setPropertyOrders: [ID: %1$d]", groupObject.getID()));
-        }
+            if (logger.isDebugEnabled()) {
+                logger.debug(String.format("setPropertyOrders: [ID: %1$d]", groupObject.getID()));
+            }
 
-        MOrderExclMap<PropertyColumn, Boolean> mOrders = MapFact.mOrderExclMap();
-        for(int i = 0; i < request.propertyList.size(); i++) {
-            PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(request.propertyList.get(i));
-            if(propertyDraw != null) // a property the security policy hides is not on the form
-                mOrders.exclAdd(new PropertyColumn(propertyDraw, deserializeDataKeysValues(request.columnKeyList.get(i))), !request.orderList.get(i));
+            MOrderExclMap<PropertyColumn, Boolean> mOrders = MapFact.mOrderExclMap();
+            for (BatchRequest.SetPropertyOrders.PropertyOrder order : groupOrders.getValue()) {
+                PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(order.propertyID);
+                if(propertyDraw != null) // a property the security policy hides is not on the form
+                    mOrders.exclAdd(new PropertyColumn(propertyDraw, deserializeDataKeysValues(order.columnKey)), !order.ascending);
+            }
+            // a user event is for what the user changes: a group whose orders stay as they are - a tree sends all its
+            // groups - fires none
+            if (groupObject.setUserOrders(mOrders.immutableOrder()))
+                form.fireOnUserActivity(stack, groupObject, UserEventObject.Type.ORDER);
         }
-        // a user event is for what the user changes: a request that changes nothing fires none
-        if (groupObject.setUserOrders(mOrders.immutableOrder()))
-            form.fireOnUserActivity(stack, groupObject, UserEventObject.Type.ORDER);
     }
 
     public long countRecords(long requestIndex, long lastReceivedRequestIndex, final int groupObjectID) throws RemoteException {

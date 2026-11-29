@@ -84,6 +84,7 @@ import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.controller.GPlatformTreeController;
 import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
+import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
 import lsfusion.gwt.client.form.property.*;
 import lsfusion.gwt.client.form.property.async.*;
 import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
@@ -2563,50 +2564,48 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
     }
 
-    // a group's user orders as a client sets them: shown at once, and sent whole; true - ascending. A header only asks
-    // for them, as the form keeps them: what shows them is told of other ones (changeOrders) and shows them as it shows
-    // reported ones
+    // a group's user orders as a client sets them - a header's, of its column's group -; true - ascending. A header
+    // only asks for them, as the form keeps them: what shows them is told of other ones (changeOrders) and shows them as
+    // it shows reported ones
     public long changeOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
-        if (!equalOrders(orders, currentOrders.get(group))) {
-            currentOrders.put(group, orders);
-            userOrdersControllers.get(group).changeOrders(group, orders);
-        }
-
-        List<Integer> propertyList = new ArrayList<>();
-        List<GGroupObjectValue> columnKeyList = new ArrayList<>();
-        List<Boolean> orderList = new ArrayList<>();
-        for (Map.Entry<Column, Boolean> order : orders.entrySet()) {
-            propertyList.add(order.getKey().property.ID);
-            columnKeyList.add(order.getKey().columnKey);
-            orderList.add(order.getValue());
-        }
-        long requestIndex = asyncResponseDispatch(new SetPropertyOrders(group.ID, propertyList, columnKeyList, orderList));
-        pendingChangeOrdersRequests.put(group, requestIndex);
-        return requestIndex;
+        return applyOrders(Collections.singletonList(group), orders);
     }
 
     // ... and the user orders of a TABLE's groups as a client states them - a grid's group's, or a tree's, one list for
-    // all its groups -: each group's its own sortings, of its properties, sent as a group's are - its list stated
-    // again too: the server's may be another one than the form has, an action in the same batch sorting the group, or
-    // a request of the batch lost (GReactFormData.Verbs)
+    // all its groups -, its list stated again too: the server's may be another one than the form has, an action in the
+    // same batch sorting the group, or a request of the batch lost (GReactFormData.Verbs)
     @Override
     public JavaScriptObject changeOrders(List<GGroupObject> groups, LinkedHashMap<Column, Boolean> orders) {
-        // a request per group, as the platform's header sends them: answered in order, so the last one's Promise covers
-        // a tree's other groups - one of them failing the platform shows, as it shows any failed request
         return requestPromise(call -> {
-            Long requestIndex = null;
-            for (GGroupObject group : groups) {
-                LinkedHashMap<Column, Boolean> groupOrders = new LinkedHashMap<>();
-                for (Map.Entry<Column, Boolean> order : orders.entrySet())
-                    if (order.getKey().property.groupObject == group)
-                        groupOrders.put(order.getKey(), order.getValue());
-                requestIndex = changeOrders(group, groupOrders);
-            }
-            if (requestIndex != null)
-                call.onSuccess(requestIndex);
-            else
+            if (groups.isEmpty())
                 call.onCancel();
+            else
+                call.onSuccess(applyOrders(groups, orders));
         });
+    }
+
+    // ... either of them: each group's its own sortings, of its properties, shown at once, and all of them sent whole in
+    // one request, as the groups' user filters are (applyCurrentFilters)
+    private long applyOrders(List<GGroupObject> groups, LinkedHashMap<Column, Boolean> orders) {
+        Map<Integer, List<GPropertyOrderDTO>> sent = new LinkedHashMap<>();
+        for (GGroupObject group : groups) {
+            LinkedHashMap<Column, Boolean> groupOrders = new LinkedHashMap<>();
+            List<GPropertyOrderDTO> groupSent = new ArrayList<>();
+            for (Map.Entry<Column, Boolean> order : orders.entrySet())
+                if (order.getKey().property.groupObject == group) {
+                    groupOrders.put(order.getKey(), order.getValue());
+                    groupSent.add(new GPropertyOrderDTO(order.getKey().property.ID, order.getKey().columnKey, order.getValue()));
+                }
+            if (!equalOrders(groupOrders, currentOrders.get(group))) {
+                currentOrders.put(group, groupOrders);
+                userOrdersControllers.get(group).changeOrders(group, groupOrders);
+            }
+            sent.put(group.ID, groupSent);
+        }
+        long requestIndex = asyncResponseDispatch(new SetPropertyOrders(sent));
+        for (GGroupObject group : groups)
+            pendingChangeOrdersRequests.put(group, requestIndex);
+        return requestIndex;
     }
 
     @Override

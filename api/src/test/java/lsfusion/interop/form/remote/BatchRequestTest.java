@@ -15,8 +15,8 @@ public class BatchRequestTest {
     public void testNamedWithItsArguments() {
         assertNamed(new BatchRequest.ExecuteEventAction("change", new int[]{12}, new byte[][]{{1, 2}}, new EventSource[]{EventSource.EDIT}, new byte[][]{null}),
                 "BatchRequest.ExecuteEventAction[", "actionSID=change", "propertyIDs={12}", "fullKeys={byte[2]}", "eventSources={EDIT}", "pushAsyncResults={null}");
-        assertNamed(new BatchRequest.SetPropertyOrders(5, Collections.singletonList(10), Collections.singletonList(new byte[3]), Collections.singletonList(true)),
-                "BatchRequest.SetPropertyOrders[", "groupObjectID=5", "propertyList={10}", "columnKeyList={byte[3]}", "orderList={true}");
+        assertNamed(new BatchRequest.SetPropertyOrders(Collections.singletonMap(5, Collections.singletonList(new BatchRequest.SetPropertyOrders.PropertyOrder(10, new byte[3], true)))),
+                "BatchRequest.SetPropertyOrders[", "orders={5=[", "SetPropertyOrders.PropertyOrder[", "propertyID=10", "columnKey=byte[3]", "ascending=true");
         assertNamed(new BatchRequest.Unsupported("GetAsyncValues"), "BatchRequest.Unsupported[", "name=GetAsyncValues");
     }
 

@@ -1561,14 +1561,9 @@ public class ClientFormController implements AsyncListener {
             getGroupObjectLogicsSupplier(group).updateOrders(group, orders);
         }
 
-        List<Integer> propertyList = new ArrayList<>();
-        List<byte[]> columnKeyList = new ArrayList<>();
-        List<Boolean> orderList = new ArrayList<>();
-        for (Map.Entry<Column, Boolean> order : orders.entrySet()) {
-            propertyList.add(order.getKey().property.getID());
-            columnKeyList.add(order.getKey().columnKey.serialize());
-            orderList.add(order.getValue());
-        }
+        List<BatchRequest.SetPropertyOrders.PropertyOrder> groupOrders = new ArrayList<>();
+        for (Map.Entry<Column, Boolean> order : orders.entrySet())
+            groupOrders.add(new BatchRequest.SetPropertyOrders.PropertyOrder(order.getKey().property.getID(), order.getKey().columnKey.serialize(), order.getValue()));
         rmiQueue.adaptiveSyncRequest(new ProcessServerResponseRmiRequest("changeOrders - " + group.getLogName()) {
             @Override
             protected void onAsyncRequest(long requestIndex) {
@@ -1577,7 +1572,7 @@ public class ClientFormController implements AsyncListener {
 
             @Override
             protected ServerResponse doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetPropertyOrders(group.getID(), propertyList, columnKeyList, orderList));
+                return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetPropertyOrders(Collections.singletonMap(group.getID(), groupOrders)));
             }
         });
     }

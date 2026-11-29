@@ -247,10 +247,12 @@ public class UiReactTreeIT extends UiTest {
     // design says not to sort by and an unknown name are refused, changing nothing; an array states the whole list,
     // its order the priority, including the secondary sorting of rows whose primary values are equal. The
     // server's ORDER of a group shows there too, its ORDERS read a view's sorting, which an ORDER of what was read
-    // states again - the rows following each, as the answer brings them
+    // states again - the rows following each, as the answer brings them. Each change is one request, of both
+    // groups' lists
     @Test
     public void theSortingsOfATreeAViewDrawsAreTheTrees() throws Exception {
         String p = seed();
+        List<String> sortings = requests("SetPropertyOrders");
         Locator form = open("UiReactTree.uiRtr", "UiReactTree.uiRtrDrawn");
         Locator categories = form.locator(".ui-rtr-category"), items = form.locator(".ui-rtr-item"),
                 orders = form.locator(".ui-rtr-orders");
@@ -318,6 +320,7 @@ public class UiReactTreeIT extends UiTest {
         assertThat(items).hasText(new String[] {"Apple 5 in " + p + " Fruit", "Banana 5 in " + p + " Fruit",
                 "Cherry 1 in " + p + " Fruit", "Potato 20 in " + p + " Veg"});
         assertThat(orders).hasText("i.iName asc, i.qty asc");
+        assertEquals("a request for each change made, of the tree's both groups", 10, sortings.size());
         form.locator("button[lsfusion-container='PROPERTY(formApply())']").click();
         close(form);
     }

@@ -182,7 +182,8 @@ groups' nodes have no `orders`.
 
 `controller.<tree>.orders.change(...)` changes them the same way: one order merges into
 its group's sortings, and an array states the tree's whole list — each group gets the entries on its own properties, and
-a group none of them names stops being sorted. Each group's list is sent as a group's is.
+a group none of them names stops being sorted. The lists of all its groups are sent together, in one request, as
+its user filters are: its `Promise` is that request's, rejected when the sorting of any group fails.
 
 #### The content of `orders` {#orders-content}
 

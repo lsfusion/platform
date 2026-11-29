@@ -148,6 +148,7 @@ import lsfusion.gwt.client.form.object.table.controller.GTableController;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
+import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
 import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
 import lsfusion.gwt.client.form.property.cell.classes.view.HTMLTextCellRenderer;
@@ -1965,8 +1966,9 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
-    // A tree's groups are sorted a request each, the Promise settled by the last one's answer; in a batch the batch's.
-    public void testOrdersOfSeveralGroupsAreSettledByTheLastRequestAndJoinABatch() {
+    // A tree's groups are sorted in ONE request, each group's whole list in it - its sortings, of its properties -, the
+    // Promise settled by its answer; in a batch the batch's.
+    public void testOrdersOfSeveralGroupsGoInOneRequestAndJoinABatch() {
         GroupServer groups = groups();
         GFormController controller = groups.controller;
         GForm form = controller.getForm();
@@ -1978,13 +1980,16 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject batch = controller.batch(() -> made[0] = controller.changeOrders(form.groupObjects, orders));
         assertSame(batch, made[0]);
         assertNotSame(sorted, batch);
-        assertEquals(3, groups.actions.size());
+        assertEquals(2, groups.actions.size());
+        SetPropertyOrders order = (SetPropertyOrders) groups.actions.get(0);
+        assertEquals(Arrays.asList(form.groupObjects.get(0).ID, form.groupObjects.get(1).ID), new ArrayList<>(order.orders.keySet()));
         for (int i = 0; i < 2; i++) {
-            SetPropertyOrders order = (SetPropertyOrders) groups.actions.get(i);
-            assertEquals(form.groupObjects.get(i).ID, order.groupObjectID);
-            assertEquals(Collections.singletonList(form.propertyDraws.get(i).ID), order.propertyList);
+            List<GPropertyOrderDTO> groupOrders = order.orders.get(form.groupObjects.get(i).ID);
+            assertEquals(1, groupOrders.size());
+            assertEquals(form.propertyDraws.get(i).ID, groupOrders.get(0).propertyID);
+            assertTrue(groupOrders.get(0).ascending);
         }
-        assertEquals(2, ((ExecuteBatch) groups.actions.get(2)).requests.size());
+        assertEquals(1, ((ExecuteBatch) groups.actions.get(1)).requests.size());
         ArrayList<String> settled = new ArrayList<>();
         then(sorted, answer -> settled.add("sorted"), error -> fail(error));
         then(batch, answer -> settled.add("batch"), error -> fail(error));
@@ -1992,34 +1997,32 @@ public class GFormControllerTest extends GWTTestCase {
         Scheduler.get().scheduleDeferred(() -> {
             groups.answer(0, false);
             Scheduler.get().scheduleDeferred(() -> {
-                assertTrue(settled.isEmpty()); // the first group's answer: the last one still to come
+                assertEquals(Collections.singletonList("sorted"), settled);
                 groups.answer(1, false);
                 Scheduler.get().scheduleDeferred(() -> {
-                    assertEquals(Collections.singletonList("sorted"), settled);
-                    groups.answer(2, false);
-                    Scheduler.get().scheduleDeferred(() -> {
-                        assertEquals(Arrays.asList("sorted", "batch"), settled);
-                        finishTest();
-                    });
+                    assertEquals(Arrays.asList("sorted", "batch"), settled);
+                    finishTest();
                 });
             });
         });
     }
 
-    // A failed sorting request rejects the operation's Promise with the platform's error.
+    // A failed sorting request rejects the operation's Promise with the platform's error - a tree's too: its groups'
+    // lists go in that one request, so no later answer covers the failure of its first group's.
     public void testAFailedSortingRequestRejectsItsPromise() {
         GroupServer groups = groups();
         GFormController controller = groups.controller;
         JavaScriptObject sorted = controller.changeOrders(controller.getForm().groupObjects, new LinkedHashMap<>());
-        assertEquals(2, groups.actions.size()); // a request per group: the last one's Promise
         delayTestFinish(5000);
         then(sorted, answer -> fail("resolved"), error -> {
             assertEquals("the sorting failed", error);
             assertTrue(closeDialog("the sorting failed"));
+            assertEquals(1, groups.actions.size());
             finishTest();
         });
-        groups.answer(0, false);
-        groups.callbacks.get(1).onFailure(new RuntimeException("the sorting failed"));
+        groups.callbacks.get(0).onFailure(new RuntimeException("the sorting failed"));
+        for (int i = 1; i < groups.callbacks.size(); i++) // a request of a later group, if any, answered
+            groups.answer(i, false);
     }
 
     // An operation that sends nothing resolves at once: a selection still held back is not waited for.

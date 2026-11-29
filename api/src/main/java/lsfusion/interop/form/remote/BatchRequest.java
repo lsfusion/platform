@@ -234,21 +234,35 @@ public abstract class BatchRequest implements Serializable {
         }
     }
 
+    // the user orders of groups, as the user filters are: each group's whole list, by its ID, in priority order - an
+    // empty one takes the group's off. A header sends its column's group, a table's controller all the table's groups
     public static final class SetPropertyOrders extends BatchRequest {
-        public final int groupObjectID;
-        public final List<Integer> propertyList;
-        public final List<byte[]> columnKeyList;
-        public final List<Boolean> orderList;
+        public final Map<Integer, List<PropertyOrder>> orders;
 
-        public SetPropertyOrders(int groupObjectID, List<Integer> propertyList, List<byte[]> columnKeyList, List<Boolean> orderList) {
-            this.groupObjectID = groupObjectID;
-            this.propertyList = propertyList;
-            this.columnKeyList = columnKeyList;
-            this.orderList = orderList;
+        public SetPropertyOrders(Map<Integer, List<PropertyOrder>> orders) {
+            this.orders = orders;
         }
 
         public <S> void make(Requests<S> requests, S stack) throws Exception {
             requests.setPropertyOrders(stack, this);
+        }
+
+        // a user order: a property's column - its column key serialized - and the direction
+        public static final class PropertyOrder implements Serializable {
+            public final int propertyID;
+            public final byte[] columnKey;
+            public final boolean ascending;
+
+            public PropertyOrder(int propertyID, byte[] columnKey, boolean ascending) {
+                this.propertyID = propertyID;
+                this.columnKey = columnKey;
+                this.ascending = ascending;
+            }
+
+            @Override
+            public String toString() {
+                return ReflectionToStringBuilder.toString(this, ArgumentsStyle.INSTANCE);
+            }
         }
     }
 
