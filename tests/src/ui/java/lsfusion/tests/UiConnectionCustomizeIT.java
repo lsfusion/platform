@@ -376,6 +376,34 @@ public class UiConnectionCustomizeIT extends UiTest {
         }
     }
 
+    // a drop changes what runs as a code written does, so a user who may not evaluate a script drops no code either : the
+    // apply is refused, and the code customizes the form still
+    @Test
+    public void aClientThatMayNotEvaluateDropsNoCode() throws Exception {
+        exec("UiConnectionCustomize.uiCcSetForm", FORM, SAVED);
+        exec("UiConnectionCustomize.uiCcEnableAPI", "0");
+        open(FOLDER, element("UiConnectionCustomize.uiCcDropForm"));
+        String refusal = "Only a user who may evaluate a script may write or drop a customization code";
+        assertThat(dialog(refusal)).isVisible();
+        assertThat(dialog(refusal)).not().containsText("does not compile");
+        closeDialog(refusal);
+
+        Locator form = open(FOLDER, FORM);
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiCcSaved())']")).isVisible();
+        close(form);
+    }
+
+    // the codes of a user deleted go with the user, unchecked : a user who may not evaluate a script deletes a user who has
+    // codes of their own, the application's and a form's
+    @Test
+    public void aClientThatMayNotEvaluateDeletesAUserWithCodes() throws Exception {
+        String code = "NAVIGATOR {\n    " + FOLDER + " 'Coded';\n}";
+        exec("UiConnectionCustomize.uiCcAddCoded", code, "EXTEND FORM uiCcForm PROPERTIES() uiCcAdded;");
+        exec("UiConnectionCustomize.uiCcEnableAPI", "0");
+        open(FOLDER, element("UiConnectionCustomize.uiCcDeleteCoded"));
+        closeDialog("The user is deleted");
+    }
+
     private void refuseCode(Locator editor, String code, String missingName) {
         type(editor, code);
         action(editor, "formOk").click();

@@ -1139,7 +1139,8 @@ extendCode(STRING sid) = PREV(extendCode(form(sid)));
 // and let go as a code is applied (WAIT), for a connection made right after that to take the code that was saved
 connectionExtendCode (User user) = CONCAT '\n', dataExtendCode(), dataExtendCode(user) LAZY WAIT;
 
-// what the compilation failed with, or that the user may not write a code, NULL if neither
+// why a code changed is refused - its compilation failed, with what it failed with, or the user may not change a code -,
+// NULL if it is not
 extendCodeError = DATA LOCAL TEXT ();
 // compile a code as it is compiled where it is used, running nothing of it: a form's (by its canonical name) under the
 // connection's code given before it, as the form opens in a connection that code customizes, the connection's as a
@@ -1149,27 +1150,30 @@ compileConnectionExtendCode INTERNAL 'lsfusion.server.physics.admin.interpreter.
 
 refuseExtendCode() {
     IF extendCodeError() THEN {
-        MESSAGE '{action.form.customize.not.compiled}\n' + extendCodeError() NOWAIT;
+        MESSAGE extendCodeError() NOWAIT;
         CANCEL;
     }
 }
 
-// a code written anew is compiled as it is used, whoever writes it, and the apply is canceled if it does not compile : the
-// code for all users by itself, a user's after it on a line of its own, a form's under the connection's code it is used
-// with. A code dropped is not compiled - a code can be dropped when what remains does not compile
-WHEN SETCHANGED(dataExtendCode(Form f)) DO {
+// a code changed is checked, whoever changes it, and the apply is canceled if it is refused : the user is to be one who
+// may write a code - a drop changes what runs as well -, and the code is to compile as it is used after the change :
+// the code for all users by itself, a user's after it on a line of its own, a form's under the connection's code it is
+// used with. A user's code dropped leaves the code for all users, compiled so; a code for all users dropped leaves
+// nothing of it, so is not compiled, and neither are the users' codes over it. The codes of a user deleted go with the
+// user, unchecked
+WHEN CHANGED(dataExtendCode(Form f)) DO {
     compileFormExtendCode(canonicalName(f), dataExtendCode(), dataExtendCode(f));
     refuseExtendCode();
 }
-WHEN SETCHANGED(dataExtendCode(Form f, User u)) DO {
+WHEN CHANGED(dataExtendCode(Form f, User u)) AND u IS User DO {
     compileFormExtendCode(canonicalName(f), connectionExtendCode(u), extendCode(f, u));
     refuseExtendCode();
 }
-WHEN SETCHANGED(dataExtendCode()) DO {
+WHEN CHANGED(dataExtendCode()) DO {
     compileConnectionExtendCode(dataExtendCode());
     refuseExtendCode();
 }
-WHEN SETCHANGED(dataExtendCode(User u)) DO {
+WHEN CHANGED(dataExtendCode(User u)) AND u IS User DO {
     compileConnectionExtendCode(connectionExtendCode(u));
     refuseExtendCode();
 }
@@ -1336,11 +1340,12 @@ NAVIGATOR {
 TABLE logicsExtendCode 'SystemEvents_logicsExtendCode' () NODEFAULT;
 logicsExtendCode = DATA TEXT () TABLE logicsExtendCode MATERIALIZED 'SystemEvents_logicsExtendCode';
 
-// a change of the code changes the logics, and so does a drop, which drops what the module declares : a drop is checked
-// with the code dropped. Nothing is compiled - a module of the logics is compiled with the whole logics, as the server starts
-compileLogicsExtendCode INTERNAL 'lsfusion.server.physics.admin.interpreter.action.CompileLogicsExtendCodeAction' (TEXT);
+// a change of the code changes the logics, and so does a drop, which drops what the module declares : both are checked
+// as any code changed is. Nothing is compiled - a module of the logics is compiled with the whole logics, as the server
+// starts
+compileLogicsExtendCode INTERNAL 'lsfusion.server.physics.admin.interpreter.action.CompileLogicsExtendCodeAction' (TEXT) NULL;
 WHEN CHANGED(logicsExtendCode()) DO {
-    compileLogicsExtendCode(OVERRIDE logicsExtendCode(), PREV(logicsExtendCode()));
+    compileLogicsExtendCode(logicsExtendCode());
     refuseExtendCode();
 }
 
@@ -1367,8 +1372,8 @@ resetExtendCode '{action.form.customize.reset.all}' (Form f) {
 // every code in one place, as the administrator's questions go across them - who customized what, and what a change of
 // a code for all users or of the logics breaks : the application's and the forms', for all users and for one, and the
 // code the logics is extended by at start. A code is edited where it is shown and saved as anywhere else, only by a user
-// who may write a code : the application's or a form's compiled as it is saved - and dropped unchecked -, the logics'
-// with the logics, as the server starts
+// who may write a code, a drop as well : the application's or a form's compiled as it is used after the change, the
+// logics' with the logics, as the server starts
 FORM customization '{logics.customization}' IMAGE 'settings'
     PROPERTIES extendCodeAll '{action.form.customize.all.users}' = jsonCode(dataExtendCode()) CUSTOM 'interpreter' ON CHANGE {
         INPUT s = TEXT DO

@@ -14,13 +14,14 @@ import java.sql.SQLException;
 
 import static lsfusion.base.BaseUtils.nvl;
 
-// compiles a customization code as it is compiled where it is used, running nothing of it, and writes what the compilation
-// failed with to extendCodeError[] (NULL if it compiles): a code that does not compile is not saved - where it is used,
-// such a code is skipped. Whatever the compilation throws is what it failed with : an error of the code, or a check of
-// what the code makes (the objects of a form, the copy of the navigator). A code runs as a script does, so one of a user
-// who may not evaluate a script (UserController.canEvaluate) is not compiled, and not saved either. A code compiled only
-// with the whole logics, as the server starts, is not compiled here - only the right of its user is checked -, and an
-// error of it stops the start
+// compiles a customization code as it is compiled where it is used, running nothing of it, and writes why the code is
+// refused to extendCodeError[] (NULL if it is not): a code that does not compile is not saved - where it is used, such
+// a code is skipped. Whatever the compilation throws is what it failed with : an error of the code, or a check of what
+// the code makes (the objects of a form, the copy of the navigator). A code runs as a script does, so a change of a
+// code by a user who may not evaluate a script (UserController.canEvaluate) is refused, nothing of it compiled : a code
+// written, and a code dropped, which changes what runs as well. A code given as NULL - nothing left of it after a drop -
+// is not compiled. A code compiled only with the whole logics, as the server starts, is not compiled here - only the
+// right of its user is checked -, and an error of it stops the start
 public abstract class CompileExtendCodeAction extends InternalAction {
     protected CompileExtendCodeAction(SystemEventsLogicsModule LM, ValueClass... classes) {
         super(LM, classes);
@@ -30,16 +31,17 @@ public abstract class CompileExtendCodeAction extends InternalAction {
     protected void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         String code = (String) context.getKeyObject(getOrderInterfaces().last());
         String error = null;
-        if (code != null) {
-            if (!context.getSession().user.canEvaluate())
-                error = ThreadLocalContext.localize("{action.form.customize.forbidden}");
-            else {
-                try {
-                    error = compile(context, code);
-                } catch (RuntimeException e) {
-                    error = nvl(e.getMessage(), e.toString());
-                }
+        if (!context.getSession().user.canEvaluate())
+            error = ThreadLocalContext.localize("{action.form.customize.forbidden}");
+        else if (code != null) {
+            String failed;
+            try {
+                failed = compile(context, code);
+            } catch (RuntimeException e) {
+                failed = nvl(e.getMessage(), e.toString());
             }
+            if (failed != null)
+                error = ThreadLocalContext.localize("{action.form.customize.not.compiled}") + "\n" + failed;
         }
         try {
             findProperty("extendCodeError[]").change(error, context);

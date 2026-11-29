@@ -112,7 +112,7 @@ testCcFormSave () {
     ccSaveUser(ccForm(), ccFormProperties());
     ccSaved('a personal code using an object of the code for all users');
 
-    // a code dropped is not compiled : the code for all users is dropped though the personal code needs it
+    // a code for all users dropped is not compiled : it is dropped though the personal code needs it
     ccSaveAll(ccForm(), NULL);
     ccSaved('a drop of the code for all users');
     assertEquals(dataExtendCode(ccForm(), currentUser()), ccFormProperties(), 'the personal code is not stored');
@@ -161,6 +161,28 @@ testCcFormSaveOverConnection () {
     ccSaved('a connection code');
     ccSaveUser(ccForm(), ccFormUsesConn());
     ccSaved('a form code using what the connection code declares');
+
+    ccDrop(ccForm());
+    ccDrop(NULL);
+}
+
+// a personal code dropped leaves the code for all users, compiled as the personal code is used : the drop is refused
+// while that code does not compile - here once the connection's code it uses is dropped under it
+testCcFormUserDropCompilesWhatRemains () {
+    ccDrop(ccForm());
+    ccDrop(NULL);
+
+    ccSaveAll(NULL, ccConnDeclares());
+    ccSaved('a connection code');
+    ccSaveAll(ccForm(), ccFormUsesConn());
+    ccSaved('a form code for all users using what the connection code declares');
+    ccSaveUser(ccForm(), ccFormObjects());
+    ccSaved('a personal form code');
+    ccSaveAll(NULL, NULL);
+    ccSaved('a drop of the connection code the form code for all users uses');
+    ccSaveUser(ccForm(), NULL);
+    ccRefused('ccConnAnswer', 'a drop of the personal code over a code for all users that does not compile');
+    assertEquals(dataExtendCode(ccForm(), currentUser()), ccFormObjects(), 'the personal code is dropped');
 
     ccDrop(ccForm());
     ccDrop(NULL);

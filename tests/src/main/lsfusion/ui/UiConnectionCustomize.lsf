@@ -145,9 +145,36 @@ uiCcEnableAPI (STRING value) {
 uiCcRefreshNavigator 'Refresh the navigator' () {
     navigatorRefresh();
 }
+// the code of the form for all users dropped as a client drops a code, by an action of the navigator
+uiCcDropForm 'Drop the code of the form' () {
+    dataExtendCode(form('UiConnectionCustomize.uiCcForm')) <- NULL;
+    APPLY;
+}
+// a user with codes of their own, the application's and a form's, saved, and the user deleted as a client deletes one,
+// by an action of the navigator : said deleted only once the user with the codes is gone
+uiCcAddCoded (TEXT code, TEXT formCode) {
+    DELETE CustomUser u WHERE login(u) == 'uiCcCoded';
+    NEW u = CustomUser {
+        login(u) <- 'uiCcCoded';
+        dataExtendCode(u) <- code;
+        dataExtendCode(form('UiConnectionCustomize.uiCcForm'), u) <- formCode;
+    }
+    APPLY;
+    assertTrue(NOT canceled(), CONCAT ' ', 'the user with codes is not saved:', applyMessage());
+}
+uiCcDeleteCoded 'Delete the user with codes' () {
+    IF customUserLogin('uiCcCoded') THEN {
+        DELETE CustomUser u WHERE login(u) == 'uiCcCoded';
+        APPLY;
+        IF NOT canceled() THEN
+            MESSAGE 'The user is deleted';
+    }
+}
 NAVIGATOR {
     uiConnectionCustomize {
         NEW uiCcRefreshNavigator;
+        NEW uiCcDropForm;
+        NEW uiCcDeleteCoded;
     }
 }
 
@@ -161,5 +188,6 @@ uiCcReset () {
     dataExtendCode(form('UiConnectionCustomize.uiCcItem'), User u) <- NULL WHERE u IS User;
     dataExtendCode(form('UiCustomView.uiCustomViewCalls')) <- NULL;
     DELETE UiCcItem i WHERE i IS UiCcItem;
+    DELETE CustomUser u WHERE login(u) == 'uiCcCoded';
     APPLY;
 }
