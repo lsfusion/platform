@@ -17,23 +17,29 @@ Use these facilities to check and restore the consistency of stored data and mai
 
 ## User interface
 
-[User interface settings](../paradigm/User_interface.md) let a user choose appearance, regional settings and the tables they work with. They cover theme, scale, navigation-bar placement, language and time zone, and a table's visible columns, order, widths, captions, formats and sortings. Personal settings are saved for the user and override general table settings; an administrator can provide general settings for users without personal ones.
+The [appearance](../paradigm/User_interface.md#appearance) and [regional settings](../paradigm/User_interface.md#regional-settings) of the interface let a user choose theme, scale, navigation-bar placement, language and time zone.
 
-Use these facilities when the request concerns a user's existing interface. A saved choice of visible columns or their order is a table setting. Adding a property to the form's structure or changing its design is [form customization](#customization) or application source work, covered by the [view brief](Brief_view.md).
+Use these facilities when the request concerns how the user's interface looks, its language or its time zone. Which properties a form shows and where, and its design, are changed by [form customization](#form-customization) or application source work, covered by the [view brief](Brief_view.md).
 
-## Customization
+## Form customization {#form-customization}
 
-The [`SystemEvents` module](../paradigm/System_SystemEvents.md) supports saved customization code for each form, held in `dataExtendCode[Form]` for all users and `dataExtendCode[Form, User]` for one user. This extends a form without editing the project's source files. `customize[STRING, STRING]` opens the customization dialog; the `customization` form shows an administrator every saved code and lets them edit or remove it.
+The [`SystemEvents` module](../paradigm/System_SystemEvents.md) supports saved customization code for each form of the logics, held in `dataExtendCode[Form]` for all users and `dataExtendCode[Form, User]` for one user. `customize[STRING, STRING]` opens the customization dialog: only a user who may evaluate a script sees its entry, and the action checks the right before opening. The `customization` form of the administration shows every saved code and saves an edit or a removal there only for such a user.
 
-The common and personal code fragments are joined and compiled when the form opens. If they do not compile, the error is reported and the form opens without customization. This mechanism is reached for when a form needs an added property or a design change that table preferences cannot express. Its effect is tied to creation of the form, rather than to editing values in an already open one.
+The common and personal code fragments are joined and compiled when the form opens. If they do not compile, the error is reported and the form opens without customization.
 
-The application as a whole is customized the same way: `customize[]`, in the navigator's `account` folder, edits the code held in `dataExtendCode[]` (all users) and `dataExtendCode[User]` (one user), which adds and moves navigator elements and windows and declares what they need. It is compiled when a connection starts: `customize[]` saves the code and starts its client again, and the other clients see the change when they start again.
+## Application customization {#application-customization}
+
+The application as a whole is customized the same way: `customize[]`, in the navigator's `account` folder, edits the code held in `dataExtendCode[]` (all users) and `dataExtendCode[User]` (one user), which adds and moves navigator elements and windows and declares what they need. It is compiled when a connection starts: the *OK* of `customize[]` saves the code and starts its client again, and the other clients of the users the code concerns see the change when they start again. As with a form, only a user who may evaluate a script sees the entry of `customize[]`, and the action checks the right before opening.
+
+## Logics customization {#logics-customization}
+
+The logics itself is extended by stored code as well: `logicsExtendCode[]`, on a tab of the `customization` form, is the body of the module `LogicsExtendCode`, added over the other modules when the server starts. It may declare what any module may — classes, stored properties, events, constraints — and takes effect at the next start. A save refuses a code the logics is not built with. Unlike a form's or the application's code, it changes the persistent structure: the database is synchronized with it, and a class or a stored property dropped from it takes its data out of the application, unless the synchronization refuses the drop and stops the start.
 
 ## Interpreter
 
 The [interpreter](../paradigm/Interpreter.md) executes lsFusion code on a running application without rebuilding or restarting it. Its modes accept a script declaring `run[]`, an action body, a form body or Java code. It is useful for inspecting data, invoking existing actions and temporarily defining computations; the script log keeps the entered code and its execution history.
 
-Execution uses a new change session. Reads can use the loaded project, and data changes reach the database through `APPLY`. The same [eval restrictions](../paradigm/Eval_EVAL.md) apply: temporary code cannot change the project's persistent structure. The `EVAL` operator provides runtime compilation and execution from an application action. Neither mechanism replaces a source edit and deployment for a lasting change to application logic.
+Execution uses a new change session. Reads can use the loaded project, and data changes reach the database through `APPLY`. The same [eval restrictions](../paradigm/Eval_EVAL.md) apply: temporary code cannot change the project's persistent structure. The `EVAL` operator provides runtime compilation and execution from an application action. Neither mechanism's own declarations last: a lasting change takes saved [customization code](#form-customization) — [the logics'](#logics-customization) for classes, stored properties, global events and constraints — or a source edit and deployment.
 
 ## Security policy
 

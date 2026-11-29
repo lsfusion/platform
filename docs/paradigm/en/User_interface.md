@@ -30,7 +30,7 @@ The system color theme is the color scheme a client last reported for the user (
 
 The size is chosen on the client side by the pixel area of the viewport, its width multiplied by its height: *tiny* at or below the [working parameter](Working_parameters.md) `maxPixelTinySize` (`748800`, for example 1280×585), *mini* at or below `maxPixelMiniSize` (`1121280`, for example 1536×730), and *normal* above that.
 
-### Regional settings
+### Regional settings {#regional-settings}
 
 The user can set the interface language, country, time zone, and the date and time formats. Each of these values is taken from the client side (the browser or the operating system) if the user allows it. Otherwise the value set by the user explicitly is used, then the default value set by the administrator, and finally the server value.
 

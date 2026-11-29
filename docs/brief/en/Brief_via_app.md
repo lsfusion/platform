@@ -5,19 +5,32 @@ title: 'Brief: running application'
 
 ## Running application
 
-An application's `/mcp` reaches its deployed source (`lsfusion_files_*`), data and actions (`lsfusion_eval`, `lsfusion_exec`). [Eval code](../paradigm/Eval_EVAL.md) can add local elements and call loaded ones but cannot change the project's persistent structure: that takes a source edit and a deployment, outside this kind. Settings and saved form customization are stored data and change in the running application.
+An application's `/mcp` reaches its deployed source (`lsfusion_files_*`), data and actions (`lsfusion_eval`, `lsfusion_exec`). [Eval code](../paradigm/Eval_EVAL.md) can add local elements and call loaded ones but cannot change the project's persistent structure. Settings and [saved customization](#saved-customization) are stored data, changed in the running application. The logics' code among them changes that structure too, at the next start of the server. The project's source files change only by a source edit and a deployment, outside this kind.
 
 ## A call over `/mcp`
 
 `Authentication.currentUser[]` is the MCP token's account, possibly a shared integration account rather than the person asking. A dialog has nobody to answer it: `ASK` receives YES without asking anyone, `INPUT` is unsupported, and an interactive form does not open. Discarding the call's session does not undo what called actions applied themselves, or effects outside the database.
 
-## Saved customization
+## Saved customization {#saved-customization}
 
-[`SystemEvents`](../paradigm/System_SystemEvents.md) stores customization code for all users and for one user:
-- of a form — `EXTEND FORM` and `DESIGN` statements — in `dataExtendCode[Form]` and `dataExtendCode[Form, User]`, joined and compiled when the form is created;
-- of the application — `NAVIGATOR` and `WINDOW` statements and the forms, actions and properties the added elements need — in `dataExtendCode[]` and `dataExtendCode[User]`, joined and compiled when a connection of the user starts. What it declares is seen by the scripts that user's calls evaluate.
+[`SystemEvents`](../paradigm/System_SystemEvents.md) stores customization code in the database:
+- of a form of the logics — `EXTEND FORM` and `DESIGN` statements — in `dataExtendCode[Form]` for all users and `dataExtendCode[Form, User]` for one user, joined and compiled when the form is created. A form the application's code declares is changed in that code;
+- of the application — `NAVIGATOR` and `WINDOW` statements and the forms, actions and properties the added elements need — in `dataExtendCode[]` and `dataExtendCode[User]`, joined and compiled when a connection of the user starts;
+- of the logics — what any module declares: classes and their tables, stored properties, events, constraints — in `logicsExtendCode[]`, for all users: the body of the module `LogicsExtendCode`, built into the logics when the server starts, with the database synchronized to it.
 
-A compilation error is reported, and the form, or the client's navigator, comes without the customization. `lsfusion_eval` reads a fragment with `RETURN`. The current user's fragment is replaced whole through `lsfusion_exec` by `SystemEvents.customizeFormUser[STRING, TEXT]`, whose `params` are the form's canonical name and the code, and by `SystemEvents.customizeNavigatorUser[TEXT]`, whose `params` are the code. They save it in a separate session without applying the caller's changes, and `NULL` or empty code removes it. `lsfusion_eval` writes the other fragments whole with `APPLY`. What is already open stays as it was: a form's change shows when the form is created again, the application's when a connection starts again. Over `/mcp` the user reopens the form or restarts the client, on the page see [recreating a form](Brief_via_webapp.md).
+A form's and the application's code refuse classes, global events and constraints, as eval code does.
+
+## Customization reads and writes
+
+Writing or dropping any of them takes the right to evaluate a script, as `lsfusion_eval` does. `lsfusion_eval` reads a fragment with `RETURN`. The current user's fragment is replaced whole through `lsfusion_exec` by `SystemEvents.customizeFormUser[STRING, TEXT]`, whose `params` are the form's canonical name and the code, and by `SystemEvents.customizeNavigatorUser[TEXT]`, with the code. They save it in a separate session without applying the caller's changes. `NULL` or empty code removes it, and a refused save raises an error with its reason. `lsfusion_eval` writes the other fragments, another user's included, whole with `APPLY`. A refused save cancels the apply, with the reason in `System.applyMessage[]`.
+
+## Customization check {#customization-check}
+
+A save compiles a changed code without running it — the logics' code by a build of the logics with it in a separate process, which takes the build's time — and refuses a code that does not compile, saving nothing. A cleared code for all users or of the logics is not compiled, nor are users' codes over it, while a cleared user's code leaves the one for all users, if any, compiled as the user's was used. The save does not find runtime errors, a code broken by a changed code it is compiled over, or what only the database synchronization finds. A form's or the application's code that does not compile as the form is created or the connection starts is left out with its error reported: a client shows it, while a call over `/mcp` returns a form's error in `messages` and only logs the application's on the server.
+
+## Customization effect {#customization-effect}
+
+A form's change shows when the form is created again. The application's shows when a connection starts again, and the logics' when the server starts again, which disconnects every user. Over `/mcp` each call of `lsfusion_eval` or `lsfusion_exec` takes the application's code, and what it declares, as saved when the call begins, while the user reopens the form or restarts the client. On the page see [form recreation](Brief_via_webapp.md#form-recreation). A start the logics' code stops is fixed in the database, outside this kind.
 
 ## Client actions over `/mcp`
 

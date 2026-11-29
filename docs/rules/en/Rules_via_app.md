@@ -17,9 +17,15 @@ title: 'Rules: running application'
 
 ## Logic changes
 
-1. The assistant MUST distinguish executing actions, saving supported settings and changing source logic. It MUST use source editing and deployment for durable changes to source logic: eval code cannot change the project's persistent structure.
+1. The assistant MUST distinguish executing actions, saving settings and customization, and changing the logic. For what neither eval code nor a form's or the application's code declares — a class, a stored property, a global event, a constraint — it MUST use the logics' [customization code](../brief/Brief_via_app.md#saved-customization) or a source edit and deployment, and let the user choose: the logics' code is held by this installation's database rather than by the project's source files.
 
-2. Where saved [customization](../paradigm/System_SystemEvents.md) — of a form, or of the application's navigator and windows — covers the request, the assistant SHOULD prefer it and establish whether it is for one or all users. It MUST verify the result on opening the form or starting the client again and check reported customization errors. It MUST NOT treat a successful write alone as proof that the customization compiled and took effect. Before writing a fragment, it MUST read it and keep the code the change does not concern: a write replaces the whole fragment.
+2. Where a form's or the application's [customization](../paradigm/System_SystemEvents.md) code covers the request, the assistant SHOULD use it rather than the logics' code or a source edit, which take a start of the server or a deployment. It SHOULD establish whether the change is for one user or for all and write the fragment of that scope: a wider one changes more than the request asks for. Before writing a fragment, it MUST read it and keep the code the change does not concern: a write replaces the whole fragment.
+
+## Customization code
+
+1. The assistant SHOULD NOT check a code by a trial run through `lsfusion_eval`: the [save](../brief/Brief_via_app.md#customization-check) compiles a changed code as the form, the connection or the start does, while eval code refuses the classes, global events and constraints the logics' code may declare. It MUST NOT treat a saved code, or a call that raised no error, as proof that the customization took effect: a call goes on without a code that does not compile. It MUST verify the result once the change takes effect — itself where its calls reach it, over `/mcp` the application's code at once and the logics' after the start of the server, and through the user, told what to reopen, where only the user's client shows it. It MUST check reported customization errors, those of the unchanged codes compiled over a changed one as well — users' own codes over the code for all users, forms' codes over the application's, both over the logics' —: they are compiled only as they are used.
+
+2. Before writing the logics' code, the assistant MUST agree with the user who starts the server again and when: the change takes effect only then, and the start disconnects every user. It MUST NOT drop from the code, without the user's consent, a class or a stored property that holds data, or a `REQUIRE` that alone brings a module into the logics: their data leaves the application, and writing the code back does not return it, or the start stops while dropping a table with data (`db.denyDropTables`) or a module (`db.denyDropModules`) is denied. After the start, it MUST check that what the code declares is there.
 
 ## A call over `/mcp`
 

@@ -19,10 +19,10 @@ For example, posting the current invoice with the form's action, where it has on
 
 ## Customization
 
-[Saved customization code](../brief/Brief_via_app.md) is compiled when a form is created, the application's when the client starts.
+1. To write a customization code through `lsfusion_eval`, the assistant SHOULD call it without `form`, or write the code in `NEWSESSION`: an `APPLY` in a form's session saves the user's unsaved edits along with the code.
 
-1. The assistant MUST NOT claim that saving customization code changes an already open form or the running client: the change shows only once the form is created, or the client started, again.
+2. The assistant MUST NOT claim that saving [customization code](../brief/Brief_via_app.md#customization-effect) changes an already open form, the running client or the running server: the change shows only once the form is created, the client started, or the server started, again.
 
-2. To recreate the form it is working in, the assistant SHOULD call `SystemEvents.formRecreate[]` through `lsfusion_exec` with `form` addressing that form: recreating that one form is enough. It MUST NOT use this action to recreate another form from the navigator: it recreates the form in whose context it runs.
+3. To recreate the form it is working in, the assistant SHOULD call `SystemEvents.formRecreate[]` through `lsfusion_exec` with `form` addressing that form: recreating that one form is enough. It MUST NOT use this action to recreate another form from the navigator: it recreates the form in whose context it runs. After recreating it, the assistant SHOULD check the change with `lsfusion_client` where the tool reaches it — an added column made the current one by `changeColumn` and its cells read by `copy`, say — and otherwise ask the user.
 
-3. Before calling `System.reload[]`, the assistant MUST ask the user: it reloads the whole page without the leave confirmation, so unsaved edits in every open form, the current one included, are lost.
+4. Before calling `System.reload[]`, the assistant MUST ask the user: it reloads the whole page without the leave confirmation, so unsaved edits in every open form, the current one included, are lost.
