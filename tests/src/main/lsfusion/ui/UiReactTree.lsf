@@ -22,7 +22,7 @@ uiRtrFruit = DATA UiRtrCategory ();
 
 // a tree a React view (UiRtrDrawn) draws - with the names of the current objects the server reads, and an items'
 // code it may not sort by -, and the server's EXPAND and COLLAPSE of its nodes, its ORDER of a group, its ORDERS read
-// and stated again
+// and stated again, the user events of its categories it fails
 FORM uiRtrDrawn 'Drawn tree'
     TREE t c = UiRtrCategory, i = UiRtrItem
     PROPERTIES(c) READONLY cName = uiRtrCategoryName
@@ -54,6 +54,20 @@ uiRtrTieQuantities 'Tie quantities' () {
 EXTEND FORM uiRtrDrawn
     PROPERTIES() uiRtrExpandFruit, uiRtrCollapseFruit, uiRtrExpandAllFruit, uiRtrCollapseAllFruit, uiRtrExpandAllTop,
                  uiRtrCollapseAllTop, uiRtrOrderItems, uiRtrSaveOrders, uiRtrRestoreOrders, uiRtrTieQuantities
+;
+
+// the user events of the categories - their sortings and filters changed -, which the server fails while switched in the
+// form's own session: the failure an Error, as the inline code is wrapped in a catch of Exception, which logs it and goes
+// on
+uiRtrEventsFail = DATA LOCAL BOOLEAN ();
+uiRtrToggleFail 'Toggle fail' () { uiRtrEventsFail() <- NOT uiRtrEventsFail(); }
+uiRtrFail 'Fail' INTERNAL <{ if (true) throw new Error("uiRtrFail: a user event failed"); }>;
+
+EXTEND FORM uiRtrDrawn
+    PROPERTIES() uiRtrToggleFail
+    EVENTS
+        ON ORDERS c { IF uiRtrEventsFail() THEN uiRtrFail(); },
+        ON FILTERS c { IF uiRtrEventsFail() THEN uiRtrFail(); }
 ;
 
 // a recursive tree - folders in folders - a React view (UiRtrFolders) draws

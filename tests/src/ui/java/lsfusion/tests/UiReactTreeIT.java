@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 // trees in the browser (UiReactTree.lsf, its React views in UiReactTree.js): one a React view draws - its rows and
 // their `expanded` as the server opens and closes its nodes, the view's own verbs, what a node shows before the answer,
@@ -325,6 +326,32 @@ public class UiReactTreeIT extends UiTest {
         close(form);
     }
 
+    // a user event of a tree's group the server fails - the categories' ON ORDERS, ON FILTERS - rejects the call and
+    // leaves the other group's sortings and filters set all the same: all the groups' lists are set before their
+    // events fire, so the rows the next answer brings follow the lists the view shows
+    @Test
+    public void aFailedUserEventOfATreeGroupLeavesTheOtherGroupsSet() throws Exception {
+        String p = seed();
+        Locator form = open("UiReactTree.uiRtr", "UiReactTree.uiRtrDrawn");
+        Locator categories = form.locator(".ui-rtr-category"), items = form.locator(".ui-rtr-item"),
+                orphans = form.locator(".ui-rtr-orphan"), orders = form.locator(".ui-rtr-orders");
+        action(form, "uiRtrExpandAllTop").click();
+        assertThat(items).hasText(all(p));
+
+        failed("controller.t.orders.change([{property: 'c.cName', desc: true}, {property: 'i.qty', desc: false}])", form);
+        assertThat(orders).hasText("c.cName desc, i.qty asc");
+        assertThat(categories).hasText(new String[] {p + " Veg open", p + " Fruit open", p + " Empty closed empty"});
+        assertThat(items).hasText(new String[] {"Potato 20 in " + p + " Veg", "Cherry 1 in " + p + " Fruit",
+                "Apple 5 in " + p + " Fruit", "Banana 9 in " + p + " Fruit"});
+
+        failed("controller.t.filters.change([{property: 'c.cName', compare: '=', value: '" + p + " Fruit'},"
+                + " {property: 'i.qty', compare: '>', value: 2}])", form);
+        assertThat(categories).hasText(new String[] {p + " Fruit open"});
+        assertThat(items).hasText(new String[] {"Apple 5 in " + p + " Fruit", "Banana 9 in " + p + " Fruit"});
+        assertThat(orphans).hasText(new String[] {"Potato 20"});
+        close(form);
+    }
+
     // the platform's own tree by the mouse: a node with children shows closed, one with none a leaf; a press on the
     // glyph of the current row's node opens it and closes it again; before the answer, which is held back here, the
     // glyph turns at once, a row standing for each of the node's children, which goes when the answer brings them, and
@@ -585,6 +612,18 @@ public class UiReactTreeIT extends UiTest {
         String refusal = drawnView.syncRefusal(calls);
         if (refusal != null)
             throw new AssertionError(calls + ": " + refusal);
+    }
+
+    // ... a call of the drawn tree's view made while the categories' user events fail: its Promise rejected with that
+    // failure, which the platform shows and reports; then the events fail no more, and the answer to that request brings
+    // the rows
+    private void failed(String call, Locator form) {
+        action(form, "uiRtrToggleFail").click();
+        String rejection = drawnView.rejection(call);
+        assertTrue(call + " was answered with " + rejection, rejection.contains("uiRtrFail: a user event failed"));
+        closeDialog("uiRtrFail: a user event failed");
+        reported("uiRtrFail: a user event failed");
+        action(form, "uiRtrToggleFail").click();
     }
 
     // ... the names of the rows saved in uiRtrRows that the view now has other objects for, or none

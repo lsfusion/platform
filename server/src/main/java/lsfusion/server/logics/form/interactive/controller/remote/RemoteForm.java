@@ -547,6 +547,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     @Override
     public void setPropertyOrders(ExecutionStack stack, BatchRequest.SetPropertyOrders request) throws IOException, SQLException, SQLHandledException {
+        MList<GroupObjectInstance> mChanged = ListFact.mList();
         for (Map.Entry<Integer, List<BatchRequest.SetPropertyOrders.PropertyOrder>> groupOrders : request.orders.entrySet()) {
             GroupObjectInstance groupObject = form.getGroupObjectInstance(groupOrders.getKey());
 
@@ -563,8 +564,12 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             // a user event is for what the user changes: a group whose orders stay as they are - a tree sends all its
             // groups - fires none
             if (groupObject.setUserOrders(mOrders.immutableOrder()))
-                form.fireOnUserActivity(stack, groupObject, UserEventObject.Type.ORDER);
+                mChanged.add(groupObject);
         }
+        // ... and it fires once all the groups are set, as the client shows them: the first handler runs with every
+        // group's orders set, and one that fails leaves them set
+        for (GroupObjectInstance groupObject : mChanged.immutableList())
+            form.fireOnUserActivity(stack, groupObject, UserEventObject.Type.ORDER);
     }
 
     public long countRecords(long requestIndex, long lastReceivedRequestIndex, final int groupObjectID) throws RemoteException {
@@ -668,6 +673,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     @Override
     public void setUserFilters(ExecutionStack stack, BatchRequest.SetUserFilters request) throws IOException, SQLException, SQLHandledException {
+        MOrderExclMap<GroupObjectInstance, ImList<UserFilterInstance>> mChanged = MapFact.mOrderExclMap();
         for (Integer gid : request.filters.keySet()) {
             GroupObjectInstance goi = form.getGroupObjectInstance(gid);
 
@@ -678,18 +684,23 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
             // a user event is for what the user changes: a group whose filters stay as they are - a tree sends all its
             // groups - fires none
-            if (goi.setUserFilters(userFilters)) {
-                for (UserFilterInstance userFilter : userFilters) {
-                    form.fireFilterPropertyChanged(userFilter.column.property.getSID(), stack);
+            if (goi.setUserFilters(userFilters))
+                mChanged.exclAdd(goi, userFilters);
+        }
+        // ... and it fires once all the groups are set, as the orders' do (setPropertyOrders)
+        ImOrderMap<GroupObjectInstance, ImList<UserFilterInstance>> changed = mChanged.immutableOrder();
+        for (int i = 0, size = changed.size(); i < size; i++) {
+            GroupObjectInstance goi = changed.getKey(i);
+            for (UserFilterInstance userFilter : changed.getValue(i)) {
+                form.fireFilterPropertyChanged(userFilter.column.property.getSID(), stack);
 
-                    if (logger.isDebugEnabled()) {
-                        logger.debug(String.format("set user filter: [CLASS: %1$s]", userFilter.filter.getClass()));
-                        logger.debug(String.format("apply object: %s", goi));
-                    }
+                if (logger.isDebugEnabled()) {
+                    logger.debug(String.format("set user filter: [CLASS: %1$s]", userFilter.filter.getClass()));
+                    logger.debug(String.format("apply object: %s", goi));
                 }
-
-                form.fireOnUserActivity(stack, goi, UserEventObject.Type.FILTER);
             }
+
+            form.fireOnUserActivity(stack, goi, UserEventObject.Type.FILTER);
         }
     }
 
