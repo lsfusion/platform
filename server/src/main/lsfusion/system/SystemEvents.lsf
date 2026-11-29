@@ -1337,34 +1337,15 @@ WHEN CHANGED(logicsExtendCode()) DO {
     refuseExtendCode();
 }
 
-FORM customizeLogics '{logics.customize.start}' IMAGE 'settings'
-    PROPERTIES logicsExtendCode '{logics.customize.start}' = jsonCode(logicsExtendCode()) CUSTOM 'interpreter' ON CHANGE {
-        INPUT s = TEXT DO
-            logicsExtendCode() <- nullEmpty(fieldText(JSON((s)), 'text'));
-    }
-;
-
-DESIGN customizeLogics {
-    PROPERTY(logicsExtendCode) {
-        fill = 1;
-        captionVertical = TRUE;
-        charHeight = 30;
-        charWidth = 50;
-    }
-}
-
-NAVIGATOR {
-    system {
-        NEW customizeLogics AFTER customize SHOWIF isWeb();
-    }
-}
-
 // customizations are written by the users themselves, so the administrator needs a way to see and drop them
 // without impersonating every user (customize always edits the code of currentUser())
 
 hasExtendCodeAll '{action.form.customize.has.all.users}' (Form f) = TRUE IF dataExtendCode(f);
 countExtendCode '{action.form.customize.users}' (Form f) = GROUP SUM 1 IF dataExtendCode(f, User u);
 
+resetExtendCode '{action.form.customize.reset}' (User u) {
+    dataExtendCode(u) <- NULL;
+}
 resetExtendCode '{action.form.customize.reset}' (Form f, User u) {
     dataExtendCode(f, u) <- NULL;
 }
@@ -1376,58 +1357,72 @@ resetExtendCode '{action.form.customize.reset.all}' (Form f) {
     }
 }
 
-// the administrator looks for the customizations of a form exactly here, next to its user preferences.
-// both indicators are needed: a form customized for everyone has no per user code, and showing only the user count
-// would answer "not customized" for it - the very conclusion this is meant to prevent
-EXTEND FORM forms
-    PROPERTIES(f) READONLY hasExtendCodeAll, countExtendCode
-    PROPERTIES(f) resetExtendCode
-    PROPERTIES PANEL extendCodeAll '{action.form.customize.all.users}' = jsonCode(dataExtendCode(f)) CUSTOM 'interpreter' ON CHANGE {
-        INPUT s = TEXT DO {
-            dataExtendCode(f) <- nullEmpty(fieldText(JSON((s)), 'text'));
-        }
+// every code in one place, as the administrator's questions go across them - who customized what, and what a change of
+// a code for all users or of the logics breaks : the application's and the forms', for all users and for one, and the
+// code the logics is extended by at start. A code is edited where it is shown and saved as anywhere else, only by a user
+// who may write a code : the application's or a form's compiled as it is saved - and dropped unchecked -, the logics'
+// with the logics, as the server starts
+FORM customization '{logics.customization}' IMAGE 'settings'
+    PROPERTIES extendCodeAll '{action.form.customize.all.users}' = jsonCode(dataExtendCode()) CUSTOM 'interpreter' ON CHANGE {
+        INPUT s = TEXT DO
+            dataExtendCode() <- nullEmpty(fieldText(JSON((s)), 'text'));
     }
 
-    // a plain filter and an own object, not a filter group on the existing user grid - filter groups combine, so a
-    // second default one there would show only the users that have both preferences and a customization
-    OBJECTS cu = User
     // name[User] is built from the contact first / last name; the login fallback sits on name[CustomUser],
     // so through a User object it is not picked up and an account without a name would show an empty row
-    PROPERTIES(cu) READONLY name
-    PROPERTIES loginExtendCode '{authentication.login}' = Authentication.login(cu AS CustomUser) READONLY
-    PROPERTIES(f, cu) resetExtendCode GRID
-    PROPERTIES PANEL extendCodeUser '{action.form.customize.current.user}' = jsonCode(dataExtendCode(f, cu)) CUSTOM 'interpreter' ON CHANGE {
-        INPUT s = TEXT DO {
-            dataExtendCode(f, cu) <- nullEmpty(fieldText(JSON((s)), 'text'));
-        }
+    OBJECTS u = User
+    PROPERTIES(u) READONLY name
+    PROPERTIES loginUser '{authentication.login}' = Authentication.login(u AS CustomUser) READONLY
+    PROPERTIES(u) resetExtendCode GRID
+    PROPERTIES PANEL extendCodeUser '{action.form.customize.user}' = jsonCode(dataExtendCode(u)) CUSTOM 'interpreter' ON CHANGE {
+        INPUT s = TEXT DO
+            dataExtendCode(u) <- nullEmpty(fieldText(JSON((s)), 'text'));
     }
-    FILTERS dataExtendCode(f, cu)
+    FILTERS dataExtendCode(u)
+
+    // the forms customized, for all users or for one, and no other : a form is not looked for among all of them
+    OBJECTS f = Form
+    PROPERTIES(f) READONLY caption, canonicalName, hasExtendCodeAll, countExtendCode
+    PROPERTIES(f) resetExtendCode TOOLBAR
+    PROPERTIES PANEL formExtendCodeAll '{action.form.customize.all.users}' = jsonCode(dataExtendCode(f)) CUSTOM 'interpreter' ON CHANGE {
+        INPUT s = TEXT DO
+            dataExtendCode(f) <- nullEmpty(fieldText(JSON((s)), 'text'));
+    }
+    FILTERS hasExtendCodeAll(f) OR countExtendCode(f)
+
+    OBJECTS fu = User
+    PROPERTIES(fu) READONLY name
+    PROPERTIES loginFormUser '{authentication.login}' = Authentication.login(fu AS CustomUser) READONLY
+    PROPERTIES(f, fu) resetExtendCode GRID
+    PROPERTIES PANEL formExtendCodeUser '{action.form.customize.user}' = jsonCode(dataExtendCode(f, fu)) CUSTOM 'interpreter' ON CHANGE {
+        INPUT s = TEXT DO
+            dataExtendCode(f, fu) <- nullEmpty(fieldText(JSON((s)), 'text'));
+    }
+    FILTERS dataExtendCode(f, fu)
+
+    PROPERTIES logicsExtendCode '{logics.customize.start}' = jsonCode(logicsExtendCode()) CUSTOM 'interpreter' ON CHANGE {
+        INPUT s = TEXT DO
+            logicsExtendCode() <- nullEmpty(fieldText(JSON((s)), 'text'));
+    }
 ;
 
-DESIGN forms {
-    // the indicators belong next to the form itself, the code and the resets to their own tab
-    leftPane {
-        MOVE PROPERTY(hasExtendCodeAll(f)) BEFORE BOX(g);
-        MOVE PROPERTY(countExtendCode(f)) BEFORE BOX(g);
-    }
-    rightPane {
-        NEW customization {
-            caption = '{action.form.customize}';
-            MOVE PROPERTY(resetExtendCode(f));
-            NEW customizationCode {
+DESIGN customization {
+    OBJECTS {
+        NEW codes {
+            fill = 1;
+            tabbed = TRUE;
+            NEW applicationCodes {
+                caption = '{logics.customization.application}';
                 fill = 1;
                 horizontal = TRUE;
-                NEW customizationAll {
+                MOVE PROPERTY(extendCodeAll) {
                     fill = 1;
-                    MOVE PROPERTY(extendCodeAll) {
-                        fill = 1;
-                        captionVertical = TRUE;
-                        charHeight = 20;
-                    }
+                    captionVertical = TRUE;
+                    charHeight = 20;
                 }
-                NEW customizationUser {
+                NEW applicationUserCodes {
                     fill = 1;
-                    MOVE BOX(cu);
+                    MOVE BOX(u);
                     MOVE PROPERTY(extendCodeUser) {
                         fill = 1;
                         captionVertical = TRUE;
@@ -1435,7 +1430,45 @@ DESIGN forms {
                     }
                 }
             }
+            NEW formCodes {
+                caption = '{logics.customization.forms}';
+                fill = 1;
+                MOVE BOX(f);
+                NEW formCode {
+                    fill = 2;
+                    horizontal = TRUE;
+                    MOVE PROPERTY(formExtendCodeAll) {
+                        fill = 1;
+                        captionVertical = TRUE;
+                        charHeight = 20;
+                    }
+                    NEW formUserCodes {
+                        fill = 1;
+                        MOVE BOX(fu);
+                        MOVE PROPERTY(formExtendCodeUser) {
+                            fill = 1;
+                            captionVertical = TRUE;
+                            charHeight = 20;
+                        }
+                    }
+                }
+            }
+            NEW startCode {
+                caption = '{logics.customization.start}';
+                fill = 1;
+                MOVE PROPERTY(logicsExtendCode) {
+                    fill = 1;
+                    captionVertical = TRUE;
+                    charHeight = 30;
+                }
+            }
         }
+    }
+}
+
+NAVIGATOR {
+    system {
+        NEW customization BEFORE performance SHOWIF isWeb();
     }
 }
 

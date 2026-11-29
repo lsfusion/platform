@@ -18,6 +18,7 @@ import static org.junit.Assert.assertTrue;
 // The code is written in the dialog a form's code is written in (SystemEvents.customizeForm).
 // What draws its windows and lays them out, and what it schedules, are the copy's too.
 // A client can be started without the code, the way to that dialog when the code hides it.
+// Every user's code, and every form's, the administration sees in one form (SystemEvents.customization).
 // What the code declares, a script evaluated in that client sees.
 // And a call by its name, made in that client, finds.
 public class UiConnectionCustomizeIT extends UiTest {
@@ -25,6 +26,7 @@ public class UiConnectionCustomizeIT extends UiTest {
     private static final String FOLDER = "UiConnectionCustomize.uiConnectionCustomize";
     private static final String FORM = "UiConnectionCustomize.uiCcForm";
     private static final String OTHER = "UiConnectionCustomize.uiCcOther";
+    private static final String ITEM = "UiConnectionCustomize.uiCcItem";
 
     // the codes are for all users, so that it does not matter which user the browser is : a test leaves none of them to
     // the next one, whose navigator would be made of them too
@@ -389,6 +391,55 @@ public class UiConnectionCustomizeIT extends UiTest {
     // a field of the editor - extendCodeCurrentUser is its "For me", extendCodeAll its "For all"
     private Locator codeEditor(Locator editor, String property) {
         return editor.locator("[lsfusion-container='PROPERTY(" + property + ")'] .ace_editor");
+    }
+
+    // the code a field shows, once it shows it : the value comes with the answer to what selected its row or tab
+    private void assertCode(Locator form, String property, String code) {
+        Locator ace = codeEditor(form, property);
+        page.waitForCondition(() -> code.equals(ace.evaluate("ace => ace.parentElement.aceEditor.getValue()")));
+    }
+
+    // every code is in one place, the administration's customization : the application's for all users beside the
+    // users' own; the forms customized - for all users, for a user, for both, and no other form -, each with its code for
+    // all users beside the users' own; and the code of the logics at start. A user's code reset there is dropped as the
+    // form saves
+    @Test
+    public void theAdministrationHasEveryCode() throws Exception {
+        String all = "NAVIGATOR {\n    " + FOLDER + " 'For all';\n}";
+        String own = "NAVIGATOR {\n    " + FOLDER + " 'Own';\n}";
+        String ownForm = "EXTEND FORM uiCcForm PROPERTIES() uiCcAdded;";
+        String start = "// the code of the logics at start";
+        exec("UiConnectionCustomize.uiCcSet", all);
+        exec("UiConnectionCustomize.uiCcSetOwn", own);
+        exec("UiConnectionCustomize.uiCcSetForm", FORM, SAVED);
+        exec("UiConnectionCustomize.uiCcSetOwnForm", FORM, ownForm);
+        exec("UiConnectionCustomize.uiCcSetOwnForm", ITEM, "EXTEND FORM uiCcItem PROPERTIES() uiCcAdded;");
+        exec("UiConnectionCustomize.uiCcSetForm", CALLS, "uiCcFormAnswer() = 7;");
+        exec("UiConnectionCustomize.uiCcSetLogics", start);
+
+        Locator codes = open("System.administration", "SystemEvents.customization");
+        assertCode(codes, "extendCodeAll", all);
+        cell(codes, "loginUser", "anonymous").click();
+        assertCode(codes, "extendCodeUser", own);
+
+        Locator tabs = codes.locator("[lsfusion-container='codes'] .nav-link");
+        tabs.nth(1).click();
+        assertThat(cell(codes, "canonicalName(f)", ITEM)).isVisible();
+        assertThat(cell(codes, "canonicalName(f)", CALLS)).isVisible();
+        cell(codes, "canonicalName(f)", FORM).click();
+        assertThat(cell(codes, "canonicalName(f)", OTHER)).hasCount(0);
+        assertCode(codes, "formExtendCodeAll", SAVED);
+        assertThat(cell(codes, "loginFormUser", "anonymous")).isVisible();
+        assertCode(codes, "formExtendCodeUser", ownForm);
+
+        codes.locator("td[lsfusion-container='PROPERTY(resetExtendCode(f,fu))']").click();
+        assertThat(cell(codes, "loginFormUser", "anonymous")).hasCount(0);
+        answered(0, () -> action(codes, "formApply").click());
+        check("UiConnectionCustomize.uiCcCheckNoOwnForm", FORM);
+
+        tabs.nth(2).click();
+        assertCode(codes, "logicsExtendCode", start);
+        close(codes);
     }
 
     // a code that compiles can still leave its editor out of reach : this one moves the editor's element into a folder of a

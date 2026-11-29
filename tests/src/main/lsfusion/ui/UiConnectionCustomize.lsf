@@ -94,6 +94,21 @@ uiCcSetOwnForm (STRING name, TEXT code) {
     dataExtendCode(form(name), currentUser()) <- code;
     APPLY;
 }
+uiCcCheckNoOwnForm (STRING name) {
+    assertNull(dataExtendCode(form(name), currentUser()), CONCAT ' ', 'the user still has a code of', name);
+}
+
+// the application's code for that user
+uiCcSetOwn (TEXT code) {
+    dataExtendCode(currentUser()) <- code;
+    APPLY;
+}
+
+// the code of the logics at start : read only as the server starts, which no test does
+uiCcSetLogics (TEXT code) {
+    logicsExtendCode() <- code;
+    APPLY;
+}
 
 // the dialog of the form's code opened by the name of its action, as a request may open it, whatever the client shows
 uiCcCustomizeForm 'Customize the form by name' () {
@@ -120,8 +135,9 @@ uiCcEnableAPI (STRING value) {
     APPLY;
 } @@noauth;
 
-// with what the editor saved for a user : the browser's user is not known here. And the items a test saved
+// with what the editor saved for any user, the items a test saved, and the code of the logics
 uiCcReset () {
+    logicsExtendCode() <- NULL;
     dataExtendCode() <- NULL;
     dataExtendCode(User u) <- NULL WHERE u IS User;
     dataExtendCode(form('UiConnectionCustomize.uiCcForm'), User u) <- NULL WHERE u IS User;
