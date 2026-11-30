@@ -133,18 +133,22 @@ public class UiWindowsLayoutIT extends UiTest {
     // the log window's pin button pins the window and unpins it - the web client runs the button's action by its name,
     // through the navigator's controller, and the answer gives the window its class. The pin is kept for the design
     // environment, so it is pressed back whatever happens. The button is clicked by its event: an unpinned log window
-    // shows it on hover only
+    // shows it on hover only. An event does not wait, as a click does, for the glass of a request in flight - the
+    // client's start sends one as the page comes up -, and the client drops what comes under it
     @Test
     public void theLogsPinButtonPinsTheLogWindow() {
         Locator log = page.locator(".navbar:has(.nav-log-pin)");
         Locator pin = log.locator(".nav-log-pin");
         assertThat(log).containsClass(LOG_UNPINNED); // the server's default
         try {
+            idle();
             pin.dispatchEvent("click");
             assertThat(log).not().containsClass(LOG_UNPINNED);
         } finally {
-            if (!log.getAttribute("class").contains(LOG_UNPINNED))
+            if (!log.getAttribute("class").contains(LOG_UNPINNED)) {
+                idle();
                 pin.dispatchEvent("click");
+            }
         }
         assertThat(log).containsClass(LOG_UNPINNED);
     }

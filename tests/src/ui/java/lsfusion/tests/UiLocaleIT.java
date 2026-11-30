@@ -2,7 +2,6 @@ package lsfusion.tests;
 
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.TimeoutError;
 import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
@@ -40,15 +39,8 @@ public class UiLocaleIT extends UiTest {
 
     private void datePicker(String today) {
         Locator form = open(FOLDER, FORM);
-        Locator date = form.locator("[lsfusion-container='PROPERTY(uiLocaleDate())']");
-        Locator range = page.locator(".daterangepicker .ranges li >> visible=true").first();
-        date.click();
-        try {
-            range.waitFor(new Locator.WaitForOptions().setTimeout(2_000));
-        } catch (TimeoutError e) {
-            date.dblclick();
-        }
-        assertThat(range).hasText(today);
+        form.locator("[lsfusion-container='PROPERTY(uiLocaleDate())'] input").click();
+        assertThat(page.locator(".daterangepicker .ranges li >> visible=true").first()).hasText(today);
         page.keyboard().press("Escape");
         close(form);
     }
