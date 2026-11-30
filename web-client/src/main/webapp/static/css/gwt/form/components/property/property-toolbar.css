@@ -23,6 +23,14 @@
         and the loading spinner hides under last .btn-group element and becomes invisible
     */
     z-index: 1;
+
+    /*
+        the toolbar lies over the value: only its buttons take the mouse, the rest of it - the space the hover buttons
+        are still sliding into (the toolbar takes their full width at once), the separator - is the value under it. A
+        mouse down on the toolbar itself would start the change of an input's value and then move the focus off the
+        input to the body, committing the change: for an empty date, today's date, which its picker fills in
+    */
+    pointer-events: none;
 }
 
 .property-toolbar-start {
@@ -74,6 +82,8 @@
     display: flex;
     align-self: stretch;
     align-items: center;
+
+    pointer-events: auto; /* see .property-toolbar */
 }
 
 /* an input with a toolbar (input "pulls the size" from the upper container) */
