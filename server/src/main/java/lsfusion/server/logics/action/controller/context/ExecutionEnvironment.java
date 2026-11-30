@@ -45,7 +45,9 @@ public abstract class ExecutionEnvironment extends MutableClosedObject<Object> {
             return;
 
         ObjectValue changeValue;
-        if(property.interfaces.size() == change.getMapValues().size() && (changeValue = change.expr.getObjectValue(getQueryEnv())) != null && !DBManager.RECALC_REUPDATE) {
+        // a change to the value in the cache is no change, as long as the apply drops the values it changes itself : those of
+        // LAZY NOWAIT stay till the periodic flush, so a change back to one of them would be lost
+        if(property.interfaces.size() == change.getMapValues().size() && !property.isLazyNoWait() && (changeValue = change.expr.getObjectValue(getQueryEnv())) != null && !DBManager.RECALC_REUPDATE) {
             DataSession session = getSession();
             ObjectValue lazyValue = property.readLazyClasses(session.sql, change.getMapValues(), session.getModifier(), session.changes, getQueryEnv());
             if(lazyValue != null && lazyValue.equals(changeValue))

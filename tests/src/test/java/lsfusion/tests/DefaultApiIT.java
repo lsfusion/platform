@@ -15,7 +15,7 @@ import static lsfusion.tests.TestServer.BASE;
  *  suite ends, or with the jvm. The order matters : LockedUserIT first, as it reads the user of the calls without a login
  *  as a new database has it, PasswordResetIT last, as it points the server's mails at a mail server it closes. */
 @RunWith(Suite.class)
-@Suite.SuiteClasses({LockedUserIT.class, ExternalApiDisabledIT.class, PasswordResetIT.class})
+@Suite.SuiteClasses({LockedUserIT.class, ExternalApiDisabledIT.class, LazyNoWaitIT.class, PasswordResetIT.class})
 public class DefaultApiIT {
 
     private static final String DATABASE = "lsfusion_test_api0_" + ProcessHandle.current().pid();
@@ -52,8 +52,8 @@ public class DefaultApiIT {
                 // ExternalApiDisabledIT : a language whose names of days and months are not Latin (#2024: the link to the
                 // desktop client wrote its Last-Modified in it, which the HTTP port of the server refused)
                 "user.setLanguage=ru",
-                // ExternalApiDisabledIT, LockedUserIT : the periodic drop of the values the server keeps, which a change
-                // does not drop itself : run as the server starts, then an hour later
+                // ExternalApiDisabledIT, LockedUserIT, LazyNoWaitIT : the periodic drop of the values the server keeps,
+                // which a change does not drop itself : run as the server starts, then an hour later
                 "settings.flushAsyncValuesCaches=3600",
                 // LockedUserIT : which lets an administrator in whatever password they have
                 "settings.universalPassword=" + LockedUserIT.UNIVERSAL_PASSWORD,

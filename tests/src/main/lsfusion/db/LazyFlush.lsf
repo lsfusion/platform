@@ -1,6 +1,6 @@
 MODULE LazyFlush;
 
-REQUIRE TestUtils;
+REQUIRE TestUtils, Utils;
 
 // the server caches the values of LAZY properties until the properties they depend on change : a read registers itself
 // in a set of the property's reads, and a change drops the reads of the sets it reaches. The sets and the values are
@@ -12,6 +12,7 @@ REQUIRE TestUtils;
 lfWait = DATA INTEGER () LAZY WAIT;
 lfNoWait = DATA INTEGER () LAZY;
 lfReplaced = DATA INTEGER () LAZY WAIT;
+lfChangedBack = DATA INTEGER () LAZY;
 
 lfLetGoSets INTERNAL 'lsfusion.tests.LetGoLazyValueSetsAction' ();
 lfReplaceSet INTERNAL 'lsfusion.tests.ReplaceLazyValueSetAction' ();
@@ -28,7 +29,7 @@ testLazyFlushedWithItsSetLetGo 'A change flushes the cached values of LAZY prope
         lfNoWait() <- 1;
         APPLY;
     }
-    lfFlush(); // a change reads the cached value first, and for NOWAIT the one from before the change stays till a flush
+    lfFlush(); // for NOWAIT a value cached before the change - by an earlier run of the test, say - stays till a flush
     lfAssertRead(lfWait(), 1, 'LAZY WAIT');
     lfAssertRead(lfNoWait(), 1, 'LAZY NOWAIT');
 
@@ -59,3 +60,29 @@ testLazyFlushedWithItsSetReplaced 'A change flushes the cached value of a LAZY p
     }
     lfAssertRead(lfReplaced(), 2, 'LAZY');
 }
+
+// a change to the value the cache has is taken for no change : the value of a LAZY NOWAIT property in the cache is the
+// one from before the changes applied since the last flush, so a change back to it made before that flush was not made
+// - a setting switched off and on again within a second stayed off. LazyNoWaitIT calls it on a server that flushes as it
+// starts, then an hour later, and it is done twice : a flush of the server's own between the changes, which would leave
+// the cache nothing to keep, comes in one of the two at most
+lfChangeBack () {
+    FOR iterate(INTEGER i, 1, 2) DO {
+        NEWSESSION {
+            lfChangedBack() <- 1;
+            APPLY;
+        }
+        lfFlush();
+        lfAssertRead(lfChangedBack(), 1, 'LAZY NOWAIT');
+
+        NEWSESSION {
+            lfChangedBack() <- 2;
+            APPLY;
+        }
+        NEWSESSION { // the cache still has 1
+            lfChangedBack() <- 1;
+            APPLY;
+        }
+        lfAssertRead(lfChangedBack() + 0, 1, 'LAZY NOWAIT changed back, in the database,');
+    }
+} @@noauth;

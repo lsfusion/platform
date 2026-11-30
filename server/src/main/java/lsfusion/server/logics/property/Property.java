@@ -437,6 +437,10 @@ public abstract class Property<T extends PropertyInterface> extends ActionOrProp
         return lazyWait;
     }
 
+    public boolean isLazyNoWait() {
+        return lazy == Lazy.WEAK && !lazyWait;
+    }
+
     public void setLazy(Lazy lazy, boolean wait, DebugInfo.DebugPoint debugPoint) {
         this.lazy = lazy;
         this.lazyWait = wait;

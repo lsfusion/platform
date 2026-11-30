@@ -515,14 +515,16 @@ userTwoDigitYearStart '{authentication.user.two.digit.year.start.user}' = DATA I
 userDateFormat '{authentication.user.date.format.user}' = DATA STRING (CustomUser);
 userTimeFormat '{authentication.user.time.format.user}' = DATA STRING (CustomUser);
 
-clientLanguage '{authentication.client.language.user}' = DATA STRING[3] (CustomUser) CHARWIDTH 5 LAZY;
-clientCountry '{authentication.client.country.user}' = DATA STRING[3] (CustomUser) CHARWIDTH 5 LAZY;
-clientTimeZone '{authentication.client.time.zone.user}' = DATA STRING[30] (CustomUser) LAZY;
+// the settings of the client, which every connection writes (the date and time formats below too) : LAZY WAIT, as a write
+// of the value a LAZY property already has is skipped only when the apply drops its values itself, not for NOWAIT
+clientLanguage '{authentication.client.language.user}' = DATA STRING[3] (CustomUser) CHARWIDTH 5 LAZY WAIT;
+clientCountry '{authentication.client.country.user}' = DATA STRING[3] (CustomUser) CHARWIDTH 5 LAZY WAIT;
+clientTimeZone '{authentication.client.time.zone.user}' = DATA STRING[30] (CustomUser) LAZY WAIT;
 useClientLocale '{authentication.use.client.locale.user}' = DATA BOOLEAN (CustomUser) CHARWIDTH 12;
 useClientTimeZone '{authentication.use.client.time.zone.user}' = DATA BOOLEAN (CustomUser) CHARWIDTH 12;
 
-clientDateFormat '{authentication.client.date.format.user}' = DATA STRING (CustomUser) LAZY;
-clientTimeFormat '{authentication.client.time.format.user}' = DATA STRING (CustomUser) LAZY;
+clientDateFormat '{authentication.client.date.format.user}' = DATA STRING (CustomUser) LAZY WAIT;
+clientTimeFormat '{authentication.client.time.format.user}' = DATA STRING (CustomUser) LAZY WAIT;
 useClientDateTimeFormat '{authentication.use.client.date.time.format.user}' = DATA BOOLEAN (CustomUser);
 
 defaultUserLanguage '{authentication.default.user.language}' = DATA STRING[3] ();
@@ -539,18 +541,20 @@ serverTwoDigitYearStart '{authentication.server.two.digit.year.start}' = DATA IN
 serverDateFormat '{authentication.server.date.format}' = DATA STRING ();
 serverTimeFormat '{authentication.server.time.format}' = DATA STRING ();
 
-language '{authentication.language.user}' (CustomUser user) = OVERRIDE (clientLanguage(user) IF useClientLocale(user)), userLanguage(user), defaultUserLanguage(), serverLanguage() LAZY;
+// what a connection reads right after it writes the settings of the client (the formats and the time zone below too) :
+// LAZY WAIT as those, or a write of theirs skipped as no change would leave these values from before it
+language '{authentication.language.user}' (CustomUser user) = OVERRIDE (clientLanguage(user) IF useClientLocale(user)), userLanguage(user), defaultUserLanguage(), serverLanguage() LAZY WAIT;
 country '{authentication.country.user}' (CustomUser user) = IF useClientLocale(user) AND clientLanguage(user) 
                                                                 THEN clientCountry(user)
-                                                                ELSE IF userLanguage(user) THEN userCountry(user) ELSE IF defaultUserLanguage() THEN defaultUserCountry() ELSE serverCountry()  LAZY;
+                                                                ELSE IF userLanguage(user) THEN userCountry(user) ELSE IF defaultUserLanguage() THEN defaultUserCountry() ELSE serverCountry()  LAZY WAIT;
 
-dateFormat (CustomUser user) = OVERRIDE (clientDateFormat(user) IF useClientDateTimeFormat(user)), userDateFormat(user), defaultUserDateFormat(), serverDateFormat() LAZY;
-timeFormat (CustomUser user) = OVERRIDE (clientTimeFormat(user) IF useClientDateTimeFormat(user)), userTimeFormat(user), defaultUserTimeFormat(), serverTimeFormat() LAZY;
+dateFormat (CustomUser user) = OVERRIDE (clientDateFormat(user) IF useClientDateTimeFormat(user)), userDateFormat(user), defaultUserDateFormat(), serverDateFormat() LAZY WAIT;
+timeFormat (CustomUser user) = OVERRIDE (clientTimeFormat(user) IF useClientDateTimeFormat(user)), userTimeFormat(user), defaultUserTimeFormat(), serverTimeFormat() LAZY WAIT;
 
 lsfParams(STRING s) += country(currentUser()) IF s = 'googleMapAutocompleteCountry';
 lsfParams(STRING s) += language(currentUser()) IF s = 'googleGeocodingLanguage';
 
-timeZone '{authentication.time.zone.user}' (CustomUser user) = OVERRIDE (clientTimeZone(user) IF useClientTimeZone(user)), userTimeZone(user), defaultUserTimezone(), serverTimezone() LAZY;
+timeZone '{authentication.time.zone.user}' (CustomUser user) = OVERRIDE (clientTimeZone(user) IF useClientTimeZone(user)), userTimeZone(user), defaultUserTimezone(), serverTimezone() LAZY WAIT;
 twoDigitYearStart '{authentication.two.digit.year.start.user}' (CustomUser user) = OVERRIDE userTwoDigitYearStart(user), defaultUserTwoDigitYearStart(), serverTwoDigitYearStart() LAZY;
 
 // "duplicate" of loadLocalePreferences, but web-client needs this data just right after authentication
