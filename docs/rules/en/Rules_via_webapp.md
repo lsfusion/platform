@@ -15,6 +15,8 @@ title: 'Rules: browser WebMCP tools'
 
 For example, posting the current invoice with the form's action, where it has one, is done with `lsfusion_client`; posting the invoices of a month with an action of the application that no form offers, with `lsfusion_exec`.
 
+2. The assistant SHOULD perform with the page's tools every operation they perform, rather than with clicks, typing or scripts on the page: a click depends on the current layout.
+
 ## Customization
 
 [Saved customization code](../brief/Brief_via_app.md) is compiled when a form is created, the application's when the client starts.
