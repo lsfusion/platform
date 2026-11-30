@@ -4,14 +4,16 @@ REQUIRE System, Time;
 
 // the forms UiToolbarIT works on in the browser - the platform's own toolbar of a grid, no React view on them: its
 // buttons and views, the manual update across a pivot, a group shown as a pivot or in manual update from the start, a
-// calendar switched to in manual update, a manual update whose switch the design hides -, and the actions it seeds and
-// changes its items with
+// calendar switched to in manual update, a manual update whose switch the design hides, a sum after another one -, and
+// the actions it seeds and changes its items with
 
 CLASS UiTbrItem 'Item';
 uiTbrName 'Name' = DATA STRING[50] (UiTbrItem);
 uiTbrPrice 'Price' = DATA NUMERIC[10,2] (UiTbrItem);
 uiTbrDate 'Date' = DATA DATE (UiTbrItem); // shown, it gives the group a calendar
 uiTbrShown = DATA BOOLEAN (UiTbrItem); // the items of the test that seeded last: the forms show only them
+uiTbrQuantity 'Quantity' = DATA NUMERIC[10,0] (UiTbrItem); // summed as a decimal with no digits after the point
+uiTbrWeight 'Weight' = DATA DOUBLE (UiTbrItem);
 
 // changes made on the form and applied, which a manual update holds back - the dearer item's name gets a '!', the
 // cheaper one's price is a unit more -, counted where no manual update holds the count back: the form's answer to the
@@ -35,6 +37,32 @@ FORM uiTbrItems 'Toolbar'
     FILTERS uiTbrShown(i)
     ORDERS name
 ;
+
+// the sum of a decimal with no digits after the point and the sum of a DOUBLE, and the two items it shows, their
+// quantities 1 and 2, their weights 1.5 and 0.75
+FORM uiTbrSums 'Sums'
+    OBJECTS i = UiTbrItem
+    PROPERTIES(i) READONLY name = uiTbrName, quantity = uiTbrQuantity, weight = uiTbrWeight
+    FILTERS uiTbrShown(i)
+    ORDERS name
+;
+
+uiTbrSumsSeed (STRING[50] first, STRING[50] second) {
+    uiTbrShown(UiTbrItem i) <- NULL;
+    NEW i = UiTbrItem {
+        uiTbrName(i) <- first;
+        uiTbrQuantity(i) <- 1;
+        uiTbrWeight(i) <- 1.5;
+        uiTbrShown(i) <- TRUE;
+    }
+    NEW i = UiTbrItem {
+        uiTbrName(i) <- second;
+        uiTbrQuantity(i) <- 2;
+        uiTbrWeight(i) <- 0.75;
+        uiTbrShown(i) <- TRUE;
+    }
+    APPLY;
+}
 
 // a group shown as a pivot from the start, in automatic update and in manual update
 FORM uiTbrPivotStart 'Pivot from the start'
@@ -85,6 +113,7 @@ DESIGN uiTbrManualHidden {
 NAVIGATOR {
     NEW FOLDER uiTbr 'UI toolbar' WINDOW toolbar {
         NEW uiTbrItems;
+        NEW uiTbrSums;
         NEW uiTbrPivotStart;
         NEW uiTbrPivotManual;
         NEW uiTbrManual;

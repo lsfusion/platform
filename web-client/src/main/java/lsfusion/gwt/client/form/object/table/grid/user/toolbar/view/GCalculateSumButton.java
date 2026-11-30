@@ -25,8 +25,11 @@ public abstract class GCalculateSumButton extends GToolbarButton {
 
         if (result != null) {
             NumberFormat format = NumberFormat.getDecimalFormat();
-            if (result instanceof BigDecimal)
+            if (result instanceof BigDecimal) {
+                // a copy: GWT caches the decimal format, and the digits overridden in it would stay for every number it formats
+                format = NumberFormat.getFormat(format.getPattern());
                 format.overrideFractionDigits(0, ((BigDecimal) result).scale());
+            }
             text = text + format.format(result);
         }
 

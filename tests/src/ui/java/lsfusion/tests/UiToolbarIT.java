@@ -13,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 
 // the platform's own toolbar of a grid (UiToolbar.lsf), no React view on it: its buttons and its views, the manual
 // update across a pivot, a group shown as a pivot or in manual update from the start, a calendar switched to in manual
-// update, and a manual update whose switch the design hides
+// update, a manual update whose switch the design hides, and a sum after another one
 public class UiToolbarIT extends UiTest {
 
     private static final String FOLDER = "UiToolbar.uiTbr";
@@ -38,6 +38,22 @@ public class UiToolbarIT extends UiTest {
         button(form, "Table").click();
         assertThat(names(form)).hasText(items);
         assertThat(button(form, "Table")).hasClass(PRESSED);
+        close(form);
+    }
+
+    // the sum of a DOUBLE after the sum of a decimal with no digits after the point keeps its digits after the point,
+    // which the first one overrode in the decimal format GWT shares
+    @Test
+    public void aSumAfterAnotherOne() throws Exception {
+        long id = System.nanoTime();
+        exec("UiToolbar.uiTbrSumsSeed", "Apple" + id, "Banana" + id);
+        Locator form = open(FOLDER, "UiToolbar.uiTbrSums");
+        cell(form, "quantity", "1").click();
+        button(form, "Calculate Sum").click();
+        popup("Sum [Quantity]: 3");
+        cell(form, "weight", "1.5").click();
+        button(form, "Calculate Sum").click();
+        popup("Sum [Weight]: 2.25");
         close(form);
     }
 
