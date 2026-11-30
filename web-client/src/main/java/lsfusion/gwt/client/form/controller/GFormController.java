@@ -2987,9 +2987,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if(formHidden)
             return;
 
-        for(ContainerForm containerForm : containerForms) {
-            containerForm.getForm().closePressed(editFormCloseReason);
-        }
+        // closed as the user closes them: one whose form is still on its way is taken out, and that form, once it comes,
+        // is closed unshown - and leaves the set as it is taken out, hence the copy
+        for(ContainerForm containerForm : new ArrayList<>(containerForms))
+            containerForm.closePressed(editFormCloseReason);
 
         // because when recreating, there should not be tooltip in the caption (it will break the assertion)
         // an embedded / popup form (EditingForm) has no caption, see also GFormLayout.addContainers

@@ -664,6 +664,24 @@ public class UiFormsWindowIT extends UiTest {
         assertEquals(closed, box(fresh.locator(text)));
     }
 
+    // a form shown in a container of a form whose close, asked before, is answered while the client's placeholder for
+    // it is up - 100 ms after the click -: the placeholder goes with the form it is in, and the form that comes is not
+    // shown. The client asked every form in a container of the closed one to close, the placeholder's too, which has
+    // none yet, and failed
+    @Test
+    public void aFormInAContainerOfAFormClosedBeforeItCameIsNotShown() throws Exception {
+        Locator launcher = launcher();
+        hold();
+        action(launcher, "uiFormsWindowCloseAfterMark").click();
+        assertThat(launcher).isVisible();
+        action(launcher, "uiFormsWindowGuestIntoLauncher").click();
+        assertThat(launcher.locator(".loading-async-icon")).isVisible();
+        release();
+        assertThat(launcher).hasCount(0);
+        settled();
+        assertThat(form(GUEST)).hasCount(0);
+    }
+
     // a floating form not waited for whose answer comes after the client's placeholder - the window the client shows
     // for an open it predicts, 100 ms after the click, which the form then arrives in -: the placeholder and the form
     // in it are a window not waited for - no backdrop, the page around it in use, a floating form the launcher under it

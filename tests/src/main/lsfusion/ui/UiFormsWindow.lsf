@@ -322,6 +322,14 @@ uiFormsWindowGuestAgain 'Guest again' () {
 }
 EXTEND FORM uiFormsWindowGuest PROPERTIES() uiFormsWindowGuestAgain;
 
+// the launcher's close, after a mark: the client does not predict what stands after the mark's APPLY, so the launcher
+// stays in its window until the answer - and, NOWAIT, in use: the request does not block the page meanwhile
+uiFormsWindowCloseAfterMark 'Close after a mark' () {
+    uiFormsWindowMark('close');
+    formClose();
+}
+EXTEND FORM uiFormsWindowLauncher PROPERTIES() uiFormsWindowCloseAfterMark NOWAIT;
+
 // a form a React view draws (UiFormsWindowCounter), opened from the launcher in System.forms, the window the full screen
 // draws alone
 FORM uiFormsWindowCounter 'Counter';
