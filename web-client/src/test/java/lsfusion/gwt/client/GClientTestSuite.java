@@ -11,6 +11,7 @@ import lsfusion.gwt.client.form.object.table.tree.view.GTreeTableTreeTest;
 import lsfusion.gwt.client.form.order.user.GGridSortableHeaderManagerTest;
 import lsfusion.gwt.client.form.view.ReactFormsViewTest;
 import lsfusion.gwt.client.navigator.controller.dispatch.GNavigatorActionDispatcherTest;
+import lsfusion.gwt.client.navigator.controller.dispatch.NavigatorDispatchAsyncTest;
 import lsfusion.gwt.client.navigator.view.NavigatorButtonsTest;
 import lsfusion.gwt.client.navigator.window.view.ReactWindowLayoutTest;
 
@@ -33,6 +34,7 @@ public class GClientTestSuite {
         suite.addTestSuite(ReactFormsViewTest.class);
         suite.addTestSuite(NavigatorButtonsTest.class);
         suite.addTestSuite(FormsControllerTest.class);
+        suite.addTestSuite(NavigatorDispatchAsyncTest.class);
         return suite;
     }
 }

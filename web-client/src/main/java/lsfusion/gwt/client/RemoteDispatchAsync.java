@@ -181,6 +181,11 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
             flushCount--;
             if(syncCount > 0 && flushCount == 0)
                 startBusyDialog();
+
+            // a dispatching has finished, a paused one too: an answer held for it (preProceed) goes now, not with the next
+            // answer, which may never come. Deferred, as the dispatching may still have to queue its continuation
+            if(!synchronizeRequests())
+                Scheduler.get().scheduleDeferred(this::flushCompletedRequests);
         });
     }
 
@@ -202,10 +207,12 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
     private boolean waitingForContinueInvocation;
 
     private boolean pendingFlushCompletedRequests;
+    // what preProceed becomes once its answer is proceeded: false, as for an answer preProceed holds, but told apart from it
+    private static final BooleanSupplier PROCEEDED = () -> false;
     public void flushCompletedRequests(Runnable preProceed, Runnable postProceed) {
         q.forEach(queuedAction -> {
             if (queuedAction.preProceed != null && queuedAction.finished && queuedAction.preProceed.getAsBoolean()) {
-                queuedAction.preProceed = () -> false; // we don't need to proceed once again, just in case we do it before proceed if there will be a recursive flush (however it seems that now it is not possible)
+                queuedAction.preProceed = PROCEEDED; // we don't need to proceed once again, just in case we do it before proceed if there will be a recursive flush (however it seems that now it is not possible)
 
                 preProceed.run();
                 queuedAction.proceed(postProceed);
@@ -221,6 +228,10 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
                 pendingFlushCompletedRequests = true;
                 break;
             }
+
+            // an answer preProceed holds stays at the head until a later flush proceeds it
+            if (action.preProceed != null && action.preProceed != PROCEEDED)
+                break;
 
             q.remove();
             waitingForContinueInvocation = action.isContinueInvocation();

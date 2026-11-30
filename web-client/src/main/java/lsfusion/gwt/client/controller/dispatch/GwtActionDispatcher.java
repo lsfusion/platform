@@ -28,7 +28,6 @@ import lsfusion.gwt.client.base.view.PopupOwner;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingErrorHandlingCallback;
-import lsfusion.gwt.client.controller.remote.action.RequestErrorHandlingCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.LogClientExceptionAction;
 import lsfusion.gwt.client.form.controller.FormsController;
@@ -216,8 +215,15 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
             final int fContinueIndex = continueIndex;
             Runnable fOnRequestFinished = onRequestFinished;
-            RequestErrorHandlingCallback<ServerResponseResult> continueRequestCallback =
-                    new RequestErrorHandlingCallback<ServerResponseResult>() {
+            // a ServerResponseCallback, as the request's own: in the navigator's queue its answer, too, waits while another
+            // answer's dispatching is paused (RemoteDispatchAsync.preProceed)
+            ServerResponseCallback continueRequestCallback =
+                    new ServerResponseCallback(false) {
+                        @Override
+                        protected GwtActionDispatcher getDispatcher() {
+                            return GwtActionDispatcher.this;
+                        }
+
                         @Override
                         public void onSuccess(ServerResponseResult response, Runnable onDispatchFinished) {
                             dispatchServerResponse(response, fContinueIndex, onDispatchFinished, fOnRequestFinished);

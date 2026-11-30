@@ -1,0 +1,238 @@
+package lsfusion.gwt.client.navigator.controller.dispatch;
+
+import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.dom.client.NativeEvent;
+import com.google.gwt.junit.client.GWTTestCase;
+import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.Widget;
+import lsfusion.gwt.client.action.GAction;
+import lsfusion.gwt.client.action.GConfirmAction;
+import lsfusion.gwt.client.action.GControllerResultAction;
+import lsfusion.gwt.client.base.jsni.JsniTestSupport;
+import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.controller.remote.action.BaseAction;
+import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
+import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
+import lsfusion.gwt.client.controller.remote.action.navigator.ContinueNavigatorAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestAction;
+import lsfusion.gwt.client.form.controller.FormsController;
+import lsfusion.gwt.client.form.controller.GFormControllerTest;
+import lsfusion.gwt.client.navigator.GNavigatorElement;
+import lsfusion.gwt.client.navigator.controller.GNavigatorController;
+import lsfusion.gwt.client.navigator.window.GAbstractWindow;
+import lsfusion.gwt.client.navigator.window.view.WindowsController;
+import lsfusion.gwt.client.view.MainFrame;
+import net.customware.gwt.dispatch.shared.Result;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+import static lsfusion.gwt.client.base.jsni.JsniTestSupport.then;
+
+// the navigator's answers come in any order and are dispatched one at a time: one that comes while the dispatching waits
+// for the user is held, and dispatched once the dispatching finishes. The test holds every request and answers it in the
+// order it chooses; the question goes to an agent's call (WebMCP), which answers it as a user does
+public class NavigatorDispatchAsyncTest extends GWTTestCase {
+    @Override public String getModuleName() { return "lsfusion.gwt.main"; }
+
+    private final List<BaseAction<?>> sent = new ArrayList<>();
+    private final List<AsyncCallback<ServerResponseResult>> answers = new ArrayList<>();
+    private NavigatorDispatchAsync pageQueue;
+    private NavigatorDispatchAsync queue;
+    private JavaScriptObject controller;
+    private JavaScriptObject asking; // the agent's call of the exec that asks
+
+    @Override protected void gwtSetUp() {
+        JsniTestSupport.installMapDelete();
+        JsniTestSupport.installResizeObserver();
+        JsniTestSupport.installPageSetup(); // the forms controller's toolbar buttons' images
+        GFormControllerTest.installPageHelpers(); // ... and jQuery UI for the question's modal window
+
+        pageQueue = MainFrame.navigatorDispatchAsync;
+        queue = new NavigatorDispatchAsync(null) {
+            @Override
+            protected <A extends BaseAction<R>, R extends Result> void gwtExecute(A action, Supplier<Integer> priority, Object id, AsyncCallback<R> callback) {
+                sent.add(action);
+                answers.add((AsyncCallback<ServerResponseResult>) callback);
+            }
+        };
+        MainFrame.navigatorDispatchAsync = queue; // a continuation goes through it too (MainFrame.syncDispatch)
+
+        GNavigatorController navigator = new GNavigatorController(null) {
+            @Override public void activate(GNavigatorElement element, NativeEvent event) { }
+            @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
+        };
+        new GNavigatorActionDispatcher(formsController(), navigator); // gives the navigator its controller
+        controller = navigator.getController();
+        asking = operation();
+    }
+    @Override protected void gwtTearDown() {
+        try {
+            if (question(asking) != null) // a question a failed test left up, answered: its continuation goes to this queue
+                choose(asking, 1);
+        } finally {
+            MainFrame.navigatorDispatchAsync = pageQueue;
+            queue.getBusyDialogDisplayer().stop(true); // a continuation left unanswered shows no busy dialog later
+        }
+    }
+
+    // an exec asks the user, and the answer of another comes while the question is up: it is dispatched once the user
+    // answers - not lost, nor held until the first one's continuation is answered
+    public void testAnAnswerWaitsForTheQuestionAsked() {
+        List<Object> settled = settled(exec("Test.asks", asking), exec("Test.other"));
+
+        answer(0, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the dispatching waits for the user
+        assertEquals("Test: Go on?", question(asking));
+        answer(1, false, result(2));
+        choose(asking, 0); // yes
+        assertContinuation(2, 0, 0);
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertSettled(settled, null, 2.0);
+            answer(2, false, result(1));
+            later(() -> {
+                assertSettled(settled, 1.0, 2.0);
+                finishTest();
+            });
+        });
+    }
+
+    // ... and so is one behind a request not answered yet: the dispatching that finished flushes the queue, not that
+    // request's answer
+    public void testAnAnswerBehindAnotherWaitsForTheQuestionAsked() {
+        List<Object> settled = settled(exec("Test.slow"), exec("Test.asks", asking), exec("Test.other"));
+
+        answer(1, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the first is not answered yet
+        answer(2, false, result(3));
+        choose(asking, 0); // yes
+        assertContinuation(3, 1, 0);
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertSettled(settled, null, null, 3.0);
+            answer(3, false, result(2));
+            answer(0, false, result(1));
+            later(() -> {
+                assertSettled(settled, 1.0, 2.0, 3.0);
+                finishTest();
+            });
+        });
+    }
+
+    // the server asks the client to go on with an exec, and another exec asks the user before the continuation's answer
+    // comes: that answer waits for the question as well, and is dispatched once the user answers
+    public void testAContinuationsAnswerWaitsForTheQuestionAsked() {
+        List<Object> settled = settled(exec("Test.goesOn"), exec("Test.asks", asking));
+
+        answer(0, true); // the server asks the client to go on with the first exec
+        assertContinuation(2, 0, null);
+        answer(1, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the second asks
+        answer(2, false, result(1));
+        assertEquals("Test: Go on?", question(asking)); // still up, and nothing sent for it
+        assertEquals(3, sent.size());
+        choose(asking, 0); // yes
+        assertContinuation(3, 1, 0);
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertSettled(settled, 1.0, null);
+            answer(3, false, result(2));
+            later(() -> {
+                assertSettled(settled, 1.0, 2.0);
+                finishTest();
+            });
+        });
+    }
+
+    private JavaScriptObject exec(String action) {
+        return (JavaScriptObject) JsniTestSupport.call(controller, "exec", action);
+    }
+    // ... made for an agent's call (WebMCP.operation, as a tool of the page makes it), which is told the question asked
+    private JavaScriptObject exec(String action, JavaScriptObject operation) {
+        return exec(controller, action, operation);
+    }
+    private static native JavaScriptObject exec(JavaScriptObject controller, String action, JavaScriptObject operation) /*-{
+        @lsfusion.gwt.client.form.controller.WebMCP::operation = operation;
+        try {
+            return controller.exec(action);
+        } finally {
+            @lsfusion.gwt.client.form.controller.WebMCP::operation = null;
+        }
+    }-*/;
+    // an agent's call: what it is told its action waits for the user to do now (WebMCP.setPrompt), null when nothing
+    private static native JavaScriptObject operation() /*-{
+        var operation = function (prompt) { operation.prompt = prompt; };
+        operation.prompt = null;
+        return operation;
+    }-*/;
+    // the question its action asks now, null when none
+    private static native String question(JavaScriptObject operation) /*-{
+        return operation.prompt ? operation.prompt.waiting.question : null;
+    }-*/;
+    // ... answered with the answer of that index, as the user answers it - its button (WebMCP.boxPrompt)
+    private static native void choose(JavaScriptObject operation, int index) /*-{
+        operation.prompt.choose(index);
+    }-*/;
+    // what each call settles with, in order, filled as they settle
+    private static List<Object> settled(JavaScriptObject... calls) {
+        List<Object> settled = new ArrayList<>();
+        for (int i = 0; i < calls.length; i++) {
+            settled.add(null);
+            int index = i;
+            then(calls[i], value -> settled.set(index, value), error -> settled.set(index, error));
+        }
+        return settled;
+    }
+    private static void assertSettled(List<Object> settled, Double... results) {
+        assertEquals(results.length, settled.size());
+        for (int i = 0; i < results.length; i++)
+            assertEquals("the call " + i + " settled with", results[i], settled.get(i));
+    }
+    // run after what the queue defers (its flush) and the Promises that settles: a Promise settles in a microtask, which
+    // runs after the deferred commands of one turn - so a deferred command, deferred again. What it throws fails this
+    // test, not, thrown again by the scheduler, the next one
+    private void later(Runnable run) {
+        Scheduler.get().scheduleDeferred(() -> Scheduler.get().scheduleDeferred(() -> {
+            try {
+                run.run();
+            } catch (Throwable t) {
+                reportUncaughtException(t);
+            }
+        }));
+    }
+
+    // the server's answer to the request sent the index-th: the actions it brings, and whether it asks the client to
+    // go on, sending what the last of them gives
+    private void answer(int index, boolean resumeInvocation, GAction... actions) {
+        answers.get(index).onSuccess(new ServerResponseResult(actions, ((NavigatorRequestAction<?>) sent.get(index)).requestIndex, resumeInvocation));
+    }
+    // the request sent the index-th goes on with the one sent the ofIndex-th, sending what its last action gave
+    private void assertContinuation(int index, int ofIndex, Integer actionResult) {
+        assertEquals(index + 1, sent.size());
+        assertTrue(sent.get(index) instanceof ContinueNavigatorAction);
+        assertEquals(((NavigatorRequestAction<?>) sent.get(ofIndex)).requestIndex, ((NavigatorRequestAction<?>) sent.get(index)).requestIndex);
+        assertEquals(actionResult, ((ContinueNavigatorAction) sent.get(index)).actionResult);
+    }
+    // what an exec resolves with
+    private static GControllerResultAction result(int value) {
+        return new GControllerResultAction(null, new GType[] {GIntegerType.instance}, new Serializable[] {value});
+    }
+
+    // nothing the navigator's dispatcher hands it here opens or hides a form; and nothing it sends goes anywhere
+    private static FormsController formsController() {
+        return new FormsController(new WindowsController() {
+            public Widget getWindowView(GAbstractWindow window) { return null; }
+        }) {
+            public <T extends Result> long syncDispatch(NavigatorRequestAction<T> action, RequestCountingAsyncCallback<T> callback) { return -1; }
+            public long asyncDispatch(ExecuteNavigatorAction action, RequestCountingAsyncCallback<ServerResponseResult> callback) { return -1; }
+            public GNavigatorActionDispatcher getDispatcher() { return null; }
+        };
+    }
+}
