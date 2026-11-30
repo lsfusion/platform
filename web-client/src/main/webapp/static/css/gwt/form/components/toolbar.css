@@ -8,3 +8,8 @@
 .btn-toolbar .btn:hover.background-inherit {
     background-color: var(--component-hover-background-color);
 }
+
+.column-statistics td + td {
+    text-align: end;
+    padding-left: 1em;
+}

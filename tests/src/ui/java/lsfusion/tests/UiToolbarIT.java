@@ -13,20 +13,20 @@ import static org.junit.Assert.assertEquals;
 
 // the platform's own toolbar of a grid (UiToolbar.lsf), no React view on it: its buttons and its views, the manual
 // update across a pivot, a group shown as a pivot or in manual update from the start, a calendar switched to in manual
-// update, a manual update whose switch the design hides, and a sum after another one
+// update, a manual update whose switch the design hides, a sum after another one, and the statistics of a column
 public class UiToolbarIT extends UiTest {
 
     private static final String FOLDER = "UiToolbar.uiTbr";
     private static final Pattern PRESSED = Pattern.compile("\\bactive\\b");
 
-    // the toolbar's buttons in their order - the views, the filter button, the count, the export, the manual update -,
-    // and the view buttons switching the table to a pivot and back
+    // the toolbar's buttons in their order - the views, the filter button, the count, the statistics, the export, the
+    // manual update -, and the view buttons switching the table to a pivot and back
     @Test
     public void theToolbarsButtonsAndViews() throws Exception {
         String[] items = seed();
         Locator form = open(FOLDER, "UiToolbar.uiTbrItems");
         assertThat(names(form)).hasText(items);
-        List<String> order = Arrays.asList("Table", "Pivot", "Show filter controls", "Number of Entries", "Export", "Manual update");
+        List<String> order = Arrays.asList("Table", "Pivot", "Show filter controls", "Number of Entries", "Column statistics", "Export", "Manual update");
         @SuppressWarnings("unchecked")
         List<String> titles = (List<String>) form.locator("[lsfusion-container='TOOLBARSYSTEM(i)'] button").evaluateAll("buttons => buttons.map(b => b.title)");
         assertEquals(order, titles.stream().filter(order::contains).collect(Collectors.toList()));
@@ -229,6 +229,36 @@ public class UiToolbarIT extends UiTest {
         close(form);
     }
 
+    // the statistics of the current column, of each class of the values, and no button where the design hides it
+    @Test
+    public void theStatisticsOfAColumn() throws Exception {
+        long id = System.nanoTime();
+        String apple = "Apple" + id, banana = "Banana" + id, cherry = "Cherry" + id, fig = "Fig" + id;
+        exec("UiToolbar.uiTbrStatisticsSeed", apple, banana, cherry, fig);
+        Locator form = open(FOLDER, "UiToolbar.uiTbrStatistics");
+        assertThat(names(form)).hasText(new String[] {apple, banana, banana, cherry, fig});
+
+        statistics(form, "price", "Filled", "4 of 5 (80%)", "Distinct", "3 (duplicates: 1)", "Most frequent", "1.5 (2)", "Minimum", "-2",
+                "Maximum", "1.5", "Range", "3.5", "Average", "0.44", "Median", "1.125", "Negative", "1");
+        // the dates as the column shows them, the earliest first, as frequent as the second one
+        List<String> dates = cells(form, "date").allTextContents();
+        statistics(form, "date", "Filled", "4 of 5 (80%)", "Distinct", "2", "Most frequent", dates.get(0) + " (2)", "Earliest", dates.get(0),
+                "Latest", dates.get(1), "Range", "30 d");
+        statistics(form, "name", "Filled", "5 of 5 (100%)", "Distinct", "4 (duplicates: 1)", "Most frequent", banana + " (2)", "Minimum", apple,
+                "Maximum", fig, "Length", fig.length() + "\u2013" + banana.length());
+        statistics(form, "checked", "Checked", "2 of 5 (40%)");
+        statistics(form, "approved", "Yes", "2", "No", "1", "Not set", "2");
+        statistics(form, "supplier", "Filled", "3 of 5 (60%)", "Distinct", "2");
+        statistics(form, "year", "Filled", "3 of 5 (60%)", "Distinct", "2", "Most frequent", "2031 (2)", "Earliest", "2030", "Latest", "2031",
+                "Range", "1");
+        close(form);
+
+        form = open(FOLDER, "UiToolbar.uiTbrSums");
+        assertThat(button(form, "Number of Entries")).isVisible();
+        assertThat(button(form, "Column statistics")).hasCount(0);
+        close(form);
+    }
+
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,
     // the dearer one first by name
     private static String[] seed() throws Exception {
@@ -238,8 +268,21 @@ public class UiToolbarIT extends UiTest {
         return items;
     }
 
+    // the statistics of a column asked for, its cell of the first row made current - a click in the current row moves
+    // the column, not the row -, a caption and a value a row
+    private void statistics(Locator form, String column, String... cells) {
+        cells(form, column).first().click();
+        button(form, "Column statistics").click();
+        assertThat(page.locator("[data-tippy-root] td")).hasText(cells);
+        closePopup();
+    }
+
+    private static Locator cells(Locator form, String property) {
+        return form.locator(cellSelector(property));
+    }
+
     private static Locator names(Locator form) {
-        return form.locator("td[lsfusion-container='PROPERTY(name)']");
+        return cells(form, "name");
     }
 
     private static Locator totals(Locator form) {

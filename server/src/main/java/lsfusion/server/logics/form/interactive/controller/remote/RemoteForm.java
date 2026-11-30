@@ -20,6 +20,7 @@ import lsfusion.interop.form.FormClientData;
 import lsfusion.interop.form.event.FormEvent;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
+import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.print.ReportGenerationData;
@@ -597,6 +598,21 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 logger.debug(String.format("calculateSum Action. propertyDrawID: %s. Result: %s", propertyDraw.getSID(), result));
             }
             
+            return result;
+        });
+    }
+
+    public ColumnStatistics calculateStatistics(long requestIndex, long lastReceivedRequestIndex, final int propertyID, final byte[] columnKeys) throws RemoteException {
+        return processRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
+            PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(propertyID);
+            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeKeysValues(columnKeys);
+
+            ColumnStatistics result = form.calculateStatistics(propertyDraw, keys);
+
+            if (logger.isDebugEnabled()) {
+                logger.debug(String.format("calculateStatistics Action. propertyDrawID: %s. Rows: %s. Filled: %s", propertyDraw.getSID(), result.rows, result.filled));
+            }
+
             return result;
         });
     }

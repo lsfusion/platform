@@ -6,6 +6,7 @@ import lsfusion.interop.base.remote.RemoteRequestInterface;
 import lsfusion.interop.form.event.FormEvent;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
+import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
 
 import java.rmi.RemoteException;
@@ -66,6 +67,8 @@ public interface RemoteFormInterface extends RemoteRequestInterface {
     long countRecords(long requestIndex, long lastReceivedRequestIndex, int groupObjectID) throws RemoteException;
 
     Object calculateSum(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException;
+
+    ColumnStatistics calculateStatistics(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException;
 
     byte[] groupData(long requestIndex, long lastReceivedRequestIndex, Map<Integer, List<byte[]>> groupMap, Map<Integer, List<byte[]>> sumMap,
                                               Map<Integer, List<byte[]>> maxMap, boolean onlyNotNull) throws RemoteException;

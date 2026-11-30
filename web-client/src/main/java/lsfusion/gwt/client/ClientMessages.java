@@ -54,6 +54,26 @@ public interface ClientMessages extends Messages {
     String formQueriesSumResult();
     String formQueriesUnableToCalculateSum();
     String formQueriesNumberOfEntries();
+    String formQueriesCalculateStatistics();
+    String formQueriesStatisticsFilled();
+    String formQueriesStatisticsFilledOf(String filled, String rows);
+    String formQueriesStatisticsChecked();
+    String formQueriesStatisticsYes();
+    String formQueriesStatisticsNo();
+    String formQueriesStatisticsNotSet();
+    String formQueriesStatisticsDistinct();
+    String formQueriesStatisticsDistinctDuplicates(String distinct, String duplicates);
+    String formQueriesStatisticsMostFrequent();
+    String formQueriesStatisticsMin();
+    String formQueriesStatisticsMax();
+    String formQueriesStatisticsEarliest();
+    String formQueriesStatisticsLatest();
+    String formQueriesStatisticsLength();
+    String formQueriesStatisticsRange();
+    String formQueriesStatisticsAverage();
+    String formQueriesStatisticsMedian();
+    String formQueriesStatisticsNegative();
+    String formQueriesStatisticsDays(String days);
 
     String formGridPreferences();
     String formGridPreferencesSaving();

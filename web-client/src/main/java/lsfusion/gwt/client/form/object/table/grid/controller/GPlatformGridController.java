@@ -24,6 +24,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGridUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.view.GUserPreferencesDialog;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GCalculateStatisticsButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GCalculateSumButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButtonGroup;
@@ -198,7 +199,7 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
             platformToolbar.add(settingsButtonGroup);
         }
 
-        if(table.toolbar.showCountQuantity || table.toolbar.showCalculateSum) {
+        if(table.toolbar.showCountQuantity || table.toolbar.showCalculateSum || table.toolbar.showCalculateStatistics) {
 
             GToolbarButtonGroup calculateButtonGroup = new GToolbarButtonGroup();
 
@@ -218,6 +219,19 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
                                 else
                                     showPopup(null, property);
                             }
+                        };
+                    }
+                });
+            }
+
+            if (table.toolbar.showCalculateStatistics) {
+                calculateButtonGroup.add(new GCalculateStatisticsButton() {
+                    @Override
+                    public ClickHandler getClickHandler() {
+                        return event -> {
+                            GPropertyDraw property = getSelectedProperty();
+                            if (property != null)
+                                formController.calculateStatistics(groupObject, property, view.getCurrentColumnKey(), statistics -> showPopup(statistics, property));
                         };
                     }
                 });

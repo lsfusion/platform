@@ -16,6 +16,7 @@ public class ClientToolbar extends ClientComponent {
     public boolean showSettings = true;
     public boolean showCountQuantity = true;
     public boolean showCalculateSum = true;
+    public boolean showCalculateStatistics = true;
     public boolean showPrintGroupXls = true;
     public boolean showManualUpdate = true;
 
@@ -33,6 +34,7 @@ public class ClientToolbar extends ClientComponent {
         showSettings = inStream.readBoolean();
         showCountQuantity = inStream.readBoolean();
         showCalculateSum = inStream.readBoolean();
+        showCalculateStatistics = inStream.readBoolean();
         showPrintGroupXls = inStream.readBoolean();
         showManualUpdate = inStream.readBoolean();
     }

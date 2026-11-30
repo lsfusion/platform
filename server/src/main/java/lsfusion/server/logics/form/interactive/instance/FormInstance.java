@@ -30,6 +30,7 @@ import lsfusion.interop.form.object.table.grid.ListViewType;
 import lsfusion.interop.form.object.table.grid.user.design.ColumnUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
+import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
 import lsfusion.interop.form.order.Scroll;
 import lsfusion.interop.form.print.FormPrintType;
@@ -51,6 +52,7 @@ import lsfusion.server.data.expr.key.KeyExpr;
 import lsfusion.server.data.expr.query.GroupExpr;
 import lsfusion.server.data.expr.query.GroupType;
 import lsfusion.server.data.expr.query.SubQueryExpr;
+import lsfusion.server.data.expr.value.StaticValueExpr;
 import lsfusion.server.data.expr.value.ValueExpr;
 import lsfusion.server.data.expr.where.classes.data.MatchWhere;
 import lsfusion.server.data.query.Query;
@@ -61,6 +63,7 @@ import lsfusion.server.data.sql.lambda.SQLCallable;
 import lsfusion.server.data.sql.lambda.SQLFunction;
 import lsfusion.server.data.sql.syntax.SQLSyntax;
 import lsfusion.server.data.stat.Stat;
+import lsfusion.server.data.type.ObjectType;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.data.value.NullValue;
@@ -87,9 +90,17 @@ import lsfusion.server.logics.action.session.change.modifier.Modifier;
 import lsfusion.server.logics.action.session.change.modifier.OverridePropSourceSessionModifier;
 import lsfusion.server.logics.action.session.change.modifier.SessionModifier;
 import lsfusion.server.logics.action.session.classes.change.UpdateCurrentClassesSession;
+import lsfusion.server.logics.classes.data.DataClass;
+import lsfusion.server.logics.classes.data.LogicalClass;
 import lsfusion.server.logics.classes.data.ParseException;
 import lsfusion.server.logics.classes.data.StringClass;
 import lsfusion.server.logics.classes.data.integral.DoubleClass;
+import lsfusion.server.logics.classes.data.integral.IntegerClass;
+import lsfusion.server.logics.classes.data.integral.IntegralClass;
+import lsfusion.server.logics.classes.data.integral.NumericClass;
+import lsfusion.server.logics.classes.data.time.DateClass;
+import lsfusion.server.logics.classes.data.time.TimeSeriesClass;
+import lsfusion.server.logics.classes.data.time.YearClass;
 import lsfusion.server.logics.classes.user.BaseClass;
 import lsfusion.server.logics.classes.user.ConcreteCustomClass;
 import lsfusion.server.logics.classes.user.ConcreteObjectClass;
@@ -149,7 +160,12 @@ import lsfusion.server.physics.admin.profiler.ProfiledObject;
 import javax.swing.*;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.Temporal;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
@@ -1261,6 +1277,84 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         ImOrderMap<ImMap<Object, Object>, ImMap<String, Object>> result = query.execute(this);
         Object sum = result.getValue(0).get("sum");
         return sum == null ? 0 : sum;
+    }
+
+    // the statistics of a column (ColumnStatistics) over the rows its sum is calculated over, in one query
+    public ColumnStatistics calculateStatistics(PropertyDrawInstance propertyDraw, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) throws SQLException, SQLHandledException {
+        GroupObjectInstance groupObject = propertyDraw.toDraw;
+        ImRevMap<ObjectInstance, KeyExpr> mapKeys = groupObject.getMapKeys();
+
+        PropertyObjectInstance<?> property = propertyDraw.getSumProperty();
+        Expr expr = property.getExpr(overrideColumnKeys(mapKeys, columnKeys), getModifier());
+        Where where = getSelectionWhere(groupObject, mapKeys);
+
+        Type type = property.getType();
+        boolean number = type instanceof IntegralClass;
+        boolean amount = number && !(type instanceof YearClass); // a year has no average, median, negatives
+        boolean ordered = number || type instanceof TimeSeriesClass || type instanceof StringClass;
+        boolean counted = ordered || type instanceof ObjectType;
+        boolean threeState = type instanceof LogicalClass && ((LogicalClass) type).threeState;
+
+        QueryBuilder<Object, String> query = new QueryBuilder<>(MapFact.EMPTYREV());
+        query.addProperty("rows", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where, GroupType.SUM, MapFact.EMPTY()));
+        query.addProperty("filled", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.getWhere()), GroupType.SUM, MapFact.EMPTY()));
+        if (threeState)
+            query.addProperty("checked", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(true, LogicalClass.threeStateInstance), Compare.EQUALS)), GroupType.SUM, MapFact.EMPTY()));
+        if (counted) {
+            KeyExpr value = new KeyExpr("value");
+            Expr frequency = GroupExpr.create(MapFact.singleton("value", expr), ValueExpr.COUNT, where, GroupType.SUM, MapFact.singleton("value", value));
+            Where valueWhere = frequency.getWhere();
+            query.addProperty("distinct", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, valueWhere, GroupType.SUM, MapFact.EMPTY()));
+            if (ordered) { // an object's most frequent value would be its id
+                query.addProperty("mostFrequent", GroupExpr.create(MapFact.EMPTY(), ListFact.toList(ValueExpr.get(valueWhere), value),
+                        MapFact.toOrderMap(frequency, false, value, true), false, GroupType.LAST, MapFact.EMPTY(), false)); // the least of several
+                query.addProperty("mostFrequentCount", GroupExpr.create(MapFact.EMPTY(), frequency, valueWhere, GroupType.MAX, MapFact.EMPTY()));
+                query.addProperty("min", GroupExpr.create(MapFact.EMPTY(), expr, where, GroupType.MIN, MapFact.EMPTY()));
+                query.addProperty("max", GroupExpr.create(MapFact.EMPTY(), expr, where, GroupType.MAX, MapFact.EMPTY()));
+            }
+        }
+        if (amount) {
+            Expr selected = expr.and(where);
+            // the database's AVG: the platform's SUM sums INTEGERs as an INTEGER, which overflows, and takes a sum near
+            // zero for none (notZero); two digits after the point at least
+            IntegralClass<?> integral = (IntegralClass<?>) type;
+            int scale = Math.max(integral.getScale(), 2);
+            DataClass<?> averageClass = integral instanceof DoubleClass ? integral : NumericClass.get(integral.getWhole() + scale, scale);
+            query.addProperty("average", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
+                    GroupType.CUSTOM("AVG", false, averageClass, false), MapFact.EMPTY(), false));
+            // percentile_cont takes and gives a DOUBLE: a big LONG or NUMERIC loses precision
+            query.addProperty("median", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(new StaticValueExpr(0.5, DoubleClass.instance)),
+                    MapFact.singletonOrder(selected, false), true, GroupType.CUSTOM("percentile_cont", true, DoubleClass.instance, false), MapFact.EMPTY(), false));
+            query.addProperty("negative", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(0, IntegerClass.instance), Compare.LESS)), GroupType.SUM, MapFact.EMPTY()));
+        }
+        if (type instanceof StringClass && !((StringClass) type).length.isUnlimited()) { // a text's length tells little, and reads the whole text
+            Expr length = FormulaExpr.createCustomFormula("char_length(prm1)", IntegerClass.instance, expr);
+            query.addProperty("minLength", GroupExpr.create(MapFact.EMPTY(), length, where, GroupType.MIN, MapFact.EMPTY()));
+            query.addProperty("maxLength", GroupExpr.create(MapFact.EMPTY(), length, where, GroupType.MAX, MapFact.EMPTY()));
+        }
+        ImMap<String, Object> result = query.execute(this).getValue(0);
+
+        Object min = result.get("min");
+        Object max = result.get("max");
+        Number range = null;
+        if (min != null) {
+            if (type instanceof TimeSeriesClass) // the days between two dates, the time between two times
+                range = (type instanceof DateClass ? Duration.ofDays(ChronoUnit.DAYS.between((LocalDate) min, (LocalDate) max)) : Duration.between((Temporal) min, (Temporal) max)).toMillis();
+            else if (type instanceof DoubleClass)
+                range = (Double) max - (Double) min;
+            else if (number)
+                range = new BigDecimal(max.toString()).subtract(new BigDecimal(min.toString()));
+        }
+
+        // a count of no rows is NULL, as any sum that is zero
+        long filled = nvl((Long) result.get("filled"), 0L);
+        Long checked = type instanceof LogicalClass ? (threeState ? nvl((Long) result.get("checked"), 0L) : filled) : null; // a BOOLEAN has no other value
+        Long distinct = counted ? nvl((Long) result.get("distinct"), 0L) : null;
+        Long negative = amount ? nvl((Long) result.get("negative"), 0L) : null;
+        return new ColumnStatistics(nvl((Long) result.get("rows"), 0L), filled, checked,
+                distinct, result.get("mostFrequent"), (Long) result.get("mostFrequentCount"), min, max, range,
+                (Number) result.get("average"), (Number) result.get("median"), negative,
+                (Integer) result.get("minLength"), (Integer) result.get("maxLength"));
     }
 
     private enum HasChanges {

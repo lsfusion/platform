@@ -75,6 +75,7 @@ import lsfusion.gwt.client.form.object.table.grid.user.design.GColumnUserPrefere
 import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGridUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
@@ -2793,6 +2794,16 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public void calculateSum(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<Number> answer, Consumer<Throwable> failed) {
         DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
         asyncDispatch(new CalculateSum(property.ID, columnKey), new AnswerCallback(answer, failed));
+    }
+    public void calculateStatistics(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer) {
+        DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
+        asyncDispatch(new CalculateStatistics(property.ID, columnKey), new SimpleRequestCallback<GColumnStatistics>() {
+            @Override
+            public void onSuccess(GColumnStatistics result) {
+                if (result != null) // a late request, not run
+                    answer.accept(result);
+            }
+        });
     }
     private class AnswerCallback extends SimpleRequestCallback<NumberResult> {
         private final Consumer<Number> answer;

@@ -68,6 +68,7 @@ public class StaticImage extends BaseStaticImage {
 
     public static final StaticImage SUM = new StaticImage(useFA ? "fa-regular fa-square-plus" : "bi bi-plus-lg", "sum.png");
     public static final StaticImage QUANTITY = new StaticImage(useFA ? "fa-solid fa-list-ol" : "bi bi-123", "quantity.png");
+    public static final StaticImage STATISTICS = new StaticImage(useFA ? "fa-solid fa-chart-simple" : "bi bi-bar-chart", "statistics.png");
 
     public static final StaticImage HAMBURGER = new StaticImage("fa-solid fa-bars", "hamburger.png");
 

@@ -22,6 +22,7 @@ public class ToolbarView<AddGridParent extends GridPropertyView<AddGridParent, ?
     private NFProperty<Boolean> showSettings = NFFact.property();
     private NFProperty<Boolean> showCountQuantity = NFFact.property();
     private NFProperty<Boolean> showCalculateSum = NFFact.property();
+    private NFProperty<Boolean> showCalculateStatistics = NFFact.property();
     private NFProperty<Boolean> showPrintGroupXls = NFFact.property();
     private NFProperty<Boolean> showManualUpdate = NFFact.property();
 
@@ -36,6 +37,7 @@ public class ToolbarView<AddGridParent extends GridPropertyView<AddGridParent, ?
         outStream.writeBoolean(isShowSettings());
         outStream.writeBoolean(isShowCountQuantity());
         outStream.writeBoolean(isShowCalculateSum());
+        outStream.writeBoolean(isShowCalculateStatistics());
         outStream.writeBoolean(isShowPrintGroupXls());
         outStream.writeBoolean(isShowManualUpdate());
     }
@@ -88,6 +90,13 @@ public class ToolbarView<AddGridParent extends GridPropertyView<AddGridParent, ?
         showCalculateSum.set(value, version);
     }
 
+    public boolean isShowCalculateStatistics() {
+        return nvl(showCalculateStatistics.get(), true);
+    }
+    public void setShowCalculateStatistics(Boolean value, Version version) {
+        showCalculateStatistics.set(value, version);
+    }
+
     public boolean isShowPrintGroupXls() {
         return nvl(showPrintGroupXls.get(), true);
     }
@@ -115,6 +124,7 @@ public class ToolbarView<AddGridParent extends GridPropertyView<AddGridParent, ?
         showSettings.finalizeChanges();
         showCountQuantity.finalizeChanges();
         showCalculateSum.finalizeChanges();
+        showCalculateStatistics.finalizeChanges();
         showPrintGroupXls.finalizeChanges();
         showManualUpdate.finalizeChanges();
     }
@@ -133,6 +143,7 @@ public class ToolbarView<AddGridParent extends GridPropertyView<AddGridParent, ?
         mapping.sets(showSettings, src.showSettings);
         mapping.sets(showCountQuantity, src.showCountQuantity);
         mapping.sets(showCalculateSum, src.showCalculateSum);
+        mapping.sets(showCalculateStatistics, src.showCalculateStatistics);
         mapping.sets(showPrintGroupXls, src.showPrintGroupXls);
         mapping.sets(showManualUpdate, src.showManualUpdate);
     }

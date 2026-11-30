@@ -4,8 +4,8 @@ REQUIRE System, Time;
 
 // the forms UiToolbarIT works on in the browser - the platform's own toolbar of a grid, no React view on them: its
 // buttons and views, the manual update across a pivot, a group shown as a pivot or in manual update from the start, a
-// calendar switched to in manual update, a manual update whose switch the design hides, a sum after another one -, and
-// the actions it seeds and changes its items with
+// calendar switched to in manual update, a manual update whose switch the design hides, a sum after another one, the
+// statistics of a column -, and the actions it seeds and changes its items with
 
 CLASS UiTbrItem 'Item';
 uiTbrName 'Name' = DATA STRING[50] (UiTbrItem);
@@ -14,6 +14,11 @@ uiTbrDate 'Date' = DATA DATE (UiTbrItem); // shown, it gives the group a calenda
 uiTbrShown = DATA BOOLEAN (UiTbrItem); // the items of the test that seeded last: the forms show only them
 uiTbrQuantity 'Quantity' = DATA NUMERIC[10,0] (UiTbrItem); // summed as a decimal with no digits after the point
 uiTbrWeight 'Weight' = DATA DOUBLE (UiTbrItem);
+uiTbrChecked 'Checked' = DATA BOOLEAN (UiTbrItem);
+uiTbrApproved 'Approved' = DATA TBOOLEAN (UiTbrItem);
+uiTbrYear 'Year' = DATA YEAR (UiTbrItem);
+CLASS UiTbrSupplier 'Supplier';
+uiTbrSupplier 'Supplier' = DATA UiTbrSupplier (UiTbrItem);
 
 // changes made on the form and applied, which a manual update holds back - the dearer item's name gets a '!', the
 // cheaper one's price is a unit more -, counted where no manual update holds the count back: the form's answer to the
@@ -39,13 +44,17 @@ FORM uiTbrItems 'Toolbar'
 ;
 
 // the sum of a decimal with no digits after the point and the sum of a DOUBLE, and the two items it shows, their
-// quantities 1 and 2, their weights 1.5 and 0.75
+// quantities 1 and 2, their weights 1.5 and 0.75; no statistics button
 FORM uiTbrSums 'Sums'
     OBJECTS i = UiTbrItem
     PROPERTIES(i) READONLY name = uiTbrName, quantity = uiTbrQuantity, weight = uiTbrWeight
     FILTERS uiTbrShown(i)
     ORDERS name
 ;
+
+DESIGN uiTbrSums {
+    TOOLBARSYSTEM(i) { showCalculateStatistics = FALSE; }
+}
 
 uiTbrSumsSeed (STRING[50] first, STRING[50] second) {
     uiTbrShown(UiTbrItem i) <- NULL;
@@ -110,6 +119,15 @@ DESIGN uiTbrManualHidden {
     TOOLBARSYSTEM(i) { showManualUpdate = FALSE; }
 }
 
+// the statistics of a column of each class
+FORM uiTbrStatistics 'Statistics'
+    OBJECTS i = UiTbrItem
+    PROPERTIES(i) READONLY name = uiTbrName, price = uiTbrPrice, date = uiTbrDate, checked = uiTbrChecked,
+        approved = uiTbrApproved, supplier = uiTbrSupplier, year = uiTbrYear
+    FILTERS uiTbrShown(i)
+    ORDERS name
+;
+
 NAVIGATOR {
     NEW FOLDER uiTbr 'UI toolbar' WINDOW toolbar {
         NEW uiTbrItems;
@@ -118,6 +136,7 @@ NAVIGATOR {
         NEW uiTbrPivotManual;
         NEW uiTbrManual;
         NEW uiTbrManualHidden;
+        NEW uiTbrStatistics;
     }
 }
 
@@ -136,6 +155,55 @@ uiTbrSeed (STRING[50] dear, STRING[50] cheap) {
         uiTbrName(i) <- cheap;
         uiTbrPrice(i) <- 0.75;
         uiTbrDate(i) <- currentDate();
+        uiTbrShown(i) <- TRUE;
+    }
+    APPLY;
+}
+
+// five items shown from now on, the second name twice, as many of the earliest date as of the second one
+uiTbrStatisticsSeed (STRING[50] apple, STRING[50] banana, STRING[50] cherry, STRING[50] fig) {
+    uiTbrShown(UiTbrItem i) <- NULL;
+    NEW first = UiTbrSupplier {
+        NEW second = UiTbrSupplier {
+            NEW i = UiTbrItem {
+                uiTbrName(i) <- apple;
+                uiTbrPrice(i) <- 1.50;
+                uiTbrDate(i) <- 2031_01_01;
+                uiTbrChecked(i) <- TRUE;
+                uiTbrApproved(i) <- TTRUE;
+                uiTbrSupplier(i) <- first;
+                uiTbrYear(i) <- YEAR(2030);
+                uiTbrShown(i) <- TRUE;
+            }
+            NEW i = UiTbrItem {
+                uiTbrName(i) <- banana;
+                uiTbrPrice(i) <- 0.75;
+                uiTbrDate(i) <- 2031_01_31;
+                uiTbrApproved(i) <- TFALSE;
+                uiTbrSupplier(i) <- second;
+                uiTbrYear(i) <- YEAR(2031);
+                uiTbrShown(i) <- TRUE;
+            }
+            NEW i = UiTbrItem {
+                uiTbrName(i) <- banana;
+                uiTbrPrice(i) <- 1.50;
+                uiTbrDate(i) <- 2031_01_31;
+                uiTbrChecked(i) <- TRUE;
+                uiTbrSupplier(i) <- first;
+                uiTbrYear(i) <- YEAR(2031);
+                uiTbrShown(i) <- TRUE;
+            }
+        }
+    }
+    NEW i = UiTbrItem {
+        uiTbrName(i) <- cherry;
+        uiTbrPrice(i) <- -2.00;
+        uiTbrDate(i) <- 2031_01_01;
+        uiTbrApproved(i) <- TTRUE;
+        uiTbrShown(i) <- TRUE;
+    }
+    NEW i = UiTbrItem {
+        uiTbrName(i) <- fig;
         uiTbrShown(i) <- TRUE;
     }
     APPLY;

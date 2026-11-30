@@ -6,6 +6,7 @@ import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.form.event.FormEvent;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
+import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
 import lsfusion.interop.form.remote.BatchRequest;
 import lsfusion.interop.form.remote.RemoteFormInterface;
@@ -126,6 +127,13 @@ public class RemoteFormProxy extends RemoteRequestObjectProxy<RemoteFormInterfac
         logRemoteMethodStartCall("calculateSum");
         Object result = target.calculateSum(requestIndex, lastReceivedRequestIndex, propertyID, columnKeys);
         logRemoteMethodEndCall("calculateSum", result);
+        return result;
+    }
+
+    public ColumnStatistics calculateStatistics(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException {
+        logRemoteMethodStartCall("calculateStatistics");
+        ColumnStatistics result = target.calculateStatistics(requestIndex, lastReceivedRequestIndex, propertyID, columnKeys);
+        logRemoteMethodEndCall("calculateStatistics", result);
         return result;
     }
 

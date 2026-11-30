@@ -217,6 +217,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         toolbar.showSettings = clientToolbar.showSettings;
         toolbar.showCountQuantity = clientToolbar.showCountQuantity;
         toolbar.showCalculateSum = clientToolbar.showCalculateSum;
+        toolbar.showCalculateStatistics = clientToolbar.showCalculateStatistics;
         toolbar.showPrintGroupXls = clientToolbar.showPrintGroupXls;
         toolbar.showManualUpdate = clientToolbar.showManualUpdate;
         return toolbar;

@@ -447,11 +447,15 @@ public abstract class UiTest {
     }
 
     protected void popup(String text) {
-        Locator popup = page.locator("[data-tippy-root]");
-        assertThat(popup).hasText(text);
+        assertThat(page.locator("[data-tippy-root]")).hasText(text);
+        closePopup();
+    }
+
+    // a popup closed as a user closes it, the focus taken out of it
+    protected void closePopup() {
         page.waitForFunction("() => !!document.activeElement && !!document.activeElement.closest('[data-tippy-root]')");
         page.evaluate("() => document.activeElement.blur()");
-        assertThat(popup).hasCount(0);
+        assertThat(page.locator("[data-tippy-root]")).hasCount(0);
     }
 
     // a dialog the platform shows, saying the text - a message, an error -, and it closed by its Close button, or
@@ -676,7 +680,7 @@ public abstract class UiTest {
         return form.locator("tr").filter(new Locator.FilterOptions().setHas(page.locator(cellSelector(property)).filter(new Locator.FilterOptions().setHasText(exactly(text)))));
     }
 
-    private static String cellSelector(String property) {
+    protected static String cellSelector(String property) {
         return "td[lsfusion-container='PROPERTY(" + property + ")']";
     }
 

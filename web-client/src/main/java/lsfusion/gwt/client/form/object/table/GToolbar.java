@@ -9,6 +9,7 @@ public class GToolbar extends GComponent {
     public boolean showSettings;
     public boolean showCountQuantity;
     public boolean showCalculateSum;
+    public boolean showCalculateStatistics;
     public boolean showPrintGroupXls;
     public boolean showManualUpdate;
 }

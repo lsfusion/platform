@@ -24,15 +24,19 @@ public abstract class GCalculateSumButton extends GToolbarButton {
                 : messages.formQueriesSumResult() + " [" + caption + "]: ";
 
         if (result != null) {
-            NumberFormat format = NumberFormat.getDecimalFormat();
-            if (result instanceof BigDecimal) {
-                // a copy: GWT caches the decimal format, and the digits overridden in it would stay for every number it formats
-                format = NumberFormat.getFormat(format.getPattern());
-                format.overrideFractionDigits(0, ((BigDecimal) result).scale());
-            }
-            text = text + format.format(result);
+            text = text + formatNumber(result);
         }
 
         GwtClientUtils.showTippyPopup(this, new HTML(text));
+    }
+
+    static String formatNumber(Number number) {
+        NumberFormat format = NumberFormat.getDecimalFormat();
+        if (number instanceof BigDecimal) {
+            // a copy: GWT caches the decimal format, and the digits overridden in it would stay for every number it formats
+            format = NumberFormat.getFormat(format.getPattern());
+            format.overrideFractionDigits(0, ((BigDecimal) number).scale());
+        }
+        return format.format(number);
     }
 }

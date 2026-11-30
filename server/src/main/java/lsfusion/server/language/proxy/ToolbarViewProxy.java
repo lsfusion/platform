@@ -37,6 +37,11 @@ public class ToolbarViewProxy extends ComponentViewProxy<ToolbarView> {
     }
 
     @SuppressWarnings("unused")
+    public void setShowCalculateStatistics(boolean showCalculateStatistics) {
+        target.setShowCalculateStatistics(showCalculateStatistics, getVersion());
+    }
+
+    @SuppressWarnings("unused")
     public void setShowPrintGroupXls(boolean showPrintGroupXls) {
         target.setShowPrintGroupXls(showPrintGroupXls, getVersion());
     }
