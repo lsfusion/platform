@@ -66,6 +66,24 @@ FORM uiWebMCPItems 'WebMCP items'
     PROPERTIES(t) READONLY node = uiWebMCPName
 ;
 
+// a property drawn as a selection, its value picked among the names of the objects it links to - as the server draws a
+// customer's name on an invoice's card, among a few customers; SELECT says it here, the statistics of the test's database
+// being no guide: the parent of the item c, on its card, and the same the form does not show; and of the items in the
+// rows of a table, in the rows and in the panel, for the current row
+uiWebMCPNameParent 'Parent' (UiWebMCPItem i) = uiWebMCPName(uiWebMCPParent(i));
+
+FORM uiWebMCPItem 'WebMCP item'
+    OBJECTS i = UiWebMCPItem PANEL
+    PROPERTIES(i) READONLY name = uiWebMCPName
+    PROPERTIES(i) parent = uiWebMCPNameParent SELECT 'dropdown',
+                  hiddenParent = uiWebMCPNameParent SELECT 'dropdown' SHOWIF uiWebMCPName(i) = 'none'
+    FILTERS uiWebMCPName(i) = 'c'
+
+    OBJECTS r = UiWebMCPItem
+    PROPERTIES(r) READONLY rowName = uiWebMCPName
+    PROPERTIES(r) rowParent = uiWebMCPNameParent SELECT 'dropdown', panelParent = uiWebMCPNameParent SELECT 'dropdown' PANEL
+;
+
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {
         NEW uiWebMCP;
@@ -73,6 +91,7 @@ NAVIGATOR {
         NEW uiWebMCPLabelled;
         NEW uiWebMCPItems;
         NEW uiWebMCPClosing;
+        NEW uiWebMCPItem;
     }
 }
 

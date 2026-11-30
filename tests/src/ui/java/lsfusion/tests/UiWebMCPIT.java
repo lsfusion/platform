@@ -484,6 +484,69 @@ public class UiWebMCPIT extends UiTest {
         assertThat(nodes).hasText(new String[] {"a", "b"});
     }
 
+    // a property drawn as a selection - its cell the options, its change a pick of one of them, as the page's element of
+    // it sends (select.js) - takes the text of the option as the page shows it, as a member's change does: the parent of
+    // the item c picked among the items, and then none; a text no option has is refused, and so is the same selection
+    // the form does not show, whose options are not on the page. A panel has the options of its group's current row: a
+    // selection there is changed in that row, another named is refused - and so is a selection in the rows of a table,
+    // which keeps the options for its own cells
+    @Test
+    public void theClientToolPicksAnOptionOfASelection() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItem");
+        Locator picked = form.locator("[lsfusion-container='PROPERTY(parent)'] select option:checked");
+        assertThat(picked).hasText("a");
+
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.parent\",\"value\":\"b\"}"));
+        assertThat(picked).hasText("b");
+        assertEquals("b", call("lsfusion_eval", parentOf("c"), VALUES));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.parent\",\"value\":null}"));
+        assertEquals("none", call("lsfusion_eval", parentOf("c"), VALUES));
+        String error = CLIENT_TOOL + " error: ";
+        String refusal = callForm("changeProperty", "{\"property\":\"i.parent\",\"value\":\"z\"}");
+        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'parent' has no option \"z\""));
+        refusal = callForm("changeProperty", "{\"property\":\"i.hiddenParent\",\"value\":null}");
+        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'hiddenParent' is a selection the form does not show now"));
+
+        String a = row(form, "rowName", "a").getAttribute("lsfusion-row"), b = row(form, "rowName", "b").getAttribute("lsfusion-row");
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"r\",\"row\":\"" + a + "\"}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"r.panelParent\",\"row\":\"" + a + "\",\"value\":\"c\"}"));
+        assertEquals("c", call("lsfusion_eval", parentOf("a"), VALUES));
+        refusal = callForm("changeProperty", "{\"property\":\"r.panelParent\",\"row\":\"" + b + "\",\"value\":\"c\"}");
+        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'panelParent' is a selection drawn in a panel, which has the options of the current object of 'r' only"));
+        refusal = callForm("changeProperty", "{\"property\":\"r.rowParent\",\"value\":\"b\"}");
+        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'rowParent' is a selection drawn in the rows of a table"));
+        assertEquals("none", call("lsfusion_eval", parentOf("b"), VALUES));
+    }
+    // ... the script reading the parent of an item, in the form's session
+    private static String parentOf(String item) {
+        return "{\"script\":\"run() { RETURN GROUP MAX (OVERRIDE UiWebMCP.uiWebMCPNameParent(UiWebMCP.UiWebMCPItem i), 'none')"
+                + " IF UiWebMCP.uiWebMCPName(i) = '" + item + "'; }\",\"form\":{}}";
+    }
+
+    // ... and so does a selection a React view draws, whose options the view's own cells hold (UiSelect's view, which
+    // draws a button for each option): in one batch, the status of the order the form shows first and the tags of the
+    // other, named by its key - two picks of a selection of several values, a batch in the batch; one of them, red, the
+    // first order has, so a pick made against the first order's options would leave it out
+    @Test
+    public void theClientToolPicksAnOptionOfASelectionAReactViewDraws() throws Exception {
+        String first = "1-" + System.nanoTime(), second = "2-" + System.nanoTime();
+        exec("UiSelect.uiSelectSeed", first, second);
+        loadWithAgent();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectPicked");
+        assertThat(form.getByText("ps Done")).isVisible(); // the options have come
+        String key = (String) page.evaluate("() => String(window.uiSelectData.o.list[1].key)");
+        List<String> requests = requests(request -> request.method().equals("POST"));
+        assertEquals("{}", callFormMethods(
+                "changeProperty", "{\"property\":\"o.panelStatus\",\"value\":\"Done\"}",
+                "changeProperty", "{\"property\":\"o.uiSelectTags\",\"row\":\"" + key + "\",\"value\":[\"blue\",\"red\"]}"));
+        assertEquals(1, count(requests, "ExecuteBatch"));
+        page.waitForFunction("() => window.uiSelectData.o.panelStatus.value === 'Done'");
+        assertEquals("Done / blue, red", call("lsfusion_eval", "{\"script\":\"run() { RETURN CONCAT ' / ', UiSelect.uiSelectNameStatus(UiSelect.uiSelectOrder('"
+                + first + "')), UiSelect.uiSelectTags(UiSelect.uiSelectOrder('" + second + "')); }\",\"form\":{}}", VALUES));
+    }
+
     // what is no call of the tool the page says, there being no server to say it; and what the form refuses is the
     // tool's failure, with the form's reason
     @Test

@@ -880,11 +880,30 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // columns (#1655). It has its OWN entry rather than a flag on the one above, because it is another surface with
     // another rule: it names the whole FORM, member or no member, as it always has - that API is older than this one
     // and is not a shortcut for its members. So it is the one call left that finds what it changes by a name.
+    // A value is set as a member sets it (GReactFormData.changeCell): of a selection, by the options it picks among
+    // those of the cell, which the property's controller has while the form shows it - a table's keeps them for its own
+    // cells alone, and a panel has those of its group's current object only
     public JavaScriptObject classicChangeProperty(String surface, String name, JavaScriptObject objectOrKey, JavaScriptObject value) {
-        GPropertyDraw property = readClassicProperty(form, controllerPrefix(surface), name); // refused: an unknown or ambiguous name
-        GGroupObjectValue objectKey = resolveClassicObject(surface, name, objectOrKey);
-        PValue change = JSValueConverter.convertFromJSUndefValue(property, value);
-        return changeProperty(property, getControllerColumnKey(objectKey), change, property.getExternalChangeRenderValue(change, RendererType.SIMPLE));
+        String errorPrefix = controllerPrefix(surface);
+        GPropertyDraw property = readClassicProperty(form, errorPrefix, name); // refused: an unknown or ambiguous name
+        GGroupObjectValue key = getControllerColumnKey(resolveClassicObject(surface, name, objectOrKey));
+        return GReactFormData.changeCell(this, errorPrefix, property, key, value, () -> {
+            GPropertyController controller = getPropertyController(property);
+            if (controller instanceof GTableController)
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection drawn in the rows of a table, whose"
+                        + " options only the table's own cells have: a call cannot pick one");
+            if (!controller.isPropertyShown(property))
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection the form does not show now, so its"
+                        + " options are not on the page");
+            if (!property.isList && !key.isEmpty()) { // a row named, the group's own key of it - a tree's path down to it
+                GGroupObject group = property.groupObject;
+                GGroupObjectValue row = group.getRowKey(key), current = getGroupController(group).getSelectedKey();
+                if (row == null || current == null || !row.equals(group.getRowKey(current)))
+                    throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection drawn in a panel, which has the"
+                            + " options of the current object of '" + group.getSID() + "' only: make the row the current one first");
+            }
+            return controller.getValueAt(property, getFullCurrentKey(property, key));
+        });
     }
     // the typed core: a resolved property, key and value -> the same classic edit dispatch as a normal user edit - a
     // member's, once it has read what it names (GReactFormData), and the classic changeProperty's. Its cell says it

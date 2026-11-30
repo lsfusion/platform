@@ -383,10 +383,9 @@ public class GReactFormData {
     }
     // ... the platform's controller of a property where the platform draws it, as the projection asks it
     // (GPlatformPropertyController): the form's controller of it - an entry over it hands it what the entry does not
-    // keep -, and the value it has for a cell, what React's rows answer of a platform-drawn column's cell
-    // (PlatformPropertyEntry)
+    // keep, the value of a cell too (GPropertyController.getValueAt), what React's rows answer of a platform-drawn
+    // column's cell (PlatformPropertyEntry)
     public interface PlatformProperty extends GPropertyController {
-        PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
     }
     // whether a property a view names has an entry there: one it carries by a name - a platform-drawn ACTION too, whose
     // entry says whether the form shows it -, not the one React draws by none, the group's own COUNT. Any other has a
@@ -1926,7 +1925,7 @@ public class GReactFormData {
         PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) {
             for (PropertyEntry propertyEntry : node.properties)
                 if (propertyEntry.property == property)
-                    return currentKey != null ? propertyEntry.getValueAt(currentKey) : null;
+                    return currentKey != null ? propertyEntry.getValueAt(property, currentKey) : null;
             return null;
         }
         List<Pair<Column, String>> getFilterColumns() {
@@ -2800,9 +2799,6 @@ public class GReactFormData {
         // values the platform draws and edits, nor for a platform-drawn action, which the platform's button runs
         void putMember(JavaScriptObject owner) {
         }
-        // its value in a cell - a row's, for a column -, as the client has it now, null for none: what the rows answer
-        // of the current cell (GTableController.getSelectedValue)
-        abstract PValue getValueAt(GGroupObjectValue key);
     }
     // a property React draws - a panel entry, a column and its cells: carried by name on its group's node, its values
     // and the attributes it is drawn with kept here, React's alone - the platform has no view of it
@@ -2906,6 +2902,11 @@ public class GReactFormData {
             if (value != PValue.UNDEFINED) // none to show - an action's run, a value the server decides -: its own
                 put(property, cellKey, value);
             return new Pair<>(cellKey, oldValue);
+        }
+        // ... and the value of that cell, a change not answered yet included
+        public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
+            GGroupObjectValue cellKey = getCellKey(fullCurrentKey);
+            return cellKey != null ? getValueAt(cellKey) : null;
         }
         // the key of its cell for the edited one, which is what setLoadingValueAt RETURNS: the caller keys the pending
         // change / loading requests by it, comparing them with the keys the server's own delta carries.
@@ -3089,8 +3090,8 @@ public class GReactFormData {
             setShown(false);
         }
         // ... and so is its value in a cell: an edit's, put on top by the platform's editor, before the server answers
-        PValue getValueAt(GGroupObjectValue key) {
-            return platform.getValueAt(property, key);
+        public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
+            return platform.getValueAt(property, fullCurrentKey);
         }
         public boolean isPropertyShown(GPropertyDraw property) {
             return platform.isPropertyShown(property);
@@ -4219,11 +4220,32 @@ public class GReactFormData {
         };
     }-*/;
 
+    // A CELL A CALL NAMES CHANGED TO THE VALUE IT GIVES - by a property's member (PropertyMember.changeValue), by
+    // changeProperty of the form's controller (GFormController.classicChangeProperty) -, the cell showing until the
+    // answer what the change makes of it, the Promise of the request returned: with none given (UNDEFINED, exec()), its
+    // change event run as it is; of a selection, by the options it picks among those the cell holds, `cell` read for
+    // them (ReactSelect.change) - one change sent as it is, several in one batch
+    public static JavaScriptObject changeCell(Verbs verbs, String errorPrefix, GPropertyDraw property, GGroupObjectValue key, JavaScriptObject value, Supplier<PValue> cell) {
+        if (property.select == null || isUndefined(value)) {
+            PValue change = JSValueConverter.convertFromJSUndefValue(property, value);
+            return verbs.changeProperty(property, key, change, property.getExternalChangeRenderValue(change, RendererType.SIMPLE));
+        }
+        ArrayList<PValue> changes = new ArrayList<>();
+        PValue shown = ReactSelect.change(errorPrefix, property, cell.get(), value, changes);
+        if (changes.size() == 1)
+            return verbs.changeProperty(property, key, changes.get(0), shown);
+        return verbs.batch(() -> {
+            for (PValue change : changes)
+                verbs.changeProperty(property, key, change, shown);
+        });
+    }
+
     // A PROPERTY'S MEMBER - change, exec, getValues -, as makePropertyMember puts it on a controller: of a property a
     // view draws, its entry (ReactPropertyEntry), whose call names a row of the view's or none; of a property the
     // platform draws with a React component of its own, the cell the component stands in (ReactCellRenderer), whose
     // call names nothing. Each says what differs - whether the form shows the property, the cell a call names, that
-    // cell's value -, and what a call does with it is here, once
+    // cell's value -, and what a call does with it is here, once - a change in changeCell, as the form's changeProperty
+    // makes one
     interface PropertyMember {
         GPropertyDraw getProperty();
         // what makes its changes and its lookups: the form
@@ -4267,30 +4289,11 @@ public class GReactFormData {
         default boolean asksValue() {
             return getProperty().getChangeType() != null;
         }
-        // ... the cell a call names changed to the value it gives - of a selection, by the options it picks
-        // (ReactSelect.change); with none given (UNDEFINED, exec()), its change event run as it is -, the cell showing
-        // until the answer what the change makes of it: one change sent as it is, several in one batch - the Promise of
-        // the request returned
+        // ... the cell a call names changed to the value it gives (changeCell), a selection's against the value of that cell
         default JavaScriptObject changeValue(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject value) {
             checkShown(errorPrefix);
-            GPropertyDraw property = getProperty();
-            Verbs verbs = getVerbs();
             GGroupObjectValue key = getMemberKey(errorPrefix, objectOrKey);
-            ArrayList<PValue> changes = new ArrayList<>();
-            PValue shown;
-            if (property.select != null && !isUndefined(value))
-                shown = ReactSelect.change(errorPrefix, property, getCellValue(errorPrefix, key), value, changes);
-            else {
-                PValue change = JSValueConverter.convertFromJSUndefValue(property, value);
-                changes.add(change);
-                shown = property.getExternalChangeRenderValue(change, RendererType.SIMPLE);
-            }
-            if (changes.size() == 1)
-                return verbs.changeProperty(property, key, changes.get(0), shown);
-            return verbs.batch(() -> {
-                for (PValue change : changes)
-                    verbs.changeProperty(property, key, change, shown);
-            });
+            return changeCell(getVerbs(), errorPrefix, getProperty(), key, value, () -> getCellValue(errorPrefix, key));
         }
         // ... getValues(value[, {row, mode, count}]): the Promise of the suggestion list of the cell the call names
         // (lookupValues), its row read as a member names one, by a member the form shows

@@ -21,6 +21,9 @@ public interface GPropertyController {
     // that is PValue.UNDEFINED, there being none to show (an action's run, a value the server decides); its key, the way
     // the answer's loading is keyed, and its value before - null where the controller has no cell for it
     Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value);
+    // ... and the value of a cell - the server's, the client's own on top -, null for none: what a change a call makes is
+    // made against - of a selection, the options it picks among (GFormController.classicChangeProperty)
+    PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
     // its own values, the property being the reader of them
     void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial);
     // what labels it: its caption, image, comment, footer (GExtraLabelReader)
@@ -53,6 +56,9 @@ public interface GPropertyController {
         public void focusProperty(GPropertyDraw property) {
         }
         public Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value) {
+            return null;
+        }
+        public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
             return null;
         }
         public void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {

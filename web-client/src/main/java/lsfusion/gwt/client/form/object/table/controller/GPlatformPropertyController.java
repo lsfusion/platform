@@ -57,8 +57,9 @@ public abstract class GPlatformPropertyController implements GReactFormData.Plat
 
     public abstract Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value);
     // ... and the value it has for a cell - the server's, the client's own on top -, null for none: what React's rows
-    // answer of a platform-drawn column's cell (GReactFormData.PlatformPropertyEntry), whose controller is a panel's -
-    // a table's is asked nothing of it
+    // answer of a platform-drawn column's cell (GReactFormData.PlatformPropertyEntry), and what a call's pick of a
+    // selection is made against (GFormController.classicChangeProperty), each of a panel's - a table's is asked nothing
+    // of it
     public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
         throw new UnsupportedOperationException();
     }
