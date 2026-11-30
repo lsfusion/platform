@@ -142,6 +142,11 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
             if (up.hide)
                 return "Navigator element '" + canonicalName + "' is hidden"
                         + (up != element ? ", as its folder '" + up.canonicalName + "' is" : "");
+        // the mobile layout has no windows to show a folder's elements in (MainFrame builds a menu of every element
+        // instead of the navigator's views), so there a folder is not activated, only an action in it
+        if (MainFrame.mobile && element.isFolder())
+            return "Navigator element '" + canonicalName + "' is a folder, which the mobile layout does not activate:"
+                    + " activate an action in it";
 
         navigatorController.activate(element, event);
         return null;

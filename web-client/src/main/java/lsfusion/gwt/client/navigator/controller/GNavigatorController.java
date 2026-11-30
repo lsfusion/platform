@@ -211,6 +211,8 @@ public abstract class GNavigatorController implements GINavigatorController {
     @Override
     public void openElement(GNavigatorAction element, NativeEvent nativeEvent) {
         formsController.executeNavigatorAction(element, nativeEvent, element.asyncExec == null);
+        // ... and the menu of the mobile layout closed: a click on an action in it comes here, and so does activate
+        MainFrame.closeNavigatorMenu();
     }
 
     private void onSelectedElement(GNavigatorElement selectedElement) {

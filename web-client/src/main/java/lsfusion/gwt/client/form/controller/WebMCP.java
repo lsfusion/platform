@@ -585,7 +585,7 @@ public class WebMCP {
     private static native JavaScriptObject getNavigatorMethods()/*-{
         return {
             activate: { takes: ['element'],
-                does: "Activate an element of the navigator, as a click on it does: its form is opened, its action run, its folder shown. `element` is the element's name, as the page shows it in the `lsfusion-container` of the element. The call answers at once, before the form is open or the action done; what the action fails with is not this call's error." }
+                does: "Activate an element of the navigator, as a click on it does: its form is opened, its action run, its folder shown. `element` is the element's name, as the page shows it in the `lsfusion-container` of the element. The call answers at once, before the form is open or the action done; what the action fails with is not this call's error. In the mobile layout, which a narrow page gets (`nav-mobile` on the page's root), the navigator is a menu of all its elements, and a folder is refused: activate an action in it." }
         };
     }-*/;
 

@@ -56,8 +56,9 @@ public class UiWebMCPIT extends UiTest {
                 + "   return JSON.stringify(window.uiWebMCPShape(answer)); };"
                 + "}");
         page.reload();
-        page.locator("[lsfusion-container='System.root']").waitFor();
-        page.waitForFunction("() => window.uiWebMCPTools.lsfusion_eval"); // one request brings them all
+        // registered once the windows are built (MainFrame.initializeWindows), in either layout - the mobile one has no
+        // System.root -: one request brings them all
+        page.waitForFunction("() => window.uiWebMCPTools.lsfusion_eval");
     }
 
     // what a tool answers the agent: its data as JSON, or the text of its failure
@@ -816,10 +817,13 @@ public class UiWebMCPIT extends UiTest {
     }
 
     // with no form the method is the navigator's: an element of the navigator activated by its name, which the page
-    // shows on it (`lsfusion-container`, what a test opens a form by), as a click on it does - here a form's, opened
+    // shows on it (`lsfusion-container`, what a test opens a form by), as a click on it does - a folder's, shown, and a
+    // form's, opened
     @Test
     public void theClientToolCallsAMethodOfTheNavigator() {
         loadWithAgent();
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}"));
+        assertThat(page.locator("[lsfusion-container='UiWebMCP.uiWebMCPItems']")).isVisible();
         assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).hasCount(0);
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCP\"}}"));
         assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).isVisible();
@@ -827,6 +831,25 @@ public class UiWebMCPIT extends UiTest {
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPNoSuchElement\"}}"));
         assertEquals(CLIENT_TOOL + " error: unknown field `form`: `args` of activate has element",
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"form\":\"UiWebMCP.uiWebMCP\"}}"));
+    }
+
+    // ... and in the mobile layout, which a narrow page gets - an agent's browser pane, ChatGPT's 549 px wide -, the
+    // navigator is a menu of all its elements, open while no form is: a click on a folder opens it in place, one on an
+    // action runs it and closes the menu. So a folder is refused, and an action is run as a click on it in the menu
+    // runs it
+    @Test
+    public void theNavigatorsMethodInTheMobileLayout() {
+        page.setViewportSize(549, 620);
+        loadWithAgent();
+        Locator menu = page.locator("#mobileMenuOffcanvas");
+        assertThat(menu).containsClass("show");
+        assertEquals(CLIENT_TOOL + " error: Navigator element 'UiWebMCP.uiWebMCPFolder' is a folder, which the mobile layout does not"
+                + " activate: activate an action in it",
+                call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}"));
+        assertThat(menu.locator("[lsfusion-container='UiWebMCP.uiWebMCP']")).hasCount(1); // the menu shows its name
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCP\"}}"));
+        assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).isVisible();
+        assertThat(menu).not().containsClass("show");
     }
 
     // the methods the tool calls are the controllers': every function of the form's controller, and of the

@@ -91,10 +91,7 @@ public abstract class MobileNavigatorView {
 
             panel.add(subMenuPanel);
         } else {
-            button.addClickHandler(event -> {
-                navigatorController.openElement((GNavigatorAction) navigatorElement, event.getNativeEvent());
-                closeNavigatorMenu();
-            });
+            button.addClickHandler(event -> navigatorController.openElement((GNavigatorAction) navigatorElement, event.getNativeEvent()));
         }
     }
 

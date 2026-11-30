@@ -382,7 +382,7 @@ It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `op
 
 The React components of a [navigator window](React_windows.md#navigator-window), the [forms window](React_windows.md#forms-window), the [log window](React_windows.md#log-window) and the [window layout](React_windows.md#window-layout) get all five methods directly on `props.controller`. The forms window and the log also keep their own window operations.
 
-Activating an element that does not exist, or one hidden by a `SHOWIF` — its own or that of a folder above it — throws. `activate` returns nothing and reports no completion, just as a click does not.
+Activating an element that does not exist, one hidden by a `SHOWIF` — its own or that of a folder above it —, or a folder in the mobile layout, where the navigator is a menu of all its elements, throws. `activate` returns nothing and reports no completion, just as a click does not.
 
 ```js
 window.openMonthlyReport = function (controller) {
