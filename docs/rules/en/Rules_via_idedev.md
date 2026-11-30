@@ -30,3 +30,5 @@ title: 'Rules: IntelliJ tools'
 2. If the target cannot be found, the assistant MUST perform at least one fallback: a minimal-filter search for a project overview, or a related-element search from elements already found.
 
 3. The assistant SHOULD prefer keyword-based search over regex when possible.
+
+4. On a large project a search can outlast the client's time limit for one call (30 s in some clients), even for an exact name, and a call the client aborts returns nothing. The assistant SHOULD keep `timeoutSeconds` below that limit: the tool then answers by the deadline with what it has found and the timeout marker in `meta`. If a call ends without an answer, the assistant MUST NOT conclude that the element does not exist: it MUST repeat the search with narrower filters (`modules`, `requiredModules: false`, `elementTypes`) before falling back to text search.
