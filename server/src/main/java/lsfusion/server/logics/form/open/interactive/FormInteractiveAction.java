@@ -21,7 +21,6 @@ import lsfusion.server.logics.form.interactive.action.FormOptions;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapEventExec;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapOpenForm;
 import lsfusion.server.logics.form.interactive.action.input.RequestResult;
-import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.instance.object.ObjectInstance;
 import lsfusion.server.logics.form.open.FormAction;
@@ -173,22 +172,15 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
         boolean syncType = heuristicSyncType(context, this.syncType);
         ShowFormType showFormType = getShowFormType(syncType);
 
-        // IN takes the container the design of the form in context has - a customized copy's own -, and with none - another
-        // form, or no form - the form is shown as with no IN. Sacrificed: a form shown IN a container of another keeps no link
-        // to that form, so a SHOW ... IN naming that form's container from it, even of itself again as it closes, opens as
-        // with no IN, unless its own design has the container
+        // IN takes the container the design of the form in context has - a customized copy's own - if a form takes a place
+        // there (FormEntity.getInContainer), and with none - another form, no form, or one a form takes no place in - the
+        // form is shown as with no IN. Sacrificed: a form shown IN a container of another keeps no link to that form, so a
+        // SHOW ... IN naming that form's container from it, even of itself again as it closes, opens as with no IN, unless
+        // its own design has the container
         if (showFormType instanceof ContainerShowFormType) {
             FormInstance contextForm = context.getFormInstance(false, false);
-            ContainerWindowFormType containerType = contextForm != null ? contextForm.entity.getExEntity(((ContainerShowFormType) showFormType).windowType) : null;
-            if (containerType != null) {
-                ComponentView container = containerType.container;
-                // The inserted form has no entry a React view can draw, so the platform must draw the container's content.
-                if (container.getContentReactPlace() != null)
-                    throw new RuntimeException("cannot SHOW a form IN container '" + container.getSID() + "', whose content a CUSTOM REACT"
-                            + " component draws: give it custom = NULL for the platform to draw it and place it with <Platform>");
-                showFormType = new ContainerShowFormType(containerType);
-            } else
-                showFormType = getDefaultShowFormType(syncType);
+            ContainerWindowFormType containerType = contextForm != null ? contextForm.entity.getInContainer(((ContainerShowFormType) showFormType).windowType) : null;
+            showFormType = containerType != null ? new ContainerShowFormType(containerType) : getDefaultShowFormType(syncType);
         }
 
         // The client reused a form at click time. Only this matching open is answered by that activation;

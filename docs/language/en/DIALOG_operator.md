@@ -163,6 +163,8 @@ The operator runs synchronously (waits for the form to close) whenever the input
 
     The [form layout](../paradigm/In_an_interactive_view_SHOW_DIALOG.md#location): `FLOAT` shows the form as a floating window, `WINDOW` as a tab in the system forms window `System.forms` - or in the [`FORMS` window](WINDOW_statement.md) `windowName` names - `EMBEDDED` and `POPUP` as in-place editors, and `IN` places the form inside `containerName` — a form-qualified [design component](DESIGN_statement.md#selector) (the form's name followed by the component's path within that form's design) that must be a container. The container is looked up in the design of the form in whose context the action is executing, a customized copy having its own — a form shown `IN` a container of another form looks it up in its own design as well, not in that form's; if that design does not have it, or there is no form, the form is shown as with no `IN`. `FLOAT` is the default in synchronous mode, and `WINDOW` in asynchronous mode. In synchronous mode a `WINDOW` tab blocks the form it is opened from until it is closed, wherever it is drawn, and from a form shown as a window it is shown as a window, like `FLOAT`. The mobile web client and the desktop client draw `System.forms` alone, so there a form named into another window opens in `System.forms`.
 
+    As for [`SHOW`](SHOW_operator.md#windowtype), `IN` requires a container whose children the platform lays out: in a container whose content a React component draws, or one with an HTML template, the form is shown as with no `IN`.
+
     - `windowName`
 
         Name of the window the form is docked into. [Composite ID](IDs.md#cid) of a window declared with `WINDOW ... FORMS`. Any other window is an error.

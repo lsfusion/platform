@@ -2,9 +2,9 @@ MODULE UiShowIn;
 
 REQUIRE System, SystemEvents;
 
-// the forms UiShowInIT works on in the browser: a host with a container its action shows a guest IN, the host
-// customized by a code - a copy, with containers of its own -, and another form with the same action and no such
-// container
+// the forms UiShowInIT works on in the browser: a host with a container its action shows a guest IN and a container with
+// an HTML template a property computes another action shows the guest IN, the host customized by a code - a copy, with
+// containers of its own -, and another form with the same action and no such container
 
 uiShowInNote 'Note' = DATA LOCAL STRING[50] ();
 uiShowInExtra 'Extra' = DATA LOCAL STRING[50] ();
@@ -18,9 +18,14 @@ FORM uiShowInHost 'Host'
     PROPERTIES() uiShowInNote
 ;
 
+uiShowInTemplateCode = '<div class="ui-show-in-template"></div>';
+
 DESIGN uiShowInHost {
     NEW uiShowInPane {
         tabbed = TRUE;
+    }
+    NEW uiShowInTemplate {
+        custom = uiShowInTemplateCode();
     }
 }
 
@@ -28,8 +33,12 @@ uiShowInOpen 'Open guest' () {
     SHOW uiShowInGuest IN uiShowInHost.uiShowInPane NOWAIT;
 }
 
+uiShowInOpenInTemplate 'Open guest in template' () {
+    SHOW uiShowInGuest IN uiShowInHost.uiShowInTemplate NOWAIT;
+}
+
 EXTEND FORM uiShowInHost
-    PROPERTIES() uiShowInOpen
+    PROPERTIES() uiShowInOpen, uiShowInOpenInTemplate
 ;
 
 FORM uiShowInOther 'Other'

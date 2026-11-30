@@ -13,9 +13,10 @@ REQUIRE TestUtils;
 
 rrScript = DATA LOCAL STRING ();
 rrShown = DATA LOCAL BOOLEAN ();
+rrDocked = DATA LOCAL BOOLEAN (); // shown as with no IN - docked, NOWAIT - rather than IN a container
 
 FORM rrChild
-    EVENTS ON INIT { rrShown() <- TRUE; }
+    EVENTS ON INIT { rrShown() <- TRUE; rrDocked() <- isDocked(); }
 ;
 
 rrIslandNote = DATA LOCAL STRING ();
@@ -79,6 +80,8 @@ DESIGN rrBoard {
         NEW rrPlatformSecond { MOVE PROPERTY(rrPlatformNote()); }
     }
     NEW rrPlatformPane;
+    NEW rrTemplatePane { custom = '<div class="rr-template"></div>'; }
+    NEW rrSimplePane { custom = ''; }
 }
 
 EXTEND FORM rrBoard
@@ -101,6 +104,8 @@ EXTEND FORM rrBoard
         IF rrScript() = 'show in react pane' THEN SHOW rrChild IN rrBoard.rrPane NOWAIT;
         IF rrScript() = 'show in island' THEN SHOW rrChild IN rrBoard.rrIsland NOWAIT;
         IF rrScript() = 'show in platform pane' THEN SHOW rrChild IN rrBoard.rrPlatformPane NOWAIT;
+        IF rrScript() = 'show in template pane' THEN SHOW rrChild IN rrBoard.rrTemplatePane NOWAIT;
+        IF rrScript() = 'show in simple pane' THEN SHOW rrChild IN rrBoard.rrSimplePane NOWAIT;
     }
 ;
 
@@ -193,31 +198,48 @@ testActivatePropertyPlatformDrawsGoesThrough 'ACTIVATE PROPERTY of a property th
     assertNull(messageCaughtException(), 'ACTIVATE PROPERTY of a platform property failed with ' + messageCaughtException());
 }
 
-// SHOW ... IN must not open a form that React cannot draw; a custom = NULL container still hosts it.
-testShowInReactContainerIsRefused 'SHOW IN a CUSTOM REACT container is refused' () {
+// SHOW ... IN shows the form in a container whose children the platform lays out, and in any other as with no IN: a
+// CUSTOM REACT component draws what it holds from data, and an HTML template places only the children its places name,
+// so neither has a place for the form. A custom = NULL container the component places holds it, as a container the
+// platform draws and a custom = '' one do. SHOW ... IN a container React draws used to be refused, and in a container
+// with a template the form went in, never shown
+testShowInReactContainerIsShownAsWithNoIn 'SHOW IN a CUSTOM REACT container shows the form as with no IN' () {
     rrShow('show in react');
-    assertNotNull(messageCaughtException(), 'SHOW IN a React container was not refused');
-    assertTrue(messageCaughtException() LIKE '%SHOW%rrReact%CUSTOM REACT%custom = NULL%<Platform>%', 'SHOW IN failed with ' + messageCaughtException());
-    assertNull(rrShown(), 'SHOW IN a React container opened the child form');
+    assertNull(messageCaughtException(), 'SHOW IN a React container failed with ' + messageCaughtException());
+    assertTrue(rrDocked(), 'SHOW IN a React container did not show the form as with no IN');
 }
 
-testShowInReactDrawsIsRefused 'SHOW IN a container a React component draws is refused' () {
+testShowInReactDrawsIsShownAsWithNoIn 'SHOW IN a container a React component draws shows the form as with no IN' () {
     rrShow('show in react pane');
-    assertNotNull(messageCaughtException(), 'SHOW IN a container React draws was not refused');
-    assertTrue(messageCaughtException() LIKE '%SHOW%rrPane%CUSTOM REACT%custom = NULL%<Platform>%', 'SHOW IN failed with ' + messageCaughtException());
-    assertNull(rrShown(), 'SHOW IN a container React draws opened the child form');
+    assertNull(messageCaughtException(), 'SHOW IN a container React draws failed with ' + messageCaughtException());
+    assertTrue(rrDocked(), 'SHOW IN a container React draws did not show the form as with no IN');
 }
 
-testShowInPlacedContainerGoesThrough 'SHOW IN a platform-drawn container React places opens the form' () {
+testShowInTemplateIsShownAsWithNoIn 'SHOW IN a container with an HTML template shows the form as with no IN' () {
+    rrShow('show in template pane');
+    assertNull(messageCaughtException(), 'SHOW IN a container with a template failed with ' + messageCaughtException());
+    assertTrue(rrDocked(), 'SHOW IN a container with a template did not show the form as with no IN');
+}
+
+testShowInPlacedContainerGoesThrough 'SHOW IN a platform-drawn container React places opens the form there' () {
     rrShow('show in island');
     assertNull(messageCaughtException(), 'SHOW IN a platform-drawn container React places failed with ' + messageCaughtException());
     assertTrue(rrShown(), 'SHOW IN a platform-drawn container React places did not open the child form');
+    assertNull(rrDocked(), 'SHOW IN a platform-drawn container React places showed the form as with no IN');
 }
 
-testShowInPlatformContainerGoesThrough 'SHOW IN a container the platform draws opens the form' () {
+testShowInPlatformContainerGoesThrough 'SHOW IN a container the platform draws opens the form there' () {
     rrShow('show in platform pane');
     assertNull(messageCaughtException(), 'SHOW IN a platform container failed with ' + messageCaughtException());
     assertTrue(rrShown(), 'SHOW IN a platform container did not open the child form');
+    assertNull(rrDocked(), 'SHOW IN a platform container showed the form as with no IN');
+}
+
+testShowInSimpleCustomContainerGoesThrough 'SHOW IN a simple custom container opens the form there' () {
+    rrShow('show in simple pane');
+    assertNull(messageCaughtException(), 'SHOW IN a simple custom container failed with ' + messageCaughtException());
+    assertTrue(rrShown(), 'SHOW IN a simple custom container did not open the child form');
+    assertNull(rrDocked(), 'SHOW IN a simple custom container showed the form as with no IN');
 }
 
 // SHOW ... IN without a context form must keep the normal form-opening fallback.

@@ -289,6 +289,31 @@ public class UiReactPlacingIT extends UiTest {
         close(form);
     }
 
+    // ... and a form shown IN a page there is shown as with no IN, the view having no place for it, and nothing is
+    // predicted while the answer is awaited: the request blocks the page, as one with nothing predicted does, and no
+    // placeholder is put in the page. The server refused the open, and predicted it in the page all the same: the client
+    // put the form's placeholder there 100 ms after the click, where nothing draws it - the console said so
+    @Test
+    public void aFormShownInAPageAViewDrawsIsShownAsWithNoIn() throws Exception {
+        Locator form = open("UiReactPlacing.uiRpl", "UiReactPlacing.uiRplTabbed");
+        assertThat(form.locator(".ui-rpl-second-page")).hasText("second");
+
+        List<String> errors = consoleErrors();
+        hold("ExecuteEventAction"); // the open's
+        form.locator("button[lsfusion-container='PROPERTY(uiRplShowInSecond())']").click();
+        assertThat(page.locator(".dialog-busy-content")).isVisible(); // 500 ms after the click, past a placeholder's 100
+        assertThat(page.locator(".loading-async-icon")).hasCount(0);
+        page.evaluate("() => 0"); // playwright hands the page's events to the handlers only during a call into it
+        assertEquals("errors in the page", new ArrayList<>(), errors);
+        release();
+
+        Locator shown = form("UiReactPlacing.uiRplFloating");
+        assertThat(shown).isVisible();
+        assertThat(shown).hasAttribute("lsfusion-form-window", "System.forms"); // a tab, as NOWAIT with no IN
+        close(shown);
+        close(form);
+    }
+
     // the board's category under a name no other attempt has - what a failed attempt saved stays in the database for
     // its rerun -, shown from now on; its note
     private static String seed() throws Exception {

@@ -2118,11 +2118,11 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return null;
     }
 
-    // the container SHOW / DIALOG ... IN opens a form in, in this form: this form's own one - a customized copy's -, none
-    // when this form's design has none
-    public ContainerWindowFormType getExEntity(ContainerWindowFormType windowType) {
+    // the container SHOW / DIALOG ... IN opens a form in, in this form: this form's own one - a customized copy's -, if it
+    // supports IN (ContainerView.supportsIn); none when this form's design has none
+    public ContainerWindowFormType getInContainer(ContainerWindowFormType windowType) {
         ComponentView container = getExEntity(windowType.container);
-        return container != null ? new ContainerWindowFormType(container) : null;
+        return container != null && ((ContainerView) container).supportsIn() ? new ContainerWindowFormType(container) : null;
     }
 
     // a component the design removes stays among the form's components, in no container: none of the form's. Checked after

@@ -105,8 +105,8 @@ public class AsyncMapOpenForm<T extends PropertyInterface> extends AsyncMapExec<
         FormEntity staticForm = formSelector != null ? formSelector.getStaticForm(ThreadLocalContext.getBusinessLogics(), objectClass) : null;
 
         WindowFormType mappedType = type;
-        if(mappedType instanceof ContainerWindowFormType) { // IN: the container the form the property is on has
-            mappedType = context instanceof FormInstanceContext ? ((FormInstanceContext) context).entity.getExEntity((ContainerWindowFormType) mappedType) : null;
+        if(mappedType instanceof ContainerWindowFormType) { // IN: the container the form the property is on has, if a form takes a place there
+            mappedType = context instanceof FormInstanceContext ? ((FormInstanceContext) context).entity.getInContainer((ContainerWindowFormType) mappedType) : null;
             if(mappedType == null) // none: the form is shown as with no IN, which the answer brings
                 return null;
         }

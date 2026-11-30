@@ -212,7 +212,8 @@ DESIGN uiRplShowIf {
 }
 
 // `tabbed` on a container a React view (UiRplTabbed) draws itself means nothing there: the view lays out every page,
-// so the server reads every page, and an ACTIVATE TAB of a page there is refused
+// so the server reads every page, and an ACTIVATE TAB of a page there is refused; a form shown IN a page is shown as
+// with no IN
 uiRplFirstPage 'First page' = DATA LOCAL STRING[20] ();
 uiRplSecondPage 'Second page' = DATA LOCAL STRING[20] ();
 
@@ -238,9 +239,10 @@ DESIGN uiRplTabbed {
 }
 
 uiRplActivateSecond 'Activate second' () { ACTIVATE TAB uiRplTabbed.uiRplTabbedSecond; }
+uiRplShowInSecond 'Show in second' () { SHOW uiRplFloating IN uiRplTabbed.uiRplTabbedSecond NOWAIT; }
 
 EXTEND FORM uiRplTabbed
-    PROPERTIES() uiRplActivateSecond
+    PROPERTIES() uiRplActivateSecond, uiRplShowInSecond
 ;
 
 onWebClientInit() + {

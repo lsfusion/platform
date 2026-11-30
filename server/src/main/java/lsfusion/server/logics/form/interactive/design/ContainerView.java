@@ -301,6 +301,13 @@ public class ContainerView<AddParent extends IdentityView<AddParent, ?>> extends
         return getCustom() != null;
     }
 
+    // whether a form shown IN the container (SHOW / DIALOG ... IN) takes a place there: the form is a child with no name,
+    // which the platform's own views lay out with the rest, while a React view draws its children from data, by name
+    // (getContentReactPlace), and an HTML template places only the children its places name
+    public boolean supportsIn() {
+        return getContentReactPlace() == null && !Custom.isHtmlTemplate(getCustom());
+    }
+
     // ... a container the view draws too, platform-drawn or not: one it draws itself - a page of a tab strip it draws -
     // it shows or hides itself (useShown), and what is inside it is read only while it shows it
     @Override

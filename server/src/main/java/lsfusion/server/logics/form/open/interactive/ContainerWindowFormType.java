@@ -7,7 +7,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 
 // SHOW / DIALOG ... IN a container: the container the code names, and, in a form, the one that form has of it
-// (FormEntity.getExEntity). The client gets its id (ClientContainerWindowFormType)
+// (FormEntity.getInContainer). The client gets its id (ClientContainerWindowFormType)
 public class ContainerWindowFormType implements WindowFormType {
 
     public final ComponentView container;

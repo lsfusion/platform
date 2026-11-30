@@ -4,7 +4,7 @@ import lsfusion.interop.form.ClientContainerShowFormType;
 import lsfusion.interop.form.ShowFormType;
 
 // a form shown IN a container: the one the code names, as getShowFormType builds it, then the one the form in context has
-// (FormEntity.getExEntity), whose id the client gets (ClientContainerShowFormType)
+// (FormEntity.getInContainer), whose id the client gets (ClientContainerShowFormType)
 public class ContainerShowFormType implements ShowFormType {
 
     public final ContainerWindowFormType windowType;
