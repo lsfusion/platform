@@ -4,12 +4,12 @@ import lsfusion.client.base.SwingUtils;
 import lsfusion.client.classes.data.ClientLogicalClass;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.design.view.FlexPanel;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.filter.user.ClientDataFilterValue;
 import lsfusion.client.form.filter.user.ClientPropertyFilter;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.object.table.controller.TableController;
 import lsfusion.client.form.property.panel.view.CaptureKeyEventsDispatcher;
-import lsfusion.interop.form.event.KeyStrokes;
 import lsfusion.interop.form.property.Compare;
 
 import javax.swing.*;

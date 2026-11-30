@@ -1,9 +1,9 @@
 package lsfusion.client.form.object.table.grid.user.design.view;
 
-import lsfusion.base.lambda.Callback;
+import lsfusion.client.base.lambda.Callback;
 import lsfusion.client.controller.MainController;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.view.MainFrame;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;

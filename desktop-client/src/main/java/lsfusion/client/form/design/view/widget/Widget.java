@@ -2,9 +2,9 @@ package lsfusion.client.form.design.view.widget;
 
 import lsfusion.base.BaseUtils;
 import lsfusion.client.form.design.view.LayoutData;
+import lsfusion.client.form.design.view.flex.FlexComponent;
+import lsfusion.client.form.design.view.flex.FlexConstraints;
 import lsfusion.client.form.object.table.grid.view.GridView;
-import lsfusion.interop.base.view.FlexComponent;
-import lsfusion.interop.base.view.FlexConstraints;
 
 import javax.swing.*;
 import java.awt.*;

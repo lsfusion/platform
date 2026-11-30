@@ -2,8 +2,8 @@ package lsfusion.client.form.property.cell.controller.dispatch;
 
 import com.google.common.base.Preconditions;
 import com.google.common.base.Throwables;
-import lsfusion.base.lambda.Callback;
 import lsfusion.client.base.SwingUtils;
+import lsfusion.client.base.lambda.Callback;
 import lsfusion.client.classes.ClientType;
 import lsfusion.client.controller.dispatch.DispatcherListener;
 import lsfusion.client.form.controller.ClientFormController;

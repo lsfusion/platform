@@ -1,4 +1,4 @@
-package lsfusion.interop.base.view;
+package lsfusion.client.form.design.view.flex;
 
 import java.awt.*;
 

@@ -1,8 +1,8 @@
 package lsfusion.client.form.design.view;
 
+import lsfusion.client.form.design.view.flex.FlexLayout;
 import lsfusion.client.form.design.view.widget.Widget;
 import lsfusion.interop.base.view.FlexAlignment;
-import lsfusion.interop.base.view.FlexLayout;
 
 import java.awt.*;
 

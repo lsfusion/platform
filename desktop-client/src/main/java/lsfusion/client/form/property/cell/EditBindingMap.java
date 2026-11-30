@@ -2,10 +2,10 @@ package lsfusion.client.form.property.cell;
 
 import lsfusion.base.Result;
 import lsfusion.client.classes.ClientType;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.property.ClientPropertyDraw;
 import lsfusion.client.form.property.table.view.InternalEditEvent;
 import lsfusion.interop.action.ServerResponse;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import java.awt.event.KeyEvent;
@@ -13,7 +13,7 @@ import java.awt.event.MouseEvent;
 import java.util.*;
 import java.util.function.Supplier;
 
-import static lsfusion.interop.form.event.KeyStrokes.getKeyStrokeForEvent;
+import static lsfusion.client.form.event.KeyStrokes.getKeyStrokeForEvent;
 
 public class EditBindingMap {
     private Map<KeyStroke, String> keyBindingMap = new HashMap<>();

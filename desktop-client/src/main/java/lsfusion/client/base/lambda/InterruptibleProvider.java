@@ -1,6 +1,6 @@
-package lsfusion.base.lambda;
+package lsfusion.client.base.lambda;
 
-import java.rmi.RemoteException;
+import lsfusion.base.lambda.Provider;
 
 public interface InterruptibleProvider<T> extends Provider<T> {
     void interrupt(boolean cancelable);

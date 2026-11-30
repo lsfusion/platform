@@ -6,7 +6,6 @@ import lsfusion.client.base.log.ClientLoggers;
 import lsfusion.client.base.log.Log;
 import lsfusion.client.controller.remote.ConnectionLostManager;
 import lsfusion.client.view.MainFrame;
-import lsfusion.interop.base.exception.RemoteAbandonedException;
 import lsfusion.interop.base.exception.RemoteClientException;
 import lsfusion.interop.base.exception.RemoteHandledException;
 import org.apache.log4j.Logger;

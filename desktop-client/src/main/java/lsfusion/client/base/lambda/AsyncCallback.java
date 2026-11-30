@@ -1,4 +1,4 @@
-package lsfusion.base.lambda;
+package lsfusion.client.base.lambda;
 
 public interface AsyncCallback<T> {
 

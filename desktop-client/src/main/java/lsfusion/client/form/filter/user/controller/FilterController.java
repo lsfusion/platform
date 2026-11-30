@@ -7,6 +7,7 @@ import lsfusion.client.controller.remote.RmiQueue;
 import lsfusion.client.form.design.ClientContainer;
 import lsfusion.client.form.design.view.ClientContainerView;
 import lsfusion.client.form.design.view.ClientFormLayout;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.filter.user.ClientFilter;
 import lsfusion.client.form.filter.user.ClientFilterControls;
 import lsfusion.client.form.filter.user.ClientPropertyFilter;
@@ -19,7 +20,6 @@ import lsfusion.client.form.object.table.controller.TableController;
 import lsfusion.client.form.object.table.grid.user.toolbar.view.ToolbarGridButton;
 import lsfusion.client.form.property.ClientPropertyDraw;
 import lsfusion.client.form.view.Column;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import java.awt.*;

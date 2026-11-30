@@ -9,6 +9,7 @@ import lsfusion.client.classes.ClientType;
 import lsfusion.client.classes.data.ClientStringClass;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.design.view.widget.TableWidget;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.property.ClientPropertyDraw;
@@ -23,7 +24,6 @@ import lsfusion.client.form.property.panel.view.SingleCellTable;
 import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.form.event.BindingMode;
 import lsfusion.interop.form.event.KeyInputEvent;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import javax.swing.event.ChangeEvent;

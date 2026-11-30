@@ -1,12 +1,13 @@
 package lsfusion.client.form.property.cell.classes.controller;
 
-import lsfusion.base.lambda.AsyncCallback;
 import lsfusion.client.base.SwingUtils;
+import lsfusion.client.base.lambda.AsyncCallback;
 import lsfusion.client.base.view.ClientColorUtils;
 import lsfusion.client.base.view.ClientImages;
 import lsfusion.client.base.view.SwingDefaults;
 import lsfusion.client.controller.MainController;
 import lsfusion.client.form.controller.ClientFormController;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.property.ClientPropertyDraw;
 import lsfusion.client.form.property.async.ClientInputList;
 import lsfusion.client.form.property.async.ClientInputListAction;
@@ -17,7 +18,6 @@ import lsfusion.client.form.property.cell.controller.PropertyTableCellEditor;
 import lsfusion.client.form.property.panel.view.CaptureKeyEventsDispatcher;
 import lsfusion.client.form.property.table.view.AsyncChangeInterface;
 import lsfusion.client.form.property.table.view.AsyncInputComponent;
-import lsfusion.interop.form.event.KeyStrokes;
 import lsfusion.interop.form.property.Compare;
 import org.jdesktop.swingx.autocomplete.AutoCompleteComboBoxEditor;
 import org.jdesktop.swingx.autocomplete.ObjectToStringConverter;

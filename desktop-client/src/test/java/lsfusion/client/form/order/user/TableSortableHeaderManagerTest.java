@@ -4,7 +4,6 @@ import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.property.ClientPropertyDraw;
 import lsfusion.client.form.view.Column;
-import lsfusion.interop.form.order.user.Order;
 import org.junit.Before;
 import org.junit.Test;
 

@@ -1,4 +1,4 @@
-package lsfusion.interop.form.event;
+package lsfusion.client.form.event;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
@@ -17,10 +17,6 @@ public class KeyStrokes {
 
     public static KeyStroke getShiftEnter() {
         return KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK);
-    }
-
-    public static KeyStroke getCtrlEnter() {
-        return KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK);
     }
 
     public static KeyStroke getEscape() {
@@ -55,10 +51,6 @@ public class KeyStrokes {
         return KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0);
     }
 
-    public static KeyStroke getF6() {
-        return KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0);
-    }
-
     public static KeyStroke getF8() {
         return KeyStroke.getKeyStroke(KeyEvent.VK_F8, 0);
     }
@@ -69,18 +61,6 @@ public class KeyStrokes {
 
     public static KeyStroke getRemoveFiltersKeyStroke() {
         return getEscape();
-    }
-
-    public static KeyStroke getAddActionKeyStroke() {
-        return KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, 0);
-    }
-
-    public static KeyStroke getEditActionKeyStroke() {
-        return getEnter();
-    }
-
-    public static KeyStroke getDeleteActionKeyStroke() {
-        return KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, InputEvent.CTRL_DOWN_MASK);
     }
 
     public static KeyStroke getGroupCorrectionKeyStroke() {
@@ -166,10 +146,6 @@ public class KeyStrokes {
 
     public static boolean isSuitableEditKeyEventForRegularFilter(EventObject event) {
         return isSuitableEditKeyEvent(event) && !isEnterEvent(event);
-    }
-
-    public static boolean isSuitableDialogFilteringEvent(EventObject event) {
-        return isSuitableStartFilteringEvent(event) && !isSpaceEvent(event);
     }
 
     public static boolean isSuitableEditKeyEvent(EventObject event) {

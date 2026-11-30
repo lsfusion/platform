@@ -156,6 +156,8 @@ import lsfusion.server.physics.exec.db.controller.manager.DBManager;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.antlr.runtime.RecognitionException;
 
+import javax.swing.KeyStroke;
+import java.awt.event.KeyEvent;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.util.*;
@@ -2011,7 +2013,7 @@ public abstract class LogicsModule {
         setFormActions(action);
 
         action.setImage(AppServerImage.DELETE);
-        action.drawOptions.setChangeKey(new InputBindingEvent(new KeyInputEvent(KeyStrokes.getDeleteActionKeyStroke(), null), null));
+        action.drawOptions.setChangeKey(new InputBindingEvent(new KeyInputEvent(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, KeyEvent.CTRL_DOWN_MASK), null), null));
         action.drawOptions.setShowChangeKey(false);
         action.drawOptions.addProcessor((entity, form, version) ->
             form.movePropertyDraw(entity, ComplexLocation.LAST(), version)); // no integration-SID stamp: the draw SID DELETE(o) already derives integration SID "DELETE"
@@ -2079,7 +2081,7 @@ public abstract class LogicsModule {
 
         action.isNewEdit = true;
         action.setImage(AppServerImage.ADD);
-        action.drawOptions.setChangeKey(new InputBindingEvent(new KeyInputEvent(KeyStrokes.getAddActionKeyStroke(), null), null));
+        action.drawOptions.setChangeKey(new InputBindingEvent(new KeyInputEvent(KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, 0), null), null));
         action.drawOptions.setShowChangeKey(false);
 
         action.drawOptions.addProcessor((entity, form, version) -> {
@@ -2117,7 +2119,7 @@ public abstract class LogicsModule {
         bindingModes.put("preview", BindingMode.ONLY);
         bindingModes.put("group", BindingMode.ONLY);
         bindingModes.put("editing", BindingMode.NO);
-        action.drawOptions.setChangeKey(new InputBindingEvent(new KeyInputEvent(KeyStrokes.getEditActionKeyStroke(), bindingModes), null));
+        action.drawOptions.setChangeKey(new InputBindingEvent(new KeyInputEvent(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), bindingModes), null));
         action.drawOptions.setShowChangeKey(false);
         action.drawOptions.setChangeMouse(new InputBindingEvent(new MouseInputEvent(MouseInputEvent.DBLCLK, bindingModes), null));
         action.drawOptions.setShowChangeMouse(false);

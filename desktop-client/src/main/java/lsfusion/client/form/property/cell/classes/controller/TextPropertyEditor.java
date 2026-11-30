@@ -5,10 +5,10 @@ import lsfusion.client.base.SwingUtils;
 import lsfusion.client.base.view.ClientColorUtils;
 import lsfusion.client.base.view.SwingDefaults;
 import lsfusion.client.form.design.ClientComponent;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.property.cell.controller.PropertyTableCellEditor;
 import lsfusion.client.form.property.table.view.AsyncChangeInterface;
 import lsfusion.client.form.property.table.view.ClientPropertyTableEditorComponent;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import javax.swing.text.AttributeSet;

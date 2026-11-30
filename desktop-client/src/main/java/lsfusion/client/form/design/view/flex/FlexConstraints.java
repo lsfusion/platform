@@ -1,4 +1,6 @@
-package lsfusion.interop.base.view;
+package lsfusion.client.form.design.view.flex;
+
+import lsfusion.interop.base.view.FlexAlignment;
 
 import java.io.Serializable;
 

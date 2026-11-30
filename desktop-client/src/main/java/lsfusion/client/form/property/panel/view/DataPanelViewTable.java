@@ -4,16 +4,16 @@ import lsfusion.client.base.SwingUtils;
 import lsfusion.client.base.view.SwingDefaults;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.design.view.ClientFormLayout;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.property.ClientPropertyDraw;
 import lsfusion.client.form.property.cell.EditBindingMap;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 
-import static lsfusion.interop.form.event.KeyStrokes.getEnter;
+import static lsfusion.client.form.event.KeyStrokes.getEnter;
 
 public class DataPanelViewTable extends SingleCellTable {
     private Color backgroundColor;

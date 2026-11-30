@@ -6,6 +6,7 @@ import lsfusion.client.classes.data.ClientColorClass;
 import lsfusion.client.classes.data.ClientRichTextClass;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.design.view.widget.TableWidget;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.object.table.controller.TableController;
 import lsfusion.client.form.property.ClientPropertyDraw;
@@ -19,7 +20,6 @@ import lsfusion.client.form.property.table.view.AsyncChangeInterface;
 import lsfusion.client.form.property.table.view.AsyncInputComponent;
 import lsfusion.client.form.property.table.view.TableTransferHandler;
 import lsfusion.interop.action.ServerResponse;
-import lsfusion.interop.form.event.KeyStrokes;
 import lsfusion.interop.form.property.Compare;
 
 import javax.swing.*;

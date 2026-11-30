@@ -3,11 +3,11 @@ package lsfusion.client.form.design.view;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.Pair;
 import lsfusion.client.base.SwingUtils;
+import lsfusion.client.form.design.view.flex.FlexLayout;
 import lsfusion.client.form.design.view.widget.PanelWidget;
 import lsfusion.client.form.design.view.widget.ScrollPaneWidget;
 import lsfusion.client.form.design.view.widget.Widget;
 import lsfusion.interop.base.view.FlexAlignment;
-import lsfusion.interop.base.view.FlexLayout;
 
 import java.awt.*;
 import java.awt.event.MouseEvent;

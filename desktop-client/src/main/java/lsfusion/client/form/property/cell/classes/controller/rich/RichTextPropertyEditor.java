@@ -1,10 +1,10 @@
 package lsfusion.client.form.property.cell.classes.controller.rich;
 
 import lsfusion.base.EscapeUtils;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.property.cell.classes.controller.PropertyEditor;
 import lsfusion.client.form.property.cell.controller.PropertyTableCellEditor;
 import lsfusion.client.form.property.table.view.ClientPropertyTableEditorComponent;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import javax.swing.*;
 import java.awt.*;

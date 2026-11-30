@@ -2,6 +2,7 @@ package lsfusion.client.form.object.table.controller;
 
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.design.view.ClientFormLayout;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.filter.user.controller.FilterController;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientGroupObjectValue;
@@ -13,7 +14,6 @@ import lsfusion.client.form.property.ClientPropertyDraw;
 import lsfusion.client.form.view.Column;
 import lsfusion.interop.form.event.BindingMode;
 import lsfusion.interop.form.event.KeyInputEvent;
-import lsfusion.interop.form.event.KeyStrokes;
 
 import java.awt.*;
 import java.awt.event.InputEvent;

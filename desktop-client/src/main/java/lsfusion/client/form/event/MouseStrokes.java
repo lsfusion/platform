@@ -1,4 +1,4 @@
-package lsfusion.interop.form.event;
+package lsfusion.client.form.event;
 
 import java.awt.event.MouseEvent;
 import java.util.EventObject;

@@ -2,8 +2,8 @@ package lsfusion.client.form.object.table.tree.view;
 
 import lsfusion.client.base.SwingUtils;
 import lsfusion.client.base.view.SwingDefaults;
+import lsfusion.client.form.event.KeyStrokes;
 import lsfusion.client.form.property.table.view.TableTransferHandler;
-import lsfusion.interop.form.event.KeyStrokes;
 import org.jdesktop.swingx.JXTableCellEditorRemover;
 import org.jdesktop.swingx.JXTree;
 import org.jdesktop.swingx.JXTreeTable;

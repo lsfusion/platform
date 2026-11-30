@@ -2,7 +2,7 @@ package lsfusion.client.form.object.table.grid.user.design.view;
 
 import lsfusion.base.BaseUtils;
 import lsfusion.base.Pair;
-import lsfusion.base.lambda.Callback;
+import lsfusion.client.base.lambda.Callback;
 import lsfusion.client.base.view.ThemedFlatRolloverButton;
 import lsfusion.client.controller.remote.RmiQueue;
 import lsfusion.client.form.object.table.grid.controller.GridController;

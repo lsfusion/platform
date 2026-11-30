@@ -4,7 +4,7 @@ import lsfusion.client.ClientResourceBundle;
 import lsfusion.client.base.SwingUtils;
 import lsfusion.client.classes.ClientClass;
 import lsfusion.client.classes.ClientObjectClass;
-import lsfusion.interop.form.event.KeyStrokes;
+import lsfusion.client.form.event.KeyStrokes;
 
 import javax.swing.*;
 import java.awt.*;
