@@ -1,0 +1,18 @@
+MODULE UiPropertyToolbar;
+
+REQUIRE System;
+
+// the form UiPropertyToolbarIT works on in the browser: an empty date in a panel, whose toolbar - the reset button a
+// hovered value shows at its edge - lies over the date's input
+
+uiPtbDate 'Date' = DATA LOCAL DATE ();
+
+FORM uiPtbDates 'Dates'
+    PROPERTIES() uiPtbDate
+;
+
+NAVIGATOR {
+    NEW FOLDER uiPtb 'UI property toolbar' WINDOW toolbar {
+        NEW uiPtbDates;
+    }
+}
