@@ -92,8 +92,9 @@ public class ContainerForm extends WidgetForm {
 
     @Override
     public void onAsyncInitialized() {
-        // actually it's already in place, but laid out for the «Loading» placeholder
-        contextForm.getFormLayout().update(-1);
+        // actually it's already in place, but laid out for the «Loading» placeholder: only the content of a widget already
+        // placed has changed, not what is shown, so only the panels are laid out again (as setTabActive does)
+        contextForm.getFormLayout().updatePanels();
 
         // another tab may have been chosen meanwhile: the form is left in its tab, as a FORMS window leaves a form in a tab
         // not selected, and a form not shown takes no keyboard
