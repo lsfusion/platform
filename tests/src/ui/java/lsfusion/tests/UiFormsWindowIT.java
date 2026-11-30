@@ -5,6 +5,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.KeyboardModifier;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import org.junit.Test;
@@ -642,6 +643,27 @@ public class UiFormsWindowIT extends UiTest {
         assertEquals(0, gained.size());
     }
 
+    // a form shown in a container that closes itself and shows itself there again, in one answer: the form that comes
+    // takes the place the closed one leaves, laid out as it was, as a form in a FORMS window takes its tab. The client
+    // compared the two opens' types by identity, built the form a container of its own in the form just closed, which
+    // has no such container, and failed
+    @Test
+    public void aFormInAContainerShownThereAgainAsItClosesTakesItsPlace() throws Exception {
+        Locator launcher = launcher(), guest = launcher.locator("[lsfusion-form='" + GUEST + "']"),
+                fresh = launcher.locator("[lsfusion-form='" + GUEST + "']:not([ui-test-closed])");
+        String text = "[lsfusion-container='PROPERTY(uiFormsWindowText())']";
+        action(launcher, "uiFormsWindowGuestIntoLauncher").click();
+        assertThat(guest).isVisible();
+        guest.evaluate("form => form.setAttribute('ui-test-closed', '')");
+        String closed = box(guest.locator(text));
+
+        action(guest, "uiFormsWindowGuestAgain").click();
+        assertThat(fresh).isVisible();
+        assertThat(guest).hasCount(1);
+        settled();
+        assertEquals(closed, box(fresh.locator(text)));
+    }
+
     // a floating form not waited for whose answer comes after the client's placeholder - the window the client shows
     // for an open it predicts, 100 ms after the click, which the form then arrives in -: the placeholder and the form
     // in it are a window not waited for - no backdrop, the page around it in use, a floating form the launcher under it
@@ -1106,6 +1128,12 @@ public class UiFormsWindowIT extends UiTest {
     // the property the launcher's last tab shows: the second item's name
     private static Locator secondName(Locator launcher) {
         return launcher.locator("[lsfusion-container='PROPERTY(uiFormsWindowSecondName())']");
+    }
+
+    // where an element is drawn and how big, to the pixel
+    private static String box(Locator element) {
+        BoundingBox box = element.boundingBox();
+        return Math.round(box.x) + "," + Math.round(box.y) + " " + Math.round(box.width) + "x" + Math.round(box.height);
     }
 
     // a click into the form reaches it - no other window is over it -, as playwright's checks before a click tell
