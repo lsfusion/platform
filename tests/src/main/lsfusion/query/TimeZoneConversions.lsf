@@ -1,0 +1,200 @@
+MODULE TimeZoneConversions;
+
+REQUIRE TestUtils, Time;
+
+// The Time properties that take the name of a time zone (#2033): the local date and time of a moment in the zone, the
+// moment of a local date and time, the start of a date, the current date and time of the zone. The conversions between
+// DATETIME and ZDATETIME follow the time zone of the session, these follow the zone they are given, whatever the
+// session's. The dates are fixed ones, of 2024 and earlier
+
+tzcSet(STRING tz) = FORMULA STRING 'set_config(\'TimeZone\', $1, true)';
+tzcCurrent = FORMULA STRING 'current_setting(\'TimeZone\')';
+
+// 2024-01-15 12:00 UTC and 2024-07-15 12:00 UTC, built with no time zone taking part
+tzcWinterNoon() = toZDateTime(1705320000l);
+tzcSummerNoon() = toZDateTime(1721044800l);
+
+testTimeZoneToDateTime 'toDateTime of a moment and a time zone' () {
+    assertEquals(toDateTime(tzcWinterNoon(), 'Etc/UTC'), 2024_01_15_12:00, 'Etc/UTC');
+    assertEquals(toDateTime(tzcWinterNoon(), 'Europe/Berlin'), 2024_01_15_13:00, 'Europe/Berlin in winter');
+    assertEquals(toDateTime(tzcSummerNoon(), 'Europe/Berlin'), 2024_07_15_14:00, 'Europe/Berlin in summer');
+    assertEquals(toDateTime(tzcWinterNoon(), 'America/New_York'), 2024_01_15_07:00, 'America/New_York in winter');
+    assertEquals(toDateTime(tzcSummerNoon(), 'America/New_York'), 2024_07_15_08:00, 'America/New_York in summer');
+    assertEquals(toDateTime(tzcWinterNoon(), 'Asia/Kathmandu'), 2024_01_15_17:45, 'Asia/Kathmandu, 5:45 east');
+    assertEquals(toDateTime(tzcWinterNoon(), 'Pacific/Kiritimati'), 2024_01_16_02:00, 'Pacific/Kiritimati, the next day');
+    assertEquals(toDateTime(tzcSummerNoon(), 'Australia/Lord_Howe'), 2024_07_15_22:30, 'Australia/Lord_Howe, 10:30 east in its winter');
+    assertEquals(toDateTime(tzcWinterNoon(), 'UTC+5'), 2024_01_15_07:00, 'an offset is read the POSIX way, UTC+5 is five hours west');
+}
+
+testTimeZoneToZDateTime 'toZDateTime of a local date and time and a time zone' () {
+    assertEquals(toZDateTime(2024_01_15_13:00, 'Europe/Berlin'), tzcWinterNoon(), 'Europe/Berlin in winter');
+    assertEquals(toZDateTime(2024_07_15_14:00, 'Europe/Berlin'), tzcSummerNoon(), 'Europe/Berlin in summer');
+    assertEquals(toZDateTime(2024_01_15_07:00, 'America/New_York'), tzcWinterNoon(), 'America/New_York');
+    assertEquals(toZDateTime(2024_01_15_17:45, 'Asia/Kathmandu'), tzcWinterNoon(), 'Asia/Kathmandu');
+    assertEquals(toZDateTime(toDateTime(tzcSummerNoon(), 'Australia/Lord_Howe'), 'Australia/Lord_Howe'), tzcSummerNoon(), 'there and back');
+}
+
+testTimeZoneDaylightSaving 'toZDateTime of a local time that does not exist or happens twice' () {
+    // Europe/Berlin went from 02:00 to 03:00 on 2024-03-31 and from 03:00 back to 02:00 on 2024-10-27. The local times are
+    // put together from a date and a time and compared in the DBMS: on the way to the DBMS and back the server moves a
+    // DATETIME that its own time zone skips, and 02:30 and 03:30 of that night are each skipped in a time zone of Europe
+    assertTrue(toZDateTime(toDateTime(2024_03_31, 02:30), 'Europe/Berlin') = toZDateTime(1711848600l), 'a local time that does not exist moves forward by the gap');
+    assertTrue(toDateTime(toZDateTime(toDateTime(2024_03_31, 02:30), 'Europe/Berlin'), 'Europe/Berlin') = toDateTime(2024_03_31, 03:30), 'and reads back an hour later');
+    assertTrue(toDateTime(toZDateTime(1729989000l), 'Europe/Berlin') = toDateTime(2024_10_27, 02:30), 'the first 02:30 of the repeated hour');
+    assertTrue(toDateTime(toZDateTime(1729992600l), 'Europe/Berlin') = toDateTime(2024_10_27, 02:30), 'the second 02:30 of the repeated hour');
+    assertTrue(toZDateTime(toDateTime(2024_10_27, 02:30), 'Europe/Berlin') = toZDateTime(1729992600l), 'a local time that happens twice is the later moment');
+}
+
+testTimeZoneStartOfDate 'toZDateTime of a date and a time zone' () {
+    assertEquals(toDateTime(toZDateTime(2024_01_15, 'Asia/Tokyo'), 'Etc/UTC'), 2024_01_14_15:00, 'Asia/Tokyo');
+    assertEquals(toDateTime(toZDateTime(2024_01_15, 'Europe/Berlin'), 'Etc/UTC'), 2024_01_14_23:00, 'Europe/Berlin');
+    assertEquals(secondsBetweenDates(toZDateTime(2024_04_01, 'Europe/Berlin'), toZDateTime(2024_03_31, 'Europe/Berlin')), 82800, 'a day of 23 hours');
+    assertEquals(secondsBetweenDates(toZDateTime(2024_10_28, 'Europe/Berlin'), toZDateTime(2024_10_27, 'Europe/Berlin')), 90000, 'a day of 25 hours');
+    assertEquals(secondsBetweenDates(toZDateTime(2024_10_07, 'Australia/Lord_Howe'), toZDateTime(2024_10_06, 'Australia/Lord_Howe')), 84600, 'a day of 23 hours and a half');
+    // America/Santiago went from 00:00 to 01:00 on 2024-09-08
+    assertEquals(toDateTime(toZDateTime(2024_09_08, 'America/Santiago'), 'America/Santiago'), 2024_09_08_01:00, 'a date whose midnight does not exist starts at its first moment');
+    // America/Havana went from 01:00 back to 00:00 on 2024-11-03: that date has two midnights, at 04:00 and at 05:00 UTC
+    assertEquals(toDateTime(toZDateTime(2024_11_03, 'America/Havana'), 'Etc/UTC'), 2024_11_03_04:00, 'a date whose midnight happens twice starts at the first one');
+    assertEquals(secondsBetweenDates(toZDateTime(2024_11_04, 'America/Havana'), toZDateTime(2024_11_03, 'America/Havana')), 90000, 'and lasts 25 hours');
+    // Asia/Pyongyang went from 23:30 to 00:00 on 2018-05-04: the last second of that date does not exist
+    assertEquals(toDateTime(toZDateTime(2018_05_05, 'Asia/Pyongyang'), 'Asia/Pyongyang'), 2018_05_05_00:00, 'a date after a skipped half hour starts at midnight');
+}
+
+testTimeZoneCurrent 'currentDateTime and currentDate of a time zone' () {
+    // each comparison is one expression, so both its sides are of one moment. Etc/GMT-14 is 14 hours east of Greenwich and
+    // Etc/GMT+10 is 10 hours west, for good: 24 hours apart, their dates always differ by one
+    assertTrue(currentDateTime('Asia/Tokyo') = toDateTime(currentZDateTime(), 'Asia/Tokyo'), 'currentDateTime is the current moment in the zone');
+    assertTrue(toZDateTime(currentDateTime('Asia/Kathmandu'), 'Asia/Kathmandu') = currentZDateTime(), 'and gives the current moment back');
+    assertTrue(currentDate('Etc/GMT-14') = toDate(currentDateTime('Etc/GMT-14')), 'currentDate is the date of that date and time');
+    assertTrue(secondsBetweenDates(currentDateTime('Etc/GMT-14'), currentDateTime('Etc/UTC')) = 50400, 'Etc/GMT-14 is 14 hours ahead of UTC');
+    assertTrue(currentDate('Etc/GMT-14') = sum(currentDate('Etc/GMT+10'), 1), 'Etc/GMT-14 is a date ahead of Etc/GMT+10');
+}
+
+// rows with values and time zones, for the properties calculated over several rows in one query
+tzcRow = DATA LOCAL BOOLEAN (INTEGER);
+tzcRowZone = DATA LOCAL STRING (INTEGER);
+tzcRowMoment = DATA LOCAL ZDATETIME (INTEGER);
+tzcRowLocal = DATA LOCAL DATETIME (INTEGER);
+tzcRowDate = DATA LOCAL DATE (INTEGER);
+
+testTimeZoneNull 'NULL in the value or in the time zone gives NULL' () {
+    // row 1 has a time zone and values, row 2 has no time zone, row 3 has no values
+    tzcRow(1) <- TRUE;
+    tzcRow(2) <- TRUE;
+    tzcRow(3) <- TRUE;
+    tzcRowZone(1) <- 'Europe/Berlin';
+    tzcRowZone(3) <- 'Europe/Berlin';
+    tzcRowMoment(1) <- tzcWinterNoon();
+    tzcRowMoment(2) <- tzcWinterNoon();
+    tzcRowLocal(1) <- 2024_01_15_13:00;
+    tzcRowLocal(2) <- 2024_01_15_13:00;
+    tzcRowDate(1) <- 2024_01_15;
+    tzcRowDate(2) <- 2024_01_15;
+
+    // the rows without a value or a time zone give NULL, which leaves the value of row 1 for the least and the greatest
+    assertEquals((GROUP MIN toDateTime(tzcRowMoment(INTEGER i), tzcRowZone(i))), 2024_01_15_13:00, 'the least toDateTime over the rows');
+    assertEquals((GROUP MAX toDateTime(tzcRowMoment(INTEGER i), tzcRowZone(i))), 2024_01_15_13:00, 'the greatest toDateTime over the rows');
+    assertEquals((GROUP MIN toZDateTime(tzcRowLocal(INTEGER i), tzcRowZone(i))), tzcWinterNoon(), 'the least toZDateTime of a date and time over the rows');
+    assertEquals((GROUP MAX toZDateTime(tzcRowLocal(INTEGER i), tzcRowZone(i))), tzcWinterNoon(), 'the greatest toZDateTime of a date and time over the rows');
+    assertEquals((GROUP MIN toDateTime(toZDateTime(tzcRowDate(INTEGER i), tzcRowZone(i)), 'Etc/UTC')), 2024_01_14_23:00, 'the least toZDateTime of a date over the rows');
+    assertEquals((GROUP MAX toDateTime(toZDateTime(tzcRowDate(INTEGER i), tzcRowZone(i)), 'Etc/UTC')), 2024_01_14_23:00, 'the greatest toZDateTime of a date over the rows');
+
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND toDateTime(tzcRowMoment(i), tzcRowZone(i))), 1, 'rows with toDateTime');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND NOT toDateTime(tzcRowMoment(i), tzcRowZone(i))), 2, 'rows without toDateTime');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND toZDateTime(tzcRowLocal(i), tzcRowZone(i))), 1, 'rows with toZDateTime of a date and time');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND NOT toZDateTime(tzcRowLocal(i), tzcRowZone(i))), 2, 'rows without toZDateTime of a date and time');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND toZDateTime(tzcRowDate(i), tzcRowZone(i))), 1, 'rows with toZDateTime of a date');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND NOT toZDateTime(tzcRowDate(i), tzcRowZone(i))), 2, 'rows without toZDateTime of a date');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND currentDateTime(tzcRowZone(i))), 2, 'rows with currentDateTime');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND NOT currentDateTime(tzcRowZone(i))), 1, 'rows without currentDateTime');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND currentDate(tzcRowZone(i))), 2, 'rows with currentDate');
+    assertEquals((GROUP SUM 1 IF tzcRow(INTEGER i) AND NOT currentDate(tzcRowZone(i))), 1, 'rows without currentDate');
+
+    assertNull(toDateTime(tzcRowMoment(2), tzcRowZone(2)), 'toDateTime, no time zone');
+    assertNull(toDateTime(tzcRowMoment(3), tzcRowZone(3)), 'toDateTime, no moment');
+    assertNull(toZDateTime(tzcRowLocal(2), tzcRowZone(2)), 'toZDateTime of a date and time, no time zone');
+    assertNull(toZDateTime(tzcRowLocal(3), tzcRowZone(3)), 'toZDateTime, no date and time');
+    assertNull(toZDateTime(tzcRowDate(2), tzcRowZone(2)), 'toZDateTime of a date, no time zone');
+    assertNull(toZDateTime(tzcRowDate(3), tzcRowZone(3)), 'toZDateTime, no date');
+    assertNull(currentDateTime(tzcRowZone(2)), 'currentDateTime, no time zone');
+    assertNull(currentDate(tzcRowZone(2)), 'currentDate, no time zone');
+}
+
+testTimeZoneSession 'the properties by a time zone under another time zone of the session' () {
+    LOCAL tzcZone = STRING ();
+    LOCAL tzcOfSession = DATETIME ();
+    LOCAL tzcLocal = DATETIME ();
+    LOCAL tzcMoment = ZDATETIME ();
+    LOCAL tzcParsed = ZDATETIME ();
+    LOCAL tzcStartOfDate = ZDATETIME ();
+    LOCAL tzcSameDateTime = BOOLEAN ();
+    LOCAL tzcSameDate = BOOLEAN ();
+
+    APPLY NESTED LOCAL {
+        tzcZone() <- tzcSet('Etc/GMT-14');
+        tzcZone() <- tzcCurrent();
+        tzcOfSession() <- DATETIME(tzcWinterNoon());
+        tzcLocal() <- toDateTime(tzcWinterNoon(), 'Europe/Berlin');
+        tzcMoment() <- toZDateTime(2024_01_15_13:00, 'Europe/Berlin');
+        // toDateTimeFormat is declared DATETIME, and its SQL type is that of a moment
+        tzcParsed() <- toZDateTime(toDateTimeFormat('2024-01-15 13:00', 'YYYY-MM-DD HH24:MI'), 'Europe/Berlin');
+        tzcStartOfDate() <- toZDateTime(2024_01_15, 'Europe/Berlin');
+        // the time zone of the session is 14 hours ahead of Etc/UTC and 24 hours ahead of Etc/GMT+10: its time is never
+        // that of the former, and its date is never that of the latter
+        tzcSameDateTime() <- currentDateTime('Etc/UTC') = toDateTime(currentZDateTime(), 'Etc/UTC');
+        tzcSameDate() <- currentDate('Etc/GMT+10') = toDate(toDateTime(currentZDateTime(), 'Etc/GMT+10'));
+    }
+
+    assertEquals(tzcZone(), 'Etc/GMT-14', 'the session time zone in the transaction');
+    assertEquals(tzcOfSession(), 2024_01_16_02:00, 'the conversion follows the session time zone');
+    assertEquals(tzcLocal(), 2024_01_15_13:00, 'toDateTime');
+    assertEquals(tzcMoment(), tzcWinterNoon(), 'toZDateTime of a date and time');
+    assertEquals(tzcParsed(), tzcWinterNoon(), 'toZDateTime of a date and time parsed from a string');
+    assertEquals(toDateTime(tzcStartOfDate(), 'Etc/UTC'), 2024_01_14_23:00, 'toZDateTime of a date');
+    assertTrue(tzcSameDateTime(), 'currentDateTime');
+    assertTrue(tzcSameDate(), 'currentDate');
+}
+
+tzcFailures = DATA LOCAL INTEGER ();
+
+// counts a failure that is an error of the DBMS naming the time zone
+tzcCaught() {
+    assertTrue(messageCaughtException() LIKE '%PSQLException%Europe/Nowhere%', 'unexpected error: ' + messageCaughtException());
+    tzcFailures() <- tzcFailures() (+) 1;
+}
+
+testTimeZoneUnknown 'an unknown time zone fails the calculation' () {
+    LOCAL tzcLocal = DATETIME ();
+    LOCAL tzcMoment = ZDATETIME ();
+    LOCAL tzcDate = DATE ();
+
+    TRY { tzcLocal() <- toDateTime(tzcWinterNoon(), 'Europe/Nowhere'); } CATCH tzcCaught();
+    TRY { tzcMoment() <- toZDateTime(2024_01_15_13:00, 'Europe/Nowhere'); } CATCH tzcCaught();
+    TRY { tzcMoment() <- toZDateTime(2024_01_15, 'Europe/Nowhere'); } CATCH tzcCaught();
+    TRY { tzcLocal() <- currentDateTime('Europe/Nowhere'); } CATCH tzcCaught();
+    TRY { tzcDate() <- currentDate('Europe/Nowhere'); } CATCH tzcCaught();
+
+    // one row with such a time zone fails the query that calculates the value over all of them
+    tzcRowZone(1) <- 'Europe/Berlin';
+    tzcRowZone(2) <- 'Europe/Nowhere';
+    TRY { tzcLocal() <- GROUP MAX toDateTime(tzcWinterNoon(), tzcRowZone(INTEGER i)); } CATCH tzcCaught();
+
+    assertEquals(tzcFailures(), 6, 'calculations with an unknown time zone that failed, of 6: ' + (OVERRIDE STRING(tzcFailures()), 'none'));
+}
+
+// calls as an application could have had them before the overloads by a time zone, with the classes of the parameters
+// given in full and in part
+tzcTyped(DATE d, TIME t) = toDateTime(d, t);
+tzcHalfTyped(DATE d, t) = toDateTime(d, t);
+tzcPrecision(INTEGER n) = currentDateTime(n);
+
+testTimeZoneOverloads 'the overloads without a time zone are still called by the classes of their arguments' () {
+    assertEquals(toDateTime(2024_01_15, 13:00), 2024_01_15_13:00, 'toDateTime of a date and a time');
+    assertEquals(tzcTyped(2024_01_15, 13:00), 2024_01_15_13:00, 'toDateTime of parameters with classes');
+    assertEquals(tzcHalfTyped(2024_01_15, 13:00), 2024_01_15_13:00, 'toDateTime of parameters one of which has a class');
+    assertEquals(toDateTime(2024_01_15), 2024_01_15_00:00, 'toDateTime of a date');
+    assertEquals(toDateTime(1705320000l), 2024_01_15_12:00, 'toDateTime of seconds');
+    assertNotNull(toZDateTime(2024_01_15), 'toZDateTime of a date');
+    assertNotNull(currentDateTime(3), 'currentDateTime of a precision');
+    assertNotNull(tzcPrecision(3), 'currentDateTime of a parameter with a class');
+}

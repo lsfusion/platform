@@ -4,6 +4,7 @@ REQUIRE System;
 
 currentDateTime '{logics.date.current.datetime}' = FORMULA DATETIME PG 'DATE_TRUNC(\'second\', LOCALTIMESTAMP)', MS 'DATEADD(second, DATEDIFF(second, 0, GETDATE()), 0)';
 currentDateTime '{logics.date.current.datetime}' (INTEGER millisLength) = FORMULA DATETIME PG 'LOCALTIMESTAMP($1)';
+currentDateTime '{logics.date.current.datetime}' (STRING timeZone) = FORMULA DATETIME PG 'DATE_TRUNC(\'second\', CURRENT_TIMESTAMP AT TIME ZONE $1)';
 currentDateTimeMillis = FORMULA DATETIME PG 'DATE_TRUNC(\'milliseconds\', LOCALTIMESTAMP)', MS 'DATEADD(millisecond, DATEDIFF(millisecond, 0, GETDATE()), 0)';
 currentZDateTime '{logics.date.current.datetime}' = FORMULA ZDATETIME PG 'DATE_TRUNC(\'second\', CURRENT_TIMESTAMP)', MS 'GETDATE()';
 currentZDateTime '{logics.date.current.datetime}' (INTEGER millisLength) = FORMULA ZDATETIME PG 'CURRENT_TIMESTAMP($1)';
@@ -20,6 +21,17 @@ toTime(INTEGER seconds) = [ FORMULA TIME 'TIME \'00:00\' + INTERVAL \'1 second\'
 toDateTime(LONG seconds) = FORMULA DATETIME PG 'to_timestamp(CAST($1 AS NUMERIC)) AT TIME ZONE \'Etc/UTC\'';
 toZDateTime(LONG seconds) = FORMULA ZDATETIME PG 'to_timestamp(CAST($1 AS NUMERIC))';
 
+// AT TIME ZONE goes by the SQL type of its argument: it turns a timestamp into a moment and a moment into a timestamp, and
+// takes a date as midnight of the session's time zone. So a moment is cast to timestamptz and a local date and time to
+// timestamp - the SQL type of a value is not always that of its class: toDateTimeFormat is declared DATETIME, and its SQL
+// gives a timestamptz -, and a date is cast to timestamp, which is its midnight with no time zone taken yet
+toDateTime(ZDATETIME dateTime, STRING timeZone) = FORMULA DATETIME PG 'CAST($1 AS timestamptz) AT TIME ZONE $2';
+toZDateTime(DATETIME dateTime, STRING timeZone) = FORMULA ZDATETIME PG 'CAST($1 AS timestamp) AT TIME ZONE $2';
+// the start of the date: the earlier of its midnight and of the second after the last second of the date before. Where the
+// clock goes back from 01:00 to 00:00 (America/Havana, Atlantic/Azores), AT TIME ZONE takes midnight as the later of the two,
+// an hour into the date. Where it goes forward from 23:30 to 00:00 (Asia/Pyongyang in 2018), it takes 23:59:59 as 00:29:59
+toZDateTime(DATE date, STRING timeZone) = FORMULA ZDATETIME PG 'LEAST(CAST($1 AS timestamp) AT TIME ZONE $2, (CAST($1 AS timestamp) - INTERVAL \'1 second\') AT TIME ZONE $2 + INTERVAL \'1 second\')';
+
 currentTime '{time.current.time}' = toTime(currentDateTime());
 currentTime '{time.current.time}' (INTEGER millisLength) = FORMULA TIME PG 'LOCALTIME($1)';
 
@@ -32,6 +44,7 @@ currentMinute = extractMinute(currentTime());
 currentSecond = extractSecond(currentTime());
 
 currentDate '{time.current.date}' = DATA DATE () PREREAD; // actually it is a snapshot, but since it's okay to change it once a day, we'll make no difference between current and snapshot
+currentDate '{time.current.date}' (STRING timeZone) = FORMULA DATE PG 'CAST(CURRENT_TIMESTAMP AT TIME ZONE $1 AS date)';
 currentDateTimeSnapshot '{logics.date.current.datetime.snapshot}' = DATA DATETIME ();
 currentZDateTimeSnapshot '{logics.date.current.datetime.snapshot}' = DATA ZDATETIME ();
 

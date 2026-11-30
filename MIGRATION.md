@@ -2,6 +2,55 @@
 
 ## 7.0
 
+### `toDateTime`, `toZDateTime`, `currentDateTime` and `currentDate` of `Time` have overloads by a time zone
+
+The `Time` module converts by the name of a time zone: `toDateTime[ZDATETIME, STRING]`,
+`toZDateTime[DATETIME, STRING]`, `toZDateTime[DATE, STRING]`, `currentDateTime[STRING]` and
+`currentDate[STRING]`. Three of them join a property that was the only one of its name, or the only
+one with that number of parameters: `toDateTime[DATE, TIME]`, `currentDateTime[INTEGER]` and
+`currentDate[]`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup,
+and a call of an application's own property of one of these names can go to the property of `Time`
+instead. The cases:
+
+- A call of `toDateTime` with two arguments, or of `currentDateTime` with one, whose arguments are
+  parameters that have no class - `f(d, t) = toDateTime(d, t);`, `g(n) = currentDateTime(n);` -
+  used to take the only property there was. It now fails with `ambiguous name 'toDateTime'`
+  (`'currentDateTime'`), which lists both properties. The fix is to declare the class of a
+  parameter: `f(DATE d, TIME t) = toDateTime(d, t);`. A call that took `toDateTime[DATE, TIME]` or
+  `currentDateTime[INTEGER]` by the class of an argument - a parameter declared with one, a
+  property, a literal - still takes it.
+- A reference to `currentDate` by the name alone, where the language takes a property without its
+  arguments - `[REFLECTION CANONICALNAME currentDate]`, say - fails with
+  `ambiguous name 'currentDate'`. The fix is to give the classes: `currentDate[]`.
+- An application's own property with the name and the parameter classes of one of the five,
+  declared in the namespace `Time` itself, fails with `property 'toDateTime' was already defined`,
+  the message naming the property. A string parameter of another class, `STRING[50]` or `TEXT`,
+  counts as the same here. The property has to be renamed or dropped.
+- An application's own property with the name of one of the five and parameter classes that take
+  the same arguments - a `toDateTime(ZDATETIME, STRING)` over `AT TIME ZONE`, say, or one with
+  `TEXT` or `STRING[50]` for the name of the zone - called without a namespace from a module of
+  another namespace is now ambiguous with the property of `Time`. The fix is to drop the
+  application's property and call the platform's, where the two do the same, or to name the
+  namespace in the call.
+- Such a property whose parameters have no classes - a formula declared without a list of
+  parameters, `toDateTime = FORMULA DATETIME PG '$1 AT TIME ZONE $2';`, say - raises no error where
+  the arguments of the call fit one property of `Time`: a call without a namespace from a module of
+  another namespace goes to that property from now on, as the one with the more specific parameter
+  classes. Where the arguments fit two of them - `toZDateTime(d, 'Etc/UTC')` with `d` of no class -
+  the call is ambiguous. To keep the application's property, name its namespace in the call.
+
+The last two cases are about a call without a namespace from a module of another namespace. The
+search takes the namespace of the calling module first, then the namespaces of its `PRIORITY` list
+in order, and stops at the first that has such a property. So a call from a module of the namespace
+that declares the application's property keeps taking that one, and so does a call from a module
+whose `PRIORITY` reaches that namespace before `Time`. Where `Time` comes first - in that list, or
+as the namespace of the calling module itself - the call goes to the properties of `Time` from now
+on, with no error where its arguments fit one of them.
+
+There is no setting to go back.
+
 ### A password reset mail is sent only when Web Server URL is set
 
 `resetPassword`, which the web client's forgot password page calls, builds the link of its mail from

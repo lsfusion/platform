@@ -923,6 +923,7 @@ module.exports = {
                 'how-to/How-to_Using_objects_as_templates',
                 'how-to/How-to_Overriding_values', 
                 'how-to/How-to_Binding_properties', 
+                'how-to/How-to_Time_zones',
               ]
             },
             'how-to/How-to_Metaprogramming', 
