@@ -1,5 +1,6 @@
 package lsfusion.interop.form;
 
+import lsfusion.interop.action.ClientAction;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 
 import java.io.Serializable;
@@ -14,14 +15,16 @@ public class FormClientData implements Serializable {
     public byte[] richDesign;
     public Set<Integer> inputGroupObjects;
 
-    public byte[] firstChanges;
+    // the actions the form's client runs first, as those of an answer of the form: its first changes
+    // (ProcessFormChangesClientAction); null - the client asks the form for its changes itself
+    public ClientAction[] firstActions;
 
-    public FormClientData(String formSID, String canonicalName, FormUserPreferences userPreferences, byte[] richDesign, Set<Integer> inputGroupObjects, byte[] firstChanges) {
+    public FormClientData(String formSID, String canonicalName, FormUserPreferences userPreferences, byte[] richDesign, Set<Integer> inputGroupObjects, ClientAction[] firstActions) {
         this.formSID = formSID;
         this.canonicalName = canonicalName;
         this.userPreferences = userPreferences;
         this.richDesign = richDesign;
         this.inputGroupObjects = inputGroupObjects;
-        this.firstChanges = firstChanges;
+        this.firstActions = firstActions;
     }
 }

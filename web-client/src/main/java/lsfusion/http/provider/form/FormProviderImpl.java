@@ -3,10 +3,11 @@ package lsfusion.http.provider.form;
 import lsfusion.base.Pair;
 import lsfusion.base.file.RawFileData;
 import lsfusion.client.form.ClientForm;
-import lsfusion.client.form.ClientFormChanges;
+import lsfusion.client.controller.remote.proxy.RemoteObjectProxy;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.gwt.client.GForm;
+import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.form.design.GFont;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GColumnUserPreferences;
@@ -15,9 +16,10 @@ import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPr
 import lsfusion.gwt.server.FileUtils;
 import lsfusion.gwt.server.MainDispatchServlet;
 import lsfusion.gwt.server.convert.ClientComponentToGwtConverter;
-import lsfusion.gwt.server.convert.ClientFormChangesToGwtConverter;
+import lsfusion.gwt.server.convert.ClientActionToGwtConverter;
 import lsfusion.http.provider.SessionInvalidatedException;
 import lsfusion.http.provider.navigator.NavigatorProvider;
+import lsfusion.interop.action.ClientAction;
 import lsfusion.interop.form.FormClientData;
 import lsfusion.interop.form.object.table.grid.user.design.ColumnUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
@@ -60,20 +62,22 @@ public class FormProviderImpl implements FormProvider, InitializingBean, Disposa
         gForm.sID = clientData.formSID;
         gForm.canonicalName = clientData.formSID;
 
-        byte[] firstChanges = clientData.firstChanges;
-        if (firstChanges != null)
-            gForm.initialFormChanges = ClientFormChangesToGwtConverter.getInstance().convertOrCast(
-                    new ClientFormChanges(firstChanges, clientForm),
-                    -1,
-                    formSessionObject, servlet
-            );
+        String formID = nextFormSessionID();
+
+        // as the actions of the form's own answer (FormServerResponseActionHandler.getServerResponseResult)
+        ClientAction[] firstActions = clientData.firstActions;
+        if (firstActions != null) {
+            String realHostName = ((RemoteObjectProxy) remoteForm).realHostName;
+            gForm.firstActions = new GAction[firstActions.length];
+            for (int i = 0; i < firstActions.length; i++)
+                gForm.firstActions[i] = ClientActionToGwtConverter.getInstance().convertAction(firstActions[i], formSessionObject, realHostName, formID, servlet, remoteForm);
+        }
 
         FormUserPreferences formUP = clientData.userPreferences;
         if (formUP != null)
             gForm.userPreferences = new GFormUserPreferences(convertUserPreferences(gForm, formUP.getGroupObjectGeneralPreferencesList()),
                                                             convertUserPreferences(gForm, formUP.getGroupObjectUserPreferencesList()));
 
-        String formID = nextFormSessionID();
         addFormSessionObject(formID, formSessionObject);
         gForm.sessionID = formID;
         return gForm;

@@ -398,7 +398,7 @@ public class GFormControllerTest extends GWTTestCase {
         note.isList = false;
         note.container = board; board.children.add(note);
         design.accept(form);
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         ChangeServer changes = new ChangeServer(new GFormController(formsController(), null, formContainer(), form, false, "changes", 0, null), note);
         server = changes;
         return changes;
@@ -458,7 +458,7 @@ public class GFormControllerTest extends GWTTestCase {
             GPropertyDraw property = column(form, id + 5, "name" + id, group);
             property.cellType = property.valueType;
         }
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GroupServer groups = new GroupServer(new GFormController(formsController(), null, formContainer(), form, false, "groups", 0, null));
         server = groups;
         return groups;
@@ -2114,7 +2114,7 @@ public class GFormControllerTest extends GWTTestCase {
         unnamed.ID = 3; unnamed.nativeSID = "c3";
         unnamed.container = board; board.children.add(unnamed);
         layout(unnamed);
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = new GFormController(null, null, formContainer(), form, false, "board", 0, null);
 
         GFormChanges changes = new GFormChanges();
@@ -2134,7 +2134,7 @@ public class GFormControllerTest extends GWTTestCase {
         GContainer board = container(2, "board", form.mainContainer), inner = container(3, "inner", board);
         board.custom = "Board"; board.react = true; // NEW board { custom = 'Board'; NEW inner { custom = NULL; } }
         inner.platformDrawn = true;
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = new GFormController(null, null, formContainer(), form, false, "strict", 0, null);
         JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
         Element host = Document.get().createDivElement();
@@ -2171,7 +2171,7 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw refresh = column(form, 20, "formRefresh", null);
         refresh.isList = false; refresh.valueType = GActionType.instance; refresh.drawAsync = true;
         refresh.container = board; board.children.add(refresh);
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = new GFormController(null, null, formContainer(), form, false, "busy", 0, null);
         Object view = controller.getFormLayout().getContainerView(board);
         Object otherView = controller.getFormLayout().getContainerView(other);
@@ -2242,7 +2242,7 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw note = column(form, 20, "note", null);
         note.isList = false;
         note.container = board; board.children.add(note);
-        form.initialFormChanges = GFormChangesTest.noChanges(); // the form does not show it yet
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges()); // the form does not show it yet
         GFormController controller = new GFormController(null, null, formContainer(), form, false, "hiddenLoading", 0, null);
         Object view = controller.getFormLayout().getContainerView(board);
 
@@ -2524,7 +2524,7 @@ public class GFormControllerTest extends GWTTestCase {
                     property.focusable = false;
                 property.showIfReader = new GShowIfReader(property.ID, group.ID);
             }
-            form.initialFormChanges = GFormChangesTest.noChanges();
+            form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
             controller = controllerApart(form);
             GFormChanges shown = new GFormChanges();
             GGroupObjectValue first = new GGroupObjectValue(group.ID, 1);
@@ -3326,7 +3326,7 @@ public class GFormControllerTest extends GWTTestCase {
                 changes.propertiesValueKeys[i] = new GGroupObjectValue[] {one, two};
                 changes.propertiesValueValues[i] = new Serializable[] {1, 2};
             }
-            form.initialFormChanges = changes;
+            form.firstActions = GFormChangesTest.firstActions(changes);
         }
         GFormController controller() {
             return new GFormController(null, null, formContainer(), form, false, "leafGrid", 0, null);
@@ -3500,7 +3500,7 @@ public class GFormControllerTest extends GWTTestCase {
         changes.gridObjectsGroupIds = new int[] {cat.ID}; changes.gridObjects = new ArrayList[] {new ArrayList<>(Arrays.asList(c1, c2))};
         changes.parentObjectsGroupIds = new int[] {cat.ID}; changes.parentObjects = new ArrayList[] {new ArrayList<>(Arrays.asList(GGroupObjectValue.EMPTY, GGroupObjectValue.EMPTY))};
         changes.expandablesGroupIds = new int[] {cat.ID}; changes.expandableKeys = new GGroupObjectValue[][] {{c1, c2}}; changes.expandableValues = new Integer[][] {{0, 3}};
-        form.initialFormChanges = changes;
+        form.firstActions = GFormChangesTest.firstActions(changes);
         GFormController controller = controllerApart(form);
         Widget page = controller.getFormLayout(); // on the page, the tree draws its rows - what opening a node redraws
         RootPanel.get().add(page);
@@ -3537,7 +3537,7 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw qty = column(form, 85, "qty", i);
         qty.columnGroupObjects = new ArrayList<>(Arrays.asList(d, s));
         qty.cellType = qty.valueType; // as the server gives both: its cells are drawn, the grid not on the page too
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = controllerApart(form);
         GGroupObjectValue d1 = new GGroupObjectValue(60, 1), d2 = new GGroupObjectValue(60, 2);
         GGroupObjectValue s1 = new GGroupObjectValue(70, 1), s2 = new GGroupObjectValue(70, 2);
@@ -3604,7 +3604,7 @@ public class GFormControllerTest extends GWTTestCase {
             GPropertyDraw name = column(form, id + 5, "name" + id, platformGrid(form, id, "g" + id));
             name.cellType = name.valueType; // its cells are drawn
         }
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = controllerApart(form);
         GFormChanges shown = new GFormChanges(); // the rows of each, the first current
         for (int i = 0; i < ids.length; i++) {
@@ -3756,7 +3756,7 @@ public class GFormControllerTest extends GWTTestCase {
         form.groupObjects.add(cat); form.groupObjects.add(item);
         GPropertyDraw catName = column(form, 20, "catName", cat), itemName = column(form, 45, "itemName", item);
         catName.cellType = catName.valueType; itemName.cellType = itemName.valueType; // its cells are drawn
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         design.accept(form);
         GFormController controller = controllerApart(form);
         GGroupObjectValue c1 = new GGroupObjectValue(10, 1), c2 = new GGroupObjectValue(10, 2);
@@ -3959,7 +3959,7 @@ public class GFormControllerTest extends GWTTestCase {
         group.grid = grid;
         column(form, 20, "price", group);
         column(form, 21, "quantity", group);
-        form.initialFormChanges = GFormChangesTest.noChanges(); // it arrives with no changes
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges()); // it arrives with no changes
         return form;
     }
 
@@ -4378,7 +4378,7 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw name = column(form, 20, "name", group);
         name.isList = false;
         filterIn(21, name, grid.filtersContainer, grid);
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = new GFormController(null, null, formContainer(), form, false, "panelFilter", 0, null);
 
         GFormChanges changes = new GFormChanges();
@@ -5333,7 +5333,7 @@ public class GFormControllerTest extends GWTTestCase {
         grid.toolbar.visible = true; grid.toolbar.showFilters = true;
         grid.filterControls.nativeSID = "c" + grid.filterControls.ID;
         layout(grid.filterControls);
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         return form;
     }
     // ... a component put into a container
@@ -5450,7 +5450,7 @@ public class GFormControllerTest extends GWTTestCase {
             drawn = filterIn(22, price, board, grid);
             placed = filterIn(23, quantity, board, grid);
             placed.platformDrawn = true;
-            form.initialFormChanges = GFormChangesTest.noChanges();
+            form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         }
         GFormController controller() {
             return new GFormController(formsController(), null, formContainer(), form, false, "propertyFilters", 0, null);
@@ -5491,7 +5491,7 @@ public class GFormControllerTest extends GWTTestCase {
                 changes.propertiesValueKeys[i] = rows ? new GGroupObjectValue[] {one, two} : new GGroupObjectValue[0];
                 changes.propertiesValueValues[i] = rows ? new Serializable[] {first, first + 2} : new Serializable[0];
             }
-            form.initialFormChanges = changes;
+            form.firstActions = GFormChangesTest.firstActions(changes);
         }
         // a column with no FILTER, first in the form: the one a new condition starts on, a view having no current
         // column
@@ -5507,7 +5507,7 @@ public class GFormControllerTest extends GWTTestCase {
         }
         // ... and a component hidden by its SHOWIF from the start, with the form's first changes - after deliver
         void hiddenFromTheStart(GComponent component) {
-            GFormChangesDTO changes = form.initialFormChanges;
+            GFormChangesDTO changes = ((GProcessFormChangesAction) form.firstActions[0]).formChanges;
             int count = changes.properties.length;
             changes.properties = Arrays.copyOf(changes.properties, count + 1);
             changes.propertiesValueKeys = Arrays.copyOf(changes.propertiesValueKeys, count + 1);

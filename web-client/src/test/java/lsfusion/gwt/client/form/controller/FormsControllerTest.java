@@ -59,7 +59,7 @@ public class FormsControllerTest extends GWTTestCase {
         assertEquals(Collections.singletonList(placeholder), held(formsController));
 
         GForm form = GFormControllerTest.form("docked");
-        form.initialFormChanges = GFormChangesTest.noChanges();
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         FormContainer arrived = formsController.openForm(request, form, new GDockedShowFormType("System.forms", false), null, false, null,
                 new FormsController.OpenContext(null, null, null, null), false, failure -> { });
         assertNotSame(placeholder, arrived);

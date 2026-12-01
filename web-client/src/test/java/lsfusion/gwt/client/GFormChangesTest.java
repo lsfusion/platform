@@ -1,6 +1,8 @@
 package lsfusion.gwt.client;
 
 import com.google.gwt.junit.client.GWTTestCase;
+import lsfusion.gwt.client.action.GAction;
+import lsfusion.gwt.client.action.GProcessFormChangesAction;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.filter.GRegularFilter;
@@ -48,6 +50,11 @@ public class GFormChangesTest extends GWTTestCase {
         property.groupObject = group;
         form.propertyDraws.add(property);
         return property;
+    }
+
+    // a form's first actions: its first changes, as the server opens a form with them (RemoteForm.initClientData)
+    public static GAction[] firstActions(GFormChangesDTO changes) {
+        return new GAction[] {new GProcessFormChangesAction(changes)};
     }
 
     // the changes of a request that changed nothing

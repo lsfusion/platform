@@ -4570,7 +4570,7 @@ public class GReactFormDataTest extends GWTTestCase {
             container.span = 1;
             container.setAlignment(GFlexAlignment.STRETCH);
         }
-        f.form.initialFormChanges = GFormChangesTest.noChanges();
+        f.form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = GFormControllerTest.controllerApart(f.form);
         GFormChanges shown = closedPage(f);
         shown.objects.put(f.cat, f.c1);

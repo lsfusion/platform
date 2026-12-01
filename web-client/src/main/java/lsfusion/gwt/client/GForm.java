@@ -1,5 +1,6 @@
 package lsfusion.gwt.client;
 
+import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.design.*;
@@ -47,7 +48,7 @@ public class GForm implements Serializable {
     private final transient NativeHashMap<Integer, GContainer> idContainers = new NativeHashMap<>();
     private final transient NativeHashMap<Integer, GComponent> idComponents = new NativeHashMap<>();
 
-    public GFormChangesDTO initialFormChanges;
+    public GAction[] firstActions;
     public GFormUserPreferences userPreferences;
     public HashSet<GGroupObject> inputGroupObjects;
 

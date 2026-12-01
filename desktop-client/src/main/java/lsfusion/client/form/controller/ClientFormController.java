@@ -340,9 +340,13 @@ public class ClientFormController implements AsyncListener {
         // before the first changes, which may report a filter selected in a filter group
         initializeRegularFilters();
 
-        byte[] firstChanges = clientData.firstChanges;
-        if(firstChanges != null) {
-            applyFormChanges(-1, firstChanges, true);
+        ClientAction[] firstActions = clientData.firstActions;
+        if(firstActions != null) {
+            for (ClientAction action : firstActions)
+                if (action instanceof ProcessFormChangesClientAction) // the first changes: the tabs and properties they activate wait for the window to be shown (activateFirstComponents)
+                    applyFormChanges(((ProcessFormChangesClientAction) action).requestIndex, ((ProcessFormChangesClientAction) action).formChanges, true);
+                else
+                    action.dispatch(actionDispatcher);
         } else {
             getRemoteChanges(false);
         }

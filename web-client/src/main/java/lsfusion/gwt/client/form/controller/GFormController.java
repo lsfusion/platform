@@ -12,6 +12,7 @@ import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GActionDispatcherLookAhead;
 import lsfusion.gwt.client.action.GMessageAction;
 import lsfusion.gwt.client.base.*;
+import lsfusion.gwt.client.base.exception.GExceptionManager;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeLinkedSIDMap;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
@@ -273,9 +274,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
         initializeControllers();
 
-        if (form.initialFormChanges != null) {
-            applyRemoteChanges(form.initialFormChanges);
-            form.initialFormChanges = null;
+        if (form.firstActions != null) {
+            try {
+                for (GAction action : form.firstActions)
+                    action.dispatch(actionDispatcher);
+            } catch (Throwable t) {
+                throw GExceptionManager.propagate(t);
+            }
+            form.firstActions = null;
         } else
             getRemoteChanges();
 

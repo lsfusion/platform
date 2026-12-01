@@ -1117,7 +1117,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     public FormClientData initClientData(ExecutionStack stack) {
         FormInstanceContext context = getRemoteContext();
-        return new FormClientData(getSID(), getCanonicalName(), getUserPreferences(), getRichDesignByteArray(context), form.options.getInputGroupObjects(), Settings.get().isDisableFirstChangesOptimization() ? null : getFormChangesByteArray(stack, context));
+        // the first changes, as an answer of the form carries them (getFormChangesActions); the actions the first reading
+        // itself makes (a LOCALASYNC form's AsyncGetRemoteChanges) are dropped
+        return new FormClientData(getSID(), getCanonicalName(), getUserPreferences(), getRichDesignByteArray(context), form.options.getInputGroupObjects(), Settings.get().isDisableFirstChangesOptimization() ? null : new ClientAction[] {new ProcessFormChangesClientAction(-1, getFormChangesByteArray(stack, context))});
     }
 
     @Override
