@@ -163,8 +163,10 @@ class TestServer {
                 "-cp", classPath,
                 "-ea:lsfusion...",
                 "--add-opens=java.base/java.util=ALL-UNNAMED",
-                "--add-opens=java.base/java.lang=ALL-UNNAMED"));
-        command.addAll(jvmOptions);
+                "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                // set in tests/pom.xml : by default a server takes a quarter of the machine, and several run at once
+                "-Xmx" + System.getProperty("tests.serverXmx", "1536m")));
+        command.addAll(jvmOptions); // after the heap, so that a caller's -Xmx wins
         for (String property : properties)
             command.add("-D" + property);
         command.add("lsfusion.server.logics.BusinessLogicsBootstrap");

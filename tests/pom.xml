@@ -27,6 +27,11 @@
         <!-- a test that passes the second time is reported as a flake rather than failing the build; a property, not
              the plugin's configuration, so that -Dfailsafe.rerunFailingTestsCount=0 turns it off -->
         <failsafe.rerunFailingTestsCount>1</failsafe.rerunFailingTestsCount>
+        <!-- heaps spelled out : a jvm takes a quarter of the machine's memory by default, and the build runs several at
+             once - maven, two forks, a server for each of them (and half the cores' worth of them for LsfCompileTest) -
+             which on jenkins summed up to more than the machine has. A property, so that -Dtests.serverXmx=... changes it -->
+        <tests.forkXmx>768m</tests.forkXmx>
+        <tests.serverXmx>1536m</tests.serverXmx>
     </properties>
 
     <dependencies>
@@ -65,6 +70,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire.version}</version>
+                <configuration>
+                    <argLine>-Xmx${tests.forkXmx} -Dtests.serverXmx=${tests.serverXmx}</argLine>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -74,6 +82,7 @@
                     <!-- two classes at a time, each in a jvm of its own : what a class takes is mostly the start of its
                          server, which keeps a few cores busy, and the classes do not share a database or a port -->
                     <forkCount>2</forkCount>
+                    <argLine>-Xmx${tests.forkXmx} -Dtests.serverXmx=${tests.serverXmx}</argLine>
                     <excludes>
                         <!-- the browser tests need the ui profile -->
                         <exclude>**/Ui*IT.java</exclude>
