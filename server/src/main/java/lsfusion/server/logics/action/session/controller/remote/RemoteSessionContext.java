@@ -73,12 +73,7 @@ public class RemoteSessionContext extends RemoteConnectionContext {
     public void requestFormUserInteraction(FormInstance formInstance, FormOptions formOptions, ExecutionStack stack) throws SQLException, SQLHandledException {
         if(!Settings.get().isOpenFormsWithoutClient())
             super.requestFormUserInteraction(formInstance, formOptions, stack);
-        else {
-            try {
-                formInstance.getChanges(stack, formInstance.context);
-            } finally { // a handler of the reading may fail: the form is closed all the same
-                formInstance.close();
-            }
-        }
+        else
+            formInstance.readOnceAndClose(stack);
     }
 }

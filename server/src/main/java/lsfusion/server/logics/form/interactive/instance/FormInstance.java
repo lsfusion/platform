@@ -222,11 +222,15 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     // client data (RemoteForm.initClientData) unless the first changes optimization is off - runs in the request that
     // opens the form, and the open goes to the client in that request's answer, after what the init does there. So until
     // the client's first request for the form's changes (endInit), what the form addresses to its client waits
-    // (interact): the opens of forms IN its containers are kept and run by that request, which its first actions ask the
-    // client for (RemoteForm.getFirstActions) - with nothing kept, the wait ends with the open.
-    // Sacrificed: a form opened with no client (openFormsWithoutClient) runs none of what is kept, nor does a form of
-    // the external form API (refused for now), which asks for no changes
+    // (interact):
+    // - the opens of forms IN its containers, and its closing, are kept and run by that request, which its first actions
+    //   ask the client for (RemoteForm.getFirstActions) - with nothing kept, the wait ends with the open;
+    // - its closing is noted too (closedOnInit): closed as it is created - by its ON INIT -, the form is not sent at all,
+    //   but read once and closed (readOnceAndClose, ExecutionContext.createAndRequestFormInstance).
+    // Sacrificed: a form not sent - opened with no client (openFormsWithoutClient), closed by its ON INIT - runs none of
+    // what is kept, nor does a form of the external form API (refused for now), which asks for no changes
     private List<SQLRunnable> initInteractions = new ArrayList<>(); // null - the init has ended
+    public boolean closedOnInit;
 
     // an interaction with its own client, which the form may ask for during its init
     public void interact(SQLRunnable interaction) throws SQLException, SQLHandledException {
@@ -249,6 +253,16 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         initInteractions = null;
         for (SQLRunnable interaction : interactions)
             interaction.run();
+    }
+
+    // read once, as a client gets its first changes - the events of that reading run -, and closed, with no client to show
+    // it to: closed by its own ON INIT, or opened with no client (RemoteSessionContext)
+    public void readOnceAndClose(ExecutionStack stack) throws SQLException, SQLHandledException {
+        try {
+            getChanges(stack, context);
+        } finally { // a handler of the reading may fail: the form is closed all the same
+            close();
+        }
     }
 
     // "закэшированная" проверка присутствия в интерфейсе, отличается от кэша тем что по сути функция от mutable объекта
@@ -3356,10 +3370,16 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 activeTab.updateActiveTabProperty(session, null);
         }
 
-        context.delayUserInteraction(new HideFormClientAction());
+        // waits during the form's init, as the rest it addresses to its client does; closed as it is created - by its ON
+        // INIT -, the form is not sent at all
+        if (initInteractions != null)
+            closedOnInit = true;
+        interact(() -> {
+            context.delayUserInteraction(new HideFormClientAction());
 
-        // destroy will be postponed to the last response
-        context.delayUserInteraction(new DestroyFormClientAction(Settings.get().getCloseConfirmedDelay(), Settings.get().getCloseNotConfirmedDelay()));
+            // destroy will be postponed to the last response
+            context.delayUserInteraction(new DestroyFormClientAction(Settings.get().getCloseConfirmedDelay(), Settings.get().getCloseNotConfirmedDelay()));
+        });
 
         updateSessionOwner(false, context.stack);
     }

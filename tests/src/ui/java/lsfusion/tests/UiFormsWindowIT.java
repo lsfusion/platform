@@ -29,7 +29,8 @@ public class UiFormsWindowIT extends UiTest {
     private static final String FOLDER = "UiFormsWindow.uiFormsWindow";
     private static final String FIRST = "UiFormsWindow.uiFormsWindowFirst", SECOND = "UiFormsWindow.uiFormsWindowSecond",
             ITEMS = "UiFormsWindow.uiFormsWindowItems", GUEST = "UiFormsWindow.uiFormsWindowGuest",
-            HOST = "UiFormsWindow.uiFormsWindowHost", PICKER = "UiFormsWindow.uiFormsWindowPicker";
+            HOST = "UiFormsWindow.uiFormsWindowHost", PICKER = "UiFormsWindow.uiFormsWindowPicker",
+            SHUT = "UiFormsWindow.uiFormsWindowShut", PICK_SHUT = "UiFormsWindow.uiFormsWindowPickShut";
 
     // a window of one form closes the form it displaces at once - on the server too -, which is what it does with no
     // CLOSE said, and shows nothing of its own around the form it draws: no tab strip (#1842)
@@ -732,6 +733,49 @@ public class UiFormsWindowIT extends UiTest {
         seed();
         Locator picker = open(FOLDER, PICKER);
         assertThat(picker.locator("[lsfusion-container='pickerPane'] [lsfusion-form='" + GUEST + "']")).isVisible();
+    }
+
+    // a form that closes itself as it is built, in its ON INIT, opened from a button of another form: it goes, and the
+    // form the button is in stays - on the server too, its next button answered. The close came to the client before the
+    // form, in the answer to the launcher, which took it for its own and closed
+    @Test
+    public void aFormClosingItselfAsItIsOpenedFromAFormLeavesThatForm() throws Exception {
+        Locator launcher = launcher();
+        pressCompleted(launcher, "uiFormsWindowShutIntoForms");
+        assertThat(form(SHUT)).hasCount(0);
+        assertThat(launcher).isVisible();
+        action(launcher, "uiFormsWindowGuestIntoLauncher").click();
+        assertThat(launcher.locator("[lsfusion-form='" + GUEST + "']")).isVisible();
+    }
+
+    // ... and from the navigator: it is not shown. The navigator dropped its close, and the form came, open
+    @Test
+    public void aFormClosingItselfAsItIsOpenedFromTheNavigatorIsNotShown() throws Exception {
+        openCompleted("uiFormsWindowShut");
+        assertThat(form(SHUT)).hasCount(0);
+    }
+
+    // ... and into the window of one form, from a button of the form that window holds: that form stays. A form that came
+    // and then went would have displaced it, and the window closes the form it displaces
+    @Test
+    public void aFormClosingItselfAsItIsOpenedIntoAWindowOfOneFormLeavesTheFormThere() throws Exception {
+        Locator launcher = launcher(), first = in(window("one"), "uiFormsWindowFirst");
+        action(launcher, "uiFormsWindowFirstIntoOne").click();
+        assertThat(first).isVisible();
+        pressCompleted(first, "uiFormsWindowShutIntoOne");
+        assertThat(form(SHUT)).hasCount(0);
+        assertThat(first).isVisible();
+    }
+
+    // a form that closes itself in an event of its first reading - its ON CHANGE of the item that reading makes current
+    // -, opened from the navigator: sent as it is read in the request opening it, the form goes with its own first
+    // request. The navigator dropped its close, which came ahead of the form, and the form came, open on the client
+    // though closed on the server
+    @Test
+    public void aFormClosingItselfByAnEventOfItsFirstReadingGoes() throws Exception {
+        seed();
+        openCompleted("uiFormsWindowPickShut");
+        assertThat(form(PICK_SHUT)).hasCount(0);
     }
 
     // a floating form not waited for whose answer comes after the client's placeholder - the window the client shows

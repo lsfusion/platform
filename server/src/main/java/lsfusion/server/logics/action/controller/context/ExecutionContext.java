@@ -859,14 +859,20 @@ public class ExecutionContext<P extends PropertyInterface> implements UserIntera
         ExecutionContext<P> formContext = override(form.getCustomizeLM(openerLM));
         FormInstance newFormInstance = formContext.createFormInstance(form, mapObjects, getSession(), true, options);
         newFormInstance.openerLM = openerLM;
-        SQLRunnable request = () -> formContext.requestFormUserInteraction(newFormInstance, options);
-        // IN a container, the open is an interaction with the client of the form in context: SHOW and DIALOG resolve
-        // IN against that form (FormInteractiveAction), and a form recreated IN a container (FormRecreateAction) is
-        // that form itself - its init over, the new form is requested at once and replaces it in this answer
-        if (options.type instanceof ContainerShowFormType)
-            getFormInstance(false, false).interact(request);
-        else
-            request.run();
+        if (newFormInstance.closedOnInit) // its own ON INIT closed it: it is not opened on the client
+            newFormInstance.readOnceAndClose(formContext.stack);
+        else {
+            SQLRunnable request = () -> formContext.requestFormUserInteraction(newFormInstance, options);
+            // IN a container, the open is an interaction with the client of the form in context: SHOW and DIALOG resolve
+            // IN against that form (FormInteractiveAction), and a form recreated IN a container (FormRecreateAction) is
+            // that form itself - its init over, the new form is requested at once and replaces it in this answer.
+            // Sacrificed: a form that recreates itself in its own ON INIT (behind a guard, else it recreates endlessly) is
+            // closed then, so never sent, and keeps the new form unopened
+            if (options.type instanceof ContainerShowFormType)
+                getFormInstance(false, false).interact(request);
+            else
+                request.run();
+        }
 
         FormInstance recreatedForm = newFormInstance.recreatedForm;
         return recreatedForm != null ? recreatedForm : newFormInstance;

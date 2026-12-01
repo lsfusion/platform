@@ -356,6 +356,25 @@ EXTEND FORM uiFormsWindowPicker
     EVENTS ON CHANGE i { SHOW uiFormsWindowGuest IN uiFormsWindowPicker.pickerPane NOWAIT; }
 ;
 
+// a form that closes itself as it is built, in its ON INIT - opened from the navigator, from the launcher's button, and
+// from First's into the window of one form First is in
+FORM uiFormsWindowShut 'Shut'
+    EVENTS ON INIT { formClose(); }
+;
+uiFormsWindowShutIntoForms 'Shut into forms' () { SHOW uiFormsWindowShut WINDOW NOWAIT; }
+EXTEND FORM uiFormsWindowLauncher PROPERTIES() uiFormsWindowShutIntoForms;
+uiFormsWindowShutIntoOne 'Shut into one' () { SHOW uiFormsWindowShut WINDOW uiFormsWindowOne NOWAIT; }
+EXTEND FORM uiFormsWindowFirst PROPERTIES() uiFormsWindowShutIntoOne;
+
+// ... and one that closes itself in an event of its first reading - its ON CHANGE of the item that reading makes current
+// -, opened from the navigator
+FORM uiFormsWindowPickShut 'Pick shut'
+    OBJECTS i = UiFormsWindowItem
+    PROPERTIES(i) READONLY uiFormsWindowName
+    FILTERS uiFormsWindowShown(i)
+    EVENTS ON CHANGE i { formClose(); }
+;
+
 // the launcher's close, after a mark: the client does not predict what stands after the mark's APPLY, so the launcher
 // stays in its window until the answer - and, NOWAIT, in use: the request does not block the page meanwhile
 uiFormsWindowCloseAfterMark 'Close after a mark' () {
@@ -464,6 +483,8 @@ NAVIGATOR {
         NEW uiFormsWindowCloseSourceAndPushIntoForms;
         NEW uiFormsWindowHost;
         NEW uiFormsWindowPicker;
+        NEW uiFormsWindowShut;
+        NEW uiFormsWindowPickShut;
     }
 }
 
