@@ -308,6 +308,7 @@ The AI guidance is published as documentation pages — `docs/brief/{en,ru}/Brie
 - No emojis in source, commits, or comments unless the user explicitly asks.
 - Prefer editing existing files to creating new ones.
 - Where the platform already solves the same problem one way (another form container, another popup, another dispatcher), solve it that way too, by analogy, even when that way has a known problem: such a problem is fixed later in every place at once, not avoided in one of them. Name the problem; going another way is the user's call.
+- Collections: outside the GWT client, use the platform's own (`lsfusion.base.col`) wherever the surrounding code allows - the immutable `ImList`, `ImSet`, `ImMap`, `ImOrderSet`, `ImOrderMap`, ... made by `ListFact`, `SetFact` and `MapFact`, and their mutable builders (`MList`, `MSet`, `MExclMap`, ...) to collect into - rather than `java.util` ones. Convert (`toJavaList`, `fromJavaList`, `toArray`, ...) only at a boundary that requires `java.util` or an array - a library's API, a serialized protocol class.
 - Module-specific code/process rules live in the module's own `AGENTS.md`, auto-loaded when working there: language-syntax deprecation and the system `.lsf` deprecation-warning policy in `server/AGENTS.md`; API-version bumping in `api/AGENTS.md`; the JS controllers' methods and the page's WebMCP tool in `web-client/AGENTS.md`.
 
 ## Risk discipline
