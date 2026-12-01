@@ -1,0 +1,39 @@
+MODULE CurrentTimeOnStarted;
+
+REQUIRE TestUtils, SystemEvents, Time;
+
+// currentDate() and the currentDateTimeSnapshot() / currentZDateTimeSnapshot() snapshots are stored values the server
+// refreshes. That refresh was only scheduler tasks, run in threads of their own once one of the onStarted handlers had
+// started the scheduler, so on the first start of a new database the handlers saw NULL (#2034). The tests start on a
+// database of their own
+
+ctosDate = DATA DATE ();
+ctosDateTimeSnapshot = DATA DATETIME ();
+ctosZDateTimeSnapshot = DATA ZDATETIME ();
+ctosFinallyDate = DATA DATE ();
+
+onStarted() + {
+    ctosDate() <- currentDate();
+    ctosDateTimeSnapshot() <- currentDateTimeSnapshot();
+    ctosZDateTimeSnapshot() <- currentZDateTimeSnapshot();
+}
+
+onFinallyStarted() + {
+    ctosFinallyDate() <- currentDate();
+}
+
+testCtosDate 'currentDate() in onStarted is today' () {
+    assertEquals(ctosDate(), toDate(currentDateTime()), 'currentDate() in onStarted');
+}
+
+testCtosDateTimeSnapshot 'currentDateTimeSnapshot() in onStarted is of today' () {
+    assertEquals(toDate(ctosDateTimeSnapshot()), toDate(currentDateTime()), 'the date of currentDateTimeSnapshot() in onStarted');
+}
+
+testCtosZDateTimeSnapshot 'currentZDateTimeSnapshot() in onStarted is set' () {
+    assertNotNull(ctosZDateTimeSnapshot(), 'currentZDateTimeSnapshot() in onStarted');
+}
+
+testCtosFinallyDate 'currentDate() in onFinallyStarted is today' () {
+    assertEquals(ctosFinallyDate(), toDate(currentDateTime()), 'currentDate() in onFinallyStarted');
+}
