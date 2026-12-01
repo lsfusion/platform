@@ -1,0 +1,4 @@
+ambiguous name 'sum' used as sum[?] (1 argument, ? - the class of the argument is not known here)
+to choose one, write the name with a signature, e.g. sum[AmbiguousCall.AcInvoice]
+ambiguous name 'AmbiguousCall.sum' used as AmbiguousCall.sum[?] (1 argument
+to choose one, write the name with a signature, e.g. AmbiguousCall.sum[AmbiguousCall.AcInvoice]

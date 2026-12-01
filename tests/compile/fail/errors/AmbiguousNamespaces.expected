@@ -1,0 +1,5 @@
+ambiguous name 'AnOrder'
+to choose one, qualify the name with a namespace, e.g. AnSales.AnOrder, or add AnSales to PRIORITY in the module header to prefer it over AnPurchase
+ambiguous name 'anCode' used as anCode[INTEGER] (1 argument)
+to choose one, qualify the name with a namespace, e.g. AnSales.anCode, or add AnSales to PRIORITY in the module header to prefer it over AnPurchase
+to choose one, qualify the name with a namespace, e.g. AnPurchase.anFlag, or write the name with a signature, e.g. anFlag[STRING], or add AnPurchase to PRIORITY in the module header to prefer it over AnSales

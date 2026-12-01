@@ -35,7 +35,7 @@ public class LAPResolver<L extends LAP<?, ?>> extends ElementResolver<L, List<Re
                 result = NamespaceLAPFinder.filterFoundProperties(result);
             }
             if (result.size() > 1) {
-                throw new ResolvingErrors.ResolvingAmbiguousPropertyError(result, name);
+                throw new ResolvingErrors.ResolvingAmbiguousPropertyError(result, name, param);
             } else if (result.size() == 1) {
                 finalItem = result.get(0);
             }

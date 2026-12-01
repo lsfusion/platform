@@ -1,0 +1,12 @@
+MODULE AmbiguousNamespaces;
+
+REQUIRE AnSales, AnPurchase;
+
+// both required modules declare AnOrder and anCode in namespaces of their own: the errors name the namespaces and say
+// how to choose one, by qualifying the name or with PRIORITY (#2035)
+anNote = DATA STRING[100] (AnOrder);
+
+anFirstCode() = anCode(1);
+
+// three candidates, two of them in one namespace and two with one signature: only the ways that leave one are offered
+anSomeFlag(x) = anFlag(x);

@@ -3,6 +3,7 @@ package lsfusion.server.physics.dev.id.resolve;
 import lsfusion.base.BaseUtils;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.LogicsModule;
+import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 
 import java.util.List;
 
@@ -26,10 +27,14 @@ public class ResolvingErrors {
     public static class ResolvingAmbiguousPropertyError extends ResolvingError {
         public List<NamespaceElementFinder.FoundItem<LAP<?, ?>>> foundItems;
         public String name;
-        
-        public <L extends LAP<?,?>> ResolvingAmbiguousPropertyError(List<NamespaceElementFinder.FoundItem<L>> items, String name) {
+        public final String callName; // the name resolved, without the signature the source may add to name
+        public final List<ResolveClassSet> callClasses; // the classes of the arguments, null for an unknown one; no list when the use has no arguments to resolve by
+
+        public <L extends LAP<?,?>> ResolvingAmbiguousPropertyError(List<NamespaceElementFinder.FoundItem<L>> items, String name, List<ResolveClassSet> callClasses) {
             foundItems = BaseUtils.<List<NamespaceElementFinder.FoundItem<LAP<?, ?>>>>immutableCast(items);
             this.name = name;
+            this.callName = name;
+            this.callClasses = callClasses;
         }
     }
 

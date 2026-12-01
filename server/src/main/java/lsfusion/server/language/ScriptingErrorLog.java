@@ -3,7 +3,10 @@ package lsfusion.server.language;
 import lsfusion.server.data.expr.formula.SQLSyntaxType;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.LogicsModule;
+import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 import lsfusion.server.physics.admin.Settings;
+import lsfusion.server.physics.dev.id.name.CompoundNameUtils;
+import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
 import lsfusion.server.physics.dev.id.resolve.NamespaceElementFinder.FoundItem;
 import org.antlr.runtime.BaseRecognizer;
 import org.antlr.runtime.RecognitionException;
@@ -647,21 +650,76 @@ public class ScriptingErrorLog {
 
     public void emitAmbiguousNameError(ScriptParser parser, List<LogicsModule> modules, String name) throws SemanticErrorException {
         String msg = String.format("ambiguous name '%s', list of modules:", name);
+        List<String> namespaces = new ArrayList<>();
         for (int i = 0; i < modules.size(); i++) {
             if (i > 0) {
                 msg = msg + ", ";
             }
             msg = msg + " " + modules.get(i).getName() + " (namespace " + modules.get(i).getNamespace() + ")";
+            namespaces.add(modules.get(i).getNamespace());
         }
-        emitSimpleError(parser, msg);
+        String hint = getAmbiguityHint(name, namespaces, null);
+        emitSimpleError(parser, hint != null ? msg + "\n" + hint : msg);
     }
 
-    public void emitAmbiguousPropertyNameError(ScriptParser parser, List<FoundItem<LAP<?, ?>>> foundItems, String name) throws SemanticErrorException {
-        StringBuilder msg = new StringBuilder(String.format("ambiguous name '%s', was found in modules:", name));
-        for (FoundItem<LAP<?, ?>> item : foundItems) {
-            msg.append("\n\t").append(item.toString());                
+    public void emitAmbiguousPropertyNameError(ScriptParser parser, List<FoundItem<LAP<?, ?>>> foundItems, String name, String callName, List<ResolveClassSet> callClasses) throws SemanticErrorException {
+        StringBuilder msg = new StringBuilder(String.format("ambiguous name '%s'", name));
+        if (callClasses != null) { // the use as the compiler saw it: a list operator without parentheses takes the operands after it, for example
+            msg.append(String.format(" used as %s%s (%d argument%s%s)", callName, PropertyCanonicalNameUtils.createSignature(callClasses), callClasses.size(), callClasses.size() == 1 ? "" : "s",
+                    callClasses.contains(null) ? ", " + PropertyCanonicalNameUtils.UNKNOWNCLASS + " - the class of the argument is not known here" : ""));
         }
+        msg.append(", was found in modules:");
+        List<String> namespaces = new ArrayList<>();
+        List<String> signatures = new ArrayList<>();
+        for (FoundItem<LAP<?, ?>> item : foundItems) {
+            msg.append("\n\t").append(item.toString());
+            namespaces.add(item.module.getNamespace());
+            signatures.add(getWritableSignature(item.module.getParamClasses(item.value)));
+        }
+        String hint = getAmbiguityHint(callName, namespaces, signatures);
+        if (hint != null)
+            msg.append("\n").append(hint);
         emitSimpleError(parser, msg.toString());
+    }
+
+    // null when a class is not known or is not a single class: such a signature cannot be written in the code
+    private static String getWritableSignature(List<ResolveClassSet> classes) {
+        for (ResolveClassSet cs : classes)
+            if (cs == null || !PropertyCanonicalNameUtils.createSignatureClassName(cs).matches("[\\w.]+"))
+                return null;
+        return PropertyCanonicalNameUtils.createSignature(classes);
+    }
+
+    // namespaces and signatures (null for elements) are the candidates'; a way to choose one is offered only when it
+    // leaves one candidate, and the hint is null when there is no such way
+    private static String getAmbiguityHint(String name, List<String> namespaces, List<String> signatures) {
+        String simpleName = CompoundNameUtils.getName(name);
+        String namespace = null, signature = null, namespaceAndSignature = null;
+        for (int i = 0; i < namespaces.size(); i++) {
+            if (namespace == null && Collections.frequency(namespaces, namespaces.get(i)) == 1)
+                namespace = namespaces.get(i);
+            String itemSignature = signatures != null ? signatures.get(i) : null;
+            if (itemSignature != null) {
+                if (signature == null && Collections.frequency(signatures, itemSignature) == 1)
+                    signature = itemSignature;
+                if (namespaceAndSignature == null) // a namespace does not have two elements with one signature
+                    namespaceAndSignature = namespaces.get(i) + CompoundNameUtils.DELIMITER + simpleName + itemSignature;
+            }
+        }
+
+        List<String> ways = new ArrayList<>();
+        if (namespace != null)
+            ways.add(String.format("qualify the name with a namespace, e.g. %s%s%s", namespace, CompoundNameUtils.DELIMITER, simpleName));
+        if (signature != null)
+            ways.add(String.format("write the name with a signature, e.g. %s%s", name, signature));
+        if (namespace == null && signature == null && namespaceAndSignature != null)
+            ways.add(String.format("qualify the name with a namespace and a signature, e.g. %s", namespaceAndSignature));
+        if (namespace != null) {
+            Set<String> others = new LinkedHashSet<>(namespaces);
+            others.remove(namespace);
+            ways.add(String.format("add %s to PRIORITY in the module header to prefer it over %s", namespace, String.join(", ", others)));
+        }
+        return ways.isEmpty() ? null : "to choose one, " + String.join(", or ", ways);
     }
 
     public void emitNeighbourPropertyError(ScriptParser parser, String name1, String name2) throws SemanticErrorException {

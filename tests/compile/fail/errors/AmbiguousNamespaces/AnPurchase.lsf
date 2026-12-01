@@ -1,0 +1,7 @@
+MODULE AnPurchase;
+
+NAMESPACE AnPurchase;
+
+CLASS AnOrder;
+anCode = DATA STRING[10] (INTEGER);
+anFlag = DATA BOOLEAN (INTEGER);

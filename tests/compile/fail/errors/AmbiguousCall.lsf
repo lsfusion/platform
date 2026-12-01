@@ -1,0 +1,15 @@
+MODULE AmbiguousCall;
+
+REQUIRE System;
+
+// the class of x is not known here, so the use fits both sum properties, and the error listed them without the use
+// it could not resolve or a way to choose one (#2035)
+CLASS AcInvoice;
+CLASS AcPayment;
+sum = DATA NUMERIC[14,2] (AcInvoice);
+sum = DATA NUMERIC[14,2] (AcPayment);
+
+acTotal(x) = sum(x);
+
+// a qualified name keeps its namespace in the signature the error suggests
+acQualifiedTotal(x) = AmbiguousCall.sum(x);

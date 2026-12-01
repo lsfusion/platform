@@ -1,0 +1,8 @@
+MODULE AnSales;
+
+NAMESPACE AnSales;
+
+CLASS AnOrder;
+anCode = DATA STRING[10] (INTEGER);
+anFlag = DATA BOOLEAN (INTEGER);
+anFlag = DATA BOOLEAN (STRING[10]);

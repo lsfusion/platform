@@ -597,7 +597,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         } catch (ResolvingErrors.ResolvingAmbiguousError re) {
             errLog.emitAmbiguousNameError(parser, re.modules, re.name);
         } catch (ResolvingErrors.ResolvingAmbiguousPropertyError re) {
-            errLog.emitAmbiguousPropertyNameError(parser, re.foundItems, re.name);
+            errLog.emitAmbiguousPropertyNameError(parser, re.foundItems, re.name, re.callName, re.callClasses);
         } catch (ResolvingErrors.ResolvingNamespaceError re) {
             errLog.emitNamespaceNotFoundError(parser, re.namespaceName);
         } catch (ResolvingError re) {
