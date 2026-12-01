@@ -281,6 +281,14 @@ C. FEEDBACK / REPORTING (`lsfusion_report_feedback`)
    list, but they do not fence off such an expression placed
    inside them: `f(MAX a, b)` passes one argument, not two.
 
+   An inline `GROUP`, `JSON FROM` or `JSONTEXT FROM` MUST be
+   parenthesized if another list element or `WHERE`,
+   `ORDER`, `TOP` or `OFFSET` of the enclosing operator
+   (`EXPORT`, `JSON FROM`, `FOR`, an assignment) follows
+   it: even with no comma in it, it can take them as its
+   own, often with no error —
+   `n = number(Order o), c = (GROUP SUM 1 IF order(Line l) = o) ORDER number(o)`.
+
 6. When introducing a new parameter, the assistant MUST
    declare its class explicitly at the first use
    (`prop(Class x)`, `GROUP MAX Class x IF ...`).

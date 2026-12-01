@@ -49,7 +49,7 @@ The `JSON` and `JSONTEXT` operators create a property that builds JSON either fr
 
 The difference between the two keywords is the class of the returned value. `JSON` returns a value of the `JSON` class (a file holding the JSON document), while `JSONTEXT` returns a value of the `JSONTEXT` class (the JSON document as text).
 
-A property value of the `JSON` or `JSONTEXT` class (for example, one built by another property with this operator) is embedded into the resulting JSON as a nested object or array rather than as a string. This allows assembling a document with nested structures from separate JSON properties.
+A property value of the `JSON` or `JSONTEXT` class (for example, one built by another property with this operator) is embedded into the resulting JSON as a nested object or array rather than as a string. This allows assembling a document with nested structures from separate JSON properties. The `FROM` form can also be written directly as a column of another `FROM` form or of `EXPORT ... FROM`. A column or a `WHERE`, `ORDER`, `TOP` or `OFFSET` block of the enclosing operator written after such a nested form goes to the innermost operator whose syntax still has a place for it at that point, even if that operator then rejects it. A column continues the list of columns or the `ORDER` list the nested form ends with, and the nested form takes a block if its syntax still allows it, but an operator its last column ends with, such as an inline `GROUP`, takes them first when it can. Parentheses around the nested form leave them to the enclosing operator.
 
 A value of a string class is written to JSON as a string even if its text is itself JSON: such strings are [embedded](../paradigm/Structured_view.md#innerjson) only by an export to a file with the `EXPORT` operator. So the `:escapeInnerJSON` postfix is not needed here: in a column ID or an export name it is not recognized and stays part of the key. To embed a ready-made JSON text as an object or array, it is [converted](Type_conversion_operator.md) to the `JSON` or `JSONTEXT` class.
 
@@ -143,6 +143,13 @@ MESSAGE JSON FROM count = 3, items = itemsJson();
 // a string value stays a string, while a JSON class value is embedded as an array:
 // {"text":"[1,2]","list":[1,2]}
 MESSAGE JSONTEXT FROM text = '[1,2]', list = JSON('[1,2]');
+```
+
+```lsf
+// the nested FROM form is enclosed in parentheses because another column follows it:
+// {"lead":{"name":"A","phone":"1"},"offer":"X"}
+// without them offer would become a column of lead: {"lead":{"name":"A","phone":"1","offer":"X"}}
+MESSAGE JSONTEXT FROM lead = (JSONTEXT FROM name = 'A', phone = '1'), offer = 'X';
 ```
 
 ```lsf
