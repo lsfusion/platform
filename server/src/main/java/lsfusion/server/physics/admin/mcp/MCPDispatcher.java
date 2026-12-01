@@ -399,7 +399,8 @@ public class MCPDispatcher {
         return new JSONObject()
                 .put("name", TOOL_FILES_LIST)
                 .put("description", "List server-classpath resources matching a glob. Returns `files[]` (full paths with leading `/`) + `truncated` / `timedOut`.")
-                .put("inputSchema", input);
+                .put("inputSchema", input)
+                .put("annotations", readOnly());
     }
 
     private static JSONObject filesSearchDescriptor() {
@@ -418,7 +419,8 @@ public class MCPDispatcher {
         return new JSONObject()
                 .put("name", TOOL_FILES_SEARCH)
                 .put("description", "Grep server classpath: `regex` matches content per line, `pathPattern` (glob) selects which files to scan. Returns `hits[]` of `{path,line,excerpt}` + `scannedFiles` / `candidates` / `truncated` / `timedOut`.")
-                .put("inputSchema", input);
+                .put("inputSchema", input)
+                .put("annotations", readOnly());
     }
 
     private static JSONObject filesReadDescriptor() {
@@ -437,7 +439,8 @@ public class MCPDispatcher {
                         "  • Small text (< " + largeKiB + " KiB) — inline `content` (UTF-8).\n" +
                         "  • Larger text / any binary — sibling `resource` content entry (text → `resource.text`, binary → `resource.blob`); the structured payload's `resourceUri` identifies that embedded entry (it is NOT a separately fetchable URL — the bytes are already in the same response).\n" +
                         "Always sets `mimeType` (`application/octet-stream` fallback) + `bytesRead` + `eof` + `truncated`. Partial reads encode their byte range as `?range=<offset>-<end>` in the URI.")
-                .put("inputSchema", input);
+                .put("inputSchema", input)
+                .put("annotations", readOnly());
     }
 
     // Proxied to the central server (A). Descriptions mirror
@@ -490,7 +493,8 @@ public class MCPDispatcher {
                 .put("name", TOOL_RETRIEVE_DOCS)
                 .put("description",
                         "Search official lsFusion documentation, or read articles of it by name. TWO SELECTORS, at least one required, and which you pass decides what you get: `query` alone searches all three branches by meaning and returns ranked chunks; `article` alone WALKS the named articles from the top in document order — omit `query` to traverse; both together search inside them. Keeping `query` while adding `article` gets you a ranked search, not a traversal. Returns `{docs:[{id,source,text,score,query}], status}`; `status` is one sentence saying whether this response is the whole answer and, when it is not, the exact call that continues it. `score` is cosine similarity and is NULL in a traversal, which has nothing to be similar to; when it is null the list is in document order. ROUTING: reach for `article` after a search, when a chunk is on the right subject but visibly partial — the constraint it depends on, the case it omits and the table it points at are elsewhere in the SAME article and invisible from inside the chunk. Its name is already in front of you: the part of the chunk `id` before `::`, or the basename of any `.md` link in the text. Searching again with different wording is the move this replaces. Omit `type` by default: each branch has its own share of the response, so setting `type` only removes the other two branches — it does not improve the branch it keeps — and naming an article picks its branch already. For capability maps and coding rules use `lsfusion_get_guidance`, which returns whole articles; reading the rules of an area you are about to work in is mandatory. The corpus is English-only (`docs/en/`) — cross-lingual embeddings make non-English queries work, but English wording gives the best recall.")
-                .put("inputSchema", input);
+                .put("inputSchema", input)
+                .put("annotations", readOnly());
     }
 
     // Proxied to the central server (A). Description mirrors mcp/server.py::lsfusion_get_guidance
@@ -515,7 +519,8 @@ public class MCPDispatcher {
         return new JSONObject()
                 .put("name", TOOL_GET_GUIDANCE)
                 .put("description", "Read ONE lsFusion guidance article WHOLE — the coding rules of an area (`rules`) or its capability map (`brief`). These two branches are a small hierarchy of articles, not a search corpus: you name an article and receive all of it, so nothing relevant can be silently withheld the way a top-N chunk retrieval withholds it. Call with NO arguments at the start of any lsFusion task: that returns the top article of both branches, each carrying the base material plus the complete map of its branch, and the `rules` map states per area the point at which reading that area's article stops being optional. ROUTING for `brief`: read an area's brief when the task describes an outcome and nothing already in hand names a likely lsFusion construct for it — that is what stops a mechanism being reinvented. When candidate constructs are already named, use `lsfusion_retrieve_docs` to assess them (`paradigm` for how they differ, `how-to` for what the usual scenario picks), and read the area's brief if none looks suitable. Apply each rule at its stated strength (MUST / MUST NOT are binding; SHOULD / SHOULD NOT are recommendations). The reference documentation — syntax (`language`), concepts (`paradigm`), recipes (`how-to`) — is a different tool, `lsfusion_retrieve_docs`, and so is reading one of ITS articles by name: that is its `article` parameter, which this tool does not have. Every article is fenced by `=== BEGIN ... ===` / `=== END ... ===`; the END fence is what proves you are holding the complete text, so if it is missing — or your client saved the result to a file and showed you a preview — read the full file before using anything from it.")
-                .put("inputSchema", input);
+                .put("inputSchema", input)
+                .put("annotations", readOnly());
     }
 
     // Proxied to the central server (A). Schema mirrors mcp/tools/feedback.py::FeedbackReport, its
@@ -765,6 +770,12 @@ public class MCPDispatcher {
                         .put(new JSONObject().put("required", new JSONArray().put("base64")))
                         .put(new JSONObject().put("required", new JSONArray().put("text"))))
                 .put("additionalProperties", false);
+    }
+
+    // MCP's hint that a tool only reads - a hint: what a client asks the user before is the client's to decide; the
+    // application's page passes it on to the browser's agent (WebMCP has the same hint)
+    private static JSONObject readOnly() {
+        return new JSONObject().put("readOnlyHint", true);
     }
 
     private static JSONObject strProp(String description) {

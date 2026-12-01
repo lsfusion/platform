@@ -16,7 +16,8 @@ import static org.junit.Assert.assertTrue;
 
 // WebMCP: the page registers the tools of the application's MCP server with the browser's agent. A tool is the server's
 // - its description, what it is called with and what it answers -, and the page substitutes only the run of
-// lsfusion_eval where the user works: in the navigator, or in the form the call's `form` says. And a tool of its own,
+// lsfusion_eval where the user works: in the navigator, or in the form the call's `form` says, and adds to what the
+// agent is told: which tools only read and which can save, what the guidance gives on the page. And a tool of its own,
 // lsfusion_client, which calls a method of a form's controller, or of the navigator's. The agent is a stand-in here: a
 // document.modelContext that keeps the tools registered with it, and refuses one as a browser does - a name taken or
 // not a name, no description, no run. The page registers its tools as it loads, so the stand-in is put there before,
@@ -104,18 +105,49 @@ public class UiWebMCPIT extends UiTest {
         return requests(request -> request.postData().contains("\"method\":\"tools/call\""));
     }
 
-    // the tools are the server's, their descriptions too - the one of the tool the page runs itself among them -, but
-    // the page's own
+    private static final String GUIDANCE_TOOL = "lsfusion_get_guidance";
+
+    // the tools are the server's, their descriptions too - the one of the tool the page runs itself among them, not the
+    // guidance's (theGuidanceOpensWithWhatItGivesThePage) -, but the page's own
     @Test
     public void thePageRegistersTheToolsOfTheServer() {
         loadWithAgent();
-        String described = "tools => tools.map(tool => tool.name + ': ' + tool.description + JSON.stringify(window.uiWebMCPShape(tool.inputSchema))).sort().join('\\n')";
+        String described = "tools => tools.map(tool => tool.name + ': ' + (tool.name === '" + GUIDANCE_TOOL + "' ? '' : tool.description) + JSON.stringify(window.uiWebMCPShape(tool.inputSchema))).sort().join('\\n')";
         Object listed = page.evaluate("() => window.uiWebMCPServer('tools/list').then(list => (" + described + ")(list.tools))");
         assertTrue("the server lists lsfusion_eval among its tools: " + listed, String.valueOf(listed).contains("lsfusion_eval: "));
         for (String own : PAGE_TOOLS)
             assertTrue("... and not the page's own: " + listed, !String.valueOf(listed).contains(own + ": "));
         assertEquals(listed, page.evaluate("own => (" + described + ")(Object.keys(window.uiWebMCPTools).filter(name => own.indexOf(name) < 0).map(name => window.uiWebMCPTools[name]))", PAGE_TOOLS));
         assertEquals("form,params,script", page.evaluate("() => Object.keys(window.uiWebMCPTools.lsfusion_eval.inputSchema.properties).sort().join()"));
+    }
+
+    // the guidance's tool opens with what its call with no arguments gives an agent on the page, in place of the
+    // sentence of the server's description that has the call made at the start of an lsFusion task - which the server's
+    // is to have, or the page's keeps it after the opening
+    @Test
+    public void theGuidanceOpensWithWhatItGivesThePage() {
+        loadWithAgent();
+        String called = "Call with NO arguments at the start of any lsFusion task: that returns the top article of both branches, each carrying";
+        String server = (String) page.evaluate("name => window.uiWebMCPServer('tools/list').then(list => list.tools.find(tool => tool.name === name).description)", GUIDANCE_TOOL);
+        assertTrue(server, server.contains(called));
+        String description = (String) page.evaluate("name => window.uiWebMCPTools[name].description", GUIDANCE_TOOL);
+        assertEquals("With no arguments, this read-only tool returns the starting reference for using this page's tools, meant for one call per conversation, before the first use of any other tool on this page. It covers working with the application through them — choosing a tool, the session a change is made in, what to confirm with the user, customization — and the base model and coding rules of lsFusion, the platform the application is built on, in which scripts and customizations are written. It takes no data of the user. Its answer holds a `brief` and a `rules` article for each of `via_webapp` (this page), `via_app` (the application's tools) and `top` (lsFusion's base). "
+                + server.replace(called, "Each top article carries"), description);
+        assertTrue(description, !description.contains("at the start of any lsFusion task"));
+    }
+
+    // the hints the agent is given of a tool: what is run where the user works can save what it changes - the page's
+    // hint -, what reads the guidance, the documentation or the application's files only reads - /mcp's hint, which the
+    // page passes on (McpToolsIT) -, and the feedback's report is neither
+    @Test
+    public void thePageSaysWhichToolsOnlyReadAndWhichCanSave() {
+        loadWithAgent();
+        List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search",
+                "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
+        assertEquals(GUIDANCE_TOOL + ": readOnlyHint, lsfusion_retrieve_docs: readOnlyHint, lsfusion_files_list: readOnlyHint, lsfusion_files_read: readOnlyHint, lsfusion_files_search: readOnlyHint, "
+                        + "lsfusion_eval: consequentialHint, lsfusion_exec: consequentialHint, " + CLIENT_TOOL + ": consequentialHint, " + OPERATION_TOOL + ": consequentialHint, lsfusion_report_feedback: ",
+                page.evaluate("names => names.map(name => { const hints = window.uiWebMCPTools[name].annotations || {};"
+                        + " return name + ': ' + Object.keys(hints).filter(hint => hints[hint] === true).sort().join(); }).join(', ')", tools));
     }
 
     // the page's requests to /mcp say they are the page's - `via=webapp` in their query -, which the server tells the

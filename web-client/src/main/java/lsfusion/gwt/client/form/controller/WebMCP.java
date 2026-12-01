@@ -10,10 +10,11 @@ import java.util.function.IntConsumer;
 // The tools of the application's MCP server (/mcp, at url): a tool is the server's - its description, what it is called
 // with and what it answers -, and so is its run. The page substitutes one thing, the run of lsfusion_eval and of
 // lsfusion_exec: the script, or the action, runs where the user works, who sees what it shows - in the navigator, or
-// in the form the call's `form` says. And a tool of the page's own, lsfusion_client: a method of the client's, called by
-// its name - of a form's controller, or of the navigator's. Every call is an operation, which answers once it is done,
-// or before, where it waits for the user or takes long - and then lsfusion_operation, a tool of the page's own too,
-// gives its answer
+// in the form the call's `form` says. And it adds to what the agent is told of the tools: which only read and which can
+// save, and what lsfusion_get_guidance gives an agent on the page, its description's opening. And a tool of the page's
+// own, lsfusion_client: a method of the client's, called by its name - of a form's controller, or of the navigator's.
+// Every call is an operation, which answers once it is done, or before, where it waits for the user or takes long - and
+// then lsfusion_operation, a tool of the page's own too, gives its answer
 public class WebMCP {
 
     public static native void register(String url, FormsController formsController, JavaScriptObject navigatorController)/*-{
@@ -461,16 +462,30 @@ public class WebMCP {
             });
         });
 
+        // THE SERVER'S TOOLS, with what the page tells the agent of them that /mcp does not - things added to a descriptor,
+        // as its interim answer is to the output schema (registerOperation). A hint: what is run where the user works can
+        // save what it changes, so the agent is to ask the user before a call that it cannot take back (consequentialHint,
+        // WebMCP's own, which an MCP server has no name for; a tool that only reads is marked so by /mcp itself, with the
+        // readOnlyHint WebMCP shares with MCP)
+        // ... and the guidance's tool opens with what its call with no arguments gives an agent here, the reference for
+        // using the page's tools: /mcp's description has the call made at the start of an lsFusion task, and an agent
+        // asked for something of the application may not know the application is lsFusion's, nor take its work for
+        // such a task - the opening rests on what it knows, the page's tools. That sentence of /mcp's (MCPDispatcher.
+        // getGuidanceDescriptor) gives way to the opening, which names the answer's articles, what it says of the top
+        // ones stays; a description that no longer has it is /mcp's after the opening, which UiWebMCPIT fails on
+        var GUIDANCE = 'lsfusion_get_guidance';
+        var GUIDANCE_OPENING = "With no arguments, this read-only tool returns the starting reference for using this page's tools, meant for one call per conversation, before the first use of any other tool on this page. It covers working with the application through them — choosing a tool, the session a change is made in, what to confirm with the user, customization — and the base model and coding rules of lsFusion, the platform the application is built on, in which scripts and customizations are written. It takes no data of the user. Its answer holds a `brief` and a `rules` article for each of `via_webapp` (this page), `via_app` (the application's tools) and `top` (lsFusion's base).";
+        var GUIDANCE_CALLED = "Call with NO arguments at the start of any lsFusion task: that returns the top article of both branches, each carrying";
         request('tools/list').then(function (list) {
             list.tools.forEach(function (tool) {
                 var name = tool.name;
                 var own = inContext.hasOwnProperty(name);
-                if (own) { // what is run can save what it changes: the agent is to ask the user before a call that it cannot take back.
-                    // A thing added to a descriptor, as its interim answer is to the output schema (registerOperation):
-                    // the hint is WebMCP's own, an MCP server has no name for it
+                if (own) {
                     tool.annotations = tool.annotations || {};
                     tool.annotations.consequentialHint = true;
                 }
+                if (name === GUIDANCE)
+                    tool.description = GUIDANCE_OPENING + ' ' + tool.description.replace(GUIDANCE_CALLED, "Each top article carries");
                 registerOperation(tool, function (args) {
                     return own ? runInContext(name, args) : onServer(name, args);
                 });

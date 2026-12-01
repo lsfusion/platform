@@ -152,6 +152,18 @@ public class McpToolsIT {
         return result.getJSONArray("content").getJSONObject(0).getString("text");
     }
 
+    // a tool that only reads - the application's files, the documentation, the guidance - is marked so, with MCP's
+    // readOnlyHint; one that runs code or sends a report is not
+    @Test
+    public void theToolsThatOnlyReadAreMarkedSo() throws Exception {
+        for (String name : Arrays.asList("lsfusion_files_list", "lsfusion_files_search", "lsfusion_files_read", "lsfusion_retrieve_docs", "lsfusion_get_guidance"))
+            Assert.assertTrue(name, tool(name).getJSONObject("annotations").getBoolean("readOnlyHint"));
+        for (String name : Arrays.asList("lsfusion_eval", "lsfusion_exec", "lsfusion_report_feedback")) {
+            JSONObject annotations = tool(name).optJSONObject("annotations");
+            Assert.assertFalse(name, annotations != null && annotations.optBoolean("readOnlyHint"));
+        }
+    }
+
     // the eval tool's params are JSON values, each given to the class of its parameter as an http request gives a string
     private static final String EVAL_NUMBER = "run(INTEGER i, BOOLEAN b) { RETURN (IF b THEN 'yes ' ELSE 'no ') + STRING[10](i + 1); }";
 
