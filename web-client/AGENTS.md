@@ -16,3 +16,20 @@ A change of those methods, or of the code under them that decides what one takes
 - **A row** reaches a method as its key, which `WebMCP.readRow` reads. A method that takes the row in no place of its own — among its options, beside a value — needs a `call` in its entry.
 
 The tool's description says only what a method does, takes and answers. What the tool is for is in `docs/paradigm/{en,ru}/MCP_server.md`.
+
+## Checking the UI in headless Chrome (CDP)
+
+The recipe for the UI / visual verification that `../AGENTS.md` asks of a UI-shaped change; its evidence rule is there.
+
+```
+google-chrome --headless=new --remote-debugging-port=9333 \
+  --user-data-dir=/tmp/chrome-profile-headless --window-size=1280,800 &
+```
+
+The persistent `--user-data-dir` keeps a one-time login across sessions. Once it listens, open a tab (modern Chrome requires `PUT`):
+
+```
+curl -s -X PUT "http://localhost:9333/json/new?http://localhost:8080/main"
+```
+
+Or attach to an existing tab via `GET /json/list` and drive `Page.navigate`. The response carries the tab's `webSocketDebuggerUrl`; drive JS evaluation, clicks and screenshots over that websocket via CDP (`Runtime.evaluate`, `Page.captureScreenshot`, or in-page `html-to-image` / `html2canvas`).
