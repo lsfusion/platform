@@ -22,6 +22,7 @@ import lsfusion.server.data.QueryEnvironment;
 import lsfusion.server.data.sql.SQLSession;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.sql.lambda.SQLCallable;
+import lsfusion.server.data.sql.lambda.SQLRunnable;
 import lsfusion.server.data.sql.syntax.SQLSyntax;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.data.value.DataObject;
@@ -63,6 +64,7 @@ import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstan
 import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyObjectInterfaceInstance;
 import lsfusion.server.logics.form.interactive.listener.CustomClassListener;
+import lsfusion.server.logics.form.open.interactive.ContainerShowFormType;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.navigator.controller.manager.NavigatorsManager;
@@ -857,7 +859,14 @@ public class ExecutionContext<P extends PropertyInterface> implements UserIntera
         ExecutionContext<P> formContext = override(form.getCustomizeLM(openerLM));
         FormInstance newFormInstance = formContext.createFormInstance(form, mapObjects, getSession(), true, options);
         newFormInstance.openerLM = openerLM;
-        formContext.requestFormUserInteraction(newFormInstance, options);
+        SQLRunnable request = () -> formContext.requestFormUserInteraction(newFormInstance, options);
+        // IN a container, the open is an interaction with the client of the form in context: SHOW and DIALOG resolve
+        // IN against that form (FormInteractiveAction), and a form recreated IN a container (FormRecreateAction) is
+        // that form itself - its init over, the new form is requested at once and replaces it in this answer
+        if (options.type instanceof ContainerShowFormType)
+            getFormInstance(false, false).interact(request);
+        else
+            request.run();
 
         FormInstance recreatedForm = newFormInstance.recreatedForm;
         return recreatedForm != null ? recreatedForm : newFormInstance;

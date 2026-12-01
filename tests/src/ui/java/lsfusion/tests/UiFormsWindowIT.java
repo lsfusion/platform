@@ -28,7 +28,8 @@ public class UiFormsWindowIT extends UiTest {
 
     private static final String FOLDER = "UiFormsWindow.uiFormsWindow";
     private static final String FIRST = "UiFormsWindow.uiFormsWindowFirst", SECOND = "UiFormsWindow.uiFormsWindowSecond",
-            ITEMS = "UiFormsWindow.uiFormsWindowItems", GUEST = "UiFormsWindow.uiFormsWindowGuest";
+            ITEMS = "UiFormsWindow.uiFormsWindowItems", GUEST = "UiFormsWindow.uiFormsWindowGuest",
+            HOST = "UiFormsWindow.uiFormsWindowHost", PICKER = "UiFormsWindow.uiFormsWindowPicker";
 
     // a window of one form closes the form it displaces at once - on the server too -, which is what it does with no
     // CLOSE said, and shows nothing of its own around the form it draws: no tab strip (#1842)
@@ -694,6 +695,43 @@ public class UiFormsWindowIT extends UiTest {
         assertThat(launcher).hasCount(0);
         settled();
         assertThat(form(GUEST)).hasCount(0);
+    }
+
+    // a form opened from the navigator that shows another one in a container of its own as it is built, in its ON INIT:
+    // the other form is drawn there. Its open came to the client before the form's own, and was looked for a container
+    // in the navigator, which has no form, and failed
+    @Test
+    public void aFormShownInAContainerOfAFormBeingOpenedFromTheNavigatorIsDrawnThere() throws Exception {
+        Locator host = open(FOLDER, HOST);
+        assertThat(host.locator("[lsfusion-container='hostPane'] [lsfusion-form='" + GUEST + "']")).isVisible();
+    }
+
+    // ... and opened from a button of another form: the other form is drawn in the form being opened, not in the form the
+    // button is in. Its open came first, and was looked for a container in the launcher
+    @Test
+    public void aFormShownInAContainerOfAFormBeingOpenedFromAFormIsDrawnThere() throws Exception {
+        Locator launcher = launcher(), host = form(HOST);
+        action(launcher, "uiFormsWindowHostIntoForms").click();
+        assertThat(host.locator("[lsfusion-container='hostPane'] [lsfusion-form='" + GUEST + "']")).isVisible();
+        assertThat(launcher.locator("[lsfusion-form='" + GUEST + "']")).hasCount(0);
+    }
+
+    // ... and as a floating window the button waits for, whose open is the last of the answer
+    @Test
+    public void aFormShownInAContainerOfAFormBeingOpenedAsAWindowIsDrawnThere() throws Exception {
+        Locator launcher = launcher(), host = page.locator(".modal-form [lsfusion-form='" + HOST + "']");
+        action(launcher, "uiFormsWindowHostFloating").click();
+        assertThat(host.locator("[lsfusion-container='hostPane'] [lsfusion-form='" + GUEST + "']")).isVisible();
+    }
+
+    // ... and shown there by an event of the form's first reading - its ON CHANGE of the item that reading makes current
+    // -, which runs in the request opening the form too, the navigator's: the other form is drawn there. Its open came
+    // first, and was looked for a container in the navigator, which has no form, and failed
+    @Test
+    public void aFormShownInAContainerOfAFormByAnEventOfItsFirstReadingIsDrawnThere() throws Exception {
+        seed();
+        Locator picker = open(FOLDER, PICKER);
+        assertThat(picker.locator("[lsfusion-container='pickerPane'] [lsfusion-form='" + GUEST + "']")).isVisible();
     }
 
     // a floating form not waited for whose answer comes after the client's placeholder - the window the client shows

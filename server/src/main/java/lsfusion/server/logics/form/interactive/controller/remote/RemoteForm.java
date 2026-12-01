@@ -276,6 +276,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             if (refresh) {
                 form.formRefresh();
             }
+            // the form's first request for its changes, which its first actions ask for (getFirstActions), ends its
+            // init: what the init kept for the client runs, in the form's own request; later requests find it ended
+            form.endInit();
         }, forceLocalEvents);
     }
 
@@ -1110,15 +1113,15 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         return super.requestUserInteraction(action);
     }
 
-    public FormClientData initClientData(ExecutionStack stack) {
+    public FormClientData initClientData(ExecutionStack stack) throws SQLException, SQLHandledException {
         FormInstanceContext context = getRemoteContext();
         // the first actions last: the user preferences read before them set the columns the user hides, which the first
         // reading leaves out
         return new FormClientData(getSID(), getCanonicalName(), getUserPreferences(), getRichDesignByteArray(context), form.options.getInputGroupObjects(), getFirstActions(stack, context));
     }
 
-    // null - the client asks for the changes itself
-    private ClientAction[] getFirstActions(ExecutionStack stack, FormInstanceContext context) {
+    // null - the client asks for the changes itself, and that request ends the form's init
+    private ClientAction[] getFirstActions(ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
         if (Settings.get().isDisableFirstChangesOptimization())
             return null;
         // the first changes, then the actions the first reading makes - a LOCALASYNC form's AsyncGetRemoteChanges, which
@@ -1129,6 +1132,12 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         MList<ClientAction> mReadingActions = ListFact.mList();
         byte[] changes = getFormChangesByteArray(stack, context, false, mReadingActions);
         ImList<ClientAction> actions = ListFact.add(new ProcessFormChangesClientAction(-1, changes), mReadingActions.immutableList());
+        // then asking for the changes again, if the form's init - its ON INIT, this reading - kept what it addresses to
+        // its client: that request runs it. With nothing kept, the init ends with the open
+        if (form.hasInitInteractions())
+            actions = actions.addList(new AsyncGetRemoteChangesClientAction(false));
+        else
+            form.endInit();
         return actions.toArray(new ClientAction[actions.size()]);
     }
 

@@ -61,6 +61,7 @@ import lsfusion.server.data.sql.SQLSession;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.sql.lambda.SQLCallable;
 import lsfusion.server.data.sql.lambda.SQLFunction;
+import lsfusion.server.data.sql.lambda.SQLRunnable;
 import lsfusion.server.data.sql.syntax.SQLSyntax;
 import lsfusion.server.data.stat.Stat;
 import lsfusion.server.data.type.ObjectType;
@@ -216,6 +217,39 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     // the module of the code that opened the form (ExecutionContext.createAndRequestFormInstance) : its code is
     // compiled under it, it is recreated under it
     public EvalScriptingLogicsModule openerLM;
+
+    // A form's init - its ON INIT, as it is created, and its first reading with the events of that reading, made with its
+    // client data (RemoteForm.initClientData) unless the first changes optimization is off - runs in the request that
+    // opens the form, and the open goes to the client in that request's answer, after what the init does there. So until
+    // the client's first request for the form's changes (endInit), what the form addresses to its client waits
+    // (interact): the opens of forms IN its containers are kept and run by that request, which its first actions ask the
+    // client for (RemoteForm.getFirstActions) - with nothing kept, the wait ends with the open.
+    // Sacrificed: a form opened with no client (openFormsWithoutClient) runs none of what is kept, nor does a form of
+    // the external form API (refused for now), which asks for no changes
+    private List<SQLRunnable> initInteractions = new ArrayList<>(); // null - the init has ended
+
+    // an interaction with its own client, which the form may ask for during its init
+    public void interact(SQLRunnable interaction) throws SQLException, SQLHandledException {
+        if (initInteractions != null)
+            initInteractions.add(interaction);
+        else
+            interaction.run();
+    }
+
+    public boolean hasInitInteractions() {
+        return initInteractions != null && !initInteractions.isEmpty();
+    }
+
+    // the form's client has it: what the init kept runs, in the current request, and what the form addresses to its
+    // client from now on goes at once
+    public void endInit() throws SQLException, SQLHandledException {
+        List<SQLRunnable> interactions = initInteractions;
+        if (interactions == null) // ended before
+            return;
+        initInteractions = null;
+        for (SQLRunnable interaction : interactions)
+            interaction.run();
+    }
 
     // "закэшированная" проверка присутствия в интерфейсе, отличается от кэша тем что по сути функция от mutable объекта
     protected Set<PropertyDrawInstance> isShown = new HashSet<>();

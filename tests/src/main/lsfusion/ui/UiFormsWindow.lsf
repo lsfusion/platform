@@ -325,6 +325,37 @@ uiFormsWindowGuestAgain 'Guest again' () {
 uiFormsWindowGuestRecreate 'Recreate guest' () { formRecreate(); }
 EXTEND FORM uiFormsWindowGuest PROPERTIES() uiFormsWindowGuestAgain, uiFormsWindowGuestRecreate;
 
+// a form that shows the guest in a container of its own as it is built, in its ON INIT - opened from the navigator, and
+// from the launcher's buttons: into System.forms, and as a floating window the button waits for
+FORM uiFormsWindowHost 'Host';
+DESIGN uiFormsWindowHost {
+    NEW hostPane {
+        caption = 'Host pane';
+    }
+}
+EXTEND FORM uiFormsWindowHost
+    EVENTS ON INIT { SHOW uiFormsWindowGuest IN uiFormsWindowHost.hostPane NOWAIT; }
+;
+uiFormsWindowHostIntoForms 'Host into forms' () { SHOW uiFormsWindowHost WINDOW NOWAIT; }
+uiFormsWindowHostFloating 'Host, floating' () { SHOW uiFormsWindowHost FLOAT WAIT; }
+EXTEND FORM uiFormsWindowLauncher PROPERTIES() uiFormsWindowHostIntoForms, uiFormsWindowHostFloating;
+
+// ... and one that shows it there in an event of its first reading - its ON CHANGE of the item that reading makes
+// current -, which runs in the request opening the form too; opened from the navigator
+FORM uiFormsWindowPicker 'Picker'
+    OBJECTS i = UiFormsWindowItem
+    PROPERTIES(i) READONLY uiFormsWindowName
+    FILTERS uiFormsWindowShown(i)
+;
+DESIGN uiFormsWindowPicker {
+    NEW pickerPane {
+        caption = 'Picker pane';
+    }
+}
+EXTEND FORM uiFormsWindowPicker
+    EVENTS ON CHANGE i { SHOW uiFormsWindowGuest IN uiFormsWindowPicker.pickerPane NOWAIT; }
+;
+
 // the launcher's close, after a mark: the client does not predict what stands after the mark's APPLY, so the launcher
 // stays in its window until the answer - and, NOWAIT, in use: the request does not block the page meanwhile
 uiFormsWindowCloseAfterMark 'Close after a mark' () {
@@ -431,6 +462,8 @@ NAVIGATOR {
         NEW uiFormsWindowActivateSecond;
         NEW uiFormsWindowFirstAndPushIntoForms;
         NEW uiFormsWindowCloseSourceAndPushIntoForms;
+        NEW uiFormsWindowHost;
+        NEW uiFormsWindowPicker;
     }
 }
 
