@@ -13,7 +13,6 @@ import lsfusion.interop.navigator.ClientSettings;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
 import lsfusion.interop.session.*;
 import org.apache.commons.net.util.Base64;
-import org.castor.core.util.Base64Decoder;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -142,7 +141,7 @@ public class LogicsSessionObject {
     }
 
     private FileData getFileData(String base64) {
-        return base64 != null ? new FileData(Base64Decoder.decode(base64)) : null;
+        return base64 != null ? new FileData(Base64.decodeBase64(base64)) : null;
     }
 
     public static InitSettings getInitSettings(SessionInfo sessionInfo, RemoteNavigatorInterface remoteNavigator, ConvertFileValue convertFileValue) throws RemoteException {

@@ -33,7 +33,6 @@
         <!-- and check for jackson version conflicts -->
         <jasper.version>6.21.3</jasper.version>
         <jasper.htmlcomponent.version>6.20.5</jasper.htmlcomponent.version>
-        <castor.core.version>1.4.1</castor.core.version>
         <ecj.version>3.17.0</ecj.version>
         <apache.poi.version>5.5.1</apache.poi.version>
         <opensagres.xdocreport.version>2.0.6</opensagres.xdocreport.version>
@@ -233,11 +232,6 @@
                 <groupId>net.sf.jasperreports</groupId>
                 <artifactId>jasperreports-html-component</artifactId>
                 <version>${jasper.htmlcomponent.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.codehaus.castor</groupId>
-                <artifactId>castor-core</artifactId>
-                <version>${castor.core.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.poi</groupId>
