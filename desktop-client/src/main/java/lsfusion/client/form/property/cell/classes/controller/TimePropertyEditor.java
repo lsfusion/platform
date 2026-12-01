@@ -2,14 +2,13 @@ package lsfusion.client.form.property.cell.classes.controller;
 
 import lsfusion.client.form.property.ClientPropertyDraw;
 
+import java.sql.Time;
 import java.text.SimpleDateFormat;
 import java.time.LocalTime;
 import java.util.Date;
 
-import static lsfusion.base.DateConverter.dateToTime;
 import static lsfusion.base.DateConverter.timeToDate;
 import static lsfusion.base.TimeConverter.localTimeToSqlTime;
-import static lsfusion.base.TimeConverter.sqlTimeToLocalTime;
 
 public class TimePropertyEditor extends DatePropertyEditor {
     public TimePropertyEditor(Object value, SimpleDateFormat format, ClientPropertyDraw property) {
@@ -24,6 +23,6 @@ public class TimePropertyEditor extends DatePropertyEditor {
 
     @Override
     public Object dateToValue(Date date) {
-        return sqlTimeToLocalTime(dateToTime(date));
+        return date != null ? new Time(date.getTime()).toLocalTime() : null;
     }
 }

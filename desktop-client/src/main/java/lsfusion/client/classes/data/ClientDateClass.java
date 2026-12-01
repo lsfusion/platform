@@ -78,6 +78,41 @@ public class ClientDateClass extends ClientFormatClass<SimpleDateFormat> impleme
         return result;
     }
 
+    //converts the given format into a new one where every numeric field gets its maximum width
+    //this is needed to build a correct mask for the editor
+    public static SimpleDateFormat createDateEditFormat(SimpleDateFormat simpleFormat) {
+        String doubleSymbols = "GMwdaHhKkms";
+
+        String pattern = simpleFormat.toPattern();
+        int patternLength = pattern.length();
+        StringBuilder resultPattern = new StringBuilder(patternLength);
+        for (int i = 0; i < patternLength;) {
+            char ch = pattern.charAt(i);
+
+            int chCnt = 1;
+            while (i + chCnt < patternLength && pattern.charAt(i + chCnt) == ch) ++chCnt;
+            i += chCnt;
+
+            if (ch == 'Y' || ch == 'y') {
+                if (chCnt > 2) {
+                    chCnt = 4;
+                } else {
+                    chCnt = 2;
+                }
+            } else if (ch == 'S') {
+                chCnt = 3;
+            } else if (doubleSymbols.indexOf(ch) != -1) {
+                //round up to the nearest even number
+                chCnt = ((chCnt + 1) >> 1) << 1;
+            }
+            for (int j = 0; j < chCnt; ++j) {
+                resultPattern.append(ch);
+            }
+        }
+
+        return new SimpleDateFormat(resultPattern.toString());
+    }
+
     @Override
     public PropertyEditor getDataClassEditorComponent(Object value, ClientPropertyDraw property, AsyncChangeInterface asyncChange) {
         return new DatePropertyEditor(value, getEditFormat(property), property);

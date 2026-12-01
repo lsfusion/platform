@@ -24,6 +24,7 @@ import java.time.format.FormatStyle;
 import java.util.Date;
 
 import static lsfusion.base.DateConverter.*;
+import static lsfusion.client.classes.data.ClientDateClass.createDateEditFormat;
 import static lsfusion.client.form.property.cell.EditBindingMap.EditEventFilter;
 
 public class ClientDateTimeClass extends ClientFormatClass<SimpleDateFormat> implements ClientTypeClass {

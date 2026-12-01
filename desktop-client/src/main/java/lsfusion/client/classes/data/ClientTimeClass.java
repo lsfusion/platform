@@ -21,9 +21,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 
-import static lsfusion.base.DateConverter.createDateEditFormat;
 import static lsfusion.base.TimeConverter.localTimeToSqlTime;
 import static lsfusion.base.TimeConverter.sqlTimeToLocalTime;
+import static lsfusion.client.classes.data.ClientDateClass.createDateEditFormat;
 import static lsfusion.client.form.property.cell.EditBindingMap.EditEventFilter;
 
 public class ClientTimeClass extends ClientFormatClass<SimpleDateFormat> implements ClientTypeClass {

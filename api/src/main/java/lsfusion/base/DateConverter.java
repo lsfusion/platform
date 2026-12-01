@@ -5,7 +5,6 @@ import lsfusion.interop.form.property.cell.IntervalValue;
 
 import java.sql.Time;
 import java.sql.Timestamp;
-import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,54 +39,10 @@ public class DateConverter {
         return new Date(time.getTime());
     }
 
-    public static java.sql.Time dateToTime(Date date) {
-        if (date == null) return null;
-
-        return new Time(date.getTime());
-    }
-
     public static java.sql.Timestamp dateToStamp(Date date) {
         if (date == null) return null;
 
         return new Timestamp(date.getTime());
-    }
-
-    public static SimpleDateFormat createDateEditFormat(SimpleDateFormat simpleFormat) {
-        //преобразует данный формат в новый, в котором всем числовым полям даётся максимум места
-        //это нужно для того, чтобы можно было создать корректную маску для эдитора
-
-        String doubleSymbols = "GMwdaHhKkms";
-
-        String pattern = simpleFormat.toPattern();
-        int patternLength = pattern.length();
-        StringBuilder resultPattern = new StringBuilder(patternLength);
-        for (int i = 0; i < patternLength;) {
-            char ch = pattern.charAt(i);
-
-            int chCnt = 1;
-            while (i + chCnt < patternLength && pattern.charAt(i + chCnt) == ch) ++chCnt;
-            i += chCnt;
-
-            if (ch == 'Y' || ch == 'y') {
-                if (chCnt > 2) {
-                    chCnt = 4;
-                } else {
-                    chCnt = 2;
-                }
-            } else if (ch == 'S') {
-                chCnt = 3;
-            } else if (doubleSymbols.indexOf(ch) != -1) {
-                //округляем до верхнего чётного
-                chCnt = ((chCnt + 1) >> 1) << 1;
-            }
-            for (int j = 0; j < chCnt; ++j) {
-                resultPattern.append(ch);
-            }
-        }
-
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat(resultPattern.toString());
-//        simpleDateFormat.set2DigitYearStart(new Date(45, 1, 1));
-        return simpleDateFormat;
     }
 
     private static final Map<String, String> DATE_FORMAT_REGEXPS = new HashMap<>();
