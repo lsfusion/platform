@@ -12,7 +12,8 @@ import java.util.function.IntConsumer;
 // lsfusion_exec: the script, or the action, runs where the user works, who sees what it shows - in the navigator, or
 // in the form the call's `form` says. And it adds to what the agent is told of the tools: which only read and which can
 // save, and what lsfusion_get_guidance gives an agent on the page, its description's opening. And a tool of the page's
-// own, lsfusion_client: a method of the client's, called by its name - of a form's controller, or of the navigator's.
+// own, lsfusion_client: a method of the client's, called by its name - of a form's controller, or of the navigator's -,
+// and its read, lsfusion_client_state: what the client has, as the controllers' state gives it.
 // Every call is an operation, which answers once it is done, or before, where it waits for the user or takes long - and
 // then lsfusion_operation, a tool of the page's own too, gives its answer
 public class WebMCP {
@@ -23,11 +24,15 @@ public class WebMCP {
         if (!modelContext)
             return;
 
-        // a tool handed to the agent, with what its call runs (execute). A tool the browser refuses - a name another
-        // script of the page has taken - does not keep the others out; the refusal is thrown where registerTool returns no
-        // promise yet
+        // a tool handed to the agent, with what its call runs (execute), answered so (answered) - what the run throws
+        // is the tool's failure. A tool the browser refuses - a name another script of the page has taken - does not
+        // keep the others out; the refusal is thrown where registerTool returns no promise yet
         function registerTool(tool, execute) {
-            tool.execute = execute;
+            tool.execute = function (args) {
+                return answered(tool.name, function () {
+                    return execute(args);
+                });
+            };
             new $wnd.Promise(function (resolve) {
                 resolve(modelContext.registerTool(tool));
             }).then(null, function (e) {
@@ -269,6 +274,21 @@ public class WebMCP {
             });
         }
 
+        // ... as a tool's schema says it, with what the form is for the tool
+        var FORM_ADDRESS = "the address of ONE open form, by any of its `name`, `label` and `window` — a failure when it names no form, or several —, or `{}`, the form the user is in — a failure when the user is in none. The page shows the address on the form's element, in the attributes `lsfusion-form` (the name), `lsfusion-form-label` and `lsfusion-form-window`, each that the form has, and lsfusion_client_state with no `form` lists the open forms by it.";
+        function formSchema(description) {
+            return {
+                type: 'object',
+                properties: {
+                    name: { type: 'string', description: "The form's name, `Namespace.form`." },
+                    label: { type: 'string', description: "The label the form was opened with, `''` for a form opened without one." },
+                    window: { type: 'string', description: "The name of the `FORMS` window the form is docked into; left out for a form that has no `lsfusion-form-window`." }
+                },
+                additionalProperties: false,
+                description: description
+            };
+        }
+
         // ... and such a tool's run where the user works, which every run of it by the page is: in the navigator, or
         // with `form` in a form. What is no call of the tool - nothing to run, params that are no list - the server
         // says, which runs no such call; a `form` that is none, and a field the tool does not take, the page says
@@ -425,9 +445,9 @@ public class WebMCP {
             description: "Call a method of the application's client, where the user works: of an open form — what the user does with the form's tables, sortings, filters and values —, or of the navigator; done in what the user sees.\n\n" +
                 "`method` names the method and `args` gives its arguments by their names, as listed below. `form` says whose method it is: with `form`, a form's — of the form it addresses, `{}` being the form the user is in; with no `form`, the navigator's. The answer is `{result}`: what the method answers with, nothing for a method that only changes what the user sees. A call that is refused is an error, with the reason. A call that waits for the user — for a form an action opened, a question, a message — or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer, and answers a question it asks.\n\n" +
                 "`batch`, given with `form` in place of `method` and `args`, contains several calls of the form's methods, `[{method, args}]`, whose changes are sent to the server in one request, made in their order; the answer is `{}`. A call sees what the calls before it changed as the page has it before the server answers: a row is one the form showed before, and a row the server finds — `changeObject` to `{to}` — is not yet the current one. These methods are called alone, not in `batch`, as they answer something, or the client does them with the form itself: " + aloneMethods + ". A call the page refuses stops the calls after it, and the error says which one it is; the changes of the calls before it are sent. A failure on the server is the request's. What was made before a failure stays done, nothing is taken back.\n\n" +
-                "**Names in a form.** `group` is an object group of the form, by its name; `tree`, a tree by its name; `table`, the table of an object group's rows, by the group's name, or a tree, by its name; `filterGroup`, a filter group by its name; `container`, a container of the form's design by its name, and `tab`, a container that is a tab. The page shows them in `lsfusion-container`: `GRID(group)` on a group's table, `GRID(TREE tree)` on a tree, `FILTERGROUP(filterGroup)` on a filter group, the name itself on a container; and a tab's name in `lsfusion-tab` on its header. A `property` is named as the page shows it in `lsfusion-property`, on the property's cells, its column's header and its field: `group.property`, and `property` alone for a property of no group. Beside its `group`, and in the sortings and conditions of a group's `table`, it is the part after the group, `property`; in a tree's sortings and conditions it is whole.\n\n" +
-                "**Rows.** `row` is a row of `group` that the form shows: the `lsfusion-row` of a table's or a tree's row element, a string or a number, whose `lsfusion-group` is the group. Beside a `property` it is a row of the property's group.\n\n" +
-                "**Values.** A value is given as JSON: a number, a string, `true` or `false`, an object or an array for a JSON property, `null` for no value; a date or a time as its ISO string, as the form shows it — `2026-11-15`, `10:30`, `2026-11-15T10:30` —, or with seconds and milliseconds, as the form's state gives it; a `ZDATETIME` as its moment — `2026-11-15T07:30:15.250Z`, as the state gives it, or with another offset, of at most 18 hours.\n\n" +
+                "**Names in a form.** `group` is an object group of the form, by its name; `tree`, a tree by its name; `table`, the table of an object group's rows, by the group's name, or a tree, by its name; `filterGroup`, a filter group by its name; `container`, a container of the form's design by its name, and `tab`, a container that is a tab. lsfusion_client_state gives the groups, trees and filter groups by these names — the containers and tabs only the page shows —, and the page shows them in `lsfusion-container`: `GRID(group)` on a group's table, `GRID(TREE tree)` on a tree, `FILTERGROUP(filterGroup)` on a filter group, the name itself on a container; and a tab's name in `lsfusion-tab` on its header. A `property` is named as the page shows it in `lsfusion-property`, on the property's cells, its column's header and its field: `group.property`, and `property` alone for a property of no group — in the state, by its name among the `properties` of its group, or of the form. Beside its `group`, and in the sortings and conditions of a group's `table`, it is the part after the group, `property`; in a tree's sortings and conditions it is whole.\n\n" +
+                "**Rows.** `row` is a row of `group` that the form has: the `key` of one of the group's `rows` in lsfusion_client_state, or the `lsfusion-row` of a table's or a tree's row element whose `lsfusion-group` is the group — a string or a number. Beside a `property` it is a row of the property's group.\n\n" +
+                "**Values.** A value is given as JSON: a number, a string, `true` or `false`, an object or an array for a JSON property, `null` for no value; a date or a time as its ISO string, as the form shows it — `2026-11-15`, `10:30`, `2026-11-15T10:30` —, or with seconds and milliseconds, as lsfusion_client_state gives it; a `ZDATETIME` as its moment — `2026-11-15T07:30:15.250Z`, as the state gives it, or with another offset, of at most 18 hours.\n\n" +
                 "**Methods of a form.**\n" + describeMethods(formMethods) + "\n\n" +
                 "**Methods of the navigator.**\n" + describeMethods(navigatorMethods),
             inputSchema: {
@@ -449,16 +469,7 @@ public class WebMCP {
                         minItems: 1,
                         description: "With `form`, in place of `method` and `args`: calls of the form's methods whose changes are sent in one request."
                     },
-                    form: {
-                        type: 'object',
-                        properties: {
-                            name: { type: 'string', description: "The form's name, `Namespace.form`." },
-                            label: { type: 'string', description: "The label the form was opened with, `''` for a form opened without one." },
-                            window: { type: 'string', description: "The name of the `FORMS` window the form is docked into; left out for a form that has no `lsfusion-form-window`." }
-                        },
-                        additionalProperties: false,
-                        description: "The form whose method is called: the address of ONE open form, by any of its `name`, `label` and `window` — a failure when it names no form, or several —, or `{}`, the form the user is in — a failure when the user is in none. Omitted: the method is the navigator's. The page shows the address on the form's element, in the attributes `lsfusion-form` (the name), `lsfusion-form-label` and `lsfusion-form-window`, each that the form has."
-                    }
+                    form: formSchema("The form whose method is called: " + FORM_ADDRESS + " Omitted: the method is the navigator's.")
                 },
                 additionalProperties: false
             },
@@ -466,6 +477,43 @@ public class WebMCP {
             // user before a call that it cannot take back
             annotations: { consequentialHint: true }
         }, callClientMethod);
+
+        // THE PAGE'S READ, lsfusion_client_state: what the client has, as the controllers' state gives it - with `form`,
+        // the form's (GFormController.getState), its filter given as it is; with none, the navigator's
+        // (GNavigatorActionDispatcher.getState), the open forms and the windows' elements. A snapshot read at once: no
+        // operation. What it gives lsfusion_client takes back - its names, a row's key, a value
+        function readClientState(args) {
+            checkFields(args, ['form', 'filter'], "the call");
+            var form = readForm(args.form);
+            if (form != null)
+                return form.@GFormController::controller.state(args.filter);
+            if (args.filter != null)
+                throw new Error("`filter` narrows the state of a form: it is given with `form` - `{}` for the form the user is in");
+            return navigatorController.state();
+        }
+        registerTool({
+            name: 'lsfusion_client_state',
+            description: "Read what the application's client has where the user works, as data; it changes nothing. With `form`, the state of that form: whether it is the current one; its properties and filter groups of no group; its groups — each with its properties, its rows with their `key` and cells and the current row, a list's group with its sortings, user filters and filter groups —; and its trees, with their sortings and user filters. `rows` are the rows the client has, which may be fewer than the filters leave: `rowCount` counts them, before `filter` narrows them; how many the server has is lsfusion_client's `getCount`. With no `form`, the navigator's state: `forms`, the open forms by their addresses — one still `loading` by its caption, with its name only where it opens into a `FORMS` window —, `current: true` the one the user is in, `blocked: true` one that a modal form opened from it masks; and `windows`, the navigator's elements in each window — in the mobile layout, where the navigator is a menu of all its elements, none: `menu` gives them.\n\n" +
+                "Its names, keys and values are those lsfusion_client takes: a form by the `name`, `label` and `window` of its entry — one still `loading` takes no call —; a group, a tree, a property, a filter group, an element of the navigator by its name — a tab and a container, which it does not give, by what the page shows —; a row by its `key`, as `row`; a value as a method takes one — a change one of the kind its entry's `changeType` says, where it has one; a date its ISO string, a time or a date and time with seconds and milliseconds, a `ZDATETIME` its moment in UTC. Each call reads the client anew.",
+            inputSchema: {
+                type: 'object',
+                properties: {
+                    form: formSchema("The form whose state is read: " + FORM_ADDRESS + " Omitted: the navigator's state is read."),
+                    filter: {
+                        type: 'object',
+                        properties: {
+                            groups: { type: 'array', items: { type: 'string' }, description: "The names of the groups the state has; all of them when left out." },
+                            offset: { type: 'integer', minimum: 0, description: "The first of their rows the state has, from 0." },
+                            count: { type: 'integer', minimum: 0, description: "How many of their rows the state has; all from `offset` when left out." }
+                        },
+                        additionalProperties: false,
+                        description: "With `form`, narrows the form's state to some of its groups and a window of their rows, the current row all the same: `{count: 0}` is every group without its rows."
+                    }
+                },
+                additionalProperties: false
+            },
+            annotations: { readOnlyHint: true }
+        }, readClientState);
 
         // THE ANSWER OF A CALL THAT ANSWERED BEFORE IT WAS DONE, by its operation (answerOperation): the call's own once
         // it is done; while it is not, what it is again, when it waits for something not told yet or BUDGET is over. Not
@@ -483,11 +531,7 @@ public class WebMCP {
                 additionalProperties: false
             },
             annotations: { consequentialHint: true }
-        }, function (args) {
-            return answered('lsfusion_operation', function () {
-                return answerOperation(args);
-            });
-        });
+        }, answerOperation);
 
         // THE SERVER'S TOOLS, with what the page tells the agent of them that /mcp does not - things added to a descriptor,
         // as its interim answer is to the output schema (registerOperation). A hint: what is run where the user works can
@@ -532,10 +576,10 @@ public class WebMCP {
     // or a function is not here (startEditing, stopEditing, isEditing, batch), nor are the controller's calls of the
     // logic (exec, eval, evalAction, change, mcp), which lsfusion_eval and lsfusion_exec are, nor a view's own filters
     // of the rows it draws (changeViewFilters), which the agent is no view to state: a table's user filters are its
-    // changeFilters - nor the form's state (state), a read, for a tool of its own. `alone`: a method that is not made in
-    // a batch (`batch`) - it answers something, which it asks the server for (GFormController.getBatchOrClosedRefusal),
-    // or it is what the user does with the form itself (activate, close), whose requests - the form's focus, its
-    // close - a batch does not carry
+    // changeFilters - nor the form's state (state), a read, which lsfusion_client_state is, as the navigator's is.
+    // `alone`: a method that is not made in a batch (`batch`) - it answers something, which it asks the server for
+    // (GFormController.getBatchOrClosedRefusal), or it is what the user does with the form itself (activate, close),
+    // whose requests - the form's focus, its close - a batch does not carry
     private static native JavaScriptObject getFormMethods()/*-{
         // a lookup's answer: its last one - the server answers before it is sure of the form's unsaved changes, and
         // then again, in `more` -, each value as its strings, its `objects` being the handle of a row
@@ -625,7 +669,7 @@ public class WebMCP {
 
     // ... and THE NAVIGATOR'S METHODS it calls with no form - the navigator's controller's own
     // (GNavigatorActionDispatcher.controller): its calls of the logic are lsfusion_eval and lsfusion_exec, and its state
-    // a read for a tool of its own, as a form's are
+    // lsfusion_client_state, as a form's are
     private static native JavaScriptObject getNavigatorMethods()/*-{
         return {
             activate: { takes: ['element'],

@@ -17,8 +17,9 @@ import static org.junit.Assert.assertTrue;
 // WebMCP: the page registers the tools of the application's MCP server with the browser's agent. A tool is the server's
 // - its description, what it is called with and what it answers -, and the page substitutes only the run of
 // lsfusion_eval where the user works: in the navigator, or in the form the call's `form` says, and adds to what the
-// agent is told: which tools only read and which can save, what the guidance gives on the page. And a tool of its own,
-// lsfusion_client, which calls a method of a form's controller, or of the navigator's. The agent is a stand-in here: a
+// agent is told: which tools only read and which can save, what the guidance gives on the page. And tools of its own:
+// lsfusion_client, which calls a method of a form's controller, or of the navigator's, and lsfusion_client_state, which
+// reads their state. The agent is a stand-in here: a
 // document.modelContext that keeps the tools registered with it, and refuses one as a browser does - a name taken or
 // not a name, no description, no run. The page registers its tools as it loads, so the stand-in is put there before,
 // and the page each test gets is loaded again
@@ -138,14 +139,14 @@ public class UiWebMCPIT extends UiTest {
 
     // the hints the agent is given of a tool: what is run where the user works can save what it changes - the page's
     // hint -, what reads the guidance, the documentation or the application's files only reads - /mcp's hint, which the
-    // page passes on (McpToolsIT) -, and the feedback's report is neither
+    // page passes on (McpToolsIT) -, and so does the page's read of the client's state; the feedback's report is neither
     @Test
     public void thePageSaysWhichToolsOnlyReadAndWhichCanSave() {
         loadWithAgent();
         List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search",
-                "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
+                STATE_TOOL, "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
         assertEquals(GUIDANCE_TOOL + ": readOnlyHint, lsfusion_retrieve_docs: readOnlyHint, lsfusion_files_list: readOnlyHint, lsfusion_files_read: readOnlyHint, lsfusion_files_search: readOnlyHint, "
-                        + "lsfusion_eval: consequentialHint, lsfusion_exec: consequentialHint, " + CLIENT_TOOL + ": consequentialHint, " + OPERATION_TOOL + ": consequentialHint, lsfusion_report_feedback: ",
+                        + STATE_TOOL + ": readOnlyHint, lsfusion_eval: consequentialHint, lsfusion_exec: consequentialHint, " + CLIENT_TOOL + ": consequentialHint, " + OPERATION_TOOL + ": consequentialHint, lsfusion_report_feedback: ",
                 page.evaluate("names => names.map(name => { const hints = window.uiWebMCPTools[name].annotations || {};"
                         + " return name + ': ' + Object.keys(hints).filter(hint => hints[hint] === true).sort().join(); }).join(', ')", tools));
     }
@@ -440,7 +441,8 @@ public class UiWebMCPIT extends UiTest {
 
     private static final String CLIENT_TOOL = "lsfusion_client";
     private static final String OPERATION_TOOL = "lsfusion_operation";
-    private static final List<String> PAGE_TOOLS = Arrays.asList(CLIENT_TOOL, OPERATION_TOOL);
+    private static final String STATE_TOOL = "lsfusion_client_state";
+    private static final List<String> PAGE_TOOLS = Arrays.asList(CLIENT_TOOL, OPERATION_TOOL, STATE_TOOL);
 
     // a method of the form the user is in
     private String callForm(String method, String args) {
@@ -1026,7 +1028,7 @@ public class UiWebMCPIT extends UiTest {
     // ... and in the mobile layout, which a narrow page gets - an agent's browser pane, ChatGPT's 549 px wide -, the
     // navigator is a menu of all its elements, open while no form is: a click on a folder opens it in place, one on an
     // action runs it and closes the menu. So a folder is refused, and an action is run as a click on it in the menu
-    // runs it
+    // runs it; the navigator's state gives the menu's elements there, in place of its windows
     @Test
     public void theNavigatorsMethodInTheMobileLayout() {
         page.setViewportSize(549, 620);
@@ -1037,15 +1039,75 @@ public class UiWebMCPIT extends UiTest {
                 + " activate: activate an action in it",
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}"));
         assertThat(menu.locator("[lsfusion-container='UiWebMCP.uiWebMCP']")).hasCount(1); // the menu shows its name
+        assertEquals("{} true", call(STATE_TOOL, "{}", "answer => JSON.stringify(answer.windows) + ' ' + !!answer.menu.byName['UiWebMCP.uiWebMCP']")); // ... and the state, in its menu
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCP\"}}"));
         assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).isVisible();
         assertThat(menu).not().containsClass("show");
     }
 
+    // THE PAGE'S READ, lsfusion_client_state: with no form, the navigator's state - its elements in their windows, by the
+    // name `activate` takes, and the open forms, by the address the tools take, the one the user is in said so -; with a
+    // form, that form's state - its groups, their rows with their keys and cells, a date as its ISO string -, narrowed by
+    // a filter. What it gives lsfusion_client takes as it is - an element, a form's address, a row's key -, and what is
+    // no call of the tool is refused
+    @Test
+    public void theStateToolReadsWhatTheClientHas() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        assertEquals(STATE_TOOL + " error: the user is in no form", call(STATE_TOOL, "{\"form\":{}}"));
+        assertEquals("[]", call(STATE_TOOL, "{}", "answer => JSON.stringify(answer.forms)"));
+        String folder = "UiWebMCP.uiWebMCPFolder", items = "UiWebMCP.uiWebMCPItems";
+        assertEquals("true", call(STATE_TOOL, "{}", inWindows(folder)));
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + folder + "\"}}"));
+        assertThat(page.locator("[lsfusion-container='" + items + "']")).isVisible();
+        assertEquals("true", call(STATE_TOOL, "{}", inWindows(items)));
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + items + "\"}}"));
+        Locator form = form(items);
+        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
+
+        // the open form, by the address a call of it takes
+        assertEquals("[{\"caption\":\"WebMCP items\",\"current\":true,\"label\":\"\",\"name\":\"" + items + "\",\"window\":\"System.forms\"}]",
+                call(STATE_TOOL, "{}", "answer => JSON.stringify(window.uiWebMCPShape(answer.forms))"));
+        String address = call(STATE_TOOL, "{}", "answer => JSON.stringify((({name, label, window}) => ({name, label, window}))(answer.forms[0]))");
+        assertEquals("{\"result\":3}", call(CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"},\"form\":" + address + "}"));
+
+        // its rows - in the order of their objects, the group having no sorting -, a date as its ISO string, at its
+        // address and as the form the user is in
+        String rows = "answer => answer.groups.i.rows.map(row => row.cells.name.value + ' ' + row.cells.date.value).join(', ')";
+        assertEquals("a 2026-01-10, c 2026-03-10, b 2026-02-10", call(STATE_TOOL, "{\"form\":" + address + "}", rows));
+        assertEquals("a 2026-01-10, c 2026-03-10, b 2026-02-10", call(STATE_TOOL, "{\"form\":{}}", rows));
+        // ... narrowed: a group and a window of its rows, the current row all the same; every group without its rows
+        assertEquals("i c a", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"offset\":1,\"count\":1}}",
+                "answer => Object.keys(answer.groups).join() + ' ' + answer.groups.i.rows.map(row => row.cells.name.value).join() + ' ' + answer.groups.i.current.cells.name.value"));
+        assertEquals("i,t 0 0", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"count\":0}}",
+                "answer => Object.keys(answer.groups).sort().join() + ' ' + answer.groups.i.rows.length + ' ' + answer.groups.t.rows.length"));
+
+        // a row's key, the row of a change and the current row
+        String b = call(STATE_TOOL, "{\"form\":{}}", "answer => JSON.stringify(answer.groups.i.rows.find(row => row.cells.name.value === 'b').key)");
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + b + ",\"value\":22}"));
+        assertThat(row(form, "name", "b").locator("td[lsfusion-container='PROPERTY(quantity)']")).hasText("22");
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + b + "}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.touch\"}"));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue("touched b");
+        assertEquals("b 22", call(STATE_TOOL, "{\"form\":{}}", "answer => answer.groups.i.current.cells.name.value + ' ' + answer.groups.i.current.cells.quantity.value"));
+
+        // what is no call of it
+        assertEquals(STATE_TOOL + " error: `filter` narrows the state of a form: it is given with `form` - `{}` for the form the user is in",
+                call(STATE_TOOL, "{\"filter\":{\"count\":0}}"));
+        assertEquals(STATE_TOOL + " error: unknown field `group`: the call has form, filter", call(STATE_TOOL, "{\"form\":{},\"group\":\"i\"}"));
+        String refused = call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"none\"]}}");
+        assertTrue(refused, refused.startsWith(STATE_TOOL + " error: ") && refused.contains("unknown object group 'none'"));
+    }
+    // ... whether an element of the navigator is in one of its windows
+    private static String inWindows(String element) {
+        return "answer => Object.keys(answer.windows).some(name => !!answer.windows[name].byName['" + element + "'])";
+    }
+
     // the methods the tool calls are the controllers': every function of the form's controller, and of the
-    // navigator's, is one of them, or one of those the tool leaves out - what takes an element or a function, the calls
-    // of the logic, which other tools are, a view's own filters, and the state, a read for a tool of its own. A method
-    // added to a controller is to be put in one of the two
+    // navigator's, is one of them, or one of those the tool leaves out - what takes an element or a function, a view's
+    // own filters, and what other tools of the page are: the calls of the logic, and the state, which
+    // lsfusion_client_state reads as the controller gives it. A method added to a controller is to be put in one of the
+    // two
     @Test
     public void theClientToolsMethodsAreTheControllers() throws Exception {
         loadWithAgent();
@@ -1061,11 +1123,14 @@ public class UiWebMCPIT extends UiTest {
         List<String> leftOut = new ArrayList<>(Arrays.asList("startEditing", "stopEditing", "isEditing", "batch", "changeViewFilters", "state"));
         leftOut.addAll(logic);
         assertEquals(page.evaluate(functions), page.evaluate(methods, Arrays.asList("**Methods of a form.**", leftOut)));
+        String state = "() => JSON.stringify(window.uiWebMCPController.state())";
+        assertEquals(page.evaluate(state), call(STATE_TOOL, "{\"form\":{}}", "answer => JSON.stringify(answer)"));
         // ... the navigator's controller is what the function gets from a script run with no form
         assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { INTERNAL CLIENT 'uiWebMCPKeep'; }\"}", VALUES));
         List<String> navigatorLeftOut = new ArrayList<>(logic);
         navigatorLeftOut.add("state");
         assertEquals(page.evaluate(functions), page.evaluate(methods, Arrays.asList("**Methods of the navigator.**", navigatorLeftOut)));
+        assertEquals(page.evaluate(state), call(STATE_TOOL, "{}", "answer => JSON.stringify(answer)"));
         assertEquals("activate,changeColumn", page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties.method.enum.filter(name => name === 'activate' || name === 'changeColumn').sort().join()"));
         // ... a call of a sequence names the same methods
         assertEquals(true, page.evaluate("() => { const properties = window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties;"
