@@ -1840,8 +1840,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     // thrown - getForm reports it and opens the form itself, a save of the code refuses the code
     public FormEntity getCustomizedForm(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String extendCode) throws ScriptingErrorLog.SemanticErrorException, ScriptParsingException, ScriptErrorException {
         String name = getName();
-        String script = "FORM " + name + " EXTEND FORMS " + getCanonicalName() + ";\n" + extendCode + ";";
-        EvalScriptingLogicsModule customizeLM = BL.LM.evaluateCustomize(script, parentLM, false);
+        EvalScriptingLogicsModule customizeLM = BL.LM.evaluateCustomize("FORM " + name + " EXTEND FORMS " + getCanonicalName(), extendCode + ";", parentLM, false);
         FormEntity copyForm = customizeLM.findForm(name);
         copyForm.customizeForm = this; // a copy is not customized again (getForm)
         copyForm.customizeLM = customizeLM;

@@ -4,6 +4,13 @@ REQUIRE TestUtils;
 
 // what an error of a script compiled while the server runs says
 
+// a metacode with an error in its body, on line 10 of this module : a test below names that line, so it stays here
+META eetBrokenMeta(x)
+    eetBroken() {
+        eetMissingInMeta() <- 1;
+    }
+END
+
 // what the script fails with is in messageCaughtException()
 eetEval (TEXT script) {
     TRY {
@@ -18,4 +25,14 @@ testEvalErrorNamesNoStartSetting 'An error of an EVAL script names no setting re
     eetEval('run() \{ eetMissing() <- 1; \}');
     assertTrue(messageCaughtException() LIKE '%eetMissing%', 'the script failed with ' + messageCaughtException());
     assertFalse(messageCaughtException() LIKE '%batchScriptErrors%', 'the error names a setting read at the start: ' + messageCaughtException());
+}
+
+// a script's lines are counted from its first : the line of a metacode's call, and of the body of a metacode the script
+// declares; the body of a metacode of another module has the lines of that module
+testEvalErrorNamesTheLinesOfAMetacodeCall 'An error in a metacode an EVAL script calls names the line of the call and the line in the metacode' () {
+    eetEval('META eetOwnMeta(x)\n    eetOwnBroken() \{ eetMissingInOwnMeta() <- 1; \}\nEND\nrun() \{ \}\n@eetOwnMeta(a);');
+    assertTrue(messageCaughtException() LIKE '%NSNAME:5:%NSNAME:2:%eetMissingInOwnMeta%', 'the script calling its own metacode failed with ' + messageCaughtException());
+
+    eetEval('run() \{ \}\n@eetBrokenMeta(a);');
+    assertTrue(messageCaughtException() LIKE '%NSNAME:2:%EvalErrorText:10:%eetMissingInMeta%', 'the script calling a metacode of the logics failed with ' + messageCaughtException());
 }

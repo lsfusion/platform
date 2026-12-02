@@ -1465,15 +1465,15 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
     // customizes the application - the connections one code customizes share one module, and the clients among them one
     // copy of the navigator
     @IdentityLazy
-    public EvalScriptingLogicsModule evaluate(String script, EvalScriptingLogicsModule parentLM, boolean changesNavigator) {
-        return EvalUtils.evaluate(BL, parentLM, null, null, null, null, false, script, changesNavigator);
+    public EvalScriptingLogicsModule evaluate(String declaration, String script, EvalScriptingLogicsModule parentLM, boolean changesNavigator) {
+        return EvalUtils.evaluate(BL, parentLM, null, null, null, declaration, null, false, script, changesNavigator);
     }
 
     // a code that customizes the application - a connection's, a form's - adds what its literals wrap as it compiles,
     // checked before it is saved or used : only a user who may evaluate a script writes it (CompileExtendCodeAction),
     // and a script that user runs adds them as well
-    public EvalScriptingLogicsModule evaluateCustomize(String script, EvalScriptingLogicsModule parentLM, boolean changesNavigator) {
-        EvalScriptingLogicsModule module = evaluate(script, parentLM, changesNavigator);
+    public EvalScriptingLogicsModule evaluateCustomize(String declaration, String script, EvalScriptingLogicsModule parentLM, boolean changesNavigator) {
+        EvalScriptingLogicsModule module = evaluate(declaration, script, parentLM, changesNavigator);
         module.flushWrapped();
         return module;
     }

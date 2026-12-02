@@ -103,7 +103,7 @@ public class ScriptingErrorLog {
 
     private String getPosition(ScriptParser parser, RecognitionException e) {
         String module = moduleId.isEmpty() ? getModulePath(parser) : moduleId;
-        return parser.getLsfConsoleLink(module, e.line - lineNumberShift, e.charPositionInLine + 1);
+        return parser.getLsfConsoleLink(module, e.line, e.charPositionInLine + 1, lineNumberShift);
     }
 
     public String getPosition(ScriptParser parser) {

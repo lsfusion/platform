@@ -16,6 +16,12 @@ ccConnNavigator() = 'NAVIGATOR \{ System.administration \{ NEW ccConnForm; \} \}
 ccConnDeclares() = 'ccConnAnswer() = 42;';
 ccFormUsesConn() = 'EXTEND FORM ccForm PROPERTIES() ccConnAnswer;';
 
+// an error of the form code names the line of the code it is on
+testCcFormCodeErrorLine () {
+    compileFormExtendCode(ccFormName(), NULL, 'EXTEND FORM ccForm;\n' + ccBadFormCode());
+    assertTrue(extendCodeError() LIKE '%NSNAME:2:%ccNoSuchProperty%', 'The error on the second line of the form code names another: ' + (OVERRIDE extendCodeError(), 'nothing'));
+}
+
 testCcFormCode () {
     compileFormExtendCode(ccFormName(), NULL, ccBadFormCode());
     assertTrue(extendCodeError() LIKE '%ccNoSuchProperty%', 'The error of the form code should name the missing property');

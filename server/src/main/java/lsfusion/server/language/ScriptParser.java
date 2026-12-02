@@ -134,7 +134,7 @@ public class ScriptParser {
             }
         } catch (Throwable t) {
             DebugInfo.DebugPoint cdg = parser.getCurrentDebugPoint();
-            ExecutionStackAspect.setExceptionStackString("Error during parsing at " + getLsfConsoleLink(cdg.moduleName, cdg.line, cdg.offset));
+            ExecutionStackAspect.setExceptionStackString("Error during parsing at " + getLsfConsoleLink(cdg.moduleName, cdg.line, cdg.offset, 0));
             throw ExceptionUtils.propagate(t, RecognitionException.class);
         } finally {
             parsers.pop();
@@ -142,8 +142,8 @@ public class ScriptParser {
         }
     }
 
-    public String getLsfConsoleLink(String moduleId, int line, int position) {
-        return getCurrentScriptPath(moduleId, line, "\n\t\t\t") + ":" + position;
+    public String getLsfConsoleLink(String moduleId, int line, int position, int lineShift) {
+        return getCurrentScriptPath(moduleId, line, lineShift, "\n\t\t\t") + ":" + position;
     }
 
     public void runMetaCode(ScriptingLogicsModule LM, String code, int metaLineNumber, String metaModuleName, String callString, 
@@ -339,11 +339,15 @@ public class ScriptParser {
         return insideNonEnabledMeta;
     }
 
-    public String getCurrentScriptPath(String moduleName, int lineNumber, String separator) {
+    // lineShift : the lines of the module's text before its code - the header a code compiled while the server runs is
+    // wrapped in -, which a line of the module leaves out : of the code, of a metacode the code declares. A metacode
+    // another module declares, and a string the code interpolates (no module), count lines of their own
+    public String getCurrentScriptPath(String moduleName, int lineNumber, int lineShift, String separator) {
         StringBuilder path = new StringBuilder();
 
         for (int i = 0; i < parsers.size(); i++) {
-            path.append((i == 0 ? moduleName : parsers.get(i).getMetacodeDefinitionModuleName()));
+            String curModuleName = i == 0 ? moduleName : parsers.get(i).getMetacodeDefinitionModuleName();
+            path.append(curModuleName);
             path.append(":");
 
             int curLineNumber = lineNumber;
@@ -353,6 +357,8 @@ public class ScriptParser {
             if (i > 0) {
                 curLineNumber += parsers.get(i).getMetacodeDefinitionLineNumber() - 1;
             }
+            if (lineShift != 0 && moduleName.equals(curModuleName))
+                curLineNumber -= lineShift;
 
             path.append(curLineNumber);
             if (i+1 < parsers.size()) {

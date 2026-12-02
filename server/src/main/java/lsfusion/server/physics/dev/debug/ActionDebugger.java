@@ -426,7 +426,7 @@ public class ActionDebugger implements DebuggerService {
 
         watchHack.set(false);
 
-        Pair<LA, UnaryOperator<ExecutionStack>> evalStub = EvalUtils.findAction(EvalUtils.evaluate(bl, null, namespace, require, priorities, locals, prevEventScope, script, false), "evalStub");
+        Pair<LA, UnaryOperator<ExecutionStack>> evalStub = EvalUtils.findAction(EvalUtils.evaluate(bl, null, namespace, require, priorities, null, locals, prevEventScope, script, false), "evalStub");
 
         boolean forExHack = watchHack.get();
         watchHack.set(null);

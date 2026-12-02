@@ -29,7 +29,7 @@ public class EvalUtils {
     public static Pair<LA, UnaryOperator<ExecutionStack>> evaluateAndFindAction(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String script, boolean action) {
         if(script != null && script.startsWith("\uFEFF"))
             script = script.substring(1);
-        EvalScriptingLogicsModule module = BL.LM.evaluate(action ? EvalActionParser.parse(script) : script, parentLM, false);
+        EvalScriptingLogicsModule module = BL.LM.evaluate(null, action ? EvalActionParser.parse(script) : script, parentLM, false);
         return findAction(module, "run");
     }
     
@@ -43,9 +43,9 @@ public class EvalUtils {
         }
     }
 
-    public static EvalScriptingLogicsModule evaluate(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, final ImSet<Pair<LP, LogicsModule.LocalPropertyData>> locals, boolean prevEventScope, String script, boolean changesNavigator) {
+    public static EvalScriptingLogicsModule evaluate(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, String declaration, final ImSet<Pair<LP, LogicsModule.LocalPropertyData>> locals, boolean prevEventScope, String script, boolean changesNavigator) {
         String name = getUniqueName();
-        WrapResult wrapResult = wrapScript(BL, parentLM, namespace, require, priorities, script, name);
+        WrapResult wrapResult = wrapScript(BL, parentLM, namespace, require, priorities, declaration, script, name);
         
         String code = wrapResult.code;
         EvalScriptingLogicsModule module = new EvalScriptingLogicsModule(BL.LM, BL, parentLM, code, changesNavigator);
@@ -106,7 +106,7 @@ public class EvalUtils {
         }
     }
 
-    private static WrapResult wrapScript(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, String script, String name) {
+    private static WrapResult wrapScript(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, String declaration, String script, String name) {
         StringBuilder strBuilder = new StringBuilder();
         strBuilder.append("MODULE ");
         strBuilder.append(name);
@@ -140,6 +140,14 @@ public class EvalUtils {
         if(namespace != null) {
             strBuilder.append("NAMESPACE ");
             strBuilder.append(namespace);
+            strBuilder.append(";\n");
+            ++additionalLines;
+        }
+
+        // a statement the script is compiled after - the copy of the form a code customizes -, a line of its own : an
+        // error of the script names the script's line
+        if(declaration != null) {
+            strBuilder.append(declaration);
             strBuilder.append(";\n");
             ++additionalLines;
         }

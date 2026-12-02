@@ -238,7 +238,7 @@ public class ScriptingLogicsModuleChecks {
 
     public void checkPropertyValue(LP<?> property, Map<Property<?>, String> alwaysNullProperties) {
         if (!property.property.checkAlwaysNull(false) && !alwaysNullProperties.containsKey(property.property)) {
-            String path = parser.getCurrentScriptPath(LM.getName(), parser.getCurrentParserLineNumber(), "\n\t\t\t");
+            String path = parser.getCurrentScriptPath(LM.getName(), parser.getCurrentParserLineNumber(), 0, "\n\t\t\t");
             String location = path + ":" + (parser.getCurrentParser().input.LT(1).getCharPositionInLine() + 1);
             alwaysNullProperties.put(property.property, location);
         }
