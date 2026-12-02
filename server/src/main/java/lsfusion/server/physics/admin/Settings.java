@@ -3532,7 +3532,7 @@ public class Settings implements Cloneable {
         this.universalPassword = universalPassword;
     }
 
-    //num of changed tables to run dropLRU after updateStats
+    // the number of major changes (see majorStatChangeDegree) the statistics of all tables and classes are away from the statistics at the last drop, above which updateStats drops the caches
     private Integer updateStatsDropLRUThreshold = 1;
 
     public Integer getUpdateStatsDropLRUThreshold() {

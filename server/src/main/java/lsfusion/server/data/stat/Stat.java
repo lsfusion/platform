@@ -135,6 +135,11 @@ public class Stat {
         }
     }
 
+    // how many major changes (see majorStatChanged with Mode.CHANGE) the changed statistics is away from this one
+    public int getMajorStatChanges(Stat changedStat) {
+        return Math.abs(changedStat.deg - deg) / Settings.get().getMajorStatChangeDegree();
+    }
+
     public static Long restrictLongValuesInStat(Long value) {
         if (Settings.get().isRestrictLongValuesInStat() && value != null)
             return Math.min(value, Integer.MAX_VALUE);

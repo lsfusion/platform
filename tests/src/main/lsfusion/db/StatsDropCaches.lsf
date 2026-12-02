@@ -1,0 +1,102 @@
+MODULE StatsDropCaches;
+
+REQUIRE TestUtils, Utils;
+
+// the statistics update dropped all the caches once two tables or classes had their statistics changed majorly, counting
+// every change, so a table going from empty to 20 rows and back to empty, as one created and deleted document does, was
+// two changes and dropped the caches, though the statistics ended where the caches had been built on them (#1972). The
+// helpers update the statistics of tables the way the statistics task does, without waiting for it
+
+TABLE sdcFirst (INTEGER);
+TABLE sdcSecond (INTEGER);
+TABLE sdcLines (INTEGER);
+TABLE sdcGrowthFirst (INTEGER);
+TABLE sdcGrowthSecond (INTEGER);
+TABLE sdcGrowth (INTEGER);
+sdcFirst = DATA BOOLEAN (INTEGER) TABLE sdcFirst;
+sdcSecond = DATA BOOLEAN (INTEGER) TABLE sdcSecond;
+sdcLine = DATA BOOLEAN (INTEGER) TABLE sdcLines;
+sdcGrowthFirst = DATA BOOLEAN (INTEGER) TABLE sdcGrowthFirst;
+sdcGrowthSecond = DATA BOOLEAN (INTEGER) TABLE sdcGrowthSecond;
+sdcGrowth = DATA BOOLEAN (INTEGER) TABLE sdcGrowth;
+
+sdcTables = DATA LOCAL STRING ();
+// the tables, comma separated, are updated at once, as the statistics task does with the tables it recalculated
+sdcUpdateStats INTERNAL <{
+    lsfusion.server.logics.BusinessLogics BL = context.getBL();
+    String[] names = ((String) findProperty("sdcTables[]").read(context)).split(",");
+    lsfusion.base.col.interfaces.mutable.MSet mTables = lsfusion.base.col.SetFact.mSet();
+    for (int i = 0; i < names.length; i++) {
+        lsfusion.server.physics.exec.db.table.ImplementTable table = BL.findTable(names[i]);
+        table.recalculateStat(BL.reflectionLM, new java.util.HashSet(), context.getSession());
+        mTables.add(table);
+    }
+    context.getSession().applyException(BL, context.stack);
+    context.getDbManager().updateStats(context.getSession().sql, mTables.immutable(), lsfusion.base.col.SetFact.EMPTY());
+}>;
+sdcUpdateStats (STRING tables) {
+    sdcTables() <- tables;
+    sdcUpdateStats();
+}
+
+// the rows of a table whose values are all NULL stay in it until it is packed, as the rows of a deleted object do not
+sdcPackLines INTERNAL <{
+    lsfusion.server.physics.exec.db.controller.manager.DBManager.packTable(context.getSession().sql, context.getBL().findTable("StatsDropCaches.sdcLines"), false);
+}>;
+
+// a value put into the cache the cached methods share, which a drop of all the caches removes
+sdcMark INTERNAL <{
+    lsfusion.server.base.caches.CacheAspect.commonLruCache.put(context.getBL(), Object.class.getMethods()[0], new Object[] { "StatsDropCaches" }, Boolean.TRUE);
+}>;
+sdcMarked = DATA LOCAL BOOLEAN ();
+sdcReadMarked INTERNAL <{
+    findProperty("sdcMarked[]").change(lsfusion.server.base.caches.CacheAspect.commonLruCache.get(context.getBL(), Object.class.getMethods()[0], new Object[] { "StatsDropCaches" }) != null ? Boolean.TRUE : null, context);
+}>;
+
+testSdcEmptyAgainKeepsCaches 'A table going from empty to a few rows and back does not drop the caches' () {
+    // the statistics task takes what the tests before have changed
+    sleep(3000);
+    // two tables away from the statistics the caches were built on drop them, and the caches are built on the current
+    // statistics then, of the empty lines too
+    sdcFirst(INTEGER i) <- TRUE WHERE iterate(i, 1, 30);
+    sdcSecond(INTEGER i) <- TRUE WHERE iterate(i, 1, 30);
+    APPLY;
+    sdcUpdateStats('StatsDropCaches.sdcFirst,StatsDropCaches.sdcSecond,StatsDropCaches.sdcLines');
+
+    sdcMark();
+    sdcLine(INTEGER i) <- TRUE WHERE iterate(i, 1, 20);
+    APPLY;
+    sdcUpdateStats('StatsDropCaches.sdcLines');
+    sdcLine(INTEGER i) <- NULL WHERE sdcLine(i);
+    APPLY;
+    sdcPackLines();
+    sdcUpdateStats('StatsDropCaches.sdcLines');
+
+    sdcReadMarked();
+    assertTrue(sdcMarked(), 'the caches are kept');
+}
+
+// counting the tables and classes away from the statistics the caches were built on, rather than how far they are, a table
+// growing alone from empty to 1000 rows, twice the major change away, was one table and never dropped the caches (#1972)
+testSdcOneTableGrowingDropsCaches 'A table growing alone far enough drops the caches' () {
+    sleep(3000);
+    // two tables a major change away drop the caches, whatever the statistics before, and the caches are built on the
+    // current statistics then, of the empty growing table too
+    sdcGrowthFirst(INTEGER i) <- TRUE WHERE iterate(i, 1, 30);
+    sdcGrowthSecond(INTEGER i) <- TRUE WHERE iterate(i, 1, 30);
+    APPLY;
+    sdcUpdateStats('StatsDropCaches.sdcGrowthFirst,StatsDropCaches.sdcGrowthSecond,StatsDropCaches.sdcGrowth');
+
+    sdcMark();
+    sdcGrowth(INTEGER i) <- TRUE WHERE iterate(i, 1, 30);
+    APPLY;
+    sdcUpdateStats('StatsDropCaches.sdcGrowth');
+    sdcReadMarked();
+    assertTrue(sdcMarked(), 'one major change keeps the caches');
+
+    sdcGrowth(INTEGER i) <- TRUE WHERE iterate(i, 1, 1000);
+    APPLY;
+    sdcUpdateStats('StatsDropCaches.sdcGrowth');
+    sdcReadMarked();
+    assertFalse(sdcMarked(), 'two major changes of one table drop the caches');
+}
