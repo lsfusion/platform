@@ -98,7 +98,9 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             return null;
         }
 
-        public boolean canBeDispatched() {
+        // not while the dispatching is paused: the answer would be taken for the paused one's going on
+        @Override
+        public boolean canProceed() {
             return !getDispatcher().dispatchingPaused;
         }
 
@@ -215,8 +217,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
             final int fContinueIndex = continueIndex;
             Runnable fOnRequestFinished = onRequestFinished;
-            // a ServerResponseCallback, as the request's own: in the navigator's queue its answer, too, waits while another
-            // answer's dispatching is paused (RemoteDispatchAsync.preProceed)
+            // a ServerResponseCallback, as the request's own: its answer, too, waits while another answer's dispatching is
+            // paused (canProceed)
             ServerResponseCallback continueRequestCallback =
                     new ServerResponseCallback(false) {
                         @Override

@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.base.jsni;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.Scheduler;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 
@@ -73,6 +74,18 @@ public final class JsniTestSupport {
         promise.then(answered, failed);
     }-*/;
     public static native JavaScriptObject parse(String json) /*-{ return JSON.parse(json); }-*/;
+    // run once what a queue defers (its flush) and the Promises that settles have run - a Promise settles in a microtask,
+    // which runs after the deferred commands of one turn, so a deferred command, deferred again -; what it throws goes to
+    // report, the test's reportUncaughtException, so that it fails that test, not, thrown again by the scheduler, the next
+    public static void later(java.util.function.Consumer<Throwable> report, Runnable run) {
+        Scheduler.get().scheduleDeferred(() -> Scheduler.get().scheduleDeferred(() -> {
+            try {
+                run.run();
+            } catch (Throwable t) {
+                report.accept(t);
+            }
+        }));
+    }
     // a call of a controller's method - a member's, the form's -, given what the test gives
     public static native Object call(JavaScriptObject object, String method, Object... args) /*-{
         return object[method].apply(object, args);

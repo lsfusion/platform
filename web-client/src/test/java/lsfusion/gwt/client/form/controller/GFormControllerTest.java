@@ -48,6 +48,7 @@ import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.action.GAction;
+import lsfusion.gwt.client.action.printer.GPrintFileAction;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ContinueInvocation;
 import lsfusion.gwt.client.controller.remote.action.form.CopyExternalTable;
@@ -208,6 +209,7 @@ public class GFormControllerTest extends GWTTestCase {
     @Override protected void gwtTearDown() {
         if (server != null)
             replaceService(server.pageService);
+        uninstallFlutter();
     }
 
     // Clearing a diff or an HTML cell deletes even 0, "", false, and never assigns a global value in either window.
@@ -317,9 +319,10 @@ public class GFormControllerTest extends GWTTestCase {
                 pageService.execute(action, callback);
         }
         abstract boolean takes(Action<?> action);
-        // the server's answer to the request asked index-th: the request over, or the client to go on with it
-        void answer(int index, boolean resumeInvocation) {
-            callbacks.get(index).onSuccess(new ServerResponseResult(new GAction[0], ((FormRequestAction<?>) actions.get(index)).requestIndex, resumeInvocation));
+        // the server's answer to the request asked index-th: the actions it brings, and the request over, or the client
+        // to go on with it
+        void answer(int index, boolean resumeInvocation, GAction... answerActions) {
+            callbacks.get(index).onSuccess(new ServerResponseResult(answerActions, ((FormRequestAction<?>) actions.get(index)).requestIndex, resumeInvocation));
         }
         void answerChanges(int index) {
             GFormChangesDTO changes = GFormChangesTest.noChanges();
@@ -1185,6 +1188,49 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
+    // a file printed on the client (Printer.printFile), which the server does not wait for - the dispatching paused
+    // until the client has printed -: the answer to a change made meanwhile waits for the print, and is taken in then,
+    // once - not taken for the print's end, its own actions lost
+    public void testAnAnswerWaitsForAPrintOnTheClient() {
+        ChangeServer changes = changes();
+        ArrayList<String> prints = installFlutter();
+        ArrayList<String> settled = new ArrayList<>();
+        int[] dispatched = {0};
+        then(changes.change(1), answer -> settled.add("printing"), error -> settled.add("printing: " + error));
+        then(changes.change(2), answer -> settled.add("changed"), error -> settled.add("changed: " + error));
+        delayTestFinish(5000);
+        changes.answer(0, false, new GPrintFileAction("file", null, null)); // the first prints, the server waiting for nothing
+        assertEquals(1, prints.size());
+        changes.answer(1, false, d -> { dispatched[0]++; return null; }); // the second's answer comes while the client prints
+        later(() -> {
+            assertEquals(Collections.emptyList(), settled); // neither is over,
+            assertEquals(0, dispatched[0]); // ... the second's action not run
+            GwtClientUtils.onFlutterCallback(JsniTestSupport.parse("{\"result\": \"printed\"}"), prints.get(0));
+            later(() -> {
+                assertEquals(Arrays.asList("printing", "changed"), settled);
+                assertEquals(1, dispatched[0]);
+                assertEquals(2, changes.actions.size()); // nothing more sent,
+                RemoteDispatchAsync dispatcher = dispatcher(changes.controller);
+                assertEquals(0, queuedRequests(dispatcher)); // ... left queued
+                assertEquals(0, dispatcher.flushCount); // ... or counted
+                finishTest();
+            });
+        });
+    }
+    private void later(Runnable run) {
+        JsniTestSupport.later(this::reportUncaughtException, run);
+    }
+    // the platform's bridge of a Flutter client (GwtClientUtils.getFlutterObject), which prints: the id of each message
+    // it is posted, which GwtClientUtils.onFlutterCallback answers
+    private static native ArrayList<String> installFlutter() /*-{
+        var ids = @java.util.ArrayList::new()();
+        $wnd.Flutter = { postMessage: function (message) { ids.@java.util.ArrayList::add(Ljava/lang/Object;)(JSON.parse(message).id); } };
+        return ids;
+    }-*/;
+    private static native void uninstallFlutter() /*-{
+        delete $wnd.Flutter;
+    }-*/;
+
     // ... and over once the form is closed: a request made before the close and answered after it, the answer asking
     // the client to go on with it - with a question's answer, with the failure of what the client ran -, fails, its
     // continuation not sent, and its Promise is rejected as a call on a closed form is - a member's change, and an exec
@@ -1516,7 +1562,7 @@ public class GFormControllerTest extends GWTTestCase {
         changes.callbacks.get(1).onFailure(new RuntimeException("the continuation failed"));
     }
     // a dialog the client shows, saying the text, closed as a user closes it - whether there was one
-    private static boolean closeDialog(String text) {
+    public static boolean closeDialog(String text) {
         return answerDialog(text, ClientMessages.Instance.get().close());
     }
     private static native boolean answerDialog(String text, String answer) /*-{

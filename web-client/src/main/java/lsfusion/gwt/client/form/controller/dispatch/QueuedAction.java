@@ -4,25 +4,27 @@ import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import net.customware.gwt.dispatch.shared.Result;
 
-import java.util.function.BooleanSupplier;
-
-public class QueuedAction<R extends Result> {
+public abstract class QueuedAction<R extends Result> {
     public RequestAsyncCallback<R> callback;
 
     public long requestIndex;
 
     public boolean succeeded = false;
     public boolean finished = false;
+    public boolean proceeded = false;
     private R result;
     private Throwable throwable;
 
-    public BooleanSupplier preProceed;
-
-    public QueuedAction(long requestIndex, RequestAsyncCallback callback, BooleanSupplier preProceed) {
+    public QueuedAction(long requestIndex, RequestAsyncCallback<R> callback) {
         this.requestIndex = requestIndex;
         this.callback = callback;
-        this.preProceed = preProceed;
     }
+
+    // proceeded now, before the answers to the requests sent before it
+    public abstract boolean canProceedEarly();
+
+    // ... and at the queue's head: removed now, proceeded then if it has not been
+    public abstract boolean canLeaveQueue();
 
     public void succeeded(R result) {
         finished = true;
@@ -37,7 +39,8 @@ public class QueuedAction<R extends Result> {
     }
 
     public void proceed(Runnable onDispatchFinished) {
-        assert finished;
+        assert finished && !proceeded;
+        proceeded = true; // before the callback: a flush inside it must not proceed it once again
 
         if (succeeded) {
             callback.onSuccess(result, onDispatchFinished);

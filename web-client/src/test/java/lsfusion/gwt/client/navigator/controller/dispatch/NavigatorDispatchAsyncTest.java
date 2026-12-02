@@ -1,7 +1,6 @@
 package lsfusion.gwt.client.navigator.controller.dispatch;
 
 import com.google.gwt.core.client.JavaScriptObject;
-import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.rpc.AsyncCallback;
@@ -29,6 +28,7 @@ import net.customware.gwt.dispatch.shared.Result;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -126,6 +126,26 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         });
     }
 
+    // ... and so is a failure: told once the user answers, its error not shown over the question
+    public void testAFailureWaitsForTheQuestionAsked() {
+        List<Object> settled = settled(exec("Test.asks", asking), exec("Test.fails"));
+
+        answer(0, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the dispatching waits for the user
+        answers.get(1).onFailure(new RuntimeException("the server failed"));
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertEquals(Arrays.asList(null, null), settled);
+            assertFalse(GFormControllerTest.closeDialog("the server failed"));
+            choose(asking, 0); // yes
+            later(() -> {
+                assertEquals("the server failed", settled.get(1));
+                assertTrue(GFormControllerTest.closeDialog("the server failed"));
+                finishTest();
+            });
+        });
+    }
+
     // the server asks the client to go on with an exec, and another exec asks the user before the continuation's answer
     // comes: that answer waits for the question as well, and is dispatched once the user answers
     public void testAContinuationsAnswerWaitsForTheQuestionAsked() {
@@ -195,17 +215,8 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         for (int i = 0; i < results.length; i++)
             assertEquals("the call " + i + " settled with", results[i], settled.get(i));
     }
-    // run after what the queue defers (its flush) and the Promises that settles: a Promise settles in a microtask, which
-    // runs after the deferred commands of one turn - so a deferred command, deferred again. What it throws fails this
-    // test, not, thrown again by the scheduler, the next one
     private void later(Runnable run) {
-        Scheduler.get().scheduleDeferred(() -> Scheduler.get().scheduleDeferred(() -> {
-            try {
-                run.run();
-            } catch (Throwable t) {
-                reportUncaughtException(t);
-            }
-        }));
+        JsniTestSupport.later(this::reportUncaughtException, run);
     }
 
     // the server's answer to the request sent the index-th: the actions it brings, and whether it asks the client to
