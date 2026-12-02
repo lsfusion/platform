@@ -12,8 +12,7 @@ import org.apache.log4j.Logger;
 import java.util.HashMap;
 import java.util.Map;
 
-//todo: Replace all usages to lsfusion.base.com.SerialPortHandler (available since 6.1)
-
+@Deprecated //deprecated since 6.3, will be removed in 8.0, use lsfusion.base.com.SerialPortHandler
 public class SerialPortHandler {
 
     protected static final Logger logger = ServerLoggers.systemLogger;
