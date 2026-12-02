@@ -751,40 +751,18 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
                         boolean loading = loadingMap != null && PValue.getBooleanValue(loadingMap.get(key));
                         objectRecord.setLoading(property, loading);
 
-                        PValue gridElementClass = attributes.get(property, property.gridElementClassReader, key);
-                        objectRecord.setGridElementClass(property, gridElementClass == null ? property.elementClass : PValue.getClassStringValue(gridElementClass));
-
-                        PValue valueElementClass = attributes.get(property, property.valueElementClassReader, key);
-                        objectRecord.setValueElementClass(property, valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass));
-
-                        PValue font = attributes.get(property, property.fontReader, key);
-                        objectRecord.setFont(property, font == null ? property.font : PValue.getFontValue(font));
-
-                        PValue background = attributes.get(property, property.backgroundReader, key);
-                        objectRecord.setBackground(property, background == null ? property.getBackground() : PValue.getColorStringValue(background));
-
-                        PValue foreground = attributes.get(property, property.foregroundReader, key);
-                        objectRecord.setForeground(property, foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground));
-
-                        PValue placeholder = attributes.get(property, property.placeholderReader, key);
-                        objectRecord.setPlaceholder(property, placeholder == null ? property.placeholder : PValue.getStringValue(placeholder));
-
-                        PValue pattern = attributes.get(property, property.patternReader, key);
-                        objectRecord.setPattern(property, pattern == null ? property.getPattern() : PValue.getStringValue(pattern));
-
-                        PValue regexp = attributes.get(property, property.regexpReader, key);
-                        objectRecord.setRegexp(property, regexp == null ? property.regexp : PValue.getStringValue(regexp));
-
-                        PValue regexpMessage = attributes.get(property, property.regexpMessageReader, key);
-                        objectRecord.setRegexpMessage(property, regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage));
-
-                        PValue valueTooltip = attributes.get(property, property.valueTooltipReader, key);
-                        objectRecord.setValueTooltip(property, valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip));
-
-                        PValue propertyCustomOptionsValue = attributes.get(property, property.propertyCustomOptionsReader, key);
-                        objectRecord.setPropertyCustomOptions(property, propertyCustomOptionsValue);
-
-                        objectRecord.setImage(property, property.isAction() ? PValue.getImageValue(attributes.get(property, property.imageReader, key)) : null);
+                        objectRecord.setGridElementClass(property, getCellGridElementClass(property, key));
+                        objectRecord.setValueElementClass(property, getCellValueElementClass(property, key));
+                        objectRecord.setFont(property, getCellFont(property, key));
+                        objectRecord.setBackground(property, getCellBackground(property, key));
+                        objectRecord.setForeground(property, getCellForeground(property, key));
+                        objectRecord.setPlaceholder(property, getCellPlaceholder(property, key));
+                        objectRecord.setPattern(property, getCellPattern(property, key));
+                        objectRecord.setRegexp(property, getCellRegexp(property, key));
+                        objectRecord.setRegexpMessage(property, getCellRegexpMessage(property, key));
+                        objectRecord.setValueTooltip(property, getCellValueTooltip(property, key));
+                        objectRecord.setPropertyCustomOptions(property, getCellPropertyCustomOptions(property, key));
+                        objectRecord.setImage(property, getCellImage(property, key));
                     }
                 }
             }
@@ -956,7 +934,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     public Boolean isReadOnly(Cell cell) {
         GPropertyDraw property = getProperty(cell);
         if (property != null && property.isReadOnly() == null) {
-            return PValue.get3SBooleanValue(attributes.get(property, property.readOnlyReader, getRowKey(cell)));
+            return getCellReadOnly(property, getRowKey(cell));
         }
         return false;
     }

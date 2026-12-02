@@ -731,6 +731,69 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
         return attributes.get(property, property.footerReader, columnKey);
     }
 
+    // ... and what a cell of the property is drawn with: what its reader gives for the cell, else the property's own
+    protected Boolean getCellReadOnly(GPropertyDraw property, GGroupObjectValue fullKey) {
+        return PValue.get3SBooleanValue(attributes.get(property, property.readOnlyReader, fullKey));
+    }
+
+    protected String getCellGridElementClass(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue gridElementClass = attributes.get(property, property.gridElementClassReader, fullKey);
+        return gridElementClass == null ? property.elementClass : PValue.getClassStringValue(gridElementClass);
+    }
+
+    protected String getCellValueElementClass(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue valueElementClass = attributes.get(property, property.valueElementClassReader, fullKey);
+        return valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass);
+    }
+
+    protected GFont getCellFont(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue font = attributes.get(property, property.fontReader, fullKey);
+        return font == null ? property.font : PValue.getFontValue(font);
+    }
+
+    protected String getCellBackground(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue background = attributes.get(property, property.backgroundReader, fullKey);
+        return background == null ? property.getBackground() : PValue.getColorStringValue(background);
+    }
+
+    protected String getCellForeground(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue foreground = attributes.get(property, property.foregroundReader, fullKey);
+        return foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground);
+    }
+
+    protected String getCellPlaceholder(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue placeholder = attributes.get(property, property.placeholderReader, fullKey);
+        return placeholder == null ? property.placeholder : PValue.getStringValue(placeholder);
+    }
+
+    protected String getCellPattern(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue pattern = attributes.get(property, property.patternReader, fullKey);
+        return pattern == null ? property.getPattern() : PValue.getStringValue(pattern);
+    }
+
+    protected String getCellRegexp(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue regexp = attributes.get(property, property.regexpReader, fullKey);
+        return regexp == null ? property.regexp : PValue.getStringValue(regexp);
+    }
+
+    protected String getCellRegexpMessage(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue regexpMessage = attributes.get(property, property.regexpMessageReader, fullKey);
+        return regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage);
+    }
+
+    protected String getCellValueTooltip(GPropertyDraw property, GGroupObjectValue fullKey) {
+        PValue valueTooltip = attributes.get(property, property.valueTooltipReader, fullKey);
+        return valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip);
+    }
+
+    protected AppBaseImage getCellImage(GPropertyDraw property, GGroupObjectValue fullKey) {
+        return property.isAction() ? PValue.getImageValue(attributes.get(property, property.imageReader, fullKey)) : null;
+    }
+
+    protected PValue getCellPropertyCustomOptions(GPropertyDraw property, GGroupObjectValue fullKey) {
+        return attributes.get(property, property.propertyCustomOptionsReader, fullKey);
+    }
+
     protected Boolean isResizeOverflow() {
         return grid.resizeOverflow;
     }

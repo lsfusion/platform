@@ -240,10 +240,9 @@ public abstract class GStateTableView extends GPagedListView {
         List<Pair<Column, String>> result = new ArrayList<>();
         for(int i=0,size=properties.size();i<size;i++) {
             GPropertyDraw property = properties.get(i);
-            NativeHashMap<GGroupObjectValue, PValue> propertyCaptions = attributes.get(property, property.captionReader);
             List<GGroupObjectValue> columns = columnKeys.get(i);
             for (GGroupObjectValue column : columns)
-                result.add(property.getFilterColumn(column, property.getCaption(propertyCaptions, column)));
+                result.add(property.getFilterColumn(column, getCaption(property, column)));
         }
         return result;
     }
@@ -283,6 +282,10 @@ public abstract class GStateTableView extends GPagedListView {
 
     protected String getCellValueElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
         return PValue.getClassStringValue(attributes.get(property, property.valueElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
+    }
+
+    protected String getCaption(GPropertyDraw property, GGroupObjectValue columnKey) {
+        return property.getCaption(attributes.get(property, property.captionReader), columnKey);
     }
 
     protected String getCaptionElementClass(GPropertyDraw property, GGroupObjectValue columnKey) {

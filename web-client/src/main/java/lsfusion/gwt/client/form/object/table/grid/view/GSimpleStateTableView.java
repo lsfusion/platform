@@ -307,8 +307,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
         if(column == null)
             return null;
 
-        GPropertyDraw columnProperty = column.property;
-        return columnProperty.getCaption(attributes.get(columnProperty, columnProperty.captionReader), column.columnKey);
+        return getCaption(column.property, column.columnKey);
     }
 
     protected String getCaptionElementClass(String property) {

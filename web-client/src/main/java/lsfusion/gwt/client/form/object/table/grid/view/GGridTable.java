@@ -619,19 +619,6 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
                 updatedProperties.foreachKey(property -> {
                     NativeHashMap<GGroupObjectValue, PValue> propValues = values.get(property);
                     NativeHashMap<GGroupObjectValue, PValue> propLoadings = loadings.get(property);
-                    NativeHashMap<GGroupObjectValue, PValue> propReadOnly = attributes.get(property, property.readOnlyReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyGridElementClasses = attributes.get(property, property.gridElementClassReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyValueElementClasses = attributes.get(property, property.valueElementClassReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyFonts = attributes.get(property, property.fontReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyBackgrounds = attributes.get(property, property.backgroundReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyForegrounds = attributes.get(property, property.foregroundReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyPlaceholders = attributes.get(property, property.placeholderReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyPatterns = attributes.get(property, property.patternReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyRegexps = attributes.get(property, property.regexpReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyRegexpMessages = attributes.get(property, property.regexpMessageReader);
-                    NativeHashMap<GGroupObjectValue, PValue> propertyValueTooltips = attributes.get(property, property.valueTooltipReader);
-                    NativeHashMap<GGroupObjectValue, PValue> actionImages = property.isAction() ? attributes.get(property, property.imageReader) : null;
-                    NativeHashMap<GGroupObjectValue, PValue> propCustomOptions = attributes.get(property, property.propertyCustomOptionsReader);
 
                     for (GGroupObjectValue columnKey : columnKeys.get(property)) {
                         NativeHashMap<GGroupObjectValue, GridColumn> propertyColumns = columnsMap.get(property);
@@ -644,29 +631,19 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
                             column.setValue(record, propValues.get(fullKey));
                             column.setLoading(record, propLoadings != null && PValue.getBooleanValue(propLoadings.get(fullKey)));
-                            record.setReadOnly(column.columnSID, propReadOnly == null ? null : PValue.get3SBooleanValue(propReadOnly.get(fullKey)));
-                            PValue gridElementClass = propertyGridElementClasses == null ? null : propertyGridElementClasses.get(fullKey);
-                            record.setGridElementClass(column.columnSID, gridElementClass == null ? property.elementClass : PValue.getClassStringValue(gridElementClass));
-                            PValue valueElementClass = propertyValueElementClasses == null ? null : propertyValueElementClasses.get(fullKey);
-                            record.setValueElementClass(column.columnSID, valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass));
-                            PValue font = propertyFonts == null ? null : propertyFonts.get(fullKey);
-                            record.setFont(column.columnSID, font == null ? property.font : PValue.getFontValue(font));
-                            PValue background = propertyBackgrounds == null ? null : propertyBackgrounds.get(fullKey);
-                            record.setBackground(column.columnSID, background == null ? property.getBackground() : PValue.getColorStringValue(background));
-                            PValue foreground = propertyForegrounds == null ? null : propertyForegrounds.get(fullKey);
-                            record.setForeground(column.columnSID, foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground));
-                            PValue placeholder = propertyPlaceholders == null ? null : propertyPlaceholders.get(fullKey);
-                            record.setPlaceholder(column.columnSID, placeholder == null ? property.placeholder : PValue.getStringValue(placeholder));
-                            PValue pattern = propertyPatterns == null ? null : propertyPatterns.get(fullKey);
-                            record.setPattern(column.columnSID, pattern == null ? property.getPattern() : PValue.getStringValue(pattern));
-                            PValue regexp = propertyRegexps == null ? null : propertyRegexps.get(fullKey);
-                            record.setRegexp(column.columnSID, regexp == null ? property.regexp : PValue.getStringValue(regexp));
-                            PValue regexpMessage = propertyRegexpMessages == null ? null : propertyRegexpMessages.get(fullKey);
-                            record.setRegexpMessage(column.columnSID, regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage));
-                            PValue valueTooltip = propertyValueTooltips == null ? null : propertyValueTooltips.get(fullKey);
-                            record.setValueTooltip(column.columnSID, valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip));
-                            record.setImage(column.columnSID, actionImages == null ? null : PValue.getImageValue(actionImages.get(fullKey)));
-                            record.setPropertyCustomOptions(column.columnSID, propCustomOptions == null ? null : propCustomOptions.get(fullKey));
+                            record.setReadOnly(column.columnSID, getCellReadOnly(property, fullKey));
+                            record.setGridElementClass(column.columnSID, getCellGridElementClass(property, fullKey));
+                            record.setValueElementClass(column.columnSID, getCellValueElementClass(property, fullKey));
+                            record.setFont(column.columnSID, getCellFont(property, fullKey));
+                            record.setBackground(column.columnSID, getCellBackground(property, fullKey));
+                            record.setForeground(column.columnSID, getCellForeground(property, fullKey));
+                            record.setPlaceholder(column.columnSID, getCellPlaceholder(property, fullKey));
+                            record.setPattern(column.columnSID, getCellPattern(property, fullKey));
+                            record.setRegexp(column.columnSID, getCellRegexp(property, fullKey));
+                            record.setRegexpMessage(column.columnSID, getCellRegexpMessage(property, fullKey));
+                            record.setValueTooltip(column.columnSID, getCellValueTooltip(property, fullKey));
+                            record.setImage(column.columnSID, getCellImage(property, fullKey));
+                            record.setPropertyCustomOptions(column.columnSID, getCellPropertyCustomOptions(property, fullKey));
                         }
                     }
                 });
