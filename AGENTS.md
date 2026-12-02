@@ -300,15 +300,9 @@ The AI guidance is published as documentation pages — `docs/brief/{en,ru}/Brie
 
 ## Code conventions
 
-- Don't add error handling, fallbacks, or validation for conditions that can't happen. Trust internal contracts; validate only at system boundaries (user input, external APIs).
-- Don't introduce abstractions beyond what the task requires. Three similar lines is fine — a premature helper is not.
-- Minimize call-tree depth and inter-function coupling. A helper called from only one place, doing one obvious thing, is usually clearer inlined; delegation chains where each level just forwards arguments make code harder to follow than one self-contained function. Exception: genuinely primitive or broadly-reused utilities (collection operations, formatting, well-known infrastructure helpers) — coupling to those is cheap and welcome.
-- Don't keep backwards-compatibility shims for unreleased changes. Don't rename unused identifiers to `_x` — just delete the dead code.
-- Don't comment what the code already says. Comments belong only where **why** is non-obvious: a hidden constraint, a workaround, a subtle invariant.
+- The rules platform code is written and reviewed by are in `CODE_RULES.md`: read it before writing or reviewing code here. Claude Code and Gemini CLI load it with this file; it is kept apart from it because codex reads the `AGENTS.md` files from the repo root down to its working directory under one 32 KiB budget (`project_doc_max_bytes`) and drops what is past it.
 - No emojis in source, commits, or comments unless the user explicitly asks.
 - Prefer editing existing files to creating new ones.
-- Where the platform already solves the same problem one way (another form container, another popup, another dispatcher), solve it that way too, by analogy, even when that way has a known problem: such a problem is fixed later in every place at once, not avoided in one of them. Name the problem; going another way is the user's call.
-- Collections: outside the GWT client, use the platform's own (`lsfusion.base.col`) wherever the surrounding code allows - the immutable `ImList`, `ImSet`, `ImMap`, `ImOrderSet`, `ImOrderMap`, ... made by `ListFact`, `SetFact` and `MapFact`, and their mutable builders (`MList`, `MSet`, `MExclMap`, ...) to collect into - rather than `java.util` ones. Convert (`toJavaList`, `fromJavaList`, `toArray`, ...) only at a boundary that requires `java.util` or an array - a library's API, a serialized protocol class.
 - Module-specific code/process rules live in the module's own `AGENTS.md`, auto-loaded when working there: language-syntax deprecation and the system `.lsf` deprecation-warning policy in `server/AGENTS.md`; API-version bumping in `api/AGENTS.md`; the JS controllers' methods and the page's WebMCP tool in `web-client/AGENTS.md`.
 
 ## Risk discipline
@@ -323,7 +317,7 @@ Local, reversible work — editing files, running tests, regenerating parsers, c
 
 ## Per-agent extension files
 
-- `CLAUDE.md`, `GEMINI.md` at the repo root are thin wrappers that import this file (Claude Code and Gemini CLI don't auto-read `AGENTS.md` out of the box).
+- `CLAUDE.md`, `GEMINI.md` at the repo root are thin wrappers that import this file and `CODE_RULES.md` (Claude Code and Gemini CLI don't auto-read `AGENTS.md` out of the box).
 - Module subdirs with their own scoped rules carry a local `AGENTS.md` plus `CLAUDE.md`/`GEMINI.md` wrappers, auto-loaded by ancestry when working in that subtree: `api/` (API-version bumping), `server/` (language-syntax deprecation, system `.lsf` policy), `docs/` (documentation rules, with its own per-type split).
 - `.github/copilot-instructions.md` — if added, GitHub Copilot in IDEs that don't read `AGENTS.md` will pick it up. Keep canonical guidance here, and let that file be a short reference or a generated mirror.
 - `.cursor/rules/*.mdc` — if added, lets Cursor apply scoped rules. Cursor also reads `AGENTS.md` natively, so most guidance can stay here.
