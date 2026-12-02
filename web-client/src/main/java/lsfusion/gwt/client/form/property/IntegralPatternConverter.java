@@ -12,6 +12,10 @@ public class IntegralPatternConverter {
         JavaScriptObject options = GwtClientUtils.newObject();
         DecimalPatternOptions pOptions = getDecimalPatternOptions(pattern);
         
+        if (pOptions.maxFractionalLength > 0) // a mask without decimals, of #,##0 or #,##0., takes no decimal separator
+            substituteDecimalSeparator(options, LocaleInfo.getCurrentLocale().getNumberConstants().decimalSeparator(),
+                    LocaleInfo.getCurrentLocale().getNumberConstants().groupingSeparator());
+
         if (pOptions.isIntegerPattern) {
             GwtClientUtils.setAttribute(options, "alias", "integer");
         } else {
@@ -33,6 +37,31 @@ public class IntegralPatternConverter {
         GwtClientUtils.setAttribute(options, "radixPoint", LocaleInfo.getCurrentLocale().getNumberConstants().decimalSeparator());
         return options;
     }
+    
+    // a typed '.' is taken for a ',' decimal separator (and vice versa) by the mask itself, but a text put in at once -
+    // pasted, filled in by the browser - goes through onBeforeMask, which drops the other separator and keeps the
+    // digits after it in the integer part; so unless the other separator is the grouping one, it is taken for the
+    // decimal separator there too, and of the two separators in one text the last one is the decimal one. A separator
+    // after the last digit separates nothing - a full stop after the number, say - so it takes no part in that
+    private static native void substituteDecimalSeparator(JavaScriptObject options, String decimalSeparator, String groupingSeparator)/*-{
+        var other = decimalSeparator === "," ? "." : ",";
+        if (other === groupingSeparator)
+            return;
+
+        var numericBeforeMask = $wnd.Inputmask.prototype.aliases.numeric.onBeforeMask;
+        options.onBeforeMask = function (value, opts) {
+            value = value.toString();
+            var number = value.replace(/([0-9])[^0-9]+$/, "$1");
+            var lastOther = number.lastIndexOf(other);
+            if (lastOther >= 0) {
+                if (number.lastIndexOf(decimalSeparator) > lastOther || number.indexOf(other) < lastOther) // 1.234,5 or 1.234.567
+                    value = value.split(other).join("");
+                else // 33.93 or 1,234.5
+                    value = value.split(decimalSeparator).join("").replace(other, decimalSeparator);
+            }
+            return numericBeforeMask.call(this, value, opts);
+        };
+    }-*/;
     
     private static class DecimalPatternOptions {
         public boolean isIntegerPattern;
