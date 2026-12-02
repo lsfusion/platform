@@ -6,10 +6,14 @@ import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.regex.Pattern;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
 
-// the web client's own texts follow the user's language, not a stale locale cookie (#1103)
+// the web client follows the user's language: its own texts, not a stale locale cookie (#1103), and the separators of
+// the numbers put into its editors (#2037)
 public class UiLocaleIT extends UiTest {
 
     private static final String PASSWORD = "uiLocalePassword1";
@@ -74,5 +78,60 @@ public class UiLocaleIT extends UiTest {
         page.navigate(webClient() + "/main");
         root();
         datePicker("Today");
+    }
+
+    // in a locale with ',' as the decimal separator a '.' typed, pasted or put in by the browser is taken for the decimal
+    // separator by the editor of a number with a pattern, which has an input mask, rather than dropped with the digits
+    // after it going into the integer part (#2037). The value committed is shown with the two decimals of the pattern,
+    // the text being edited is not
+    @Test
+    public void dotAsDecimalSeparator() throws Exception {
+        login("ru");
+        page.context().grantPermissions(Arrays.asList("clipboard-read", "clipboard-write"));
+        Locator form = open(FOLDER, "UiLocale.uiLocaleNumbers");
+        Locator amount = form.locator("[lsfusion-container='PROPERTY(uiLocaleAmount())'] input");
+
+        amount.dblclick();
+        idle();
+        amount.pressSequentially("33.9");
+        press(amount, "Enter");
+        assertThat(amount).hasValue("33,90");
+
+        paste(amount, "12.5");
+        assertThat(amount).hasValue("12,50");
+
+        paste(amount, "1,234.5"); // both separators: the last one is the decimal one
+        assertThat(amount).hasValue(Pattern.compile("1\\s234,50"));
+
+        paste(amount, "1 250,50."); // a full stop after the number separates nothing
+        assertThat(amount).hasValue(Pattern.compile("1\\s250,50"));
+
+        amount.dblclick();
+        amount.fill("7.5"); // as the browser's autofill puts a text in, at once
+        press(amount, "Enter");
+        assertThat(amount).hasValue("7,50");
+        close(form);
+    }
+
+    // a pattern without decimals has no decimal separator to take a '.' for: it is grouping there, as before (#2037)
+    @Test
+    public void dotInPatternWithoutDecimals() throws Exception {
+        login("ru");
+        page.context().grantPermissions(Arrays.asList("clipboard-read", "clipboard-write"));
+        Locator form = open(FOLDER, "UiLocale.uiLocaleNumbers");
+        Locator whole = form.locator("[lsfusion-container='PROPERTY(uiLocaleWhole())'] input");
+
+        paste(whole, "1.234");
+        assertThat(whole).hasValue(Pattern.compile("1\\s234"));
+        close(form);
+    }
+
+    // a text pasted into the editor in place of its value, and committed
+    private void paste(Locator input, String text) {
+        input.dblclick();
+        input.selectText();
+        page.evaluate("text => navigator.clipboard.writeText(text)", text);
+        press(input, "Control+V");
+        press(input, "Enter");
     }
 }

@@ -23,8 +23,16 @@ FORM uiLocaleDates 'Dates'
     PROPERTIES() uiLocaleDate
 ;
 
+uiLocaleAmount 'Amount' = DATA LOCAL NUMERIC[14,2] () PATTERN '#,##0.00';
+uiLocaleWhole 'Whole amount' = DATA LOCAL NUMERIC[14,2] () PATTERN '#,##0';
+
+FORM uiLocaleNumbers 'Numbers'
+    PROPERTIES() uiLocaleAmount, uiLocaleWhole
+;
+
 NAVIGATOR {
     NEW FOLDER uiLocale 'UI locale' WINDOW toolbar {
         NEW uiLocaleDates;
+        NEW uiLocaleNumbers;
     }
 }
