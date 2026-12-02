@@ -2204,9 +2204,9 @@ public abstract class LogicsModule {
         return new LP<>(groupObjectProperty.property, groupObject.getOrderObjects().mapOrder(groupObjectProperty.mapping.reverse()));
     }
 
-    public LP addPropertyDrawProp(PropertyDrawEntity<?, ?> propertyDraw, ColumnProp prop, Version version) {
+    public LP addPropertyDrawProp(PropertyDrawEntity<?, ?> propertyDraw, ColumnProp prop, ImOrderSet<ObjectEntity> columnObjects, Version version) {
         PropertyObjectEntity<ClassPropertyInterface> pdProperty = propertyDraw.getNFProperty(prop, version);
-        return new LP<>(pdProperty.property, propertyDraw.getPropColumnObjects(version).mapOrder(pdProperty.mapping.reverse()));
+        return new LP<>(pdProperty.property, columnObjects.mapOrder(pdProperty.mapping.reverse()));
     }
 
     public LP addValueObjectProp(ObjectEntity object, Version version) {

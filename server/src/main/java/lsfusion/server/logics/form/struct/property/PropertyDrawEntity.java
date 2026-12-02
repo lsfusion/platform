@@ -417,11 +417,13 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
         this.inheritedProperty = inheritedProperty;
 
         this.activeProperty = new FormEntity.ExProperty(() -> PropertyFact.createChangeDataPropRev("ACTIVE PROPERTY", this, LogicalClass.instance));
-        this.props = MapFact.toMap(ColumnProp.values(), type -> new GroupObjectEntity.ExGroupProperty(() -> PropertyFact.createChangeDataPropRev(type.toString(), this, getPropColumnObjects(Version.current()), LogicalClass.instance)));
+        // made as it is first asked for : by SELECT PROPERTY f.p of a code compiled while the server runs as well, once the
+        // form is final
+        this.props = MapFact.toMap(ColumnProp.values(), type -> new GroupObjectEntity.ExGroupProperty(() -> PropertyFact.createChangeDataPropRev(type.toString(), this, getPropColumnObjects(Version.current(), true), LogicalClass.instance)));
     }
 
-    public ImOrderSet<ObjectEntity> getPropColumnObjects(Version version) {
-        return getNFColumnObjects(version);
+    public ImOrderSet<ObjectEntity> getPropColumnObjects(Version version, boolean allowRead) {
+        return getNFColumnObjects(version, allowRead);
     }
 
     public boolean isStaticProperty() {
@@ -835,12 +837,15 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     }
 
     public ImOrderSet<GroupObjectEntity> getNFColumnGroupObjects(Version version) {
-        ImOrderSet<GroupObjectEntity> value = columnGroupObjects.getNF(version);
+        return getNFColumnGroupObjects(version, false);
+    }
+    private ImOrderSet<GroupObjectEntity> getNFColumnGroupObjects(Version version, boolean allowRead) {
+        ImOrderSet<GroupObjectEntity> value = columnGroupObjects.getNF(version, allowRead);
         return value != null ? value : SetFact.EMPTYORDER();
     }
 
-    public ImOrderSet<ObjectEntity> getNFColumnObjects(Version version) {
-        return getNFColumnGroupObjects(version).groupMapOrder(GroupObjectEntity::getOrderObjects);
+    public ImOrderSet<ObjectEntity> getNFColumnObjects(Version version, boolean allowRead) {
+        return getNFColumnGroupObjects(version, allowRead).groupMapOrder(GroupObjectEntity::getOrderObjects);
     }
 
     public void setColumnGroupObjects(String columnsName, ImOrderSet<GroupObjectEntity> columnGroupObjects, FormEntity form, Version version) {

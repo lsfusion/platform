@@ -750,11 +750,11 @@ public class ScriptingFormEntity {
     // a property of the form a statement on it names (FORM), as formPropertyDrawSelector writes it : found by sid, named
     // by name in the error
     public PropertyDrawEntity getPropertyDraw(String sid, String name, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        return getPropertyDraw(LM, form, sid, name, version);
+        return getPropertyDraw(LM, form, sid, name, version, false);
     }
 
-    public static PropertyDrawEntity getPropertyDraw(ScriptingLogicsModule LM, FormEntity form, String sid, String name, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity property = form.getNFPropertyDraw(sid, version);
+    public static PropertyDrawEntity getPropertyDraw(ScriptingLogicsModule LM, FormEntity form, String sid, String name, Version version, boolean allowRead) throws ScriptingErrorLog.SemanticErrorException {
+        PropertyDrawEntity property = form.getNFPropertyDraw(sid, version, allowRead);
         if (property == null) {
             LM.getErrLog().emitPropertyNotFoundError(LM.getParser(), name);
         }

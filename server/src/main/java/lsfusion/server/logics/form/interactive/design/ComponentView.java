@@ -762,6 +762,9 @@ public abstract class ComponentView<This extends ComponentView<This, AddParent>,
     public ContainerView getNFContainer(Version version) {
         return container.getNF(version);
     }
+    public ContainerView getNFContainer(Version version, boolean allowRead) {
+        return container.getNF(version, allowRead);
+    }
 
     private volatile boolean finalizedChanges; // volatile : the check outside the monitor has to see everything finalizeChanges wrote
 

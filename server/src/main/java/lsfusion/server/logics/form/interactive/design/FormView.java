@@ -564,7 +564,11 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     }
 
     public ComponentView getComponentBySID(String sid, Version version) {
-        for(ComponentView component : components.getNFListIt(version))
+        return getComponentBySID(sid, version, false);
+    }
+    // in the order the components are added, read as it is or not : FORMS can give two of them one SID
+    public ComponentView getComponentBySID(String sid, Version version, boolean allowRead) {
+        for(ComponentView component : allowRead ? components.getNFCopyOrderSet(version) : components.getNFListIt(version))
             if(sid.equals(component.getSID()))
                 return component;
 

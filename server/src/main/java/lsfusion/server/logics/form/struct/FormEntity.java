@@ -268,8 +268,9 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     public Iterable<GroupObjectEntity> getNFGroupsIt(Version version) { // не finalized
         return groups.getNFIt(version);
     }
+    // as getNFPropertyDrawsIt : a complex order set reads the final value whatever allowRead says
     public Iterable<GroupObjectEntity> getNFGroupsIt(Version version, boolean allowRead) { // не finalized
-        return groups.getNFIt(version, allowRead);
+        return allowRead ? groups.getNFIt(version, true) : groups.getNFIt(version);
     }
     public ImSet<GroupObjectEntity> getGroups() {
         return groups.getSet();
@@ -299,8 +300,9 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     public Iterable<PropertyDrawEntity> getNFPropertyDrawsIt(Version version) {
         return propertyDraws.getNFIt(version);
     }
+    // a complex order set reads the final value whatever allowRead says : a strict read is the one by the version alone
     public Iterable<PropertyDrawEntity> getNFPropertyDrawsIt(Version version, boolean allowRead) {
-        return propertyDraws.getNFIt(version, allowRead);
+        return allowRead ? propertyDraws.getNFIt(version, true) : propertyDraws.getNFIt(version);
     }
     public ImOrderSet<PropertyDrawEntity> getPropertyDrawsList() {
         return propertyDraws.getOrderSet();        
@@ -325,7 +327,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return regularFilterGroups.getNFIt(version);        
     }
     public Iterable<RegularFilterGroupEntity> getNFRegularFilterGroupsIt(Version version, boolean allowRead) {
-        return regularFilterGroups.getNFIt(version, true);
+        return regularFilterGroups.getNFIt(version, allowRead);
     }
     public Iterable<RegularFilterGroupEntity> getNFRegularFilterGroupsListIt(Version version) { // предполагается все с одной версией, равной текущей (конструирование FormView)
         return regularFilterGroups.getNFListIt(version);
@@ -685,11 +687,14 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     }
 
     public RegularFilterGroupEntity getNFRegularFilterGroup(String sid, Version version) {
+        return getNFRegularFilterGroup(sid, version, false);
+    }
+    public RegularFilterGroupEntity getNFRegularFilterGroup(String sid, Version version, boolean allowRead) {
         if (sid == null) {
             return null;
         }
 
-        for (RegularFilterGroupEntity filterGroup : getNFRegularFilterGroupsIt(version)) {
+        for (RegularFilterGroupEntity filterGroup : getNFRegularFilterGroupsIt(version, allowRead)) {
             if (sid.equals(filterGroup.getSID())) {
                 return filterGroup;
             }
@@ -1154,13 +1159,19 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     }
 
     public PropertyDrawEntity<?, ?> getNFPropertyDraw(String sid, Version version) {
-        return getNFPropertyDraw(sid, version, null);
+        return getNFPropertyDraw(sid, version, false);
+    }
+    public PropertyDrawEntity<?, ?> getNFPropertyDraw(String sid, Version version, boolean allowRead) {
+        return getNFPropertyDraw(sid, version, allowRead, null);
     }
     public PropertyDrawEntity<?, ?> getNFPropertyDraw(String sid, Version version, PropertyDrawEntity except) {
+        return getNFPropertyDraw(sid, version, false, except);
+    }
+    private PropertyDrawEntity<?, ?> getNFPropertyDraw(String sid, Version version, boolean allowRead, PropertyDrawEntity except) {
         if (sid == null) {
             return null;
         }
-        for (PropertyDrawEntity propertyDraw : getNFPropertyDrawsIt(version)) {
+        for (PropertyDrawEntity propertyDraw : getNFPropertyDrawsIt(version, allowRead)) {
             if (sid.equals(propertyDraw.getSID()) && propertyDraw != except) {
                 return propertyDraw;
             }

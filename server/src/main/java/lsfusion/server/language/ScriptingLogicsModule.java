@@ -2719,59 +2719,24 @@ public class ScriptingLogicsModule extends LogicsModule {
         return new LAWithParams(asyncLA, asyncProp.usedParams);
     }
 
-    private FormEntity getFormFromSeekObjectName(String formObjectName) throws ScriptingErrorLog.SemanticErrorException {
-        int pointPos = formObjectName.lastIndexOf('.');
-        assert pointPos > 0;
-
-        String formName = formObjectName.substring(0, pointPos);
-        return findForm(formName);
-    }
-
-    private ObjectEntity getSeekObject(FormEntity form, String formObjectName) {
-        return form.getNFObject(getSeekObjectName(formObjectName), getVersion());
-    }
-
-    private GroupObjectEntity getSeekGroupObject(FormEntity form, String formObjectName) {
-        return form.getNFGroupObject(getSeekObjectName(formObjectName), getVersion(), true);
-    }
-
-    private RegularFilterGroupEntity getSeekFilterGroup(FormEntity form, String formFilterGroupName) {
-        return form.getNFRegularFilterGroup(getSeekObjectName(formFilterGroupName), getVersion());
-    }
-
-    private String getSeekObjectName(String formObjectName) {
-        int pointPos = formObjectName.lastIndexOf('.');
-        assert pointPos > 0;
-
-        return formObjectName.substring(pointPos + 1);
-    }
-
     public LAWithParams addScriptedObjectSeekProp(String name, LPWithParams seekProp, UpdateType type) throws ScriptingErrorLog.SemanticErrorException {
-        FormEntity form = getFormFromSeekObjectName(name);
-        ObjectEntity object = getSeekObject(form, name);
+        ObjectEntity object = findObjectEntity(name);
 
-        if (object != null) {
-            List<Object> resultParams = getParamsPlainList(singletonList(seekProp));
-            LA LA = addOSAProp(object, type, resultParams.toArray());
-            return new LAWithParams(LA, seekProp.usedParams);
-        } else {
-            errLog.emitObjectNotFoundError(parser, getSeekObjectName(name));
-            return null;
-        }
+        List<Object> resultParams = getParamsPlainList(singletonList(seekProp));
+        LA LA = addOSAProp(object, type, resultParams.toArray());
+        return new LAWithParams(LA, seekProp.usedParams);
     }
 
     public LAWithParams addScriptedGroupObjectSeekProp(String name, List<String> objNames, List<LPWithParams> values, UpdateType type) throws ScriptingErrorLog.SemanticErrorException {
-        FormEntity form = getFormFromSeekObjectName(name);
-        GroupObjectEntity groupObject = getSeekGroupObject(form, name);
+        FormEntity form = findFormOfPart(name);
+        GroupObjectEntity groupObject = findGroupObjectEntity(form, getPartName(name));
 
         ImOrderSet<ObjectEntity> objects = SetFact.EMPTYORDER();
         if (objNames != null) {
             MOrderExclSet<ObjectEntity> mObjects = SetFact.mOrderExclSet(objNames.size());
             for (String objName : objNames) {
-                ObjectEntity obj = form.getNFObject(objName, getVersion());
-                if (obj == null) {
-                    errLog.emitObjectNotFoundError(parser, objName);
-                } else if (obj.groupTo != groupObject) {
+                ObjectEntity obj = findObjectEntity(form, objName);
+                if (obj.groupTo != groupObject) {
                     errLog.emitObjectOfGroupObjectError(parser, obj.getSID(), groupObject.getSID());
                 }
                 mObjects.exclAdd(obj);
@@ -2779,116 +2744,71 @@ public class ScriptingLogicsModule extends LogicsModule {
             objects = mObjects.immutableOrder();
         }
 
-        if (groupObject != null) {
-            List<Object> resultParams = getParamsPlainList(values);
-            LA LA = addGOSAProp(null, LocalizedString.NONAME, groupObject, objects, type, resultParams.toArray());
-            return new LAWithParams(LA, mergeAllParams(values));
-        } else {
-            errLog.emitGroupObjectNotFoundError(parser, getSeekObjectName(name));
-            return null;
-        }
+        List<Object> resultParams = getParamsPlainList(values);
+        LA LA = addGOSAProp(null, LocalizedString.NONAME, groupObject, objects, type, resultParams.toArray());
+        return new LAWithParams(LA, mergeAllParams(values));
     }
 
     public LAWithParams addScriptedGroupObjectExpandProp(String name, List<String> objNames, List<LPWithParams> values, ExpandCollapseType type, boolean expand) throws ScriptingErrorLog.SemanticErrorException {
-        FormEntity form = getFormFromSeekObjectName(name);
-        GroupObjectEntity expandGroupObject = getSeekGroupObject(form, name);
+        FormEntity form = findFormOfPart(name);
+        GroupObjectEntity expandGroupObject = findGroupObjectEntity(form, getPartName(name));
 
         List<ObjectEntity> objects = new ArrayList<>();
         if (objNames != null) {
             for (String objName : objNames) {
-                ObjectEntity obj = form.getNFObject(objName, getVersion());
-                if (obj == null) {
-                    errLog.emitObjectNotFoundError(parser, objName);
-                }
-                objects.add(obj);
+                objects.add(findObjectEntity(form, objName));
             }
         }
 
-        if (expandGroupObject != null) {
-            List<Object> resultParams = getParamsPlainList(values);
-            LA LA = addExpandCollapseAProp(expandGroupObject, objects, type, expand, resultParams.toArray());
-            return new LAWithParams(LA, mergeAllParams(values));
-        } else {
-            errLog.emitGroupObjectNotFoundError(parser, getSeekObjectName(name));
-            return null;
-        }
+        List<Object> resultParams = getParamsPlainList(values);
+        LA LA = addExpandCollapseAProp(expandGroupObject, objects, type, expand, resultParams.toArray());
+        return new LAWithParams(LA, mergeAllParams(values));
     }
 
     public LAWithParams addScriptedOrderProp(String goName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
-        GroupObjectEntity go = getSeekGroupObject(getFormFromSeekObjectName(goName), goName);
+        GroupObjectEntity go = findGroupObjectEntity(goName);
 
-        if (go != null) {
-            if(from == null) {
-                from = new LPWithParams(BL.userEventsLM.orders);
-            }
-            return addScriptedJoinAProp(baseLM.addOrderAProp(go, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
-        } else {
-            errLog.emitGroupObjectNotFoundError(parser, getSeekObjectName(goName));
-            return null;
+        if(from == null) {
+            from = new LPWithParams(BL.userEventsLM.orders);
         }
+        return addScriptedJoinAProp(baseLM.addOrderAProp(go, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
     }
 
     public LAWithParams addScriptedReadOrdersProp(String goName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
-        GroupObjectEntity go = getSeekGroupObject(getFormFromSeekObjectName(goName), goName);
+        GroupObjectEntity go = findGroupObjectEntity(goName);
 
-        if (go != null) {
-            LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-            return new LAWithParams(baseLM.addReadOrdersAProp(go, targetProp), Collections.emptyList());
-        } else {
-            errLog.emitGroupObjectNotFoundError(parser, getSeekObjectName(goName));
-            return null;
-        }
+        LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
+        return new LAWithParams(baseLM.addReadOrdersAProp(go, targetProp), Collections.emptyList());
     }
 
     public LAWithParams addScriptedFilterProp(String goName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
-        FormEntity form = getFormFromSeekObjectName(goName);
-        GroupObjectEntity go = getSeekGroupObject(form, goName);
+        GroupObjectEntity go = findGroupObjectEntity(goName);
 
-        if (go != null) {
-            if(from == null) {
-                from = new LPWithParams(BL.userEventsLM.filters);
-            }
-            return addScriptedJoinAProp(baseLM.addFilterAProp(go, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
-        } else {
-            errLog.emitGroupObjectNotFoundError(parser, getSeekObjectName(goName));
-            return null;
+        if(from == null) {
+            from = new LPWithParams(BL.userEventsLM.filters);
         }
+        return addScriptedJoinAProp(baseLM.addFilterAProp(go, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
     }
 
     public LAWithParams addScriptedReadFiltersProp(String goName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
-        GroupObjectEntity go = getSeekGroupObject(getFormFromSeekObjectName(goName), goName);
+        GroupObjectEntity go = findGroupObjectEntity(goName);
 
-        if (go != null) {
-            LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-            return new LAWithParams(baseLM.addReadFiltersAProp(go, targetProp), Collections.emptyList());
-        } else {
-            errLog.emitGroupObjectNotFoundError(parser, getSeekObjectName(goName));
-            return null;
-        }
+        LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
+        return new LAWithParams(baseLM.addReadFiltersAProp(go, targetProp), Collections.emptyList());
     }
 
     public LAWithParams addScriptedFilterGroupProp(String fgName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
-        RegularFilterGroupEntity filterGroup = getSeekFilterGroup(getFormFromSeekObjectName(fgName), fgName);
-        if (filterGroup != null) {
-            if(from == null) {
-                from = new LPWithParams(BL.userEventsLM.filterGroups);
-            }
-            return addScriptedJoinAProp(baseLM.addFilterGroupAProp(filterGroup, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
-        } else {
-            errLog.emitFilterGroupNotFoundError(parser, getSeekObjectName(fgName));
-            return null;
+        RegularFilterGroupEntity filterGroup = findFilterGroupEntity(fgName);
+        if(from == null) {
+            from = new LPWithParams(BL.userEventsLM.filterGroups);
         }
+        return addScriptedJoinAProp(baseLM.addFilterGroupAProp(filterGroup, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
     }
 
     public LAWithParams addScriptedReadFilterGroupsProp(String fgName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
-        RegularFilterGroupEntity filterGroup = getSeekFilterGroup(getFormFromSeekObjectName(fgName), fgName);
-        if (filterGroup != null) {
-            LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-            return new LAWithParams(baseLM.addReadFilterGroupsAProp(filterGroup, targetProp), Collections.emptyList());
-        } else {
-            errLog.emitFilterGroupNotFoundError(parser, getSeekObjectName(fgName));
-            return null;
-        }
+        RegularFilterGroupEntity filterGroup = findFilterGroupEntity(fgName);
+        LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
+        return new LAWithParams(baseLM.addReadFilterGroupsAProp(filterGroup, targetProp), Collections.emptyList());
     }
 
     public LAWithParams addScriptedFilterPropertyProp(PropertyDrawEntity property, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
@@ -4828,9 +4748,38 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public ObjectEntity findObjectEntity(FormEntity form, String objectName) throws ScriptingErrorLog.SemanticErrorException {
-        ObjectEntity result = form.getNFObject(objectName, getVersion(), true);
+        return getNFObjectEntityByName(form, objectName, true); // external usages
+    }
+
+    // a part of a form a reference names with the form's name, as f.x
+    private FormEntity findFormOfPart(String formPartName) throws ScriptingErrorLog.SemanticErrorException {
+        int pointPos = formPartName.lastIndexOf('.');
+        assert pointPos > 0;
+
+        String formName = formPartName.substring(0, pointPos);
+        return findForm(formName);
+    }
+
+    private String getPartName(String formPartName) {
+        int pointPos = formPartName.lastIndexOf('.');
+        assert pointPos > 0;
+
+        return formPartName.substring(pointPos + 1);
+    }
+
+    private GroupObjectEntity findGroupObjectEntity(String formGroupObjectName) throws ScriptingErrorLog.SemanticErrorException {
+        return findGroupObjectEntity(findFormOfPart(formGroupObjectName), getPartName(formGroupObjectName));
+    }
+
+    private ObjectEntity findObjectEntity(String formObjectName) throws ScriptingErrorLog.SemanticErrorException {
+        return findObjectEntity(findFormOfPart(formObjectName), getPartName(formObjectName));
+    }
+
+    private RegularFilterGroupEntity findFilterGroupEntity(String formFilterGroupName) throws ScriptingErrorLog.SemanticErrorException {
+        String filterGroupName = getPartName(formFilterGroupName);
+        RegularFilterGroupEntity result = findFormOfPart(formFilterGroupName).getNFRegularFilterGroup(filterGroupName, getVersion(), true); // external usages
         if (result == null) {
-            errLog.emitObjectNotFoundError(parser, objectName);
+            errLog.emitFilterGroupNotFoundError(parser, filterGroupName);
         }
         return result;
     }
@@ -4838,11 +4787,11 @@ public class ScriptingLogicsModule extends LogicsModule {
     // a property and a component of a form a reference names (formPropertyID, formComponentIDSelector), as a statement on
     // the form finds them (ScriptingFormEntity.getPropertyDraw, ScriptingFormView)
     public PropertyDrawEntity findPropertyDrawEntity(FormEntity form, String sid, String name) throws ScriptingErrorLog.SemanticErrorException {
-        return ScriptingFormEntity.getPropertyDraw(this, form, sid, name, getVersion());
+        return ScriptingFormEntity.getPropertyDraw(this, form, sid, name, getVersion(), true); // external usages
     }
 
     public ComponentView findComponentBySID(FormEntity form, String sid) throws ScriptingErrorLog.SemanticErrorException {
-        ComponentView component = form.view.getComponentBySID(sid, getVersion());
+        ComponentView component = form.view.getComponentBySID(sid, getVersion(), true); // external usages
         if (component == null) {
             errLog.emitComponentNotFoundError(parser, sid);
         }
@@ -4851,7 +4800,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public ContainerView findParentContainer(ComponentView child) throws ScriptingErrorLog.SemanticErrorException {
         assert child != null;
-        ContainerView parent = child.getNFContainer(getVersion());
+        ContainerView parent = child.getNFContainer(getVersion(), true); // external usages
         if (parent == null) {
             errLog.emitComponentParentError(parser, child.getSID());
         }
@@ -4933,57 +4882,33 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public LP addScriptedGroupObjectProp(String name, GroupObjectProp prop, List<ResolveClassSet> outClasses) throws ScriptingErrorLog.SemanticErrorException {
-        int pointPos = name.lastIndexOf('.');
-        assert pointPos > 0;
-
-        String formName = name.substring(0, pointPos);
-        String objectName = name.substring(pointPos+1);
-        LP resultProp = null;
-
-        FormEntity form = findForm(formName);
+        GroupObjectEntity groupObject = findGroupObjectEntity(name);
 
         Version version = getVersion();
-        GroupObjectEntity groupObject = form.getNFGroupObject(objectName, version, true);
-        if (groupObject != null) {
-            if (prop instanceof GroupObjectRowProp) {
-                // Row properties with object parameters (FILTER, ORDER, SELECT, VIEW)
-                for (ObjectEntity obj : groupObject.getOrderObjects()) {
-                    outClasses.add(obj.getResolveClassSet());
-                }
-                resultProp = addGroupObjectProp(groupObject, (GroupObjectRowProp) prop, version);
-            } else {
-                // State properties without object parameters (ISSELECT, VIEWTYPE)
-                resultProp = new LP<>(groupObject.getNFStateProperty((GroupObjectStateProp) prop, version));
+        if (prop instanceof GroupObjectRowProp) {
+            // Row properties with object parameters (FILTER, ORDER, SELECT, VIEW)
+            for (ObjectEntity obj : groupObject.getOrderObjects()) {
+                outClasses.add(obj.getResolveClassSet());
             }
+            return addGroupObjectProp(groupObject, (GroupObjectRowProp) prop, version);
         } else {
-            errLog.emitNotFoundError(parser, "group оbject", objectName);
+            // State properties without object parameters (ISSELECT, VIEWTYPE)
+            return new LP<>(groupObject.getNFStateProperty((GroupObjectStateProp) prop, version));
         }
-        return resultProp;
     }
 
     public LP addScriptedPropertyDrawProp(PropertyDrawEntity<?, ?> propertyDraw, ColumnProp prop, List<ResolveClassSet> outClasses) throws ScriptingErrorLog.SemanticErrorException {
         Version version = getVersion();
-        for (ObjectEntity obj : propertyDraw.getPropColumnObjects(version)) {
+        ImOrderSet<ObjectEntity> columnObjects = propertyDraw.getPropColumnObjects(version, true); // external usages
+        for (ObjectEntity obj : columnObjects) {
             outClasses.add(obj.getResolveClassSet());
         }
-        return addPropertyDrawProp(propertyDraw, prop, version);
+        return addPropertyDrawProp(propertyDraw, prop, columnObjects, version);
     }
 
     public LPWithParams addScriptedValueObjectProp(String name) throws ScriptingErrorLog.SemanticErrorException {
-        int pointPos = name.lastIndexOf('.');
-        assert pointPos > 0;
-
-        String formName = name.substring(0, pointPos);
-        String objectName = name.substring(pointPos+1);
-        LPWithParams resultProp = null;
-
-        ObjectEntity object = findForm(formName).getNFObject(objectName, getVersion());
-        if (object != null) {
-            resultProp = new LPWithParams(addValueObjectProp(object, getVersion()));
-        } else  {
-            errLog.emitNotFoundError(parser, "оbject", objectName);
-        }
-        return resultProp;
+        ObjectEntity object = findObjectEntity(name);
+        return new LPWithParams(addValueObjectProp(object, getVersion()));
     }
 
 

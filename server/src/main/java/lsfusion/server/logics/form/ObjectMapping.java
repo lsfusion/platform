@@ -52,9 +52,11 @@ public class ObjectMapping {
         MRevMap<ServerIdentityObject, ServerIdentityObject> mImplicitAdd = MapFact.mRevMap();
         MRevMap<ServerIdentityObject, String> mRename = MapFact.mRevMap();
 
+        // the form added is read as it is, as in fillImplicitObjects : FORMS of a form of the logics in a code compiled while
+        // the server runs finds it final
         if(objectsMapping !=null) {
             for (Map.Entry<String, String> mappingEntry : objectsMapping.entrySet()) {
-                ObjectEntity addFormObject = addForm.getNFObject(mappingEntry.getValue(), version);
+                ObjectEntity addFormObject = addForm.getNFObject(mappingEntry.getValue(), version, true);
                 ObjectEntity formObject = form.getNFObject(mappingEntry.getKey(), version);
                 if(formObject != null)
                     mImplicitAdd.revAdd(addFormObject, formObject);
@@ -65,7 +67,7 @@ public class ObjectMapping {
 
         if(propertiesMapping !=null) {
             for (Map.Entry<String, String> mappingEntry : propertiesMapping.entrySet()) {
-                PropertyDrawEntity addFormProperty = addForm.getNFPropertyDraw(mappingEntry.getValue(), version);
+                PropertyDrawEntity addFormProperty = addForm.getNFPropertyDraw(mappingEntry.getValue(), version, true);
                 PropertyDrawEntity formProperty = form.getNFPropertyDraw(mappingEntry.getKey(), version);
                 if(formProperty != null)
                     mImplicitAdd.revAdd(addFormProperty, formProperty);
@@ -76,7 +78,7 @@ public class ObjectMapping {
 
         if(filterGroupsMapping !=null) {
             for (Map.Entry<String, String> mappingEntry : filterGroupsMapping.entrySet()) {
-                RegularFilterGroupEntity addFormFilterGroup = addForm.getNFRegularFilterGroup(mappingEntry.getValue(), version);
+                RegularFilterGroupEntity addFormFilterGroup = addForm.getNFRegularFilterGroup(mappingEntry.getValue(), version, true);
                 RegularFilterGroupEntity formFilterGroup = form.getNFRegularFilterGroup(mappingEntry.getKey(), version);
                 if(formFilterGroup != null)
                     mImplicitAdd.revAdd(addFormFilterGroup, formFilterGroup);
@@ -87,7 +89,7 @@ public class ObjectMapping {
 
         if(componentsMapping !=null) {
             for (Map.Entry<String, String> mappingEntry : componentsMapping.entrySet()) {
-                ComponentView addFormComponent = addForm.view.getComponentBySID(mappingEntry.getValue(), version);
+                ComponentView addFormComponent = addForm.view.getComponentBySID(mappingEntry.getValue(), version, true);
                 ComponentView formComponent = form.view.getComponentBySID(mappingEntry.getKey(), version);
                 if(formComponent != null)
                     mImplicitAdd.revAdd(addFormComponent, formComponent);

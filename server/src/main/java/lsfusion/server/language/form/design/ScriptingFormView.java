@@ -129,12 +129,12 @@ public class ScriptingFormView {
     }
 
     public PropertyDrawView getPropertyView(String sid, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, sid, sid, version);
+        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, sid, sid, version, false);
         return view.get(drawEntity);
     }
 
     public FilterView getFilterView(String sid, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, sid, sid, version);
+        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, sid, sid, version, false);
         return view.getFilter(drawEntity);
     }
 

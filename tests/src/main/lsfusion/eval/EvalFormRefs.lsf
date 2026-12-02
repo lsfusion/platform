@@ -1,0 +1,43 @@
+MODULE EvalFormRefs;
+
+REQUIRE TestUtils;
+
+// a script refers to the parts of a form of the logics - its objects, properties, filter groups, components -, which
+// is final : it reads them as they are. A form's own property (VALUE f.o, ACTIVE TAB f.c ...) is used in an expression :
+// a declaration of it alone would name that property itself
+
+CLASS EfrItem 'Item';
+efrName = DATA STRING (EfrItem);
+FORM efrForm
+    OBJECTS i = EfrItem
+    PROPERTIES(i) efrName FILTER, efrAliased = efrName
+    FILTERGROUP efrFg FILTER 'named' efrName(i)
+;
+DESIGN efrForm {
+    NEW efrTabs {
+        tabbed = TRUE;
+        NEW efrTab;
+    }
+}
+
+efrRan = DATA LOCAL BOOLEAN ();
+
+testEvalRefersToPartsOfAFormOfTheLogics 'An EVAL script refers to the objects, properties, filter groups and components of a form of the logics' () {
+    efrRan() <- NULL;
+    EVAL 'efrObjects(EfrItem x) \{ SEEK EvalFormRefs.efrForm.i = x; SEEK EvalFormRefs.efrForm.i OBJECTS i = x; EXPAND EvalFormRefs.efrForm.i OBJECTS i = x; \}\n'
+        + 'efrFilterGroups() \{ FILTERGROUP EvalFormRefs.efrForm.efrFg; FILTERGROUPS EvalFormRefs.efrForm.efrFg; \}\n'
+        + 'efrProperties() \{ ACTIVATE PROPERTY EvalFormRefs.efrForm.efrName(i); FILTER PROPERTY EvalFormRefs.efrForm.efrName(i); FILTERS PROPERTY EvalFormRefs.efrForm.efrName(i); ACTIVATE PROPERTY EvalFormRefs.efrForm.efrAliased; \}\n'
+        + 'efrComponents() \{ ACTIVATE TAB EvalFormRefs.efrForm.efrTab; COLLAPSE CONTAINER EvalFormRefs.efrForm.efrTabs; EXPAND CONTAINER EvalFormRefs.efrForm.PARENT(efrTab); EXPAND CONTAINER EvalFormRefs.efrForm.PARENT(PROPERTY(efrName(i))); COLLAPSE CONTAINER EvalFormRefs.efrForm.BOX(i); ACTIVATE TAB EvalFormRefs.efrForm.FILTER(efrName(i)); SHOW EvalFormRefs.efrForm IN EvalFormRefs.efrForm.efrTabs; \}\n'
+        + 'efrStates() \{ IF ACTIVE TAB EvalFormRefs.efrForm.efrTab OR ACTIVE PROPERTY EvalFormRefs.efrForm.efrName(i) THEN MESSAGE efrName(VALUE EvalFormRefs.efrForm.i) + efrName(ACTIVE EvalFormRefs.efrForm.i);\n'
+        + '    IF [ SELECT PROPERTY EvalFormRefs.efrForm.efrName(i)]() THEN MESSAGE \'selected\'; \}\n'
+        + 'run() \{ EvalFormRefs.efrRan() <- TRUE; \}';
+    assertTrue(efrRan(), 'the script was not run');
+}
+
+testEvalCopiesAFormOfTheLogicsRenamingItsParts 'An EVAL script copies a form of the logics by FORMS, renaming its object, property, filter group and container' () {
+    efrRan() <- NULL;
+    EVAL 'FORM efrCopy FORMS EvalFormRefs.efrForm (OBJECTS j = i PROPERTIES efrCopied = efrAliased FILTERGROUPS efrCopyFg = efrFg DESIGN efrCopyTabs = efrTabs);\n'
+        + 'efrCopyRefs(EvalFormRefs.EfrItem x) \{ SEEK efrCopy.j = x; ACTIVATE PROPERTY efrCopy.efrCopied; FILTERGROUP efrCopy.efrCopyFg; COLLAPSE CONTAINER efrCopy.efrCopyTabs; \}\n'
+        + 'run() \{ EvalFormRefs.efrRan() <- TRUE; \}';
+    assertTrue(efrRan(), 'the script was not run');
+}
