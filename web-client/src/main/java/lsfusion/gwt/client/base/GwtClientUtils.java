@@ -292,8 +292,18 @@ public class GwtClientUtils {
             if (agent) $wnd.lsfWebAgent = agent; else $wnd.lsfWebAgentMissing = true;
             var waiting = $wnd.lsfWebAgentWaiting;
             $wnd.lsfWebAgentWaiting = null;
+            // every one is told, though one told before throws (a print in a form's final answer throws its failure on):
+            // one never told would wait for good. What the first one throws is thrown on once all are told
+            var thrown = null;
             for (var i = 0; i < waiting.length; i++)
-                waiting[i].@lsfusion.gwt.client.base.GwtClientUtils.AsyncCallback::done(Ljava/lang/Object;)(agent);
+                try {
+                    waiting[i].@lsfusion.gwt.client.base.GwtClientUtils.AsyncCallback::done(Ljava/lang/Object;)(agent);
+                } catch (e) {
+                    if (thrown === null)
+                        thrown = e;
+                }
+            if (thrown !== null)
+                throw thrown;
         };
         // Always the loopback address: the agent runs on the machine the browser
         // runs on, whatever machine the application server is on. Its port is not

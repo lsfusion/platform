@@ -1239,6 +1239,64 @@ public class GFormControllerTest extends GWTTestCase {
         GwtClientUtils.onFlutterCallback(JsniTestSupport.parse("{}"), posted.get(0));
         assertEquals(Arrays.asList("second", "first"), answered);
     }
+    // two calls wait for one search of the web agent, which finds none: both are told, though the first one told throws -
+    // as a print in a form's final answer does, its failure thrown on -: the second never told would leave its form's
+    // dispatching paused, and with it every later answer of that form
+    public void testEveryCallWaitingForTheWebAgentIsTold() {
+        JavaScriptObject search = failWebAgentSearch();
+        try {
+            ArrayList<String> told = new ArrayList<>();
+            GwtClientUtils.withWebAgent(agent -> {
+                told.add("first");
+                throw new RuntimeException("the first failed");
+            });
+            GwtClientUtils.withWebAgent(agent -> told.add("second"));
+            assertEquals(Collections.emptyList(), told); // the search goes on
+            failSearchRequests(search); // ... and finds none
+            assertEquals(Arrays.asList("first", "second"), told);
+            assertTrue(thrown(search), thrown(search).contains("the first failed")); // ... the first one's failure thrown on
+        } finally {
+            restoreWebAgentSearch(search);
+        }
+    }
+    // the module's XMLHttpRequest, which the search of the web agent takes (the page's RPC takes the page's), replaced by
+    // one that keeps the requests sent, and the page made to know of no web agent - restoreWebAgentSearch puts both back
+    private static native JavaScriptObject failWebAgentSearch() /*-{
+        var search = { xhr: window.XMLHttpRequest, agent: $wnd.lsfWebAgent, missing: $wnd.lsfWebAgentMissing,
+            waiting: $wnd.lsfWebAgentWaiting, sent: [], thrown: null };
+        delete $wnd.lsfWebAgent;
+        delete $wnd.lsfWebAgentMissing;
+        delete $wnd.lsfWebAgentWaiting;
+        window.XMLHttpRequest = function () {};
+        window.XMLHttpRequest.prototype.open = function () {};
+        window.XMLHttpRequest.prototype.send = function () {
+            search.sent.push(this);
+        };
+        return search;
+    }-*/;
+    // each request sent failing, as a refused connection does - the next port tried, until the search finds none -, what
+    // its handler throws kept
+    private static native void failSearchRequests(JavaScriptObject search) /*-{
+        while (search.sent.length > 0) {
+            var xhr = search.sent.shift();
+            xhr.readyState = 4;
+            xhr.status = 0;
+            try {
+                xhr.onreadystatechange();
+            } catch (e) {
+                search.thrown = e;
+            }
+        }
+    }-*/;
+    private static native String thrown(JavaScriptObject search) /*-{
+        return search.thrown ? String(search.thrown.message || search.thrown) : "nothing thrown";
+    }-*/;
+    private static native void restoreWebAgentSearch(JavaScriptObject search) /*-{
+        window.XMLHttpRequest = search.xhr;
+        $wnd.lsfWebAgent = search.agent;
+        $wnd.lsfWebAgentMissing = search.missing;
+        $wnd.lsfWebAgentWaiting = search.waiting;
+    }-*/;
     // Date.now, which System.currentTimeMillis reads, pinned to the time it gives now - the function returned, to put back
     private static native JavaScriptObject pinTime() /*-{
         var now = Date.now, time = now.call(Date);
