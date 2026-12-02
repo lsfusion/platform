@@ -747,25 +747,16 @@ public class ScriptingFormEntity {
                 defaultColorProp.getImplement(), groundProperty.property.getImplement()).mapEntityObjects(groundProperty.mapping);
     }
 
-    public PropertyDrawEntity getPropertyDraw(String sid, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        return getPropertyDraw(LM, form, sid, version);
+    // a property of the form a statement on it names (FORM), as formPropertyDrawSelector writes it : found by sid, named
+    // by name in the error
+    public PropertyDrawEntity getPropertyDraw(String sid, String name, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        return getPropertyDraw(LM, form, sid, name, version);
     }
 
-    public static PropertyDrawEntity getPropertyDraw(ScriptingLogicsModule LM, FormEntity form, String sid, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        return checkPropertyDraw(LM, form.getNFPropertyDraw(sid, version), sid);
-    }
-
-    public PropertyDrawEntity getPropertyDraw(String name, List<String> mapping, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        return getPropertyDraw(LM, form, name, mapping, version);
-    }
-
-    public static PropertyDrawEntity getPropertyDraw(ScriptingLogicsModule LM, FormEntity form, String name, List<String> mapping, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        return checkPropertyDraw(LM, form.getNFPropertyDraw(name, mapping, version), name);
-    }
-
-    private static PropertyDrawEntity checkPropertyDraw(ScriptingLogicsModule LM, PropertyDrawEntity property, String sid) throws ScriptingErrorLog.SemanticErrorException {
+    public static PropertyDrawEntity getPropertyDraw(ScriptingLogicsModule LM, FormEntity form, String sid, String name, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        PropertyDrawEntity property = form.getNFPropertyDraw(sid, version);
         if (property == null) {
-            LM.getErrLog().emitPropertyNotFoundError(LM.getParser(), sid);
+            LM.getErrLog().emitPropertyNotFoundError(LM.getParser(), name);
         }
         return property;
     }

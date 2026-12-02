@@ -76,8 +76,6 @@ grammar LsfLogics;
     import lsfusion.server.logics.form.interactive.action.expand.ExpandCollapseType;
     import lsfusion.server.logics.form.interactive.action.edit.FormSessionScope;
     import lsfusion.server.logics.form.interactive.design.ComponentView;
-    import lsfusion.server.logics.form.interactive.design.filter.FilterView;
-    import lsfusion.server.logics.form.interactive.design.property.PropertyDrawView;
     import lsfusion.server.logics.form.interactive.event.FormServerEvent;
     import lsfusion.server.logics.form.interactive.event.ObjectEventObject;
     import lsfusion.server.logics.form.interactive.event.GroupObjectEventObject;
@@ -1166,21 +1164,24 @@ formPropertyOptionsList returns [FormPropertyOptions options]
 	;
 
 formPropertyDraw returns [PropertyDrawEntity property]
-	:	prop=formPropertyDrawSelector[$formStatement::form == null ? null : $formStatement::form.getForm()] { $property = $prop.property; }
-	;
-
-formPropertyDrawSelector[FormEntity form] returns [PropertyDrawEntity property]
-	:	id=ID
+	:	prop=formPropertyDrawSelector
 		{
 			if (inMainParseState()) {
-				$property = ScriptingFormEntity.getPropertyDraw(self, form, $id.text, self.getVersion());
+				$property = $formStatement::form.getPropertyDraw($prop.sid, $prop.name, self.getVersion());
 			}
 		}
+	;
+
+// a property of a form as it is written - by its name, or by its name and objects -, found by the one it is written
+// for (formPropertyDraw, formPropertyID, formComponentSelector, formComponentIDSelector)
+formPropertyDrawSelector returns [String sid, String name]
+	:	id=ID { $sid = $id.text; $name = $id.text; }
 	|	prop=mappedPropertyDraw
 		{
 			if (inMainParseState()) {
-				$property = ScriptingFormEntity.getPropertyDraw(self, form, $prop.name, $prop.mapping, self.getVersion());
+				$sid = PropertyDrawEntity.createSID($prop.name, $prop.mapping);
 			}
+			$name = $prop.name;
 		}
 	;
 
@@ -5791,6 +5792,9 @@ componentSelector returns [ComponentView component]
         exc=formComponentSelector[$designStatement::design] { $component = $exc.component; }
     ;
     
+// a component of the form a statement is on - DESIGN, the events of its containers; a reference to a form by its name
+// finds it by formComponentIDSelector, written the same way. A property and its filter are found before their ')', for
+// an error to point at the property
 formComponentSelector[ScriptingFormView formView] returns [ComponentView component]
 	:	'PARENT' '(' child=formComponentSelector[formView] ')'
 		{
@@ -5798,8 +5802,20 @@ formComponentSelector[ScriptingFormView formView] returns [ComponentView compone
 				$component = formView.getParentContainer($child.component, self.getVersion());
 			}
 		}
-	|	'PROPERTY' '(' prop=propertySelector[formView] ')' { $component = $prop.propertyView; }
-	|   'FILTER' '(' filter=filterSelector[formView] ')' { $component = $filter.filterView; }
+	|	'PROPERTY' '(' prop=formPropertyDrawSelector
+		{
+			if (inMainParseState()) {
+				$component = formView.getPropertyView($prop.sid, self.getVersion());
+			}
+		}
+		')'
+	|   'FILTER' '(' filter=formPropertyDrawSelector
+		{
+			if (inMainParseState()) {
+				$component = formView.getFilterView($filter.sid, self.getVersion());
+			}
+		}
+		')'
 	|   exc=formContainersComponentSelector
 	    {
 			if (inMainParseState()) {
@@ -5810,6 +5826,42 @@ formComponentSelector[ScriptingFormView formView] returns [ComponentView compone
 		{
 			if (inMainParseState()) {
 				$component = formView.getComponentBySID($mid.text, self.getVersion());
+			}
+		}
+	;
+
+// a component of a form a reference names (formComponentID), found by the module
+formComponentIDSelector[FormEntity form] returns [ComponentView component]
+	:	'PARENT' '(' child=formComponentIDSelector[form] ')'
+		{
+			if (inMainParseState()) {
+				$component = self.findParentContainer($child.component);
+			}
+		}
+	|	'PROPERTY' '(' prop=formPropertyDrawSelector
+		{
+			if (inMainParseState()) {
+				$component = self.findPropertyView(form, $prop.sid);
+			}
+		}
+		')'
+	|   'FILTER' '(' filter=formPropertyDrawSelector
+		{
+			if (inMainParseState()) {
+				$component = self.findFilterView(form, $filter.sid);
+			}
+		}
+		')'
+	|   exc=formContainersComponentSelector
+	    {
+			if (inMainParseState()) {
+				$component = self.findComponentBySID(form, $exc.sid);
+			}
+	    }
+	|	mid=ID
+		{
+			if (inMainParseState()) {
+				$component = self.findComponentBySID(form, $mid.text);
 			}
 		}
 	;
@@ -5855,36 +5907,6 @@ groupObjectTreeComponentSelectorType
     :
     	'TOOLBARSYSTEM' | 'FILTERGROUPS' | 'GRID' | 'FILTERBOX' | 'FILTERS' | 'FILTERCONTROLS'
     ;
-
-propertySelector[ScriptingFormView formView] returns [PropertyDrawView propertyView = null]
-	:	pname=ID
-		{
-			if (inMainParseState()) {
-				$propertyView = formView.getPropertyView($pname.text, self.getVersion());
-			}
-		}
-	|	mappedProp=mappedPropertyDraw	
-		{
-			if (inMainParseState()) {
-				$propertyView = formView.getPropertyView($mappedProp.name, $mappedProp.mapping, self.getVersion());
-			}
-		}
-	;
-	
-filterSelector[ScriptingFormView formView] returns [FilterView filterView = null]
-	:	pname=ID
-		{
-			if (inMainParseState()) {
-				$filterView = formView.getFilterView($pname.text, self.getVersion());
-			}
-		}
-	|	mappedProp=mappedPropertyDraw	
-		{
-			if (inMainParseState()) {
-				$filterView = formView.getFilterView($mappedProp.name, $mappedProp.mapping, self.getVersion());
-			}
-		}
-	;
 
 setObjectPropertyStatement[Object propertyReceiver] returns [String id, Object value]
 	:	ID EQ componentPropertyValue ';'  {
@@ -6238,16 +6260,16 @@ formObjectID returns [String sid]
 
 formComponentID returns [ComponentView component]
 @init {
-	ScriptingFormView formView = null;
+	FormEntity form = null;
 }
     :
         (namespacePart=ID '.')? formPart=ID '.'
         {
             if(inMainParseState()) {
-                formView = self.getFormDesign(($namespacePart != null ? $namespacePart.text + '.' : "") + $formPart.text, null, false);
+                form = self.findForm(($namespacePart != null ? $namespacePart.text + '.' : "") + $formPart.text);
             }
         }
-        cs = formComponentSelector[formView] { $component = $cs.component; }
+        cs = formComponentIDSelector[form] { $component = $cs.component; }
     ;
 
 formPropertyID returns [PropertyDrawEntity propertyDraw]
@@ -6261,9 +6283,11 @@ formPropertyID returns [PropertyDrawEntity propertyDraw]
                 form = self.findForm(($namespace == null ? "" : $namespace.text + ".") + $formSName.text);
             }
         }
-        prop=formPropertyDrawSelector[form]
+        prop=formPropertyDrawSelector
         {
-            $propertyDraw = $prop.property;
+            if(inMainParseState()) {
+                $propertyDraw = self.findPropertyDrawEntity(form, $prop.sid, $prop.name);
+            }
         }
     ;
 

@@ -128,23 +128,13 @@ public class ScriptingFormView {
         view.removeComponent(component, version);
     }
 
-    public PropertyDrawView getPropertyView(String name, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, name, version);
+    public PropertyDrawView getPropertyView(String sid, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, sid, sid, version);
         return view.get(drawEntity);
     }
 
-    public PropertyDrawView getPropertyView(String name, List<String> mapping, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, PropertyDrawEntity.createSID(name, mapping), version);
-        return view.get(drawEntity);
-    }
-
-    public FilterView getFilterView(String name, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, name, version);
-        return view.getFilter(drawEntity);
-    }
-
-    public FilterView getFilterView(String name, List<String> mapping, Version version) throws ScriptingErrorLog.SemanticErrorException {
-        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, PropertyDrawEntity.createSID(name, mapping), version);
+    public FilterView getFilterView(String sid, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        PropertyDrawEntity drawEntity = ScriptingFormEntity.getPropertyDraw(LM, view.entity, sid, sid, version);
         return view.getFilter(drawEntity);
     }
 

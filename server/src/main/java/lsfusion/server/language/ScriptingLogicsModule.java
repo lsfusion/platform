@@ -101,6 +101,8 @@ import lsfusion.server.logics.form.interactive.action.input.InputPropertyListEnt
 import lsfusion.server.logics.form.interactive.action.lifecycle.CloseFormAction;
 import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
+import lsfusion.server.logics.form.interactive.design.filter.FilterView;
+import lsfusion.server.logics.form.interactive.design.property.PropertyDrawView;
 import lsfusion.server.logics.form.interactive.design.FormView;
 import lsfusion.server.logics.form.interactive.dialogedit.ClassFormSelector;
 import lsfusion.server.logics.form.interactive.property.ColumnProp;
@@ -4831,6 +4833,37 @@ public class ScriptingLogicsModule extends LogicsModule {
             errLog.emitObjectNotFoundError(parser, objectName);
         }
         return result;
+    }
+
+    // a property and a component of a form a reference names (formPropertyID, formComponentIDSelector), as a statement on
+    // the form finds them (ScriptingFormEntity.getPropertyDraw, ScriptingFormView)
+    public PropertyDrawEntity findPropertyDrawEntity(FormEntity form, String sid, String name) throws ScriptingErrorLog.SemanticErrorException {
+        return ScriptingFormEntity.getPropertyDraw(this, form, sid, name, getVersion());
+    }
+
+    public ComponentView findComponentBySID(FormEntity form, String sid) throws ScriptingErrorLog.SemanticErrorException {
+        ComponentView component = form.view.getComponentBySID(sid, getVersion());
+        if (component == null) {
+            errLog.emitComponentNotFoundError(parser, sid);
+        }
+        return component;
+    }
+
+    public ContainerView findParentContainer(ComponentView child) throws ScriptingErrorLog.SemanticErrorException {
+        assert child != null;
+        ContainerView parent = child.getNFContainer(getVersion());
+        if (parent == null) {
+            errLog.emitComponentParentError(parser, child.getSID());
+        }
+        return parent;
+    }
+
+    public PropertyDrawView findPropertyView(FormEntity form, String sid) throws ScriptingErrorLog.SemanticErrorException {
+        return form.view.get(findPropertyDrawEntity(form, sid, sid));
+    }
+
+    public FilterView findFilterView(FormEntity form, String sid) throws ScriptingErrorLog.SemanticErrorException {
+        return form.view.getFilter(findPropertyDrawEntity(form, sid, sid));
     }
 
     public void addScriptedMetaCodeFragment(String name, List<String> params, List<Pair<String, Boolean>> tokens, int lineNumber) throws RecognitionException {
