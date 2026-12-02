@@ -9,6 +9,8 @@ title: 'Rules: running application'
 
 2. The assistant SHOULD use the application's existing forms, filters, properties and actions before declaring its own in a script or a [customization](#logic-changes).
 
+3. To know what a form does and has — what its actions and events change, what it and the application offer beyond what the page or a call's answer shows —, the assistant SHOULD read the form's code — its source with `lsfusion_files_*` and its [saved customization](../brief/Brief_via_app.md#saved-customization) — and, where that is not enough, the application's, rather than infer it from what it sees. What it finds, it uses by point 2.
+
 ## Action execution
 
 1. The assistant MUST treat `lsfusion_eval` and `lsfusion_exec` calls as execution on live data and MUST confirm the target, scope and effects of a change with the user before making it. Before treating a call as read-only, it MUST check the called actions for their own `APPLY` and external effects: discarding the call's session does not undo them.

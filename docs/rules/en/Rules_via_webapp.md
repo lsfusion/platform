@@ -5,7 +5,7 @@ title: 'Rules: browser WebMCP tools'
 
 ## Session context
 
-1. The assistant MUST choose the execution context deliberately: without `form` a call of `lsfusion_eval` / `lsfusion_exec` runs in a new navigator session, with `form` in that form's own session together with the user's unsaved edits. Before applying in a form's session, it MUST include the user's unsaved edits in the scope confirmed with the user: `APPLY` saves them along with the script's changes.
+1. Before applying in a form's session, the assistant MUST include the user's unsaved edits in the scope confirmed with the user: with `form`, a call of `lsfusion_eval` / `lsfusion_exec` runs in that form's own session, together with those edits, and `APPLY` saves them along with the script's changes; without `form`, in a new navigator session.
 
 2. When a call returns before it is done — `status` `waiting` or `running` —, the assistant MUST get its result with `lsfusion_operation` and MUST NOT call the tool again: a repeated call runs a changing action again. While the action waits for a form it opened, the assistant works in that form at the address in `waiting.form`. When the assistant answers a question or a message — `answer` of `lsfusion_operation` —, it MUST give the answer the user decided: the question or the message is shown to the user. A call that returns `running` with `behind` waits behind another action. When `behind` is the `waiting` of another of the assistant's calls, the assistant answers it through that call. Otherwise, unless the assistant started that action itself — by `activate`, by a click —, the user did: the assistant MUST NOT close its form or answer it for the user without the user's word, and tells the user what the call waits for.
 
@@ -15,7 +15,7 @@ title: 'Rules: browser WebMCP tools'
 
 For example, posting the current invoice with the form's action, where it has one, is done with `lsfusion_client`; posting the invoices of a month with an action of the application that no form offers, with `lsfusion_exec`.
 
-2. The assistant SHOULD perform with the page's tools every operation they perform, rather than with clicks, typing or scripts on the page: a click depends on the current layout.
+2. The assistant SHOULD perform with the page's tools every operation they perform, rather than with clicks, typing or scripts on the page: a click depends on the current layout. It SHOULD read what the client has — the open forms, a form's rows and values, the names and keys the calls take, but a tab's and a container's, which only the page shows — with `lsfusion_client_state`, rather than from the page: the page has only what it draws, as the user sees it.
 
 ## Customization
 
@@ -23,6 +23,6 @@ For example, posting the current invoice with the form's action, where it has on
 
 2. The assistant MUST NOT claim that saving [customization code](../brief/Brief_via_app.md#customization-effect) changes an already open form, the running client or the running server: the change shows only once the form is created, the client started, or the server started, again.
 
-3. To recreate the form it is working in, the assistant SHOULD call `SystemEvents.formRecreate[]` through `lsfusion_exec` with `form` addressing that form: recreating that one form is enough. It MUST NOT use this action to recreate another form from the navigator: it recreates the form in whose context it runs. After recreating it, the assistant SHOULD check the change with `lsfusion_client` where the tool reaches it — an added column made the current one by `changeColumn` and its cells read by `copy`, say — and otherwise ask the user.
+3. To recreate the form it is working in, the assistant SHOULD call `SystemEvents.formRecreate[]` through `lsfusion_exec` with `form` addressing that form: recreating that one form is enough. It MUST NOT use this action to recreate another form from the navigator: it recreates the form in whose context it runs. After recreating it, the assistant SHOULD check the change with the page's tools where they reach it — an added column read in the form's state, say.
 
 4. Before calling `System.reload[]`, the assistant MUST ask the user: it reloads the whole page without the leave confirmation, so unsaved edits in every open form, the current one included, are lost.
