@@ -228,7 +228,7 @@ function ItemFilterButtons({data, controller}) {
   [текущего узла](React_trees_sortings_selection.md#trees), которую показывает форма и на которой может быть условие, в
   текущей строке этой группы.
 
-Без `FILTERS(o)` в дизайне `addFilter` отклоняется — у платформы нет такой кнопки.
+Без `FILTERS(o)` в дизайне или с `FILTERS(o)`, у которого [HTML-шаблон](HTML_templates.md#form-container-places), `addFilter` отклоняется — у платформы нет такой кнопки.
 
 Внутри [пакета](Form_and_navigator_controllers.md#batch) команды входят в него, как `filters.change`.
 

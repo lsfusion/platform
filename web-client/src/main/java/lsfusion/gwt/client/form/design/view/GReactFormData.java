@@ -3389,8 +3389,9 @@ public class GReactFormData {
         });
     }
     // the FILTER CONTROLS' commands, what the platform's buttons do over a table's conditions, whoever draws them: the
-    // add, given to the table's filter input controller (handler), where the design has the FILTERS box, as the button
-    // is there only then; the apply of what waits - nothing with nothing waiting - and the reset, the table's user
+    // add, given to the table's filter input controller (handler), where the design has the FILTERS box - one with no
+    // HTML template, which places no condition -, as the button is there only then; the apply of what waits - nothing
+    // with nothing waiting - and the reset, the table's user
     // filters' (GUserFiltersController.apply, reset), given to that controller where there is one - the platform's
     // panel sends the rows it prepares too -, else to the user filters themselves (userFilters). Refused with nothing
     // to do it with: no FILTERS box, no filter input controller - for the apply and the reset no user filters either
@@ -3398,7 +3399,7 @@ public class GReactFormData {
         if (handler == null)
             throw noFilterInput(surface);
         if (!handler.hasFiltersContainer())
-            throw refusal(controllerPrefix(surface) + "has no FILTERS box to add a condition to: the design has none");
+            throw refusal(controllerPrefix(surface) + "has no FILTERS box to add a condition to: the design has none, or one with an HTML template");
         return verbs.changeUserFilters(groups, handler::addCondition);
     }
     private JavaScriptObject applyConditions(String surface, List<GGroupObject> groups, GFiltersHandler handler, GUserFiltersController userFilters) {

@@ -23,6 +23,8 @@ Write each place as a single opening tag with a name. Closing and self-closing t
 
 Use the design's [component identifier](DESIGN_statement.md#selector) as the name, for example `PROPERTY(qty)` for a property component. A place for a component elsewhere on the form stays empty.
 
+A condition the user adds to the [user filters](../paradigm/Interactive_view.md#userfilters) has no name, so a `FILTERS` container with a template has no place for it. The form then offers no way to add one, as with no `FILTERS` container in the design. The property filters (`FILTER(...)`) the container holds take their places like other children.
+
 The template has no access to child or container captions and images as data. The platform draws an inline property's caption and comment in their own places, for example `<Platform:PROPERTY(qty).caption>` and `<Platform:PROPERTY(qty).comment>`. The template can put these places in its own markup, such as a section heading. With `inline = FALSE`, the caption and comment are part of the property view. Other child views include their own captions. The platform draws the container's own caption and image next to the container, outside the template.
 
 Adding a child to a template requires editing its string. A template string belongs to the module that declared it and can only be replaced whole.

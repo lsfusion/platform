@@ -3,8 +3,8 @@ MODULE UiFilterPanel;
 REQUIRE System, Service;
 
 // the forms UiFilterPanelIT works on in the browser - the platform's own filter panel over its grid, no React view on
-// them: its keys, its manual apply mode, a quick filter on another column, the toolbars that turn the filters off -,
-// and the actions it seeds its items and sets the manual apply mode with
+// them: its keys, its manual apply mode, a quick filter on another column, the toolbars that turn the filters off, a
+// box with an HTML template -, and the actions it seeds its items and sets the manual apply mode with
 
 CLASS UiFpnCategory 'Category';
 uiFpnCategoryName 'Category' = DATA STRING[50] (UiFpnCategory);
@@ -68,12 +68,25 @@ FORM uiFpnColumns 'Columns'
     ORDERS name
 ;
 
+// a FILTERS box with an HTML template, which places none of its children
+FORM uiFpnTemplate 'Template box'
+    OBJECTS i = UiFpnItem
+    PROPERTIES(i) READONLY name = uiFpnName, price = uiFpnPrice
+    FILTERS uiFpnShown(i)
+    ORDERS name
+;
+
+DESIGN uiFpnTemplate {
+    FILTERS(i) { custom = '<div class="ui-fpn-template"></div>'; }
+}
+
 NAVIGATOR {
     NEW FOLDER uiFpn 'UI filter panel' WINDOW toolbar {
         NEW uiFpnColumns;
         NEW uiFpnItems;
         NEW uiFpnQuick;
         NEW uiFpnNoFilters;
+        NEW uiFpnTemplate;
     }
 }
 

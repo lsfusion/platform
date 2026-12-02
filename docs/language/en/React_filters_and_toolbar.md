@@ -225,7 +225,7 @@ The cell a condition is added on is:
   [current node](React_trees_sortings_selection.md#trees)'s group that the form shows and a condition can be on, in that
   group's current row.
 
-With no `FILTERS(o)` in the design `addFilter` is refused, as the platform has no such button.
+With no `FILTERS(o)` in the design, or with one that has an [HTML template](HTML_templates.md#form-container-places), `addFilter` is refused, as the platform has no such button.
 
 Inside a [batch](Form_and_navigator_controllers.md#batch) the commands go with it, as `filters.change` does.
 

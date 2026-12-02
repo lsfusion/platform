@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 // the platform's own filter panel over its grid (UiFilterPanel.lsf), no React view on it: its keys, its manual apply
-// mode, a quick filter on another column, and the toolbars that turn the filters off
+// mode, a quick filter on another column, the toolbars that turn the filters off, and a box with an HTML template
 public class UiFilterPanelIT extends UiTest {
 
     private static final String FOLDER = "UiFilterPanel.uiFpn";
@@ -214,6 +214,26 @@ public class UiFilterPanelIT extends UiTest {
         button(form, "Number of Entries").click(); // asked after F3, the count would be of a condition it started
         popup("Number of Entries: 2");
         assertThat(form.locator(".filter:visible")).hasCount(0);
+        assertThat(names(form)).hasText(items);
+        close(form);
+    }
+
+    // a FILTERS box with an HTML template is as one the design lays out nowhere: a template places only the children
+    // its places name, and a row of the box's has no name - the filter button and F3 put one there, and it was never
+    // shown. So the button shows the controls with no add and no condition, and F3 in the grid starts none
+    @Test
+    public void aFiltersBoxWithATemplateIsAsOneLaidOutNowhere() throws Exception {
+        String[] items = seed();
+        Locator form = open(FOLDER, "UiFilterPanel.uiFpnTemplate");
+        assertThat(form.locator(".ui-fpn-template")).hasCount(1);
+        button(form, "Show filter controls").click();
+        assertThat(button(form, "Reset all filters")).isVisible();
+        assertThat(button(form, "Add filter")).hasCount(0);
+        assertThat(page.locator(".filter")).hasCount(0);
+        key(cell(form, "name", items[1]), "F3");
+        button(form, "Number of Entries").click(); // asked after F3, the count would be of a condition it started
+        popup("Number of Entries: 2");
+        assertThat(page.locator(".filter")).hasCount(0);
         assertThat(names(form)).hasText(items);
         close(form);
     }

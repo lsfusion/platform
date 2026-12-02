@@ -16,18 +16,21 @@ import java.util.List;
 // the platform's rows of a table's FILTERS box - its filter panel -: a row for each entry the box shows, in the model's
 // order (GUserFiltersController.getFreeEntries), a component of its own in the box. A kind of the platform's rows
 // (GPlatformFilterRowsController), made where the platform draws the box, the panel's input working on it
-// (GPlatformFilterInputController); none drawn where the design lays the box out nowhere. React's kind of it is the
-// box's part (GReactFormData.FiltersPart)
+// (GPlatformFilterInputController); none drawn where the design lays the box out nowhere, nor where it has an HTML
+// template. React's kind of it is the box's part (GReactFormData.FiltersPart)
 public final class GPlatformFiltersController extends GPlatformFilterRowsController {
     private final GContainer filtersContainer; // the box it draws the rows of
-    private final boolean hasFiltersContainer; // ... laid out
+    private final boolean hasFiltersContainer; // ... laid out, where a row takes a place
 
     private NativeHashMap<GUserFilter, GFilterConditionView> boxRows = new NativeHashMap<>();
 
+    // a row is a child with no name, so a box with an HTML template (isCustomDrawn - React's box is not the
+    // platform's), which places only the children its places name, is as one laid out nowhere, as SHOW ... IN such a
+    // container is as with no IN (ContainerView.supportsIn)
     public GPlatformFiltersController(GFormController form, GTableController rows, GContainer filtersContainer, GUserFiltersController userFilters) {
         super(form, rows, userFilters);
         this.filtersContainer = filtersContainer;
-        this.hasFiltersContainer = filtersContainer != null && form.formLayout.getContainerView(filtersContainer) != null;
+        this.hasFiltersContainer = filtersContainer != null && !filtersContainer.isCustomDrawn() && form.formLayout.getContainerView(filtersContainer) != null;
     }
 
     // ===== THE MODEL DRAWN: a row for each entry the box shows, in the model's order - a row kept while its entry is,
