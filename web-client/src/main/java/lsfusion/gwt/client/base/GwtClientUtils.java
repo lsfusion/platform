@@ -242,8 +242,11 @@ public class GwtClientUtils {
         void done(T result);
     }
 
+    // a time, but a later one than any given before: two calls in a millisecond would share the callback
+    private static long lastFlutterCallbackId;
     public static void executeFlutter(JavaScriptObject flutter, String command, Object[] arguments, AsyncCallback<JavaScriptObject> callback) {
-        String id = String.valueOf(System.currentTimeMillis());
+        lastFlutterCallbackId = Math.max(System.currentTimeMillis(), lastFlutterCallbackId + 1);
+        String id = String.valueOf(lastFlutterCallbackId);
         flutterCallbacks.put(id, callback);
         executeFlutterNative(flutter, command, arguments, id);
     }

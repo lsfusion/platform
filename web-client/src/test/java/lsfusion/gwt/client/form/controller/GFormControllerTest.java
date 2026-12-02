@@ -1220,6 +1220,34 @@ public class GFormControllerTest extends GWTTestCase {
     private void later(Runnable run) {
         JsniTestSupport.later(this::reportUncaughtException, run);
     }
+    // two calls of a Flutter client made at once - two forms printing, say - get ids of their own, so each answer
+    // reaches its call: one that reached no call would leave that call's dispatching paused for good
+    public void testFlutterCallsGetIdsOfTheirOwn() {
+        ArrayList<String> posted = installFlutter();
+        ArrayList<String> answered = new ArrayList<>();
+        JavaScriptObject flutter = GwtClientUtils.getFlutterObject();
+        JavaScriptObject now = pinTime(); // both in one millisecond
+        try {
+            GwtClientUtils.executeFlutter(flutter, "print", new Object[0], result -> answered.add("first"));
+            GwtClientUtils.executeFlutter(flutter, "print", new Object[0], result -> answered.add("second"));
+        } finally {
+            unpinTime(now);
+        }
+        assertEquals(2, posted.size());
+        assertFalse("one id for two calls: " + posted.get(0), posted.get(0).equals(posted.get(1)));
+        GwtClientUtils.onFlutterCallback(JsniTestSupport.parse("{}"), posted.get(1));
+        GwtClientUtils.onFlutterCallback(JsniTestSupport.parse("{}"), posted.get(0));
+        assertEquals(Arrays.asList("second", "first"), answered);
+    }
+    // Date.now, which System.currentTimeMillis reads, pinned to the time it gives now - the function returned, to put back
+    private static native JavaScriptObject pinTime() /*-{
+        var now = Date.now, time = now.call(Date);
+        Date.now = function () { return time; };
+        return now;
+    }-*/;
+    private static native void unpinTime(JavaScriptObject now) /*-{
+        Date.now = now;
+    }-*/;
     // the platform's bridge of a Flutter client (GwtClientUtils.getFlutterObject), which prints: the id of each message
     // it is posted, which GwtClientUtils.onFlutterCallback answers
     private static native ArrayList<String> installFlutter() /*-{
