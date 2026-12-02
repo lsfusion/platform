@@ -3506,6 +3506,7 @@ public class GReactFormData {
         setField(object, "min", toJSValue(property, statistics.min));
         setField(object, "max", toJSValue(property, statistics.max));
         setField(object, "range", toJSNumber(statistics.range));
+        setField(object, "sum", toJSNumber(statistics.sum));
         setField(object, "average", toJSNumber(statistics.average));
         setField(object, "median", toJSNumber(statistics.median));
         setField(object, "negative", toJSNumber(statistics.negative));

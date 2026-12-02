@@ -238,19 +238,27 @@ public class UiToolbarIT extends UiTest {
         Locator form = open(FOLDER, "UiToolbar.uiTbrStatistics");
         assertThat(names(form)).hasText(new String[] {apple, banana, banana, cherry, fig});
 
-        statistics(form, "price", "Filled", "4 of 5 (80%)", "Distinct", "3 (duplicates: 1)", "Most frequent", "1.5 (2)", "Minimum", "-2",
-                "Maximum", "1.5", "Range", "3.5", "Average", "0.44", "Median", "1.125", "Negative", "1");
+        statistics(form, "price", "Number of Entries", "5", "Filled", "4 (80%)", "Distinct", "3 (duplicates: 1)", "Most frequent", "1.5 (2)", "Minimum", "-2",
+                "Maximum", "1.5", "Range", "3.5", "Sum", "1.75", "Average", "0.44", "Median", "1.125", "Negative", "1");
         // the dates as the column shows them, the earliest first, as frequent as the second one
         List<String> dates = cells(form, "date").allTextContents();
-        statistics(form, "date", "Filled", "4 of 5 (80%)", "Distinct", "2", "Most frequent", dates.get(0) + " (2)", "Earliest", dates.get(0),
+        statistics(form, "date", "Number of Entries", "5", "Filled", "4 (80%)", "Distinct", "2", "Most frequent", dates.get(0) + " (2)", "Earliest", dates.get(0),
                 "Latest", dates.get(1), "Range", "30 d");
-        statistics(form, "name", "Filled", "5 of 5 (100%)", "Distinct", "4 (duplicates: 1)", "Most frequent", banana + " (2)", "Minimum", apple,
+        statistics(form, "name", "Number of Entries", "5", "Filled", "5 (100%)", "Distinct", "4 (duplicates: 1)", "Most frequent", banana + " (2)", "Minimum", apple,
                 "Maximum", fig, "Length", fig.length() + "\u2013" + banana.length());
-        statistics(form, "checked", "Checked", "2 of 5 (40%)");
-        statistics(form, "approved", "Yes", "2", "No", "1", "Not set", "2");
-        statistics(form, "supplier", "Filled", "3 of 5 (60%)", "Distinct", "2");
-        statistics(form, "year", "Filled", "3 of 5 (60%)", "Distinct", "2", "Most frequent", "2031 (2)", "Earliest", "2030", "Latest", "2031",
+        statistics(form, "checked", "Number of Entries", "5", "Checked", "2 (40%)");
+        statistics(form, "approved", "Number of Entries", "5", "Yes", "2", "No", "1", "Not set", "2");
+        statistics(form, "supplier", "Number of Entries", "5", "Filled", "3 (60%)", "Distinct", "2");
+        statistics(form, "pieces", "Number of Entries", "5", "Filled", "2 (40%)", "Distinct", "1 (duplicates: 1)", "Most frequent", "1,500,000,000 (2)",
+                "Minimum", "1,500,000,000", "Maximum", "1,500,000,000", "Range", "0", "Sum", "3,000,000,000", "Average", "1,500,000,000", "Median", "1,500,000,000");
+        statistics(form, "year", "Number of Entries", "5", "Filled", "3 (60%)", "Distinct", "2", "Most frequent", "2031 (2)", "Earliest", "2030", "Latest", "2031",
                 "Range", "1");
+        close(form);
+
+        // over the changes of the session too: the item the form adds, not applied
+        form = open(FOLDER, "UiToolbar.uiTbrStatisticsChanged");
+        statistics(form, "price", "Number of Entries", "6", "Filled", "5 (83%)", "Distinct", "4 (duplicates: 1)", "Most frequent", "1.5 (2)", "Minimum", "-2",
+                "Maximum", "3", "Range", "5", "Sum", "4.75", "Average", "0.95", "Median", "1.5", "Negative", "1");
         close(form);
 
         form = open(FOLDER, "UiToolbar.uiTbrSums");

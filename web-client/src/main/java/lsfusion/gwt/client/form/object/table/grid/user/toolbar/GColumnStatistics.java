@@ -15,6 +15,7 @@ public class GColumnStatistics implements Result {
     public Serializable min;
     public Serializable max;
     public Number range;
+    public Number sum;
     public Number average;
     public Number median;
     public Long negative;

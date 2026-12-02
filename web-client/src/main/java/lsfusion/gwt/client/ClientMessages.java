@@ -56,7 +56,6 @@ public interface ClientMessages extends Messages {
     String formQueriesNumberOfEntries();
     String formQueriesCalculateStatistics();
     String formQueriesStatisticsFilled();
-    String formQueriesStatisticsFilledOf(String filled, String rows);
     String formQueriesStatisticsChecked();
     String formQueriesStatisticsYes();
     String formQueriesStatisticsNo();

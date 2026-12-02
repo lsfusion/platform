@@ -47,10 +47,10 @@ public class UiReactToolbarIT extends UiTest {
         assertEquals("2.25", view.answer("controller.i.getSum('price')"));
         assertEquals("controller.i.getSum(): unknown property 'nope' of object group 'i'", view.refusal("controller.i.getSum('nope')"));
         assertEquals("controller.i.getSum(): 'name' is not a number", view.refusal("controller.i.getSum('name')"));
-        assertEquals("rows,filled,checked,distinct,mostFrequent,mostFrequentCount,min,max,range,average,median,negative,minLength,maxLength",
+        assertEquals("rows,filled,checked,distinct,mostFrequent,mostFrequentCount,min,max,range,sum,average,median,negative,minLength,maxLength",
                 view.answer("controller.i.getStatistics('price').then(s => Object.keys(s).join())"));
-        assertEquals("2,2,null,2,0.75,1,0.75,1.5,0.75,1.13,1.125,0,null,null", view.answer("controller.i.getStatistics('price').then(s => [s.rows, s.filled,"
-                + " s.checked, s.distinct, s.mostFrequent, s.mostFrequentCount, s.min, s.max, s.range, s.average, s.median, s.negative,"
+        assertEquals("2,2,null,2,0.75,1,0.75,1.5,0.75,2.25,1.13,1.125,0,null,null", view.answer("controller.i.getStatistics('price').then(s => [s.rows, s.filled,"
+                + " s.checked, s.distinct, s.mostFrequent, s.mostFrequentCount, s.min, s.max, s.range, s.sum, s.average, s.median, s.negative,"
                 + " s.minLength, s.maxLength].map(String).join())"));
         assertEquals(items[0] + "," + items[1] + "," + items[0].length() + "," + items[1].length() + ",null,null",
                 view.answer("controller.i.getStatistics('name').then(s => [s.min, s.max, s.minLength, s.maxLength, s.range, s.average].map(String).join())"));

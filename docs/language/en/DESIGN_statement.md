@@ -264,7 +264,7 @@ To access design components, you can use their names or address property compone
 |`showSettings`|Show the table setting button|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
 |`showCountQuantity`|Show the row quantity calculation button. If the user has marked rows, only they are counted|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
 |`showCalculateSum`|Show the column sum calculation button. If the user has marked rows, the sum is calculated only for them|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
-|`showCalculateStatistics`|Show the column statistics calculation button (web client): the number and the share of the rows with a value and, as the class of the column allows, the number of different values, the most frequent, the least and the greatest value, the range, the average, the median. If the user has marked rows, the statistics are calculated only for them|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
+|`showCalculateStatistics`|Show the column statistics calculation button (web client): the number of rows, the number and the share of the rows with a value and, as the class of the column allows, the number of different values, the most frequent, the least and the greatest value, the range, the sum, the average, the median. If the user has marked rows, the statistics are calculated only for them|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
 |`showPrintGroupXls`|Show the XLS export button|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
 |`showManualUpdate`|Show the manual update button|Extended Logical literal|`TRUE`|`TRUE`<br/>`FALSE`|
 

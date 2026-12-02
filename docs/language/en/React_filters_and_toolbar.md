@@ -581,7 +581,7 @@ value:
 | `mostFrequent`, `mostFrequentCount` | numeric, date and time, string classes | the value that occurs in the most rows — the least of those, where several do — and the number of its rows |
 | `min`, `max` | numeric, date and time, string classes | the least and the greatest value |
 | `range` | numeric, date and time classes | `max` minus `min` — of a date or a time, in milliseconds |
-| `average`, `median` | numeric classes except `YEAR` | the average and the median of the values |
+| `sum`, `average`, `median` | numeric classes except `YEAR` | the sum of the values — `0` where no row has a value —, their average and their median |
 | `negative` | numeric classes except `YEAR` | the number of values below zero |
 | `minLength`, `maxLength` | string classes of a limited length | the least and the greatest length of a value, in characters |
 

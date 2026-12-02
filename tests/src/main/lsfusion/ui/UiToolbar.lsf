@@ -17,6 +17,7 @@ uiTbrWeight 'Weight' = DATA DOUBLE (UiTbrItem);
 uiTbrChecked 'Checked' = DATA BOOLEAN (UiTbrItem);
 uiTbrApproved 'Approved' = DATA TBOOLEAN (UiTbrItem);
 uiTbrYear 'Year' = DATA YEAR (UiTbrItem);
+uiTbrPieces 'Pieces' = DATA INTEGER (UiTbrItem); // its sum is past an INTEGER
 CLASS UiTbrSupplier 'Supplier';
 uiTbrSupplier 'Supplier' = DATA UiTbrSupplier (UiTbrItem);
 
@@ -123,9 +124,25 @@ DESIGN uiTbrManualHidden {
 FORM uiTbrStatistics 'Statistics'
     OBJECTS i = UiTbrItem
     PROPERTIES(i) READONLY name = uiTbrName, price = uiTbrPrice, date = uiTbrDate, checked = uiTbrChecked,
-        approved = uiTbrApproved, supplier = uiTbrSupplier, year = uiTbrYear
+        approved = uiTbrApproved, supplier = uiTbrSupplier, year = uiTbrYear, pieces = uiTbrPieces
     FILTERS uiTbrShown(i)
     ORDERS name
+;
+
+// the statistics read over the changes of the form's session too: an item it adds and does not apply - the rows are
+// then a union of the table's and the session's, from which the constant of the median is a column (#2018)
+FORM uiTbrStatisticsChanged 'Statistics of changes'
+    OBJECTS i = UiTbrItem
+    PROPERTIES(i) READONLY name = uiTbrName, price = uiTbrPrice
+    FILTERS uiTbrShown(i)
+    ORDERS name
+    EVENTS ON INIT {
+        NEW n = UiTbrItem {
+            uiTbrName(n) <- 'Zucchini';
+            uiTbrPrice(n) <- 3.00;
+            uiTbrShown(n) <- TRUE;
+        }
+    }
 ;
 
 NAVIGATOR {
@@ -137,6 +154,7 @@ NAVIGATOR {
         NEW uiTbrManual;
         NEW uiTbrManualHidden;
         NEW uiTbrStatistics;
+        NEW uiTbrStatisticsChanged;
     }
 }
 
@@ -173,6 +191,7 @@ uiTbrStatisticsSeed (STRING[50] apple, STRING[50] banana, STRING[50] cherry, STR
                 uiTbrApproved(i) <- TTRUE;
                 uiTbrSupplier(i) <- first;
                 uiTbrYear(i) <- YEAR(2030);
+                uiTbrPieces(i) <- 1500000000;
                 uiTbrShown(i) <- TRUE;
             }
             NEW i = UiTbrItem {
@@ -182,6 +201,7 @@ uiTbrStatisticsSeed (STRING[50] apple, STRING[50] banana, STRING[50] cherry, STR
                 uiTbrApproved(i) <- TFALSE;
                 uiTbrSupplier(i) <- second;
                 uiTbrYear(i) <- YEAR(2031);
+                uiTbrPieces(i) <- 1500000000;
                 uiTbrShown(i) <- TRUE;
             }
             NEW i = UiTbrItem {

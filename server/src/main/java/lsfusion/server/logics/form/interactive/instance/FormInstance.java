@@ -1315,9 +1315,12 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         }
         if (amount) {
             Expr selected = expr.and(where);
-            // the database's AVG: the platform's SUM sums INTEGERs as an INTEGER, which overflows, and takes a sum near
-            // zero for none (notZero); two digits after the point at least
+            // the database's SUM and AVG: the platform's SUM sums INTEGERs as an INTEGER, which overflows, and takes a
+            // sum near zero for none (notZero); the sum read as a NUMERIC of any size, the average with two digits after
+            // the point at least
             IntegralClass<?> integral = (IntegralClass<?>) type;
+            query.addProperty("sum", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
+                    GroupType.CUSTOM("SUM", false, integral instanceof DoubleClass ? integral : NumericClass.defaultNumeric, false), MapFact.EMPTY(), false));
             int scale = Math.max(integral.getScale(), 2);
             DataClass<?> averageClass = integral instanceof DoubleClass ? integral : NumericClass.get(integral.getWhole() + scale, scale);
             query.addProperty("average", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
@@ -1346,14 +1349,14 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 range = new BigDecimal(max.toString()).subtract(new BigDecimal(min.toString()));
         }
 
-        // a count of no rows is NULL, as any sum that is zero
+        // a count of no rows is NULL, as any sum of the platform's that is zero (notZero)
         long filled = nvl((Long) result.get("filled"), 0L);
         Long checked = type instanceof LogicalClass ? (threeState ? nvl((Long) result.get("checked"), 0L) : filled) : null; // a BOOLEAN has no other value
         Long distinct = counted ? nvl((Long) result.get("distinct"), 0L) : null;
         Long negative = amount ? nvl((Long) result.get("negative"), 0L) : null;
         return new ColumnStatistics(nvl((Long) result.get("rows"), 0L), filled, checked,
                 distinct, result.get("mostFrequent"), (Long) result.get("mostFrequentCount"), min, max, range,
-                (Number) result.get("average"), (Number) result.get("median"), negative,
+                amount ? nvl((Number) result.get("sum"), 0) : null, (Number) result.get("average"), (Number) result.get("median"), negative,
                 (Integer) result.get("minLength"), (Integer) result.get("maxLength"));
     }
 

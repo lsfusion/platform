@@ -37,6 +37,7 @@ public class CalculateStatisticsHandler extends FormActionHandler<CalculateStati
         result.min = clientValuesConverter.convertOrCast(statistics.min);
         result.max = clientValuesConverter.convertOrCast(statistics.max);
         result.range = statistics.range;
+        result.sum = statistics.sum;
         result.average = statistics.average;
         result.median = statistics.median;
         result.negative = statistics.negative;

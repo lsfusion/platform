@@ -723,12 +723,12 @@ public class GFormControllerTest extends GWTTestCase {
         ArrayList<String> settled = new ArrayList<>();
         then(numbers, (JavaScriptObject answer) -> {
             assertEquals("{\"rows\":4,\"filled\":3,\"checked\":null,\"distinct\":2,\"mostFrequent\":5,\"mostFrequentCount\":2,\"min\":5,\"max\":7,"
-                    + "\"range\":2,\"average\":5.67,\"median\":5,\"negative\":0,\"minLength\":null,\"maxLength\":null}", jsonStringify(answer));
+                    + "\"range\":2,\"sum\":17,\"average\":5.67,\"median\":5,\"negative\":0,\"minLength\":null,\"maxLength\":null}", jsonStringify(answer));
             settled.add("numbers");
         }, error -> fail(error));
         then(flags, (JavaScriptObject answer) -> {
             assertEquals("{\"rows\":4,\"filled\":1,\"checked\":1,\"distinct\":null,\"mostFrequent\":null,\"mostFrequentCount\":null,\"min\":null,"
-                    + "\"max\":null,\"range\":null,\"average\":null,\"median\":null,\"negative\":null,\"minLength\":null,\"maxLength\":null}", jsonStringify(answer));
+                    + "\"max\":null,\"range\":null,\"sum\":null,\"average\":null,\"median\":null,\"negative\":null,\"minLength\":null,\"maxLength\":null}", jsonStringify(answer));
             settled.add("flags");
         }, error -> fail(error));
         then(late, answer -> {
@@ -747,7 +747,7 @@ public class GFormControllerTest extends GWTTestCase {
             GColumnStatistics prices = new GColumnStatistics();
             prices.rows = 4; prices.filled = 3; prices.distinct = 2L;
             prices.mostFrequent = 5; prices.mostFrequentCount = 2L; prices.min = 5; prices.max = 7;
-            prices.range = new BigDecimal(2); prices.average = new BigDecimal("5.67"); prices.median = 5.0; prices.negative = 0L;
+            prices.range = new BigDecimal(2); prices.sum = new BigDecimal(17); prices.average = new BigDecimal("5.67"); prices.median = 5.0; prices.negative = 0L;
             asks.callbacks.get(0).onSuccess(prices);
             GColumnStatistics checks = new GColumnStatistics();
             checks.rows = 4; checks.filled = 1; checks.checked = 1L;

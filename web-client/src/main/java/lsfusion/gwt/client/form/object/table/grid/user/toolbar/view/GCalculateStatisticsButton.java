@@ -35,12 +35,13 @@ public abstract class GCalculateStatisticsButton extends GToolbarButton {
         GType type = property.getValueType();
         TableElement table = Document.get().createTableElement();
         table.setClassName("column-statistics");
+        addRow(table, messages.formQueriesNumberOfEntries(), formatNumber(statistics.rows));
         if (type instanceof GLogicalType && ((GLogicalType) type).threeState) {
             addRow(table, messages.formQueriesStatisticsYes(), formatNumber(statistics.checked));
             addRow(table, messages.formQueriesStatisticsNo(), formatNumber(statistics.filled - statistics.checked));
             addRow(table, messages.formQueriesStatisticsNotSet(), formatNumber(statistics.rows - statistics.filled));
         } else {
-            String filled = messages.formQueriesStatisticsFilledOf(formatNumber(statistics.filled), formatNumber(statistics.rows));
+            String filled = formatNumber(statistics.filled);
             if (statistics.rows > 0)
                 filled += " (" + NumberFormat.getPercentFormat().format((double) statistics.filled / statistics.rows) + ")";
             addRow(table, type instanceof GLogicalType ? messages.formQueriesStatisticsChecked() : messages.formQueriesStatisticsFilled(), filled);
@@ -64,6 +65,8 @@ public abstract class GCalculateStatisticsButton extends GToolbarButton {
                     ? formatNumber(statistics.minLength) : formatNumber(statistics.minLength) + "\u2013" + formatNumber(statistics.maxLength));
         if (statistics.range != null)
             addRow(table, messages.formQueriesStatisticsRange(), formatRange(statistics.range, type));
+        if (statistics.sum != null)
+            addRow(table, messages.formQueriesSumResult(), formatNumber(statistics.sum));
         if (statistics.average != null)
             addRow(table, messages.formQueriesStatisticsAverage(), formatNumber(statistics.average));
         if (statistics.median != null)
