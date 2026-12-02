@@ -3,8 +3,7 @@ package lsfusion.server.physics.dev.integration.external.to.equ.com;
 import jssc.SerialPort;
 import jssc.SerialPortEvent;
 
-//todo: Replace all usages to lsfusion.base.com.SerialPortEventListener (available since 6.1)
-
+@Deprecated //deprecated since 6.3, will be removed in 8.0, use lsfusion.base.com.SerialPortEventListener
 public interface SerialPortEventListener {
 
     void serialEvent(SerialPortEvent event, SerialPort serialPort);
