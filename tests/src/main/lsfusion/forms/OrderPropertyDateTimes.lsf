@@ -1,0 +1,65 @@
+MODULE OrderPropertyDateTimes;
+
+REQUIRE TestUtils;
+
+// The ORDER property of a group orders the objects by the group's orders, then by the objects themselves - so one order
+// makes two -, taking a NULL value of an order for the smallest value of its class: an ascending order puts NULL first,
+// as the form's rows have it (#2038: for a DATETIME order NULL was taken for 0001-01-10 instead of 0001-01-01, and with
+// a ZDATETIME order the query of the property failed). B is made before A, so that the objects, were the date and time
+// left out of the order, would put B first
+
+CLASS OpdtItem 'Item';
+opdtName 'Name' = DATA STRING[10] (OpdtItem);
+opdtDateTime 'Date and time' = DATA DATETIME (OpdtItem);
+opdtZDateTime 'Date and time with a time zone' = DATA ZDATETIME (OpdtItem);
+
+opdtFirst = DATA LOCAL OpdtItem ();
+
+FORM opdtByDateTime 'Items by date and time'
+    OBJECTS i = OpdtItem
+    PROPERTIES(i) READONLY dateTime = opdtDateTime
+    ORDERS dateTime
+;
+
+opdtByDateTimeOrder = ORDER opdtByDateTime.i;
+
+EXTEND FORM opdtByDateTime
+    EVENTS ON ORDER i {
+        FOR OpdtItem x IS OpdtItem ORDER opdtByDateTimeOrder(x) DO {
+            opdtFirst() <- x;
+            BREAK;
+        }
+    }
+;
+
+// B's date, 0001-01-05, is after the smallest one and before 0001-01-10
+testOrderPropertyNullDateTime 'The ORDER property of a group takes a NULL DATETIME for the smallest one' () {
+    NEW b = OpdtItem { opdtName(b) <- 'B'; opdtDateTime(b) <- DATETIME('0001-01-05 00:00:00'); }
+    NEW a = OpdtItem { opdtName(a) <- 'A'; }
+    SHOW opdtByDateTime NOWAIT;
+    assertEquals(opdtName(opdtFirst()), 'A', 'the ORDER property put ' + opdtName(opdtFirst()) + ' first, not A, which has no date and time');
+}
+
+FORM opdtByZDateTime 'Items by date and time with a time zone'
+    OBJECTS i = OpdtItem
+    PROPERTIES(i) READONLY zDateTime = opdtZDateTime
+    ORDERS zDateTime
+;
+
+opdtByZDateTimeOrder = ORDER opdtByZDateTime.i;
+
+EXTEND FORM opdtByZDateTime
+    EVENTS ON ORDER i {
+        FOR OpdtItem x IS OpdtItem ORDER opdtByZDateTimeOrder(x) DO {
+            opdtFirst() <- x;
+            BREAK;
+        }
+    }
+;
+
+testOrderPropertyNullZDateTime 'The ORDER property of a group takes a NULL ZDATETIME for the smallest one' () {
+    NEW b = OpdtItem { opdtName(b) <- 'B'; opdtZDateTime(b) <- ZDATETIME('0001-01-05 00:00:00+00'); }
+    NEW a = OpdtItem { opdtName(a) <- 'A'; }
+    SHOW opdtByZDateTime NOWAIT;
+    assertEquals(opdtName(opdtFirst()), 'A', 'the ORDER property put ' + opdtName(opdtFirst()) + ' first, not A, which has no date and time');
+}

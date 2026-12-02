@@ -190,7 +190,7 @@ public class ZDateTimeClass extends HasTimeClass<Instant> {
     public String getString(Object value, SQLSyntax syntax) {
         assert value != null;
         Instant instant = (Instant) value;
-        return "to_timestamp(" + instant.getEpochSecond() + ", 0.0)";
+        return "to_timestamp(" + instant.getEpochSecond() + ")";
     }
 
     @Override

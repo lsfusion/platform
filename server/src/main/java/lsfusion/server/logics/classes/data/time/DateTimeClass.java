@@ -193,8 +193,8 @@ public class DateTimeClass extends HasTimeClass<LocalDateTime> {
     public String getString(Object value, SQLSyntax syntax) {
         assert value != null;
         LocalDateTime dateTime = (LocalDateTime) value;
-        return "make_timestamp(" + dateTime.getYear() + "," + dateTime.getMonthValue() + "," + dateTime.getDayOfMonth() +
-                dateTime.getHour() + "," + dateTime.getMinute() + "," + dateTime.getSecond() + ", 0.0)";
+        return "make_timestamp(" + dateTime.getYear() + "," + dateTime.getMonthValue() + "," + dateTime.getDayOfMonth() + "," +
+                dateTime.getHour() + "," + dateTime.getMinute() + "," + dateTime.getSecond() + ")";
     }
 
     @Override
