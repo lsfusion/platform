@@ -34,10 +34,11 @@ jobs:
           cache: maven
       - name: Set up Maven
         # a fixed one: the image's changes with the image, and its 3.10 queries every repository the poms name, dead
-        # ones included
+        # ones included. Through repo.lsfusion.org, as everything else the run fetches: Maven Central answers the
+        # runners' shared addresses with 429 Too Many Requests at times
         run: |
           v=3.9.16
-          curl -fsS https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$v/apache-maven-$v-bin.tar.gz | tar xz -C "$RUNNER_TEMP"
+          curl -fsS https://repo.lsfusion.org/org/apache/maven/apache-maven/$v/apache-maven-$v-bin.tar.gz | tar xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/apache-maven-$v/bin" >> "$GITHUB_PATH"
       - name: Start Postgres
         run: docker compose -f tests/compose.yaml up -d db --wait
