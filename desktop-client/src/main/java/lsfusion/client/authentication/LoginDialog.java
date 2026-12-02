@@ -16,7 +16,6 @@ import lsfusion.interop.logics.ServerSettings;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.session.ExternalRequest;
 import lsfusion.interop.session.ExternalResponse;
-import org.apache.commons.codec.binary.Base64;
 import org.json.JSONArray;
 
 import javax.swing.*;
@@ -28,6 +27,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Scanner;
 
@@ -333,7 +333,7 @@ public class LoginDialog extends JDialog {
                                     save = Boolean.parseBoolean(usersScanner.next());
                                 }
                                 if (save && usersScanner.hasNext()) {
-                                    pass = new String(Base64.decodeBase64(usersScanner.next()));
+                                    pass = new String(Base64.getUrlDecoder().decode(usersScanner.next()));
                                 }
                                 userInfo = new UserInfo(name, save, pass);
                                 userInfos.add(userInfo);

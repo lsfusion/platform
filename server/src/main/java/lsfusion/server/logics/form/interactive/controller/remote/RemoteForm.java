@@ -103,7 +103,6 @@ import lsfusion.base.file.NamedFileData;
 import lsfusion.server.logics.classes.data.file.FileClass;
 import lsfusion.server.logics.classes.data.file.HumanReadableFileClass;
 import lsfusion.server.logics.classes.data.StringClass;
-import org.apache.commons.net.util.Base64;
 import java.nio.charset.StandardCharsets;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.language.action.LA;

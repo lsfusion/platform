@@ -6,10 +6,10 @@ import lsfusion.base.BaseUtils;
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPClient;
 import org.apache.commons.net.ftp.FTPSClient;
-import org.apache.commons.net.util.Base64;
 import org.apache.hc.core5.http.HttpEntity;
 
 import java.io.*;
+import java.util.Base64;
 import java.util.Properties;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -264,10 +264,10 @@ public class IOUtils {
     }
 
     public static String serializeStream(ByteArrayOutputStream outStream) {
-        return Base64.encodeBase64StringUnChunked(outStream.toByteArray());
+        return Base64.getEncoder().encodeToString(outStream.toByteArray());
     }
 
     public static ByteArrayInputStream deserializeStream(String image) {
-        return new ByteArrayInputStream(Base64.decodeBase64(image));
+        return new ByteArrayInputStream(Base64.getDecoder().decode(image));
     }
 }

@@ -12,7 +12,6 @@ import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.navigator.ClientSettings;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
 import lsfusion.interop.session.*;
-import org.apache.commons.net.util.Base64;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -134,14 +133,14 @@ public class LogicsSessionObject {
     private static List<Pair<String, RawFileData>> getFileData(JSONObject json, String field) {
         if (json.has(field)) {
             List<Pair<String, RawFileData>> resultFiles = new LinkedList<>();
-            getMapFromJSON(json.opt(field)).forEach((fileName, file) -> resultFiles.add(Pair.create(fileName, file != null ? new RawFileData(Base64.decodeBase64(file)) : null)));
+            getMapFromJSON(json.opt(field)).forEach((fileName, file) -> resultFiles.add(Pair.create(fileName, file != null ? new RawFileData(Base64.getMimeDecoder().decode(file)) : null)));
             return resultFiles;
         }
         return null;
     }
 
     private FileData getFileData(String base64) {
-        return base64 != null ? new FileData(Base64.decodeBase64(base64)) : null;
+        return base64 != null ? new FileData(Base64.getMimeDecoder().decode(base64)) : null;
     }
 
     public static InitSettings getInitSettings(SessionInfo sessionInfo, RemoteNavigatorInterface remoteNavigator, ConvertFileValue convertFileValue) throws RemoteException {

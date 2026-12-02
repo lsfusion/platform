@@ -1,6 +1,6 @@
 package lsfusion.client.authentication;
 
-import org.apache.commons.codec.binary.Base64;
+import java.util.Base64;
 
 public class UserInfo {
     public String name;
@@ -23,7 +23,7 @@ public class UserInfo {
     public String toString() {
         String string = this.name + "\t" + savePassword;
         if (savePassword && password != null) {
-            string += "\t" + Base64.encodeBase64URLSafeString(password.getBytes()) ;
+            string += "\t" + Base64.getUrlEncoder().withoutPadding().encodeToString(password.getBytes()) ;
         }
         return string;
     }

@@ -11,7 +11,7 @@ import lsfusion.server.data.type.DBType;
 import lsfusion.server.data.type.exec.TypeEnvironment;
 import lsfusion.server.logics.classes.data.file.FileBasedClass;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
-import org.apache.commons.net.util.Base64;
+import org.apache.commons.codec.binary.Base64;
 
 import java.nio.charset.Charset;
 import java.sql.Blob;
@@ -112,7 +112,7 @@ public class ByteArrayClass extends FileBasedClass<RawFileData> implements DBTyp
 
     @Override
     public String formatString(RawFileData value) {
-        return value != null ? Base64.encodeBase64StringUnChunked(value.getBytes()) : null;
+        return value != null ? Base64.encodeBase64String(value.getBytes()) : null;
     }
 
     @Override

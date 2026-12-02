@@ -18,7 +18,6 @@ import lsfusion.base.mutability.TwinImmutableObject;
 import lsfusion.interop.form.event.*;
 import lsfusion.interop.form.property.cell.IntervalValue;
 import lsfusion.interop.session.ExternalUtils;
-import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.codec.net.URLCodec;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.log4j.Logger;
@@ -2098,7 +2097,7 @@ public class BaseUtils {
     }
 
     public static String calculateBase64Hash(String algorithm, String input, String salt) throws RuntimeException {
-        return toHashString(Base64.encodeBase64(calculateHash(algorithm, input, salt)));
+        return Base64.getEncoder().encodeToString(calculateHash(algorithm, input, salt));
     }
 
     public static byte[] calculateHash(String algorithm, String input, String salt) throws RuntimeException {

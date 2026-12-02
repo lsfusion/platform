@@ -17,7 +17,7 @@ import lsfusion.server.logics.classes.data.ByteArrayClass;
 import lsfusion.server.logics.classes.data.ParseException;
 import lsfusion.server.physics.admin.files.JsonToolArgs;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
-import org.apache.commons.net.util.Base64;
+import org.apache.commons.codec.binary.Base64;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -101,7 +101,7 @@ public abstract class FileClass<T> extends FileBasedClass<T> {
     }
 
     public String formatString(T value) {
-        return value != null ? Base64.encodeBase64StringUnChunked(getRawFileData(value).getBytes()) : null;
+        return value != null ? Base64.encodeBase64String(getRawFileData(value).getBytes()) : null;
     }
 
     @Override

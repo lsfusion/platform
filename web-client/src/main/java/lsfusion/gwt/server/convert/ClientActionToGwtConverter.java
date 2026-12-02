@@ -52,13 +52,13 @@ import lsfusion.interop.form.print.ReportGenerationData;
 import lsfusion.interop.form.print.ReportGenerator;
 import lsfusion.interop.form.remote.RemoteFormInterface;
 import lsfusion.interop.session.*;
-import org.apache.xerces.impl.dv.util.Base64;
 
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 import static lsfusion.base.BaseUtils.deserializeObject;
@@ -214,7 +214,7 @@ public class ClientActionToGwtConverter extends ObjectConverter {
         // the bytes go to the client only when something there is going to print them itself:
         // an explicit PRINTER, or NOPREVIEW, which prints with no dialog like the desktop client
         // (the web-agent cannot download the url - no session cookie)
-        String base64 = action.printerName != null || action.autoPrint ? Base64.encode(fileData.getRawFile().getBytes()) : null;
+        String base64 = action.printerName != null || action.autoPrint ? Base64.getEncoder().encodeToString(fileData.getRawFile().getBytes()) : null;
         return new GReportAction(FileUtils.exportFile(fileData, action.formCaption), action.autoPrint, autoPrintTimeout, action.printerName, base64);
     }
 
@@ -328,7 +328,7 @@ public class ClientActionToGwtConverter extends ObjectConverter {
     @Converter(from = WriteClientAction.class)
     public GWriteAction convertAction(WriteClientAction action) {
         String filePath = WriteUtils.appendExtension(action.path, action.file);
-        return new GWriteAction(FileUtils.saveActionFile(action.file.getRawFile(), BaseUtils.getFileExtension(filePath), BaseUtils.getFileName(filePath)), filePath, Base64.encode(action.file.getRawFile().getBytes()), action.append, action.isDialog);
+        return new GWriteAction(FileUtils.saveActionFile(action.file.getRawFile(), BaseUtils.getFileExtension(filePath), BaseUtils.getFileName(filePath)), filePath, Base64.getEncoder().encodeToString(action.file.getRawFile().getBytes()), action.append, action.isDialog);
     }
 
     // the file is read from the server chunk by chunk right into the download file, so neither the whole file nor its base64 is kept in memory
@@ -345,7 +345,7 @@ public class ClientActionToGwtConverter extends ObjectConverter {
 
     @Converter(from = PrintFileClientAction.class)
     public GPrintFileAction convertAction(PrintFileClientAction action) {
-        return new GPrintFileAction(action.fileData != null ? Base64.encode(action.fileData.getBytes()) : null, action.filePath, action.printerName);
+        return new GPrintFileAction(action.fileData != null ? Base64.getEncoder().encodeToString(action.fileData.getBytes()) : null, action.filePath, action.printerName);
     }
 
     @Converter(from = WriteToPrinterClientAction.class)
@@ -360,12 +360,12 @@ public class ClientActionToGwtConverter extends ObjectConverter {
 
     @Converter(from = TcpClientAction.class)
     public GTcpAction convertAction(TcpClientAction action) {
-        return new GTcpAction(Base64.encode(action.fileBytes), action.host, action.port, action.timeout);
+        return new GTcpAction(Base64.getEncoder().encodeToString(action.fileBytes), action.host, action.port, action.timeout);
     }
 
     @Converter(from = UdpClientAction.class)
     public GUdpAction convertAction(UdpClientAction action) {
-        return new GUdpAction(Base64.encode(action.fileBytes), action.host, action.port);
+        return new GUdpAction(Base64.getEncoder().encodeToString(action.fileBytes), action.host, action.port);
     }
 
     @Converter(from = WriteToSocketClientAction.class)
@@ -380,7 +380,7 @@ public class ClientActionToGwtConverter extends ObjectConverter {
 
     @Converter(from = WriteToComPortClientAction.class)
     public GWriteToComPortAction convertAction(WriteToComPortClientAction action) {
-        return new GWriteToComPortAction(Base64.encode(action.file.getBytes()), action.comPort, action.baudRate);
+        return new GWriteToComPortAction(Base64.getEncoder().encodeToString(action.file.getBytes()), action.comPort, action.baudRate);
     }
 
     @Converter(from = HttpClientAction.class)
