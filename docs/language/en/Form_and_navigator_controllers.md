@@ -183,7 +183,7 @@ Each of its methods does what a view's member does — the same arguments after 
 - a container that draws the part shows the change before the call returns, as a call of its own member would;
 - the platform's table, tree, toolbar or filter panel shows it as it shows the form's own edits.
 
-A call made in a [batch](#batch) goes with it; one that asks the server is refused there, as a member's is. Each returns what its member returns.
+A call made in a [batch](#batch) goes with it; one that asks the server is refused there, as a member's is. Each returns what its member returns, but `getStatistics`: its `mostFrequent`, `min` and `max` are as the [form's state](#state) gives a value — a date as its ISO string, not a `Date`.
 
 | method | does what this member does | named by |
 | --- | --- | --- |

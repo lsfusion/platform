@@ -2925,15 +2925,15 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         asyncDispatch(new CalculateSum(property.ID, columnKey), new AnswerCallback<NumberResult>(result -> answer.accept(result.value), failed));
     }
 
-    // ... its statistics given a view as the object of their fields (GReactFormData.writeStatistics) - null, as the
-    // sum's, for a late request, which the server did not run
+    // ... its statistics given a view as the object of their fields (GReactFormData.writeStatistics), their values in
+    // the format asked - null, as the sum's, for a late request, which the server did not run
     @Override
-    public JavaScriptObject calculateStatistics(String surface, GGroupObject groupObject, GPropertyDraw property, GGroupObjectValue columnKey) {
+    public JavaScriptObject calculateStatistics(String surface, GGroupObject groupObject, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
         String refusal = getBatchOrClosedRefusal(surface);
         if (refusal != null)
             return GController.rejectedControllerPromise(refusal);
         return answerPromise((answer, failed) -> calculateStatistics(groupObject, property, columnKey, answer, failed),
-                (GColumnStatistics statistics) -> statistics != null ? GReactFormData.writeStatistics(property, statistics) : null);
+                (GColumnStatistics statistics) -> statistics != null ? GReactFormData.writeStatistics(property, statistics, format) : null);
     }
 
     public void calculateStatistics(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer, Consumer<Throwable> failed) {

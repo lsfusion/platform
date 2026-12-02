@@ -528,6 +528,22 @@ public class UiWebMCPIT extends UiTest {
         assertThat(nodes).hasText(new String[] {"a", "b"});
     }
 
+    // a value of a date class in a method's answer - the least, the greatest and the most frequent date of a column's
+    // statistics - is its ISO string, as the form's state gives it and a call takes it back, whatever the browser's
+    // time zone: not the Date a view's member is given, which JSON writes in UTC - the day before, 21:00, in a zone
+    // east of it
+    @Test
+    @InTimeZone("Europe/Minsk")
+    public void aDateInAnAnswerIsAsTheFormShowsIt() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        assertEquals("-180", String.valueOf(page.evaluate("() => new Date(2026, 0, 10).getTimezoneOffset()"))); // UTC+3
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
+        assertEquals("[\"2026-01-10\",\"2026-03-10\",\"2026-01-10\"]", call(CLIENT_TOOL, formMethod("getStatistics", "{\"group\":\"i\",\"property\":\"date\"}"),
+                "answer => JSON.stringify([answer.result.min, answer.result.max, answer.result.mostFrequent])"));
+    }
+
     // a property drawn as a selection - its cell the options, its change a pick of one of them, as the page's element of
     // it sends (select.js) - takes the text of the option as the page shows it, as a member's change does: the parent of
     // the item c picked among the items, and then none; a text no option has is refused, and so is the same selection

@@ -126,6 +126,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
 import lsfusion.gwt.client.form.property.GClassViewType;
 import lsfusion.gwt.client.form.property.GExtraPropReader;
+import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.GExtInt;
 import lsfusion.gwt.client.form.property.GLoadingReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
@@ -910,10 +911,10 @@ public class GFormControllerTest extends GWTTestCase {
         AskServer asks = asks();
         GFormController controller = asks.controller;
         asks.form.quantity.valueType = GLogicalType.instance;
-        JavaScriptObject numbers = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY);
-        JavaScriptObject flags = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.quantity, GGroupObjectValue.EMPTY);
-        JavaScriptObject late = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY);
-        JavaScriptObject failed = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY);
+        JavaScriptObject numbers = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY, GValueFormat.JS);
+        JavaScriptObject flags = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.quantity, GGroupObjectValue.EMPTY, GValueFormat.JS);
+        JavaScriptObject late = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY, GValueFormat.JS);
+        JavaScriptObject failed = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY, GValueFormat.JS);
         assertEquals(4, asks.actions.size());
         assertTrue(asks.actions.get(0) instanceof CalculateStatistics);
         ArrayList<String> settled = new ArrayList<>();
@@ -1384,7 +1385,7 @@ public class GFormControllerTest extends GWTTestCase {
         Runnable ask = () -> {
             promises.add(controller.countRecords("items.getCount()", group));
             promises.add(controller.calculateSum("items.getSum()", group, asks.form.price, GGroupObjectValue.EMPTY));
-            promises.add(controller.calculateStatistics("items.getStatistics()", group, asks.form.price, GGroupObjectValue.EMPTY));
+            promises.add(controller.calculateStatistics("items.getStatistics()", group, asks.form.price, GGroupObjectValue.EMPTY, GValueFormat.JS));
             promises.add(controller.getPropertyValues("items.price.getValues()", asks.form.price, GGroupObjectValue.EMPTY, "ab", "objects", 0));
             promises.add((JavaScriptObject) call(controller.controller, "getCount", "items"));
             promises.add((JavaScriptObject) call(controller.controller, "getSum", "items", "price"));

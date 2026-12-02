@@ -201,10 +201,11 @@ public class GReactFormData {
         // only a custom grid view states with them
         JavaScriptObject changeViewFilters(GGroupObject group, List<GPropertyFilter> conditions, Integer pageSize);
         // ===== what a toolbar asks where a view draws it - requests: a group's (GridToolbarPart), the
-        // count of its rows, the sum of a column of them and the column's statistics, answered or failed, ...
+        // count of its rows, the sum of a column of them and the column's statistics - their values written in a format
+        // (writeStatistics) -, answered or failed, ...
         JavaScriptObject countRecords(String surface, GGroupObject group);
         JavaScriptObject calculateSum(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey);
-        JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey);
+        JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format);
         // ... the export of its rows, the server's report of them - and of a tree's, where a view draws the tree's
         // toolbar (TreeToolbarPart) ...
         JavaScriptObject runTableReport(String surface, GGridProperty table);
@@ -3533,29 +3534,30 @@ public class GReactFormData {
             throw refusal(errorPrefix + "'" + propertySID + "' is not a number");
         return verbs.calculateSum(surface, group, property, GGroupObjectValue.EMPTY);
     }
-    // ... and its statistics, as the sum's: a property of any class
-    private JavaScriptObject calculateStatistics(String surface, GGroupObject group, String propertySID) {
+    // ... and its statistics, as the sum's: a property of any class - its values written in a format, as JS has them
+    // for a view's member, as JSON for controller.form (getStatistics)
+    private JavaScriptObject calculateStatistics(String surface, GGroupObject group, String propertySID, GValueFormat format) {
         String errorPrefix = controllerPrefix(surface);
         if (propertySID == null)
             throw refusal(errorPrefix + "takes the name of the property, as a string");
         GPropertyDraw property = readStateProperty(errorPrefix, group, propertySID);
         if (property.hasColumnGroupObjects())
             throw refusal(errorPrefix + "'" + propertySID + "' is grouped in columns, and statistics name no column");
-        return verbs.calculateStatistics(surface, group, property, GGroupObjectValue.EMPTY);
+        return verbs.calculateStatistics(surface, group, property, GGroupObjectValue.EMPTY, format);
     }
     // ... the statistics as a view gets them: the object of their fields - each null where the property's class has
-    // none (ColumnStatistics) -, a value of the property's converted by its class, a count or a length a number, the
-    // range of a date or a time in milliseconds
-    public static JavaScriptObject writeStatistics(GPropertyDraw property, GColumnStatistics statistics) {
+    // none (ColumnStatistics) -, a value of the property's converted by its class in the format asked, a count or a
+    // length a number, the range of a date or a time in milliseconds
+    public static JavaScriptObject writeStatistics(GPropertyDraw property, GColumnStatistics statistics, GValueFormat format) {
         JavaScriptObject object = newObject();
         setField(object, "rows", (double) statistics.rows);
         setField(object, "filled", (double) statistics.filled);
         setField(object, "checked", toJSNumber(statistics.checked));
         setField(object, "distinct", toJSNumber(statistics.distinct));
-        setField(object, "mostFrequent", toJSValue(property, statistics.mostFrequent));
+        setField(object, "mostFrequent", writeValue(format, property, statistics.mostFrequent));
         setField(object, "mostFrequentCount", toJSNumber(statistics.mostFrequentCount));
-        setField(object, "min", toJSValue(property, statistics.min));
-        setField(object, "max", toJSValue(property, statistics.max));
+        setField(object, "min", writeValue(format, property, statistics.min));
+        setField(object, "max", writeValue(format, property, statistics.max));
         setField(object, "range", toJSNumber(statistics.range));
         setField(object, "sum", toJSNumber(statistics.sum));
         setField(object, "average", toJSNumber(statistics.average));
@@ -3570,8 +3572,8 @@ public class GReactFormData {
     }
     // by the class alone: a cell of a string property named `image` comes as the image its value names, a statistic as
     // the string; and null, not the false a BOOLEAN's cell converts null to - a BOOLEAN has no least value
-    private static JavaScriptObject toJSValue(GPropertyDraw property, Serializable value) {
-        return value != null ? JSValueConverter.convertToJSValue(property.getValueType(), null, true, PValue.convertFileValue(value)) : null;
+    private static JavaScriptObject writeValue(GValueFormat format, GPropertyDraw property, Serializable value) {
+        return value != null ? format.convert(property.getValueType(), null, PValue.convertFileValue(value)) : null;
     }
     // ... the export of a table's rows: the server's report of them - a list group's, or a tree's
     private JavaScriptObject runTableReport(String surface, GGridProperty table) {
@@ -3819,8 +3821,11 @@ public class GReactFormData {
     private JavaScriptObject getSum(String surface, String name, String propertySID) {
         return calculateSum(surface, readGridGroup(controllerPrefix(surface), name), propertySID);
     }
+    // ... the statistics' values as the form's state gives them (GValueFormat.JSON) - a date as the ISO string a call
+    // takes back -, not as a view's member is given them - a date a Date, which JSON writes in UTC: a script, and the
+    // page's tool (WebMCP), read them as they read the state
     private JavaScriptObject getStatistics(String surface, String name, String propertySID) {
-        return calculateStatistics(surface, readGridGroup(controllerPrefix(surface), name), propertySID);
+        return calculateStatistics(surface, readGridGroup(controllerPrefix(surface), name), propertySID, GValueFormat.JSON);
     }
     private JavaScriptObject changeManual(String surface, String name, Object manual) {
         return changeManualUpdate(surface, readGridGroup(controllerPrefix(surface), name), manual);
@@ -4223,7 +4228,7 @@ public class GReactFormData {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::calculateSum(*)(sid + ".getSum()", group, typeof property === 'string' ? property : null);
         };
         member.getStatistics = function (property) {
-            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::calculateStatistics(*)(sid + ".getStatistics()", group, typeof property === 'string' ? property : null);
+            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::calculateStatistics(*)(sid + ".getStatistics()", group, typeof property === 'string' ? property : null, @lsfusion.gwt.client.form.property.GValueFormat::JS);
         };
         member.manual = {
             change: function (value) {

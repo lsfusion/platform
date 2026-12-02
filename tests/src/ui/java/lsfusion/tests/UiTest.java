@@ -23,6 +23,10 @@ import org.junit.runners.model.Statement;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -234,16 +238,25 @@ public abstract class UiTest {
             playwright.close(); // and the browser with it
     }
 
+    // the TIME ZONE a test's browser is in: UTC, or the one the test names - where the page turns a date into a moment
+    // (a Date, which JSON writes in UTC), only a zone off UTC shows the day it turns into
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    protected @interface InTimeZone {
+        String value();
+    }
+
     @Rule
     public final TestRule browserContext = (test, description) -> new Statement() {
         @Override
         public void evaluate() throws Throwable {
             String name = description.getTestClass().getSimpleName() + "." + description.getMethodName();
+            InTimeZone zone = description.getAnnotation(InTimeZone.class);
             // no service worker, which the client registers at every load for push notifications no test uses:
             // playwright 1.63's driver keeps a closed context's page alive by its session (microsoft/playwright#43009),
             // so the driver grew by every test's requests and responses - with the ~40 MB gwt-dev bundle tracing reads
             BrowserContext context = browser.newContext(new Browser.NewContextOptions().setServiceWorkers(ServiceWorkerPolicy.BLOCK)
-                    .setLocale("en-US").setTimezoneId("UTC").setViewportSize(1280, 800).setReducedMotion(ReducedMotion.REDUCE));
+                    .setLocale("en-US").setTimezoneId(zone != null ? zone.value() : "UTC").setViewportSize(1280, 800).setReducedMotion(ReducedMotion.REDUCE));
             context.tracing().start(new Tracing.StartOptions().setScreenshots(true).setSnapshots(true));
             page = context.newPage();
             List<String> console = new ArrayList<>();

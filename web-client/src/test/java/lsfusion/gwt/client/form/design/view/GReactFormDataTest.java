@@ -80,6 +80,7 @@ import lsfusion.gwt.client.form.object.table.grid.view.GGridSelection;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
 import lsfusion.gwt.client.form.property.JSValueConverter;
+import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
@@ -367,7 +368,7 @@ public class GReactFormDataTest extends GWTTestCase {
                         return GController.rejectedControllerPromise(batchRefusal(surface));
                     toolbarCalls.add("sum " + group.sID + " " + property.integrationSID); return sumPromise;
                 }
-                public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) {
+                public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
                     if (batching)
                         return GController.rejectedControllerPromise(batchRefusal(surface));
                     toolbarCalls.add("statistics " + group.sID + " " + property.integrationSID); return statisticsPromise;
@@ -673,7 +674,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public JavaScriptObject getPropertyValues(String surface, GPropertyDraw property, GGroupObjectValue key, String value, String actionSID, int increaseValuesNeededCount) { return null; }
         public JavaScriptObject countRecords(String surface, GGroupObject group) { return null; }
         public JavaScriptObject calculateSum(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
-        public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
+        public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) { return null; }
         public JavaScriptObject runTableReport(String surface, GGridProperty table) {
             if (batching)
                 return GController.rejectedControllerPromise(batchRefusal(surface));
