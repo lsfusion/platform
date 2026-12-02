@@ -1043,7 +1043,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         // in that case sync call will get no data, and all the work async call will do the work (in upper example, in web there will be no busy dialog, and in desktop there will be oone)
         // however so far it doesn't seem to be a problem (to solve it we have to pass if the call is sync / async and delay getting remote changes only for async changes)
         if (!paused && getInvocationsCount() <= 1 && !delayedGetRemoteChanges)
-            pendingActions.addAll(0, getFormChangesActions(requestIndex, stack, forceLocalEvents));
+            pendingActions.addAll(0, getFormChangesActions(requestIndex, stack, forceLocalEvents).toJavaList());
 
         if(delayedDestroyForms != null) {
             if (paused) // delaying destroy to allow actions after hide to be handled properly
@@ -1066,18 +1066,14 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     }
 
     @NotNull
-    private List<ClientAction> getFormChangesActions(long requestIndex, ExecutionStack stack, boolean forceLocalEvents) {
-        List<ClientAction> resultActions = new ArrayList<>();
-        byte[] formChanges = getFormChangesByteArray(stack, getRemoteContext(), forceLocalEvents, resultActions);
-        resultActions.add(new ProcessFormChangesClientAction(requestIndex, formChanges));
-        return resultActions;
+    private ImList<ClientAction> getFormChangesActions(long requestIndex, ExecutionStack stack, boolean forceLocalEvents) {
+        MList<ClientAction> mResultActions = ListFact.mList();
+        byte[] formChanges = getFormChangesByteArray(stack, getRemoteContext(), forceLocalEvents, mResultActions);
+        mResultActions.add(new ProcessFormChangesClientAction(requestIndex, formChanges));
+        return mResultActions.immutableList();
     }
 
-    public byte[] getFormChangesByteArray(ExecutionStack stack, FormInstanceContext context) {
-        return getFormChangesByteArray(stack, context, false, new ArrayList<>());
-    }
-
-    public byte[] getFormChangesByteArray(ExecutionStack stack, FormInstanceContext context, boolean forceLocalEvents, List<ClientAction> resultActions) {
+    public byte[] getFormChangesByteArray(ExecutionStack stack, FormInstanceContext context, boolean forceLocalEvents, MList<ClientAction> resultActions) {
         try {
             FormChanges formChanges;
             if(isDeactivated() || delayedHideFormSent) // formWillBeClosed
@@ -1116,9 +1112,24 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     public FormClientData initClientData(ExecutionStack stack) {
         FormInstanceContext context = getRemoteContext();
-        // the first changes, as an answer of the form carries them (getFormChangesActions); the actions the first reading
-        // itself makes (a LOCALASYNC form's AsyncGetRemoteChanges) are dropped
-        return new FormClientData(getSID(), getCanonicalName(), getUserPreferences(), getRichDesignByteArray(context), form.options.getInputGroupObjects(), Settings.get().isDisableFirstChangesOptimization() ? null : new ClientAction[] {new ProcessFormChangesClientAction(-1, getFormChangesByteArray(stack, context))});
+        // the first actions last: the user preferences read before them set the columns the user hides, which the first
+        // reading leaves out
+        return new FormClientData(getSID(), getCanonicalName(), getUserPreferences(), getRichDesignByteArray(context), form.options.getInputGroupObjects(), getFirstActions(stack, context));
+    }
+
+    // null - the client asks for the changes itself
+    private ClientAction[] getFirstActions(ExecutionStack stack, FormInstanceContext context) {
+        if (Settings.get().isDisableFirstChangesOptimization())
+            return null;
+        // the first changes, then the actions the first reading makes - a LOCALASYNC form's AsyncGetRemoteChanges, which
+        // has its local events handled once the changes are shown. Not in the order of an answer of the form
+        // (getFormChangesActions): an action that sends a request may have its answer applied before the actions after
+        // it run - a desktop client answers a request at once when its queue is full -, and the first changes, read
+        // earlier, would overwrite it
+        MList<ClientAction> mReadingActions = ListFact.mList();
+        byte[] changes = getFormChangesByteArray(stack, context, false, mReadingActions);
+        ImList<ClientAction> actions = ListFact.add(new ProcessFormChangesClientAction(-1, changes), mReadingActions.immutableList());
+        return actions.toArray(new ClientAction[actions.size()]);
     }
 
     @Override

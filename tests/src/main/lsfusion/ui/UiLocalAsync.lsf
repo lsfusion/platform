@@ -1,0 +1,29 @@
+MODULE UiLocalAsync;
+
+REQUIRE System;
+
+// the forms UiLocalAsyncIT works on in the browser: a form that handles its local events once its changes are shown
+// (LOCALASYNC), whose ON INIT changes what a local event reacts to
+
+uiLocalAsyncSource 'Source' = DATA LOCAL STRING[50] ();
+uiLocalAsyncTarget 'Target' = DATA LOCAL STRING[50] ();
+
+WHEN LOCAL CHANGED(uiLocalAsyncSource()) DO
+    uiLocalAsyncTarget() <- 'Handled ' + uiLocalAsyncSource();
+
+// read only, so drawn as text
+uiLocalAsyncShown 'Shown' () = 'Target: ' + uiLocalAsyncTarget();
+
+FORM uiLocalAsyncForm 'Local async'
+    PROPERTIES() uiLocalAsyncSource, uiLocalAsyncShown
+    LOCALASYNC
+    EVENTS ON INIT {
+        uiLocalAsyncSource() <- 'on init';
+    }
+;
+
+NAVIGATOR {
+    NEW FOLDER uiLocalAsyncFolder 'UI local async' WINDOW toolbar {
+        NEW uiLocalAsyncForm;
+    }
+}

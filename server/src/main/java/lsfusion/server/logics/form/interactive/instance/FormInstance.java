@@ -2472,7 +2472,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             valuesMap.exclAdd(key, queryResult.mapValues(value -> value.get(key)));
     }
 
-    private void updateData(Result<ChangedData> mChangedProps, ExecutionStack stack, boolean forceLocalEvents, List<ClientAction> resultActions) throws SQLException, SQLHandledException {
+    private void updateData(Result<ChangedData> mChangedProps, ExecutionStack stack, boolean forceLocalEvents, MList<ClientAction> resultActions) throws SQLException, SQLHandledException {
         mChangedProps.set(mChangedProps.result.merge(session.updateExternal(this)));
 
         if (dataChanged) {
@@ -2495,13 +2495,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     public FormChanges getChanges(ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
-        return getChanges(stack, context, false, new ArrayList<>());
+        return getChanges(stack, context, false, ListFact.mList());
     }
 
     @StackMessage("{message.form.end.apply}")
     @ThisMessage
     @AssertSynchronized
-    public FormChanges getChanges(ExecutionStack stack, FormInstanceContext context, boolean forceLocalEvents, List<ClientAction> resultActions) throws SQLException, SQLHandledException {
+    public FormChanges getChanges(ExecutionStack stack, FormInstanceContext context, boolean forceLocalEvents, MList<ClientAction> resultActions) throws SQLException, SQLHandledException {
 
         checkNavigatorDeactivated();
 
