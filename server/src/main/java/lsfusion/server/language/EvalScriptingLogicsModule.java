@@ -8,6 +8,7 @@ import lsfusion.server.data.table.IndexType;
 import lsfusion.server.language.action.ActionSettings;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.language.form.ScriptingFormEntity;
+import lsfusion.server.language.form.design.ScriptingFormView;
 import lsfusion.server.language.navigator.window.NavigatorWindowOptions;
 import lsfusion.server.language.property.LP;
 import lsfusion.server.language.property.PropertySettings;
@@ -373,6 +374,28 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     @Override
     public void setAsEditForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("EDIT option of a FORM statement");
+    }
+
+    // a form of another module - the logics', a code's this one is compiled under - is final : a code extends or designs
+    // only a form it declares (the code of a form declares the copy it customizes). It refers to a component of another's
+    // all the same
+    @Override
+    public ScriptingFormEntity getFormForExtending(String name) throws ScriptingErrorLog.SemanticErrorException {
+        ScriptingFormEntity form = super.getFormForExtending(name);
+        if (!isNewForm(form.getForm()))
+            emitEvalError("EXTEND FORM of a form from another module");
+        return form;
+    }
+
+    @Override
+    public ScriptingFormView getFormDesign(String formName, LocalizedString caption, boolean custom) throws ScriptingErrorLog.SemanticErrorException {
+        if (!isNewForm(findForm(formName)))
+            emitEvalError("DESIGN of a form from another module");
+        return super.getFormDesign(formName, caption, custom);
+    }
+
+    private boolean isNewForm(FormEntity form) {
+        return form.equals(getForm(form.getName()));
     }
 
     // a name a caller gives, by the rules of such a name (BusinessLogicsResolvingUtils.findActionByName : every namespace

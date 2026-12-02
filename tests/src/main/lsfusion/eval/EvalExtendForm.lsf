@@ -1,0 +1,37 @@
+MODULE EvalExtendForm;
+
+REQUIRE TestUtils;
+
+// a form of another module - the logics', a code's a script is compiled under - is final : a script extends or designs
+// only a form it declares itself, another's is refused, the error naming the statement
+
+CLASS EefItem 'Item';
+FORM eefForm OBJECTS i = EefItem;
+
+eefRan = DATA LOCAL BOOLEAN ();
+
+// what the script fails with is in messageCaughtException()
+eefEval (TEXT script) {
+    TRY {
+        EVAL script;
+    } CATCH {
+    }
+}
+
+testEvalRefusesOtherForms 'An EVAL script extending or designing a form of the logics is refused, its error naming the statement' () {
+    eefEval('EXTEND FORM EvalExtendForm.eefForm OBJECTS j = EefItem; run() \{ \}');
+    assertTrue(messageCaughtException() LIKE '%EXTEND FORM of a form from another module cannot be used in EVAL module%', 'the script extending a form of the logics failed with ' + messageCaughtException());
+
+    eefEval('DESIGN EvalExtendForm.eefForm \{ caption = \'x\'; \} run() \{ \}');
+    assertTrue(messageCaughtException() LIKE '%DESIGN of a form from another module cannot be used in EVAL module%', 'the script designing a form of the logics failed with ' + messageCaughtException());
+}
+
+// a reference to a component of a form is no DESIGN statement
+testEvalExtendsItsOwnForm 'An EVAL script extends and designs a form it declares, and refers to a component of it' () {
+    eefRan() <- NULL;
+    EVAL 'FORM eefOwn; EXTEND FORM eefOwn OBJECTS j = EefItem;\n'
+        + 'DESIGN eefOwn \{ caption = \'x\'; NEW eefTabs \{ tabbed = TRUE; NEW eefTab; \} \}\n'
+        + 'eefActivate() \{ ACTIVATE TAB eefOwn.eefTab; \}\n'
+        + 'run() \{ EvalExtendForm.eefRan() <- TRUE; \}';
+    assertTrue(eefRan(), 'the script was not run');
+}

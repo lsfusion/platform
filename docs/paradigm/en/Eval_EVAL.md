@@ -38,6 +38,7 @@ The executable code is meant to add new local elements and call existing ones. I
 -   configuring the [navigator](Navigator.md), including scheduling its actions, or creating or hiding its [windows](Navigator_design.md)
 -   assigning a default [form event handler](Form_events.md#property) to a property or action, or attaching an aspect to run before or after an existing action
 -   setting a form as the [list or edit form](Interactive_view.md#edtClass) of a class
+-   [extending](Form_extension.md) a form declared outside the code, or changing its [design](Form_design.md); in the code that customizes a form, the form's name refers to the form the code makes, which the code extends and designs
 
 [Data properties](Data_properties_DATA.md) declared inside eval code are forced to the session scope. Persistent data declarations are not allowed.
 
@@ -50,6 +51,8 @@ The [`NAVIGATOR` statement](../language/NAVIGATOR_statement.md) configures the n
 The [`ASON` action option](../language/Action_options.md) sets a default form event handler. The [`BEFORE`](../language/BEFORE_statement.md) and [`AFTER`](../language/AFTER_statement.md) statements attach actions to run before and after an existing action, respectively.
 
 The `LIST` and `EDIT` options of the [`FORM` statement](../language/FORM_statement.md) set the form as the list or edit form of a class, respectively.
+
+The [`EXTEND FORM` statement](../language/EXTEND_FORM_statement.md) extends a form, and the [`DESIGN` statement](../language/DESIGN_statement.md) changes its design.
 
 ### Examples
 
