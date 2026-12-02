@@ -194,7 +194,7 @@ FORM order 'Order'
 | `changeFilterControlsVisible(table, shown)` | `filterControlsVisible.change(shown)` [тулбара](React_filters_and_toolbar.md#toolbar) | SID списочной группы или имя дерева |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | имя группы фильтров |
 | `changeViewFilters(group, conditions)` | `<group>.viewFilters.change(conditions)` — [фильтры представления](React_filters_and_toolbar.md#view-filters) строк, которые рисует другой контейнер; там, где их рисует платформа, отклоняется | SID списочной группы вне дерева |
-| `getCount(group)` / `getSum(group, property)` | `<group>.getCount()` / `.getSum(property)` — `Promise` | SID списочной группы |
+| `getCount(group)` / `getSum(group, property)` / `getStatistics(group, property)` | `<group>.getCount()` / `.getSum(property)` / `.getStatistics(property)` — `Promise` | SID списочной группы |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | SID списочной группы |
 | `export(table)` | `<table>.export()` | SID списочной группы или имя дерева |
 | `changeProperty(property[, row][, value])` | [классический `changeProperty`](Render_functions.md#controller-methods), аргументы читаются так же: значение задаётся или запускается событие изменения — на текущем объекте или на переданной строке | `'<group>.<property>'`, свойство пустой группы — по его имени |
@@ -275,7 +275,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 Пакет включает только изменения. Внутри `fn` отклоняются:
 
 - `getValues` и серверный вызов контроллера формы (`form.exec`, `form.eval`, `form.evalAction`, `form.change`) — их Promise отвергается;
-- вызовы тулбара, которые обращаются к серверу: `getCount`, `getSum`, `export` (и у дерева), а также `copy` и `paste` группы — их `Promise` отвергается с причиной отказа;
+- вызовы тулбара, которые обращаются к серверу: `getCount`, `getSum`, `getStatistics`, `export` (и у дерева), а также `copy` и `paste` группы — их `Promise` отвергается с причиной отказа;
 - методы контроллера формы, которые за ними стоят.
 
 Делайте их до пакета или после.

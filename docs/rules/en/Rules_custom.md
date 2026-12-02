@@ -221,9 +221,11 @@ title: 'Rules: custom views'
    property over `[FILTER form.o]`, which includes the applied
    user filters and view filters
    (`GROUP SUM 1 IF [ FILTER orders.o](Order o)`, the how-to).
-   A one-off count or sum MAY use the group's `getCount()` /
-   `getSum(property)`; these use only the marked rows when the
-   user has marked any. A heading is a property, the section
+   A one-off count, sum or column statistics (the least, the
+   greatest, the most frequent value, …) MAY use the group's
+   `getCount()` / `getSum(property)` /
+   `getStatistics(property)`; these use only the marked rows
+   when the user has marked any. A heading is a property, the section
    of a row in a flat list is a property of the row. Only the
    number of rows already read is `list.length`. Placing the
    rows the server selected into visual blocks by such a

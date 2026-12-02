@@ -263,7 +263,7 @@ public class GReactFormDataTest extends GWTTestCase {
         ArrayList<GPropertyFilter> stated; // ... and the last list of conditions it stated
         final ArrayList<String> toolbarCalls = new ArrayList<>(); // ... and what a toolbar member asked, in order
         final HashMap<GGroupObject, Boolean> manualUpdates = new HashMap<>(); // ... and each group's update mode it set
-        final JavaScriptObject countPromise = JavaScriptObject.createObject(), sumPromise = JavaScriptObject.createObject();
+        final JavaScriptObject countPromise = JavaScriptObject.createObject(), sumPromise = JavaScriptObject.createObject(), statisticsPromise = JavaScriptObject.createObject();
         final ArrayList<String> lookups = new ArrayList<>(); // ... and what a property member looked up, in order
         final JavaScriptObject lookupPromise = JavaScriptObject.createObject(); // ... and what it answers them with
         // ... and what it answers a change with, and a batch: the Promise of the request
@@ -373,6 +373,11 @@ public class GReactFormDataTest extends GWTTestCase {
                     if (batching)
                         return GController.rejectedControllerPromise(batchRefusal(surface));
                     toolbarCalls.add("sum " + group.sID + " " + property.integrationSID); return sumPromise;
+                }
+                public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) {
+                    if (batching)
+                        return GController.rejectedControllerPromise(batchRefusal(surface));
+                    toolbarCalls.add("statistics " + group.sID + " " + property.integrationSID); return statisticsPromise;
                 }
                 public JavaScriptObject runTableReport(String surface, GGridProperty table) {
                     if (batching)
@@ -487,7 +492,7 @@ public class GReactFormDataTest extends GWTTestCase {
             GToolbar toolbar = new GToolbar();
             toolbar.ID = 12; toolbar.sID = "TOOLBARSYSTEM(items)"; toolbar.container = scope; scope.children.add(toolbar);
             toolbar.visible = true; toolbar.showCountQuantity = true; toolbar.showCalculateSum = true;
-            toolbar.showPrintGroupXls = true; toolbar.showManualUpdate = true;
+            toolbar.showCalculateStatistics = true; toolbar.showPrintGroupXls = true; toolbar.showManualUpdate = true;
             group.grid.toolbar = toolbar;
         }
         // the widget of the view that draws what scope holds, as the form gives it (Bindings.getViewWidget)
@@ -671,6 +676,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public JavaScriptObject getPropertyValues(String surface, GPropertyDraw property, GGroupObjectValue key, String value, String actionSID, int increaseValuesNeededCount) { return null; }
         public JavaScriptObject countRecords(String surface, GGroupObject group) { return null; }
         public JavaScriptObject calculateSum(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
+        public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
         public JavaScriptObject runTableReport(String surface, GGridProperty table) {
             if (batching)
                 return GController.rejectedControllerPromise(batchRefusal(surface));
@@ -5293,13 +5299,14 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(isFalse(node, "updatePending"));
         assertTrue(isFalse(node, "filterControlsVisible"));
         assertTrue(isNullField(node, "listView"));
-        String all = "export,filterControlsVisible,getCount,getSum,listView,manual,update";
+        String all = "export,filterControlsVisible,getCount,getStatistics,getSum,listView,manual,update";
         assertEquals(all, keysOf(field(f.sc.controller, "items")));
         assertNull(member(f.sa, "items", "getCount"));
 
         Fixture fewer = new Fixture(fixture -> { // ... whatever the design's flags say
             fixture.toolbarIn(fixture.c);
-            fixture.group.grid.toolbar.showCalculateSum = false; fixture.group.grid.toolbar.showManualUpdate = false;
+            fixture.group.grid.toolbar.showCalculateSum = false; fixture.group.grid.toolbar.showCalculateStatistics = false;
+            fixture.group.grid.toolbar.showManualUpdate = false;
         });
         assertEquals(all, keysOf(field(fewer.sc.controller, "items")));
         assertTrue(isFalse(field(fewer.snapshots[2], "items"), "manual"));
@@ -5482,6 +5489,28 @@ public class GReactFormDataTest extends GWTTestCase {
 
         assertSame(f.countPromise, call(member, "getCount"));
         assertEquals("count items", f.toolbarCalls.get(2));
+    }
+
+    // ... and a column's statistics too, as its sum is: of a property of any class, not grouped in columns - on the
+    // group's member and on the form's controller
+    public void testTheToolbarsStatisticsAreThePromiseOfTheAnswer() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.toolbarIn(fixture.c);
+            fixture.property(27, "act", fixture.group, true, fixture.a).valueType = GActionType.instance;
+        });
+        JavaScriptObject member = field(f.sc.controller, "items");
+        assertSame(f.statisticsPromise, call(member, "getStatistics", "act"));
+        assertSame(f.statisticsPromise, call(field(f.sc.controller, "form"), "getStatistics", "items", "price"));
+        assertEquals(Arrays.asList("statistics items act", "statistics items price"), f.toolbarCalls);
+        assertRefusal("controller.items.getStatistics(): unknown property 'nope' of object group 'items'", refusedWith(member, "getStatistics", "nope"));
+        assertRefusal("controller.items.getStatistics(): takes the name of the property, as a string", refusedWith(member, "getStatistics", 42.0));
+        assertRefusal("controller.form.getStatistics('items'): unknown property 'nope' of object group 'items'",
+                refusedWith(field(f.sc.controller, "form"), "getStatistics", "items", "nope"));
+        Fixture columns = Fixture.withPlatformProperties();
+        assertRefusal("controller.form.getStatistics('items'): 'columns' is grouped in columns, and statistics name no column",
+                refusedWith(field(columns.sa.controller, "form"), "getStatistics", "items", "columns"));
+        assertEquals(2, f.toolbarCalls.size());
+        assertTrue(columns.toolbarCalls.isEmpty());
     }
 
     // the filter button, where the toolbar is a view's: a member, and what the node shows - the
@@ -6100,7 +6129,7 @@ public class GReactFormDataTest extends GWTTestCase {
         Fixture toolbar = new Fixture(fixture -> {
             fixture.toolbarIn(fixture.c);
             GToolbar design = fixture.group.grid.toolbar;
-            design.showCountQuantity = design.showCalculateSum = design.showPrintGroupXls = design.showManualUpdate = false;
+            design.showCountQuantity = design.showCalculateSum = design.showCalculateStatistics = design.showPrintGroupXls = design.showManualUpdate = false;
         });
         assertNodeReserved("the toolbar", field(toolbar.snapshots[2], "items"), field(toolbar.sc.controller, "items"), "",
                 ReactProjectionNames.NODE_OWN, ReactProjectionNames.TOOLBAR_PART);
@@ -6150,7 +6179,7 @@ public class GReactFormDataTest extends GWTTestCase {
         GReactFormData.ViewState toolbar = f.ownStates.get(f.group.grid.toolbar);
         assertFalse(f.controllers.toolbars.get(f.group) instanceof ToolbarDouble);
         assertTrue(isFalse(field(f.ownData(f.group.grid.toolbar), "items"), "manual"));
-        assertEquals("export,filterControlsVisible,getCount,getSum,listView,manual,update", keysOf(field(toolbar.controller, "items")));
+        assertEquals("export,filterControlsVisible,getCount,getStatistics,getSum,listView,manual,update", keysOf(field(toolbar.controller, "items")));
         assertFalse(own(field(f.data(), "items"), "manual")); // a draws the rows, not the toolbar
         assertNull(member(f.sa, "items", "getCount"));
 

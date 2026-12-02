@@ -46,6 +46,7 @@ import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.printer.GPrintFileAction;
@@ -55,6 +56,7 @@ import lsfusion.gwt.client.controller.remote.action.form.CopyExternalTable;
 import lsfusion.gwt.client.controller.remote.action.form.CopyExternalTableResult;
 import lsfusion.gwt.client.controller.remote.action.form.ControllerExecAction;
 import lsfusion.gwt.client.controller.remote.action.form.CountRecords;
+import lsfusion.gwt.client.controller.remote.action.form.CalculateStatistics;
 import lsfusion.gwt.client.controller.remote.action.form.CalculateSum;
 import lsfusion.gwt.client.controller.remote.action.form.GroupReport;
 import lsfusion.gwt.client.controller.remote.action.form.GroupReportResult;
@@ -113,6 +115,7 @@ import lsfusion.gwt.client.form.filter.user.view.GFilterCompareSelector;
 import lsfusion.gwt.client.form.filter.user.view.GFilterOptionSelector;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.GObject;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.GToolbar;
@@ -169,6 +172,7 @@ import net.customware.gwt.dispatch.shared.Action;
 import net.customware.gwt.dispatch.shared.Result;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -380,7 +384,7 @@ public class GFormControllerTest extends GWTTestCase {
         @Override
         boolean takes(Action<?> action) {
             return (action instanceof GetPriorityAsyncValues || action instanceof GetAsyncValues
-                    || action instanceof CountRecords || action instanceof CalculateSum || action instanceof GroupReport || action instanceof ChangeMode
+                    || action instanceof CountRecords || action instanceof CalculateSum || action instanceof CalculateStatistics || action instanceof GroupReport || action instanceof ChangeMode
                     || action instanceof ExecuteBatch || action instanceof SetViewFilters)
                     && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
         }
@@ -699,6 +703,59 @@ public class GFormControllerTest extends GWTTestCase {
                     assertEquals(Arrays.asList("count", "sum"), settled);
                     finishTest();
                 });
+            });
+        });
+    }
+
+    // The statistics of a column answer the object of their fields - a value of the property's by its class, a field
+    // the property's class has none of null, a BOOLEAN's least value too -, null for a late request the server did not
+    // run, as the sum's, and a failed request rejects them.
+    public void testTheToolbarsStatisticsAnswerTheirFieldsOrTheFailure() {
+        AskServer asks = asks();
+        GFormController controller = asks.controller;
+        asks.form.quantity.valueType = GLogicalType.instance;
+        JavaScriptObject numbers = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY);
+        JavaScriptObject flags = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.quantity, GGroupObjectValue.EMPTY);
+        JavaScriptObject late = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY);
+        JavaScriptObject failed = controller.calculateStatistics("items.getStatistics()", asks.form.group, asks.form.price, GGroupObjectValue.EMPTY);
+        assertEquals(4, asks.actions.size());
+        assertTrue(asks.actions.get(0) instanceof CalculateStatistics);
+        ArrayList<String> settled = new ArrayList<>();
+        then(numbers, (JavaScriptObject answer) -> {
+            assertEquals("{\"rows\":4,\"filled\":3,\"checked\":null,\"distinct\":2,\"mostFrequent\":5,\"mostFrequentCount\":2,\"min\":5,\"max\":7,"
+                    + "\"range\":2,\"average\":5.67,\"median\":5,\"negative\":0,\"minLength\":null,\"maxLength\":null}", jsonStringify(answer));
+            settled.add("numbers");
+        }, error -> fail(error));
+        then(flags, (JavaScriptObject answer) -> {
+            assertEquals("{\"rows\":4,\"filled\":1,\"checked\":1,\"distinct\":null,\"mostFrequent\":null,\"mostFrequentCount\":null,\"min\":null,"
+                    + "\"max\":null,\"range\":null,\"average\":null,\"median\":null,\"negative\":null,\"minLength\":null,\"maxLength\":null}", jsonStringify(answer));
+            settled.add("flags");
+        }, error -> fail(error));
+        then(late, answer -> {
+            assertNull(answer);
+            settled.add("late");
+        }, error -> fail(error));
+        then(failed, answer -> fail("resolved"), error -> {
+            assertEquals("the statistics failed", error);
+            assertEquals(Arrays.asList("numbers", "flags", "late"), settled);
+            assertTrue(closeDialog("the statistics failed"));
+            finishTest();
+        });
+        delayTestFinish(5000);
+        Scheduler.get().scheduleDeferred(() -> {
+            assertTrue(settled.isEmpty());
+            GColumnStatistics prices = new GColumnStatistics();
+            prices.rows = 4; prices.filled = 3; prices.distinct = 2L;
+            prices.mostFrequent = 5; prices.mostFrequentCount = 2L; prices.min = 5; prices.max = 7;
+            prices.range = new BigDecimal(2); prices.average = new BigDecimal("5.67"); prices.median = 5.0; prices.negative = 0L;
+            asks.callbacks.get(0).onSuccess(prices);
+            GColumnStatistics checks = new GColumnStatistics();
+            checks.rows = 4; checks.filled = 1; checks.checked = 1L;
+            asks.callbacks.get(1).onSuccess(checks);
+            asks.callbacks.get(2).onSuccess(null);
+            Scheduler.get().scheduleDeferred(() -> {
+                assertEquals(Arrays.asList("numbers", "flags", "late"), settled);
+                asks.callbacks.get(3).onFailure(new RuntimeException("the statistics failed"));
             });
         });
     }
@@ -1131,9 +1188,11 @@ public class GFormControllerTest extends GWTTestCase {
         Runnable ask = () -> {
             promises.add(controller.countRecords("items.getCount()", group));
             promises.add(controller.calculateSum("items.getSum()", group, asks.form.price, GGroupObjectValue.EMPTY));
+            promises.add(controller.calculateStatistics("items.getStatistics()", group, asks.form.price, GGroupObjectValue.EMPTY));
             promises.add(controller.getPropertyValues("items.price.getValues()", asks.form.price, GGroupObjectValue.EMPTY, "ab", "objects", 0));
             promises.add((JavaScriptObject) call(controller.controller, "getCount", "items"));
             promises.add((JavaScriptObject) call(controller.controller, "getSum", "items", "price"));
+            promises.add((JavaScriptObject) call(controller.controller, "getStatistics", "items", "price"));
             promises.add((JavaScriptObject) call(controller.controller, "getValues", "items.price", "ab", null));
             promises.add(controller.runTableReport("items.export()", group.grid));
             promises.add((JavaScriptObject) call(controller.controller, "export", "items"));
@@ -1148,8 +1207,9 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("", consoleErrorsOf(ask));
         assertTrue(asks.actions.isEmpty());
         List<String> reasons = new ArrayList<>();
-        for (String surface : Arrays.asList("items.getCount()", "items.getSum()", "items.price.getValues()", "form.getCount('items')",
-                "form.getSum('items')", "form.getValues('items.price')", "items.export()", "form.export('items')"))
+        for (String surface : Arrays.asList("items.getCount()", "items.getSum()", "items.getStatistics()", "items.price.getValues()",
+                "form.getCount('items')", "form.getSum('items')", "form.getStatistics('items')", "form.getValues('items.price')", "items.export()",
+                "form.export('items')"))
             reasons.add("controller." + surface + ": a batch is running, which carries changes only: make this call before the batch or after it");
         reasons.addAll(Collections.nCopies(reasons.size(), "Form is closed"));
         int[] rejected = {0};

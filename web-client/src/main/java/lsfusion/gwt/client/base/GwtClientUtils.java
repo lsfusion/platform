@@ -2203,8 +2203,12 @@ public class GwtClientUtils {
     }-*/;
     // what ask answers, as a Promise: the number - null where there is none -, or the error
     public static JavaScriptObject answerPromise(BiConsumer<Consumer<Number>, Consumer<Throwable>> ask) {
+        return answerPromise(ask, number -> number != null ? number.doubleValue() : null);
+    }
+    // ... any answer, as convert gives it to JS
+    public static <T> JavaScriptObject answerPromise(BiConsumer<Consumer<T>, Consumer<Throwable>> ask, Function<T, Object> convert) {
         return newPromise((resolve, reject) -> ask.accept(
-                number -> resolveNumber(resolve, number != null ? number.doubleValue() : null),
+                answer -> resolveAnswer(resolve, convert.apply(answer)),
                 error -> rejectError(reject, error.getMessage())));
     }
     private static native JavaScriptObject newPromise(BiConsumer<JavaScriptObject, JavaScriptObject> body)/*-{
@@ -2212,7 +2216,7 @@ public class GwtClientUtils {
             body.@java.util.function.BiConsumer::accept(*)(resolve, reject);
         });
     }-*/;
-    private static native void resolveNumber(JavaScriptObject resolve, Double value)/*-{
+    private static native void resolveAnswer(JavaScriptObject resolve, Object value)/*-{
         resolve(value);
     }-*/;
     private static native void rejectError(JavaScriptObject reject, String message)/*-{

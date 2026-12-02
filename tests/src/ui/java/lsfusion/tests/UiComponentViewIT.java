@@ -66,7 +66,7 @@ public class UiComponentViewIT extends UiTest {
         assertThat(form.locator("[lsfusion-container='TOOLBARSYSTEM(i)'] .ui-cv-toolbar")).isVisible();
         assertEquals("i", drawnView("toolbar").eval("Object.keys(data).join()"));
         assertEquals("true,true", drawnView("toolbar").eval("[['manual', 'filterControlsVisible', 'listView', 'listViews', 'updatePending'].every(k => k in data.i),"
-                + " ['getCount', 'getSum', 'export', 'manual', 'update'].every(k => k in controller.i)].join()"));
+                + " ['getCount', 'getSum', 'getStatistics', 'export', 'manual', 'update'].every(k => k in controller.i)].join()"));
         assertEquals("2", answer("toolbar", "controller.i.getCount()"));
         close(form);
     }

@@ -194,7 +194,7 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `changeFilterControlsVisible(table, shown)` | the [toolbar](React_filters_and_toolbar.md#toolbar)'s `filterControlsVisible.change(shown)` | a list group's SID, or a tree's name |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | the filter group's name |
 | `changeViewFilters(group, conditions)` | `<group>.viewFilters.change(conditions)` — the [view filters](React_filters_and_toolbar.md#view-filters) of the rows another container draws; refused where the platform draws them | the SID of a list group not in a tree |
-| `getCount(group)` / `getSum(group, property)` | `<group>.getCount()` / `.getSum(property)` — a `Promise` | a list group's SID |
+| `getCount(group)` / `getSum(group, property)` / `getStatistics(group, property)` | `<group>.getCount()` / `.getSum(property)` / `.getStatistics(property)` — a `Promise` | a list group's SID |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | a list group's SID |
 | `export(table)` | `<table>.export()` | a list group's SID, or a tree's name |
 | `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given | `'<group>.<property>'`, a property of the empty group by its name |
@@ -275,7 +275,7 @@ Inside `fn`, call members and the form's controller's methods only: moving the f
 A batch includes changes only. Inside `fn`, these are refused:
 
 - `getValues` and a server call of the form's controller (`form.exec`, `form.eval`, `form.evalAction`, `form.change`), their promise rejected;
-- a toolbar's calls that ask the server — `getCount`, `getSum`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
+- a toolbar's calls that ask the server — `getCount`, `getSum`, `getStatistics`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
 - the form's controller's methods that stand for them.
 
 Make them before the batch or after it.

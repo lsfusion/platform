@@ -135,7 +135,7 @@ The reservation depends on what a row or a node contains:
 | A group's node where its rows are drawn | `list`, `byKey`, `keys`, `options`, and `orders`, `viewFilters`, `selectAll`, `copy` and `paste` of a group not in a tree — on a group of a tree `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | The node of a group in `LIST` view where `FILTERS(<group>)` is | `filters`, `filterProperties` |
 | The node of a group in `LIST` view where `FILTERCONTROLS(<group>)` is | The names of the [filter controls](React_filters_and_toolbar.md#filter-controls): `addFilter`, `applyFilters`, `resetFilters`, `filtersPending`, `filtersManual` |
-| The node of a group in `LIST` view where `TOOLBARSYSTEM(<group>)` is, unless the design hides it (`visible = FALSE`) | The names of all the [toolbar](React_filters_and_toolbar.md#toolbar)'s buttons, whatever the design's `show…` flags say: `manual`, `updatePending`, `update`, `filterControlsVisible`, `listView`, `listViews`, `getCount`, `getSum`, `export` |
+| The node of a group in `LIST` view where `TOOLBARSYSTEM(<group>)` is, unless the design hides it (`visible = FALSE`) | The names of all the [toolbar](React_filters_and_toolbar.md#toolbar)'s buttons, whatever the design's `show…` flags say: `manual`, `updatePending`, `update`, `filterControlsVisible`, `listView`, `listViews`, `getCount`, `getSum`, `getStatistics`, `export` |
 | A group's node where `FILTERGROUP(<filterGroup>)` is | The [filter group](React_filters_and_toolbar.md#filter-groups)'s own name, as a property's |
 | A group's node where a property's filter, `FILTER(<property>)`, is drawn | `filter` |
 | The top level, where the node of the empty group is the controller itself as well | What the [controller](React_view_controller.md) includes beside its members: `form`, `batch` |
@@ -144,7 +144,7 @@ A tree's own `current` and `expandCurrent` and its sortings, where its rows are 
 
 `__proto__` is reserved everywhere: assigning it does not add a field, it replaces the object's prototype. There is no `meta` object anywhere.
 
-A form whose projected integration SID takes a reserved name, or where two projected items claim the same name at one data level, is rejected with an explicit error when it is built. So is a form in which a group whose rows or user filters a view draws, or its toolbar with the sum, has two properties with the same name anywhere, one drawn by the platform included: a [sorting](React_trees_sortings_selection.md#orders), a [condition](React_filters_and_toolbar.md#filters) or the [toolbar](React_filters_and_toolbar.md#toolbar)'s `getSum` names the group's property by that name. Give it an explicit `EXTID`, or rename it.
+A form whose projected integration SID takes a reserved name, or where two projected items claim the same name at one data level, is rejected with an explicit error when it is built. So is a form in which a group whose rows or user filters a view draws, or its toolbar with the sum and the statistics, has two properties with the same name anywhere, one drawn by the platform included: a [sorting](React_trees_sortings_selection.md#orders), a [condition](React_filters_and_toolbar.md#filters), the [toolbar](React_filters_and_toolbar.md#toolbar)'s `getSum` or its `getStatistics` names the group's property by that name. Give it an explicit `EXTID`, or rename it.
 
 A property such a container draws or places has to have a name at all - the view reaches it by that name alone, its entry and its `<Platform>` alike: one declared `NOEXTID` is rejected the same way - give it an `EXTID`.
 

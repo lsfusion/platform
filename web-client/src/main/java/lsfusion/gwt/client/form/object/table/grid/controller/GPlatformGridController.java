@@ -231,7 +231,10 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
                         return event -> {
                             GPropertyDraw property = getSelectedProperty();
                             if (property != null)
-                                formController.calculateStatistics(groupObject, property, view.getCurrentColumnKey(), statistics -> showPopup(statistics, property));
+                                formController.calculateStatistics(groupObject, property, view.getCurrentColumnKey(), statistics -> {
+                                    if (statistics != null) // a late request, not run
+                                        showPopup(statistics, property);
+                                }, error -> { });
                         };
                     }
                 });

@@ -523,8 +523,8 @@ DESIGN items {
 
 Every member, and what its button shows, is there whatever the design's flags say — `showFilters`, `showViews`,
 `showCalculateSum`, … are the platform's alone, which draw its own toolbar; a view draws what it wants —, and so is the
-name each takes on the node: where a view draws the toolbar, no property of the group takes `getSum`, whatever
-`showCalculateSum` says.
+name each takes on the node: where a view draws the toolbar, no property of the group takes `getSum` or `getStatistics`,
+whatever `showCalculateSum` and `showCalculateStatistics` say.
 
 `visible` is not one of these flags: a toolbar the design hides (`visible = FALSE`) is no part of any view — nothing of
 it on the node, no members, no names taken.
@@ -537,6 +537,7 @@ it on the node, no members, no names taken.
 | `listView`, `listViews` | `listView.change(name)` | the rows of the platform's table shown in another view type, one of `listViews`: `grid`, `pivot`, and `custom`, `map` or `calendar` where the group has one | the view type switch |
 | | `getCount()` | the number of the group's rows — of the marked ones only, where the user has marked any, as the platform counts them —, as a `Promise` of the server's answer, a request as `getValues` is | the count |
 | | `getSum(property)` | the sum of a column — over the marked rows only, where the user has marked any, as the platform sums it —, as a `Promise`: a number property of the group, named as a [sorting](React_trees_sortings_selection.md#orders) names one, not one grouped in columns | the sum, of the current column — a view has none, so the call names it |
+| | `getStatistics(property)` | the [statistics](#column-statistics) of a column over the same rows as the sum, as a `Promise`: a property of the group of any class, named as for `getSum`, not one grouped in columns | the statistics, of the current column |
 | | `export()` | the group's rows exported to Excel, the server's report of them | the export — which on a pivot exports the pivot |
 
 What the buttons act on is the platform's: `filterControlsVisible` shows and hides the PLATFORM's filter controls — its
@@ -564,6 +565,29 @@ The toolbar's `export()`, `update()`, `manual.change()` and `listView.change()` 
 Inside a [batch](Form_and_navigator_controllers.md#batch) the members that ask the server return a rejected `Promise` with the reason. The settings of
 the platform's table are not there — a dialog of the platform's, over the table it draws. A toolbar placed back with
 `custom = NULL` keeps them.
+
+#### Column statistics {#column-statistics}
+
+`getStatistics` answers an object with these fields. A field the property's class has none of is `null`, and so are
+`mostFrequent`, `mostFrequentCount`, `min`, `max`, `range`, `average`, `median`, `minLength` and `maxLength` where no row has a
+value:
+
+| field | property classes | value |
+| --- | --- | --- |
+| `rows` | all | the number of rows |
+| `filled` | all | the number of rows the property has a value in |
+| `checked` | `BOOLEAN`, `TBOOLEAN` | the number of rows the property is `TRUE` in |
+| `distinct` | numeric, date and time, string and user classes | the number of distinct values — of a user class, of distinct objects |
+| `mostFrequent`, `mostFrequentCount` | numeric, date and time, string classes | the value that occurs in the most rows — the least of those, where several do — and the number of its rows |
+| `min`, `max` | numeric, date and time, string classes | the least and the greatest value |
+| `range` | numeric, date and time classes | `max` minus `min` — of a date or a time, in milliseconds |
+| `average`, `median` | numeric classes except `YEAR` | the average and the median of the values |
+| `negative` | numeric classes except `YEAR` | the number of values below zero |
+| `minLength`, `maxLength` | string classes of a limited length | the least and the greatest length of a value, in characters |
+
+`mostFrequent`, `min` and `max` are converted by the property's class, as a property's [value](React_projection.md#values)
+is: a string property whose integration SID is `image` gives its string, and a `SELECT` property its value, not its
+options. The rest are numbers.
 
 ### A tree's toolbar and filter controls {#tree-toolbar}
 

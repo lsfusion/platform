@@ -2792,9 +2792,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         }
     }
 
-    // the count of a group's rows and the sum of a column of them, asked of the server for whoever shows them - the
-    // platform's toolbar in a popup, a view's member as the Promise it returned (GReactFormData.GridToolbarPart): the
-    // answer given them, or the failure told, which is shown as any other
+    // the count of a group's rows, the sum of a column of them and its statistics, asked of the server for whoever shows
+    // them - the platform's toolbar in a popup, a view's member as the Promise it returned (GReactFormData.
+    // GridToolbarPart): the answer given them, or the failure told, which is shown as any other
     @Override
     public JavaScriptObject countRecords(String surface, GGroupObject groupObject) {
         String refusal = getBatchOrClosedRefusal(surface);
@@ -2805,7 +2805,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     public void countRecords(final GGroupObject groupObject, Consumer<Number> answer, Consumer<Throwable> failed) {
         DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
-        asyncDispatch(new CountRecords(groupObject.ID), new AnswerCallback(answer, failed));
+        asyncDispatch(new CountRecords(groupObject.ID), new AnswerCallback<NumberResult>(result -> answer.accept(result.value), failed));
     }
 
     @Override
@@ -2818,29 +2818,35 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     public void calculateSum(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<Number> answer, Consumer<Throwable> failed) {
         DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
-        asyncDispatch(new CalculateSum(property.ID, columnKey), new AnswerCallback(answer, failed));
+        asyncDispatch(new CalculateSum(property.ID, columnKey), new AnswerCallback<NumberResult>(result -> answer.accept(result.value), failed));
     }
-    public void calculateStatistics(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer) {
+
+    // ... its statistics given a view as the object of their fields (GReactFormData.writeStatistics) - null, as the
+    // sum's, for a late request, which the server did not run
+    @Override
+    public JavaScriptObject calculateStatistics(String surface, GGroupObject groupObject, GPropertyDraw property, GGroupObjectValue columnKey) {
+        String refusal = getBatchOrClosedRefusal(surface);
+        if (refusal != null)
+            return GController.rejectedControllerPromise(refusal);
+        return answerPromise((answer, failed) -> calculateStatistics(groupObject, property, columnKey, answer, failed),
+                (GColumnStatistics statistics) -> statistics != null ? GReactFormData.writeStatistics(property, statistics) : null);
+    }
+
+    public void calculateStatistics(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer, Consumer<Throwable> failed) {
         DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
-        asyncDispatch(new CalculateStatistics(property.ID, columnKey), new SimpleRequestCallback<GColumnStatistics>() {
-            @Override
-            public void onSuccess(GColumnStatistics result) {
-                if (result != null) // a late request, not run
-                    answer.accept(result);
-            }
-        });
+        asyncDispatch(new CalculateStatistics(property.ID, columnKey), new AnswerCallback<>(answer, failed));
     }
-    private class AnswerCallback extends SimpleRequestCallback<NumberResult> {
-        private final Consumer<Number> answer;
+    private class AnswerCallback<R extends Result> extends SimpleRequestCallback<R> {
+        private final Consumer<R> answer;
         private final Consumer<Throwable> failed;
 
-        AnswerCallback(Consumer<Number> answer, Consumer<Throwable> failed) {
+        AnswerCallback(Consumer<R> answer, Consumer<Throwable> failed) {
             this.answer = answer;
             this.failed = failed;
         }
         @Override
-        public void onSuccess(NumberResult result) {
-            answer.accept(result.value);
+        public void onSuccess(R result) {
+            answer.accept(result);
         }
         @Override
         public void onFailure(ExceptionResult exceptionResult) {

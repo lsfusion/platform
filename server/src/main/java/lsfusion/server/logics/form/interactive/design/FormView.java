@@ -1128,8 +1128,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         }
 
         // ... and where a group's state is projected - its sortings, with its rows, its user filters, or its toolbar's
-        // sum, which names a column -, a name the group carries on two properties anywhere - asked once the names are
-        // claimed, so a name two projected properties share on one node is told as that
+        // sum and statistics, which name a column -, a name the group carries on two properties anywhere - asked once the
+        // names are claimed, so a name two projected properties share on one node is told as that
         for (GroupObjectView groupObject : getGroupObjectsIt()) {
             GroupObjectEntity group = groupObject.entity;
             GridView grid = getListGrid(group);
@@ -1197,8 +1197,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     private static final String[] FILTER_CONTROLS_PART_NAMES = reserved(ReactProjectionNames.FILTER_CONTROLS_PART);
     // the toolbar's part, where TOOLBARSYSTEM(g) is drawn: what its buttons put on the group's node - each its state
     // and its member under one name, or its member alone -, all of them, whatever the design's flags say, which are the
-    // platform's alone (mirrors GReactFormData.GridToolbarPart): the count and the sum, the export, the manual update,
-    // the filter button, the view switch
+    // platform's alone (mirrors GReactFormData.GridToolbarPart): the count, the sum and the statistics, the export, the
+    // manual update, the filter button, the view switch
     private static final String[] TOOLBAR_PART_NAMES = reserved(ReactProjectionNames.TOOLBAR_PART);
     // a list of the names the projection writes (ReactProjectionNames), and the ones given beside it
     private static String[] reserved(String names, String... more) {
@@ -1218,13 +1218,13 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
                     + group.getSID().replace('.', ',') + ")");
     }
 
-    // a STATE of a group - a sorting, a user-filter condition, a column its toolbar sums - names a property of the
-    // GROUP by its integration SID, wherever the property is drawn: a state's part need not be where an entry of it is
-    // - FILTERS(g) with a view of its own over the platform's grid is where no node names a column, and the node of the
-    // rows carries no panel property drawn elsewhere - so no node's names settle what a state means
-    // (GReactFormData.readStateProperty). Where a part of the group's state is projected, a name it carries on two
-    // properties would name nothing: refused here, like any other name the projection could not mean, rather than left
-    // to a view that finds its sorting or its condition unlisted
+    // a STATE of a group - a sorting, a user-filter condition, a column its toolbar sums or gives the statistics of -
+    // names a property of the GROUP by its integration SID, wherever the property is drawn: a state's part need not be
+    // where an entry of it is - FILTERS(g) with a view of its own over the platform's grid is where no node names a
+    // column, and the node of the rows carries no panel property drawn elsewhere - so no node's names settle what a
+    // state means (GReactFormData.readStateProperty). Where a part of the group's state is projected, a name it carries
+    // on two properties would name nothing: refused here, like any other name the projection could not mean, rather
+    // than left to a view that finds its sorting or its condition unlisted
     private void checkStateNames(GroupObjectEntity group) {
         Set<String> names = new HashSet<>();
         for (PropertyDrawView property : getPropertiesIt()) {
@@ -1232,7 +1232,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
             if (integrationSID != null && group.equals(property.entity.getToDraw(entity)) && !names.add(integrationSID))
                 throw new IllegalStateException(formErrorPrefix() + "cannot project the sortings, the user filters or"
                         + " the toolbar of object group '" + group.getSID() + "': '" + integrationSID + "' is drawn more"
-                        + " than once on it, and a sorting, a condition or the toolbar's sum names a property of the group"
+                        + " than once on it, and a sorting, a condition or the toolbar's sum or statistics name a property of the group"
                         + " by that name. Give them explicit EXTIDs");
         }
     }

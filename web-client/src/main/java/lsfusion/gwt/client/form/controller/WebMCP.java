@@ -554,6 +554,8 @@ public class WebMCP {
                 does: "The number of rows in the group's table, as its filters leave them — of the rows the user has marked, where any are. Answers a number." },
             getSum: { alone: true, takes: ['group', 'property'],
                 does: "The sum of a number property over the same rows. Answers a number." },
+            getStatistics: { alone: true, takes: ['group', 'property'],
+                does: "The statistics of a property of any class — not one grouped in columns — over the same rows. Answers an object, a field `null` where the property's class has none, and, where no row has a value, all but `rows`, `filled`, `checked`, `distinct` and `negative`: `rows`, the number of rows; `filled`, the number of rows it has a value in; `checked`, of a BOOLEAN or a TBOOLEAN, the number of rows it is TRUE in; `distinct`, the number of distinct values — of an object, of the objects; of a number, a date or a time, a string: `mostFrequent`, the value of the most rows — the least of them on a tie —, `mostFrequentCount`, the number of its rows, `min` and `max`, the least and the greatest value; of a number, a date or a time: `range`, `max` minus `min`, of a date or a time in milliseconds; of a number but a YEAR: `average`, `median`, and `negative`, the number of values below zero; of a string of a limited length: `minLength` and `maxLength`, the shortest and the longest length, in characters." },
             changeManual: { takes: ['group', 'manual'],
                 does: "Turn the manual update of the group's table on (`true`) or off (`false`): on, its rows are read again only by `update`." },
             update: { takes: ['group'],

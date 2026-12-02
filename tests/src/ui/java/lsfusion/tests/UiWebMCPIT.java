@@ -464,6 +464,9 @@ public class UiWebMCPIT extends UiTest {
         // what the toolbar counts, the answer the method's
         assertEquals("{\"result\":3}", callForm("getCount", "{\"group\":\"i\"}"));
         assertEquals("{\"result\":55}", callForm("getSum", "{\"group\":\"i\",\"property\":\"quantity\"}"));
+        assertEquals("{\"result\":{\"average\":null,\"checked\":null,\"distinct\":3,\"filled\":3,\"max\":\"c\",\"maxLength\":1,\"median\":null,"
+                + "\"min\":\"a\",\"minLength\":1,\"mostFrequent\":\"a\",\"mostFrequentCount\":1,\"negative\":null,\"range\":null,\"rows\":3}}",
+                callForm("getStatistics", "{\"group\":\"i\",\"property\":\"name\"}"));
 
         // the sortings: all of them, and one of them
         assertEquals("{}", callForm("changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"quantity\",\"desc\":true}]}"));
