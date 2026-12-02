@@ -7,6 +7,7 @@ import lsfusion.server.base.caches.IdentityLazy;
 import lsfusion.server.data.table.IndexType;
 import lsfusion.server.language.action.ActionSettings;
 import lsfusion.server.language.action.LA;
+import lsfusion.server.language.form.ScriptingFormEntity;
 import lsfusion.server.language.navigator.window.NavigatorWindowOptions;
 import lsfusion.server.language.property.LP;
 import lsfusion.server.language.property.PropertySettings;
@@ -358,6 +359,20 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     @Override
     public void addScriptedAspect(NamedPropertyUsage mainPropUsage, List<TypedParameter> mainPropParams, LAWithParams action, boolean before) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError(before ? "BEFORE statement" : "AFTER statement");
+    }
+
+    // the form the objects of a class are listed or edited in is the class's, for the whole server, and is final with the
+    // logics : a code compiled while the server runs - a script, the code that customizes a form or the application -
+    // cannot set it, whatever the class and the object it names. The logics' code (BusinessLogics.LOGICS_EXTEND_CODE_MODULE),
+    // a module of the logics, sets it as the other modules do
+    @Override
+    public void setAsDialogForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
+        emitEvalError("LIST option of a FORM statement");
+    }
+
+    @Override
+    public void setAsEditForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
+        emitEvalError("EDIT option of a FORM statement");
     }
 
     // a name a caller gives, by the rules of such a name (BusinessLogicsResolvingUtils.findActionByName : every namespace

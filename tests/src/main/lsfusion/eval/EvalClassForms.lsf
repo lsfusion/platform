@@ -1,0 +1,35 @@
+MODULE EvalClassForms;
+
+REQUIRE TestUtils, SystemEvents;
+
+// the form the objects of a class are listed or edited in is the class's, for the whole server : a code compiled while
+// the server runs - a script, the code that customizes a form or the application - cannot set it, and its error names
+// the option
+
+CLASS EcfItem 'Item';
+FORM ecfForm OBJECTS i = EcfItem;
+
+// what the script fails with is in messageCaughtException()
+ecfEval (TEXT script) {
+    TRY {
+        EVAL script;
+    } CATCH {
+    }
+}
+
+testEvalRefusesClassForms 'An EVAL script setting the list or edit form of a class is refused, its error naming the option' () {
+    ecfEval('FORM ecfEdit OBJECTS i = EcfItem EDIT EcfItem OBJECT i; run() \{ \}');
+    assertTrue(messageCaughtException() LIKE '%EDIT option of a FORM statement cannot be used in EVAL module%', 'the script with EDIT failed with ' + messageCaughtException());
+
+    ecfEval('FORM ecfList OBJECTS i = EcfItem LIST EcfItem OBJECT i; run() \{ \}');
+    assertTrue(messageCaughtException() LIKE '%LIST option of a FORM statement cannot be used in EVAL module%', 'the script with LIST failed with ' + messageCaughtException());
+}
+
+// a code is checked as it is saved : the check is what refuses it
+testCodesRefuseClassForms 'The code customizing a form or the application that sets the list or edit form of a class is refused, its error naming the option' () {
+    compileFormExtendCode('EvalClassForms.ecfForm', NULL, 'EXTEND FORM ecfForm EDIT EcfItem OBJECT i;');
+    assertTrue(extendCodeError() LIKE '%EDIT option of a FORM statement cannot be used in EVAL module%', 'the code of the form was refused with ' + (OVERRIDE extendCodeError(), 'nothing'));
+
+    compileConnectionExtendCode('FORM ecfConnForm OBJECTS i = EcfItem LIST EcfItem OBJECT i;');
+    assertTrue(extendCodeError() LIKE '%LIST option of a FORM statement cannot be used in EVAL module%', 'the code of the application was refused with ' + (OVERRIDE extendCodeError(), 'nothing'));
+}

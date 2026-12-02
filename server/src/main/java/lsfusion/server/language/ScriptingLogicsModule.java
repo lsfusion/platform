@@ -945,6 +945,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         form.getForm().finalizeInit(getVersion());
     }
 
+    public void setAsDialogForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
+        form.setAsDialogForm(className, objectID, getVersion());
+    }
+
+    public void setAsEditForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
+        form.setAsEditForm(className, objectID, getVersion());
+    }
+
     public ScriptingFormEntity getFormForExtending(String name) throws ScriptingErrorLog.SemanticErrorException {
         FormEntity form = findForm(name);
         return new ScriptingFormEntity(this, form);

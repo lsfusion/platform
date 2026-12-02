@@ -37,6 +37,7 @@ The executable code is meant to add new local elements and call existing ones. I
 -   [abstract](Property_extension.md) properties and actions: adding an implementation to one declared outside the code, as well as declaring one in the code and using it
 -   configuring the [navigator](Navigator.md), including scheduling its actions, or creating or hiding its [windows](Navigator_design.md)
 -   assigning a default [form event handler](Form_events.md#property) to a property or action, or attaching an aspect to run before or after an existing action
+-   setting a form as the [list or edit form](Interactive_view.md#edtClass) of a class
 
 [Data properties](Data_properties_DATA.md) declared inside eval code are forced to the session scope. Persistent data declarations are not allowed.
 
@@ -47,6 +48,8 @@ To create the eval action, use the [`EVAL` operator](../language/EVAL_operator.m
 The [`NAVIGATOR` statement](../language/NAVIGATOR_statement.md) configures the navigator and schedules periodic actions with `SCHEDULE`. The [`WINDOW` and `HIDE WINDOW` statements](../language/WINDOW_statement.md) create and hide windows, respectively.
 
 The [`ASON` action option](../language/Action_options.md) sets a default form event handler. The [`BEFORE`](../language/BEFORE_statement.md) and [`AFTER`](../language/AFTER_statement.md) statements attach actions to run before and after an existing action, respectively.
+
+The `LIST` and `EDIT` options of the [`FORM` statement](../language/FORM_statement.md) set the form as the list or edit form of a class, respectively.
 
 ### Examples
 

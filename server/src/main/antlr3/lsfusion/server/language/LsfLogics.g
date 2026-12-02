@@ -552,7 +552,7 @@ dialogFormDeclaration
 	:	'LIST' cid=classId 'OBJECT' oid=ID
 		{
 			if (inMainParseState()) {
-				$formStatement::form.setAsDialogForm($cid.sid, $oid.text, self.getVersion());
+				self.setAsDialogForm($formStatement::form, $cid.sid, $oid.text);
 			}
 		}
 	;
@@ -561,7 +561,7 @@ editFormDeclaration
 	:	'EDIT' cid=classId 'OBJECT' oid=ID
 		{
 			if (inMainParseState()) {
-				$formStatement::form.setAsEditForm($cid.sid, $oid.text, self.getVersion());
+				self.setAsEditForm($formStatement::form, $cid.sid, $oid.text);
 			}
 		}
 	;
