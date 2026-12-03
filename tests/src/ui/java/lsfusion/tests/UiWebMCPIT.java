@@ -1096,7 +1096,8 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(missing, missing.startsWith("lsfusion_files_read error: "));
     }
 
-    // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON
+    // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON - and what
+    // it waits behind
     private String[] interim(int seconds, String tool, String arguments) {
         return callWithin(seconds, tool, arguments, INTERIM).split(" \\| ");
     }
@@ -1104,7 +1105,7 @@ public class UiWebMCPIT extends UiTest {
         return within(seconds, started, "([started, ms]) => Promise.race([" + answer("window[started]", INTERIM) + ", " + TIMEOUT + "])",
                 Arrays.asList(started, seconds * 1000)).split(" \\| ");
     }
-    private static final String INTERIM = "answer => [answer.status, answer.operation, JSON.stringify(answer.waiting)].join(' | ')";
+    private static final String INTERIM = "answer => [answer.status, answer.operation, JSON.stringify(answer.waiting), JSON.stringify(answer.behind)].join(' | ')";
     // ... that it waits for the user to answer a question or a message - its text, after the caption, the box's
     // answers
     private static void assertAsks(String[] interim, String kind, String text, String answers) {
@@ -1240,11 +1241,19 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("asked after", formNote());
     }
 
+    // ... that it runs, held up behind another action that waits for the user: what that action waits for, a question
+    // or a message by its text after the caption, with no answers
+    private static void assertBehind(String[] interim, String kind, String text) {
+        assertEquals(String.join(" | ", interim), "running", interim[0]);
+        assertTrue(String.join(" | ", interim), interim.length == 4 && interim[3].startsWith("{\"" + kind + "\":\"") && interim[3].endsWith(text + "\"}"));
+    }
+
     // a call held up by a question another call's action asks in the same form - its request waits behind that one's -
-    // is not told that question: it answers as one that takes long, and has no question to answer; the call whose
-    // action asks is told both of its questions, and once they are answered through it both calls are done
+    // is not told that question as its own: it runs, saying what it waits behind, and has no question to answer - the
+    // next one it waits behind once the first is answered; the call whose action asks is told both of its questions,
+    // and once they are answered through it both calls are done
     @Test
-    public void aCallHeldUpByAnotherCallsQuestionIsNotToldIt() throws Exception {
+    public void aCallHeldUpByAnotherCallsQuestionSaysWhatItWaitsBehind() throws Exception {
         openItems();
         hold(); // both calls' requests made before the answer to the first one comes
         start("uiWebMCPAsking", CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
@@ -1253,14 +1262,41 @@ public class UiWebMCPIT extends UiTest {
         String[] asking = startedInterim(8, "uiWebMCPAsking");
         assertAsks(asking, "question", "First?", "[\"yes\",\"no\"]");
         String[] heldUp = startedInterim(12, "uiWebMCPHeldUp"); // once the call has run 10 s
-        assertEquals(String.join(" | ", heldUp), "running", heldUp[0]);
+        assertBehind(heldUp, "question", "First?");
         String noAnswer = OPERATION_TOOL + " error: operation `" + heldUp[1] + "` waits for no answer: it runs";
         assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes")));
         assertAsks(interim(5, OPERATION_TOOL, operation(asking[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");
         assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes"))); // nor is the next question told to it
+        assertBehind(interim(12, OPERATION_TOOL, operation(heldUp[1])), "question", "Second?");
         assertEquals("{}", call(OPERATION_TOOL, operation(asking[1], "yes")));
         assertEquals("{}", call(OPERATION_TOOL, operation(heldUp[1])));
         assertEquals("held up", formNote());
+    }
+
+    // ... and a call held up by a wait the user started - a form the user's click opened, the click's action waiting
+    // until it is closed -: it says what it waits behind as well, the form by its address, which it has no answer to -
+    // a change and a read alike, the read's Promise being no request's of a view; the user closes the form, and the
+    // calls are done
+    @Test
+    public void aCallHeldUpByTheUsersWaitSaysWhatItWaitsBehind() throws Exception {
+        openItems();
+        form("UiWebMCP.uiWebMCPItems").locator("button[lsfusion-container='PROPERTY(uiWebMCPOpenWait())']").click();
+        Locator other = form("UiWebMCP.uiWebMCPOther");
+        assertThat(other).isVisible();
+        String items = ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
+        start("uiWebMCPChange", CLIENT_TOOL, "{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"behind the user\"}" + items);
+        start("uiWebMCPCount", CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"}" + items);
+        String behind = "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}}";
+        String[] change = startedInterim(12, "uiWebMCPChange"), count = startedInterim(2, "uiWebMCPCount");
+        for (String[] heldUp : Arrays.asList(change, count)) {
+            assertEquals(String.join(" | ", heldUp), "running", heldUp[0]);
+            assertEquals(behind, heldUp[3]);
+        }
+        assertEquals(OPERATION_TOOL + " error: operation `" + change[1] + "` waits for no answer: it runs", call(OPERATION_TOOL, operation(change[1], "yes")));
+        close(other);
+        assertEquals("{}", call(OPERATION_TOOL, operation(change[1])));
+        assertEquals("{\"result\":3}", call(OPERATION_TOOL, operation(count[1])));
+        assertEquals("behind the user", formNote());
     }
 
     // an exec of the navigator whose action asks, and fails once answered: the call is told the question - the

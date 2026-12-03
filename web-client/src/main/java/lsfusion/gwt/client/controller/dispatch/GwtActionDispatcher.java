@@ -155,10 +155,15 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         return promise != null ? promise.operation : null;
     }
     // ... what the dispatch paused asks the user to do (WebMCP.formWait, WebMCP.boxWait), set as what the call of
-    // the request dispatched waits for - null once it goes on. A call whose request waits behind it is told nothing: it
-    // answers as one that takes long
+    // the request dispatched waits for - null once it goes on. A call whose request waits behind it is not told it as
+    // its own, nor answers it: it answers as one that takes long, saying what it waits behind (getWait)
+    private JavaScriptObject wait;
     private void setWait(JavaScriptObject wait) {
+        this.wait = wait;
         WebMCP.tell(getOperation(getDispatchingIndex()), wait);
+    }
+    public JavaScriptObject getWait() {
+        return wait;
     }
 
     public static abstract class ServerResponseCallback extends RequestCountingErrorHandlingCallback<ServerResponseResult> {
