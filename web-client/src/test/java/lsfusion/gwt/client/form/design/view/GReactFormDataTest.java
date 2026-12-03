@@ -256,7 +256,6 @@ public class GReactFormDataTest extends GWTTestCase {
         ArrayList<GPropertyFilter> stated; // ... and the last list of conditions it stated
         final ArrayList<String> toolbarCalls = new ArrayList<>(); // ... and what a toolbar member asked, in order
         final HashMap<GGroupObject, Boolean> manualUpdates = new HashMap<>(); // ... and each group's update mode it set
-        final HashMap<GGroupObject, Boolean> pendingUpdates = new HashMap<>(); // ... and whether the server holds its changes back
         final JavaScriptObject countPromise = JavaScriptObject.createObject(), sumPromise = JavaScriptObject.createObject(), statisticsPromise = JavaScriptObject.createObject();
         final ArrayList<String> lookups = new ArrayList<>(); // ... and what a property member looked up, in order
         final JavaScriptObject lookupPromise = JavaScriptObject.createObject(); // ... and what it answers them with
@@ -387,7 +386,6 @@ public class GReactFormDataTest extends GWTTestCase {
                         if (isManualUpdate(group) == manual)
                             return batching ? batchPromise : requestPromise;
                         manualUpdates.put(group, manual);
-                        pendingUpdates.remove(group);
                         controllers.toolbars.get(group).showUpdateMode(manual);
                     }
                     toolbarCalls.add("updateMode " + group.sID + " " + updateMode);
@@ -402,10 +400,6 @@ public class GReactFormDataTest extends GWTTestCase {
                 public boolean isManualUpdate(GGroupObject group) {
                     Boolean manual = manualUpdates.get(group);
                     return manual != null ? manual : group.enableManualUpdate;
-                }
-                // ... as the server says it, with the delta that changes it, until the mode changes
-                public boolean isUpdatePending(GGroupObject group) {
-                    return Boolean.TRUE.equals(pendingUpdates.get(group));
                 }
                 public JavaScriptObject expandCurrent(GGroupObject group, GGroupObjectValue key) { return batching ? batchPromise : requestPromise; }
                 public JavaScriptObject expandNode(GGroupObject group, GGroupObjectValue key) { return batching ? batchPromise : requestPromise; }
@@ -693,7 +687,6 @@ public class GReactFormDataTest extends GWTTestCase {
             return batching ? batchPromise : requestPromise;
         }
         public boolean isManualUpdate(GGroupObject group) { return group.enableManualUpdate; }
-        public boolean isUpdatePending(GGroupObject group) { return false; }
         public JavaScriptObject changeRegularFilter(GRegularFilterGroup filterGroup, GRegularFilter filter) { return batching ? batchPromise : requestPromise; }
         public JavaScriptObject changeViewFilters(GGroupObject group, List<GPropertyFilter> conditions, Integer pageSize) { return null; }
         public Widget getViewWidget(GComponent scope) { return null; }
@@ -936,7 +929,7 @@ public class GReactFormDataTest extends GWTTestCase {
         final ArrayList<Boolean> manualShown = new ArrayList<>(); // the update modes it was shown, in order
         public void addRows(GGridController rows) { gridRows.add(rows); }
         public void showView(GListViewType view) { }
-        public void updateState(boolean pending) { }
+        public void updateState(Boolean updateState) { }
         public void showUpdateMode(boolean manual) { manualShown.add(manual); }
     }
     // ... and a tree's: the tree's rows given to it
@@ -5320,12 +5313,12 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(f.manualUpdates.get(f.group)); // the form keeps it
         assertTrue(flag(field(f.snapshots[2], "items"), "manual")); // a member's call: published before it returns
 
-        // the server's delta, as the form takes it - kept, the toolbar told -: published once it is applied
-        f.projection.change(() -> {
-            f.pendingUpdates.put(f.group, true);
-            toolbar.updateState(true);
-        });
+        f.projection.change(() -> toolbar.updateState(true)); // the server's delta: published once it is applied
         assertTrue(flag(field(f.snapshots[2], "items"), "updatePending"));
+        int publications = f.publications[2];
+        f.projection.change(() -> toolbar.updateState(null)); // ... one which says nothing new: the state stays
+        assertTrue(flag(field(f.snapshots[2], "items"), "updatePending"));
+        assertEquals(publications, f.publications[2]); // nothing written, nothing published
         assertSame(f.requestPromise, call(member, "update"));
         assertEquals("updateMode items FORCE", f.toolbarCalls.get(1));
 

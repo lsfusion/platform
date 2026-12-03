@@ -9,9 +9,9 @@ public interface GGridToolbarController extends GToolbarController<GGridControll
     // the view the table shows, which it shows
     void showView(GListViewType view);
 
-    // whether the server holds changes of the group back, as the form tells it with the delta that changes it
-    // (GFormController.update)
-    void updateState(boolean pending);
+    // whether the server holds changes of the group back - null: it says nothing new -, as the form tells it with
+    // each delta (GFormController.update)
+    void updateState(Boolean updateState);
 
     // ... and the group's update mode, manual or not, as the form changes it (GFormController.changeUpdateMode): nothing
     // held back yet

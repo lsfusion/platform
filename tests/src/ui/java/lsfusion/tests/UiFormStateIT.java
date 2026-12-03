@@ -45,8 +45,8 @@ public class UiFormStateIT extends UiTest {
             String[] items = seed();
             Locator form = keep(name, items);
 
-            assertEquals(name, "[\"datetime\",\"zdatetime\",false,false,false,\"t\"]", kept.value("JSON.stringify([i.properties.moment.type,"
-                    + " i.properties.zmoment.type, i.filtersManual, i.filtersPending, i.updatePending, n.tree])"));
+            assertEquals(name, "[\"datetime\",\"zdatetime\",false,false,\"t\"]", kept.value("JSON.stringify([i.properties.moment.type,"
+                    + " i.properties.zmoment.type, i.filtersManual, i.filtersPending, n.tree])"));
             assertEquals(name, "[true,null]", kept.value("JSON.stringify([s.current, s.blocked])")); // the form the user is in
             assertEquals(name, true, kept.value("i.filterProperties.some(p => p.property === 'qty' && p.type === 'number' && p.compares.length > 0)"));
             kept.answer("form.changeFilter('i.name', '" + items[0] + "')");

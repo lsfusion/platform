@@ -145,8 +145,8 @@ public final class GPlatformGridToolbarController extends GPlatformToolbarContro
         manualUpdateTableButton.showBackground(manual);
     }
 
-    public void updateState(boolean pending) {
-        if (forceUpdateTableButton != null)
-            forceUpdateTableButton.setEnabled(pending);
+    public void updateState(Boolean updateState) {
+        if (updateState != null && forceUpdateTableButton != null)
+            forceUpdateTableButton.setEnabled(updateState);
     }
 }

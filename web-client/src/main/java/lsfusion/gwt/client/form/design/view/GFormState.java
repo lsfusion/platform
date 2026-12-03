@@ -175,8 +175,8 @@ public class GFormState {
     }
 
     // ===== A GROUP: its properties; of a group in LIST view, its rows and the FILTERs of its properties, and of one
-    // not in a tree its sortings, its user filters and its toolbar - its update mode, whether the server holds changes
-    // back, its views -, of a tree's the tree's name, whose they are; and its filter groups
+    // not in a tree its sortings, its user filters and its toolbar - its update mode and its views -, of a tree's the
+    // tree's name, whose they are; and its filter groups
     private JavaScriptObject writeGroup(GGroupObject group) {
         JavaScriptObject node = newObject();
         ArrayList<RowsProperty> columns = new ArrayList<>();
@@ -197,7 +197,8 @@ public class GFormState {
             else {
                 writeLists(node, group.grid);
                 setField(node, "manual", form.isManualUpdate(group));
-                setField(node, "updatePending", form.isUpdatePending(group));
+                // not whether the server holds a manual group's changes back (a React toolbar's updatePending): left
+                // out for now - update brings them, if there are any
                 GListViewController views = form.getListViewController(group.grid);
                 setField(node, "listViews", writeListViews(views));
                 setField(node, "listView", getListViewName(views));

@@ -743,8 +743,8 @@ public class GFormControllerTest extends GWTTestCase {
             userFilters[i] = jsonStringify(field(items, "filter")) + jsonStringify(field(items, "filterProperties"));
             assertTrue(userFilters[i], userFilters[i].startsWith("{\"price\":{\"caption\":") && userFilters[i].contains("},\"quantity\":{")
                     && !userFilters[i].contains("\"active\":true") && userFilters[i].contains("{\"property\":\"price\","));
-            assertEquals("[false,false,false]", jsonStringify(parse("[" + jsonStringify(field(items, "filtersManual")) + ","
-                    + jsonStringify(field(items, "filtersPending")) + "," + jsonStringify(field(items, "updatePending")) + "]")));
+            assertEquals("[false,false]", jsonStringify(parse("[" + jsonStringify(field(items, "filtersManual")) + ","
+                    + jsonStringify(field(items, "filtersPending")) + "]")));
             assertEquals("{}", jsonStringify(field(state, "filterGroups"))); // none of the form level
             // a window of the rows, the current row given all the same
             JavaScriptObject window = field(field((JavaScriptObject) call(form, "state", parse("{\"groups\": [\"items\"], \"offset\": 1, \"count\": 1}")), "groups"), "items");
@@ -812,7 +812,8 @@ public class GFormControllerTest extends GWTTestCase {
             keys: "the same",
             options: "the group's display options, for a view's own drawing: no call takes them",
             viewFilters: "the conditions a view states over the rows it draws, its own: the client keeps them nowhere but in the view's node",
-            filterControlsVisible: "whether the page shows the filter controls: changeFilters states the conditions whatever it shows"
+            filterControlsVisible: "whether the page shows the filter controls: changeFilters states the conditions whatever it shows",
+            updatePending: "whether the server holds a manual group's changes back: left out of the state for now - update brings them, if there are any"
         };
         var columnOnly = { // ... of a column's entry
             current: "whether the grid's selection is on the column: the drawn grid's, which a call moves (changeColumn) before it copies or pastes",
@@ -3825,8 +3826,7 @@ public class GFormControllerTest extends GWTTestCase {
     }-*/;
 
     // the update mode a group has, set again - a toggle's, a view's call - changes nothing: the button that brings its rows
-    // up to date stays enabled while the server holds changes back (GFormController.changeUpdateMode), which the form
-    // keeps - its state says so -, until the mode changes
+    // up to date stays enabled while the server holds changes back (GFormController.changeUpdateMode)
     public void testTheModeAGroupHasSetAgainKeepsWhatTheServerHoldsBack() {
         GFormController controller = manualUpdateGrid();
         GGroupObject group = controller.getForm().groupObjects.get(0);
@@ -3835,14 +3835,10 @@ public class GFormControllerTest extends GWTTestCase {
         heldBack.updateStateObjects.put(group, true);
         controller.applyRemoteChanges(heldBack, 1);
         assertTrue(forceUpdateButton(controller, group).isEnabled());
-        assertEquals("true", jsonStringify(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), group.getSID()), "updatePending")));
         long next = nextRequestIndex(controller);
         controller.changeUpdateMode(group, GUpdateMode.MANUAL); // ... the mode it has, again: no request
         assertTrue(forceUpdateButton(controller, group).isEnabled());
-        assertTrue(controller.isUpdatePending(group));
         assertEquals(next, nextRequestIndex(controller));
-        controller.changeUpdateMode(group, GUpdateMode.AUTO); // ... another: nothing held back
-        assertFalse(controller.isUpdatePending(group));
     }
     // the view a group's rows are shown as, set again, is no switch - for the platform's button, which switches through
     // the grid's switch, as for a view's member -: no request, the view kept, not drawn anew

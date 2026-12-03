@@ -331,7 +331,7 @@ A group has:
 | `filtersManual`, `filtersPending` | Whether the conditions wait for `applyFilters` — the manual apply mode —, and whether any does; a group of a tree has none, the tree has them |
 | `filter` | The `FILTER` of each of its properties that has one, by the property's name, which `changeFilter` takes: as a React view is given it ([property filters](React_filters_and_toolbar.md#property-filters)) — `active`, whether it has a condition, its `compare`, `negation` and `or`, kept with none too, its `value`, `null` with none, the property's `caption` and the `type` of the condition's value |
 | `filterGroups` | Each filter group, by its name: `value`, the index of the filter selected, `null` for none; `filters`, their captions; `canClear` |
-| `manual`, `updatePending`, `listView`, `listViews` | Whether its update is manual, whether the server holds changes back then, which `update` brings, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
+| `manual`, `listView`, `listViews` | Whether its update is manual, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
 | `tree` | Of a group of a tree, the tree's name, which `changeOrders`, `changeFilters` and the tree's own methods take |
 
 A group in `PANEL` view has only `properties` and `filterGroups`.
