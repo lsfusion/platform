@@ -1,6 +1,7 @@
 package lsfusion.tests;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.Test;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -124,7 +125,9 @@ public class UiFormStateIT extends UiTest {
         page.setViewportSize(549, 620);
         page.reload();
         Locator menu = page.locator("#mobileMenuOffcanvas");
-        assertThat(menu).containsClass("show");
+        // opened once the client's start is over - its start action, a request (MainFrame: onClientStartedApply) -,
+        // which takes as long as the page starts
+        assertThat(menu).containsClass("show", new LocatorAssertions.ContainsClassOptions().setTimeout(30_000));
         menu.locator("[lsfusion-container='" + FOLDER + "']").click(); // a folder opens in place
         menu.locator("[lsfusion-container='UiFormState.uiFsKeepNavigator']").click(); // an action is run
         navigator.drawn();
