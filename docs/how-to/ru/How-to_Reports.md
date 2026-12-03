@@ -3,7 +3,7 @@ slug: "/How-to_Reports"
 title: 'How-to: Отчеты'
 ---
 
-## Пример 1
+## Пример 1 {#example-1}
 
 ### Условие
 
@@ -259,7 +259,7 @@ EXTEND FORM invoices
 
   
 
-Поскольку группы объектов `i` и `d` зависят друг от друга, формируется один плоский отчет, поэтому шаблон будет единственным и называется по [каноническому имени формы](../paradigm/Report_design.md#template) без постфикса (как и в [**Примере 1**](#пример-1)).
+Поскольку группы объектов `i` и `d` зависят друг от друга, формируется один плоский отчет, поэтому шаблон будет единственным и называется по [каноническому имени формы](../paradigm/Report_design.md#template) без постфикса (как и в [**Примере 1**](#example-1)).
 
 **Шаблон** `Sample_invoice.jrxml`:
  
@@ -757,3 +757,206 @@ EXTEND FORM customers
 Результат такого, слегка подправленного, отчета будет выглядеть следующим образом :
 
 ![](../images/How-to_Reports_ex3_result.png)
+
+## Пример 4
+
+### Условие
+
+Аналогично [**Примеру 1**](#example-1), только добавлена цена книги.
+
+```lsf
+price 'Цена' = DATA NUMERIC[14,2] (Book);
+```
+
+Нужно выгрузить список книг в XLSX таблицей со строкой названия над ней и автофильтром по заголовкам колонок.
+
+### Решение
+
+Экспорт [структурированного представления](../paradigm/Structured_view.md#flat) формы в XLSX записывает только данные и, если она запрошена, строку-заголовок, поэтому вместо него напечатаем форму в XLSX с шаблоном.
+
+```lsf
+FORM bookList 'Книги'
+    OBJECTS b = Book
+    PROPERTIES(b) name, nameCategory, price
+    ORDERS name(b)
+;
+
+xlsxBookList 'Книги (XLSX)' ()  {
+    PRINT bookList XLSX;
+}
+
+EXTEND FORM books
+    PROPERTIES() DRAW b TOOLBAR xlsxBookList
+;
+```
+
+Имя шаблона начинается с префикса `xls_`, поэтому платформа [использует его](../paradigm/Report_design.md#template) только для XLS и XLSX. Шаблон составлен по [правилам раскладки в XLS и XLSX](../language/JRXML_report_templates.md#xls): название занимает всю ширину таблицы, у каждого заголовка те же края, что и у данных под ним, свойство отчета `net.sf.jasperreports.print.keep.full.text` сохраняет наименования книг и категорий целиком, а свойство `net.sf.jasperreports.export.xls.auto.filter` отмечает автофильтр значением `Start` на первом заголовке и значением `End` на цене в данных.
+
+**Шаблон** `xls_Sample_bookList.jrxml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="bookList" pageWidth="400" pageHeight="842" columnWidth="400" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+    <property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+    <style name="Cell" vTextAlign="Middle">
+        <box>
+            <pen lineWidth="0.5"/>
+        </box>
+        <paragraph leftIndent="2" rightIndent="2"/>
+    </style>
+    <field name="name(b)" class="java.lang.String"/>
+    <field name="nameCategory(b)" class="java.lang.String"/>
+    <field name="price(b)" class="java.math.BigDecimal"/>
+    <title>
+        <band height="24">
+            <staticText>
+                <reportElement x="0" y="0" width="400" height="24"/>
+                <textElement>
+                    <font size="14" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Книги]]></text>
+            </staticText>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="18">
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="200" height="18">
+                    <property name="net.sf.jasperreports.export.xls.auto.filter" value="Start"/>
+                </reportElement>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Книга]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="200" y="0" width="120" height="18"/>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Категория]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="320" y="0" width="80" height="18"/>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Цена]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="18">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="200" height="18"/>
+                <textFieldExpression><![CDATA[$F{name(b)}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="200" y="0" width="120" height="18"/>
+                <textFieldExpression><![CDATA[$F{nameCategory(b)}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00" isBlankWhenNull="true">
+                <reportElement style="Cell" x="320" y="0" width="80" height="18">
+                    <property name="net.sf.jasperreports.export.xls.auto.filter" value="End"/>
+                </reportElement>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA[$F{price(b)}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>
+```
+
+На листе в первой строке находится название, во второй — заголовки, а ниже — по строке на каждую книгу, с ценой в виде числа. Автофильтр охватывает заголовки и строки книг.
+
+## Пример 5
+
+### Условие
+
+Аналогично [**Примеру 1**](#example-1), только добавлены склады и остатки книг на них.
+
+```lsf
+CLASS Store 'Склад';
+name 'Наименование' = DATA ISTRING[50] (Store) IN id;
+
+balance 'Остаток' = DATA INTEGER (Book, Store);
+```
+
+Нужно выгрузить в XLSX таблицу книг с колонкой остатка для каждого склада.
+
+### Решение
+
+Форма показывает остаток в [колонках](../paradigm/Form_structure.md#groupcolumns), по одной на каждый склад, с наименованием склада в заголовке.
+
+```lsf
+FORM bookBalances 'Остатки книг'
+    OBJECTS s = Store
+    OBJECTS b = Book
+    PROPERTIES(b) name
+    PROPERTIES balance = balance(b, s) COLUMNS (s) HEADER name(s)
+    ORDERS name(s), name(b)
+;
+
+xlsxBookBalances 'Остатки книг (XLSX)' ()  {
+    PRINT bookBalances XLSX;
+}
+
+EXTEND FORM books
+    PROPERTIES() DRAW b TOOLBAR xlsxBookBalances
+;
+```
+
+В шаблоне для остатка есть по одному текстовому полю шириной 60 пикселей в заголовке и в данных. Платформа [делит эту ширину](../paradigm/Report_design.md#columns) между складами, поэтому шаблон вмещает до 15 складов, а для большего числа складов поля нужно расширить. Шаблон составлен по [правилам раскладки в XLS и XLSX](../language/JRXML_report_templates.md#xls): у поля остатка в заголовке задано свойство `net.sf.jasperreports.export.xls.column.width`, чтобы колонка каждого склада была такой же ширины, как все поле, свойство отчета `net.sf.jasperreports.print.keep.full.text` сохраняет наименования складов и книг целиком, а все элементы заголовка занимают всю высоту бэнда и не растут, поэтому заголовок занимает одну строку.
+
+**Шаблон** `Sample_bookBalances.jrxml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="bookBalances" pageWidth="260" pageHeight="842" columnWidth="260" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+    <property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+    <style name="Cell" vTextAlign="Middle">
+        <box>
+            <pen lineWidth="0.5"/>
+        </box>
+        <paragraph leftIndent="2" rightIndent="2"/>
+    </style>
+    <field name="name(b)" class="java.lang.String"/>
+    <field name="balance" class="java.lang.Integer"/>
+    <field name="balance.header" class="java.lang.String"/>
+    <columnHeader>
+        <band height="18">
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="200" height="18"/>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Книга]]></text>
+            </staticText>
+            <textField>
+                <reportElement style="Cell" x="200" y="0" width="60" height="18">
+                    <property name="net.sf.jasperreports.export.xls.column.width" value="60"/>
+                </reportElement>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{balance.header}]]></textFieldExpression>
+            </textField>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="18">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="200" height="18"/>
+                <textFieldExpression><![CDATA[$F{name(b)}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="200" y="0" width="60" height="18"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA[$F{balance}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>
+```
+
+Каждый склад получает колонку такой же ширины, как все поле остатка, с полным наименованием в заголовке.

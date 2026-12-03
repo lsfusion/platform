@@ -3,7 +3,7 @@ slug: "/How-to_Reports"
 title: 'How-to: Reports'
 ---
 
-## Example 1
+## Example 1 {#example-1}
 
 ### Task
 
@@ -479,3 +479,206 @@ Since the dependency between objects forms a tree with two leaf nodes, a total o
 The result of this slightly modified report will look like this:
 
 ![](../images/How-to_Reports_ex3_result.png)
+
+## Example 4
+
+### Task
+
+Similar to [**Example 1**](#example-1), plus the price of a book.
+
+```lsf
+price 'Price' = DATA NUMERIC[14,2] (Book);
+```
+
+We need to export the list of books to XLSX as a table with a title row above it and an autofilter on the column headers.
+
+### Solution
+
+An export of the [structured view](../paradigm/Structured_view.md#flat) of a form to XLSX writes only the data and, if asked for, a header line, so we print the form to XLSX with a template instead.
+
+```lsf
+FORM bookList 'Books'
+    OBJECTS b = Book
+    PROPERTIES(b) name, nameCategory, price
+    ORDERS name(b)
+;
+
+xlsxBookList 'Books (XLSX)' ()  {
+    PRINT bookList XLSX;
+}
+
+EXTEND FORM books
+    PROPERTIES() DRAW b TOOLBAR xlsxBookList
+;
+```
+
+The name of the template starts with the `xls_` prefix, so the platform [uses it](../paradigm/Report_design.md#template) only for XLS and XLSX. The template keeps to the [layout rules of XLS and XLSX](../language/JRXML_report_templates.md#xls): the title spans the whole width of the table, each header has the same edges as the data below it, the `net.sf.jasperreports.print.keep.full.text` property of the report keeps the whole names of books and categories, and the `net.sf.jasperreports.export.xls.auto.filter` property marks the autofilter with `Start` on the first header and `End` on the price in the data.
+
+**Template** `xls_Sample_bookList.jrxml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="bookList" pageWidth="400" pageHeight="842" columnWidth="400" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+    <property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+    <style name="Cell" vTextAlign="Middle">
+        <box>
+            <pen lineWidth="0.5"/>
+        </box>
+        <paragraph leftIndent="2" rightIndent="2"/>
+    </style>
+    <field name="name(b)" class="java.lang.String"/>
+    <field name="nameCategory(b)" class="java.lang.String"/>
+    <field name="price(b)" class="java.math.BigDecimal"/>
+    <title>
+        <band height="24">
+            <staticText>
+                <reportElement x="0" y="0" width="400" height="24"/>
+                <textElement>
+                    <font size="14" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Books]]></text>
+            </staticText>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="18">
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="200" height="18">
+                    <property name="net.sf.jasperreports.export.xls.auto.filter" value="Start"/>
+                </reportElement>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Book]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="200" y="0" width="120" height="18"/>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Category]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="320" y="0" width="80" height="18"/>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Price]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="18">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="200" height="18"/>
+                <textFieldExpression><![CDATA[$F{name(b)}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="200" y="0" width="120" height="18"/>
+                <textFieldExpression><![CDATA[$F{nameCategory(b)}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00" isBlankWhenNull="true">
+                <reportElement style="Cell" x="320" y="0" width="80" height="18">
+                    <property name="net.sf.jasperreports.export.xls.auto.filter" value="End"/>
+                </reportElement>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA[$F{price(b)}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>
+```
+
+The sheet holds the title in the first row, the headers in the second one and a row for each book below them, with the price as a number. The autofilter covers the headers and the rows of the books.
+
+## Example 5
+
+### Task
+
+Similar to [**Example 1**](#example-1), plus stores and the balances of books in them.
+
+```lsf
+CLASS Store 'Store';
+name 'Name' = DATA ISTRING[50] (Store) IN id;
+
+balance 'Balance' = DATA INTEGER (Book, Store);
+```
+
+We need to export to XLSX a table of books with a balance column for each store.
+
+### Solution
+
+The form shows the balance in [columns](../paradigm/Form_structure.md#groupcolumns), one for each store, with the name of the store as the header.
+
+```lsf
+FORM bookBalances 'Book balances'
+    OBJECTS s = Store
+    OBJECTS b = Book
+    PROPERTIES(b) name
+    PROPERTIES balance = balance(b, s) COLUMNS (s) HEADER name(s)
+    ORDERS name(s), name(b)
+;
+
+xlsxBookBalances 'Book balances (XLSX)' ()  {
+    PRINT bookBalances XLSX;
+}
+
+EXTEND FORM books
+    PROPERTIES() DRAW b TOOLBAR xlsxBookBalances
+;
+```
+
+In the template, the balance has one text field 60 pixels wide in the header and one in the data. The platform [divides this width](../paradigm/Report_design.md#columns) among the stores, so the template holds up to 15 stores, and more stores need wider fields. The template keeps to the [layout rules of XLS and XLSX](../language/JRXML_report_templates.md#xls): the balance field of the header sets the `net.sf.jasperreports.export.xls.column.width` property, so that the column of each store is as wide as the whole field, the `net.sf.jasperreports.print.keep.full.text` property of the report keeps the whole names of stores and books, and all the header elements span the whole height of the band and do not grow, so the header takes one row.
+
+**Template** `Sample_bookBalances.jrxml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="bookBalances" pageWidth="260" pageHeight="842" columnWidth="260" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+    <property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+    <style name="Cell" vTextAlign="Middle">
+        <box>
+            <pen lineWidth="0.5"/>
+        </box>
+        <paragraph leftIndent="2" rightIndent="2"/>
+    </style>
+    <field name="name(b)" class="java.lang.String"/>
+    <field name="balance" class="java.lang.Integer"/>
+    <field name="balance.header" class="java.lang.String"/>
+    <columnHeader>
+        <band height="18">
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="200" height="18"/>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <text><![CDATA[Book]]></text>
+            </staticText>
+            <textField>
+                <reportElement style="Cell" x="200" y="0" width="60" height="18">
+                    <property name="net.sf.jasperreports.export.xls.column.width" value="60"/>
+                </reportElement>
+                <textElement textAlignment="Center">
+                    <font isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{balance.header}]]></textFieldExpression>
+            </textField>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="18">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="200" height="18"/>
+                <textFieldExpression><![CDATA[$F{name(b)}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="200" y="0" width="60" height="18"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA[$F{balance}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>
+```
+
+Each store gets a column as wide as the whole balance field, with its whole name in the header.
