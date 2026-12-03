@@ -3387,8 +3387,8 @@ public class GReactFormData {
         return filterGroup.filters.size() == 1 || !filterGroup.noNull;
     }
     // ... the entry of a property's FILTER, as a view's data says it (FilterPart): its slot's condition - whether there is
-    // one (`active`), its compare, negation and junction (`or`), its value, as the slot remembers them with none - and
-    // the property's caption and the kind its condition's value is of
+    // one (`active`), its compare, negation and junction (`or`), as the slot remembers them with none too, and its
+    // value, null with none - and the property's caption and the kind its condition's value is of
     static JavaScriptObject writeFilter(GFilter filter, GUserFilter slot, GValueFormat format) {
         GPropertyDraw property = filter.property;
         GPropertyFilter condition = slot.condition;

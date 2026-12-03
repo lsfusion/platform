@@ -2972,9 +2972,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public boolean isManualUpdate(GGroupObject group) {
         return manualUpdates.get(group);
     }
-    // ... and whether the server holds a grid's changes back, while its update is manual: as the server says with the
-    // delta that changes it (update), nothing held back once the mode changes (changeUpdateMode) - what its toolbar
-    // shows, and the form's state says (GFormState)
+    // ... and whether the server holds a grid's changes back while its update is manual - its rows behind the data till
+    // an update brings them (changeUpdateMode, FORCE) -, as the server says with the delta that changes it (update),
+    // nothing held back once the mode changes: kept here, as the mode is, not by a toolbar - the platform's shows it as
+    // its update button only, and only where the design shows the button -, so that the form's state (GFormState) and a
+    // toolbar a view draws (GReactFormData.GridToolbarPart) read one value
     private final NativeSIDMap<GGroupObject, Boolean> pendingUpdates = new NativeSIDMap<>();
     @Override
     public boolean isUpdatePending(GGroupObject group) {
