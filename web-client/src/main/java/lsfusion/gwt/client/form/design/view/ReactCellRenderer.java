@@ -7,6 +7,7 @@ import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
@@ -59,8 +60,8 @@ public final class ReactCellRenderer extends CellRenderer {
     @Override
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext context) {
         JavaScriptObject data = newObject();
-        GReactFormData.emitPropertyValue(data, property, value);
-        GReactFormData.emitPropertyFacts(data, property);
+        GPropertyProjection.emitPropertyValue(data, property, value, GValueFormat.JS);
+        GPropertyProjection.emitPropertyFacts(data, property);
         ((CellAttributes) extraValue).emit(data);
         ((CellView) element.getPropertyObject(CELL_VIEW)).root.updateData(data);
         return false;
@@ -115,18 +116,18 @@ public final class ReactCellRenderer extends CellRenderer {
         }
 
         void emit(JavaScriptObject data) {
-            GReactFormData.emitEditability(data, property, readOnly);
+            GPropertyProjection.emitEditability(data, property, readOnly);
             if (loading)
                 setField(data, "loading", true);
-            GReactFormData.emitPresent(data, "background", background);
-            GReactFormData.emitPresent(data, "foreground", foreground);
-            GReactFormData.emitPresent(data, "placeholder", placeholder);
-            GReactFormData.emitPresent(data, "defaultValue", defaultValue);
-            GReactFormData.emitPresent(data, "valueTooltip", valueTooltip);
-            GReactFormData.emitPresent(data, "pattern", pattern);
-            GReactFormData.emitPresent(data, "regexp", regexp);
-            GReactFormData.emitPresent(data, "regexpMessage", regexpMessage);
-            GReactFormData.emitPresent(data, "options", JSValueConverter.convertToJSValue(GJSONType.instance, null, false, options));
+            GPropertyProjection.emitPresent(data, "background", background);
+            GPropertyProjection.emitPresent(data, "foreground", foreground);
+            GPropertyProjection.emitPresent(data, "placeholder", placeholder);
+            GPropertyProjection.emitPresent(data, "defaultValue", defaultValue);
+            GPropertyProjection.emitPresent(data, "valueTooltip", valueTooltip);
+            GPropertyProjection.emitPresent(data, "pattern", pattern);
+            GPropertyProjection.emitPresent(data, "regexp", regexp);
+            GPropertyProjection.emitPresent(data, "regexpMessage", regexpMessage);
+            GPropertyProjection.emitPresent(data, "options", JSValueConverter.convertToJSValue(GJSONType.instance, null, false, options));
         }
 
         @Override

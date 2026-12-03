@@ -17,6 +17,8 @@ import java.util.Set;
 import lsfusion.gwt.client.base.FocusUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import static lsfusion.gwt.client.base.GwtClientUtils.*;
+import static lsfusion.gwt.client.form.design.view.GPropertyProjection.*;
+import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.GFormChanges;
 import lsfusion.gwt.client.classes.data.GFileType;
@@ -706,7 +708,7 @@ public class GReactFormData {
         // a component too - is whose static attributes a reader falls back to
         void emitAttributes(JavaScriptObject entry, GPropertyReader[] readers, GGroupObjectValue key, GComponent owner) {
             for (GPropertyReader reader : readers)
-                emitAttribute(entry, reader, values.get(reader, key), owner);
+                emitAttribute(entry, reader, values.get(reader, key), owner, GValueFormat.JS);
         }
         // what a reader of what it is built from brings: kept, and the entry rebuilt
         final void keep(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
@@ -1839,11 +1841,7 @@ public class GReactFormData {
 
         RowsPart(GroupNode node) {
             super(node);
-            ArrayList<GPropertyReader> rowReaders = new ArrayList<>();
-            for (GGroupObjectPropertyReader reader : node.group.getPresentationReaders())
-                if (reader != null && reader.getAttributeScope() == GGroupAttributeScope.ROW)
-                    rowReaders.add(reader);
-            this.rowReaders = rowReaders.toArray(new GPropertyReader[0]);
+            rowReaders = getRowReaders(node.group);
         }
         // its rows, none of them yet
         @Override
@@ -2841,7 +2839,7 @@ public class GReactFormData {
         // entry is its one cell, a column has one per row -, and `loading` while it is loading
         final void emitCell(JavaScriptObject target, GPropertyReader[] readers, GGroupObjectValue key) {
             if (shown)
-                emitPropertyValue(target, property, getValueAt(key));
+                emitPropertyValue(target, property, getValueAt(key), GValueFormat.JS);
             emitAttributes(target, readers, key, property);
             if (!hasOwnField(target, "readOnly") && !hasOwnField(target, "disabled")) // READONLYIF says nothing of it
                 emitEditability(target, property, null);
@@ -2999,11 +2997,8 @@ public class GReactFormData {
         ReactColumnPropertyEntry(RowsPart rowsPart, GPropertyDraw property) {
             super(rowsPart.node, property);
             this.rowsPart = rowsPart;
-            ArrayList<GPropertyReader> column = new ArrayList<>(), cell = new ArrayList<>();
-            for (GPropertyReader reader : present(property.getPresentationReaders()))
-                (reader.isColumnAttribute(property) ? column : cell).add(reader);
-            columnReaders = column.toArray(new GPropertyReader[0]);
-            cellReaders = cell.toArray(new GPropertyReader[0]);
+            columnReaders = getReaders(property, true);
+            cellReaders = getReaders(property, false);
             updateEntry(); // hidden until it is delivered
         }
         // what it is drawn with - a column's attribute rebuilds the column entry, a cell's the cell
@@ -3299,16 +3294,7 @@ public class GReactFormData {
         String field = reader.getAttributeField();
         if (field != null)
             deleteField(entry, field);
-        emitAttribute(entry, reader, pvalue, null);
-    }
-    // the readers of these that there are - a component, a property, has not every one of them - kept by the state they
-    // build
-    private static GPropertyReader[] present(GPropertyReader... readers) {
-        ArrayList<GPropertyReader> present = new ArrayList<>();
-        for (GPropertyReader reader : readers)
-            if (reader != null)
-                present.add(reader);
-        return present.toArray(new GPropertyReader[0]);
+        emitAttribute(entry, reader, pvalue, null, GValueFormat.JS);
     }
 
     private GGroupObjectValue getNearObject(ArrayList<GGroupObjectValue> rows, int removedIndex) {
@@ -4385,45 +4371,6 @@ public class GReactFormData {
         return member;
     }-*/;
 
-    // a property's value, as a view is given it and as a view's call changes it back (PropertyMember.changeValue): as
-    // its type converts it - a SELECTION's, whose cell holds the list of its options, as ReactSelect gives and changes it
-    static void emitPropertyValue(JavaScriptObject target, GPropertyDraw property, PValue value) {
-        if (property.select != null)
-            ReactSelect.emit(target, property, value);
-        else
-            setField(target, "value", JSValueConverter.convertToJSValue(property, value, RendererType.SIMPLE, true));
-    }
-
-    // whether a cell can be changed - by READONLYIF where it says so, else by the property itself (READONLY, DISABLE):
-    // `disabled`, or `readOnly` - which a property with no change at all is too
-    static void emitEditability(JavaScriptObject target, GPropertyDraw property, Boolean readOnlyIf) {
-        Boolean readOnly = readOnlyIf != null ? readOnlyIf : property.isReadOnly();
-        if (Boolean.TRUE.equals(readOnly))
-            setField(target, "disabled", true);
-        else if (readOnly != null || !property.hasChangeAction)
-            setField(target, "readOnly", true);
-    }
-
-    // an attribute the platform has nothing for is absent
-    static void emitPresent(JavaScriptObject target, String field, Object value) {
-        if (isPresent(value))
-            setField(target, field, value);
-    }
-
-    static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property) {
-        // the kind of its value - of a selection a text: the views of its options, which the platform's element shows as
-        // text too (ReactSelect)
-        setField(entry, "type", property.select != null ? "string" : JSValueConverter.getJSTypeName(property.getRenderType(RendererType.SIMPLE)));
-        // whether a change of it - for an action, running it - asks the user first (CONFIRM, the design's askConfirm),
-        // and with what: the platform's own editor and button ask, a view's call does not, so a view asks itself
-        setField(entry, "askConfirm", property.askConfirm);
-        if (property.askConfirm)
-            setField(entry, "askConfirmMessage", property.askConfirmMessage);
-        // whether a user may sort by it - asked of the PROPERTY, so a panel property answers it too
-        if (property.groupObject != null)
-            setField(entry, "noSort", property.noSort);
-    }
-
     // what a condition of user filters can be on - FILTERS(g)'s or FILTERS(TREE t)'s, beside its conditions
     // (FiltersPart): the properties of its groups a condition can be stated on - one a condition can name
     // (isProjectableCondition), but a file, whose condition a view can take off and not state (readFilterCondition) -,
@@ -4682,20 +4629,5 @@ public class GReactFormData {
     // no value at all - absent, null, or the empty string an emptied input gives: how a view says a condition's value
     // is NULL (readFilterCondition) and "not sorted by this"
     private static native boolean isNoValue(JavaScriptObject v) /*-{ return v === undefined || v === null || v === ''; }-*/;
-
-    private static void emitHidden(JavaScriptObject entry, boolean shown) {
-        if (!shown) // an attribute like any other: there while it has a value
-            setField(entry, "hidden", true);
-    }
-
-    private static void emitAttribute(JavaScriptObject entry, GPropertyReader reader, PValue pvalue, GComponent owner) {
-        // the converter wants the property; a container / a group's own reader has none
-        GPropertyDraw property = owner instanceof GPropertyDraw ? (GPropertyDraw) owner : null;
-        Object dynamic = pvalue != null ? reader.getAttributeConverter().convert(pvalue, property) : null;
-        Object value = isPresent(dynamic) ? dynamic : (owner != null ? reader.getStaticAttribute(owner) : null); // dynamic wins; else the static design default (also when a delivered image was cleared)
-        String field = reader.getAttributeField(pvalue); // the no-value case is the reader's own default
-        if (field != null && isPresent(value))
-            setField(entry, field, value);
-    }
 
 }

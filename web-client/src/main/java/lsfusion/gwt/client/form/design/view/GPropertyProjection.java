@@ -1,0 +1,105 @@
+package lsfusion.gwt.client.form.design.view;
+
+import com.google.gwt.core.client.JavaScriptObject;
+import lsfusion.gwt.client.form.design.GComponent;
+import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.property.GGroupAttributeScope;
+import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
+import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GPropertyReader;
+import lsfusion.gwt.client.form.property.GValueFormat;
+import lsfusion.gwt.client.form.property.JSValueConverter;
+import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.property.cell.view.RendererType;
+
+import java.util.ArrayList;
+
+import static lsfusion.gwt.client.base.GwtClientUtils.isPresent;
+import static lsfusion.gwt.client.base.GwtClientUtils.setField;
+
+// WHAT AN ENTRY OF A PROPERTY OR A COMPONENT SAYS, by the rules of its readers: its value, the attributes its readers
+// bring - each into the field the reader names, converted as it says, its design value where it brings none -,
+// whether it can be changed, what it is, whether the form shows it - as a React view's data (GReactFormData) and a
+// React cell's (ReactCellRenderer) write it, in the format asked (GValueFormat)
+public class GPropertyProjection {
+
+    // a property's value, as its type converts it - a SELECTION's, whose cell holds the list of its options, as
+    // ReactSelect gives it (and a view's call changes it back)
+    public static void emitPropertyValue(JavaScriptObject target, GPropertyDraw property, PValue value, GValueFormat format) {
+        if (property.select != null)
+            ReactSelect.emit(target, property, value);
+        else
+            setField(target, "value", format.convert(property.getRenderType(RendererType.SIMPLE), property, value));
+    }
+
+    // whether a cell can be changed - by READONLYIF where it says so, else by the property itself (READONLY, DISABLE):
+    // `disabled`, or `readOnly` - which a property with no change at all is too
+    public static void emitEditability(JavaScriptObject target, GPropertyDraw property, Boolean readOnlyIf) {
+        Boolean readOnly = readOnlyIf != null ? readOnlyIf : property.isReadOnly();
+        if (Boolean.TRUE.equals(readOnly))
+            setField(target, "disabled", true);
+        else if (readOnly != null || !property.hasChangeAction)
+            setField(target, "readOnly", true);
+    }
+
+    // an attribute the platform has nothing for is absent
+    public static void emitPresent(JavaScriptObject target, String field, Object value) {
+        if (isPresent(value))
+            setField(target, field, value);
+    }
+
+    public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property) {
+        // the kind of its value - of a selection a text: the views of its options, which the platform's element shows as
+        // text too (ReactSelect)
+        setField(entry, "type", property.select != null ? "string" : JSValueConverter.getJSTypeName(property.getRenderType(RendererType.SIMPLE)));
+        // whether a change of it - for an action, running it - asks the user first (CONFIRM, the design's askConfirm),
+        // and with what: the platform's own editor and button ask, a view's call does not, so a view asks itself
+        setField(entry, "askConfirm", property.askConfirm);
+        if (property.askConfirm)
+            setField(entry, "askConfirmMessage", property.askConfirmMessage);
+        // whether a user may sort by it - asked of the PROPERTY, so a panel property answers it too
+        if (property.groupObject != null)
+            setField(entry, "noSort", property.noSort);
+    }
+
+    public static void emitHidden(JavaScriptObject entry, boolean shown) {
+        if (!shown) // an attribute like any other: there while it has a value
+            setField(entry, "hidden", true);
+    }
+
+    public static void emitAttribute(JavaScriptObject entry, GPropertyReader reader, PValue pvalue, GComponent owner, GValueFormat format) {
+        // the converter wants the property; a container / a group's own reader has none
+        GPropertyDraw property = owner instanceof GPropertyDraw ? (GPropertyDraw) owner : null;
+        Object dynamic = pvalue != null ? reader.getAttributeConverter().convert(pvalue, property, format) : null;
+        Object value = isPresent(dynamic) ? dynamic : (owner != null ? reader.getStaticAttribute(owner) : null); // dynamic wins; else the static design default (also when a delivered image was cleared)
+        String field = reader.getAttributeField(pvalue); // the no-value case is the reader's own default
+        if (field != null && isPresent(value))
+            setField(entry, field, value);
+    }
+
+    // the readers of these that there are - a component, a property, has not every one of them
+    public static GPropertyReader[] present(GPropertyReader... readers) {
+        ArrayList<GPropertyReader> present = new ArrayList<>();
+        for (GPropertyReader reader : readers)
+            if (reader != null)
+                present.add(reader);
+        return present.toArray(new GPropertyReader[0]);
+    }
+    // ... and those of a property of a group's rows on one side of the column / cell split (isColumnAttribute): of its
+    // column, read once for all its cells, or of each cell - an ACTION's image is a cell's
+    public static GPropertyReader[] getReaders(GPropertyDraw property, boolean column) {
+        ArrayList<GPropertyReader> readers = new ArrayList<>();
+        for (GPropertyReader reader : property.getPresentationReaders())
+            if (reader != null && reader.isColumnAttribute(property) == column)
+                readers.add(reader);
+        return readers.toArray(new GPropertyReader[0]);
+    }
+    // ... and the readers of a group's own each of its rows carries - its colors, its selection
+    public static GGroupObjectPropertyReader[] getRowReaders(GGroupObject group) {
+        ArrayList<GGroupObjectPropertyReader> readers = new ArrayList<>();
+        for (GGroupObjectPropertyReader reader : group.getPresentationReaders())
+            if (reader != null && reader.getAttributeScope() == GGroupAttributeScope.ROW)
+                readers.add(reader);
+        return readers.toArray(new GGroupObjectPropertyReader[0]);
+    }
+}
