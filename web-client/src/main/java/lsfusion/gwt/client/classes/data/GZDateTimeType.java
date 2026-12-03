@@ -44,17 +44,19 @@ public class GZDateTimeType extends GDateTimeType {
         return new Date(instant).toISOString();
     }-*/;
     // ... the moment such a string names, null for none: read strictly, as a date is - each field as it is written, none
-    // carried into the next, as Date.parse carries February 30 into March, and the offset within the 18 hours an
-    // offset has, beyond which Date.parse gives no number
+    // carried into the next, as Date.parse carries February 30 into March, nor a year below 100 into the 1900s, as
+    // Date.UTC does -, the offset within the 18 hours an offset has (ZoneOffset, by which the server reads it)
     private static native Double parseISOInstant(String value)/*-{
         var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.(\d{1,3}))?(?:Z|([+-])(\d\d):(\d\d))$/.exec(value);
         if (!m || m[10] > 59 || m[9] * 60 + +m[10] > 18 * 60)
             return null;
-        var wall = Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6], m[7] ? (m[7] + "00").substring(0, 3) : 0), date = new Date(wall);
+        var date = new Date(0);
+        date.setUTCFullYear(m[1], m[2] - 1, m[3]);
+        date.setUTCHours(m[4], m[5], m[6], m[7] ? (m[7] + "00").substring(0, 3) : 0);
         if (date.getUTCFullYear() != m[1] || date.getUTCMonth() != m[2] - 1 || date.getUTCDate() != m[3]
                 || date.getUTCHours() != m[4] || date.getUTCMinutes() != m[5] || date.getUTCSeconds() != m[6])
             return null;
-        return wall - (m[8] ? (m[8] == '-' ? -1 : 1) * (m[9] * 60 + +m[10]) * 60000 : 0);
+        return date.getTime() - (m[8] ? (m[8] == '-' ? -1 : 1) * (m[9] * 60 + +m[10]) * 60000 : 0);
     }-*/;
 
     @Override

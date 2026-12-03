@@ -48,6 +48,7 @@ import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GStringType;
+import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GConfirmAction;
 import lsfusion.gwt.client.action.printer.GPrintFileAction;
@@ -175,6 +176,7 @@ import net.customware.gwt.dispatch.shared.Result;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -866,6 +868,17 @@ public class GFormControllerTest extends GWTTestCase {
         });
         return drift.join("\n");
     }-*/;
+
+    // A ZDATETIME a call gives as a string with an offset is the moment it names, which the state writes in UTC: each
+    // field as it is written - a year below 100 too -, an offset up to 18 hours
+    public void testAZonedDateTimeIsTheMomentItsStringNames() throws ParseException {
+        GZDateTimeType type = GZDateTimeType.instance;
+        for (String[] moment : new String[][] {{"2026-10-25T02:30:00.250+02:00", "2026-10-25T00:30:00.250Z"},
+                                               {"0099-01-01T00:00:00.2-00:00", "0099-01-01T00:00:00.200Z"},
+                                               {"2026-10-25T00:30:00Z", "2026-10-25T00:30:00.000Z"},
+                                               {"2026-10-25T00:30:00.250+18:00", "2026-10-24T06:30:00.250Z"}})
+            assertEquals(moment[0], moment[1], type.formatISOExactString(type.parseISOExactString(moment[0])));
+    }
 
     // The statistics of a column answer the object of their fields - a value of the property's by its class, a field
     // the property's class has none of null, a BOOLEAN's least value too -, null for a late request the server did not
