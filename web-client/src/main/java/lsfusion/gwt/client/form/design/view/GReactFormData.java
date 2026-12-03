@@ -31,6 +31,7 @@ import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.form.design.ReactProjectionNames;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import lsfusion.gwt.client.classes.data.GIntegralType;
 import lsfusion.gwt.client.form.GUpdateMode;
@@ -1198,18 +1199,7 @@ public class GReactFormData {
         // sorting is named as a condition is, wherever its property is drawn - here, in another container, by the
         // platform (readListName) -, so what a view reads it can hand back - one a sorting can name (canList)
         void writeOrders() {
-            JavaScriptObject array = emptyArray();
-            for (GGroupObject group : table.getGroups())
-                for (Map.Entry<Column, Boolean> order : verbs.getOrders(group).entrySet()) {
-                    GPropertyDraw property = order.getKey().property;
-                    if (!isListed(property))
-                        continue;
-                    JavaScriptObject entry = newObject();
-                    setField(entry, "property", getListName(table, property));
-                    setField(entry, "desc", !order.getValue());
-                    push(array, entry);
-                }
-            setField(node.edit(), list.field, array);
+            setField(node.edit(), list.field, GReactFormData.writeOrders(table, verbs, this::isListed));
         }
     }
     // the USER FILTERS where React draws them - what a FILTERS box holds: a part of their own, of the group the box is
@@ -1245,14 +1235,7 @@ public class GReactFormData {
         // the property is named as the table's lists name it (getListName), where FILTER names it by its name on
         // the form (they differ under an EXTID) - one a condition can be on (canList)
         void writeFilters() {
-            JavaScriptObject array = emptyArray();
-            for (GPropertyFilter condition : userFilters.getConditions()) {
-                GPropertyDraw property = condition.column.property;
-                if (!isListed(property))
-                    continue;
-                push(array, filtersList.writeCondition(table, condition));
-            }
-            setField(node.edit(), list.field, array);
+            setField(node.edit(), list.field, writeConditions(table, userFilters.getConditions(), this::isListed, GValueFormat.JS));
         }
     }
 
@@ -1402,22 +1385,6 @@ public class GReactFormData {
             }
             return result;
         }
-        // ... and a condition as a list gives it, its property named as the table's lists name it: `filters`'
-        // (FiltersPart.writeFilters), and a grid's rows' `viewFilters` (GridRowsPart.changeViewFilters)
-        JavaScriptObject writeCondition(GGridProperty table, GPropertyFilter condition) {
-            GPropertyDraw property = condition.column.property;
-            JavaScriptObject entry = newObject();
-            setField(entry, "property", getListName(table, property));
-            setField(entry, "compare", condition.compare.toString());
-            // the FILTER type, the one the platform's own filter editor uses for this cell
-            // - and the one a condition is read back with (readFilterCondition)
-            // - and no property: one named `image` draws its own value as an image, while a condition's is plain
-            setField(entry, "value", JSValueConverter.convertToJSValue(property.getFilterBaseType(), null, true, condition.value.value));
-            setField(entry, "negation", condition.negation);
-            // GPropertyFilter.junction is the conjunction flag; .lsf says `or`
-            setField(entry, "or", !condition.junction);
-            return entry;
-        }
         // a call, read here (readFilterCondition) and handed to the table's user filters (GUserFiltersController) as
         // what it names: an array is the list of conditions, as FILTER reads one in .lsf - each a new condition, what
         // it does not state the default way, one with no value comparing with NULL ("is empty", negated "is not
@@ -1559,12 +1526,7 @@ public class GReactFormData {
         // view to switch to
         @Override
         void initialize() {
-            JavaScriptObject names = emptyArray();
-            GListViewController views = rows.getListViewController();
-            if (views != null)
-                for (GListViewType listView : views.getListViews())
-                    push(names, getViewName(listView));
-            setField(node.edit(), "listViews", names);
+            setField(node.edit(), "listViews", writeListViews(rows.getListViewController()));
             super.initialize();
         }
         @Override
@@ -1573,9 +1535,7 @@ public class GReactFormData {
             JavaScriptObject data = node.edit();
             setField(data, "manual", verbs.isManualUpdate(node.group));
             setField(data, "updatePending", updatePending);
-            GListViewController views = rows.getListViewController();
-            GListViewType view = views != null ? views.getListView() : null;
-            setField(data, "listView", view != null ? getViewName(view) : null);
+            setField(data, "listView", getListViewName(rows.getListViewController()));
         }
         @Override
         void putMember(JavaScriptObject groupMember) {
@@ -1718,14 +1678,7 @@ public class GReactFormData {
         }
         // its entry
         void writeState() {
-            JavaScriptObject entry = newObject();
-            setField(entry, "value", selected != null ? (Double) (double) filterGroup.filters.indexOf(selected) : null);
-            JavaScriptObject captions = emptyArray();
-            for (GRegularFilter filter : filterGroup.filters)
-                push(captions, filter.caption);
-            setField(entry, "filters", captions);
-            setField(entry, "canClear", offersNone(filterGroup));
-            setField(node.edit(), filterGroup.name, entry);
+            setField(node.edit(), filterGroup.name, writeFilterGroup(filterGroup, selected));
         }
         // its member, on the group's own
         @Override
@@ -1810,6 +1763,20 @@ public class GReactFormData {
     private static String getViewName(GListViewType view) {
         return view.name().toLowerCase();
     }
+    // ... the views a grid's rows may be shown as, by those names - none where no table of the platform's draws the rows,
+    // there is no view to switch to -, and the one they are shown as, null for none: what a group's toolbar says
+    // (GridToolbarPart)
+    static JavaScriptObject writeListViews(GListViewController views) {
+        JavaScriptObject names = emptyArray();
+        if (views != null)
+            for (GListViewType view : views.getListViews())
+                push(names, getViewName(view));
+        return names;
+    }
+    static String getListViewName(GListViewController views) {
+        GListViewType view = views != null ? views.getListView() : null;
+        return view != null ? getViewName(view) : null;
+    }
     private static boolean readBoolean(String errorPrefix, Object value) {
         if (!(value instanceof Boolean))
             throw refusal(errorPrefix + "takes true or false");
@@ -1820,6 +1787,16 @@ public class GReactFormData {
     private static int readWholeNumber(Object value, double bound) {
         double number = value instanceof Double ? (Double) value : -1;
         return number == Math.floor(number) && number >= 0 && number < bound ? (int) number : -1;
+    }
+    // ... and a count an author gives in a field of an object, `none` where the object has no such field: a lookup's
+    // (getValues)
+    static int readCount(String errorPrefix, JavaScriptObject object, String field, int none) {
+        if (!hasOwnField(object, field))
+            return none;
+        int count = readWholeNumber(JSValueConverter.toObject(getOwnField(object, field)), Double.POSITIVE_INFINITY);
+        if (count < 0)
+            throw refusal(errorPrefix + "'" + field + "' must be a whole number, 0 or more");
+        return count;
     }
 
     // a group's ROWS where React draws them: a part of the group, on its node where the component drawing them is -
@@ -2090,7 +2067,7 @@ public class GReactFormData {
         public void changeViewFilters(List<GPropertyFilter> conditions) {
             JavaScriptObject array = emptyArray();
             for (GPropertyFilter condition : conditions)
-                push(array, filtersList.writeCondition(node.group.grid, condition));
+                push(array, writeCondition(node.group.grid, condition, GValueFormat.JS));
             setField(node.edit(), VIEW_FILTERS, array);
         }
 
@@ -3352,6 +3329,18 @@ public class GReactFormData {
     private static boolean offersNone(GRegularFilterGroup filterGroup) {
         return filterGroup.filters.size() == 1 || !filterGroup.noNull;
     }
+    // ... and the entry of a filter group, as a view's data says it: the filter
+    // selected, by its index, null for none, the filters' captions, and whether none may be selected (FilterGroupPart)
+    static JavaScriptObject writeFilterGroup(GRegularFilterGroup filterGroup, GRegularFilter selected) {
+        JavaScriptObject entry = newObject();
+        setField(entry, "value", selected != null ? (Double) (double) filterGroup.filters.indexOf(selected) : null);
+        JavaScriptObject captions = emptyArray();
+        for (GRegularFilter filter : filterGroup.filters)
+            push(captions, filter.caption);
+        setField(entry, "filters", captions);
+        setField(entry, "canClear", offersNone(filterGroup));
+        return entry;
+    }
 
     // a property's FILTER's condition, in its slot of the table's user filters (GUserFiltersController): a value, read
     // by the property's FILTER type as `value` gives it, or none - absent, null, '', or one the type reads as NULL, a
@@ -3441,9 +3430,7 @@ public class GReactFormData {
         String actionSID = GFormController.getAsyncActionSID(mode);
         if (actionSID == null)
             throw refusal(errorPrefix + GFormController.getUnknownModeReason(mode));
-        int count = hasOwnField(options, "count") ? readWholeNumber(JSValueConverter.toObject(getOwnField(options, "count")), Double.POSITIVE_INFINITY) : 0;
-        if (count < 0)
-            throw refusal(errorPrefix + "'count' must be a whole number, 0 or more");
+        int count = readCount(errorPrefix, options, "count", 0);
         return verbs.getPropertyValues(surface, property, key.read(getOwnField(options, "row")), value, actionSID, count);
     }
     private interface RowKey {
@@ -4472,6 +4459,50 @@ public class GReactFormData {
     private static final String FILTER_CONDITION_FIELDS = "property,compare,value,negation,or";
     // ... and the options of a property filter's change, any of them, each read as a condition's field
     private static final String FILTER_OPTIONS = "compare,negation,or";
+
+    // a condition of user filters as a list gives it, its property named as the table's lists name it: `filters`'
+    // (FiltersPart.writeFilters), and a grid's rows' `viewFilters` (GridRowsPart.changeViewFilters) - its value in
+    // the format it is written in
+    static JavaScriptObject writeCondition(GGridProperty table, GPropertyFilter condition, GValueFormat format) {
+        GPropertyDraw property = condition.column.property;
+        JavaScriptObject entry = newObject();
+        setField(entry, "property", getListName(table, property));
+        setField(entry, "compare", condition.compare.toString());
+        // the FILTER type, the one the platform's own filter editor uses for this cell
+        // - and the one a condition is read back with (readFilterCondition)
+        // - and no property: one named `image` draws its own value as an image, while a condition's is plain
+        setField(entry, "value", format.convert(property.getFilterBaseType(), null, condition.value.value));
+        setField(entry, "negation", condition.negation);
+        // GPropertyFilter.junction is the conjunction flag; .lsf says `or`
+        setField(entry, "or", !condition.junction);
+        return entry;
+    }
+    // ... a table's conditions, each so, but for those on a property the list cannot name: `filters`'
+    // (FiltersPart.writeFilters)
+    static JavaScriptObject writeConditions(GGridProperty table, Iterable<GPropertyFilter> conditions, Predicate<GPropertyDraw> listed, GValueFormat format) {
+        JavaScriptObject array = emptyArray();
+        for (GPropertyFilter condition : conditions)
+            if (listed.test(condition.column.property))
+                push(array, writeCondition(table, condition, format));
+        return array;
+    }
+    // ... and a table's sortings, of its groups, group by group, each in its priority order, in the shape a list gives
+    // one: the property as the table's lists name it, and `desc` - but for those on a property the list cannot name:
+    // `orders`' (OrdersPart.writeOrders)
+    static JavaScriptObject writeOrders(GGridProperty table, Verbs verbs, Predicate<GPropertyDraw> listed) {
+        JavaScriptObject array = emptyArray();
+        for (GGroupObject group : table.getGroups())
+            for (Map.Entry<Column, Boolean> order : verbs.getOrders(group).entrySet()) {
+                GPropertyDraw property = order.getKey().property;
+                if (listed.test(property)) {
+                    JavaScriptObject entry = newObject();
+                    setField(entry, "property", getListName(table, property));
+                    setField(entry, "desc", !order.getValue());
+                    push(array, entry);
+                }
+            }
+        return array;
+    }
 
     // a property of a TABLE's groups as its lists name it - its sortings, its user filters' conditions and what they
     // can be on (TableList) -, and as a call names it back: a grid's group's by its integration name, as the group's
