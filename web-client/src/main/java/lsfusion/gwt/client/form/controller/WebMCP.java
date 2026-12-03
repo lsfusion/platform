@@ -624,7 +624,8 @@ public class WebMCP {
     }-*/;
 
     // ... and THE NAVIGATOR'S METHODS it calls with no form - the navigator's controller's own
-    // (GNavigatorActionDispatcher.controller): its calls of the logic are lsfusion_eval and lsfusion_exec, as a form's are
+    // (GNavigatorActionDispatcher.controller): its calls of the logic are lsfusion_eval and lsfusion_exec, and its state
+    // a read for a tool of its own, as a form's are
     private static native JavaScriptObject getNavigatorMethods()/*-{
         return {
             activate: { takes: ['element'],

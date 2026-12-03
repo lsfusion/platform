@@ -30,6 +30,7 @@ import lsfusion.gwt.client.controller.remote.action.navigator.VoidNavigatorActio
 import lsfusion.gwt.client.form.ContainerForm;
 import lsfusion.gwt.client.form.EmbeddedForm;
 import lsfusion.gwt.client.form.PopupForm;
+import lsfusion.gwt.client.form.design.view.GFormState;
 import lsfusion.gwt.client.form.event.*;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
 import lsfusion.gwt.client.form.object.table.view.GToolbarView;
@@ -785,6 +786,31 @@ public abstract class FormsController {
                     found.add(formContainer);
 
         return found;
+    }
+
+    // THE OPEN FORMS as the navigator's state lists them (GNavigatorActionDispatcher.getState), in the order an address
+    // finds them in (findForms): each form by its address (GFormState.writeAddress), whether it is the current one - the
+    // form the user is in, none under a modal popup -, and whether a docked modal form opened from it masks it
+    // (FormDockable.hasBlockingForm); a form that has not arrived by the caption the request that opened it carried, and
+    // its name where its window knows it (a docked one), `loading` - no session to call yet
+    public JavaScriptObject getFormsState() {
+        FormContainer currentForm = MainFrame.getCurrentForm();
+        JavaScriptObject forms = emptyArray();
+        for (FormContainer formContainer : findForms(null, null, null)) {
+            JavaScriptObject entry = newObject();
+            GFormController form = formContainer.getForm();
+            if (form != null)
+                GFormState.writeAddress(entry, form);
+            else {
+                setField(entry, "name", getCanonicalName(formContainer));
+                setField(entry, "caption", formContainer.requestedCaption);
+                setField(entry, "loading", true);
+            }
+            setFlag(entry, "current", formContainer == currentForm);
+            setFlag(entry, "blocked", formContainer instanceof FormDockable && ((FormDockable) formContainer).hasBlockingForm());
+            push(forms, entry);
+        }
+        return forms;
     }
 
     // the ONE open form an address names, for a script an agent of the browser runs in it (WebMCP). ACTIVATE FORM takes

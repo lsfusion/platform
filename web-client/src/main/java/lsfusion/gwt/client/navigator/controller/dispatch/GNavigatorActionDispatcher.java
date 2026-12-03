@@ -107,7 +107,7 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
     }
 
     // the shared exec/eval/change plus activate, which is not on the base GController since a form has no navigator
-    // elements to activate.
+    // elements to activate, and state.
     // The page's WebMCP tool lists them by hand: a change here goes with its catalog (web-client/AGENTS.md)
     private final JavaScriptObject controller = initController();
     private native JavaScriptObject initController() /*-{
@@ -120,9 +120,23 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
                 var browserEvent = event && event.nativeEvent ? event.nativeEvent : (event || null);
                 var error = thisObj.@GNavigatorActionDispatcher::activate(Ljava/lang/String;Lcom/google/gwt/dom/client/NativeEvent;)(canonicalName, browserEvent);
                 if (error) throw new Error(error);
+            },
+            // state() - what the navigator has open and shows, read (getState)
+            state: function () {
+                return thisObj.@GNavigatorActionDispatcher::getState()();
             }
         });
     }-*/;
+
+    // THE NAVIGATOR'S STATE, what its controller's state() gives - a snapshot, plain data, as a form's is (GFormState):
+    // the open forms, by the address a call of a form takes (FormsController.getFormsState), and the navigator's
+    // windows, with the elements `activate` takes (GNavigatorController.getWindowsState)
+    private JavaScriptObject getState() {
+        JavaScriptObject state = GwtClientUtils.newObject();
+        GwtClientUtils.setField(state, "forms", formsController.getFormsState());
+        GwtClientUtils.setField(state, "windows", navigatorController.getWindowsState());
+        return state;
+    }
 
     private String activate(String canonicalName, NativeEvent event) {
         GNavigatorElement element = navigatorController.getElement(canonicalName);

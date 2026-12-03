@@ -98,7 +98,7 @@ public class GFormState {
 
     // WHERE A FORM IS: what the page's tool addresses it by (WebMCP.readForm, FormsController.findForm) - its name; the
     // label it was opened with, '' for none, which names the forms opened with none; the FORMS window it is docked into,
-    // if any - and its caption, the one its tab shows
+    // if any - and its caption, the one its tab shows. The navigator's state lists the open forms by it too
     public static void writeAddress(JavaScriptObject target, GFormController form) {
         GForm model = form.getForm();
         setField(target, "name", model.canonicalName);

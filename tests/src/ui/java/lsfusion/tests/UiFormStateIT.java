@@ -7,9 +7,10 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-// the state of a form (UiFormState.lsf, its view in UiFormState.js), as the form's controller's state() gives it: the
-// same whoever draws the form, and what a call of the form's controller takes back as it is - a row by its key, a
-// value as it was read, a filter group by its name and the index of its filter
+// the state of a form and of the navigator (UiFormState.lsf, its view in UiFormState.js), as the form's controller's
+// state() and the navigator's give it: the same whoever draws the form, and what a call of the form's controller takes
+// back as it is - a row by its key, a value as it was read, a filter group by its name and the index of its filter -;
+// and the navigator's open forms and its windows
 public class UiFormStateIT extends UiTest {
 
     private static final String FOLDER = "UiFormState.uiFs";
@@ -17,6 +18,10 @@ public class UiFormStateIT extends UiTest {
     // the form's controller its action Keep was given, its state read anew each time, and that state's groups
     private final View kept = new View("const form = window.uiFsForm, s = form && form.state(), i = s && s.groups.i, n = s && s.groups.n;",
             "!!form", "the form's state is ", "window.uiFsForm && window.uiFsForm.state()");
+    // ... and the navigator's controller its element Keep navigator was given, its state read anew each time
+    private final View navigator = new View("const navigator = window.uiFsNavigator, s = navigator && navigator.state();",
+            "!!navigator", "the navigator's state is ", "window.uiFsNavigator && window.uiFsNavigator.state()");
+
     // a form drawn by the platform and the same form with its rows and its tree drawn by a React view have one state:
     // their groups - their columns, rows, cells, current rows, sortings, filters and filter groups -, their tree and
     // their properties of the form level; only the views the platform's table may switch to are the platform's alone
@@ -78,6 +83,40 @@ public class UiFormStateIT extends UiTest {
             action(form, "formApply").click(); // a form with changes would ask before it closes
             close(form);
         }
+    }
+
+    // the navigator's state lists the open forms by the address a call of a form takes - the current one said so - and
+    // the navigator's windows with their elements, by the names activate takes
+    @Test
+    public void theNavigatorsStateListsTheOpenFormsAndItsWindows() throws Exception {
+        String[] items = seed();
+        open(FOLDER, page.locator("[lsfusion-container='UiFormState.uiFsKeepNavigator']"));
+        navigator.drawn();
+        Locator form = keep("UiFormState.uiFsPlatform", items);
+        assertEquals("[{\"name\":\"UiFormState.uiFsPlatform\",\"label\":\"\",\"window\":\"System.forms\",\"caption\":\"State platform\",\"current\":true}]",
+                navigator.value("JSON.stringify(s.forms)"));
+        // the form's element at the top of the window its folder's elements are drawn in, by the name activate takes, as
+        // a React view of the window is given it ...
+        assertEquals("[\"UiFormState.uiFsPlatform\",\"State platform\",false,false,false,[]]",
+                navigator.value("(element => JSON.stringify([element.name, element.caption, element.folder, element.hidden, element.selected, element.children]))"
+                        + "(Object.values(s.windows).filter(window => window.root.indexOf('UiFormState.uiFsPlatform') >= 0)[0].byName['UiFormState.uiFsPlatform'])"));
+        // ... and the folder, selected, in a window of its own
+        assertEquals(true, navigator.value("Object.values(s.windows).some(window => { const folder = window.byName['" + FOLDER + "'];"
+                + " return folder && folder.folder === true && folder.selected === true && !window.byName['UiFormState.uiFsPlatform']; })"));
+        close(form);
+    }
+
+    // ... and in the mobile layout, which a narrow page gets, the navigator is a menu of all its elements: no windows
+    @Test
+    public void theNavigatorsStateHasNoWindowsInTheMobileLayout() {
+        page.setViewportSize(549, 620);
+        page.reload();
+        Locator menu = page.locator("#mobileMenuOffcanvas");
+        assertThat(menu).containsClass("show");
+        menu.locator("[lsfusion-container='" + FOLDER + "']").click(); // a folder opens in place
+        menu.locator("[lsfusion-container='UiFormState.uiFsKeepNavigator']").click(); // an action is run
+        navigator.drawn();
+        assertEquals("{}", navigator.value("JSON.stringify(s.windows)"));
     }
 
     // a ZDATETIME is written in the form's time zone with that zone's offset at its moment - the two moments of the hour

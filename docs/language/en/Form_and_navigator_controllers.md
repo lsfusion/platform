@@ -482,11 +482,14 @@ A single key the view needs regardless of the editing state — a shortcut of it
 
 An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action placed in [`NAVIGATOR`](NAVIGATOR_statement.md) receives a controller as well, but a navigator one: there is no form, so it has none of the form methods above.
 
-It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `options` for the first three — which run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. And it has `activate`:
+It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `options` for the first three — which run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. And it has `activate` and `state`:
 
 - `activate(canonicalName[, event])` — does what clicking that navigator element does: selects the folder, or runs the action, opening its form the same optimistic way. `canonicalName` is the element's [canonical name](IDs.md). `event` is the event of the click, React's own or the browser's, and can be omitted when activating from code that has none.
+- `state()` — what the navigator has open and shows, as plain data, as [a form's state](#state) is:
+  - `forms` — every open form: its `name`, `label`, `window` and `caption`, as a form's state gives them, `current: true` on the one the user is in — none under a modal popup —, and `blocked: true` while a docked modal form opened from it masks it. A form that has not arrived yet has the `caption` the request that opened it carried, its `name` where it opens in a `FORMS` window, and `loading: true`: it has no session to call yet;
+  - `windows` — each navigator window that is given elements, by its name, as a [React view of the window](React_windows.md#navigator-window) is given them: `root`, the names of the elements at its top, and `byName`, each element by its name, which `activate` takes. In the mobile layout, where the navigator is a menu of all its elements, there are none.
 
-The React components of a [navigator window](React_windows.md#navigator-window), the [forms window](React_windows.md#forms-window), the [log window](React_windows.md#log-window) and the [window layout](React_windows.md#window-layout) get all five methods directly on `props.controller`. The forms window and the log also keep their own window operations.
+The React components of a [navigator window](React_windows.md#navigator-window), the [forms window](React_windows.md#forms-window), the [log window](React_windows.md#log-window) and the [window layout](React_windows.md#window-layout) get all six methods directly on `props.controller`. The forms window and the log also keep their own window operations.
 
 Activating an element that does not exist, one hidden by a `SHOWIF` — its own or that of a folder above it —, or a folder in the mobile layout, where the navigator is a menu of all its elements, throws. `activate` returns nothing and reports no completion, just as a click does not.
 

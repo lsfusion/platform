@@ -2,9 +2,9 @@ MODULE UiFormState;
 
 REQUIRE System, SystemEvents;
 
-// the forms UiFormStateIT reads the state of (controller.form.state): one form twice - drawn by the platform, and
-// with its rows drawn by a React view (UiFormState.js) -, a list of items with a filter group and their tree; what
-// keeps the form's controller the test reads; and the items it seeds
+// the forms UiFormStateIT reads the state of (controller.form.state, and the navigator's controller's state): one form
+// twice - drawn by the platform, and with its rows drawn by a React view (UiFormState.js) -, a list of items with a
+// filter group and their tree; what keeps the controllers the test reads; and the items it seeds
 
 CLASS UiFsItem 'Item';
 uiFsName 'Name' = DATA STRING[50] (UiFsItem);
@@ -46,6 +46,9 @@ DESIGN uiFsReact {
     }
 }
 
+// the navigator's controller, kept by the JS function of this navigator element
+uiFsKeepNavigator 'Keep navigator' () { INTERNAL CLIENT 'uiFsKeepNavigator'; }
+
 onWebClientInit() + {
     onWebClientInit(r'UiFormState.js') <- 1;
 }
@@ -54,6 +57,7 @@ NAVIGATOR {
     NEW FOLDER uiFs 'UI form state' WINDOW toolbar {
         NEW uiFsPlatform;
         NEW uiFsReact;
+        NEW uiFsKeepNavigator;
     }
 }
 
