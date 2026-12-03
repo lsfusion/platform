@@ -135,8 +135,9 @@ public class UiFormStateIT extends UiTest {
     }
 
     // a ZDATETIME is written as its moment in UTC, as the server writes it in integration - the two moments of the hour
-    // a clock goes back are two strings -, and a call takes it back as the moment it names, by another offset too; the
-    // form's zone here is not the browser's (UTC), so a time of either written as the moment would show
+    // a clock goes back are two strings -, and a call takes it back as the moment it names, by another offset too, read
+    // strictly: a day its month has not, an offset out of range is refused, not taken for another moment; the form's
+    // zone here is not the browser's (UTC), so a time of either written as the moment would show
     @Test
     public void aZonedDateTimeIsItsMomentInUTC() throws Exception {
         exec("UiFormState.uiFsZone", "Europe/Berlin");
@@ -152,6 +153,8 @@ public class UiFormStateIT extends UiTest {
                 kept.answer("form.changeProperty('i.zmoment', i.rows[1].key, i.rows[0].cells.zmoment.value)"); // taken back as it is
                 assertEquals(moment[1], kept.value("i.rows[1].cells.zmoment.value"));
             }
+            for (String wrong : new String[] {"2026-02-30T10:00:00.000Z", "2026-10-25T02:30:00.250+25:00"})
+                assertTrue(wrong, kept.refusal("form.changeProperty('i.zmoment', i.rows[0].key, '" + wrong + "')").contains("is not a date"));
             action(form, "formApply").click();
             close(form);
         } finally {
