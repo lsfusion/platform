@@ -80,6 +80,8 @@ The form's `exec`, `eval`, `evalAction` and `change` — `controller.form` in a 
 - `mcp` — `exec`, `eval` and `evalAction` that make their call as the MCP server's eval tool makes one: `controller.form.mcp.eval(script, ...params)`. The parameters are bound as the tool binds its `params`, and the call resolves with the object the tool answers with, `{results, status}` ([described after the result table](#mcp-calls)).
 - `change(property, ...keyParams, value)` — changes a global property. The last argument is the value, the preceding ones are the keys. When the property's value is an object, the value is its id, and the platform assigns the object with that id — the object picker opens only for interactive editing.
 
+The `Promise` of a call settles once its request is over: the action done — what it waits for the user to do done —, and the form updated with what the action changed, together with what the form's events ask the user then: its [local events](../paradigm/Events.md#local), unless the form handles them asynchronously (`LOCALASYNC`), and the events of a current object that changed.
+
 #### The result {#result}
 
 The result is converted to a JS value:

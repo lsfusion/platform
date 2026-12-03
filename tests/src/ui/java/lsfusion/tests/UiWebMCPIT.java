@@ -1226,6 +1226,20 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form).hasCount(0);
     }
 
+    // ... and a question the call's request asks once its action is done: the form shows in the same request what the
+    // action changed, running its local events then - here one of the change the script made -, and the call answers
+    // that it waits for that question as for one of its action, and with the action's result once it is answered
+    @Test
+    public void aCallAnswersAQuestionItsRequestAsksAfterTheAction() throws Exception {
+        openItems();
+        gridsSettled(); // the form updated in the call's request, not in a later one of the grids': a request waiting puts it off
+        String[] asked = interim(8, "lsfusion_eval", "{\"script\":\"run() { UiWebMCP.uiWebMCPNote() <- 'asks after'; RETURN 7; }\",\"form\":{}}");
+        assertAsks(asked, "question", "After?", "[\"yes\",\"no\"]");
+        assertEquals("7", call(OPERATION_TOOL, operation(asked[1], "yes"), VALUES));
+        assertThat(dialog("After?")).hasCount(0);
+        assertEquals("asked after", formNote());
+    }
+
     // a call held up by a question another call's action asks in the same form - its request waits behind that one's -
     // is not told that question: it answers as one that takes long, and has no question to answer; the call whose
     // action asks is told both of its questions, and once they are answered through it both calls are done

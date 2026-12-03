@@ -78,13 +78,18 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
     // THE PROMISES OF THE REQUESTS ANSWERED HERE that calls return - a view's call (GFormController.requestPromise), an
     // exec / eval / change of a controller (GController) -, kept by the request's index while the request runs, its
-    // continuations too: resolved once it is over (finishRequest), with the result of a controller's call once it comes
-    // (GControllerResultAction), rejected with the reason it failed (dispatchServerFailed, GControllerExceptionAction)
+    // continuations too: settled once it is over (finishRequest), rejected with the reason it failed
+    // (dispatchServerFailed)
     private final NativeHashMap<Long, RequestPromise> requestPromises = new NativeHashMap<>();
     public static class RequestPromise extends PendingPromise {
         // ... made for the agent's call running here, if any (runningOperation): what the request's action waits for the
         // user to do is told to that call (setWait)
         private final JavaScriptObject operation;
+        // ... settled with nothing - a view's call -, or with what the terminal action of a controller's call keeps for
+        // it (GControllerResultAction, GControllerExceptionAction): the action done is not the request done - the form
+        // updated after it runs the form's local events and the events of a current object that changed, which may ask
+        // the user, as the call's own action may
+        private Runnable settle = this::resolve;
 
         private RequestPromise(JavaScriptObject operation) {
             this.operation = operation;
@@ -123,23 +128,25 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     public void finishRequest(long requestIndex) {
         RequestPromise promise = requestPromises.remove(requestIndex);
         if (promise != null)
-            promise.resolve();
+            promise.settle.run();
     }
-    private void resolveRequest(long requestIndex, JavaScriptObject result) {
+    private void failRequest(long requestIndex, String message) {
         RequestPromise promise = requestPromises.remove(requestIndex);
-        if (promise != null) {
-            if (isUndefinedOrNull(result)) // a JS 0 / false / "" is a value: not Java's == null
-                promise.resolve(); // no / a null value -> undefined
-            else
-                promise.resolve(result);
-        }
+        if (promise != null)
+            promise.reject(message, false);
     }
-    // ... whether a call waited for it
-    private boolean rejectRequest(long requestIndex, String message, boolean cancelled) {
-        RequestPromise promise = requestPromises.remove(requestIndex);
+    // ... what a controller's call's Promise is to be settled with: its result - no / a null value is undefined, a JS 0 /
+    // false / "" a value, which Java's == null takes for none -, or its failure, whether a call waits for it
+    private void keepResult(long requestIndex, JavaScriptObject result) {
+        RequestPromise promise = requestPromises.get(requestIndex);
+        if (promise != null)
+            promise.settle = isUndefinedOrNull(result) ? promise::resolve : () -> promise.resolve(result);
+    }
+    private boolean keepFailure(long requestIndex, String message, boolean cancelled) {
+        RequestPromise promise = requestPromises.get(requestIndex);
         if (promise == null)
             return false;
-        promise.reject(message, cancelled);
+        promise.settle = () -> promise.reject(message, cancelled);
         return true;
     }
     // ... and the agent's call a request here is made for
@@ -321,7 +328,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
     public void dispatchServerFailed(ExceptionResult exceptionResult, Runnable onRequestFinished) {
         onServerInvocationFailed(exceptionResult);
-        rejectRequest(exceptionResult.requestIndex, exceptionResult.throwable.getMessage(), false);
+        failRequest(exceptionResult.requestIndex, exceptionResult.throwable.getMessage());
 
         showErrorMessage(exceptionResult.throwable, getPopupOwner()); // need this before to have editContext filled
 
@@ -481,16 +488,16 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     public void execute(GUpdateEditValueAction action) {
     }
 
-    // a controller's answer, its call's Promise settled with it - one no call waits for (a call the client makes itself):
-    // a result is dropped, an error is shown as a failed request's
+    // a controller's answer, what its call's Promise is settled with once the request is over - one no call waits for (a
+    // call the client makes itself): a result is dropped, an error is shown as a failed request's
     @Override
     public void execute(GControllerResultAction action) {
-        resolveRequest(getDispatchingIndex(), GController.getResult(action));
+        keepResult(getDispatchingIndex(), GController.getResult(action));
     }
 
     @Override
     public void execute(GControllerExceptionAction action) {
-        if (!rejectRequest(getDispatchingIndex(), action.message.isEmpty() ? "Cancelled" : action.message, action.cancelled)) // an exception without a message
+        if (!keepFailure(getDispatchingIndex(), action.message.isEmpty() ? "Cancelled" : action.message, action.cancelled)) // an exception without a message
             showErrorMessage(new RemoteMessageDispatchException(action.message), getPopupOwner());
     }
 

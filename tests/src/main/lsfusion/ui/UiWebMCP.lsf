@@ -66,6 +66,12 @@ FORM uiWebMCPItems 'WebMCP items'
     PROPERTIES(t) READONLY node = uiWebMCPName
 ;
 
+// a question asked once the action that set the note to this is done, in its request: a local event of the change,
+// which the form runs as it shows what the action changed
+WHEN LOCAL FORMS uiWebMCPItems uiWebMCPNote() = 'asks after' DO
+    ASK 'After?' DO
+        uiWebMCPNote() <- 'asked after';
+
 // a property drawn as a selection, its value picked among the names of the objects it links to - as the server draws a
 // customer's name on an invoice's card, among a few customers; SELECT says it here, the statistics of the test's database
 // being no guide: the parent of the item c, on its card, and the same the form does not show; and of the items in the
