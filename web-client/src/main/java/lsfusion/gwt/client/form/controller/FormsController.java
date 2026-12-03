@@ -789,10 +789,10 @@ public abstract class FormsController {
     }
 
     // THE OPEN FORMS as the navigator's state lists them (GNavigatorActionDispatcher.getState), in the order an address
-    // finds them in (findForms): each form by its address (GFormState.writeAddress), whether it is the current one - the
-    // form the user is in, none under a modal popup -, and whether a docked modal form opened from it masks it
-    // (FormDockable.hasBlockingForm); a form that has not arrived by the caption the request that opened it carried, and
-    // its name where its window knows it (a docked one), `loading` - no session to call yet
+    // finds them in (findForms): each form by its address (GFormState.writeAddress) - whether it is the current one, and
+    // whether a form opened from it blocks it, among it -; a form that has not arrived by the caption the request that
+    // opened it carried, and its name where its window knows it (a docked one), `loading` - no session to call yet -,
+    // whether it is the current one too: it has opened none to block it
     public JavaScriptObject getFormsState() {
         FormContainer currentForm = MainFrame.getCurrentForm();
         JavaScriptObject forms = emptyArray();
@@ -805,9 +805,8 @@ public abstract class FormsController {
                 setField(entry, "name", getCanonicalName(formContainer));
                 setField(entry, "caption", formContainer.requestedCaption);
                 setField(entry, "loading", true);
+                setFlag(entry, "current", formContainer == currentForm);
             }
-            setFlag(entry, "current", formContainer == currentForm);
-            setFlag(entry, "blocked", formContainer instanceof FormDockable && ((FormDockable) formContainer).hasBlockingForm());
             push(forms, entry);
         }
         return forms;

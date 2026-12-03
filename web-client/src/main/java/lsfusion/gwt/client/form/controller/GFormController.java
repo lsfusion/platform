@@ -1804,8 +1804,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // the close would wait for the editor to end. A form that one opened from it blocks is not closed while that one
     // is open: its tab offers no close then
     public JavaScriptObject close(String surface) {
-        FormDockable dockable = getDockable(surface, "closed");
-        if (dockable.hasBlockingForm())
+        getDockable(surface, "closed");
+        if (isBlocked())
             throw GwtClientUtils.refusal(controllerPrefix(surface) + "the form is blocked by a form opened from it, and is not closed while that one is open");
         checkCommitEditing();
         return requestPromise(call -> closePressed(CancelReason.HIDE, call));
@@ -2776,6 +2776,15 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // (GFormState.writeAddress), which the page shows as lsfusion-form-window
     public String getDockedWindow() {
         return formContainer.getDockedWindow();
+    }
+    // ... whether it is the current form - the one the user is in, none under a modal popup -, and whether a docked
+    // modal form opened from it masks it, which its close is refused by: what its state and the navigator's say of it
+    // (GFormState.writeAddress)
+    public boolean isCurrent() {
+        return MainFrame.getCurrentForm() == formContainer;
+    }
+    public boolean isBlocked() {
+        return formContainer instanceof FormDockable && ((FormDockable) formContainer).hasBlockingForm();
     }
     // ... and the views a grid's rows may be shown as, and the one they are, the grid's table's (GGridController): none
     // where React draws the rows - what the form's state says of them (GFormState)

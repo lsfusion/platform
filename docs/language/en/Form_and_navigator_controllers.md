@@ -291,7 +291,7 @@ Pass `item.objects` from an `'objects'` result straight back as a row, to act on
 ```js
 controller.form.state();
 // {
-//   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Invoice',
+//   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Invoice', current: true,
 //   properties: { total: { value: 120, readOnly: true, caption: 'Total', type: 'number', askConfirm: false } },
 //   groups: {
 //     l: {
@@ -312,6 +312,7 @@ controller.form.state();
 | --- | --- |
 | `name`, `label`, `window` | The form's address, as a call of the page's tool names a form: its name, the label it was opened with — `''` for none —, and the `FORMS` window it is docked into, where it is |
 | `caption` | Its caption |
+| `current`, `blocked` | Whether it is the form the user is in — none under a modal popup —, and whether a docked modal form opened from it masks it, which `close` is refused by; each there only when it is so |
 | `properties` | The properties of the empty group, by name: each its `value` and its attributes |
 | `filterGroups` | The filter groups of the form level — of filters on no object —, as a group's |
 | `groups` | Each object group, by its name |
@@ -491,8 +492,9 @@ It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `op
 
 - `activate(canonicalName[, event])` — does what clicking that navigator element does: selects the folder, or runs the action, opening its form the same optimistic way. `canonicalName` is the element's [canonical name](IDs.md). `event` is the event of the click, React's own or the browser's, and can be omitted when activating from code that has none.
 - `state()` — what the navigator has open and shows, as plain data, as [a form's state](#state) is:
-  - `forms` — every open form: its `name`, `label`, `window` and `caption`, as a form's state gives them, `current: true` on the one the user is in — none under a modal popup —, and `blocked: true` while a docked modal form opened from it masks it. A form that has not arrived yet has the `caption` the request that opened it carried, its `name` where it opens in a `FORMS` window, and `loading: true`: it has no session to call yet;
-  - `windows` — each navigator window that is given elements, by its name, as a [React view of the window](React_windows.md#navigator-window) is given them: `root`, the names of the elements at its top, and `byName`, each element by its name, which `activate` takes. In the mobile layout, where the navigator is a menu of all its elements, there are none.
+  - `forms` — every open form: its `name`, `label`, `window`, `caption`, `current` and `blocked`, as a form's state gives them. A form that has not arrived yet has the `caption` the request that opened it carried, its `name` where it opens in a `FORMS` window, and `loading: true`: it has no session to call yet;
+  - `windows` — each navigator window that is given elements, by its name, as a [React view of the window](React_windows.md#navigator-window) is given them: `root`, the names of the elements at its top, and `byName`, each element by its name, which `activate` takes. In the mobile layout, where the navigator is a menu of all its elements, there are none;
+  - `menu` — in the mobile layout only, the menu's elements, in the same shape: every element under the navigator's root, `root` its top ones. A folder opens in place there, so `activate` takes none.
 
 The React components of a [navigator window](React_windows.md#navigator-window), the [forms window](React_windows.md#forms-window), the [log window](React_windows.md#log-window) and the [window layout](React_windows.md#window-layout) get all six methods directly on `props.controller`. The forms window and the log also keep their own window operations.
 

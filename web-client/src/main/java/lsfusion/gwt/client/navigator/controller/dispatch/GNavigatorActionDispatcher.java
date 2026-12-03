@@ -130,11 +130,14 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
 
     // THE NAVIGATOR'S STATE, what its controller's state() gives - a snapshot, plain data, as a form's is (GFormState):
     // the open forms, by the address a call of a form takes (FormsController.getFormsState), and the navigator's
-    // windows, with the elements `activate` takes (GNavigatorController.getWindowsState)
+    // windows, with the elements `activate` takes (GNavigatorController.getWindowsState) - in the mobile layout, which
+    // has none, its menu of all of them (getMenuState)
     private JavaScriptObject getState() {
         JavaScriptObject state = GwtClientUtils.newObject();
         GwtClientUtils.setField(state, "forms", formsController.getFormsState());
         GwtClientUtils.setField(state, "windows", navigatorController.getWindowsState());
+        if (MainFrame.mobile)
+            GwtClientUtils.setField(state, "menu", navigatorController.getMenuState());
         return state;
     }
 

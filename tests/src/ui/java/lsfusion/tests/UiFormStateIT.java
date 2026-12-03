@@ -47,6 +47,7 @@ public class UiFormStateIT extends UiTest {
 
             assertEquals(name, "[\"datetime\",\"zdatetime\",false,false,false,\"t\"]", kept.value("JSON.stringify([i.properties.moment.type,"
                     + " i.properties.zmoment.type, i.filtersManual, i.filtersPending, i.updatePending, n.tree])"));
+            assertEquals(name, "[true,null]", kept.value("JSON.stringify([s.current, s.blocked])")); // the form the user is in
             assertEquals(name, true, kept.value("i.filterProperties.some(p => p.property === 'qty' && p.type === 'number' && p.compares.length > 0)"));
             kept.answer("form.changeFilter('i.name', '" + items[0] + "')");
             kept.waitFor("i.filter.name.active === true && i.rows.length === 1");
@@ -116,9 +117,10 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
-    // ... and in the mobile layout, which a narrow page gets, the navigator is a menu of all its elements: no windows
+    // ... and in the mobile layout, which a narrow page gets, the navigator is a menu of all its elements: no windows,
+    // the menu's elements instead, in the same shape - a folder among them, which activate does not take there
     @Test
-    public void theNavigatorsStateHasNoWindowsInTheMobileLayout() {
+    public void theNavigatorsStateGivesTheMenuInTheMobileLayout() {
         page.setViewportSize(549, 620);
         page.reload();
         Locator menu = page.locator("#mobileMenuOffcanvas");
@@ -127,6 +129,9 @@ public class UiFormStateIT extends UiTest {
         menu.locator("[lsfusion-container='UiFormState.uiFsKeepNavigator']").click(); // an action is run
         navigator.drawn();
         assertEquals("{}", navigator.value("JSON.stringify(s.windows)"));
+        assertEquals("[true,true,false]", navigator.value("JSON.stringify([s.menu.byName['" + FOLDER + "'].folder,"
+                + " s.menu.byName['" + FOLDER + "'].children.indexOf('UiFormState.uiFsKeepNavigator') >= 0,"
+                + " s.menu.byName['UiFormState.uiFsKeepNavigator'].folder])"));
     }
 
     // a ZDATETIME is written as its moment in UTC, as the server writes it in integration - the two moments of the hour

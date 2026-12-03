@@ -103,13 +103,16 @@ public class GFormState {
 
     // WHERE A FORM IS: what the page's tool addresses it by (WebMCP.readForm, FormsController.findForm) - its name; the
     // label it was opened with, '' for none, which names the forms opened with none; the FORMS window it is docked into,
-    // if any - and its caption, the one its tab shows. The navigator's state lists the open forms by it too
+    // if any - and its caption, the one its tab shows; whether it is the current one, and whether a form opened from it
+    // blocks it, which its close is refused by. The navigator's state lists the open forms by it too
     public static void writeAddress(JavaScriptObject target, GFormController form) {
         GForm model = form.getForm();
         setField(target, "name", model.canonicalName);
         setField(target, "label", form.formId != null ? form.formId : "");
         emitPresent(target, "window", form.getDockedWindow());
         emitPresent(target, "caption", model.mainContainer.caption);
+        setFlag(target, "current", form.isCurrent());
+        setFlag(target, "blocked", form.isBlocked());
     }
 
     // a property the form's controller names - by its name in its group, as readClassicProperty reads one: it has

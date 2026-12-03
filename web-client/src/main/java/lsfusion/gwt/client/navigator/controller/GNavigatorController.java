@@ -175,7 +175,7 @@ public abstract class GNavigatorController implements GINavigatorController {
 
     // THE NAVIGATOR'S WINDOWS as its state gives them (GNavigatorActionDispatcher.getState): each window that is given
     // elements, by its name, as a React view of the window is given them (ReactNavigatorView.buildData); none in the
-    // mobile layout, where the navigator is a menu of all its elements, which update draws no window of
+    // mobile layout, where the navigator is a menu of all its elements, which update draws no window of (getMenuState)
     public JavaScriptObject getWindowsState() {
         JavaScriptObject windows = GwtClientUtils.newBareObject();
         if (MainFrame.mobile)
@@ -187,6 +187,19 @@ public abstract class GNavigatorController implements GINavigatorController {
                 GwtClientUtils.setField(windows, window.canonicalName, ReactNavigatorView.buildData(elements, selected.get(window)));
         }
         return windows;
+    }
+    // ... and that menu (MobileNavigatorView), as a window's elements are given: every element under the root, a
+    // folder's opening in place, none selected
+    public JavaScriptObject getMenuState() {
+        LinkedHashSet<GNavigatorElement> elements = new LinkedHashSet<>();
+        addMenuElements(root, elements);
+        return ReactNavigatorView.buildData(elements, null);
+    }
+    private static void addMenuElements(GNavigatorElement folder, LinkedHashSet<GNavigatorElement> elements) {
+        for (GNavigatorElement element : folder.children) {
+            elements.add(element);
+            addMenuElements(element, elements);
+        }
     }
 
     // deliberately not skipping hidden elements: the folder is picked before the view's hide check, so a hidden

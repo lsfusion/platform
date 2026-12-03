@@ -47,7 +47,7 @@ and each element contains:
 | `selected` | Whether it is the selected element **of this window** |
 | `children` | The canonical names of its children that this window draws |
 
-An element declared [`NOCUSTOM`](NAVIGATOR_statement.md) is drawn by the platform, so what it draws is not projected: its entry contains `name`, `caption`, `image`, `hidden`, `children` and `platformDrawn: true`, and none of the rest. While its `hidden` is `true`, `<Platform>` hides the [place](#standard-button) of its button.
+An element declared [`NOCUSTOM`](NAVIGATOR_statement.md) is drawn by the platform, so what only its button uses is not projected: its entry contains `name`, `caption`, `image`, `hidden`, `folder`, `selected`, `children` and `platformDrawn: true`, and no `elementClass`. While its `hidden` is `true`, `<Platform>` hides the [place](#standard-button) of its button.
 
 The window is given the elements it is responsible for: an element assigned to another window, and a subtree excluded because its parent is not selected, are absent — the same rule that decides what the standard toolbar draws. What that rule keeps, the projection keeps, hidden or not.
 
