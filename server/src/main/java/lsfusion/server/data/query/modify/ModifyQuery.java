@@ -209,6 +209,8 @@ public class ModifyQuery {
     }
 
     public boolean isEmpty() {
-        return change.isEmpty();
+        // packed as compile packs it: a where can become FALSE only then, and the empty select compiled for it gives its keys
+        // as bare NULLs, which a DELETE ... USING compares as text with the keys of the table
+        return change.pack().isEmpty();
     }
 }
