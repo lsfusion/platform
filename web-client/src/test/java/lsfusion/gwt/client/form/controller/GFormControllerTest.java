@@ -757,6 +757,116 @@ public class GFormControllerTest extends GWTTestCase {
         assertTrue(refusalOf(() -> call(controller, "state", parse("{\"count\": 1.5}"))).contains("controller.form.state(): 'count' must be a whole number, 0 or more"));
     }
 
+    // THE STATE HAS WHAT A REACT VIEW IS GIVEN of a group - its rows and its columns, its user filters and what a
+    // condition can be on, a FILTER with its condition, its filter controls and its toolbar, each part where a view
+    // draws it -: every field of each view's node is the state's, under the state's name, with the same value, or one
+    // the state leaves out, for the reason said (drift) - so what a view is given anew is the state's too, or said not
+    // to be -, and each of those parts is drawn, so none is let through for want of a view that draws it
+    public void testTheStateHasWhatAReactViewIsGiven() {
+        FiltersForm filters = new FiltersForm(true);
+        filters.boxInBoard();
+        filters.controlsInBoard();
+        GGrid grid = filters.group.grid;
+        grid.toolbar.visible = true; // TOOLBARSYSTEM(items) in the board too
+        grid.toolbar.nativeSID = "c12";
+        layout(grid.toolbar);
+        filters.board.add(grid.toolbar);
+        for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity)) // as the server gives them
+            column.cellType = column.valueType;
+        filters.deliver(true);
+        GFormController controller = filters.controller();
+        filters.change(controller, "price", 5.0); // a FILTER with a condition: its value, and the list of conditions
+        JavaScriptObject state = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
+        assertEquals("true", jsonStringify(field(field(field(state, "filter"), "price"), "active")));
+        assertEquals("", drift(state, viewNodes(controller, grid, filters.view(controller)),
+                "list,orders,filter,filters,filterProperties,filtersManual,filtersPending,manual,updatePending,listView,listViews"));
+    }
+    // the nodes of a group in the views that draw its parts: the rows' view, and the board
+    private static native JavaScriptObject viewNodes(GFormController controller, GGrid grid, Object board) /*-{
+        var projection = controller.@lsfusion.gwt.client.form.controller.GFormController::reactData;
+        var rows = projection.@lsfusion.gwt.client.form.design.view.GReactFormData::views.@lsfusion.gwt.client.base.jsni.NativeSIDMap::get(*)(grid);
+        var state = board.@lsfusion.gwt.client.form.design.view.ReactContainerView::state;
+        return [rows.@lsfusion.gwt.client.form.design.view.GReactFormData.ViewState::current()().items,
+                state.@lsfusion.gwt.client.form.design.view.GReactFormData.ViewState::current()().items];
+    }-*/;
+    // what each view's node of a group says that the form's state of it does not, one line each - none where it says
+    // all of it: a node's field under the state's name - its property entries under `properties`, its rows (`list`)
+    // under `rows`, a row's cells under `cells`, a filter group under `filterGroups` -, with the same value, of an
+    // entry, a row and a cell field by field, but what the state leaves out, for the reason said; and a line for each
+    // of the parts named that no view drew
+    private static native String drift(JavaScriptObject state, JavaScriptObject nodes, String parts) /*-{
+        var nodeOnly = { // what the state leaves out of a group's node, and why
+            byKey: "the rows by their keys: the state's rows carry their keys",
+            keys: "the same",
+            options: "the group's display options, for a view's own drawing: no call takes them",
+            viewFilters: "the conditions a view states over the rows it draws, its own: the client keeps them nowhere but in the view's node",
+            filterControlsVisible: "whether the page shows the filter controls: changeFilters states the conditions whatever it shows"
+        };
+        var columnOnly = { // ... of a column's entry
+            current: "whether the grid's selection is on the column: the drawn grid's, which a call moves (changeColumn) before it copies or pastes",
+            selected: "the same, of the columns selected"
+        };
+        var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
+        var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
+        var drift = [], drawn = {};
+        var same = function (what, view, state) {
+            if (JSON.stringify(view) !== JSON.stringify(state))
+                drift.push(what + ": " + JSON.stringify(view) + " in a view, " + JSON.stringify(state) + " in the state");
+        };
+        var entry = function (what, view, state, only) { // an entry, a cell: each field of a view's
+            if (!state)
+                return drift.push(what + ": none in the state");
+            for (var field in view)
+                if (!(field in only))
+                    same(what + "." + field, view[field], state[field]);
+        };
+        nodes.forEach(function (node) {
+            var names = node.properties || [];
+            for (var field in node) {
+                var value = node[field];
+                drawn[field] = true;
+                if (field in nodeOnly)
+                    continue;
+                if (field === 'properties')
+                    names.forEach(function (name) {
+                        if (!(name in state.properties))
+                            drift.push(name + ": no property of the state's");
+                    });
+                else if (field === 'list') {
+                    same("the rows' keys", value.map(function (row) { return row.key; }), state.rows.map(function (row) { return row.key; }));
+                    value.forEach(function (row, i) {
+                        var stated = state.rows[i] || { cells: {} };
+                        for (var rowField in row) {
+                            if (rowField in rowOnly)
+                                continue;
+                            if (names.indexOf(rowField) >= 0)
+                                entry("rows[" + i + "]." + rowField, row[rowField], stated.cells[rowField], cellOnly);
+                            else if (rowField === 'current') // the state says only the current one is
+                                same("rows[" + i + "].current", row.current, !!stated.current);
+                            else
+                                same("rows[" + i + "]." + rowField, row[rowField], stated[rowField]);
+                        }
+                    });
+                } else if (names.indexOf(field) >= 0)
+                    entry(field, value, state.properties[field], columnOnly);
+                else if (field in state.filterGroups)
+                    same(field, value, state.filterGroups[field]);
+                else if (field === 'filter') {
+                    for (var name in value)
+                        entry("filter." + name, value[name], state.filter && state.filter[name], {});
+                } else if (field in state)
+                    same(field, value, state[field]);
+                else
+                    drift.push(field + ": none in the state");
+            }
+        });
+        parts.split(",").forEach(function (part) {
+            if (!drawn[part])
+                drift.push(part + ": no view drew it");
+        });
+        return drift.join("\n");
+    }-*/;
+
     // The statistics of a column answer the object of their fields - a value of the property's by its class, a field
     // the property's class has none of null, a BOOLEAN's least value too -, null for a late request the server did not
     // run, as the sum's, and a failed request rejects them.
