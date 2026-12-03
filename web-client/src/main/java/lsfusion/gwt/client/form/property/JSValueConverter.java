@@ -7,11 +7,14 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GADateType;
 import lsfusion.gwt.client.classes.data.GColorType;
+import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GFileType;
 import lsfusion.gwt.client.classes.data.GIntegralType;
 import lsfusion.gwt.client.classes.data.GIntervalType;
 import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
+import lsfusion.gwt.client.classes.data.GTimeType;
+import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.form.property.cell.classes.ColorDTO;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 
@@ -209,6 +212,23 @@ public class JSValueConverter {
         if (type instanceof GADateType)
             return "date";
         return "string";
+    }
+    // ... and as JSON has it (GValueFormat.JSON), where the value is a string of a shape of its own, which a call takes
+    // back (convertFromJSValue): named by its kind - a date's other kinds (each an ISO string of its own:
+    // GADateType.formatISOExactString), an interval, a color
+    public static String getJSONTypeName(GType type) {
+        GType dataType = type != null ? type.getDataType() : null;
+        if (dataType instanceof GZDateTimeType)
+            return "zdatetime";
+        if (dataType instanceof GDateTimeType)
+            return "datetime";
+        if (dataType instanceof GTimeType)
+            return "time";
+        if (dataType instanceof GIntervalType)
+            return "interval";
+        if (dataType instanceof GColorType)
+            return "color";
+        return getJSTypeName(type);
     }
 
     // a footer is converted by its type alone: a property named image names an image by its value, not by its footer,

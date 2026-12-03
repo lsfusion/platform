@@ -4,7 +4,8 @@ REQUIRE System, SystemEvents;
 
 // the forms UiFormStateIT reads the state of (controller.form.state, and the navigator's controller's state): one form
 // twice - drawn by the platform, and with its rows drawn by a React view (UiFormState.js) -, a list of items with a
-// filter group and their tree; what keeps the controllers the test reads; and the items it seeds
+// filter group, a FILTER of their name, and their tree; what keeps the controllers the test reads; and the items it
+// seeds
 
 CLASS UiFsItem 'Item';
 uiFsName 'Name' = DATA STRING[50] (UiFsItem);
@@ -21,7 +22,7 @@ META uiFsForm(form, caption)
     FORM form caption
         PROPERTIES() uiFsKeep
         OBJECTS i = UiFsItem PAGESIZE 0
-        PROPERTIES(i) name = uiFsName, qty = uiFsQty, moment = uiFsMoment
+        PROPERTIES(i) name = uiFsName FILTER, qty = uiFsQty, moment = uiFsMoment
         PROPERTIES(i) zmoment = uiFsZMoment
         FILTERS uiFsShown(i)
         ORDERS name

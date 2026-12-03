@@ -6,6 +6,9 @@ import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.filter.GFilterGroupController;
 import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
+import lsfusion.gwt.client.form.filter.user.GFilter;
+import lsfusion.gwt.client.form.filter.user.GUserFilter;
+import lsfusion.gwt.client.form.filter.user.GUserFiltersController;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
@@ -21,6 +24,7 @@ import lsfusion.gwt.client.form.property.JSValueConverter;
 
 import java.util.ArrayList;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import static lsfusion.gwt.client.base.GwtClientUtils.*;
 import static lsfusion.gwt.client.form.design.view.GPropertyProjection.*;
@@ -83,6 +87,7 @@ public class GFormState {
             if (property.groupObject == null && isNamed(property))
                 setField(properties, property.integrationSID, writePanelEntry(property));
         setField(state, "properties", properties);
+        setField(state, "filterGroups", writeFilterGroups(null));
 
         JavaScriptObject groupNodes = newBareObject(), treeNodes = newBareObject();
         for (GGroupObject group : model.groupObjects)
@@ -117,8 +122,9 @@ public class GFormState {
     }
 
     // ===== A PROPERTY of a panel - of the form level, or a group's -: its one cell, every reader of it there, and what
-    // the property is; of a group's rows: its column - the readers of the column, and what the property is -, and its
-    // cells in the rows, the readers of a cell. An action has no value: a change of it with none runs it
+    // the property is; of a group's rows: its column - the readers of the column, whether it can be changed where
+    // READONLYIF says nothing, and what the property is -, and its cells in the rows, the readers of a cell. An action
+    // has no value: a change of it with none runs it
     private JavaScriptObject writePanelEntry(GPropertyDraw property) {
         JavaScriptObject entry = writeCell(property, GGroupObjectValue.EMPTY, present(property.getPresentationReaders()));
         writeFacts(entry, property);
@@ -126,12 +132,20 @@ public class GFormState {
     }
     private JavaScriptObject writeColumn(GPropertyDraw property) {
         JavaScriptObject entry = newObject();
-        writeAttributes(entry, property, form.getPropertyController(property), getReaders(property, true), GGroupObjectValue.EMPTY);
+        GPropertyController controller = form.getPropertyController(property);
+        emitCellAttributes(entry, property, getReaders(property, true), reader -> controller.getAttributeAt(property, reader, GGroupObjectValue.EMPTY), GValueFormat.JSON);
         writeFacts(entry, property);
         return entry;
     }
+    // ... what the property is - and the kind of the value a change of it takes, where it is not the kind of its own
+    // value: the input its change asks for (getExternalChangeType), as a call's value is read (convertFromJSUndefValue),
+    // of a property shown by one value and changed by another, an object's name changed by its id - none of a
+    // selection, whose change takes its options as its value has them (GReactFormData.changeCell)
     private void writeFacts(JavaScriptObject entry, GPropertyDraw property) {
         emitPropertyFacts(entry, property, GValueFormat.JSON);
+        String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
+        if (property.select == null && changeType != null && !changeType.equals(getTypeName(property, GValueFormat.JSON)))
+            setField(entry, "changeType", changeType);
         if (property.isAction())
             setField(entry, "action", true);
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
@@ -146,11 +160,6 @@ public class GFormState {
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
         return cell;
     }
-    // ... what these readers say of it there (as a React view's entry has it, emitAttributes)
-    private static void writeAttributes(JavaScriptObject entry, GPropertyDraw property, GPropertyController controller, GPropertyReader[] readers, GGroupObjectValue key) {
-        for (GPropertyReader reader : readers)
-            emitAttribute(entry, reader, controller.getAttributeAt(property, reader, key), property, GValueFormat.JSON);
-    }
     // ... a property of a group's rows, with the readers of its cells, taken once for all the rows
     private static final class RowsProperty {
         final GPropertyDraw property;
@@ -162,8 +171,9 @@ public class GFormState {
         }
     }
 
-    // ===== A GROUP: its properties; of a group in LIST view, its rows, and of one not in a tree its sortings, its user
-    // filters and its toolbar - a tree's are the tree's -; and its filter groups
+    // ===== A GROUP: its properties; of a group in LIST view, its rows and the FILTERs of its properties, and of one
+    // not in a tree its sortings, its user filters and its toolbar - its update mode, whether the server holds changes
+    // back, its views -, of a tree's the tree's name, whose they are; and its filter groups
     private JavaScriptObject writeGroup(GGroupObject group) {
         JavaScriptObject node = newObject();
         ArrayList<RowsProperty> columns = new ArrayList<>();
@@ -178,15 +188,36 @@ public class GFormState {
 
         if (group.viewType.isList()) {
             writeRows(node, group, columns);
-            if (!group.isInTree()) {
+            setField(node, "filter", writePropertyFilters(group));
+            if (group.isInTree())
+                setField(node, "tree", group.parent.name);
+            else {
                 writeLists(node, group.grid);
                 setField(node, "manual", form.isManualUpdate(group));
+                setField(node, "updatePending", form.isUpdatePending(group));
                 GListViewController views = form.getListViewController(group.grid);
                 setField(node, "listViews", writeListViews(views));
                 setField(node, "listView", getListViewName(views));
             }
         }
-
+        setField(node, "filterGroups", writeFilterGroups(group));
+        return node;
+    }
+    // ... the FILTERs of its properties - FILTER(<property>) - its table's user filters keep (one the design removes
+    // is none), each as a React view's is (writeFilter), by its property's name: what changeFilter takes
+    private JavaScriptObject writePropertyFilters(GGroupObject group) {
+        JavaScriptObject filters = newBareObject();
+        GUserFiltersController userFilters = form.getUserFiltersController(group);
+        for (GFilter filter : group.getDrawComponent().filters)
+            if (filter.property.groupObject == group && isNamed(filter.property)) {
+                GUserFilter slot = userFilters.getSlotEntry(filter);
+                if (slot != null)
+                    setField(filters, filter.property.integrationSID, writeFilter(filter, slot, GValueFormat.JSON));
+            }
+        return filters;
+    }
+    // ... and its filter groups - or the form level's (null): of filters on no object -, by their names
+    private JavaScriptObject writeFilterGroups(GGroupObject group) {
         JavaScriptObject filterGroups = newBareObject();
         for (GRegularFilterGroup filterGroup : model.regularFilterGroups)
             if (filterGroup.groupObject == group && filterGroup.name != null) {
@@ -194,8 +225,7 @@ public class GFormState {
                 if (controller != null) // a filter group with no filters has none, nor a view of either kind
                     setField(filterGroups, filterGroup.name, writeFilterGroup(filterGroup, controller.getFilter()));
             }
-        setField(node, "filterGroups", filterGroups);
-        return node;
+        return filterGroups;
     }
 
     // ... its rows - of a tree's group, its nodes as they hang, in the tree's order (GTreeController.forEachTreeRow) -,
@@ -277,11 +307,17 @@ public class GFormState {
 
     // ... of a table - a list group's grid, or a tree -: its sortings and its user filters, the working list of the
     // table's model - its first group's -, as a React view's lists give them: no condition a view lists none of
-    // (isProjectableCondition) - an action's, which the platform's list holds while it has no value
+    // (isProjectableCondition) - an action's, which the platform's list holds while it has no value -; what a condition
+    // can be on (filterProperties), and whether the conditions wait for an apply - its mode, and whether anything waits
+    // (filtersManual, filtersPending)
     // - changeOrders and changeFilters take them back
     private void writeLists(JavaScriptObject node, GGridProperty table) {
+        GUserFiltersController userFilters = form.getUserFiltersController(table.getGroups().get(0));
+        Predicate<GPropertyDraw> listed = property -> isNamed(property) && isProjectableCondition(property);
         setField(node, "orders", writeOrders(table, form, this::isNamed));
-        setField(node, "filters", writeConditions(table, form.getUserFiltersController(table.getGroups().get(0)).getConditions(),
-                property -> isNamed(property) && isProjectableCondition(property), GValueFormat.JSON));
+        setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON));
+        setField(node, "filterProperties", getFilterProperties(model, table, listed, GValueFormat.JSON));
+        setField(node, "filtersManual", userFilters.isManual());
+        setField(node, "filtersPending", userFilters.isPending());
     }
 }

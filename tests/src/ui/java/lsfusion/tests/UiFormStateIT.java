@@ -34,14 +34,24 @@ public class UiFormStateIT extends UiTest {
     }
 
     // what the state gives a call takes back as it is, whoever draws the form: a row's key - the current row, the row
-    // of a change, the node of a tree to open -, a date and time to the millisecond, a filter group by its name and the
-    // index of a filter, the sortings and the user filters as they are listed; and a filter of the state narrows it to
-    // a group and a window of its rows, the current row there all the same
+    // of a change, the node of a tree to open -, a date and time to the millisecond, a property's FILTER by its name, a
+    // filter group by its name and the index of a filter, the sortings and the user filters as they are listed, and a
+    // tree by the name its groups give; and a filter of the state narrows it to a group and a window of its rows, the
+    // current row there all the same. It says the kind of a value a call takes - a date's to its kind -, what a
+    // condition can be on, and that nothing waits for an apply
     @Test
     public void aCallTakesBackWhatTheStateGives() throws Exception {
         for (String name : new String[] {"UiFormState.uiFsPlatform", "UiFormState.uiFsReact"}) {
             String[] items = seed();
             Locator form = keep(name, items);
+
+            assertEquals(name, "[\"datetime\",\"zdatetime\",false,false,false,\"t\"]", kept.value("JSON.stringify([i.properties.moment.type,"
+                    + " i.properties.zmoment.type, i.filtersManual, i.filtersPending, i.updatePending, n.tree])"));
+            assertEquals(name, true, kept.value("i.filterProperties.some(p => p.property === 'qty' && p.type === 'number' && p.compares.length > 0)"));
+            kept.answer("form.changeFilter('i.name', '" + items[0] + "')");
+            kept.waitFor("i.filter.name.active === true && i.rows.length === 1");
+            kept.answer("form.changeFilter('i.name', null)");
+            kept.waitFor("i.filter.name.active === false && i.rows.length === 3");
 
             kept.answer("form.changeObject('i', i.rows[1].key)");
             kept.waitFor("i.current.key === i.rows[1].key");

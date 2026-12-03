@@ -313,26 +313,31 @@ controller.form.state();
 | `name`, `label`, `window` | The form's address, as a call of the page's tool names a form: its name, the label it was opened with — `''` for none —, and the `FORMS` window it is docked into, where it is |
 | `caption` | Its caption |
 | `properties` | The properties of the empty group, by name: each its `value` and its attributes |
+| `filterGroups` | The filter groups of the form level — of filters on no object —, as a group's |
 | `groups` | Each object group, by its name |
-| `trees` | Each tree, by its name: `groups`, the names of its groups, top down, and the tree's `orders` and `filters` |
+| `trees` | Each tree, by its name: `groups`, the names of its groups, top down, and the tree's `orders`, `filters`, `filterProperties`, `filtersManual` and `filtersPending` |
 
 A group has:
 
 | Field | What it holds |
 | --- | --- |
-| `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column; of a panel property, its `value` for the current object and its attributes |
+| `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column and the property's own `readOnly` or `disabled`, which a cell has where its `READONLYIF` says nothing; of a panel property, its `value` for the current object and its attributes |
 | `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, which a method takes as the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
 | `current` | The current row, the object a row is, wherever it is among the rows; `null` while there is none. The current row has `current: true` |
 | `rowCount` | How many rows the client has — not how many the filters leave, which [`getCount`](#across-containers) asks the server |
 | `orders`, `filters` | Its sortings and its user filters, as `changeOrders` and `changeFilters` take them back; a group of a tree has none, the tree has them |
+| `filterProperties` | What a condition can be on, as a React view is given it ([properties a condition can be on](React_filters_and_toolbar.md#filter-properties)): each property's `property`, `caption`, the `type` of a condition's value, `compares` and `defaultCompare`; a group of a tree has none, the tree has them |
+| `filtersManual`, `filtersPending` | Whether the conditions wait for `applyFilters` — the manual apply mode —, and whether any does; a group of a tree has none, the tree has them |
+| `filter` | The `FILTER` of each of its properties that has one, by the property's name, which `changeFilter` takes: as a React view is given it ([property filters](React_filters_and_toolbar.md#property-filters)) — `active`, whether it has a condition, its `compare`, `negation` and `or`, kept with none too, its `value`, `null` with none, the property's `caption` and the `type` of the condition's value |
 | `filterGroups` | Each filter group, by its name: `value`, the index of the filter selected, `null` for none; `filters`, their captions; `canClear` |
-| `manual`, `listView`, `listViews` | Whether its update is manual, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
+| `manual`, `updatePending`, `listView`, `listViews` | Whether its update is manual, whether the server holds changes back then, which `update` brings, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
+| `tree` | Of a group of a tree, the tree's name, which `changeOrders`, `changeFilters` and the tree's own methods take |
 
 A group in `PANEL` view has only `properties` and `filterGroups`.
 
-The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action also says `action: true`, and has no `value`: a `changeProperty` with none runs it. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the last one read, and one that changed meanwhile is `null` ([hidden components](../paradigm/Form_design.md#hidden)).
+The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action also says `action: true`, and has no `value`: a `changeProperty` with none runs it. `changeType` is the kind of the value a change of the property takes, as `changeProperty` reads it, where it is not `type`: of a property shown by one value and changed by another — the name of an object, changed by its id —, or of an action that asks for a value. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the last one read, and one that changed meanwhile is `null` ([hidden components](../paradigm/Form_design.md#hidden)).
 
-A value is in the format the form's controller takes back ([value formats](#value-formats)): as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in, and a `ZDATETIME` as its moment in UTC (`'2026-11-15T07:30:15.250Z'`) — as the server writes them in integration. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address.
+A value is in the format the form's controller takes back ([value formats](#value-formats)): as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in, and a `ZDATETIME` as its moment in UTC (`'2026-11-15T07:30:15.250Z'`) — as the server writes them in integration. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address. `type` names the kind of a value given as a string of a format of its own — `date`, `time`, `datetime`, `zdatetime`, `interval`, `color` ([value formats](#value-formats)) —, so a value can be written into an empty cell too.
 
 Each call builds a new object, which does not change as the form does. A read changes nothing and asks the server nothing: a closed form refuses it, a [batch](#batch) does not — in one it shows what the calls before it changed.
 

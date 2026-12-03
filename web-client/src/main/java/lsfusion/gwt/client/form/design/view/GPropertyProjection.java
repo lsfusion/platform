@@ -85,6 +85,7 @@ public class GPropertyProjection {
     // a cell's attributes - what these readers bring for it (attributeAt) - and whether it can be changed, by READONLYIF
     // where that says nothing: a React view's cell (GReactFormData.ReactPropertyEntry.emitCell) and the form's state's
     // (GFormState.writeCell), by one rule
+    // - and the state's column's, with no READONLYIF: what a cell is where that says nothing
     public static void emitCellAttributes(JavaScriptObject target, GPropertyDraw property, GPropertyReader[] readers, Function<GPropertyReader, PValue> attributeAt, GValueFormat format) {
         for (GPropertyReader reader : readers)
             emitAttribute(target, reader, attributeAt.apply(reader), property, format);

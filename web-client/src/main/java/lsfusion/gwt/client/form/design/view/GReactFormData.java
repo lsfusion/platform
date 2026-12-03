@@ -211,8 +211,10 @@ public class GReactFormData {
         // ... and its update mode: manual, automatic, or the changes the server holds back brought now
         JavaScriptObject changeUpdateMode(GGroupObject group, GUpdateMode updateMode);
         JavaScriptObject changeListView(GListViewController views, GListViewType view);
-        // ... and whether its update is manual, as the form keeps it (GFormController.isManualUpdate)
+        // ... and whether its update is manual, as the form keeps it (GFormController.isManualUpdate), and whether the
+        // server holds its changes back (GFormController.isUpdatePending)
         boolean isManualUpdate(GGroupObject group);
+        boolean isUpdatePending(GGroupObject group);
         // ... and a view's batch: run, the edits made in it shown at once and sent together, in one request, when it
         // ends - when it throws too -, a call being made when it is made, the Promise of that request returned - the
         // one each change made in it returns. A batch begun inside it is a part of it; a server call on a controller,
@@ -1517,11 +1519,9 @@ public class GReactFormData {
     // has, whatever the design's flags say - its show... flags are the platform's alone: a view draws what it wants -:
     // manual, filterControlsVisible, listView (listViews the ones it may be), each with its member, and the calls - the
     // count and a column's sum, each the Promise of the server's answer, the export of the rows, the update the manual
-    // update holds back (updatePending). The table's settings are not here: a dialog of the platform's, set on the
-    // table it draws
+    // update holds back (updatePending, as the form keeps it). The table's settings are not here: a dialog of the
+    // platform's, set on the table it draws
     private final class GridToolbarPart extends ToolbarPart<GroupNode, GGridController> implements GGridToolbarController {
-        boolean updatePending; // the server holds changes back - while the update is manual
-
         GridToolbarPart(GroupNode node) {
             super(node, node.group.grid);
         }
@@ -1538,7 +1538,7 @@ public class GReactFormData {
             super.writeState();
             JavaScriptObject data = node.edit();
             setField(data, "manual", verbs.isManualUpdate(node.group));
-            setField(data, "updatePending", updatePending);
+            setField(data, "updatePending", verbs.isUpdatePending(node.group));
             setField(data, "listView", getListViewName(rows.getListViewController()));
         }
         @Override
@@ -1548,18 +1548,14 @@ public class GReactFormData {
         }
 
         // ===== the group's toolbar controller: the view the table shows now, the changes the server holds back, and
-        // the update mode as the form changes it - nothing held back yet
+        // the update mode as the form changes it - nothing held back yet -, each as the form keeps it
         public void showView(GListViewType view) {
             stateChanged();
         }
-        public void updateState(Boolean updateState) {
-            if (updateState != null && updateState != updatePending) {
-                updatePending = updateState;
-                writeState(); // in the server's delta, published with it
-            }
+        public void updateState(boolean pending) {
+            writeState(); // in the server's delta, published with it
         }
         public void showUpdateMode(boolean manual) {
-            updatePending = false;
             stateChanged();
         }
     }
@@ -4458,6 +4454,7 @@ public class GReactFormData {
     // condition editor is built of - its caption in the design, the type of a condition's value (the FILTER type, by
     // which `value` is read and written), the comparisons the platform's own filter editor offers, in the spelling
     // `filters` uses, and the one it starts with (the design's, which need not be one of them)
+    // - and the form's state's (GFormState), of the properties it names
     static JavaScriptObject getFilterProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed, GValueFormat format) {
         JavaScriptObject properties = emptyArray();
         for (GGroupObject group : table.getGroups())

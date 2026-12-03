@@ -17,6 +17,10 @@ public enum GValueFormat {
         public JavaScriptObject convert(GType type, GPropertyDraw property, PValue value) {
             return JSValueConverter.convertToJSONValue(type, property, value);
         }
+        @Override
+        public String getTypeName(GType type) {
+            return JSValueConverter.getJSONTypeName(type);
+        }
     };
 
     // a value of a type - of a property, which draws an image by its value where it is named so; none for a value

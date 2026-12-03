@@ -711,11 +711,12 @@ public class GFormControllerTest extends GWTTestCase {
 
     // A FORM'S STATE is what the form's controllers of its groups and properties have, whoever draws them: a grid's rows,
     // their cells and its current row are the same where React draws the rows and where the platform does, and so are
-    // its columns; only the views the platform's table may switch to are the platform's alone. A filter narrows it to the
-    // groups it names and to a window of their rows - the current row there all the same -, and one that is no filter is
+    // its columns, the FILTERs of its properties, what a condition can be on and whether anything waits for an apply;
+    // only the views the platform's table may switch to are the platform's alone. A filter narrows it to the groups it
+    // names and to a window of their rows - the current row there all the same -, and one that is no filter is
     // refused, as what a call is given is
     public void testAFormsStateIsWhatItsControllersHaveWhoeverDrawsTheRows() {
-        String[] rows = new String[2], columns = new String[2];
+        String[] rows = new String[2], columns = new String[2], userFilters = new String[2];
         JavaScriptObject form = null;
         for (int i = 0; i < 2; i++) {
             boolean react = i == 0;
@@ -737,12 +738,19 @@ public class GFormControllerTest extends GWTTestCase {
             assertTrue(rows[i], rows[i].contains("{\"key\":2,\"cells\":{\"price\":{\"value\":7"));
             assertEquals("2", jsonStringify(field(items, "rowCount")));
             assertEquals(react ? null : "\"grid\"", jsonStringify(field(items, "listView"))); // no view to switch where React draws the rows
+            userFilters[i] = jsonStringify(field(items, "filter")) + jsonStringify(field(items, "filterProperties"));
+            assertTrue(userFilters[i], userFilters[i].startsWith("{\"price\":{\"caption\":") && userFilters[i].contains("},\"quantity\":{")
+                    && !userFilters[i].contains("\"active\":true") && userFilters[i].contains("{\"property\":\"price\","));
+            assertEquals("[false,false,false]", jsonStringify(parse("[" + jsonStringify(field(items, "filtersManual")) + ","
+                    + jsonStringify(field(items, "filtersPending")) + "," + jsonStringify(field(items, "updatePending")) + "]")));
+            assertEquals("{}", jsonStringify(field(state, "filterGroups"))); // none of the form level
             // a window of the rows, the current row given all the same
             JavaScriptObject window = field(field((JavaScriptObject) call(form, "state", parse("{\"groups\": [\"items\"], \"offset\": 1, \"count\": 1}")), "groups"), "items");
             assertEquals(rows[i], "[" + jsonStringify(field(window, "current")) + "," + jsonStringify(field(window, "rows")).substring(1));
         }
         assertEquals(rows[0], rows[1]);
         assertEquals(columns[0], columns[1]);
+        assertEquals(userFilters[0], userFilters[1]);
         JavaScriptObject controller = form; // a filter is read before anything is written of the rows, whoever draws them
         assertTrue(refusalOf(() -> call(controller, "state", parse("{\"rows\": 1}"))).contains("controller.form.state(): unknown field 'rows'; the filter has groups, offset, count"));
         assertTrue(refusalOf(() -> call(controller, "state", parse("{\"groups\": [\"nope\"]}"))).contains("controller.form.state(): unknown object group 'nope'"));
@@ -3672,7 +3680,8 @@ public class GFormControllerTest extends GWTTestCase {
     }-*/;
 
     // the update mode a group has, set again - a toggle's, a view's call - changes nothing: the button that brings its rows
-    // up to date stays enabled while the server holds changes back (GFormController.changeUpdateMode)
+    // up to date stays enabled while the server holds changes back (GFormController.changeUpdateMode), which the form
+    // keeps - its state says so -, until the mode changes
     public void testTheModeAGroupHasSetAgainKeepsWhatTheServerHoldsBack() {
         GFormController controller = manualUpdateGrid();
         GGroupObject group = controller.getForm().groupObjects.get(0);
@@ -3681,10 +3690,14 @@ public class GFormControllerTest extends GWTTestCase {
         heldBack.updateStateObjects.put(group, true);
         controller.applyRemoteChanges(heldBack, 1);
         assertTrue(forceUpdateButton(controller, group).isEnabled());
+        assertEquals("true", jsonStringify(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), group.getSID()), "updatePending")));
         long next = nextRequestIndex(controller);
         controller.changeUpdateMode(group, GUpdateMode.MANUAL); // ... the mode it has, again: no request
         assertTrue(forceUpdateButton(controller, group).isEnabled());
+        assertTrue(controller.isUpdatePending(group));
         assertEquals(next, nextRequestIndex(controller));
+        controller.changeUpdateMode(group, GUpdateMode.AUTO); // ... another: nothing held back
+        assertFalse(controller.isUpdatePending(group));
     }
     // the view a group's rows are shown as, set again, is no switch - for the platform's button, which switches through
     // the grid's switch, as for a view's member -: no request, the view kept, not drawn anew
