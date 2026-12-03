@@ -681,9 +681,10 @@ public class MainFrame implements EntryPoint {
         }
 
         // here we do not do incremental update, but global "refresh" (as we use the same mechanism for selected mechanism)
-        if (!mobile) {
+        if (mobile)
+            mobileNavigatorView.refresh();
+        else
             navigatorController.update();
-        }
     }
 
     private native String getSessionId() /*-{

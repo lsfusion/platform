@@ -95,16 +95,17 @@ public abstract class MobileNavigatorView {
         }
     }
 
-    public void updateImage(GNavigatorElement navigatorElement) {
-        navigatorItems.get(navigatorElement).updateImage();
+    // the navigator's changes reach the menu as they reach the navigator's views (GNavigatorController.update): once
+    // they are all written into the elements, every button reads its element anew
+    public void refresh() {
+        refresh(navigatorController.getRoot(), 0);
     }
 
-    public void updateText(GNavigatorElement navigatorElement) {
-        navigatorItems.get(navigatorElement).updateText();
-    }
-
-    public void updateElementClass(GNavigatorElement navigatorElement) {
-        navigatorItems.get(navigatorElement).updateElementClass();
+    private void refresh(GNavigatorElement parent, int level) {
+        for (GNavigatorElement element : parent.children) {
+            navigatorItems.get(element).change(element, level, false);
+            refresh(element, level + 1);
+        }
     }
 
     protected void createChildrenMenuItems(ComplexPanel subMenuPanel, Predicate<GNavigatorWindow> window, GNavigatorElement navigatorElement, int level) {
