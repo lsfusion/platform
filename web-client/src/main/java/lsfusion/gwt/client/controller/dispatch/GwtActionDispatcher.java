@@ -77,11 +77,11 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // the agent's call a request here is made for (WebMCP.operation), if any: the call whose Promise is kept by the
     // request's index while the request runs, its continuations too
     protected abstract JavaScriptObject getOperation(long requestIndex);
-    // ... what the dispatch paused asks the user to do (WebMCP.formPrompt, WebMCP.boxPrompt), set as what the call of
+    // ... what the dispatch paused asks the user to do (WebMCP.formWait, WebMCP.boxWait), set as what the call of
     // the request dispatched waits for - null once it goes on. A call whose request waits behind it is told nothing: it
     // answers as one that takes long
-    private void setPrompt(JavaScriptObject prompt) {
-        WebMCP.setPrompt(getOperation(getDispatchingIndex()), prompt);
+    private void setWait(JavaScriptObject wait) {
+        WebMCP.tell(getOperation(getDispatchingIndex()), wait);
     }
 
     public static abstract class ServerResponseCallback extends RequestCountingErrorHandlingCallback<ServerResponseResult> {
@@ -147,7 +147,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             onDispatchFinished = currentOnDispatchFinished;
             onRequestFinished = currentOnRequestFinished;
             // the action waits no more, so neither does the call of its request - for the user, if it did
-            setPrompt(null);
+            setWait(null);
 
             currentActionIndex = -1;
             currentContinueIndex = -1;
@@ -315,7 +315,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             // the form the action waits for, by its address on the page - not one whose placeholder the user closed
             // before it came: that one is closed as it comes, never shown
             if (waits && !formContainer.isAsyncHidden())
-                setPrompt(WebMCP.formPrompt(action.form.sID, action.formId, formContainer.getDockedWindow()));
+                setWait(WebMCP.formWait(action.form.sID, action.formId, formContainer.getDockedWindow()));
         });
     }
 
@@ -368,7 +368,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             executeAsyncNoResult(action.syncType, onResult -> {
                 DialogBoxHelper.MessageBox box = DialogBoxHelper.showMessageBox(action.caption, GLog.toPrintMessage(message, image, action.data, action.titles), backgroundClass, getPopupOwner(), chosenOption -> onResult.accept(null));
                 if (action.syncType)
-                    setPrompt(WebMCP.boxPrompt("message", action.caption, action.textMessage, box));
+                    setWait(WebMCP.boxWait("message", action.caption, action.textMessage, box));
             });
 
             ifNotFocused = true;
@@ -389,7 +389,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         return executeAsyncResult(onResult -> {
             DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox(action.caption, EscapeUtils.toHTML(action.message, StaticImage.MESSAGE_WARN), action.cancel, action.timeout, action.initialValue, getPopupOwner(),
                     chosenOption -> onResult.accept(chosenOption.asInteger(), null));
-            setPrompt(WebMCP.boxPrompt("question", action.caption, action.message, box));
+            setWait(WebMCP.boxWait("question", action.caption, action.message, box));
         });
     }
 

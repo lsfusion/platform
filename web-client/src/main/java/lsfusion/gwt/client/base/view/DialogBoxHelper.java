@@ -158,7 +158,7 @@ public class DialogBoxHelper {
             return optionButton;
         }
         
-        // the box's options, and one chosen as its button chooses it - by an agent too (WebMCP.boxPrompt)
+        // the box's options, and one chosen as its button chooses it - by an agent too (WebMCP.boxWait)
         public OptionType[] getOptions() {
             return options;
         }

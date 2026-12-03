@@ -204,19 +204,19 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
             @lsfusion.gwt.client.form.controller.WebMCP::operation = null;
         }
     }-*/;
-    // an agent's call: what it is told its action waits for the user to do now (WebMCP.setPrompt), null when nothing
+    // an agent's call: what it is told its action waits for the user to do now (WebMCP.tell), null when nothing
     private static native JavaScriptObject operation() /*-{
-        var operation = function (prompt) { operation.prompt = prompt; };
-        operation.prompt = null;
+        var operation = function (wait) { operation.wait = wait; };
+        operation.wait = null;
         return operation;
     }-*/;
     // the question its action asks now, null when none
     private static native String question(JavaScriptObject operation) /*-{
-        return operation.prompt ? operation.prompt.waiting.question : null;
+        return operation.wait ? operation.wait.waiting.question : null;
     }-*/;
-    // ... answered with the answer of that index, as the user answers it - its button (WebMCP.boxPrompt)
+    // ... answered with the answer of that index, as the user answers it - its button (WebMCP.boxWait)
     private static native void choose(JavaScriptObject operation, int index) /*-{
-        operation.prompt.choose(index);
+        operation.wait.choose(index);
     }-*/;
     // what each call settles with, in order, filled as they settle
     private static List<Object> settled(JavaScriptObject... calls) {

@@ -2418,13 +2418,13 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             JavaScriptObject operation = WebMCP.operation;
             String question = messages.doYouReallyWantToCloseForm();
             DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox("lsFusion", question, getPopupOwner(), chosenOption -> {
-                WebMCP.setPrompt(operation, null);
+                WebMCP.tell(operation, null);
                 if(chosenOption == DialogBoxHelper.OptionType.YES) {
                     runnable.run();
                 } else
                     onCancel.run();
             });
-            WebMCP.setPrompt(operation, WebMCP.boxPrompt("question", "lsFusion", question, box));
+            WebMCP.tell(operation, WebMCP.boxWait("question", "lsFusion", question, box));
         } else {
             runnable.run();
         }
