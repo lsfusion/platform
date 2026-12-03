@@ -196,6 +196,12 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     }
 
     @Override
+    public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
+        GPropertyPanelController panelController = propertyControllers.get(property);
+        return panelController != null ? panelController.getAttributeAt(reader, fullCurrentKey) : null;
+    }
+
+    @Override
     public boolean isPropertyShown(GPropertyDraw property) {
         return containsProperty(property);
     }

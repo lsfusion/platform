@@ -3,6 +3,7 @@ package lsfusion.gwt.client.form.property;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
+import lsfusion.gwt.client.form.object.table.view.GTableView;
 
 public class GRowSelectReader extends GGroupObjectPropertyReader {
 
@@ -14,6 +15,11 @@ public class GRowSelectReader extends GGroupObjectPropertyReader {
 
     public void updatePlatform(GPlatformTableController<?, ?, ?> controller, NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys) {
         controller.updateRowSelectValues(values, updateKeys);
+    }
+
+    @Override
+    public PValue readPlatform(GTableView view, GGroupObjectValue key) {
+        return view.getRowSelectValue(key);
     }
 
     @Override

@@ -834,6 +834,11 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     }
 
     @Override
+    public PValue getRowSelectValue(GGroupObjectValue key) {
+        return rowSelectValues.get(key);
+    }
+
+    @Override
     public void updateRowSelectValues(NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys) {
         if (updateKeys && rowSelectValues != null) {
             rowSelectValues.putAll(values);

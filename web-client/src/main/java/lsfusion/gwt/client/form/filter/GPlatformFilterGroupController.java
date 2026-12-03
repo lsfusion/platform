@@ -36,6 +36,13 @@ public final class GPlatformFilterGroupController implements GFilterGroupControl
         else
             ((ListBox) view).setSelectedIndex(filterGroup.filters.indexOf(filter) + (filterGroup.noNull ? 0 : 1));
     }
+    // ... read back from the check box or the list, which keep it
+    public GRegularFilter getFilter() {
+        if (view instanceof CheckBox)
+            return ((CheckBox) view).getValue() ? filterGroup.filters.get(0) : null;
+        int index = ((ListBox) view).getSelectedIndex() - (filterGroup.noNull ? 0 : 1);
+        return index >= 0 ? filterGroup.filters.get(index) : null;
+    }
 
     // a filter's binding, bound by the form (GFormController.initializeBindings): taken with the check box or the list,
     // it toggles the check box, or selects the filter in the list

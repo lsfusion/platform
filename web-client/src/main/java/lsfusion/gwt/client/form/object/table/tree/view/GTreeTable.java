@@ -25,6 +25,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.controller.GPlatformTreeController;
+import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTableFooter;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTableHeader;
@@ -864,6 +865,23 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     @Override
     public void forEachRow(GGroupObject group, Consumer<GGroupObjectValue> row) {
         tree.getGroupNodes(group).foreachKey(row::accept);
+    }
+    // ... as they hang, in the tree's order: each node of the group with the node it hangs under - none at the root -,
+    // whether it has children, and whether it is open - its children shown, or being loaded -, as its row's icon says
+    // (GTreeObjectTableNode.getColumnValueType): what its controller gives of them (GTreeController.forEachTreeRow)
+    public void forEachTreeRow(GGroupObject group, GTreeController.TreeRow row) {
+        forEachTreeRow(tree.root, group, row);
+    }
+    private void forEachTreeRow(GTreeContainerTableNode parent, GGroupObject group, GTreeController.TreeRow row) {
+        for (GTreeChildTableNode child : parent.getChildren())
+            if (child instanceof GTreeObjectTableNode) {
+                GTreeObjectTableNode node = (GTreeObjectTableNode) child;
+                if (node.getGroup() == group) {
+                    boolean hasChildren = node.isExpandable();
+                    row.accept(node.getKey(), parent.getGroup(), parent != tree.root ? parent.getKey() : null, hasChildren, hasChildren && node.hasExpandableChildren());
+                }
+                forEachTreeRow(node, group, row);
+            }
     }
 
     @Override

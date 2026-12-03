@@ -1128,6 +1128,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public void expandCurrent() { asked.add("expand current"); }
         public void expandTree() { asked.add("expand tree"); }
         public GTreeController getOpenedByToolbarMembers() { return this; }
+        public void forEachTreeRow(GGroupObject group, TreeRow row) { }
         public GPropertyDraw getSelectedFilterProperty() { return null; }
         public GGroupObjectValue getSelectedColumnKey() { return null; }
         public int getSelectedRow() { return -1; }

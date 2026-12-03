@@ -62,4 +62,9 @@ public interface GGroupController {
     }
     // what a reader of the group brings (GGroupObjectPropertyReader): an attribute of its rows or of the group
     void updateAttribute(GGroupObjectPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial);
+    // ... and what it has brought for a row - its colors, whether it is selected -, null for none. None where there are
+    // no rows, of a group in PANEL view
+    default PValue getRowAttributeAt(GGroupObjectPropertyReader reader, GGroupObjectValue key) {
+        return null;
+    }
 }

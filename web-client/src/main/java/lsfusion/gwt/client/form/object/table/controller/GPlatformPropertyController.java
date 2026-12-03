@@ -35,13 +35,11 @@ public abstract class GPlatformPropertyController implements GReactFormData.Plat
     public abstract void removeProperty(GPropertyDraw property);
 
     public abstract Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value);
-    // ... and the value it has for a cell - the server's, the client's own on top -, null for none: what React's rows
-    // answer of a platform-drawn column's cell (GReactFormData.PlatformPropertyEntry), and what a call's pick of a
-    // selection is made against (GFormController.classicChangeProperty), each of a panel's - a table's is asked nothing
-    // of it
-    public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
-        throw new UnsupportedOperationException();
-    }
+    // ... and what it has of a cell - its value, the server's with the client's own on top, and what a reader brings -,
+    // null for none: what React's rows answer of a platform-drawn column's cell (GReactFormData.PlatformPropertyEntry),
+    // and what a call's pick of a selection is made against (GFormController.classicChangeProperty)
+    public abstract PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
+    public abstract PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey);
 
     // ===== the platform's side of the form's controller of a property (GPropertyController): its values into its
     // view, for the columns the grids show now; any reader of it by that reader's own update of this controller; its

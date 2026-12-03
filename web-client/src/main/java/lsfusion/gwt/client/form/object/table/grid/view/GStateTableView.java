@@ -22,6 +22,7 @@ import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPr
 import lsfusion.gwt.client.form.object.table.view.GPropertyReaderValues;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
@@ -192,6 +193,9 @@ public abstract class GStateTableView extends GPagedListView {
     public String getRowBackgroundColor(GGroupObjectValue key) {
         return PValue.getColorStringValue(rowBackgroundValues.get(key));
     }
+    public PValue getRowBackgroundValue(GGroupObjectValue key) {
+        return rowBackgroundValues.get(key);
+    }
 
     @Override
     public void updateRowForegroundValues(NativeHashMap<GGroupObjectValue, PValue> values) {
@@ -200,6 +204,9 @@ public abstract class GStateTableView extends GPagedListView {
 
     public String getRowForegroundColor(GGroupObjectValue key) {
         return PValue.getColorStringValue(rowForegroundValues.get(key));
+    }
+    public PValue getRowForegroundValue(GGroupObjectValue key) {
+        return rowForegroundValues.get(key);
     }
 
     @Override
@@ -263,6 +270,9 @@ public abstract class GStateTableView extends GPagedListView {
 
     public PValue getValue(GPropertyDraw property, GGroupObjectValue fullKey) {
         return values.get(properties.indexOf(property)).get(fullKey);
+    }
+    public PValue getAttribute(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
+        return attributes.get(property, reader, key);
     }
 
     protected boolean isReadOnly(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey, boolean rendered) {

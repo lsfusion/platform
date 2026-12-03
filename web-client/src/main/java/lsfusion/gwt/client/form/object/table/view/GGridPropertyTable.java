@@ -28,6 +28,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.order.user.GGridSortableHeaderManager;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.classes.view.InputBasedCellRenderer;
 import lsfusion.gwt.client.form.property.cell.controller.ExecuteEditContext;
@@ -363,6 +364,21 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
 
     public void updateRowForegroundValues(NativeHashMap<GGroupObjectValue, PValue> values) {
         rowForegroundValues = values;
+    }
+
+    // ===== what it keeps, read back (GTableView): a cell's value and what a reader brings, a row's colors
+    public PValue getValue(GPropertyDraw property, GGroupObjectValue key) {
+        NativeHashMap<GGroupObjectValue, PValue> propertyValues = values.get(property);
+        return propertyValues != null ? propertyValues.get(key) : null;
+    }
+    public PValue getAttribute(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
+        return attributes.get(property, reader, key);
+    }
+    public PValue getRowBackgroundValue(GGroupObjectValue key) {
+        return rowBackgroundValues.get(key);
+    }
+    public PValue getRowForegroundValue(GGroupObjectValue key) {
+        return rowForegroundValues.get(key);
     }
 
     public void headerClicked(int columnIndex, boolean ctrlDown, boolean shiftDown) {

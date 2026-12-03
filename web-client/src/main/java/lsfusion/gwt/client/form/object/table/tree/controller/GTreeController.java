@@ -1,5 +1,7 @@
 package lsfusion.gwt.client.form.object.table.tree.controller;
 
+import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
 
 // what draws a TREE's rows, one for all its groups, as the tree's filter input controller (GTableController) and its
@@ -20,4 +22,11 @@ public interface GTreeController extends GTableController {
     // the toolbar gives them no second time. As a group's grid's rows give a view's part of the toolbar their views,
     // none where React draws them (GGridController.getListViewController)
     GTreeController getOpenedByToolbarMembers();
+    // the rows of a group of the tree as they hang, in the tree's order: each with the row it hangs under - of this
+    // group, where it recurses, or of the group above, none at the top -, whether it has children, loaded or not, and
+    // whether it is open
+    void forEachTreeRow(GGroupObject group, TreeRow row);
+    interface TreeRow {
+        void accept(GGroupObjectValue key, GGroupObject parentGroup, GGroupObjectValue parentKey, boolean hasChildren, boolean expanded);
+    }
 }

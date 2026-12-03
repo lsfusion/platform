@@ -11,6 +11,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableComponent;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
 
 import java.util.ArrayList;
@@ -57,6 +58,13 @@ public interface GTableView extends TableComponent {
     void updateRowForegroundValues(NativeHashMap<GGroupObjectValue, PValue> values);
     default void updateRowSelectValues(NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys) {
     }
+    // ... and what it keeps of them for a row, read back by the row's reader (GGroupObjectPropertyReader.readPlatform):
+    // none where the view keeps none - only the grid keeps the rows selected
+    PValue getRowBackgroundValue(GGroupObjectValue key);
+    PValue getRowForegroundValue(GGroupObjectValue key);
+    default PValue getRowSelectValue(GGroupObjectValue key) {
+        return null;
+    }
     default void updateCustomOptionsValues(NativeHashMap<GGroupObjectValue, PValue> values) {
         //implemented only in GCustom
     }
@@ -68,6 +76,11 @@ public interface GTableView extends TableComponent {
     default void updateShowIfValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
     }
     void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
+    // ... and what it keeps of a cell of a property it shows, read back (GPlatformTableController.getValueAt,
+    // getAttributeAt): its value - the server's, the client's own on top -, and what a reader brings, by the key the
+    // reader is read over: the cell's, a column's of a reader of the column. Null for none
+    PValue getValue(GPropertyDraw property, GGroupObjectValue key);
+    PValue getAttribute(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key);
     // ... and the group's view filters as the form has them, which a view of the platform's states itself and keeps:
     // a React component of the group's CUSTOM draws from them (GReactCustom)
     default void changeViewFilters(List<GPropertyFilter> conditions) {

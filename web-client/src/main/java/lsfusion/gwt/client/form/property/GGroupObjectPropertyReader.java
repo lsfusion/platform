@@ -4,6 +4,7 @@ import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
+import lsfusion.gwt.client.form.object.table.view.GTableView;
 
 // a presentation reader bound to a GROUP OBJECT (not a single property draw): delivered through the group's table
 // controller, keyed by GGroupObjectValue. Most are per-row (background/foreground/select -> direct row fields); options is
@@ -29,6 +30,11 @@ public abstract class GGroupObjectPropertyReader implements GPropertyReader {
 
     // where the platform draws the group's rows: its grid's or tree's own update for this reader
     public abstract void updatePlatform(GPlatformTableController<?, ?, ?> controller, NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys);
+    // ... and what the view keeps of it for a row, read back (GPlatformTableController.getRowAttributeAt): none of a reader
+    // of the group as a whole, not of its rows - its custom options
+    public PValue readPlatform(GTableView view, GGroupObjectValue key) {
+        return null;
+    }
 
     @Override
     public void update(GFormController controller, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {

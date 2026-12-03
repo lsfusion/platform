@@ -8,6 +8,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.property.GExtraLabelReader;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
 
 // THE FORM'S CONTROLLER OF A PROPERTY, settled once where the design says who draws it
@@ -24,6 +25,9 @@ public interface GPropertyController {
     // ... and the value of a cell - the server's, the client's own on top -, null for none: what a change a call makes is
     // made against - of a selection, the options it picks among (GFormController.classicChangeProperty)
     PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
+    // ... and what a reader of the property brings for that cell - of a reader of the column (isColumnAttribute), for
+    // its column -, null for none
+    PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey);
     // its own values, the property being the reader of them
     void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial);
     // what labels it: its caption, image, comment, footer (GExtraLabelReader)
@@ -59,6 +63,9 @@ public interface GPropertyController {
             return null;
         }
         public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
+            return null;
+        }
+        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
             return null;
         }
         public void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {

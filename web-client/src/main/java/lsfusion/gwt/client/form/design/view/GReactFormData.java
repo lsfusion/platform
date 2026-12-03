@@ -1694,6 +1694,10 @@ public class GReactFormData {
                 writeState();
             }
         }
+        // ... and the one it shows
+        public GRegularFilter getFilter() {
+            return selected;
+        }
 
         // ===== a filter's key, as the platform's widget takes it: selected - in a group of one filter, the platform's
         // check box, taken off where it is selected already; a group of several's list only selects
@@ -1881,6 +1885,11 @@ public class GReactFormData {
         @Override
         public void forEachRow(GGroupObject group, Consumer<GGroupObjectValue> row) {
             rows.forEach(row);
+        }
+        // ... and what the group's readers say of a row (GGroupController.getRowAttributeAt)
+        @Override
+        public PValue getRowAttributeAt(GGroupObjectPropertyReader reader, GGroupObjectValue key) {
+            return values.get(reader, key);
         }
         // the rows as the view has them, its own add or remove included - the part's own list, which is replaced and
         // never changed (setRows)
@@ -2398,6 +2407,14 @@ public class GReactFormData {
         boolean hasChildren(GGroupObjectValue key) {
             return expandable.get(key) != null;
         }
+        // the row a row hangs under (TreeTablePart.forEachTreeRow): the one the server sent for it, else - a group with
+        // no PARENT of its own - its path's row of the group above, none of the top group's
+        GGroupObjectValue getParentRow(GGroupObjectValue key) {
+            GGroupObjectValue parent = parents.get(key);
+            if (parent != null && !parent.isEmpty())
+                return parent;
+            return up != null ? up.node.group.getRowKey(key) : null;
+        }
         // ... and whether a row of the group hangs under a node - of this group, where it recurses, or of the group
         // above -: the node's children are loaded (TreeTablePart.isOpen)
         boolean hasRowsUnder(GGroupObjectValue key) {
@@ -2635,6 +2652,47 @@ public class GReactFormData {
         GGroupObjectValue getCurrentRowKey() {
             GGroupObjectValue key = current != null ? current.currentKey : null;
             return key != null && current.positions.get(key) != null ? key : null;
+        }
+        // ===== the rows of a group of the tree as they hang, in the tree's order, as the platform's tree lays them out
+        // (GTreeTable.forEachTreeRow): from the top, each row, then - while it is open - the rows under it, of its own
+        // group, where it recurses, then of the group below, each with the row it hangs under. A row under none the tree
+        // has hangs nowhere, and nor do the rows under a node asked to close, as in the platform's tree. Each group's
+        // rows are put under their rows once, in their order
+        @Override
+        public void forEachTreeRow(GGroupObject group, TreeRow row) {
+            NativeSIDMap<GGroupObject, NativeHashMap<GGroupObjectValue, ArrayList<GGroupObjectValue>>> under = new NativeSIDMap<>();
+            for (GGroupObject treeGroup : node.tree.groups) {
+                TreeRowsPart part = rowsParts.get(treeGroup);
+                NativeHashMap<GGroupObjectValue, ArrayList<GGroupObjectValue>> byParent = new NativeHashMap<>();
+                for (GGroupObjectValue key : part.rows) {
+                    GGroupObjectValue parent = part.getParentRow(key);
+                    if (parent == null)
+                        parent = GGroupObjectValue.EMPTY; // the top
+                    ArrayList<GGroupObjectValue> children = byParent.get(parent);
+                    if (children == null)
+                        byParent.put(parent, children = new ArrayList<>());
+                    children.add(key);
+                }
+                under.put(treeGroup, byParent);
+            }
+            forEachTreeRow(rowsParts.get(node.tree.groups.get(0)), null, GGroupObjectValue.EMPTY, under, group, row);
+        }
+        private void forEachTreeRow(TreeRowsPart part, TreeRowsPart parentPart, GGroupObjectValue parent,
+                                    NativeSIDMap<GGroupObject, NativeHashMap<GGroupObjectValue, ArrayList<GGroupObjectValue>>> under,
+                                    GGroupObject group, TreeRow row) {
+            ArrayList<GGroupObjectValue> keys = under.get(part.node.group).get(parent);
+            if (keys == null)
+                return;
+            for (GGroupObjectValue key : keys) {
+                boolean open = isOpen(part, key);
+                if (part.node.group == group)
+                    row.accept(key, parentPart != null ? parentPart.node.group : null, parentPart != null ? parent : null, part.hasChildren(key), open);
+                if (open) {
+                    forEachTreeRow(part, part, key, under, group, row);
+                    if (part.down != null)
+                        forEachTreeRow(part.down, part, key, under, group, row);
+                }
+            }
         }
         // whether a node of a group is OPEN: its children are loaded - a row of its own group or of the group below
         // hangs under it, and the keys of a tree's groups cannot collide. Until the server answers what a view asked of
@@ -2886,6 +2944,12 @@ public class GReactFormData {
             GGroupObjectValue cellKey = getCellKey(fullCurrentKey);
             return cellKey != null ? getValueAt(cellKey) : null;
         }
+        // ... and what a reader of it brings there - a reader of the column, for the column -, as it is drawn (emitCell,
+        // the column's emit)
+        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
+            GGroupObjectValue key = reader.isColumnAttribute(property) ? property.filterColumnKeys(fullCurrentKey) : getCellKey(fullCurrentKey);
+            return key != null ? values.get(reader, key) : null;
+        }
         // the key of its cell for the edited one, which is what setLoadingValueAt RETURNS: the caller keys the pending
         // change / loading requests by it, comparing them with the keys the server's own delta carries.
         // `fullCurrentKey` is every group's current object plus the edited cell's key
@@ -3064,9 +3128,16 @@ public class GReactFormData {
             platform.dropProperty(property);
             setShown(false);
         }
-        // ... and so is its value in a cell: an edit's, put on top by the platform's editor, before the server answers
+        // ... and so is its value in a cell: an edit's, put on top by the platform's editor, before the server answers -
+        // and what any other reader of it brings there; what labels a property, which this entry keeps (updateLabel), is
+        // its own, of the column
         public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
             return platform.getValueAt(property, fullCurrentKey);
+        }
+        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
+            if (values.get(reader) != null)
+                return values.get(reader, property.filterColumnKeys(fullCurrentKey));
+            return platform.getAttributeAt(property, reader, fullCurrentKey);
         }
         public boolean isPropertyShown(GPropertyDraw property) {
             return platform.isPropertyShown(property);

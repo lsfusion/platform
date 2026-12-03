@@ -78,4 +78,9 @@ public final class GPlatformTreeController extends GPlatformTableController<GTre
     public GTreeController getOpenedByToolbarMembers() {
         return this;
     }
+    // ... and the rows of a group of it as they hang (GTreeTable.forEachTreeRow)
+    @Override
+    public void forEachTreeRow(GGroupObject group, TreeRow row) {
+        view.forEachTreeRow(group, row);
+    }
 }

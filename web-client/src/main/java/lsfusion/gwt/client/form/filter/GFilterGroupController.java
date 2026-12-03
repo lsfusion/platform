@@ -9,6 +9,8 @@ import com.google.gwt.user.client.ui.Widget;
 public interface GFilterGroupController {
     // the filter selected - null: none -, as the server reports it, or as it has just been asked for
     void showFilter(GRegularFilter filter);
+    // ... and the one it shows selected now
+    GRegularFilter getFilter();
     // a filter's BINDING - a key or a mouse one -, bound once for every filter group by the form, whoever draws it
     // (GFormController.initializeBindings): the widget it is taken with - while it is on the page -, null where it is
     // not now, and the filter selected, as the binding of the platform's widget selects it

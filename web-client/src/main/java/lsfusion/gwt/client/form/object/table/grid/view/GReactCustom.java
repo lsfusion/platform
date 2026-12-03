@@ -13,6 +13,7 @@ import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.EventHandler;
@@ -133,6 +134,27 @@ public final class GReactCustom extends GPagedListView {
     @Override
     public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         reader.update(getEntry(property), values, false);
+    }
+    // ... and what they have, read back - the entries' and the rows' part's, which keep it
+    @Override
+    public PValue getValue(GPropertyDraw property, GGroupObjectValue key) {
+        return getEntry(property).getValueAt(property, key);
+    }
+    @Override
+    public PValue getAttribute(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
+        return getEntry(property).getAttributeAt(property, reader, key);
+    }
+    @Override
+    public PValue getRowBackgroundValue(GGroupObjectValue key) {
+        return getRows().getRowAttributeAt(grid.groupObject.rowBackgroundReader, key);
+    }
+    @Override
+    public PValue getRowForegroundValue(GGroupObjectValue key) {
+        return getRows().getRowAttributeAt(grid.groupObject.rowForegroundReader, key);
+    }
+    @Override
+    public PValue getRowSelectValue(GGroupObjectValue key) {
+        return getRows().getRowAttributeAt(grid.groupObject.rowSelectReader, key);
     }
     // ... and nothing to draw: the component draws from what `state` publishes
     @Override
