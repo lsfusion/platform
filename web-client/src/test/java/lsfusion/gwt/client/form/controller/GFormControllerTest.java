@@ -1665,7 +1665,7 @@ public class GFormControllerTest extends GWTTestCase {
         @junit.framework.Assert::assertTrue(Z)(controller.@lsfusion.gwt.client.form.controller.GFormController::pendingLoadingPropertyRequests.@lsfusion.gwt.client.base.jsni.NativeSIDMap::isEmpty()());
         @junit.framework.Assert::assertTrue(Z)(controller.@lsfusion.gwt.client.form.controller.GFormController::pendingChangePropertyRequests.@lsfusion.gwt.client.base.jsni.NativeSIDMap::isEmpty()());
         @junit.framework.Assert::assertTrue(Z)(controller.@lsfusion.gwt.client.form.controller.GFormController::pendingModifyObjectRequests.@java.util.ArrayList::isEmpty()());
-        @junit.framework.Assert::assertTrue(Z)(controller.@lsfusion.gwt.client.form.controller.GFormController::requestPromises.@lsfusion.gwt.client.base.jsni.NativeHashMap::isEmpty()());
+        @junit.framework.Assert::assertTrue(Z)(controller.@lsfusion.gwt.client.form.controller.GFormController::actionDispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::requestPromises.@lsfusion.gwt.client.base.jsni.NativeHashMap::isEmpty()());
     }-*/;
 
     // A deferred change gets its own request index; an earlier independent answer must not settle it.

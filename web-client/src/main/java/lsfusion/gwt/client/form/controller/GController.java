@@ -3,6 +3,7 @@ package lsfusion.gwt.client.form.controller;
 import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.action.GControllerResultAction;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
+import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.RequestPromise;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.ServerResponseCallback;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
@@ -11,18 +12,13 @@ import java.io.Serializable;
 import java.util.ArrayList;
 
 // Shared JS controller machinery for INTERNAL CLIENT / CUSTOM views: builds the `controller` object exposing
-// exec(action,...params) / eval(script,...params) / change(property,...keyParams,value) as Promises, keeps the
-// requestIndex -> {resolve,reject} registry, and resolves/rejects on the terminal GControllerResultAction /
-// GControllerExceptionAction. The transport differs by context (form session vs navigator session): the dispatch*
-// hooks build and send the context-specific request action; isClosed() lets a closed context reject pending
-// promises. See GFORM-CONTROLLER-EXEC-EVAL-PLAN §5/§12.
+// exec(action,...params) / eval(script,...params) / change(property,...keyParams,value) as Promises, which the
+// controller's dispatcher keeps by the request's index and settles (GwtActionDispatcher.requestPromises). The transport
+// differs by context (form session vs navigator session): the dispatch* hooks build and send the context-specific
+// request action; isClosed() lets a closed context refuse calls. See GFORM-CONTROLLER-EXEC-EVAL-PLAN §5/§12.
 public abstract class GController {
 
     public final JavaScriptObject controller = initController();
-
-    // pending JS promise callbacks keyed by requestIndex; the call stores {resolve, reject} here and the terminal
-    // GControllerResult/ExceptionAction (carrying the same requestIndex) resolves/rejects it.
-    private final JavaScriptObject controllerCallbacks = JavaScriptObject.createObject();
 
     public final JavaScriptObject extendController(JavaScriptObject contextController) {
         return extendController(controller, contextController);
@@ -80,14 +76,14 @@ public abstract class GController {
         if (refusal != null) // reject BEFORE dispatch: a dispatched action on a closed context enqueues but never executes, leaking the queue entry / busy state
             return rejectedControllerPromise(refusal);
         ArrayList<Serializable> encoded = JSValueConverter.encodeUnknownJSValues(params);
-        return createControllerPromise(dispatchExec(action, encoded, options, new ControllerServerResponseCallback()));
+        return requestPromise(dispatchExec(action, encoded, options, new ControllerServerResponseCallback()));
     }
     public JavaScriptObject controllerEval(String script, boolean evalAction, JavaScriptObject params, String options) {
         String refusal = getRefusal(evalAction ? "evalAction()" : "eval()");
         if (refusal != null)
             return rejectedControllerPromise(refusal);
         ArrayList<Serializable> encoded = JSValueConverter.encodeUnknownJSValues(params);
-        return createControllerPromise(dispatchEval(script, evalAction, encoded, options, new ControllerServerResponseCallback()));
+        return requestPromise(dispatchEval(script, evalAction, encoded, options, new ControllerServerResponseCallback()));
     }
     public JavaScriptObject controllerChange(String property, JavaScriptObject keyParams, JavaScriptObject value) {
         String refusal = getRefusal("change()");
@@ -95,7 +91,7 @@ public abstract class GController {
             return rejectedControllerPromise(refusal);
         ArrayList<Serializable> encodedKeys = JSValueConverter.encodeUnknownJSValues(keyParams);
         Serializable encodedValue = JSValueConverter.encodeUnknownJSValue(value);
-        return createControllerPromise(dispatchChange(property, encodedKeys, encodedValue, new ControllerServerResponseCallback()));
+        return requestPromise(dispatchChange(property, encodedKeys, encodedValue, new ControllerServerResponseCallback()));
     }
     // why the context refuses a call now, or null: a closed one refuses every call
     protected String getRefusal(String surface) {
@@ -118,28 +114,16 @@ public abstract class GController {
     // the GwtActionDispatcher that processes the response actions (form: the form action dispatcher; navigator: the navigator dispatcher)
     protected abstract GwtActionDispatcher getControllerDispatcher();
 
-    // dispatch already ran and assigned the requestIndex; register {resolve, reject} under it (synchronously, before the
-    // response macrotask) - and the agent's call it is made for, if any (WebMCP.operation, getOperation). If
-    // the context is already closed the dispatch was skipped -> reject so the Promise can't hang.
-    private native JavaScriptObject createControllerPromise(double requestIndex) /*-{
-        var self = this;
-        var callbacks = this.@GController::controllerCallbacks;
-        var operation = @lsfusion.gwt.client.form.controller.WebMCP::operation;
-        return new $wnd.Promise(function (resolve, reject) {
-            callbacks[requestIndex] = { resolve: resolve, reject: reject, operation: operation };
-            if(self.@GController::isClosed()())
-                @GController::rejectControllerCallback(*)(callbacks, requestIndex, "Form is closed", false);
-        });
-    }-*/;
-    // ... and the agent's call the promise pending under a request's index is for
-    public native JavaScriptObject getOperation(double requestIndex) /*-{
-        var callbacks = this.@GController::controllerCallbacks;
-        var callback = callbacks[requestIndex];
-        return callback && callback.operation || null;
-    }-*/;
+    // dispatch already ran and assigned the requestIndex: the call's Promise kept under it by the controller's dispatcher
+    // (synchronously, before the response macrotask), which settles it - made for the agent's call, if any
+    // (WebMCP.operation)
+    private JavaScriptObject requestPromise(long requestIndex) {
+        RequestPromise promise = new RequestPromise(WebMCP.operation);
+        getControllerDispatcher().putRequestPromise(requestIndex, promise);
+        return promise.promise;
+    }
 
-    // the answer to a request, dispatched by the controller's dispatcher - which, the request failed, rejects the
-    // pending promise (onServerInvocationFailed, the form's and the navigator's), the terminal action never arriving
+    // the answer to a request, dispatched by the controller's dispatcher
     protected class ControllerServerResponseCallback extends ServerResponseCallback {
         public ControllerServerResponseCallback() {
             super(false);
@@ -164,31 +148,5 @@ public abstract class GController {
     }
     private static native void addResult(JavaScriptObject results, String name, JavaScriptObject value) /*-{
         results.push({ name: name, value: value == null ? undefined : value }); // as a value alone resolves
-    }-*/;
-
-    public void controllerCallbackResult(long requestIndex, JavaScriptObject result) {
-        resolveControllerCallback(controllerCallbacks, requestIndex, result);
-    }
-    // whether a call waited for it
-    public boolean controllerCallbackException(long requestIndex, String message, boolean cancelled) {
-        return rejectControllerCallback(controllerCallbacks, requestIndex, message, cancelled);
-    }
-    private static native void resolveControllerCallback(JavaScriptObject callbacks, double requestIndex, JavaScriptObject result) /*-{
-        var cb = callbacks[requestIndex];
-        if(cb) {
-            delete callbacks[requestIndex];
-            cb.resolve(result == null ? undefined : result); // no/null server value -> JS undefined
-        }
-    }-*/;
-    private static native boolean rejectControllerCallback(JavaScriptObject callbacks, double requestIndex, String message, boolean cancelled) /*-{
-        var cb = callbacks[requestIndex];
-        if(cb) {
-            delete callbacks[requestIndex];
-            var error = new Error(message || "Cancelled");
-            error.cancelled = cancelled;
-            cb.reject(error);
-            return true;
-        }
-        return false;
     }-*/;
 }

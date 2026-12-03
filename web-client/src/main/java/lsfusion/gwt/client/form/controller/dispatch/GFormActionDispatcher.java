@@ -10,7 +10,6 @@ import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.form.classes.view.GClassDialog;
 import lsfusion.gwt.client.form.controller.FormsController;
-import lsfusion.gwt.client.form.controller.GController;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.design.view.GAbstractContainerView;
@@ -66,11 +65,6 @@ public class GFormActionDispatcher extends GwtActionDispatcher {
     @Override
     protected void onServerInvocationFailed(ExceptionResult exceptionResult) {
         form.onServerInvocationFailed(exceptionResult);
-    }
-
-    @Override
-    protected JavaScriptObject getOperation(long requestIndex) {
-        return form.getOperation(requestIndex);
     }
 
     @Override
@@ -157,16 +151,6 @@ public class GFormActionDispatcher extends GwtActionDispatcher {
         if(editContext != null) {
             form.setValue(editContext, PValue.convertFileValue(action.value));
         }
-    }
-
-    @Override
-    public void execute(GControllerResultAction action) {
-        form.controllerCallbackResult(getDispatchingIndex(), GController.getResult(action));
-    }
-
-    @Override
-    public void execute(GControllerExceptionAction action) {
-        form.controllerCallbackException(getDispatchingIndex(), action.message, action.cancelled);
     }
 
     @Override

@@ -82,6 +82,19 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         }
     }
 
+    // an exec resolves with what its action returns, a zero as the value it is - a JS 0 is no missing value
+    public void testAnExecResolvesWithAZero() {
+        List<Object> settled = settled(exec("Test.zero"));
+
+        answer(0, false, result(0));
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertSettled(settled, 0.0);
+            finishTest();
+        });
+    }
+
     // an exec asks the user, and the answer of another comes while the question is up: it is dispatched once the user
     // answers - not lost, nor held until the first one's continuation is answered
     public void testAnAnswerWaitsForTheQuestionAsked() {

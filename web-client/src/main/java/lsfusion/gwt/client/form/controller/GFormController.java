@@ -25,6 +25,7 @@ import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.controller.SmartScheduler;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
+import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.RequestPromise;
 import lsfusion.gwt.client.controller.remote.DeferredRunner;
 import lsfusion.gwt.client.controller.remote.action.*;
 import lsfusion.gwt.client.controller.remote.action.form.*;
@@ -437,7 +438,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // A row is named the way a view has it — a data row, its `objects` handle, or the key the projection gave it (the
     // group is known here, so the key can be looked up). Mutations go through the SAME classic interactive path as a
     // normal edit (optimistic reconciliation + async exec); state flows back as the projection, and a property's change
-    // / exec, a group's edit and a batch return the Promise of their request (requestPromises).
+    // / exec, a group's edit and a batch return the Promise of their request (requestPromise).
     // The FORM's controller is built on STRINGS: it projects no data, so it has no member to name anything by, and what
     // it reaches it is given the name of, which the platform checks when it is called. It is what the classic surfaces
     // are handed - a custom object group, a custom cell editor, an INTERNAL CLIENT action - and what a React view's
@@ -533,45 +534,28 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }-*/;
 
     // ===== THE PROMISE OF A VIEW'S CALL: a property's change or exec - a React member's, the classic changeProperty -
-    // and a batch return the Promise of the request they make (executePropertyEventAction, batch), kept by the request's
-    // index while it runs: resolved when it is over - the server's answer taken in, every continuation of it made
-    // (ServerResponseCallback) -, rejected with the reason it failed with (onServerInvocationFailed). The calls of a
-    // batch make one request, so they share one Promise, the batch's. A failure is the platform's to show, as it shows
-    // the failure of a user's edit (GwtActionDispatcher.dispatchServerFailed), so the Promise is handled already: a call
-    // the view does not wait for is not reported again, as an unhandled rejection
-    private final NativeHashMap<Long, RequestPromise> requestPromises = new NativeHashMap<>();
-    // ... made for the agent's call that makes it, if any (WebMCP.operation): what the request's action waits for the
-    // user to do is told to that call (getOperation)
-    private static final class RequestPromise extends PendingPromise {
-        private final JavaScriptObject operation = WebMCP.operation;
-    }
+    // and a batch return the Promise of the request they make (executePropertyEventAction, batch), which the form's
+    // dispatcher keeps by the request's index while it runs and settles (GwtActionDispatcher.requestPromises). The calls
+    // of a batch make one request, so they share one Promise, the batch's. A failure is the platform's to show, as it
+    // shows the failure of a user's edit (GwtActionDispatcher.dispatchServerFailed), so the Promise is handled already: a
+    // call the view does not wait for is not reported again, as an unhandled rejection - made for the agent's call that
+    // makes it, if any (WebMCP.operation)
     private static RequestPromise newRequestPromise() {
-        RequestPromise promise = new RequestPromise();
+        RequestPromise promise = new RequestPromise(WebMCP.operation);
         handled(promise.promise);
         return promise;
-    }
-    // the agent's call a request to the form is made for: a view's call, or an exec / eval / change of the form's
-    // controller (GController)
-    public JavaScriptObject getOperation(long requestIndex) {
-        RequestPromise promise = requestPromises.get(requestIndex);
-        return promise != null ? promise.operation : gController.getOperation(requestIndex);
     }
     private static native void handled(JavaScriptObject promise) /*-{
         promise['catch'](function () { });
     }-*/;
     // ... the batch's, while it runs (batch): what each call made in it returns
     private RequestPromise batchPromise;
-    private void resolveRequest(long requestIndex) {
-        PendingPromise promise = requestPromises.remove(requestIndex);
-        if (promise != null)
-            promise.resolve();
-    }
     // ... the Promise kept under a request's index while it runs: the one kept there already - a batch's, a change's -,
     // else a new one
     private RequestPromise requestPromise(long requestIndex) {
-        RequestPromise promise = requestPromises.get(requestIndex);
+        RequestPromise promise = actionDispatcher.getRequestPromise(requestIndex);
         if (promise == null)
-            requestPromises.put(requestIndex, promise = newRequestPromise());
+            actionDispatcher.putRequestPromise(requestIndex, promise = newRequestPromise());
         return promise;
     }
     // ... and the Promise of a view's call - a React member's, a custom grid view's -: refused on a closed form before
@@ -597,7 +581,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             if (promise == null)
                 promise = dispatcher.isBatching() ? batchPromise : requestPromise(requestIndex);
             else
-                requestPromises.put(requestIndex, promise);
+                actionDispatcher.putRequestPromise(requestIndex, promise);
         }
 
         @Override
@@ -689,7 +673,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         } finally {
             batchPromise = null;
             if (!dispatcher.sendBatch(getEventActionCallback(null, null)))
-                resolveRequest(requestIndex);
+                actionDispatcher.finishRequest(requestIndex);
         }
         return promise.promise;
     }
@@ -1005,14 +989,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             }
         }, increaseValuesNeededCount);
         return values.promise;
-    }
-
-    // terminal GControllerResult/ExceptionAction (delivered through GFormActionDispatcher) -> resolve/reject the promise
-    public void controllerCallbackResult(long requestIndex, JavaScriptObject result) {
-        gController.controllerCallbackResult(requestIndex, result);
-    }
-    public void controllerCallbackException(long requestIndex, String message, boolean cancelled) {
-        gController.controllerCallbackException(requestIndex, message, cancelled);
     }
 
     @Override
@@ -1933,12 +1909,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public void onServerInvocationFailed(ExceptionResult exceptionResult) {
         formsController.onServerInvocationFailed(getAsyncFormController(exceptionResult.requestIndex));
         applyRemoteChanges(new GFormChanges(), (int) exceptionResult.requestIndex);
-        PendingPromise promise = requestPromises.remove(exceptionResult.requestIndex);
-        if (promise != null)
-            promise.reject(exceptionResult.throwable.getMessage());
-        // ... and an exec / eval / change of the form's controller (GController): a continuation's failure too, which the
-        // request's own callback does not see
-        gController.controllerCallbackException(exceptionResult.requestIndex, exceptionResult.throwable.getMessage(), false);
     }
 
     // a current object chosen and sent at once - by a view of the platform's that waits for the answer (a popup of its
@@ -3306,8 +3276,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return FocusUtils.focusNextElement(formLayout.getElement(), reason, forward);
     }
 
-    // the answer to a request of the form's: the request over, its Promise resolved, if a view's call returned one
-    // (requestPromises)
+    // the answer to a request of the form's: the request over, the expansions and the filters it was asked for no more
+    // pending - its Promise, if a view's call returned one, resolved after that (GwtActionDispatcher.finishRequest)
     private class ServerResponseCallback extends GwtActionDispatcher.ServerResponseCallback {
         private long requestIndex; // the request's, which its answer names
 
@@ -3332,7 +3302,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                     if (pendingIndex <= requestIndex)
                         pendingChangeFiltersRequests.remove(group);
                 });
-                resolveRequest(requestIndex);
             };
         }
 

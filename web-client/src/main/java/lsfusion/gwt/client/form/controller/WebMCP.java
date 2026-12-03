@@ -605,8 +605,8 @@ public class WebMCP {
     }-*/;
 
     // THE OPERATION OF AN AGENT'S CALL running now, if any: set while the call runs up to its requests, which is at
-    // once (operate). The Promise of a request made then is for the operation (GFormController.RequestPromise, an exec /
-    // eval / change of a controller - GController), kept by the request's index while the request runs, its
+    // once (operate). The Promise of a request made then is for the operation (GwtActionDispatcher.RequestPromise - of a
+    // view's call, of an exec / eval / change of a controller), kept by the request's index while the request runs, its
     // continuations too; so a dispatcher paused for the user finds the operation of the request it dispatches
     // (GwtActionDispatcher.getOperation)
     static JavaScriptObject operation;

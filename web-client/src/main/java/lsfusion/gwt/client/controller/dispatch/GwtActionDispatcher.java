@@ -31,6 +31,7 @@ import lsfusion.gwt.client.controller.remote.action.RequestCountingErrorHandling
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.LogClientExceptionAction;
 import lsfusion.gwt.client.form.controller.FormsController;
+import lsfusion.gwt.client.form.controller.GController;
 import lsfusion.gwt.client.form.controller.WebMCP;
 import lsfusion.gwt.client.form.controller.dispatch.ExceptionResult;
 import lsfusion.gwt.client.form.property.JSValueConverter;
@@ -74,9 +75,54 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
     protected abstract void onServerInvocationResponse(ServerResponseResult response);
     protected abstract void onServerInvocationFailed(ExceptionResult exceptionResult);
-    // the agent's call a request here is made for (WebMCP.operation), if any: the call whose Promise is kept by the
-    // request's index while the request runs, its continuations too
-    protected abstract JavaScriptObject getOperation(long requestIndex);
+
+    // THE PROMISES OF THE REQUESTS ANSWERED HERE that calls return - a view's call (GFormController.requestPromise), an
+    // exec / eval / change of a controller (GController) -, kept by the request's index while the request runs, its
+    // continuations too: resolved once it is over (finishRequest), with the result of a controller's call once it comes
+    // (GControllerResultAction), rejected with the reason it failed (dispatchServerFailed, GControllerExceptionAction)
+    private final NativeHashMap<Long, RequestPromise> requestPromises = new NativeHashMap<>();
+    public static class RequestPromise extends PendingPromise {
+        // ... made for the agent's call, if any (WebMCP.operation): what the request's action waits for the user to do
+        // is told to that call (setWait)
+        private final JavaScriptObject operation;
+
+        public RequestPromise(JavaScriptObject operation) {
+            this.operation = operation;
+        }
+    }
+    public RequestPromise getRequestPromise(long requestIndex) {
+        return requestPromises.get(requestIndex);
+    }
+    public void putRequestPromise(long requestIndex, RequestPromise promise) {
+        requestPromises.put(requestIndex, promise);
+    }
+    public void finishRequest(long requestIndex) {
+        RequestPromise promise = requestPromises.remove(requestIndex);
+        if (promise != null)
+            promise.resolve();
+    }
+    private void resolveRequest(long requestIndex, JavaScriptObject result) {
+        RequestPromise promise = requestPromises.remove(requestIndex);
+        if (promise != null) {
+            if (isUndefinedOrNull(result)) // a JS 0 / false / "" is a value: not Java's == null
+                promise.resolve(); // no / a null value -> undefined
+            else
+                promise.resolve(result);
+        }
+    }
+    // ... whether a call waited for it
+    private boolean rejectRequest(long requestIndex, String message, boolean cancelled) {
+        RequestPromise promise = requestPromises.remove(requestIndex);
+        if (promise == null)
+            return false;
+        promise.reject(message, cancelled);
+        return true;
+    }
+    // ... and the agent's call a request here is made for
+    private JavaScriptObject getOperation(long requestIndex) {
+        RequestPromise promise = requestPromises.get(requestIndex);
+        return promise != null ? promise.operation : null;
+    }
     // ... what the dispatch paused asks the user to do (WebMCP.formWait, WebMCP.boxWait), set as what the call of
     // the request dispatched waits for - null once it goes on. A call whose request waits behind it is told nothing: it
     // answers as one that takes long
@@ -242,6 +288,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         } else {
             if(onRequestFinished != null)
                 onRequestFinished.run();
+            finishRequest(response.requestIndex);
 
             if (actionThrowable != null)
                 throw GExceptionManager.propagate(actionThrowable);
@@ -250,6 +297,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
     public void dispatchServerFailed(ExceptionResult exceptionResult, Runnable onRequestFinished) {
         onServerInvocationFailed(exceptionResult);
+        rejectRequest(exceptionResult.requestIndex, exceptionResult.throwable.getMessage(), false);
 
         showErrorMessage(exceptionResult.throwable, getPopupOwner()); // need this before to have editContext filled
 
@@ -409,14 +457,17 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     public void execute(GUpdateEditValueAction action) {
     }
 
-    // a controller's answer no call waits for : a result is dropped, an error is shown as a failed request's
+    // a controller's answer, its call's Promise settled with it - one no call waits for (a call the client makes itself):
+    // a result is dropped, an error is shown as a failed request's
     @Override
     public void execute(GControllerResultAction action) {
+        resolveRequest(getDispatchingIndex(), GController.getResult(action));
     }
 
     @Override
     public void execute(GControllerExceptionAction action) {
-        showErrorMessage(new RemoteMessageDispatchException(action.message), getPopupOwner());
+        if (!rejectRequest(getDispatchingIndex(), action.message.isEmpty() ? "Cancelled" : action.message, action.cancelled)) // an exception without a message
+            showErrorMessage(new RemoteMessageDispatchException(action.message), getPopupOwner());
     }
 
     @Override

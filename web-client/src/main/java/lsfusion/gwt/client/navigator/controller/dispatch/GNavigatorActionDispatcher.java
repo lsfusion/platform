@@ -104,14 +104,6 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
     @Override
     protected void onServerInvocationFailed(ExceptionResult exceptionResult) {
         formsController.onServerInvocationFailed(getAsyncFormController(exceptionResult.requestIndex));
-        // ... and an exec / eval / change of the navigator's controller: a continuation's failure too, which the
-        // request's own callback does not see - as a form's (GFormController.onServerInvocationFailed)
-        gController.controllerCallbackException(exceptionResult.requestIndex, exceptionResult.throwable.getMessage(), false);
-    }
-
-    @Override
-    protected JavaScriptObject getOperation(long requestIndex) {
-        return gController.getOperation(requestIndex);
     }
 
     // the shared exec/eval/change plus activate, which is not on the base GController since a form has no navigator
@@ -155,18 +147,6 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
     @Override
     protected JavaScriptObject getController() {
         return controller;
-    }
-
-    @Override
-    public void execute(GControllerResultAction action) {
-        gController.controllerCallbackResult(getDispatchingIndex(), GController.getResult(action));
-    }
-
-    // an error no call of the controller waits for - of a call the client makes itself - is shown as the base does
-    @Override
-    public void execute(GControllerExceptionAction action) {
-        if (!gController.controllerCallbackException(getDispatchingIndex(), action.message, action.cancelled))
-            super.execute(action);
     }
 
     @Override
