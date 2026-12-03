@@ -1044,8 +1044,8 @@ public class UiWebMCPIT extends UiTest {
 
     // the methods the tool calls are the controllers': every function of the form's controller, and of the
     // navigator's, is one of them, or one of those the tool leaves out - what takes an element or a function, the calls
-    // of the logic, which other tools are, and a view's own filters. A method added to a controller is to be put in one
-    // of the two
+    // of the logic, which other tools are, a view's own filters, and the state, a read for a tool of its own. A method
+    // added to a controller is to be put in one of the two
     @Test
     public void theClientToolsMethodsAreTheControllers() throws Exception {
         loadWithAgent();
@@ -1058,7 +1058,7 @@ public class UiWebMCPIT extends UiTest {
                 + " return (description.slice(from, till < 0 ? undefined : till).match(/^- `\\w+/gm) || []).map(name => name.slice(3))"
                 + "   .concat(leftOut).sort().join(); }";
         List<String> logic = Arrays.asList("exec", "eval", "evalAction", "change");
-        List<String> leftOut = new ArrayList<>(Arrays.asList("startEditing", "stopEditing", "isEditing", "batch", "changeViewFilters"));
+        List<String> leftOut = new ArrayList<>(Arrays.asList("startEditing", "stopEditing", "isEditing", "batch", "changeViewFilters", "state"));
         leftOut.addAll(logic);
         assertEquals(page.evaluate(functions), page.evaluate(methods, Arrays.asList("**Methods of a form.**", leftOut)));
         // ... the navigator's controller is what the function gets from a script run with no form

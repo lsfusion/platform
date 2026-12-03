@@ -172,6 +172,24 @@ public class JSValueConverter {
 
         return fromString(PValue.getCustomStringValue(value));
     }
+    // ... and as JSON has it, which the form's state gives (GValueFormat.JSON), by its type first: a logical, a number
+    // as JS has them; of a file where the platform draws it, only that there is one, the server sending no more of it
+    // then (FormChanges.convertFileValue); a date or a time as its ISO string, exactly - a Date would be written in UTC,
+    // not as the form shows it -, a ZDATETIME with its offset; then an image a property's name makes it by its address,
+    // the name of one where the server sends the name; the rest as JS has it
+    public static JavaScriptObject convertToJSONValue(GType type, GPropertyDraw property, PValue value) {
+        GType dataType = type != null ? type.getDataType() : null;
+        if (value != null && !(dataType instanceof GLogicalType) && !(dataType instanceof GIntegralType)) {
+            Object data = PValue.getValue(value);
+            if (dataType instanceof GFileType && data instanceof Boolean)
+                return fromBoolean(true);
+            if (dataType instanceof GADateType)
+                return fromString(((GADateType) dataType).formatISOExactString(value));
+            if (property != null && property.isPredefinedImage())
+                return fromString(data instanceof AppBaseImage ? ((AppBaseImage) data).getImageElementSrc(true) : PValue.getStringValue(value));
+        }
+        return convertToJSValue(type, property, true, value);
+    }
     // the KIND the value above was converted BY - read off the SAME switch, so the name and the value cannot drift.
     // Not `typeof` of the result in every case: "date" is the platform's date-and-time family, and "json" says the
     // value was PARSED, so what it lands as is whatever the JSON held. Every remaining case converts to a string (a

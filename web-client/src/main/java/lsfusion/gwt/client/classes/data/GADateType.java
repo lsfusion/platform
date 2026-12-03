@@ -49,6 +49,11 @@ public abstract class GADateType extends GFormatType {
     public String formatISOString(PValue value) {
         return formatString(value, getISOFormat());
     }
+    // ... and exactly - with its seconds and milliseconds, which an input's has not -, as the form's state gives a value
+    // (JSValueConverter.convertToJSONValue)
+    public String formatISOExactString(PValue value) {
+        return formatString(value, getISOExactFormat());
+    }
 
     private String formatString(PValue value, DateTimeFormat format) {
         JsDate date = toJsDate(value);
@@ -70,6 +75,10 @@ public abstract class GADateType extends GFormatType {
 
     public abstract DateTimeFormat getFormat(String pattern);
     public abstract DateTimeFormat getISOFormat(); // format to be used in input date / datetime-local / time
+    // ... and the exact one: with seconds and milliseconds, where the type has them
+    protected DateTimeFormat getISOExactFormat() {
+        return getISOFormat();
+    }
 
     public abstract JsDate toJsDate(PValue value);
 

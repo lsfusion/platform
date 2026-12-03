@@ -1,0 +1,80 @@
+MODULE UiFormState;
+
+REQUIRE System, SystemEvents;
+
+// the forms UiFormStateIT reads the state of (controller.form.state): one form twice - drawn by the platform, and
+// with its rows drawn by a React view (UiFormState.js) -, a list of items with a filter group and their tree; what
+// keeps the form's controller the test reads; and the items it seeds
+
+CLASS UiFsItem 'Item';
+uiFsName 'Name' = DATA STRING[50] (UiFsItem);
+uiFsQty 'Qty' = DATA INTEGER (UiFsItem);
+uiFsMoment 'Moment' = DATA DATETIME (UiFsItem);
+uiFsParent = DATA UiFsItem (UiFsItem);
+uiFsShown = DATA BOOLEAN (UiFsItem); // the items of the test that seeded last: the forms show only them
+
+// the form's controller, kept by the JS function of this action (INTERNAL CLIENT), which the action is given it
+uiFsKeep 'Keep' () { INTERNAL CLIENT 'uiFsKeep'; }
+
+META uiFsForm(form, caption)
+    FORM form caption
+        PROPERTIES() uiFsKeep
+        OBJECTS i = UiFsItem PAGESIZE 0
+        PROPERTIES(i) name = uiFsName, qty = uiFsQty, moment = uiFsMoment
+        FILTERS uiFsShown(i)
+        ORDERS name
+        FILTERGROUP big
+            FILTER 'Big' uiFsQty(i) > 10
+
+        TREE t n = UiFsItem PARENT uiFsParent(n)
+        PROPERTIES(n) READONLY node = uiFsName
+        FILTERS uiFsShown(n)
+        ORDERS node
+    ;
+END
+
+@uiFsForm(uiFsPlatform, 'State platform');
+@uiFsForm(uiFsReact, 'State React');
+
+DESIGN uiFsReact {
+    NEW uiFsRows FIRST {
+        custom = r'UiFsRows';
+        MOVE BOX(i);
+        MOVE BOX(TREE t);
+    }
+}
+
+onWebClientInit() + {
+    onWebClientInit(r'UiFormState.js') <- 1;
+}
+
+NAVIGATOR {
+    NEW FOLDER uiFs 'UI form state' WINDOW toolbar {
+        NEW uiFsPlatform;
+        NEW uiFsReact;
+    }
+}
+
+// three items shown from now on, under names no other attempt has: the first of qty 5 and a moment with its seconds,
+// the second of qty 20 under the first in the tree, the third of qty 7
+uiFsSeed (STRING[50] first, STRING[50] second, STRING[50] third) {
+    uiFsShown(UiFsItem i) <- NULL;
+    NEW a = UiFsItem {
+        uiFsName(a) <- first;
+        uiFsQty(a) <- 5;
+        uiFsMoment(a) <- 2026_11_15_10:30:15;
+        uiFsShown(a) <- TRUE;
+        NEW b = UiFsItem {
+            uiFsName(b) <- second;
+            uiFsQty(b) <- 20;
+            uiFsParent(b) <- a;
+            uiFsShown(b) <- TRUE;
+        }
+    }
+    NEW c = UiFsItem {
+        uiFsName(c) <- third;
+        uiFsQty(c) <- 7;
+        uiFsShown(c) <- TRUE;
+    }
+    APPLY;
+}

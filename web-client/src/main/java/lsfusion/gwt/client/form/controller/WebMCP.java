@@ -532,9 +532,10 @@ public class WebMCP {
     // or a function is not here (startEditing, stopEditing, isEditing, batch), nor are the controller's calls of the
     // logic (exec, eval, evalAction, change, mcp), which lsfusion_eval and lsfusion_exec are, nor a view's own filters
     // of the rows it draws (changeViewFilters), which the agent is no view to state: a table's user filters are its
-    // changeFilters. `alone`: a method that is not made in a batch (`batch`) - it answers something, which it asks the
-    // server for (GFormController.getBatchOrClosedRefusal), or it is what the user does with the form itself (activate,
-    // close), whose requests - the form's focus, its close - a batch does not carry
+    // changeFilters - nor the form's state (state), a read, for a tool of its own. `alone`: a method that is not made in
+    // a batch (`batch`) - it answers something, which it asks the server for (GFormController.getBatchOrClosedRefusal),
+    // or it is what the user does with the form itself (activate, close), whose requests - the form's focus, its
+    // close - a batch does not carry
     private static native JavaScriptObject getFormMethods()/*-{
         // a lookup's answer: its last one - the server answers before it is sure of the form's unsaved changes, and
         // then again, in `more` -, each value as its strings, its `objects` being the handle of a row

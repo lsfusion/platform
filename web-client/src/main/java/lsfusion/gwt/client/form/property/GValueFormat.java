@@ -4,11 +4,17 @@ import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.classes.GType;
 
 // HOW A PROJECTED VALUE IS WRITTEN (GPropertyProjection): as JS has it, which a React view is given (GReactFormData) -
-// a date as a Date
+// a date as a Date -, or as JSON has it, which the form's state gives (GFormState) - a date as its ISO string -: the
+// same values, by the same rules
 public enum GValueFormat {
     JS {
         public JavaScriptObject convert(GType type, GPropertyDraw property, PValue value) {
             return JSValueConverter.convertToJSValue(type, property, true, value);
+        }
+    },
+    JSON {
+        public JavaScriptObject convert(GType type, GPropertyDraw property, PValue value) {
+            return JSValueConverter.convertToJSONValue(type, property, value);
         }
     };
 

@@ -40,6 +40,11 @@ public class GDateTimeType extends GADateType {
     }
 
     @Override
+    protected DateTimeFormat getISOExactFormat() {
+        return DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm:ss.SSS");
+    }
+
+    @Override
     public JsDate toJsDate(PValue value) {
         return PValue.getDateTimeValue(value).toJsDate();
     }

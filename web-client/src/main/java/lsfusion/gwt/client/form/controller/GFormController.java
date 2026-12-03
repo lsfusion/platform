@@ -504,8 +504,19 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         controller.expandContainer = function (container) {
             return thisObj.@GFormController::changeUserCollapsed(*)("form.expandContainer('" + container + "')", typeof container === 'string' ? container : null, false);
         };
+        controller.state = function (filter) {
+            return thisObj.@GFormController::getState(*)(filter);
+        };
         return controller;
     }-*/;
+    // the form's STATE, as a call asks for it (GFormState): read, it changes nothing and asks the server nothing, so it
+    // is refused only on a closed form - a batch running too reads what its calls have shown
+    private JavaScriptObject getState(JavaScriptObject filter) {
+        String refusal = gController.getClosedRefusal();
+        if (refusal != null)
+            throw GwtClientUtils.refusal(GReactFormData.controllerPrefix("form.state()") + refusal);
+        return GFormState.read(this, filter);
+    }
 
     // the (object, value) guess and the dispatch behind the CLASSIC changeProperty - the classic grid view's, which
     // forwards a property that is none of its own columns to it (#1655), and the form's controller's (addFormVerbs),
@@ -2734,9 +2745,30 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         ArrayList<GPropertyFilterDTO> filters = currentFilters.get(group);
         return filters != null ? filters : new ArrayList<>();
     }
-    // ... and the model of them, its table's (GUserFiltersController): what a pivot's drill-down states its list in
+    // ... and the model of them, its table's (GUserFiltersController): what a pivot's drill-down states its list in, and
+    // what the form's state lists (GFormState)
     public GUserFiltersController getUserFiltersController(GGroupObject group) {
         return userFiltersControllers.get(group);
+    }
+    // ... and the controller of a filter group, none of one with no filters: what the form's state reads the filter
+    // selected of (GFormState)
+    public GFilterGroupController getFilterGroupController(GRegularFilterGroup filterGroup) {
+        return filterGroupControllers.get(filterGroup);
+    }
+    // ... and the FORMS window the form is docked into, none for a form docked into none: a part of its address
+    // (GFormState.writeAddress), which the page shows as lsfusion-form-window
+    public String getDockedWindow() {
+        return formContainer.getDockedWindow();
+    }
+    // ... and the views a grid's rows may be shown as, and the one they are, the grid's table's (GGridController): none
+    // where React draws the rows - what the form's state says of them (GFormState)
+    public GListViewController getListViewController(GGrid grid) {
+        return ((GGridController) tableControllers.get(grid)).getListViewController();
+    }
+    // ... and the controller of a tree's rows, whoever draws them (GTreeController): what the form's state reads the rows
+    // of a group of a tree of, as they hang (GFormState)
+    public GTreeController getTreeController(GTreeGroup tree) {
+        return (GTreeController) tableControllers.get(tree);
     }
 
     private long applyCurrentFilters(List<GGroupObject> groups) {

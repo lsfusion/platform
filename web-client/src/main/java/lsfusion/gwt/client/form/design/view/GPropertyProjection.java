@@ -19,8 +19,9 @@ import static lsfusion.gwt.client.base.GwtClientUtils.setField;
 
 // WHAT AN ENTRY OF A PROPERTY OR A COMPONENT SAYS, by the rules of its readers: its value, the attributes its readers
 // bring - each into the field the reader names, converted as it says, its design value where it brings none -,
-// whether it can be changed, what it is, whether the form shows it - as a React view's data (GReactFormData) and a
-// React cell's (ReactCellRenderer) write it, in the format asked (GValueFormat)
+// whether it can be changed, what it is, whether the form shows it. A React view's data writes it (GReactFormData),
+// and so does the form's state (GFormState), each in its own format (GValueFormat): one set of rules, so the two say
+// the same
 public class GPropertyProjection {
 
     // a property's value, as its type converts it - a SELECTION's, whose cell holds the list of its options, as

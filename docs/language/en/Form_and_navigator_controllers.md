@@ -69,6 +69,7 @@ An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action is another entry poi
 | `form.changeObject(group, row)`, `form.changeOrders(table, …)`, … | what the members do, to what another container or the platform draws, named by strings — [across containers](#across-containers) | as the member |
 | `form.activate()` / `form.close()` | make the form the current one, close it — [the form, its tabs and containers](#form-tabs) | — / `Promise` |
 | `form.activateTab(tab)` / `form.collapseContainer(container)` / `form.expandContainer(container)` | select a tab, collapse or expand a container — [the form, its tabs and containers](#form-tabs) | `Promise` |
+| `form.state([filter])` | what the form has now, as data — [the form's state](#state) | an object |
 
 ### Server calls {#calling-the-server}
 
@@ -282,6 +283,72 @@ A query that is not a string, an option the call does not know, or one whose val
 The server looks a form's values up one lookup at a time: one it is still running when a later one comes is cancelled, its `Promise` rejected with an `Error` whose `cancelled` is `true`. An answer can still come after a later lookup's, so a view that looks values up as the user types checks that an answer is for the query it shows.
 
 Pass `item.objects` from an `'objects'` result straight back as a row, to act on the picked object: to the group's `.change`, to make it the current object, or as the `row` of a list property's `.change(value, row)` or `.exec(row)`. It is never a value: a handle passed as an FK value silently sets it to `NULL` (see [Value formats](#value-formats)), and an FK is set by the object's id.
+
+### The form's state {#state}
+
+`form.state([filter])` reads what the form has now — its groups, their rows and properties, its sortings and filters — as plain data, whoever draws the form: React views, the platform, or both. It is what a [React view](React_projection.md) is given of the parts it draws, for the whole form and as JSON: a script, or an AI agent of the browser, reads it instead of the page, and acts through the form's controller by the same names.
+
+```js
+controller.form.state();
+// {
+//   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Invoice',
+//   properties: { total: { value: 120, readOnly: true, caption: 'Total', type: 'number', askConfirm: false } },
+//   groups: {
+//     l: {
+//       properties: { name: { caption: 'Item', type: 'string', askConfirm: false, noSort: false }, ... },
+//       current: { key: 17, current: true, cells: { name: { value: 'Milk', readOnly: true }, ... } },
+//       rowCount: 3,
+//       rows: [{ key: 17, current: true, cells: { ... } }, { key: 18, cells: { ... } }, ...],
+//       orders: [],
+//       filters: [{ property: 'quantity', compare: '>', value: 1, negation: false, or: false }],
+//       ...
+//     }
+//   },
+//   trees: {}
+// }
+```
+
+| Field | What it holds |
+| --- | --- |
+| `name`, `label`, `window` | The form's address, as a call of the page's tool names a form: its name, the label it was opened with — `''` for none —, and the `FORMS` window it is docked into, where it is |
+| `caption` | Its caption |
+| `properties` | The properties of the empty group, by name: each its `value` and its attributes |
+| `groups` | Each object group, by its name |
+| `trees` | Each tree, by its name: `groups`, the names of its groups, top down, and the tree's `orders` and `filters` |
+
+A group has:
+
+| Field | What it holds |
+| --- | --- |
+| `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column; of a panel property, its `value` for the current object and its attributes |
+| `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, the key the page shows of the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
+| `current` | The current row, the object a row is, wherever it is among the rows; `null` while there is none. The current row has `current: true` |
+| `rowCount` | How many rows the client has — not how many the filters leave, which [`getCount`](#across-containers) asks the server |
+| `orders`, `filters` | Its sortings and its user filters, as a React view's lists have them; a group of a tree has none, the tree has them |
+| `filterGroups` | Each filter group, by its name: `value`, the index of the filter selected, `null` for none; `filters`, their captions; `canClear` |
+| `manual`, `listView`, `listViews` | Whether its update is manual, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
+
+A group in `PANEL` view has only `properties` and `filterGroups`.
+
+The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action also says `action: true`, and has no `value`: a `changeProperty` with none runs it. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the last one read, and one that changed meanwhile is `null` ([hidden components](../paradigm/Form_design.md#hidden)).
+
+A value is as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in — a `ZDATETIME` with that zone's offset at its moment. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address.
+
+Each call builds a new object, which does not change as the form does. A read changes nothing and asks the server nothing: a closed form refuses it, a [batch](#batch) does not — in one it shows what the calls before it changed.
+
+The filter narrows the state, which is the same otherwise:
+
+- `groups` — the names of the groups it includes; without it, every group;
+- `offset`, `count` — the window of their rows: `count` rows from `offset`; `count: 0` gives none, and `current` all the same.
+
+```js
+controller.form.state({ count: 0 });                              // every group, no rows: what the screen shows
+controller.form.state({ groups: ['l'], offset: 50, count: 50 });  // the second page of the rows of l
+```
+
+A field the filter does not know, a group the form does not have and a window that is not a whole number are refused.
+
+What the form's controller cannot name is not in the state: a property with no name of its own in its group — one drawn twice under one name, one with `NOEXTID` — and a property grouped in columns. A sorting or a condition on such a property is not in `orders` or `filters` either.
 
 ### Batch {#batch}
 

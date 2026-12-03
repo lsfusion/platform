@@ -709,6 +709,46 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
+    // A FORM'S STATE is what the form's controllers of its groups and properties have, whoever draws them: a grid's rows,
+    // their cells and its current row are the same where React draws the rows and where the platform does, and so are
+    // its columns; only the views the platform's table may switch to are the platform's alone. A filter narrows it to the
+    // groups it names and to a window of their rows - the current row there all the same -, and one that is no filter is
+    // refused, as what a call is given is
+    public void testAFormsStateIsWhatItsControllersHaveWhoeverDrawsTheRows() {
+        String[] rows = new String[2], columns = new String[2];
+        JavaScriptObject form = null;
+        for (int i = 0; i < 2; i++) {
+            boolean react = i == 0;
+            FiltersForm filters = new FiltersForm(false);
+            filters.form.sessionID = "state" + i;
+            if (react) // the cells' types, as the server gives them, which platformRows gives the platform's grid
+                for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
+                    column.cellType = column.valueType;
+            else // GRID(items) with no custom of its own: the platform's grid draws the rows
+                filters.platformRows();
+            filters.deliver(true);
+            form = filters.controller().controller;
+            JavaScriptObject state = (JavaScriptObject) call(form, "state");
+            assertEquals("{}", jsonStringify(field(state, "trees")));
+            JavaScriptObject items = field(field(state, "groups"), "items");
+            rows[i] = jsonStringify(field(items, "rows"));
+            columns[i] = jsonStringify(field(items, "properties"));
+            assertTrue(rows[i], rows[i].startsWith("[{\"key\":1,\"current\":true,\"cells\":{\"price\":{\"value\":5"));
+            assertTrue(rows[i], rows[i].contains("{\"key\":2,\"cells\":{\"price\":{\"value\":7"));
+            assertEquals("2", jsonStringify(field(items, "rowCount")));
+            assertEquals(react ? null : "\"grid\"", jsonStringify(field(items, "listView"))); // no view to switch where React draws the rows
+            // a window of the rows, the current row given all the same
+            JavaScriptObject window = field(field((JavaScriptObject) call(form, "state", parse("{\"groups\": [\"items\"], \"offset\": 1, \"count\": 1}")), "groups"), "items");
+            assertEquals(rows[i], "[" + jsonStringify(field(window, "current")) + "," + jsonStringify(field(window, "rows")).substring(1));
+        }
+        assertEquals(rows[0], rows[1]);
+        assertEquals(columns[0], columns[1]);
+        JavaScriptObject controller = form; // a filter is read before anything is written of the rows, whoever draws them
+        assertTrue(refusalOf(() -> call(controller, "state", parse("{\"rows\": 1}"))).contains("controller.form.state(): unknown field 'rows'; the filter has groups, offset, count"));
+        assertTrue(refusalOf(() -> call(controller, "state", parse("{\"groups\": [\"nope\"]}"))).contains("controller.form.state(): unknown object group 'nope'"));
+        assertTrue(refusalOf(() -> call(controller, "state", parse("{\"count\": 1.5}"))).contains("controller.form.state(): 'count' must be a whole number, 0 or more"));
+    }
+
     // The statistics of a column answer the object of their fields - a value of the property's by its class, a field
     // the property's class has none of null, a BOOLEAN's least value too -, null for a late request the server did not
     // run, as the sum's, and a failed request rejects them.
