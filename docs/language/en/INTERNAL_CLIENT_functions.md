@@ -29,4 +29,6 @@ The form processes requests through its controller one at a time. A request made
 
 When the action waits for the function (`WAIT` or `TO`), the function must finish before a queued form request it makes can run. If the function waits for that request, neither the function nor the action can finish.
 
+Requests made through the navigator controller run on the server without waiting for one another, but while an action in the navigator waits for the function, the web client processes their answers only after the function finishes. If the function waits for such an answer, neither the function nor the action can finish.
+
 The web client starts the next `CLIENT` call in the same form or navigator after the current asynchronous function invokes one of its callbacks. If the action waits for that next call, the current function must invoke a callback before a queued form request it makes can run.
