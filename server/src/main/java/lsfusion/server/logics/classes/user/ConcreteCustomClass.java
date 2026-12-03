@@ -1,7 +1,7 @@
 package lsfusion.server.logics.classes.user;
 
 import lsfusion.base.BaseUtils;
-import lsfusion.base.Result;
+import lsfusion.base.Pair;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
@@ -119,6 +119,11 @@ public class ConcreteCustomClass extends CustomClass implements ConcreteValueCla
     }
 
     public Integer stat = null;
+    // the statistics read from the database at the last update, before adjustClassStats corrects stat by the tables
+    private Integer readStat = null;
+    // the read statistics at the last drop of the caches by statistics, that is the ones the caches were built on;
+    // read, not adjusted, since updateStat compares the read ones with it
+    private Integer cachesStat = null;
 
     @Override
     public int getCount() {
@@ -373,14 +378,23 @@ public class ConcreteCustomClass extends CustomClass implements ConcreteValueCla
         return ThreadLocalContext.localize(getCaption());
     }
 
-    public void updateStat(ImMap<String, Integer> classStats, Result<Integer> majorStatChangedCount) {
+    public void updateStat(ImMap<String, Integer> classStats, Map<Object, Pair<Integer, String>> majorStatChanged) {
         Integer newStat = classStats.get(getSID());
-        if (majorStatChangedCount != null) {
-            if (stat != null && newStat != null && new Stat(stat).majorStatChanged(new Stat((long) newStat), Stat.Mode.CHANGE))
-                majorStatChangedCount.set(majorStatChangedCount.result + 1);
-        } else {
-            assert ID == null;
+        assert majorStatChanged != null || ID == null;
+        if (majorStatChanged == null || cachesStat == null)
+            cachesStat = newStat;
+        else {
+            int changes = newStat != null ? new Stat((long) cachesStat).getMajorStatChanges(new Stat((long) newStat)) : 0;
+            if (changes > 0)
+                majorStatChanged.put(this, new Pair<>(changes, "class " + getSID() + " " + cachesStat + " -> " + newStat + " objects"));
+            else
+                majorStatChanged.remove(this);
         }
+        readStat = newStat;
         stat = newStat;
+    }
+
+    public void resetCachesStat() {
+        cachesStat = readStat;
     }
 }

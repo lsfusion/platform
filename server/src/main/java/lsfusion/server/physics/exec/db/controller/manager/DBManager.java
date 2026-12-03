@@ -453,11 +453,11 @@ public class DBManager extends LogicsManager implements InitializingBean {
         }
     }
 
-    public void updateClassStats(SQLSession session, Result<Integer> majorStatChangedCount, ImSet<ConcreteCustomClass> classes) throws SQLException, SQLHandledException {
+    public void updateClassStats(SQLSession session, Map<Object, Pair<Integer, String>> majorStatChanged, ImSet<ConcreteCustomClass> classes) throws SQLException, SQLHandledException {
         ImMap<String, Integer> classStats = readClassStatsFromDB(session, classes);
         for (CustomClass customClass : (classes != null ? classes : LM.baseClass.getAllClasses()))
             if (customClass instanceof ConcreteCustomClass)
-                ((ConcreteCustomClass) customClass).updateStat(classStats, majorStatChangedCount);
+                ((ConcreteCustomClass) customClass).updateStat(classStats, majorStatChanged);
     }
 
     public ImMap<String, Integer> readClassStatsFromDB(SQLSession session, ImSet<ConcreteCustomClass> classes) throws SQLException, SQLHandledException {
@@ -495,22 +495,37 @@ public class DBManager extends LogicsManager implements InitializingBean {
         updateStats(sql, null, null, null);
     }
 
-    private final Result<Integer> majorStatChangedCount = new Result<>(0);
+    // the tables and classes whose statistics are now majorly away from the statistics the caches were built on, with how many major changes
+    // away they are and that change for the log; it is the distance that counts, not the number of refreshes: a table that goes from empty
+    // to a few rows and back leaves this map, and one that keeps growing counts the more the further it gets
+    private final Map<Object, Pair<Integer, String>> majorStatChanged = new HashMap<>();
     public void updateStats(SQLSession sql, ImSet<ImplementTable> tables, ImSet<ConcreteCustomClass> classes) throws SQLException, SQLHandledException {
-        updateStats(sql, majorStatChangedCount, tables, classes);
+        synchronized (majorStatChanged) {
+            updateStats(sql, majorStatChanged, tables, classes);
 
-        if (majorStatChangedCount.result > Settings.get().getUpdateStatsDropLRUThreshold()) {
-            ALRUMap.forceRemoveAllLRU(100);
-            majorStatChangedCount.set(0);
+            int changes = 0;
+            for (Pair<Integer, String> change : majorStatChanged.values())
+                changes += change.first;
+            if (changes > Settings.get().getUpdateStatsDropLRUThreshold()) {
+                lruLogger.info("Dropping all caches, the statistics changed majorly " + changes + " times: " + majorStatChanged.values().stream().map(change -> change.second).collect(Collectors.toList()));
+                ALRUMap.forceRemoveAllLRU(100);
+
+                for (ImplementTable table : LM.tableFactory.getImplementTables())
+                    table.resetCachesStat();
+                for (CustomClass customClass : LM.baseClass.getAllClasses())
+                    if (customClass instanceof ConcreteCustomClass)
+                        ((ConcreteCustomClass) customClass).resetCachesStat();
+                majorStatChanged.clear();
+            }
         }
     }
 
-    public void updateStats(SQLSession sql, Result<Integer> majorStatChangedCount, ImSet<ImplementTable> tables, ImSet<ConcreteCustomClass> classes) throws SQLException, SQLHandledException {
-        updateClassStats(sql, majorStatChangedCount, classes);
+    private void updateStats(SQLSession sql, Map<Object, Pair<Integer, String>> majorStatChanged, ImSet<ImplementTable> tables, ImSet<ConcreteCustomClass> classes) throws SQLException, SQLHandledException {
+        updateClassStats(sql, majorStatChanged, classes);
 
         adjustClassStats(sql, tables != null ? tables.merge(LM.tableFactory.getUpImplementTables(new OrObjectClassSet(classes))) : null);
 
-        updateTableStats(sql, false, majorStatChangedCount, tables);
+        updateTableStats(sql, false, majorStatChanged, tables);
     }
 
     // we're taking full tables stats, and adjusting class stats to match it
@@ -546,7 +561,7 @@ public class DBManager extends LogicsManager implements InitializingBean {
         }
     }
 
-    public void updateTableStats(SQLSession sql, boolean statDefault, Result<Integer> majorStatChangedCount, ImSet<ImplementTable> tables) throws SQLException, SQLHandledException {
+    public void updateTableStats(SQLSession sql, boolean statDefault, Map<Object, Pair<Integer, String>> majorStatChanged, ImSet<ImplementTable> tables) throws SQLException, SQLHandledException {
         ImMap<String, Integer> tableStats;
         ImMap<String, Integer> keyStats;
         ImMap<String, Pair<Integer, Integer>> propStats;
@@ -561,7 +576,7 @@ public class DBManager extends LogicsManager implements InitializingBean {
         }
 
         for (ImplementTable dataTable : (tables != null ? tables : LM.tableFactory.getImplementTables())) {
-            dataTable.updateStat(tableStats, keyStats, propStats, statDefault, majorStatChangedCount);
+            dataTable.updateStat(tableStats, keyStats, propStats, statDefault, majorStatChanged);
         }
     }
 

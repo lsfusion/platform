@@ -134,4 +134,9 @@ public class Stat {
             return mult(coeff).lessEquals(changedStat) || changedStat.mult(coeff).lessEquals(this);
         }
     }
+
+    // how many major changes (see majorStatChanged with Mode.CHANGE) the changed statistics is away from this one
+    public int getMajorStatChanges(Stat changedStat) {
+        return Math.abs(changedStat.deg - deg) / Settings.get().getMajorStatChangeDegree();
+    }
 }

@@ -91,6 +91,8 @@ public class ImplementTable extends DBTable { // последний интерф
     }
 
     private TableStatKeys statKeys = null;
+    // the rows of the statistics the caches were built on, that is the statistics at the last drop of the caches by statistics
+    private Stat cachesRows = null;
     private ImMap<PropertyField, PropStat> statProps = null;
     private ImMap<PropertyField, IndexType> indexedProps = MapFact.EMPTY();
     private ImSet<ImOrderSet<Field>> indexes = SetFact.EMPTY();
@@ -763,7 +765,7 @@ public class ImplementTable extends DBTable { // последний интерф
         statProps = MapFact.replaceValues(statProps, updateStatProps);
     }
 
-    public void updateStat(ImMap<String, Integer> tableStats, ImMap<String, Integer> keyStats, ImMap<String, Pair<Integer, Integer>> propStats, boolean noClassStatsYet, Result<Integer> majorStatChangedCount) {
+    public void updateStat(ImMap<String, Integer> tableStats, ImMap<String, Integer> keyStats, ImMap<String, Pair<Integer, Integer>> propStats, boolean noClassStatsYet, Map<Object, Pair<Integer, String>> majorStatChanged) {
         Integer rowCount = tableStats.containsKey(getName()) ? BaseUtils.nvl(tableStats.get(getName()), 0) : Stat.DEFAULT.getCount();
 
         ImMap<KeyField, AndClassSet> keyClassStats = getClasses().getCommonClasses(keys.getSet());
@@ -790,11 +792,25 @@ public class ImplementTable extends DBTable { // последний интерф
             mvDistinctKeys.mapValue(i, keyCount);
         }
         TableStatKeys newStatKeys = TableStatKeys.createForTable(rowCount, mvDistinctKeys.immutableValue());
-        if (majorStatChangedCount != null && statKeys.getRows().majorStatChanged(newStatKeys.getRows(), Stat.Mode.CHANGE)) // maybe statProps also should be checked, but since we don't check statUpdate for now, we won't check props stats either (however we're recalculating props for now)
-            majorStatChangedCount.set(majorStatChangedCount.result + 1);
+        Stat newRows = newStatKeys.getRows();
+        // maybe statProps also should be checked, but since we don't check statUpdate for now, we won't check props stats either (however we're recalculating props for now)
+        if (majorStatChanged == null || cachesRows == null)
+            cachesRows = newRows;
+        else {
+            int changes = cachesRows.getMajorStatChanges(newRows);
+            if (changes > 0)
+                majorStatChanged.put(this, new Pair<>(changes, "table " + getName() + " " + cachesRows + " -> " + newRows + ", " + rowCount + " rows"));
+            else
+                majorStatChanged.remove(this);
+        }
         statKeys = newStatKeys;
 
         statProps = getUpdateStatProps(properties, propStats, noClassStatsYet);
+    }
+
+    public void resetCachesStat() {
+        if (statKeys != null)
+            cachesRows = statKeys.getRows();
     }
 
     private ImMap<PropertyField, PropStat> getUpdateStatProps(ImSet<PropertyField> propertyFieldSet, ImMap<String, Pair<Integer, Integer>> propStats, boolean noClassStatsYet) {
