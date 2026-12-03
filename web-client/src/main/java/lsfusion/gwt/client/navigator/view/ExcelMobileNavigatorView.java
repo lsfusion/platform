@@ -3,6 +3,7 @@ package lsfusion.gwt.client.navigator.view;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.ui.ComplexPanel;
+import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.base.view.ImageButton;
 import lsfusion.gwt.client.base.view.NavigatorImageButton;
@@ -40,6 +41,12 @@ public class ExcelMobileNavigatorView extends MobileNavigatorView {
         ResizableComplexPanel liElement = new ResizableComplexPanel(Document.get().createLIElement());
         panel.add(liElement);
         return liElement;
+    }
+
+    // the li the button is wrapped into, since mmenu draws an item's separator and a folder's arrow on it
+    @Override
+    protected Widget getMenuItem(NavigatorImageButton button) {
+        return button.getParent();
     }
 
     protected void enable(ComplexPanel navElement) {

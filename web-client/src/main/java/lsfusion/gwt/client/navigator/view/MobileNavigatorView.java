@@ -2,6 +2,7 @@ package lsfusion.gwt.client.navigator.view;
 
 import com.google.gwt.user.client.ui.ComplexPanel;
 import com.google.gwt.user.client.ui.RootLayoutPanel;
+import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.base.view.ImageButton;
 import lsfusion.gwt.client.base.view.NavigatorImageButton;
@@ -96,15 +97,21 @@ public abstract class MobileNavigatorView {
     }
 
     // the navigator's changes reach the menu as they reach the navigator's views (GNavigatorController.update): once
-    // they are all written into the elements, every button reads its element anew
+    // they are all written into the elements, every button reads its element anew, and an element is shown only while
+    // neither it nor a folder above it is hidden, as a view draws a window's elements (GAbstractNavigatorView.forEachDrawn)
+    // - carried down, since a view may keep a folder's elements beside its item rather than inside it
     public void refresh() {
-        refresh(navigatorController.getRoot(), 0);
+        refresh(navigatorController.getRoot(), 0, true);
     }
 
-    private void refresh(GNavigatorElement parent, int level) {
+    private void refresh(GNavigatorElement parent, int level, boolean parentDrawn) {
         for (GNavigatorElement element : parent.children) {
-            navigatorItems.get(element).change(element, level, false);
-            refresh(element, level + 1);
+            NavigatorImageButton button = navigatorItems.get(element);
+            button.change(element, level, false);
+
+            boolean drawn = parentDrawn && !element.hide;
+            getMenuItem(button).setVisible(drawn);
+            refresh(element, level + 1, drawn);
         }
     }
 
@@ -120,6 +127,9 @@ public abstract class MobileNavigatorView {
     protected abstract ComplexPanel initFolderPanel(NavigatorImageButton button);
 
     protected abstract ComplexPanel wrapMenuItem(ComplexPanel panel, int level, ImageButton button);
+
+    // the element's item in the menu, which SHOWIF hides: the button, or what the view wraps it in
+    protected abstract Widget getMenuItem(NavigatorImageButton button);
 
     protected abstract void enable(ComplexPanel navBarPanel);
 

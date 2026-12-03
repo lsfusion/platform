@@ -3,6 +3,7 @@ package lsfusion.gwt.client.navigator.view;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.user.client.Element;
 import com.google.gwt.user.client.ui.ComplexPanel;
+import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.FlexPanel;
 import lsfusion.gwt.client.base.view.ImageButton;
@@ -88,6 +89,10 @@ public class BSMobileNavigatorView extends MobileNavigatorView {
 
     protected ComplexPanel wrapMenuItem(ComplexPanel panel, int level, ImageButton button) {
         return panel;
+    }
+
+    protected Widget getMenuItem(NavigatorImageButton button) {
+        return button;
     }
 
     protected void enable(ComplexPanel navBarPanel) {
