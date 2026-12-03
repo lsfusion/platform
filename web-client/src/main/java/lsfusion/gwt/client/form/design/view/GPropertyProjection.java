@@ -8,12 +8,13 @@ import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.GValueFormat;
-import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 
 import java.util.ArrayList;
+import java.util.function.Function;
 
+import static lsfusion.gwt.client.base.GwtClientUtils.hasOwnField;
 import static lsfusion.gwt.client.base.GwtClientUtils.isPresent;
 import static lsfusion.gwt.client.base.GwtClientUtils.setField;
 
@@ -49,10 +50,13 @@ public class GPropertyProjection {
             setField(target, field, value);
     }
 
-    public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property) {
-        // the kind of its value - of a selection a text: the views of its options, which the platform's element shows as
-        // text too (ReactSelect)
-        setField(entry, "type", property.select != null ? "string" : JSValueConverter.getJSTypeName(property.getRenderType(RendererType.SIMPLE)));
+    // the kind of a property's value - of a selection a text: the views of its options, which the platform's element
+    // shows as text too (ReactSelect)
+    public static String getTypeName(GPropertyDraw property, GValueFormat format) {
+        return property.select != null ? "string" : format.getTypeName(property.getRenderType(RendererType.SIMPLE));
+    }
+    public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
+        setField(entry, "type", getTypeName(property, format));
         // whether a change of it - for an action, running it - asks the user first (CONFIRM, the design's askConfirm),
         // and with what: the platform's own editor and button ask, a view's call does not, so a view asks itself
         setField(entry, "askConfirm", property.askConfirm);
@@ -76,6 +80,16 @@ public class GPropertyProjection {
         String field = reader.getAttributeField(pvalue); // the no-value case is the reader's own default
         if (field != null && isPresent(value))
             setField(entry, field, value);
+    }
+
+    // a cell's attributes - what these readers bring for it (attributeAt) - and whether it can be changed, by READONLYIF
+    // where that says nothing: a React view's cell (GReactFormData.ReactPropertyEntry.emitCell) and the form's state's
+    // (GFormState.writeCell), by one rule
+    public static void emitCellAttributes(JavaScriptObject target, GPropertyDraw property, GPropertyReader[] readers, Function<GPropertyReader, PValue> attributeAt, GValueFormat format) {
+        for (GPropertyReader reader : readers)
+            emitAttribute(target, reader, attributeAt.apply(reader), property, format);
+        if (!hasOwnField(target, "readOnly") && !hasOwnField(target, "disabled"))
+            emitEditability(target, property, null);
     }
 
     // the readers of these that there are - a component, a property, has not every one of them

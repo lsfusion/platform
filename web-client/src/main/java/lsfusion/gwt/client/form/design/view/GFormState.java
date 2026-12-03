@@ -131,7 +131,7 @@ public class GFormState {
         return entry;
     }
     private void writeFacts(JavaScriptObject entry, GPropertyDraw property) {
-        emitPropertyFacts(entry, property);
+        emitPropertyFacts(entry, property, GValueFormat.JSON);
         if (property.isAction())
             setField(entry, "action", true);
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
@@ -143,9 +143,7 @@ public class GFormState {
         GPropertyController controller = form.getPropertyController(property);
         if (controller.isPropertyShown(property) && !property.isAction())
             emitPropertyValue(cell, property, controller.getValueAt(property, key), GValueFormat.JSON);
-        writeAttributes(cell, property, controller, readers, key);
-        if (!hasOwnField(cell, "readOnly") && !hasOwnField(cell, "disabled"))
-            emitEditability(cell, property, null);
+        emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
         return cell;
     }
     // ... what these readers say of it there (as a React view's entry has it, emitAttributes)

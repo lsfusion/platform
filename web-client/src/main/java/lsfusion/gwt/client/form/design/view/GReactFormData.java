@@ -1226,7 +1226,7 @@ public class GReactFormData {
         @Override
         void initialize() {
             super.initialize();
-            setField(node.edit(), "filterProperties", getFilterProperties(table));
+            setField(node.edit(), "filterProperties", getFilterProperties(form, table, GReactFormData::isProjectableCondition, GValueFormat.JS));
         }
         // the table's user filters changed, whoever changed them - the server, a writer, the platform's input -: a view
         // shows their working list, a change waiting for the apply in the manual apply mode too
@@ -1736,19 +1736,7 @@ public class GReactFormData {
         // its entry: what its slot shows - an active entry, or its placeholder, which keeps what it remembers of its
         // condition
         void writeState() {
-            GPropertyDraw property = filter.property;
-            GUserFilter slot = userFilters.getSlotEntry(filter);
-            GPropertyFilter condition = slot.condition;
-            boolean active = slot.isActive();
-            JavaScriptObject entry = newObject();
-            setFieldOrNull(entry, "caption", property.caption);
-            setField(entry, "type", JSValueConverter.getJSTypeName(property.getFilterBaseType()));
-            setField(entry, "active", active);
-            setField(entry, "compare", condition.compare.toString());
-            setField(entry, "negation", condition.negation);
-            setField(entry, "or", !condition.junction); // GPropertyFilter.junction is the conjunction flag
-            setField(entry, "value", active ? JSValueConverter.convertToJSValue(property.getFilterBaseType(), null, true, condition.value.value) : null);
-            setField(node.editFilter(), property.integrationSID, entry);
+            setField(node.editFilter(), filter.property.integrationSID, writeFilter(filter, userFilters.getSlotEntry(filter), GValueFormat.JS));
         }
         // its member, under the group's `filter`
         @Override
@@ -2879,9 +2867,7 @@ public class GReactFormData {
         final void emitCell(JavaScriptObject target, GPropertyReader[] readers, GGroupObjectValue key) {
             if (shown)
                 emitPropertyValue(target, property, getValueAt(key), GValueFormat.JS);
-            emitAttributes(target, readers, key, property);
-            if (!hasOwnField(target, "readOnly") && !hasOwnField(target, "disabled")) // READONLYIF says nothing of it
-                emitEditability(target, property, null);
+            emitCellAttributes(target, property, readers, reader -> values.get(reader, key), GValueFormat.JS);
             if (isLoading(key))
                 setField(target, "loading", true);
         }
@@ -3015,7 +3001,7 @@ public class GReactFormData {
         // its one cell - its value while the form shows it, its attributes - and what the property is
         void emit(JavaScriptObject entry) {
             emitCell(entry, readers, GGroupObjectValue.EMPTY);
-            emitPropertyFacts(entry, property);
+            emitPropertyFacts(entry, property, GValueFormat.JS);
         }
         // its one cell, keyed by its column objects: what is dropped is the groups' current objects
         GGroupObjectValue getCellKey(GGroupObjectValue fullCurrentKey) {
@@ -3061,7 +3047,7 @@ public class GReactFormData {
         // the column: its attributes, what the property is, and what its rows say of it (emitColumn)
         void emit(JavaScriptObject entry) {
             emitAttributes(entry, columnReaders, GGroupObjectValue.EMPTY, property);
-            emitPropertyFacts(entry, property);
+            emitPropertyFacts(entry, property, GValueFormat.JS);
             rowsPart.emitColumn(entry, this);
         }
         void writeCell(GGroupObjectValue key) {
@@ -3215,7 +3201,7 @@ public class GReactFormData {
             super(rowsPart.node, property, platform);
         }
         void emit(JavaScriptObject entry) {
-            emitPropertyFacts(entry, property);
+            emitPropertyFacts(entry, property, GValueFormat.JS);
         }
     }
     // ... a property's: its labels too - caption, image, footer and comment
@@ -3403,6 +3389,23 @@ public class GReactFormData {
     // several its list, with "(All)" unless NONULL
     private static boolean offersNone(GRegularFilterGroup filterGroup) {
         return filterGroup.filters.size() == 1 || !filterGroup.noNull;
+    }
+    // ... the entry of a property's FILTER, as a view's data says it (FilterPart): its slot's condition - whether there is
+    // one (`active`), its compare, negation and junction (`or`), its value, as the slot remembers them with none - and
+    // the property's caption and the kind its condition's value is of
+    static JavaScriptObject writeFilter(GFilter filter, GUserFilter slot, GValueFormat format) {
+        GPropertyDraw property = filter.property;
+        GPropertyFilter condition = slot.condition;
+        boolean active = slot.isActive();
+        JavaScriptObject entry = newObject();
+        setFieldOrNull(entry, "caption", property.caption);
+        setField(entry, "type", format.getTypeName(property.getFilterBaseType()));
+        setField(entry, "active", active);
+        setField(entry, "compare", condition.compare.toString());
+        setField(entry, "negation", condition.negation);
+        setField(entry, "or", !condition.junction); // GPropertyFilter.junction is the conjunction flag
+        setField(entry, "value", active ? format.convert(property.getFilterBaseType(), null, condition.value.value) : null);
+        return entry;
     }
     // ... and the entry of a filter group, as a view's data and the form's state (GFormState) say it: the filter
     // selected, by its index, null for none, the filters' captions, and whether none may be selected (FilterGroupPart)
@@ -4449,22 +4452,22 @@ public class GReactFormData {
     }-*/;
 
     // what a condition of user filters can be on - FILTERS(g)'s or FILTERS(TREE t)'s, beside its conditions
-    // (FiltersPart): the properties of its groups a condition can be stated on - one a condition can name
+    // (FiltersPart): the properties of its groups a condition can be stated on - one the caller's `filters` lists
     // (isProjectableCondition), but a file, whose condition a view can take off and not state (readFilterCondition) -,
     // wherever they are drawn, group by group, in the form's order, named as `filters` names them, each with what a
     // condition editor is built of - its caption in the design, the type of a condition's value (the FILTER type, by
     // which `value` is read and written), the comparisons the platform's own filter editor offers, in the spelling
     // `filters` uses, and the one it starts with (the design's, which need not be one of them)
-    private JavaScriptObject getFilterProperties(GGridProperty table) {
+    static JavaScriptObject getFilterProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed, GValueFormat format) {
         JavaScriptObject properties = emptyArray();
         for (GGroupObject group : table.getGroups())
             for (GPropertyDraw property : form.propertyDraws)
-                if (property.groupObject == group && isProjectableCondition(property)
+                if (property.groupObject == group && listed.test(property)
                         && !(property.getFilterBaseType().getDataType() instanceof GFileType)) {
                     JavaScriptObject entry = newObject();
                     setField(entry, "property", getListName(table, property));
                     setFieldOrNull(entry, "caption", property.caption);
-                    setField(entry, "type", JSValueConverter.getJSTypeName(property.getFilterBaseType()));
+                    setField(entry, "type", format.getTypeName(property.getFilterBaseType()));
                     JavaScriptObject compares = emptyArray();
                     for (GCompare compare : property.getFilterCompares()) // the editor's list as it is: the default is
                         push(compares, compare.toString());               // not added to it

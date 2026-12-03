@@ -22,4 +22,8 @@ public enum GValueFormat {
     // a value of a type - of a property, which draws an image by its value where it is named so; none for a value
     // that is not the property's own (a footer, a condition's)
     public abstract JavaScriptObject convert(GType type, GPropertyDraw property, PValue value);
+    // ... and the name of the kind a value of a type is of, as an entry's `type` says it
+    public String getTypeName(GType type) {
+        return JSValueConverter.getJSTypeName(type);
+    }
 }

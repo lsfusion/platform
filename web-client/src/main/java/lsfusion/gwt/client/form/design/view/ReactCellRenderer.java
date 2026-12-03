@@ -61,7 +61,7 @@ public final class ReactCellRenderer extends CellRenderer {
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext context) {
         JavaScriptObject data = newObject();
         GPropertyProjection.emitPropertyValue(data, property, value, GValueFormat.JS);
-        GPropertyProjection.emitPropertyFacts(data, property);
+        GPropertyProjection.emitPropertyFacts(data, property, GValueFormat.JS);
         ((CellAttributes) extraValue).emit(data);
         ((CellView) element.getPropertyObject(CELL_VIEW)).root.updateData(data);
         return false;
