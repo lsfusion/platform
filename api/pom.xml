@@ -138,8 +138,8 @@
             <artifactId>json</artifactId>
         </dependency>
         <dependency>
-            <groupId>jakarta.activation</groupId>
-            <artifactId>jakarta.activation-api</artifactId>
+            <groupId>com.sun.activation</groupId>
+            <artifactId>javax.activation</artifactId>
         </dependency>
         <dependency>
             <groupId>com.google.zxing</groupId>

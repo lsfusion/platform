@@ -104,8 +104,7 @@
         <javax.ejb.api.version>3.2.2</javax.ejb.api.version>
 
         <javax.xml.bind.version>2.3.0</javax.xml.bind.version>
-        <jakarta.activation.version>1.2.1</jakarta.activation.version>
-        <javax.activation.version>1.1.1</javax.activation.version>
+        <javax.activation.version>1.2.0</javax.activation.version>
         <org.snmp4j.version>2.8.18</org.snmp4j.version>
 
         <javax.servlet.api.version>4.0.1</javax.servlet.api.version>
@@ -322,6 +321,13 @@
                 <groupId>com.sun.mail</groupId>
                 <artifactId>javax.mail</artifactId>
                 <version>${javax.mail.version}</version>
+                <exclusions>
+                    <!--JAF 1.1.1, the platform declares JAF 1.2.0 (com.sun.activation:javax.activation) instead-->
+                    <exclusion>
+                        <groupId>javax.activation</groupId>
+                        <artifactId>activation</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.thavam</groupId>
@@ -670,11 +676,6 @@
                 <version>${javax.xml.bind.version}</version>
             </dependency>
             <dependency>
-                <groupId>jakarta.activation</groupId>
-                <artifactId>jakarta.activation-api</artifactId>
-                <version>${jakarta.activation.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>com.google.zxing</groupId>
                 <artifactId>core</artifactId>
                 <version>${com.google.zxing.version}</version>
@@ -684,10 +685,10 @@
                 <artifactId>javase</artifactId>
                 <version>${com.google.zxing.version}</version>
             </dependency>
-            <!--for mail service worked on java 11-->
+            <!--JavaBeans Activation Framework (javax.activation), which javax.mail needs and the JDK has no longer had since 11-->
             <dependency>
-                <groupId>javax.activation</groupId>
-                <artifactId>activation</artifactId>
+                <groupId>com.sun.activation</groupId>
+                <artifactId>javax.activation</artifactId>
                 <version>${javax.activation.version}</version>
             </dependency>
 
