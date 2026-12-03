@@ -38,7 +38,7 @@ All code:
 - **C1** Abstract bases for families of kinds; what siblings share lives once.
 - **C2** No type without a meaning of its own.
 - **C3** Siblings are symmetric.
-- **C4** One vocabulary: the platform's.
+- **C4** One vocabulary, the platform's: few names, preferably short.
 - **H1** Comments say why.
 
 Server: **V1** Concurrency by the collections' own operations. **V2** Hot and parallel paths keep master's cost.
@@ -377,20 +377,23 @@ apply — two code bases that share no class for it — is a pair of methods wit
 *Why:* a reader understands a mechanism by its siblings; an asymmetry reads as a difference in meaning.
 
 *Example:* `788ee5111d` — a group's rows were a kind of its node, while its sortings and filters were parts of it; the
-rows became a part too (`RowsPart` beside `OrdersPart` and `FiltersPart`). `4841a5b82a` — the client's rule, inline in
-`GReactFormData.createPropertyController`, became `reactKeepsNothing(GPropertyDraw)`, the twin of the server's
-`FormView.reactKeepsNothing(PropertyDrawEntity)`.
+rows became a part too (`RowsPart` beside `OrdersPart` and `FiltersPart`). `4841a5b82a` — `GReactFormData`'s check of
+whether React keeps anything of a property became a method of its own with the name of its twin in the server's
+`FormView`.
 
-### C4. One vocabulary: the platform's
+### C4. One vocabulary, the platform's: few names, preferably short
 
-Name things by the platform concept they serve and the level they act at (connection, navigator, form), with the verbs
-the platform already uses (`update`, not a new `deliver`). A family's base takes the family word and each kind adds its
-own (`Node` ← `GroupNode` ← `PanelGroupNode`); sibling families split on the same axis use the same kind words; a
-platform class with a React counterpart is `GPlatform<X>`, the counterpart `React<X>`. A rename is for meaning, and is
-made on every sibling at once (otherwise master's names stay: K3). A `GPropertyDraw` is a `property`, never a `draw`;
-no generic role word (`Memo`, `Helper`) or qualifier that adds nothing where the concept has a name.
+Name things by the platform concept they serve and the level they act at (connection, navigator, form), with the words
+and verbs the platform already uses (`update`, not a new `deliver`). A new name is for a new concept only, and a short
+one is preferred: the concept's word — a noun or a verb, with a qualifier only where it tells two things apart — rather
+than a phrase that tells what the code does; never a generic role word (`Memo`, `Helper`). A family's base takes the
+family word and each kind adds its own (`Node` ← `GroupNode` ← `PanelGroupNode`); sibling families split on the same
+axis use the same kind words; a platform class with a React counterpart is `GPlatform<X>`, the counterpart `React<X>`. A
+rename is for meaning, and is made on every sibling at once (otherwise master's names stay: K3). A `GPropertyDraw` is a
+`property`, never a `draw`.
 
-*Why:* one term per concept; a second term suggests a second concept.
+*Why:* one term per concept, as short as it can be: a second term suggests a second concept, and a name that tells
+what the code does has to change whenever the code does.
 
 *Example:* a first version's `NodeState` ← concrete `GroupNode` ← `RowsNode` came in `4ffbac064f` as `Node` ←
 `PropertiesNode` ← abstract `GroupNode` ← final `PanelGroupNode` / `RowsGroupNode` (C1 and C4 at once); a first
@@ -533,7 +536,7 @@ comes with a test of that bug: see Tests in `AGENTS.md`.)
 *Why:* production code carries only what it needs, and a test-only path is not the path the platform takes.
 
 *Example:* `64cb23cc16` — instead of a `FormChanges.carries(property)` only its test called (a first version), the
-test's action in the tests module asks `FormInstance.getPropertyEntitiesShownInGroup`, what a group's export reads.
+test's action in the tests module asks the form instance what a group's export reads, through an existing method.
 
 ## Commits
 
