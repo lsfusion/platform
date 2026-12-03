@@ -53,8 +53,7 @@ public class WebMCP {
         var operations = Object.create(null), done = [], lastOperation = 0;
         function operate(name, run) {
             var operation = { name: name, wait: null, told: null, done: false, answer: undefined, listeners: [] };
-            var running;
-            @lsfusion.gwt.client.form.controller.WebMCP::operation = function (wait) { // what it waits for now, if anything
+            operation.tell = function (wait) { // what it waits for now, if anything
                 if (wait == null)
                     operation.wait = operation.told = null;
                 else if (!operation.done) {
@@ -62,11 +61,9 @@ public class WebMCP {
                     changed(operation);
                 }
             };
-            try {
-                running = answered(name, run);
-            } finally {
-                @lsfusion.gwt.client.form.controller.WebMCP::operation = null;
-            }
+            var running = answered(name, function () {
+                return run(operation); // ... told so where the call runs (inOperationContext)
+            });
             running.then(function (answer) {
                 operation.done = true;
                 operation.wait = operation.told = null;
@@ -164,8 +161,8 @@ public class WebMCP {
             if (tool.outputSchema)
                 tool.outputSchema = { type: 'object', anyOf: [tool.outputSchema, INTERIM_SCHEMA] };
             registerTool(tool, function (args) {
-                return operate(tool.name, function () {
-                    return run(args);
+                return operate(tool.name, function (operation) {
+                    return run(args, operation);
                 });
             });
         }
@@ -247,21 +244,32 @@ public class WebMCP {
                 throw new Error("the user is in no form");
             return form;
         }
+        // ... and where the call runs, by its `form`: in that form, or in the navigator - with the controller the call
+        // is made on. Its operation is the dispatcher's there while it runs up to its requests, which is at once
+        // (GwtActionDispatcher.runOperation): the requests it makes there are its own
+        function inOperationContext(address, operation, run) {
+            var form = readForm(address);
+            var dispatcher = form != null ? form.@GFormController::actionDispatcher : formsController.@FormsController::getDispatcher()();
+            return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)(operation, function () {
+                return run({ form: form, controller: form != null ? form.@GFormController::controller : navigatorController });
+            });
+        }
 
         // ... and such a tool's run where the user works, which every run of it by the page is: in the navigator, or
         // with `form` in a form. What is no call of the tool - nothing to run, params that are no list - the server
         // says, which runs no such call; a `form` that is none, and a field the tool does not take, the page says
         // itself: the server takes no `form`, and a call it can run it would run
-        function runInContext(name, args) {
+        function runInContext(name, args, operation) {
             var tool = inContext[name];
             if (args == null || typeof args[tool.run] !== 'string' || !args[tool.run] || (args.params != null && !Array.isArray(args.params)))
                 return onServer(name, args);
             checkFields(args, [tool.run, 'params', 'form'], "the call");
-            var form = readForm(args.form);
 
             // the controller's call made as the tool's: the arguments are the tool's params and the result is its answer
-            var calls = (form != null ? form.@GFormController::controller : navigatorController).mcp;
-            return calls[tool.call].apply(calls, [args[tool.run]].concat(args.params || []));
+            return inOperationContext(args.form, operation, function (context) {
+                var calls = context.controller.mcp;
+                return calls[tool.call].apply(calls, [args[tool.run]].concat(args.params || []));
+            });
         }
 
         // THE PAGE'S OWN TOOL, lsfusion_client: a method of the client's, where the user works, called by its name, the
@@ -311,19 +319,24 @@ public class WebMCP {
         // ... and the method called, with what it returns. The method takes its arguments in their order; what it
         // refuses - a name that names nothing, a value that is none of the property's - it throws, or rejects its
         // Promise with. A method of the controller's, but where the catalog says how it is called (`call`)
-        function invokeMethod(form, call) {
+        function invokeMethod(context, call) {
             var method = call.method, given = call.given;
-            var controller = form != null ? form.@GFormController::controller : navigatorController, row = readRow(form, given);
+            var form = context.form, controller = context.controller, row = readRow(form, given);
             return method.call != null ? method.call(form, controller, given, row) : controller[call.name].apply(controller, method.takes.map(function (name) {
                 return name === 'row' ? row : given[name];
             }));
         }
-        function callClientMethod(args) {
+        function callClientMethod(args, operation) {
             checkFields(args, ['method', 'args', 'batch', 'form'], "the call");
-            var form = readForm(args.form);
+            return inOperationContext(args.form, operation, function (context) {
+                return callInContext(context, args);
+            });
+        }
+        function callInContext(context, args) {
+            var form = context.form;
             if (!args.hasOwnProperty('batch')) { // one call, answered with what the method answers: `{result}`
                 var call = readCall(form, args);
-                return $wnd.Promise.resolve(invokeMethod(form, call)).then(call.method.answer).then(function (answer) {
+                return $wnd.Promise.resolve(invokeMethod(context, call)).then(call.method.answer).then(function (answer) {
                     return { result: answer };
                 });
             }
@@ -353,11 +366,11 @@ public class WebMCP {
             // made. A failure on the server is the request's - of a change, or of what the server runs as it reads the
             // form after them (an ON ORDER) -: what the server made before it stays done
             var failed = null, made = false;
-            var batch = form.@GFormController::controller.batch(function () {
+            var batch = context.controller.batch(function () {
                 made = true;
                 for (var index = 0; index < calls.length && failed == null; index++)
                     try {
-                        invokeMethod(form, calls[index]);
+                        invokeMethod(context, calls[index]);
                     } catch (e) {
                         failed = { index: index, message: e.message };
                     }
@@ -486,8 +499,8 @@ public class WebMCP {
                 }
                 if (name === GUIDANCE)
                     tool.description = GUIDANCE_OPENING + ' ' + tool.description.replace(GUIDANCE_CALLED, "Each top article carries");
-                registerOperation(tool, function (args) {
-                    return own ? runInContext(name, args) : onServer(name, args);
+                registerOperation(tool, function (args, operation) {
+                    return own ? runInContext(name, args, operation) : onServer(name, args);
                 });
             });
         }).then(null, function (e) {
@@ -604,17 +617,12 @@ public class WebMCP {
         };
     }-*/;
 
-    // THE OPERATION OF AN AGENT'S CALL running now, if any: set while the call runs up to its requests, which is at
-    // once (operate). The Promise of a request made then is for the operation (GwtActionDispatcher.RequestPromise - of a
-    // view's call, of an exec / eval / change of a controller), kept by the request's index while the request runs, its
-    // continuations too; so a dispatcher paused for the user finds the operation of the request it dispatches
-    // (GwtActionDispatcher.getOperation)
-    static JavaScriptObject operation;
-    // ... told what its call waits for the user to do now (formWait, boxWait) - an action's pause, or a question the
-    // client asks before it sends the request (GFormController.asyncCloseFormConfirmed) -, null once it waits no more
+    // THE OPERATION OF AN AGENT'S CALL (GwtActionDispatcher.runningOperation) told what its call waits for the user to
+    // do now (formWait, boxWait) - an action's pause, or a question the client asks before it sends the request
+    // (GFormController.asyncCloseFormConfirmed) -, null once it waits no more
     public static native void tell(JavaScriptObject operation, JavaScriptObject wait)/*-{
         if (operation != null)
-            operation(wait);
+            operation.tell(wait);
     }-*/;
 
     // WHAT AN ACTION WAITS FOR THE USER TO DO, as the call's operation is told it (tell):

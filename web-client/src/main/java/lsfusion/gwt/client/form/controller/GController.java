@@ -3,7 +3,6 @@ package lsfusion.gwt.client.form.controller;
 import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.action.GControllerResultAction;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
-import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.RequestPromise;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.ServerResponseCallback;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
@@ -115,12 +114,10 @@ public abstract class GController {
     protected abstract GwtActionDispatcher getControllerDispatcher();
 
     // dispatch already ran and assigned the requestIndex: the call's Promise kept under it by the controller's dispatcher
-    // (synchronously, before the response macrotask), which settles it - made for the agent's call, if any
-    // (WebMCP.operation)
+    // (synchronously, before the response macrotask), which settles it - made for the agent's call running there, if
+    // any (GwtActionDispatcher.requestPromise)
     private JavaScriptObject requestPromise(long requestIndex) {
-        RequestPromise promise = new RequestPromise(WebMCP.operation);
-        getControllerDispatcher().putRequestPromise(requestIndex, promise);
-        return promise.promise;
+        return getControllerDispatcher().requestPromise(requestIndex).promise;
     }
 
     // the answer to a request, dispatched by the controller's dispatcher

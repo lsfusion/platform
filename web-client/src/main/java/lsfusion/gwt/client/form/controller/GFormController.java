@@ -538,10 +538,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // dispatcher keeps by the request's index while it runs and settles (GwtActionDispatcher.requestPromises). The calls
     // of a batch make one request, so they share one Promise, the batch's. A failure is the platform's to show, as it
     // shows the failure of a user's edit (GwtActionDispatcher.dispatchServerFailed), so the Promise is handled already: a
-    // call the view does not wait for is not reported again, as an unhandled rejection - made for the agent's call that
-    // makes it, if any (WebMCP.operation)
-    private static RequestPromise newRequestPromise() {
-        RequestPromise promise = new RequestPromise(WebMCP.operation);
+    // call the view does not wait for is not reported again, as an unhandled rejection - made for the agent's call
+    // running in the form, if any (GwtActionDispatcher.newRequestPromise)
+    private RequestPromise newRequestPromise() {
+        RequestPromise promise = actionDispatcher.newRequestPromise();
         handled(promise.promise);
         return promise;
     }
@@ -550,12 +550,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }-*/;
     // ... the batch's, while it runs (batch): what each call made in it returns
     private RequestPromise batchPromise;
-    // ... the Promise kept under a request's index while it runs: the one kept there already - a batch's, a change's -,
-    // else a new one
+    // ... the Promise kept under a request's index while it runs (GwtActionDispatcher.requestPromise), handled
     private RequestPromise requestPromise(long requestIndex) {
-        RequestPromise promise = actionDispatcher.getRequestPromise(requestIndex);
-        if (promise == null)
-            actionDispatcher.putRequestPromise(requestIndex, promise = newRequestPromise());
+        RequestPromise promise = actionDispatcher.requestPromise(requestIndex);
+        handled(promise.promise);
         return promise;
     }
     // ... and the Promise of a view's call - a React member's, a custom grid view's -: refused on a closed form before
@@ -2381,11 +2379,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return new PopupOwner(getWidget());
     }
     // a close the user is asked about first if the form has unsaved changes: runnable once they say yes, onCancel once
-    // they say no. The agent's call closing it, if one does, is told the question, and goes on with the answer, the
-    // user's or its own: the close's request takes the call's Promise (close, changeProperty), and the call with it
+    // they say no. The agent's call closing it, if one does (GwtActionDispatcher.runningOperation), is told the question,
+    // and goes on with the answer, the user's or its own: the close's request takes the call's Promise (close,
+    // changeProperty), and the call with it
     public void asyncCloseFormConfirmed(Runnable runnable, Runnable onCancel) {
         if(needConfirm) {
-            JavaScriptObject operation = WebMCP.operation;
+            JavaScriptObject operation = actionDispatcher.getRunningOperation();
             String question = messages.doYouReallyWantToCloseForm();
             DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox("lsFusion", question, getPopupOwner(), chosenOption -> {
                 WebMCP.tell(operation, null);

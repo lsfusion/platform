@@ -9,8 +9,10 @@ import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GConfirmAction;
 import lsfusion.gwt.client.action.GControllerResultAction;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
+import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
 import lsfusion.gwt.client.controller.remote.action.BaseAction;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
@@ -45,6 +47,7 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     private final List<AsyncCallback<ServerResponseResult>> answers = new ArrayList<>();
     private NavigatorDispatchAsync pageQueue;
     private NavigatorDispatchAsync queue;
+    private GNavigatorActionDispatcher dispatcher;
     private JavaScriptObject controller;
     private JavaScriptObject asking; // the agent's call of the exec that asks
 
@@ -64,11 +67,8 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         };
         MainFrame.navigatorDispatchAsync = queue; // a continuation goes through it too (MainFrame.syncDispatch)
 
-        GNavigatorController navigator = new GNavigatorController(null) {
-            @Override public void activate(GNavigatorElement element, NativeEvent event) { }
-            @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
-        };
-        new GNavigatorActionDispatcher(formsController(), navigator); // gives the navigator its controller
+        GNavigatorController navigator = navigator();
+        dispatcher = new GNavigatorActionDispatcher(formsController(), navigator); // gives the navigator its controller
         controller = navigator.getController();
         asking = operation();
     }
@@ -202,25 +202,50 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         assertEquals(((NavigatorRequestAction<?>) sent.get(1)).requestIndex, ((NavigatorRequestAction<?>) sent.get(4)).lastReceivedRequestIndex);
     }
 
+    // a call runs in one place - here, the navigator -: a request made elsewhere while it runs - by a view's code the
+    // call runs, through another form's controller - is not the call's, which does not wait for it, so what its action
+    // asks the user is not told to the call; a request made here is the call's, and one made after it ran no call's
+    public void testARequestMadeElsewhereWhileACallRunsIsNotTheCalls() {
+        GNavigatorController elsewhere = navigator();
+        GNavigatorActionDispatcher elsewhereDispatcher = new GNavigatorActionDispatcher(formsController(), elsewhere);
+
+        exec(dispatcher, asking, elsewhere.getController(), "Test.other");
+        exec(dispatcher, asking, controller, "Test.own");
+        exec("Test.after");
+
+        assertNull(operationOf(elsewhereDispatcher, 0));
+        assertSame(asking, operationOf(dispatcher, 1));
+        assertNull(operationOf(dispatcher, 2));
+    }
+
     private JavaScriptObject exec(String action) {
         return (JavaScriptObject) JsniTestSupport.call(controller, "exec", action);
     }
-    // ... made for an agent's call (WebMCP.operation, as a tool of the page makes it), which is told the question asked
+    // ... made for an agent's call running in the navigator (WebMCP, as a tool of the page makes it), which is told the
+    // question asked
     private JavaScriptObject exec(String action, JavaScriptObject operation) {
-        return exec(controller, action, operation);
+        return exec(dispatcher, operation, controller, action);
     }
-    private static native JavaScriptObject exec(JavaScriptObject controller, String action, JavaScriptObject operation) /*-{
-        @lsfusion.gwt.client.form.controller.WebMCP::operation = operation;
-        try {
+    // ... while the call runs in `running`, through `controller` - that place's, or another's, as a view's code may
+    private static native JavaScriptObject exec(GwtActionDispatcher running, JavaScriptObject operation, JavaScriptObject controller, String action) /*-{
+        return running.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)(operation, function () {
             return controller.exec(action);
-        } finally {
-            @lsfusion.gwt.client.form.controller.WebMCP::operation = null;
-        }
+        });
+    }-*/;
+    // the agent's call the request sent at that place is made for, if any - its Promise kept by the dispatcher
+    private JavaScriptObject operationOf(GwtActionDispatcher dispatcher, int sentIndex) {
+        return operationOf(requestPromises(dispatcher).get(((NavigatorRequestAction<?>) sent.get(sentIndex)).requestIndex));
+    }
+    private static native NativeHashMap<Long, GwtActionDispatcher.RequestPromise> requestPromises(GwtActionDispatcher dispatcher) /*-{
+        return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::requestPromises;
+    }-*/;
+    private static native JavaScriptObject operationOf(GwtActionDispatcher.RequestPromise promise) /*-{
+        return promise.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.RequestPromise::operation;
     }-*/;
     // an agent's call: what it is told its action waits for the user to do now (WebMCP.tell), null when nothing
     private static native JavaScriptObject operation() /*-{
-        var operation = function (wait) { operation.wait = wait; };
-        operation.wait = null;
+        var operation = { wait: null };
+        operation.tell = function (wait) { operation.wait = wait; };
         return operation;
     }-*/;
     // the question its action asks now, null when none
@@ -268,6 +293,12 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     }
 
     // nothing the navigator's dispatcher hands it here opens or hides a form; and nothing it sends goes anywhere
+    private static GNavigatorController navigator() {
+        return new GNavigatorController(null) {
+            @Override public void activate(GNavigatorElement element, NativeEvent event) { }
+            @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
+        };
+    }
     private static FormsController formsController() {
         return new FormsController(new WindowsController() {
             public Widget getWindowView(GAbstractWindow window) { return null; }

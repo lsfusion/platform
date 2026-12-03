@@ -82,16 +82,40 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // (GControllerResultAction), rejected with the reason it failed (dispatchServerFailed, GControllerExceptionAction)
     private final NativeHashMap<Long, RequestPromise> requestPromises = new NativeHashMap<>();
     public static class RequestPromise extends PendingPromise {
-        // ... made for the agent's call, if any (WebMCP.operation): what the request's action waits for the user to do
-        // is told to that call (setWait)
+        // ... made for the agent's call running here, if any (runningOperation): what the request's action waits for the
+        // user to do is told to that call (setWait)
         private final JavaScriptObject operation;
 
-        public RequestPromise(JavaScriptObject operation) {
+        private RequestPromise(JavaScriptObject operation) {
             this.operation = operation;
         }
     }
-    public RequestPromise getRequestPromise(long requestIndex) {
-        return requestPromises.get(requestIndex);
+    // THE AGENT'S CALL RUNNING HERE NOW, if any - its operation (WebMCP) -, which a request made here is made for, as
+    // is a question the client asks here before it sends one (GFormController.asyncCloseFormConfirmed). A call runs in
+    // one place - the form its `form` names, else the navigator - and up to its requests at once (runOperation): a
+    // request made elsewhere while it runs - by a view's code the call runs, through another form's controller - is not
+    // the call's, which does not wait for it
+    private JavaScriptObject runningOperation;
+    public JavaScriptObject runOperation(JavaScriptObject operation, JavaScriptObject run) {
+        runningOperation = operation;
+        try {
+            return call(run);
+        } finally {
+            runningOperation = null;
+        }
+    }
+    public JavaScriptObject getRunningOperation() {
+        return runningOperation;
+    }
+    public RequestPromise newRequestPromise() {
+        return new RequestPromise(runningOperation);
+    }
+    // ... the one kept under a request's index: the one kept there already - a batch's, a change's -, else a new one
+    public RequestPromise requestPromise(long requestIndex) {
+        RequestPromise promise = requestPromises.get(requestIndex);
+        if (promise == null)
+            requestPromises.put(requestIndex, promise = newRequestPromise());
+        return promise;
     }
     public void putRequestPromise(long requestIndex, RequestPromise promise) {
         requestPromises.put(requestIndex, promise);
