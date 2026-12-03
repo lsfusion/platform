@@ -1853,15 +1853,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GGroupObject group = form.getGroupObject(groupSID);
         if (group == null)
             return null;
-        lsfusion.gwt.client.base.Result<GGroupObjectValue> found = new lsfusion.gwt.client.base.Result<>();
-        getGroupController(group).forEachRow(group, row -> {
-            if (row.toKeyString().equals(key))
-                found.set(row);
-        });
-        if (found.result == null)
+        GGroupObjectValue found = getGroupController(group).findRow(group, key);
+        if (found == null)
             throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + groupSID + "': a row is named by"
                     + " the `lsfusion-row` of its element");
-        return found.result;
+        return found;
     }
     // ... and a row of a property's group, the property named as the classic changeProperty names one
     // (readClassicProperty): a property of the form level has no rows

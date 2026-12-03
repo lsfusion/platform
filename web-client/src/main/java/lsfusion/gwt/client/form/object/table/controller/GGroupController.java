@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.form.object.table.controller;
 
 import lsfusion.gwt.client.GFormChanges;
+import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.object.GGroupObject;
@@ -25,6 +26,15 @@ public interface GGroupController {
     // the key the page shows of a row names it among (GFormController.readRow). None where there are no rows, of a
     // group in PANEL view
     default void forEachRow(GGroupObject group, Consumer<GGroupObjectValue> row) {
+    }
+    // ... and the row of a key among them, null for none: what the page's tool names a row by (GFormController.readRow)
+    default GGroupObjectValue findRow(GGroupObject group, String key) {
+        Result<GGroupObjectValue> found = new Result<>();
+        forEachRow(group, row -> {
+            if (row.toKeyString().equals(key))
+                found.set(row);
+        });
+        return found.result;
     }
     void modifyGroupObject(GGroupObjectValue key, boolean add, int position);
     void updateKeys(GGroupObject group, ArrayList<GGroupObjectValue> keys, GFormChanges fc, int requestIndex);
