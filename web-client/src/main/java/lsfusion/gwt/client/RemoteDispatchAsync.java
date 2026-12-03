@@ -259,7 +259,10 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
             if(!waitingForContinueInvocation) // see priority function (should be synchronized with it)
                 gwtOnPriorityExecuted(q);
 
-            if (requestIndex >= 0)
+            // the server drops the answers it keeps for a retry below this index - so it does not go past a request still
+            // in the queue: a continuation goes to the head with its request's index, and in a queue of any order that
+            // request may have been sent after one not answered yet
+            if (q.stream().noneMatch(queued -> queued.requestIndex < requestIndex))
                 lastReceivedRequestIndex = requestIndex;
 
             if (!action.proceeded)

@@ -171,6 +171,24 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         });
     }
 
+    // the continuation's answer, at the head of the queue, does not tell the server that a request sent before it was
+    // received while that one still runs: the server keeps its answer until then, to send it again if it is retried
+    public void testAContinuationDoesNotPassARequestStillRunning() {
+        settled(exec("Test.slow"), exec("Test.asks", asking));
+
+        answer(1, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the first is not answered yet
+        choose(asking, 0); // yes
+        assertContinuation(2, 1, 0);
+        answer(2, false, result(2));
+
+        exec("Test.next"); // sent as the continuation was: its answer moved nothing
+        assertEquals(((NavigatorRequestAction<?>) sent.get(2)).lastReceivedRequestIndex, ((NavigatorRequestAction<?>) sent.get(3)).lastReceivedRequestIndex);
+
+        answer(0, false, result(1)); // ... the first one received, past both
+        exec("Test.after");
+        assertEquals(((NavigatorRequestAction<?>) sent.get(1)).requestIndex, ((NavigatorRequestAction<?>) sent.get(4)).lastReceivedRequestIndex);
+    }
+
     private JavaScriptObject exec(String action) {
         return (JavaScriptObject) JsniTestSupport.call(controller, "exec", action);
     }
