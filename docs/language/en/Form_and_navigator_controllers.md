@@ -203,7 +203,7 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | a list group's SID |
 | `export(table)` | `<table>.export()` | a list group's SID, or a tree's name |
 | `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given | `'<group>.<property>'`, a property of the empty group by its name |
-| `getValues(property, value[, {row, mode, count}])` | `<group>.<property>.getValues(value[, options])`, the [suggestion list](#looking-up-values) — a `Promise`; the row a data row or its `objects` handle, none for the current object, and none for a property of the empty group, which has no rows; a property the form hides is asked all the same, as `changeProperty` changes it | the same |
+| `getValues(property, value[, {row, mode, count}])` | `<group>.<property>.getValues(value[, options])`, the [suggestion list](#looking-up-values) — a `Promise`; the row a data row, its `objects` handle or its key, none for the current object, and none for a property of the empty group, which has no rows; a property the form hides is asked all the same, as `changeProperty` changes it | the same |
 
 `changeFilter` is refused if the design removes the property's `FILTER` component or a container holding it. `changeFilters` can still state a condition on that property.
 
@@ -286,7 +286,7 @@ Pass `item.objects` from an `'objects'` result straight back as a row, to act on
 
 ### The form's state {#state}
 
-`form.state([filter])` reads what the form has now — its groups, their rows and properties, its sortings and filters — as plain data, whoever draws the form: React views, the platform, or both. It is what a [React view](React_projection.md) is given of the parts it draws, for the whole form and as JSON: a script, or an AI agent of the browser, reads it instead of the page, and acts through the form's controller by the same names.
+`form.state([filter])` reads what the form has now — its groups, their rows and properties, its sortings and filters — as plain data, whoever draws the form: React views, the platform, or both. It is what a [React view](React_projection.md) is given of the parts it draws, for the whole form and as JSON: a script, or an AI agent of the browser, reads it instead of the page, and acts through the form's controller by the same names. The form's tabs and containers are not in it: [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs) take them by the names the page shows.
 
 ```js
 controller.form.state();
