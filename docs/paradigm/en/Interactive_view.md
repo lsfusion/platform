@@ -7,7 +7,7 @@ A form opened in *interactive* mode is a graphical component with a certain [des
 
 ### Object views {#objects}
 
-In the interactive view, object groups can be displayed in a table. The rows in the table are object collections, and the columns are properties. The records displayed in the table and their order are determined by the current [filters](Form_structure.md#filters) and [orders](Form_structure.md#sort).
+In the interactive view, object groups can be displayed in a table. The rows in the table are object collections, and the columns are properties. The records displayed in the table and their order are determined by the current [filters](Form_structure.md#filters) and [orders](Form_structure.md#sort). In the web client, an object group can also be displayed as a [calendar](#calendar), whose events are the object collections of the group.
 
 [Current values](Form_structure.md#currentObject) of objects can change either as a result of an action created using the special search operator [(`ACTIVATE`)](Activation_ACTIVATE.md#search), or as a result of a change to the current row, if an object group is displayed in a table.
 
@@ -29,6 +29,36 @@ Text copied from a table or a spreadsheet is pasted as follows:
 | Several values separated by tabs or line breaks | The values are pasted starting at the current cell: into successive shown columns and successive rows in the group's order. If there are not enough rows, new objects are created only for an object group consisting of one object whose base class is a concrete user class. The web client asks for confirmation before pasting several values. |
 
 Pasting uses the property's [change event](Form_events.md#property), with the [event source](Form_events.md#source) set to `PASTE`. Within the columns where pasting is allowed, cells that the form does not allow to change, including read-only cells, are skipped without shifting the other values. The pasted text is parsed for the input type requested by the change event handler, which can differ from the displayed value's type. If parsing fails, the handler receives `NULL`.
+
+### Calendar {#calendar}
+
+In the web client, an object group can be displayed as a *calendar*. Each object collection of the group is shown as an event on its date or in its period. The user browses the dates by month and week, and also by day when the dates have a time.
+
+The calendar uses the properties of the group in the [table column](#property) view and finds them by their [export/import names](Structured_view.md#extid). The dates of events are given by the *date properties* among them, those of the `DATE`, `DATETIME` or `ZDATETIME` class. Events are placed by the first date property, in the order of the form, named `date`, `dateTime`, `dateFrom` or `dateTimeFrom`, or by the first date property when none has any of these names. The user can switch to any other date property with a drop-down list in the calendar header. A date property named `dateFrom` or `dateTimeFrom` gives the start of a period, which ends at the date property named `dateTo` or `dateTimeTo` respectively. For `DATE` the end of a period is the last day of the event. An object collection whose date or period end is `NULL` is not shown.
+
+A group that the form displays as a calendar must have a date property, and a property that starts a period must have its end property. Both are checked when the server starts. The user can also switch a group that the form displays as a table to the calendar, with a button in the system toolbar of the table, if the toolbar shows the view buttons and the group has a date property.
+
+| Class of the date property | Event | Views |
+| --- | --- | --- |
+| `DATE` | takes whole days | month, week |
+| `DATETIME`, `ZDATETIME` | has a start time, and a period also has an end time | month, week, day with a time scale |
+
+The calendar opens in the month view, on the month that holds the date of the current object or, when there is no such date, on the current month. A week starts on Monday. A day of the month or week view that holds more events than fit shows a link to the rest.
+
+The text of an event is:
+
+1. the value of the property named `caption`, if it is not `NULL`;
+2. otherwise, the value of the property named `name`, if the group has one;
+3. otherwise, the values of the first (up to three) properties pinned in the table, except `NULL` ones, separated by a hyphen with spaces around it, if at least two properties are pinned and at least one of these values is not `NULL`;
+4. otherwise, the value of the first property whose class is integer, numeric without a fractional part, or string.
+
+A property named `image` adds the image given by its value before the text. An event takes the background and text colors set for the rows of the object group, and a property named `color` sets the background instead when its value is not `NULL`.
+
+The user moves an event by dragging it to another day or, in the day view, to another time, and stretches a period by dragging its end: a `DATE` period in any view, a date-time period in the day view only. Moving changes the date property and, for a period, the end property as well, so that the period keeps its length. Stretching changes the end property, and the start keeps its value. The calendar passes the dates of an event to the [change events](Form_events.md#property) of their properties, both dates of a period even when one of them keeps its value, with the [event source](Form_events.md#source) set to `CUSTOM` and the new value in place of the user's input. A property that the form does not allow to change, a read-only one included, is not changed. As with the user's input, the changes go into the form's [session](Change_sessions.md) and are saved with its other changes, and [constraints](Constraints.md) check them like any other changes. If a constraint prevents saving them, the event stays where the user put it until the user moves it again or cancels the changes.
+
+A click on an event makes its object the current one and shows the table's [record](Form_design.md#record), if the table has one, over the event.
+
+The calendar filters the object collections by the range of dates it shows, using the date property and, for a period, the end property as well, so that a period overlapping the range passes. The filter changes when the user goes to other dates or switches the view or the date property. When the dates shown hold more object collections than the calendar reads at a time, it shows only some of them. When `1000` or more object collections have been read, a note under the calendar offers the user to show all of them, and showing all reads the rest unless the developer has specified the number of rows of the group explicitly.
 
 ### Object trees {#tree}
 
@@ -235,6 +265,8 @@ Hovering over a table column header, on either client, or over any other UI elem
 All of the above options, as well as defining the form structure, can be done using the [`FORM` statement](../language/FORM_statement.md).
 
 The `inputlist` and `noinputlist` annotations of the asynchronous value list are written among the [property options](../language/Property_options.md) in the declaration of the property.
+
+The calendar is selected for an object group by the `CALENDAR` option of the [object block](../language/Object_blocks.md#objects).
 
 The `CUSTOM` option of an object group or a property can name a JavaScript function that draws [the group's rows](../language/Render_functions.md#object-group) or [the property's value](../language/Render_functions.md#property), respectively. The group function uses [the object group's controller](../language/Render_functions.md#controller-methods) to change current objects and property values and ask for suggestion lists. The property function uses [the property's controller](../language/Render_functions.md#property-controller) to change its value and ask for suggestion lists. In a property's `CUSTOM` option, the JavaScript function named after `CHANGE` supplies [the property's editor](../language/Edit_functions.md#custom-editor).
 

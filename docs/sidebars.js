@@ -819,6 +819,7 @@ module.exports = {
                     'how-to/How-to_Navigator', 
                     'how-to/How-to_Matrix', 
                     'how-to/How-to_Table_status',
+                    'how-to/How-to_Calendar',
                     'how-to/How-to_Custom_components_properties',
                     'how-to/How-to_Custom_components_objects',
                     'how-to/How-to_Custom_client_JS_modules',

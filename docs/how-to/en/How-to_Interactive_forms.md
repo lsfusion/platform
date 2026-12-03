@@ -14,9 +14,10 @@ title: 'How-to: Interactive forms'
 7. [Navigator](How-to_Navigator.md). Adding forms to the  [navigator](../paradigm/Navigator.md).
 8. [Matrix](How-to_Matrix.md). Building forms with a dynamic number of table columns.
 9. [Table state](How-to_Table_status.md). Accessing current selections and orderings on a form.  
-10. [Custom components (properties)](How-to_Custom_components_properties.md). Using your own visual components for properties written in JavaScript.
-11. [Custom components (objects)](How-to_Custom_components_objects.md). Using your own visual components for objects written in JavaScript.
-12. [Custom client JS modules](How-to_Custom_client_JS_modules.md). Bundling and auto-registering your own browser JavaScript (and React) kept under `src/main/web`.
-13. [Custom React views](How-to_Custom_React_views.md). Rendering a form container with a React component via `DESIGN custom`, and a navigator window, the forms window, the log window and the window layout via `CUSTOM`.
-14. [Custom view controller API](How-to_Custom_view_controller.md). Reading and changing form state from a custom view (and `INTERNAL CLIENT`) through the controller.
-15. [Custom components (server calls)](How-to_Custom_components_server_calls.md). Calling actions and properties on the server from your own visual components written in JavaScript.
+10. [Calendar](How-to_Calendar.md). Displaying objects as calendar events that the user moves by dragging.
+11. [Custom components (properties)](How-to_Custom_components_properties.md). Using your own visual components for properties written in JavaScript.
+12. [Custom components (objects)](How-to_Custom_components_objects.md). Using your own visual components for objects written in JavaScript.
+13. [Custom client JS modules](How-to_Custom_client_JS_modules.md). Bundling and auto-registering your own browser JavaScript (and React) kept under `src/main/web`.
+14. [Custom React views](How-to_Custom_React_views.md). Rendering a form container with a React component via `DESIGN custom`, and a navigator window, the forms window, the log window and the window layout via `CUSTOM`.
+15. [Custom view controller API](How-to_Custom_view_controller.md). Reading and changing form state from a custom view (and `INTERNAL CLIENT`) through the controller.
+16. [Custom components (server calls)](How-to_Custom_components_server_calls.md). Calling actions and properties on the server from your own visual components written in JavaScript.
