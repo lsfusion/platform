@@ -49,9 +49,11 @@ import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.action.GAction;
+import lsfusion.gwt.client.action.GConfirmAction;
 import lsfusion.gwt.client.action.printer.GPrintFileAction;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ContinueInvocation;
+import lsfusion.gwt.client.controller.remote.action.form.ThrowInInvocation;
 import lsfusion.gwt.client.controller.remote.action.form.CopyExternalTable;
 import lsfusion.gwt.client.controller.remote.action.form.CopyExternalTableResult;
 import lsfusion.gwt.client.controller.remote.action.form.ControllerExecAction;
@@ -421,7 +423,7 @@ public class GFormControllerTest extends GWTTestCase {
         @Override
         boolean takes(Action<?> action) {
             return action instanceof GenerateID || ((action instanceof ExecuteEventAction || action instanceof ExecuteBatch || action instanceof ControllerExecAction
-                    || action instanceof ContinueInvocation) && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID));
+                    || action instanceof ContinueInvocation || action instanceof ThrowInInvocation) && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID));
         }
         // a change of the note, as its member makes it: the Promise of its request
         JavaScriptObject change(int value) {
@@ -1276,6 +1278,25 @@ public class GFormControllerTest extends GWTTestCase {
                 finishTest();
             });
         });
+    }
+    // ... and one that fails, before what the server asks after it: its failure ends the dispatching, as a failure at once
+    // does - sent to the server for what it asks, which is not asked then -, not lost with the question asked as if the
+    // file printed
+    public void testAPrintFailingOnTheClientEndsTheAnswer() {
+        ChangeServer changes = changes();
+        ArrayList<String> prints = installFlutter();
+        changes.change(1);
+        changes.answer(0, true, new GPrintFileAction("file", null, null), new GConfirmAction("Print a copy?", "Test", false, 0, 0));
+        assertEquals(1, prints.size()); // the client prints, the question waiting for it
+        GwtClientUtils.onFlutterCallback(JsniTestSupport.parse("{\"error\": \"no printer\"}"), prints.get(0));
+        assertEquals(2, changes.actions.size()); // the server told at once, nothing asked
+        assertTrue(changes.actions.get(1) instanceof ThrowInInvocation);
+        String failure = ((ThrowInInvocation) changes.actions.get(1)).throwable.getMessage();
+        assertTrue(failure, failure.contains("no printer"));
+        changes.answer(1, false);
+        RemoteDispatchAsync dispatcher = dispatcher(changes.controller);
+        assertEquals(0, queuedRequests(dispatcher)); // ... nothing left queued
+        assertEquals(0, dispatcher.flushCount); // ... or counted
     }
     private void later(Runnable run) {
         JsniTestSupport.later(this::reportUncaughtException, run);

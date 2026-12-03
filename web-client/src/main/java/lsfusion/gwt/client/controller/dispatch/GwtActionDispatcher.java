@@ -136,7 +136,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         dispatchResponse(null, actionResult, actionThrowable, -1, null, null);
     }
 
-    // only the last action can be paused / continued with the result (and only it can return the result)
+    // only the last action's result goes to the server, which waits for it; a delayed action before it can pause too (a
+    // print on the client), its result taken over by the next action's
     public void dispatchResponse(ServerResponseResult response, Object actionResult, Throwable actionThrowable, int continueIndex, Runnable onDispatchFinished, Runnable onRequestFinished) {
         int beginIndex = 0;
         if (dispatchingPaused) { // continueDispatching
@@ -148,8 +149,6 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             // the action waits no more, so neither does the call of its request - for the user, if it did
             setPrompt(null);
 
-            assert beginIndex == response.actions.length;
-
             currentActionIndex = -1;
             currentContinueIndex = -1;
             currentResponse = null;
@@ -158,9 +157,9 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             dispatchingPaused = false;
         }
 
-        for (int i = beginIndex; i < response.actions.length; i++) {
-            assert actionResult == null;
-
+        // a failure ends the dispatching - one an action throws at once, and one given by a delayed action that paused
+        // before the last one (a print on the client)
+        for (int i = beginIndex; actionThrowable == null && i < response.actions.length; i++) {
             GAction action = response.actions[i];
             try {
                 dispatchingIndex = response.requestIndex;
@@ -199,7 +198,6 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             assert actionResult == null || (!dispatchingPaused && i == response.actions.length - 1);
 
             if (dispatchingPaused) {
-                assert i == response.actions.length - 1;
                 currentResponse = response;
                 currentActionIndex = i;
                 currentContinueIndex = continueIndex;
