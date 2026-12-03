@@ -312,6 +312,26 @@ title: 'Rules: properties'
    `f(X x) += NUMERIC[16,2](a(x) / b(x));`
    `f(X x) += ISTRING[250](a(x) + b(x));`
 
+2. In a `+=` implementation of an `ABSTRACT CASE` property,
+   rule 15 of the property rules applies to the `WHEN`
+   condition: the class written in the implementation's
+   parameter list does not restrict the selection, and
+   `f(A a, B b) += WHEN g(a) THEN h(b);` applies for any `b`.
+   Where an `IS` condition restricts the selection, the
+   assistant MUST join it to `WHEN` with `AND`, putting the
+   existing condition in parentheses:
+   `WHEN b IS C AND (g(a) OR k(a))`.
+
+   A parameter written without a class gets its class from
+   `WHEN` alone, not from `THEN`, so existing code such as
+   `f(a, b) += WHEN g(a) THEN h(b);` causes server startup to
+   fail with a "wrong signature of implementation" error (see
+   the [`+=` statement](../language/plus_equals_statement.md)).
+   The assistant SHOULD fix the error by writing the class in
+   the parameter list rather than by adding an `IS` condition:
+   the class in the list does not restrict the selection,
+   and the `IS` condition does.
+
 ### Ordering rules (`ORDER`)
 
 1. Where two rows can share an order key and the answer depends

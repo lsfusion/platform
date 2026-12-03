@@ -33,7 +33,9 @@ For an abstract property in the [mutually exclusive](../paradigm/Property_extens
 
 - `param1, ..., paramN`
 
-    List of [typed parameters](IDs.md#paramid) of the implementation being added. For the `MULTI` and `VALUE` forms, their classes are the signature of the implementation. For the `CASE` form, they only type the parameters in the expressions and add no class restriction to the selection condition: the classes for which the implementation is selected follow from `conditionExpr` alone. The list may be empty. The number of parameters and their classes must be compatible with the signature of the abstract property. These parameters can be used in `implementationExpr` and, for the `CASE` form, in `conditionExpr`.
+    List of [typed parameters](IDs.md#paramid) of the implementation being added. For the `MULTI` and `VALUE` forms, their classes are the signature of the implementation. For the `CASE` form, they type the parameters in the expressions and add no class restriction to the selection condition: the classes for which the implementation is selected follow from `conditionExpr` alone. The list may be empty. The number of parameters must be the same as in the abstract property, and the class of each parameter must be the class of the corresponding parameter of the abstract property or its descendant (see the [inheritance rules for built-in classes](../paradigm/Built-in_classes.md#inheritance)). For a parameter written without a class, each class [inferred](../paradigm/Properties.md#type) for it from `conditionExpr` alone in the `CASE` form, or from `implementationExpr` in the `MULTI` and `VALUE` forms, has to meet this requirement, and a parameter for which no class is inferred does not meet it. These parameters can be used in `implementationExpr` and, for the `CASE` form, in `conditionExpr`.
+
+    If `abstractProperty` is written without a signature in square brackets, a class written in the list is also used to [find](../paradigm/Search_.md) the abstract property, so a written class that does not meet the requirement causes server startup to fail with the error `property '...' is not found`, unless both classes are built-in classes of the same [family](../paradigm/Built-in_classes.md#inheritance). In the other cases, a parameter that does not meet the requirement causes server startup to fail with the error `wrong signature of implementation ... for abstract property ...`. Its `specified` line lists the classes of the parameters of the implementation, and its `expected` line the classes of the parameters of the abstract property: `I/0`, `I/1`, ... are the parameters in their order, counting from zero, and `null` is a parameter without a class. For example, in the `CASE` form a parameter written without a class and not used in `conditionExpr` gives this error, with `null` in its place in the `specified` line. The error for a parameter written without a class is fixed by writing its class in the list, which in the `CASE` form adds no class restriction to the selection condition. Where the implementation has to be selected only for objects of this class, the condition is written as `p IS Class AND (conditionExpr)` with the [`IS` operator](IS_AS_operators.md), which also gives the parameter its class.
 
 - `conditionExpr`
 
@@ -73,4 +75,19 @@ caption = ABSTRACT CASE ISTRING[100] (Person, PersonDocumentType);
 
 caption(Person p, PersonDocumentType t) +=
     WHEN p IS Person AND name(t) = 'Passport' THEN 'Passport';
+```
+
+```lsf
+CLASS Order;
+CLASS Sku;
+CLASS Stock;
+wholesale = DATA BOOLEAN (Order);
+wholesalePrice = DATA NUMERIC[14,2] (Sku, Stock);
+
+price = ABSTRACT CASE NUMERIC[14,2] (Order, Sku, Stock);
+
+// the condition uses neither s nor t, so their classes have to be written in the list of parameters,
+// and without them the server would fail to start:
+// price(o, s, t) += WHEN wholesale(o) THEN wholesalePrice(s, t);
+price(Order o, Sku s, Stock t) += WHEN wholesale(o) THEN wholesalePrice(s, t);
 ```
