@@ -332,7 +332,7 @@ A group in `PANEL` view has only `properties` and `filterGroups`.
 
 The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action also says `action: true`, and has no `value`: a `changeProperty` with none runs it. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the last one read, and one that changed meanwhile is `null` ([hidden components](../paradigm/Form_design.md#hidden)).
 
-A value is in the format the form's controller takes back ([value formats](#value-formats)): as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in — a `ZDATETIME` with that zone's offset at its moment. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address.
+A value is in the format the form's controller takes back ([value formats](#value-formats)): as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in, and a `ZDATETIME` as its moment in UTC (`'2026-11-15T07:30:15.250Z'`) — as the server writes them in integration. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address.
 
 Each call builds a new object, which does not change as the form does. A read changes nothing and asks the server nothing: a closed form refuses it, a [batch](#batch) does not — in one it shows what the calls before it changed.
 
@@ -432,7 +432,7 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 
 | value | how it is passed |
 | --- | --- |
-| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s with its offset too (`'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
+| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s as its moment, with an offset (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
 | an interval, a `COLOR` | in the same string format [received by the view](React_projection.md#values): `<from>.<to>` with the bounds in milliseconds, `#rrggbb`. A value of any other shape is refused |
 | `JSON` | a JS object or array, serialized as JSON |
 | an object (FK value) | the target object's id — `row.key` of its row (for a single-object group it already is its numeric id), or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |

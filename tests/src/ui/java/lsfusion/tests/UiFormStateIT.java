@@ -119,19 +119,19 @@ public class UiFormStateIT extends UiTest {
         assertEquals("{}", navigator.value("JSON.stringify(s.windows)"));
     }
 
-    // a ZDATETIME is written in the form's time zone with that zone's offset at its moment - the two moments of the hour
-    // a clock goes back are two strings - and a call takes either back as its moment; the form's zone here is not the
-    // browser's (UTC), so the offset of the wrong one would show
+    // a ZDATETIME is written as its moment in UTC, as the server writes it in integration - the two moments of the hour
+    // a clock goes back are two strings -, and a call takes it back as the moment it names, by another offset too; the
+    // form's zone here is not the browser's (UTC), so a time of either written as the moment would show
     @Test
-    public void aZonedDateTimeHasTheOffsetOfItsMomentInTheFormsZone() throws Exception {
+    public void aZonedDateTimeIsItsMomentInUTC() throws Exception {
         exec("UiFormState.uiFsZone", "Europe/Berlin");
         try {
             page.reload(); // the client takes its time zone as it starts
             page.locator("[lsfusion-container='System.root']").waitFor();
             String[] items = seed();
             Locator form = keep("UiFormState.uiFsPlatform", items);
-            for (String[] moment : new String[][] {{"2026-10-25T00:30:00.250Z", "2026-10-25T02:30:00.250+02:00"},
-                                                   {"2026-10-25T01:30:00.250Z", "2026-10-25T02:30:00.250+01:00"}}) {
+            for (String[] moment : new String[][] {{"2026-10-25T02:30:00.250+02:00", "2026-10-25T00:30:00.250Z"},
+                                                   {"2026-10-25T02:30:00.250+01:00", "2026-10-25T01:30:00.250Z"}}) {
                 kept.answer("form.changeProperty('i.zmoment', i.rows[0].key, '" + moment[0] + "')");
                 assertEquals(moment[1], kept.value("i.rows[0].cells.zmoment.value"));
                 kept.answer("form.changeProperty('i.zmoment', i.rows[1].key, i.rows[0].cells.zmoment.value)"); // taken back as it is
