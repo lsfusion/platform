@@ -779,8 +779,11 @@ public class GFormControllerTest extends GWTTestCase {
         GFormController controller = filters.controller();
         filters.change(controller, "price", 5.0); // a FILTER with a condition: its value, and the list of conditions
         JavaScriptObject state = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
-        assertEquals("true", jsonStringify(field(field(field(state, "filter"), "price"), "active")));
-        assertEquals("", drift(state, viewNodes(controller, grid, filters.view(controller)),
+        JavaScriptObject nodes = viewNodes(controller, grid, filters.view(controller));
+        // what the views draw, as the fixture makes it, so that nothing is left out by both sides at once: the two
+        // columns, in two rows with a cell of each, and the FILTER of price with its condition
+        assertEquals("[[\"price\",\"quantity\"],2,true,true]", drawn(nodes));
+        assertEquals("", drift(state, nodes,
                 "list,orders,filter,filters,filterProperties,filtersManual,filtersPending,manual,updatePending,listView,listViews"));
     }
     // the nodes of a group in the views that draw its parts: the rows' view, and the board
@@ -790,6 +793,13 @@ public class GFormControllerTest extends GWTTestCase {
         var state = board.@lsfusion.gwt.client.form.design.view.ReactContainerView::state;
         return [rows.@lsfusion.gwt.client.form.design.view.GReactFormData.ViewState::current()().items,
                 state.@lsfusion.gwt.client.form.design.view.GReactFormData.ViewState::current()().items];
+    }-*/;
+    // ... and what they draw of it: the rows' columns, how many rows, whether each row has a cell of each, whether the
+    // board's FILTER of price has a condition
+    private static native String drawn(JavaScriptObject nodes) /*-{
+        var rows = nodes[0];
+        return JSON.stringify([rows.properties, rows.list.length,
+                rows.list.every(function (row) { return 'price' in row && 'quantity' in row; }), nodes[1].filter.price.active]);
     }-*/;
     // what each view's node of a group says that the form's state of it does not, one line each - none where it says
     // all of it: a node's field under the state's name - its property entries under `properties`, its rows (`list`)
@@ -811,9 +821,21 @@ public class GFormControllerTest extends GWTTestCase {
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
         var drift = [], drawn = {};
+        // a value as JSON, an object's fields in the order of their names - which writer wrote one first is no
+        // difference -, an array's items in theirs
+        var canon = function (value) {
+            if (Array.isArray(value))
+                return value.map(canon);
+            if (value === null || typeof value !== 'object')
+                return value;
+            var sorted = {};
+            Object.keys(value).sort().forEach(function (key) { sorted[key] = canon(value[key]); });
+            return sorted;
+        };
         var same = function (what, view, state) {
-            if (JSON.stringify(view) !== JSON.stringify(state))
-                drift.push(what + ": " + JSON.stringify(view) + " in a view, " + JSON.stringify(state) + " in the state");
+            var a = JSON.stringify(canon(view)), b = JSON.stringify(canon(state));
+            if (a !== b)
+                drift.push(what + ": " + a + " in a view, " + b + " in the state");
         };
         var entry = function (what, view, state, only) { // an entry, a cell: each field of a view's
             if (!state)
