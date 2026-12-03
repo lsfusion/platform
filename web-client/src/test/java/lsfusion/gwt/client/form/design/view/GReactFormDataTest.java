@@ -438,6 +438,10 @@ public class GReactFormDataTest extends GWTTestCase {
                     controllers.groups.get(group).changeViewFilters(conditions);
                     return batching ? batchPromise : requestPromise;
                 }
+                // ... a row by its key, as the form looks one up among the rows its group's controller has
+                public GGroupObjectValue findRow(GGroupObject group, String key) {
+                    return controllers.groups.get(group).findRow(group, key);
+                }
                 // ... and a batch: what it is handed while the batch runs comes between the batch and its sending - a
                 // batch begun inside it a part of it, as the form's is
                 boolean batching;
@@ -749,6 +753,9 @@ public class GReactFormDataTest extends GWTTestCase {
         boolean batching;
         final JavaScriptObject batchPromise = JavaScriptObject.createObject();
         final JavaScriptObject requestPromise = JavaScriptObject.createObject();
+        public GGroupObjectValue findRow(GGroupObject group, String key) {
+            return controllers.groups.get(group).findRow(group, key);
+        }
         public JavaScriptObject batch(Runnable run) {
             if (batching) {
                 run.run();
@@ -5415,8 +5422,9 @@ public class GReactFormDataTest extends GWTTestCase {
 
     // the form's controller asks for the same by the property's name - as the classic changeProperty names one: a
     // property of an object group with its group's name, one of the form level bare -, the row as its methods take one:
-    // a data row or its objects handle, of the named group, none for the current objects, and none for a property of
-    // the form level; the name is read first, a mistake in it thrown, the rest as a member's lookup
+    // a data row, its objects handle or its key - looked up among the group's rows, refused where it names none -, of
+    // the named group, none for the current objects, and none for a property of the form level; the name is read first,
+    // a mistake in it thrown, the rest as a member's lookup
     public void testTheFormsControllerAsksAPropertysSuggestionsByName() {
         Fixture f = new Fixture();
         JavaScriptObject form = field(f.sa.controller, "form"), options = rowOptions(f.row("2"));
@@ -5426,8 +5434,12 @@ public class GReactFormDataTest extends GWTTestCase {
         call(form, "getValues", "items.price", "", parse("{\"mode\":\"values\",\"count\":30}"));
         assertEquals(Arrays.asList("lookup form.getValues('single') single@ ab objects 0", "lookup form.getValues('items.price') price@2 ab objects 0",
                 "lookup form.getValues('items.price') price@2 ab objects 0", "lookup form.getValues('items.price') price@  values 30"), f.lookups);
-        assertRefusal("controller.form.getValues('items.price'): expects a row of 'items' or its objects handle; a key names a row only in the"
-                + " view that draws the rows", refusedWith(form, "getValues", "items.price", "ab", at(options, 2)));
+        call(form, "getValues", "items.price", "ab", at(options, 2)); // its key, as the form's state gives it
+        call(form, "getValues", "items.price", "ab", at(options, 3));
+        assertEquals(Arrays.asList("lookup form.getValues('items.price') price@2 ab objects 0", "lookup form.getValues('items.price') price@2 ab objects 0"),
+                f.lookups.subList(4, 6));
+        assertRefusal("controller.form.getValues('items.price'): '9' is no row the form has of group 'items'",
+                refusedWith(form, "getValues", "items.price", "ab", parse("{\"row\": \"9\"}")));
         assertRefusal("controller.form.getValues('single'): 'single' names a property of the form level, which has no rows",
                 refusedWith(form, "getValues", "single", "ab", at(options, 0)));
         assertRefusal("controller.form.getValues('price'): 'price' names no property of the form level; a property of an object group is"
@@ -5439,7 +5451,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("unknown field 'typo'", refusedWith(form, "getValues", "single", "ab", parse("{\"typo\":true}")));
         Fixture columns = Fixture.withPlatformProperties();
         assertRefusal("controller.form.getValues('items.columns'): 'columns' is grouped in columns", refusedWith(field(columns.sa.controller, "form"), "getValues", "items.columns", "ab", null));
-        assertEquals(4, f.lookups.size());
+        assertEquals(6, f.lookups.size()); // no lookup of a call refused
     }
 
     // the count and a column's sum are asked of the server when called, each the Promise of its answer: a column named
@@ -6753,8 +6765,10 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.form.changeOrders('items'): order 0: unknown property 'nope' of object group 'items'",
                 refusedWith(form, "changeOrders", "items", parse("[{\"property\": \"nope\", \"desc\": true}]")));
         assertEquals(0, f.sortedCalls);
-        assertRefusal("controller.form.changeObject('items'): expects a row of 'items' or its objects handle; a key names a row only in the view that draws the rows",
-                refusedWith(form, "changeObject", "items", "1"));
+        assertRefusal("controller.form.changeObject('items'): '9' is no row the form has of group 'items'",
+                refusedWith(form, "changeObject", "items", "9"));
+        assertRefusal("controller.form.changeObject('items'): expects a row of 'items', its objects handle, or its key",
+                refusedWith(form, "changeObject", "items", true));
         assertRefusal("controller.form.changeFilterGroup('stock'): unknown filter group 'stock'", refusedWith(form, "changeFilterGroup", "stock", 0.0));
         assertRefusal("controller.form.expand('items'): 'items' is not a group of a tree", refusedWith(form, "expand", "items", f.row("1")));
         assertRefusal("controller.form.expandCurrent('items'): unknown tree 'items'", refusedWith(form, "expandCurrent", "items"));

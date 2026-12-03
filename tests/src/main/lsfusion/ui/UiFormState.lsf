@@ -10,6 +10,7 @@ CLASS UiFsItem 'Item';
 uiFsName 'Name' = DATA STRING[50] (UiFsItem);
 uiFsQty 'Qty' = DATA INTEGER (UiFsItem);
 uiFsMoment 'Moment' = DATA DATETIME (UiFsItem);
+uiFsZMoment 'Zoned moment' = DATA ZDATETIME (UiFsItem);
 uiFsParent = DATA UiFsItem (UiFsItem);
 uiFsShown = DATA BOOLEAN (UiFsItem); // the items of the test that seeded last: the forms show only them
 
@@ -21,6 +22,7 @@ META uiFsForm(form, caption)
         PROPERTIES() uiFsKeep
         OBJECTS i = UiFsItem PAGESIZE 0
         PROPERTIES(i) name = uiFsName, qty = uiFsQty, moment = uiFsMoment
+        PROPERTIES(i) zmoment = uiFsZMoment
         FILTERS uiFsShown(i)
         ORDERS name
         FILTERGROUP big
@@ -78,3 +80,8 @@ uiFsSeed (STRING[50] first, STRING[50] second, STRING[50] third) {
     }
     APPLY;
 }
+
+// the time zone of the forms the client opens from its next start, the default of users with none of their own, and
+// back to none - the server's
+uiFsZone (STRING[30] zone) { defaultUserTimezone() <- zone; APPLY; }
+uiFsZoneBack () { defaultUserTimezone() <- NULL; APPLY; }

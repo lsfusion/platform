@@ -33,6 +33,7 @@ import static lsfusion.gwt.client.form.design.view.GReactFormData.*;
 // writers), as JSON: a snapshot made per call - a name in it is one the form's controller's methods take. What they
 // cannot name is not in it: a property that has no name of its own in its group, or is grouped in columns. One format
 // whatever is asked: a filter only narrows it - to some of the groups, and to a window of their rows
+// - its values and its rows' keys are what the controller's calls take back (GReactFormData.readKeyRow, fromJSDate)
 public class GFormState {
     private final GFormController form;
     private final GForm model;
@@ -279,6 +280,7 @@ public class GFormState {
     // ... of a table - a list group's grid, or a tree -: its sortings and its user filters, the working list of the
     // table's model - its first group's -, as a React view's lists give them: no condition a view lists none of
     // (isProjectableCondition) - an action's, which the platform's list holds while it has no value
+    // - changeOrders and changeFilters take them back
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         setField(node, "orders", writeOrders(table, form, this::isNamed));
         setField(node, "filters", writeConditions(table, form.getUserFiltersController(table.getGroups().get(0)).getConditions(),

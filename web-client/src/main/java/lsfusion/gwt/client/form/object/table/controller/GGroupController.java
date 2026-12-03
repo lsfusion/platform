@@ -27,7 +27,8 @@ public interface GGroupController {
     // group in PANEL view
     default void forEachRow(GGroupObject group, Consumer<GGroupObjectValue> row) {
     }
-    // ... and the row of a key among them, null for none: what the page's tool names a row by (GFormController.readRow)
+    // ... and the row of a key among them, null for none: what the page's tool and the form's controller name a row by
+    // (GFormController.readRow, findRow)
     default GGroupObjectValue findRow(GGroupObject group, String key) {
         Result<GGroupObjectValue> found = new Result<>();
         forEachRow(group, row -> {

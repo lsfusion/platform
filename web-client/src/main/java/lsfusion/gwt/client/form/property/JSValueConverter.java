@@ -78,15 +78,16 @@ public class JSValueConverter {
         return PValue.getPValue(toString(value));
     }
     // a date as JS gives one back: a Date, as it is projected, or the string a date input of the type has for its
-    // value, which the type reads as it reads its inputs' (GADateType.parseISOString) - strictly: a day its month does
-    // not have is no date
+    // value - with its seconds and milliseconds too, a ZDATETIME's with its offset, as the form's state gives it
+    // (GADateType.parseISOExactString) -,
+    // read strictly: a day its month does not have is no date
     private static PValue fromJSDate(GADateType type, JavaScriptObject value) {
         if (isDate(value))
             return type.fromJsDate(value.<JsDate>cast());
         String string = GwtClientUtils.isJSString(value) ? toString(value) : "";
         try {
             if (!string.isEmpty())
-                return type.parseISOString(string);
+                return type.parseISOExactString(string);
         } catch (ParseException ignored) {
         }
         throw GwtClientUtils.refusal(GwtClientUtils.jsonStringify(value) + " is not a date: a date is given as a Date, or as its ISO string");
@@ -177,6 +178,7 @@ public class JSValueConverter {
     // then (FormChanges.convertFileValue); a date or a time as its ISO string, exactly - a Date would be written in UTC,
     // not as the form shows it -, a ZDATETIME with its offset; then an image a property's name makes it by its address,
     // the name of one where the server sends the name; the rest as JS has it
+    // - a call reads a date back so (fromJSDate)
     public static JavaScriptObject convertToJSONValue(GType type, GPropertyDraw property, PValue value) {
         GType dataType = type != null ? type.getDataType() : null;
         if (value != null && !(dataType instanceof GLogicalType) && !(dataType instanceof GIntegralType)) {

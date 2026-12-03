@@ -218,6 +218,10 @@ public class GReactFormData {
         // one each change made in it returns. A batch begun inside it is a part of it; a server call on a controller,
         // or a lookup, is refused while it runs
         JavaScriptObject batch(Runnable run);
+        // ===== a row of a group named by its key, as the form's state gives it (GFormState) and the page shows it: the
+        // row of that key among the rows the form has of the group, whoever draws them, null for none (GFormController
+        // .findRow)
+        GGroupObjectValue findRow(GGroupObject group, String key);
     }
 
     // The views' bindings and the projection's publish event.
@@ -3973,15 +3977,30 @@ public class GReactFormData {
         throw refusal(errorPrefix + "'" + name + "' has no FILTER: a condition on it is stated as the table's, through changeFilters");
     }
     // ... and a ROW of a group: the row, or its `objects` handle - what a view has of rows it does not draw, a lookup's
-    // objects among them (getValues) -, not a key: a key names a row only in the view that draws the rows, in its index
-    // of them, and the view that draws them has their member
-    private static GGroupObjectValue readFormRow(String errorPrefix, GGroupObject group, JavaScriptObject objectOrKey) {
+    // objects among them (getValues) -, or its key (readKeyRow)
+    private GGroupObjectValue readFormRow(String errorPrefix, GGroupObject group, JavaScriptObject objectOrKey) {
         GGroupObjectValue key = GGroupObjectValue.resolveObject(objectOrKey);
         if (key == null)
-            throw refusal(errorPrefix + "expects a row of '" + group.getSID() + "' or its objects handle; a key names a"
-                    + " row only in the view that draws the rows, through its member");
+            key = readKeyRow(verbs, errorPrefix, group, objectOrKey);
+        if (key == null)
+            throw refusal(errorPrefix + "expects a row of '" + group.getSID() + "', its objects handle, or its key");
         return readGroupRow(errorPrefix, group, key);
     }
+    // ... a row by its KEY, as the form's state gives it - a string, or a number, which a key of one number is written as
+    // (GGroupObjectValue.writeKey) -: the row of that key among the rows the form has of the group, whoever draws them
+    // (Verbs.findRow), refused where it names none of them; null where it is no key
+    public static GGroupObjectValue readKeyRow(Verbs verbs, String errorPrefix, GGroupObject group, JavaScriptObject objectOrKey) {
+        String key = readKeyString(objectOrKey);
+        if (key == null)
+            return null;
+        GGroupObjectValue row = verbs.findRow(group, key);
+        if (row == null)
+            throw refusal(errorPrefix + "'" + key + "' is no row the form has of group '" + group.getSID() + "'");
+        return row;
+    }
+    private static native String readKeyString(JavaScriptObject value)/*-{
+        return typeof value === 'string' || typeof value === 'number' ? '' + value : null;
+    }-*/;
     // ... an EDGE of a grid's rows, which a change of its current object names in a row's place - {to: 'home'} and
     // {to: 'end'}, HOME and END on the form's controller -: the first and the last of the rows the filter leaves,
     // whichever of them the view has. An object that is no row and no handle of one is an edge by its `to` ...

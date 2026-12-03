@@ -8,7 +8,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 // the state of a form (UiFormState.lsf, its view in UiFormState.js), as the form's controller's state() gives it: the
-// same whoever draws the form
+// same whoever draws the form, and what a call of the form's controller takes back as it is - a row by its key, a
+// value as it was read, a filter group by its name and the index of its filter
 public class UiFormStateIT extends UiTest {
 
     private static final String FOLDER = "UiFormState.uiFs";
@@ -25,6 +26,83 @@ public class UiFormStateIT extends UiTest {
         String platform = state("UiFormState.uiFsPlatform", items), react = state("UiFormState.uiFsReact", items);
         assertEquals(platform, react);
         assertTrue(platform, platform.contains("\"rows\":[{\"key\":"));
+    }
+
+    // what the state gives a call takes back as it is, whoever draws the form: a row's key - the current row, the row
+    // of a change, the node of a tree to open -, a date and time to the millisecond, a filter group by its name and the
+    // index of a filter, the sortings and the user filters as they are listed; and a filter of the state narrows it to
+    // a group and a window of its rows, the current row there all the same
+    @Test
+    public void aCallTakesBackWhatTheStateGives() throws Exception {
+        for (String name : new String[] {"UiFormState.uiFsPlatform", "UiFormState.uiFsReact"}) {
+            String[] items = seed();
+            Locator form = keep(name, items);
+
+            kept.answer("form.changeObject('i', i.rows[1].key)");
+            kept.waitFor("i.current.key === i.rows[1].key");
+
+            kept.answer("form.changeProperty('i.qty', i.rows[2].key, 30)");
+            kept.waitFor("i.rows[2].cells.qty.value === 30");
+            kept.answer("form.changeProperty('i.qty', undefined, 21)"); // undefined: the current row
+            kept.waitFor("i.current.cells.qty.value === 21");
+
+            assertEquals(name, "2026-11-15T10:30:15.000", kept.value("i.rows[0].cells.moment.value"));
+            kept.answer("form.changeProperty('i.moment', i.rows[1].key, i.rows[0].cells.moment.value)");
+            kept.waitFor("i.rows[1].cells.moment.value === '2026-11-15T10:30:15.000'");
+            kept.answer("form.changeProperty('i.moment', i.rows[2].key, '2026-11-15T10:30:15.250')");
+            kept.waitFor("i.rows[2].cells.moment.value === '2026-11-15T10:30:15.250'");
+
+            kept.answer("form.changeFilterGroup('big', i.filterGroups.big.filters.indexOf('Big'))");
+            kept.waitFor("i.filterGroups.big.value === 0 && i.rows.length === 2");
+            assertEquals(name, "[\"" + items[1] + "\",\"" + items[2] + "\"]", kept.value("JSON.stringify(i.rows.map(row => row.cells.name.value))"));
+
+            assertEquals(name, "i 2 1 " + items[2] + " " + items[1], kept.value("(w => Object.keys(w.groups).join() + ' ' + w.groups.i.rowCount"
+                    + " + ' ' + w.groups.i.rows.length + ' ' + w.groups.i.rows[0].cells.name.value + ' ' + w.groups.i.current.cells.name.value)"
+                    + "(form.state({groups: ['i'], offset: 1, count: 1}))"));
+
+            kept.answer("form.changeOrders('i', [{property: 'qty', desc: true}])");
+            kept.waitFor("JSON.stringify(i.orders) === '[{\"property\":\"qty\",\"desc\":true}]'");
+            kept.answer("form.changeFilters('i', [{property: 'qty', compare: '<', value: 25}])");
+            kept.waitFor("i.filters.length === 1 && i.rows.length === 1");
+            String lists = "JSON.stringify([i.orders, i.filters, i.rows.map(row => row.cells.name.value)])";
+            Object before = kept.value(lists);
+            assertEquals(name, "[[{\"property\":\"qty\",\"desc\":true}],[{\"property\":\"qty\",\"compare\":\"<\",\"value\":25,\"negation\":false,\"or\":false}],[\"" + items[1] + "\"]]", before);
+            kept.answer("Promise.all([form.changeOrders('i', i.orders), form.changeFilters('i', i.filters)])");
+            assertEquals(name, before, kept.value(lists)); // given back as they are, they are the same
+
+            kept.answer("form.expand('n', n.rows[0].key)");
+            kept.waitFor("n.rows.length === 3");
+            assertEquals(name, "[[\"" + items[0] + "\",null,true,true],[\"" + items[1] + "\",true,false,false],[\"" + items[2] + "\",null,false,false]]",
+                    kept.value("JSON.stringify(n.rows.map(row => [row.cells.node.value,"
+                            + " row.parent && row.parent.group === 'n' && row.parent.key === n.rows[0].key, row.hasChildren, row.expanded]))"));
+            action(form, "formApply").click(); // a form with changes would ask before it closes
+            close(form);
+        }
+    }
+
+    // a ZDATETIME is written in the form's time zone with that zone's offset at its moment - the two moments of the hour
+    // a clock goes back are two strings - and a call takes either back as its moment; the form's zone here is not the
+    // browser's (UTC), so the offset of the wrong one would show
+    @Test
+    public void aZonedDateTimeHasTheOffsetOfItsMomentInTheFormsZone() throws Exception {
+        exec("UiFormState.uiFsZone", "Europe/Berlin");
+        try {
+            page.reload(); // the client takes its time zone as it starts
+            page.locator("[lsfusion-container='System.root']").waitFor();
+            String[] items = seed();
+            Locator form = keep("UiFormState.uiFsPlatform", items);
+            for (String[] moment : new String[][] {{"2026-10-25T00:30:00.250Z", "2026-10-25T02:30:00.250+02:00"},
+                                                   {"2026-10-25T01:30:00.250Z", "2026-10-25T02:30:00.250+01:00"}}) {
+                kept.answer("form.changeProperty('i.zmoment', i.rows[0].key, '" + moment[0] + "')");
+                assertEquals(moment[1], kept.value("i.rows[0].cells.zmoment.value"));
+                kept.answer("form.changeProperty('i.zmoment', i.rows[1].key, i.rows[0].cells.zmoment.value)"); // taken back as it is
+                assertEquals(moment[1], kept.value("i.rows[1].cells.zmoment.value"));
+            }
+            action(form, "formApply").click();
+            close(form);
+        } finally {
+            exec("UiFormState.uiFsZoneBack");
+        }
     }
 
     // a form opened, its rows and nodes there, and its controller kept: its action Keep given it

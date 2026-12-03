@@ -207,7 +207,7 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 
 `changeFilter` is refused if the design removes the property's `FILTER` component or a container holding it. `changeFilters` can still state a condition on that property.
 
-A row is named by what a view has of it: a data row, or its `objects` handle — of a row of its own data, or of a lookup's result (`getValues` in the `objects` mode). A key names a row only in the view that draws the rows, through its member, so the form's controller takes none.
+A row is named by what a view has of it: a data row, or its `objects` handle — of a row of its own data, or of a lookup's result (`getValues` in the `objects` mode) —, or by its key, as the [form's state](#state) gives it, which names the row of that key among the rows the form has of the group, whoever draws them; a key that names none of them is refused. In `changeProperty(property, x)` a key alone is the row of an action and the value of a property: name the row of a property's value before the value, `changeProperty(property, row, value)`. Given three arguments, `changeProperty` takes the second for the row whatever the third is — none runs the change event in that row.
 
 A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`.
 
@@ -265,7 +265,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 ```
 
 - `value` — the typed query to match against, a string.
-- `row` — an optional row that scopes the lookup to that row: the member of a list property takes a data row, a raw handle or the row's key; the form's controller a data row or its `objects` handle of the named group, not a key. Omit it for the current object; a property of the empty group takes none. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
+- `row` — an optional row that scopes the lookup to that row: the member of a list property takes a data row, a raw handle or the row's key; the form's controller a data row, its `objects` handle or its key, of the named group. Omit it for the current object; a property of the empty group takes none. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
 - `mode` — one of:
 
   | `mode` | result | `item.objects` |
@@ -321,10 +321,10 @@ A group has:
 | Field | What it holds |
 | --- | --- |
 | `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column; of a panel property, its `value` for the current object and its attributes |
-| `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, the key the page shows of the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
+| `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, which a method takes as the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
 | `current` | The current row, the object a row is, wherever it is among the rows; `null` while there is none. The current row has `current: true` |
 | `rowCount` | How many rows the client has — not how many the filters leave, which [`getCount`](#across-containers) asks the server |
-| `orders`, `filters` | Its sortings and its user filters, as a React view's lists have them; a group of a tree has none, the tree has them |
+| `orders`, `filters` | Its sortings and its user filters, as `changeOrders` and `changeFilters` take them back; a group of a tree has none, the tree has them |
 | `filterGroups` | Each filter group, by its name: `value`, the index of the filter selected, `null` for none; `filters`, their captions; `canClear` |
 | `manual`, `listView`, `listViews` | Whether its update is manual, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
 
@@ -332,7 +332,7 @@ A group in `PANEL` view has only `properties` and `filterGroups`.
 
 The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action also says `action: true`, and has no `value`: a `changeProperty` with none runs it. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the last one read, and one that changed meanwhile is `null` ([hidden components](../paradigm/Form_design.md#hidden)).
 
-A value is as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in — a `ZDATETIME` with that zone's offset at its moment. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address.
+A value is in the format the form's controller takes back ([value formats](#value-formats)): as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in — a `ZDATETIME` with that zone's offset at its moment. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address.
 
 Each call builds a new object, which does not change as the form does. A read changes nothing and asks the server nothing: a closed form refuses it, a [batch](#batch) does not — in one it shows what the calls before it changed.
 
@@ -348,7 +348,9 @@ controller.form.state({ groups: ['l'], offset: 50, count: 50 });  // the second 
 
 A field the filter does not know, a group the form does not have and a window that is not a whole number are refused.
 
-What the form's controller cannot name is not in the state: a property with no name of its own in its group — one drawn twice under one name, one with `NOEXTID` — and a property grouped in columns. A sorting or a condition on such a property is not in `orders` or `filters` either.
+What the state gives a call takes back as it is, but for three things it refuses as it refuses them anyway: a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value — the link is not the file —, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
+
+What the form's controller cannot name is not in the state: a property with no name of its own in its group — one drawn twice under one name, one with `NOEXTID` — and a property grouped in columns. A sorting or a condition on such a property is not in `orders` or `filters` either, so `changeOrders` given the array back drops such a sorting, and `changeFilters` such a condition on a property drawn twice under one name.
 
 ### Batch {#batch}
 
@@ -430,12 +432,12 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 
 | value | how it is passed |
 | --- | --- |
-| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`) for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
+| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s with its offset too (`'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
 | an interval, a `COLOR` | in the same string format [received by the view](React_projection.md#values): `<from>.<to>` with the bounds in milliseconds, `#rrggbb`. A value of any other shape is refused |
 | `JSON` | a JS object or array, serialized as JSON |
 | an object (FK value) | the target object's id — `row.key` of its row (for a single-object group it already is its numeric id), or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |
 
-A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone and must use the input format of its class, as in the table. Any other string is refused, and so is a day its month does not have.
+A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone, but a `ZDATETIME`'s offset, and must use a format of its class, as in the table. Any other string is refused, and so is a day its month does not have.
 
 :::info
 Passing a handle (`otherRow.objects`) as an FK value silently sets it to `NULL`, with no error. A handle is only for the row argument of a member's call and for `<group>.change`. To set an FK, pass the target object's id.

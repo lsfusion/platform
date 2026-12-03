@@ -486,8 +486,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         controller.batch = function (fn) {
             return @lsfusion.gwt.client.form.design.view.GReactFormData::batch(*)(thisObj, "form.batch()", fn);
         };
+        // ... three arguments name the row by the second - undefined: the current one - whatever the third is - none: the
+        // change event run there -, so a row's key there is never read as a value (the guess reads one argument alone)
         controller.changeProperty = function (property, object, value) {
-            return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty('" + property + "')", object, value);
+            var three = arguments.length > 2;
+            return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty('" + property + "')",
+                    three && object === undefined ? null : object, three && value === undefined ? @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED : value);
         };
         controller.activate = function () {
             thisObj.@GFormController::activate(*)("form.activate()");
@@ -839,15 +843,15 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // the row a classic call names, once it is known WHOSE row it has to be - null: nobody's (a form-level property, or
     // a name drawn on several groups). A data row or a raw handle carries its objects, and then has to be a row of that
     // group - in a TREE a row of a group BELOW passes, its key being the path down to it, as a member's row does
-    // (GReactFormData.ReactColumnPropertyEntry.getMemberKey). A bare KEY names a row only in the react view that draws
-    // the rows, where the index built with them is, and the classic changeProperty draws none
+    // (GReactFormData.ReactColumnPropertyEntry.getMemberKey). A KEY is read before it (resolveClassicObject,
+    // GReactFormData.readKeyRow)
     private GGroupObjectValue resolveGroupObject(String surface, GGroupObject group, JavaScriptObject objectOrKey, String noGroup) {
         if (GwtClientUtils.isUndefinedOrNull(objectOrKey)) // raw JS key: a numeric 0 key reads as null under Java == null (GWT falsy-primitive collapse)
             return null;
         GGroupObjectValue objectKey = GGroupObjectValue.resolveObject(objectOrKey);
         if (objectKey == null)
             throw refusal(controllerPrefix(surface) + (group != null
-                    ? "expects a row of '" + group.getSID() + "', its objects handle; a key names a row only in the react view that draws the rows"
+                    ? "expects a row of '" + group.getSID() + "', its objects handle, or its key"
                     : "the object argument is not a data row or an objects handle; pass one of those" + noGroup));
         if (group != null && !objectKey.isEmpty() && group.filterRowKeys(objectKey) == null)
             throw refusal(controllerPrefix(surface) + "that row is not a row of '" + group.getSID() + "'");
@@ -861,7 +865,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         int dot = property.lastIndexOf('.'); // the same one split readClassicProperty reads the name with
         if (dot <= 0)
             throw noRowsOfFormLevel(controllerPrefix(surface), property);
-        return resolveGroupObject(surface, form.getGroupObject(property.substring(0, dot)), objectOrKey, "");
+        GGroupObject group = form.getGroupObject(property.substring(0, dot));
+        // ... or by its key, as the form's state gives it, where the row is what the argument is: before a value, or of an
+        // action - a key alone, before none, is the value of a property (isChangeObject)
+        GGroupObjectValue row = group != null ? GReactFormData.readKeyRow(this, controllerPrefix(surface), group, objectOrKey) : null;
+        return row != null ? row : resolveGroupObject(surface, group, objectOrKey, "");
     }
 
     private static GGroupObjectValue getControllerColumnKey(GGroupObjectValue objectKey) {
@@ -1869,6 +1877,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + groupSID + "': a row is named by"
                     + " the `lsfusion-row` of its element");
         return found;
+    }
+    // ... the row of a key among the rows the form has of a group, whoever draws them, null for none: what the form's
+    // controller names a row by too (GReactFormData.Verbs.findRow)
+    @Override
+    public GGroupObjectValue findRow(GGroupObject group, String key) {
+        return getGroupController(group).findRow(group, key);
     }
     // ... and a row of a property's group, the property named as the classic changeProperty names one
     // (readClassicProperty): a property of the form level has no rows

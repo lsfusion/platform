@@ -50,9 +50,13 @@ public abstract class GADateType extends GFormatType {
         return formatString(value, getISOFormat());
     }
     // ... and exactly - with its seconds and milliseconds, which an input's has not -, as the form's state gives a value
-    // (JSValueConverter.convertToJSONValue)
+    // (JSValueConverter.convertToJSONValue), and read back so or as an input has it, as a script's call takes it
+    // (JSValueConverter.fromJSDate)
     public String formatISOExactString(PValue value) {
         return formatString(value, getISOExactFormat());
+    }
+    public PValue parseISOExactString(String value) throws ParseException {
+        return parseString(value, getISOExactFormat(), getISOFormat());
     }
 
     private String formatString(PValue value, DateTimeFormat format) {
