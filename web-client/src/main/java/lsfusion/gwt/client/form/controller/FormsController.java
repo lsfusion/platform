@@ -826,9 +826,12 @@ public abstract class FormsController {
         // WHICH form it is, on the other hand, is known before it arrives: an async open puts a placeholder in the
         // window knowing what it is waiting for, and ACTIVATE FORM has always reached it. Once the form is there it
         // is the one to ask, since the container can be reused for another form
-        String canonicalName = form != null ? form.getForm().canonicalName
+        return formCanonicalName.equals(getCanonicalName(formContainer));
+    }
+    private static String getCanonicalName(FormContainer formContainer) {
+        GFormController form = formContainer.getForm();
+        return form != null ? form.getForm().canonicalName
                 : (formContainer instanceof FormDockable ? ((FormDockable) formContainer).getCanonicalName() : null);
-        return formCanonicalName.equals(canonicalName);
     }
 
     // the window a name means, after the fallback: a client that draws System.forms alone holds there the forms

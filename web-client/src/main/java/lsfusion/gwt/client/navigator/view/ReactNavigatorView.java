@@ -38,12 +38,12 @@ public class ReactNavigatorView extends ParkedNavigatorView {
     @Override
     public void refresh(LinkedHashSet<GNavigatorElement> elements, GNavigatorElement selected) {
         buttons.refresh(elements, selected); // so that <Platform name/> has a standard button to place
-        root.updateData(buildData(elements, selected));
+        root.updateData(lastData = ReactRoot.reuse(lastData, buildData(elements, selected)));
     }
 
     // the projection is built from the BUCKET, not from the element tree: a child that crossed into another window, or
     // one gated out because its parent is not selected, is not this window's to draw and must not leak into it
-    private JavaScriptObject buildData(LinkedHashSet<GNavigatorElement> elements, GNavigatorElement selected) {
+    public static JavaScriptObject buildData(LinkedHashSet<GNavigatorElement> elements, GNavigatorElement selected) {
         JavaScriptObject data = createData();
         for (GNavigatorElement element : elements) {
             String image = element.image != null ? element.image.createImageHTML() : null;
@@ -57,10 +57,10 @@ public class ReactNavigatorView extends ParkedNavigatorView {
             if (!elements.contains(element.parent)) // the same root elements the standard view draws, children hang off them
                 addRoot(data, element.canonicalName);
         }
-        return lastData = ReactRoot.reuse(lastData, data);
+        return data;
     }
 
-    private native JavaScriptObject createData()/*-{
+    private static native JavaScriptObject createData()/*-{
         return { root: [], byName: {} };
     }-*/;
 
@@ -70,7 +70,7 @@ public class ReactNavigatorView extends ParkedNavigatorView {
     // the component may still want around the button it places, the same reduction a platform-drawn form child gets -
     // and `hidden`, which hides the host of that button (usePlatform): the window draws no button for an element SHOWIF
     // hides, so the host would wait for one on the page, empty
-    private native JavaScriptObject createEntry(JavaScriptObject data, String canonicalName, String caption, String image,
+    private static native JavaScriptObject createEntry(JavaScriptObject data, String canonicalName, String caption, String image,
                                                 boolean platformDrawn, String elementClass, boolean hidden, boolean folder, boolean selected)/*-{
         var entry = platformDrawn
                 ? { name: canonicalName, caption: caption, image: image, hidden: hidden, platformDrawn: true, children: [] }
@@ -80,11 +80,11 @@ public class ReactNavigatorView extends ParkedNavigatorView {
         return entry;
     }-*/;
 
-    private native void addChild(JavaScriptObject entry, String canonicalName)/*-{
+    private static native void addChild(JavaScriptObject entry, String canonicalName)/*-{
         entry.children.push(canonicalName);
     }-*/;
 
-    private native void addRoot(JavaScriptObject data, String canonicalName)/*-{
+    private static native void addRoot(JavaScriptObject data, String canonicalName)/*-{
         data.root.push(canonicalName);
     }-*/;
 

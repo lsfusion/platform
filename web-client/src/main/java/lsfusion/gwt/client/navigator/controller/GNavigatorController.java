@@ -123,17 +123,7 @@ public abstract class GNavigatorController implements GINavigatorController {
     boolean firstUpdate = true;
     @Override
     public void update() {
-        Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> selectedElements = new HashMap<>();
-
-        for (GNavigatorWindow wind : views.keySet()) {
-            selectedElements.put(wind, new LinkedHashSet<GNavigatorElement>());
-        }
-
-        // looking for "active" (selected) elements
-        if(root != null) {
-            for (GNavigatorElement element : root.children)
-                fillSelectedElements(element, root.window, drawWindow -> false, selectedElements);
-        }
+        Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> selectedElements = getWindowElements();
 
         Map<GAbstractWindow, Boolean> visibleElements = new HashMap<>();
         for (Map.Entry<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> entry : selectedElements.entrySet()) {
@@ -161,6 +151,23 @@ public abstract class GNavigatorController implements GINavigatorController {
                 }
             }
         }
+    }
+
+    // the elements each window is given - what it draws, the subtree of the element selected in another window it
+    // hangs off included, hidden ones too, which its view skips -: what update hands the views
+    private Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> getWindowElements() {
+        Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> selectedElements = new HashMap<>();
+
+        for (GNavigatorWindow wind : views.keySet()) {
+            selectedElements.put(wind, new LinkedHashSet<GNavigatorElement>());
+        }
+
+        // looking for "active" (selected) elements
+        if(root != null) {
+            for (GNavigatorElement element : root.children)
+                fillSelectedElements(element, root.window, drawWindow -> false, selectedElements);
+        }
+        return selectedElements;
     }
 
     // deliberately not skipping hidden elements: the folder is picked before the view's hide check, so a hidden
