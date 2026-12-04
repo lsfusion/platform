@@ -18,8 +18,75 @@ gcwTeamMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' 
 gcwTeamMode (GroupCustomWithinTeam t) = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t;
 // TOP appended a key to the order, the arguments of the aggregate, so that the database had no such function
 gcwTeamTopMode (GroupCustomWithinTeam t) = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t TOP 1;
+// the select of the rows TOP picks gave the 0.5 of percentile_cont as a column
+gcwTeamTopMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' 0.5 WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t TOP 2;
 
 gcwMedianBy (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' 0.5 WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwTeam(g);
+
+// an argument before WITHIN with one value in a group, refused by the database where the select gave it as a column or
+// read it from a table: the 0.5 of percentile_cont over the profit of a month, its sales less its purchases, read from a
+// union of their totals (#2018 grouped by such a column only where it was a constant by itself), a property without
+// parameters, a property of the month the sales are grouped by
+CLASS GroupCustomWithinMonth 'Month';
+CLASS GroupCustomWithinSale 'Sale';
+CLASS GroupCustomWithinPurchase 'Purchase';
+gcwSaleMonth = DATA GroupCustomWithinMonth (GroupCustomWithinSale);
+gcwSaleSum = DATA INTEGER (GroupCustomWithinSale);
+gcwPurchaseMonth = DATA GroupCustomWithinMonth (GroupCustomWithinPurchase);
+gcwPurchaseSum = DATA INTEGER (GroupCustomWithinPurchase);
+gcwRevenue (GroupCustomWithinMonth m) = GROUP SUM gcwSaleSum(GroupCustomWithinSale s) BY gcwSaleMonth(s);
+gcwCost (GroupCustomWithinMonth m) = GROUP SUM gcwPurchaseSum(GroupCustomWithinPurchase p) BY gcwPurchaseMonth(p);
+gcwProfit (GroupCustomWithinMonth m) = gcwRevenue(m) (-) gcwCost(m);
+gcwProfitMedian () = GROUP CUSTOM DOUBLE 'percentile_cont' 0.5 WITHIN ORDER gcwProfit(GroupCustomWithinMonth m);
+gcwFraction = DATA DOUBLE ();
+gcwSaleFraction () = GROUP CUSTOM DOUBLE 'percentile_cont' gcwFraction() WITHIN ORDER gcwSaleSum(GroupCustomWithinSale s);
+gcwMonthLevel = DATA DOUBLE (GroupCustomWithinMonth);
+gcwMonthPercentile (GroupCustomWithinMonth m) = GROUP CUSTOM DOUBLE 'percentile_cont' gcwMonthLevel(m) WITHIN ORDER gcwSaleSum(GroupCustomWithinSale s) IF gcwSaleMonth(s) = m;
+// summed over the months, so that the month is a key of the group rather than a value
+gcwMonthPercentiles () = GROUP SUM gcwMonthPercentile(GroupCustomWithinMonth m);
+
+gcwCheckArguments (DOUBLE saleFraction, DOUBLE monthPercentiles, STRING when) {
+    assertEquals(gcwProfitMedian(), 10.0, 'percentile_cont over a union ' + when);
+    assertEquals(gcwSaleFraction(), saleFraction, 'percentile_cont of a property without parameters ' + when);
+    assertEquals(gcwMonthPercentiles(), monthPercentiles, 'percentile_cont of a property of the month ' + when);
+}
+
+// the arguments before WITHIN are grouped by (refs #2018): two of them under different conditions of their rows, which the
+// argument takes, were read in one select, where the rows of either split the group by it; an argument the group determines
+// without being what it is grouped by was refused; constants written in the select as a literal - a value, a formula -,
+// which GROUP BY refuses or takes for a column number
+gcwHome = DATA INTEGER (GroupCustomWithinGame);
+gcwAway = DATA INTEGER (GroupCustomWithinGame);
+gcwHomeMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' (0.5 IF gcwHome(GroupCustomWithinGame g) < gcwAway(g)) WITHIN ORDER gcwGoals(g) BY gcwTeam(g);
+gcwAwayMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' (0.5 IF gcwAway(GroupCustomWithinGame g) < gcwHome(g)) WITHIN ORDER gcwGoals(g) BY gcwTeam(g);
+gcwHomeAwayMedians (GroupCustomWithinTeam t) = gcwHomeMedian(t) (+) gcwAwayMedian(t);
+gcwHomeAwayMediansTotal () = GROUP SUM gcwHomeAwayMedians(GroupCustomWithinTeam t);
+gcwRankBelowHome (INTEGER next) = GROUP CUSTOM LONG 'rank' gcwHome(GroupCustomWithinGame g) WITHIN ORDER gcwGoals(g) BY gcwHome(g) + 1;
+gcwRankAtHome (INTEGER home) = GROUP CUSTOM LONG 'rank' home WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwHome(g) = home;
+gcwRankOfTwo (GroupCustomWithinTeam t) = GROUP CUSTOM LONG 'rank' 2 WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwTeam(g);
+gcwHalf = FORMULA DOUBLE '0.5';
+gcwHalfMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' gcwHalf() WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwTeam(g);
+
+gcwCheckShared (GroupCustomWithinTeam t, STRING when) {
+    assertEquals(gcwHomeAwayMedians(t), 22.0, 'two percentile_cont of other conditions read together ' + when);
+    assertEquals(gcwHomeAwayMediansTotal(), 22.0, 'two percentile_cont of other conditions summed over the teams ' + when);
+}
+
+gcwCheckGrouped (GroupCustomWithinTeam t, STRING when) {
+    assertEquals(gcwRankBelowHome(7), 1l, 'rank of an argument BY the argument + 1 ' + when);
+    assertEquals(gcwRankAtHome(5), 3l, 'rank of an upper parameter ' + when);
+    assertEquals(gcwRankOfTwo(t), 1l, 'rank of the integer 2 ' + when);
+    assertEquals(gcwHalfMedian(t), 4.0, 'percentile_cont of a formula of a literal ' + when);
+}
+
+gcwNewMatch (GroupCustomWithinTeam t, INTEGER home, INTEGER away, INTEGER goals) {
+    NEW g = GroupCustomWithinGame {
+        gcwTeam(g) <- t;
+        gcwHome(g) <- home;
+        gcwAway(g) <- away;
+        gcwGoals(g) <- goals;
+    }
+}
 
 gcwNewGame (GroupCustomWithinTeam t, INTEGER goals) {
     NEW g = GroupCustomWithinGame {
@@ -49,10 +116,60 @@ testGroupCustomWithin 'GROUP CUSTOM ... WITHIN ORDER' () {
             assertEquals(gcwTeamMedian(t), 7.0, 'percentile_cont over the games of a team');
             assertEquals(gcwTeamMode(t), 7, 'mode over the games of a team');
             assertEquals(gcwTeamTopMode(t), 5, 'mode over the game of a team with the fewest goals');
+            assertEquals(gcwTeamTopMedian(t), 6.0, 'percentile_cont over the two games of a team with the fewest goals');
             assertEquals(gcwTeamMedian(other), 2.0, 'percentile_cont over the games of another team');
 
             assertEquals(gcwMedianBy(t), 7.0, 'percentile_cont BY team');
             assertEquals(gcwMedianBy(other), 2.0, 'percentile_cont BY another team');
         }
+    }
+}
+
+testGroupCustomWithinArguments 'GROUP CUSTOM ... WITHIN ORDER of arguments read from the rows' () {
+    NEW january = GroupCustomWithinMonth {
+        NEW february = GroupCustomWithinMonth {
+            NEW march = GroupCustomWithinMonth {
+                // the profits are 10 (sales only), -4 (purchases only) and 17 (both), the sales 10, 15 and 5
+                NEW s1 = GroupCustomWithinSale { gcwSaleMonth(s1) <- january; gcwSaleSum(s1) <- 10; }
+                NEW p1 = GroupCustomWithinPurchase { gcwPurchaseMonth(p1) <- february; gcwPurchaseSum(p1) <- 4; }
+                NEW s2 = GroupCustomWithinSale { gcwSaleMonth(s2) <- march; gcwSaleSum(s2) <- 15; }
+                NEW s3 = GroupCustomWithinSale { gcwSaleMonth(s3) <- march; gcwSaleSum(s3) <- 5; }
+                NEW p2 = GroupCustomWithinPurchase { gcwPurchaseMonth(p2) <- march; gcwPurchaseSum(p2) <- 3; }
+                gcwFraction() <- 0.25;
+                gcwMonthLevel(january) <- 1.0;
+                gcwMonthLevel(march) <- 0.0;
+                APPLY;
+                // the most of the sales of January, 10, and the fewest of March, 5
+                gcwCheckArguments(7.5, 15.0, 'over applied data');
+                gcwFraction() <- 0.5;
+                gcwMonthLevel(march) <- 1.0;
+                // the most of the sales of March now, 15
+                gcwCheckArguments(10.0, 25.0, 'over the changes of a session');
+            }
+        }
+    }
+}
+
+testGroupCustomWithinSharedSelect 'GROUP CUSTOM ... WITHIN ORDER read with one of another condition' () {
+    NEW t = GroupCustomWithinTeam {
+        // the goals are 5 and 9 where home is below away, 15 where it is above: medians of 7 and 15, of 9 over all three
+        gcwNewMatch(t, 1, 2, 5);
+        gcwNewMatch(t, 3, 1, 15);
+        gcwNewMatch(t, 1, 3, 9);
+        gcwCheckShared(t, 'over the changes of a session');
+        APPLY;
+        gcwCheckShared(t, 'over applied data');
+    }
+}
+
+testGroupCustomWithinGroupedArguments 'GROUP CUSTOM ... WITHIN ORDER of arguments the group determines' () {
+    NEW t = GroupCustomWithinTeam {
+        // the goals are 3 and 4 where home is 5, 7 where it is 6
+        gcwNewMatch(t, 5, NULL, 3);
+        gcwNewMatch(t, 5, NULL, 4);
+        gcwNewMatch(t, 6, NULL, 7);
+        gcwCheckGrouped(t, 'over the changes of a session');
+        APPLY;
+        gcwCheckGrouped(t, 'over applied data');
     }
 }

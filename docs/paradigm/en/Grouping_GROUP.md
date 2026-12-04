@@ -36,6 +36,8 @@ User-defined DBMS aggregate functions and custom aggregate functions declared in
 - a regular custom aggregate computes its result from the values being aggregated inside the group, and if order is specified, it defines the processing order of those values
 - an ordered-set aggregate computes its result from an ordered sample of values inside the group, while additional arguments act as parameters of the function itself rather than elements of that sample. Percentile-like functions belong to this category
 
+The additional arguments of an ordered-set aggregate are passed to it once per group. An object collection for which one of them is `NULL` takes no part in the calculation, and for the other object collections of the group each of them must have the same value. This is not checked: if an argument takes different values inside a group, the results of the query that reads the aggregate are undefined.
+
 The result class of a custom aggregate may be set explicitly. Otherwise it is inferred from the values that drive the aggregation: the aggregated operand values for a regular custom aggregate, or the ordered sample for an ordered-set aggregate.
 
 ### Language

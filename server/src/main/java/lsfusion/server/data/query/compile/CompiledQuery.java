@@ -1280,12 +1280,14 @@ public class CompiledQuery<K,V> extends ImmutableObject {
                     rSubQueries.set(rSubQueries.result.addExcl(gSubQueries.result));
 
                     ImMap<Expr, String> propertySources = fromPropertyNames.result.mapValues(value -> alias + "." + value);
-                    String propertySource;
-                    if(hasLimit)
+                    String propertySource; String groupBy = "";
+                    if(hasLimit) {
                         propertySource = query.getSource(propertySources, compiled.getMapPropertyReaders(), subQuery, syntax, mSubEnv, exprs.get(query).getType());
-                    else
+                        if(query.type.isOrderedSet())
+                            groupBy = query.exprs.mapList(propertySources).toString(",");
+                    } else
                         propertySource = propertySources.get(valueExpr);
-                    return "(" + syntax.getSelect("(" + select+ ") " + alias, propertySource, "") + ")";
+                    return "(" + syntax.getSelect("(" + select+ ") " + alias, propertySource, "", "", groupBy, "", "", "", false) + ")";
                 };
             }
 
@@ -1429,8 +1431,12 @@ public class CompiledQuery<K,V> extends ImmutableObject {
 
             private SQLQuery getSQLQuery(Where groupWhere, DebugInfoWriter debugInfoWriter) {
                 MSet<Expr> mQueryExprs = SetFact.mSet();
-                for (GroupExpr.Query query : queries.valueIt())
+                MSet<Expr> mOrderedSetExprs = SetFact.mSet();
+                for (GroupExpr.Query query : queries.valueIt()) {
                     mQueryExprs.addAll(query.getExprs());
+                    if (query.type.isOrderedSet())
+                        mOrderedSetExprs.addAll(query.exprs.toOrderSet().getSet());
+                }
                 ImSet<Expr> queryExprs = group.valuesSet().merge(mQueryExprs.immutable());
 
                 final Query<KeyExpr, Expr> query = new Query<>(keys.toRevMap(), queryExprs.toMap(), groupWhere);
@@ -1444,22 +1450,12 @@ public class CompiledQuery<K,V> extends ImmutableObject {
 
                 String fromSelect = compiled.fillSelect(new Result<>(), fromPropertySelect, whereSelect, subQueries, params, mSubEnv, pushPrefix(debugInfoWriter, "GROUP", innerJoin));
 
-                ImMap<String, String> keySelect = group.join(fromPropertySelect.result);
+                // the expressions before WITHIN ORDER are grouped by as the keys, by number: written in GROUP BY a constant is refused or taken for a column number
+                ImMap<String, String> keySelect = group.addExcl(mOrderedSetExprs.immutable().mapRevKeys(new GenFieldNameIndex("a", ""))).join(fromPropertySelect.result);
                 ImMap<String, String> propertySelect = queries.mapValues(value -> value.getSource(fromPropertySelect.result, compiled.getMapPropertyReaders(), query, syntax, mSubEnv, exprs.get(value).getType()));
                 ImSet<String> areKeyValues = group.filterValues(compiled.arePropValues).keys();
 
-                // a direct argument of an ordered-set aggregate may use only grouped columns, so one that is a value of the
-                // query but not of the select it is read from (a column of a union of the tables and the session changes, say)
-                // is grouped by too, which keeps the groups, as it is one value in all of them (#2018); one that depends on the
-                // keys is left to the database to refuse, as grouping by it would split the groups
-                MSet<String> mGroupedSelect = SetFact.mSet();
-                for (GroupExpr.Query groupQuery : queries.valueIt())
-                    if (groupQuery.type.isOrderedSet())
-                        for (Expr expr : groupQuery.exprs)
-                            if (expr.isValue() && !compiled.arePropValues.contains(expr))
-                                mGroupedSelect.add(fromPropertySelect.result.get(expr));
-
-                return getSQLQuery("(" + getGroupSelect(fromSelect, keySelect.toOrderMap(), propertySelect.toOrderMap(), whereSelect.result, SetFact.EMPTY(), areKeyValues, mGroupedSelect.immutable()) + ")", compiled.sql.baseCost, subQueries.result, mSubEnv, groupWhere, false);
+                return getSQLQuery("(" + getGroupSelect(fromSelect, keySelect, propertySelect, whereSelect.result, SetFact.EMPTY(), areKeyValues) + ")", compiled.sql.baseCost, subQueries.result, mSubEnv, groupWhere, false);
             }
 
             protected Where getInnerWhere() {
@@ -1750,10 +1746,6 @@ public class CompiledQuery<K,V> extends ImmutableObject {
 
 
         protected String getGroupSelect(String fromSelect, ImOrderMap<String, String> keySelect, ImOrderMap<String, String> propertySelect, ImCol<String> whereSelect, ImCol<String> havingSelect, final ImSet<String> areKeyValues) {
-            return getGroupSelect(fromSelect, keySelect, propertySelect, whereSelect, havingSelect, areKeyValues, SetFact.EMPTY());
-        }
-        // groupedSelect: what the select is grouped by besides the keys, being one value in a group
-        protected String getGroupSelect(String fromSelect, ImOrderMap<String, String> keySelect, ImOrderMap<String, String> propertySelect, ImCol<String> whereSelect, ImCol<String> havingSelect, final ImSet<String> areKeyValues, ImSet<String> groupedSelect) {
             String groupBy;
             boolean supportGroupNumbers = syntax.supportGroupNumbers();
             ImOrderMap<String, String> fixedKeySelect = keySelect;
@@ -1774,8 +1766,6 @@ public class CompiledQuery<K,V> extends ImmutableObject {
                 }
             } else
                 groupBy =  BaseUtils.evl((supportGroupNumbers ? ListFact.consecutiveList(keySelect.size()) : fixedKeySelect.values().toList()).toString(","), "3+2");
-            if(!groupedSelect.isEmpty())
-                groupBy = (groupBy.isEmpty() ? "" : groupBy + ",") + groupedSelect.toString(",");
             return syntax.getSelect(fromSelect, SQLSession.stringExpr(keySelect, propertySelect), whereSelect.toString(" AND "), "", groupBy, havingSelect.toString(" AND "), "", "", false);
         }
         protected String getGroupSelect(String fromSelect, ImMap<String, String> keySelect, ImMap<String, String> propertySelect, ImCol<String> whereSelect, ImCol<String> havingSelect, ImSet<String> areKeyValues) {

@@ -258,6 +258,11 @@ public abstract class GroupType implements AggrType {
             return setOrdered;
         }
 
+        // a group puts its conditions into its first expression: rows of another query of the select, NULL there, split the group
+        public boolean nullsNotAllowed() {
+            return setOrdered;
+        }
+
         public String getSource(ImList<String> exprs, ImList<ClassReader> exprReaders, ImOrderMap<String, CompileOrder> orders, Type type, SQLSyntax syntax, TypeEnvironment typeEnv) {
             return getAggrSource(aggrFunc, exprs.toString(","), orders, syntax, setOrdered);
         }
