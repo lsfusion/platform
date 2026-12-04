@@ -100,3 +100,25 @@ testSdcOneTableGrowingDropsCaches 'A table growing alone far enough drops the ca
     sdcReadMarked();
     assertFalse(sdcMarked(), 'two major changes of one table drop the caches');
 }
+
+// the drop of all the caches, by statistics or any other, also dropped the dependencies of the apply events, which do not
+// depend on the statistics, so the next APPLY rebuilt them, ~0.8 GB and a second on a large logic (#1972)
+sdcApplyDependsKept = DATA LOCAL BOOLEAN ();
+sdcCheckApplyDependsKept INTERNAL <{
+    lsfusion.server.logics.BusinessLogics BL = context.getBL();
+    try {
+        java.lang.reflect.Method depends = lsfusion.server.logics.BusinessLogics.class.getDeclaredMethod("getOrderMapSingleApplyDepends", lsfusion.server.logics.action.session.ApplyFilter.class, boolean.class);
+        depends.setAccessible(true);
+        Object dependsBefore = depends.invoke(BL, lsfusion.server.logics.action.session.ApplyFilter.NO, false);
+        lsfusion.base.col.lru.ALRUMap.forceRemoveAllLRU(100);
+        boolean kept = depends.invoke(BL, lsfusion.server.logics.action.session.ApplyFilter.NO, false) == dependsBefore;
+        findProperty("sdcApplyDependsKept[]").change(kept ? Boolean.TRUE : null, context);
+    } catch (ReflectiveOperationException e) {
+        throw new RuntimeException(e);
+    }
+}>;
+
+testSdcApplyDependsKept 'A drop of all the caches keeps the dependencies of the apply events' () {
+    sdcCheckApplyDependsKept();
+    assertTrue(sdcApplyDependsKept(), 'the dependencies of the apply events are kept');
+}
