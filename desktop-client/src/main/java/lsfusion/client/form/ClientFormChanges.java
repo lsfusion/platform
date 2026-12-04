@@ -119,11 +119,11 @@ public class ClientFormChanges {
             updateStateObjects.put(clientForm.getGroupObject(inStream.readInt()), inStream.readBoolean());
         }
 
-        //ActivateTabs
+        //ActivateTabs: any component of a tabbed container - a property or a table put into it directly too
         activateTabs = new ArrayList<>();
         count = inStream.readInt();
         for (int i = 0; i < count; i++) {
-            activateTabs.add(clientForm.findContainerByID(inStream.readInt()));
+            activateTabs.add(clientForm.findComponentByID(inStream.readInt()));
         }
 
         //ActivateProps

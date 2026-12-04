@@ -1,0 +1,72 @@
+MODULE UiActivateTab;
+
+REQUIRE System;
+
+// the forms UiActivateTabIT works on in the browser - a tabbed container whose tabs are a container, a property and the
+// table of an object group, the last two put into it directly, each a tab of its own -: the form's actions select the
+// property's tab and the table's with ACTIVATE TAB, and the design of another form makes the property's tab the one
+// selected as the form opens
+
+CLASS UiActTabColor 'Color' {
+    red 'Red',
+    green 'Green'
+}
+uiActTabColorName 'Name' (UiActTabColor c) = caption(c);
+
+uiActTabNote 'Note' = DATA LOCAL STRING[50] ();
+uiActTabComment 'Comment' = DATA LOCAL STRING[50] ();
+
+FORM uiActivateTab 'Activate tab'
+    OBJECTS c = UiActTabColor
+    PROPERTIES(c) READONLY uiActTabColorName
+    PROPERTIES() uiActTabNote, uiActTabComment
+;
+
+DESIGN uiActivateTab {
+    NEW uiActTabPages FIRST {
+        tabbed = TRUE;
+        NEW uiActTabFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiActTabNote());
+        }
+        MOVE PROPERTY(uiActTabComment());
+        MOVE GRID(c);
+    }
+}
+
+uiActTabShowComment 'Show comment' () {
+    ACTIVATE TAB uiActivateTab.PROPERTY(uiActTabComment());
+}
+
+uiActTabShowTable 'Show table' () {
+    ACTIVATE TAB uiActivateTab.GRID(c);
+}
+
+EXTEND FORM uiActivateTab
+    PROPERTIES() uiActTabShowComment, uiActTabShowTable
+;
+
+// another form, the property's tab marked activated in its design
+FORM uiActivatedTab 'Activated tab'
+    PROPERTIES() uiActTabNote, uiActTabComment
+;
+
+DESIGN uiActivatedTab {
+    NEW uiActdTabPages FIRST {
+        tabbed = TRUE;
+        NEW uiActdTabFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiActTabNote());
+        }
+        MOVE PROPERTY(uiActTabComment()) {
+            activated = TRUE;
+        }
+    }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiActivateTabFolder 'UI activate tab' WINDOW toolbar {
+        NEW uiActivateTab;
+        NEW uiActivatedTab;
+    }
+}

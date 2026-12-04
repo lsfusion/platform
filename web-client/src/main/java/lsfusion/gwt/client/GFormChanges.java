@@ -84,8 +84,9 @@ public class GFormChanges {
             remapped.updateStateObjects.put(form.getGroupObject(dto.updateStateObjectsGroupIds[i]), dto.updateStateObjectsGroupValues[i]);
         }
 
+        // a tab is any component of a tabbed container - a property or a table put into it directly too
         for (int activateTab : dto.activateTabsIds) {
-            remapped.activateTabs.add(form.findContainerByID(activateTab));
+            remapped.activateTabs.add(form.findComponentByID(activateTab));
         }
 
         for (int activateProp : dto.activatePropsIds) {
