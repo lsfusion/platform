@@ -254,7 +254,7 @@ public abstract class GroupType implements AggrType {
             return false;
         }
 
-        public boolean hasDirectArguments() {
+        public boolean isOrderedSet() {
             return setOrdered;
         }
 
@@ -343,7 +343,7 @@ public abstract class GroupType implements AggrType {
 
     // the expressions of an ordered-set aggregate (WITHIN GROUP) are its direct arguments, evaluated once per group,
     // which the database lets use only grouped columns
-    public boolean hasDirectArguments() {
+    public boolean isOrderedSet() {
         return false;
     }
 

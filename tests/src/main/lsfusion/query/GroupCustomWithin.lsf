@@ -16,6 +16,8 @@ gcwMode () = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithin
 
 gcwTeamMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' 0.5 WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t;
 gcwTeamMode (GroupCustomWithinTeam t) = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t;
+// TOP appended a key to the order, the arguments of the aggregate, so that the database had no such function
+gcwTeamTopMode (GroupCustomWithinTeam t) = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t TOP 1;
 
 gcwMedianBy (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' 0.5 WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwTeam(g);
 
@@ -46,6 +48,7 @@ testGroupCustomWithin 'GROUP CUSTOM ... WITHIN ORDER' () {
 
             assertEquals(gcwTeamMedian(t), 7.0, 'percentile_cont over the games of a team');
             assertEquals(gcwTeamMode(t), 7, 'mode over the games of a team');
+            assertEquals(gcwTeamTopMode(t), 5, 'mode over the game of a team with the fewest goals');
             assertEquals(gcwTeamMedian(other), 2.0, 'percentile_cont over the games of another team');
 
             assertEquals(gcwMedianBy(t), 7.0, 'percentile_cont BY team');

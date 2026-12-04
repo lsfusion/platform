@@ -77,7 +77,8 @@ public class OrderGroupProperty<I extends PropertyInterface> extends GroupProper
         this.props = props;
         this.groupType = groupType;
         // the result of an order-dependent group (or a TOP row pick) has to be deterministic : with a non-total order it could otherwise differ between the union branches / evaluations of the same query (for example, breaking the key uniqueness when an (incremental) change is materialized into a table)
-        this.orders = groupType.needsOrderTiebreak() || !selectTop.isEmpty() ? fixOrders(orders, innerInterfaces, groupInterfaces.toSet()) : orders;
+        // but an ordered-set aggregate takes no key (see GroupType.Custom.needsOrderTiebreak): the rows TOP picks among the peers of its order give it the same values
+        this.orders = groupType.needsOrderTiebreak() || !selectTop.isEmpty() && !groupType.isOrderedSet() ? fixOrders(orders, innerInterfaces, groupInterfaces.toSet()) : orders;
         this.ordersNotNull = ordersNotNull;
 
         this.nameProp = nameProp;

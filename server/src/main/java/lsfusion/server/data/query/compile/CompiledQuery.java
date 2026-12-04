@@ -1454,7 +1454,7 @@ public class CompiledQuery<K,V> extends ImmutableObject {
                 // keys is left to the database to refuse, as grouping by it would split the groups
                 MSet<String> mGroupedSelect = SetFact.mSet();
                 for (GroupExpr.Query groupQuery : queries.valueIt())
-                    if (groupQuery.type.hasDirectArguments())
+                    if (groupQuery.type.isOrderedSet())
                         for (Expr expr : groupQuery.exprs)
                             if (expr.isValue() && !compiled.arePropValues.contains(expr))
                                 mGroupedSelect.add(fromPropertySelect.result.get(expr));
