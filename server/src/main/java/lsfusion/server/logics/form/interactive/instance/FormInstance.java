@@ -120,6 +120,7 @@ import lsfusion.server.logics.form.interactive.controller.remote.serialization.F
 import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
 import lsfusion.server.logics.form.interactive.design.object.GridPropertyView;
+import lsfusion.server.logics.form.interactive.design.object.GridView;
 import lsfusion.server.logics.form.interactive.design.object.TreeGroupView;
 import lsfusion.server.logics.form.interactive.instance.design.*;
 import lsfusion.server.logics.form.interactive.instance.filter.FilterInstance;
@@ -588,6 +589,12 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             for (ComponentView childComponent : container.getChildrenIt()) {
                 processComponent(childComponent);
             }
+        } else if (component instanceof GridView) {
+            // what a DESIGN puts into GRID(g) is in the grid's record, a container with no container of its own: it is
+            // where its grid is, as for the design's other walks (GridView.findById)
+            ContainerView<?> record = ((GridView) component).getRecord();
+            if (record != null)
+                processComponent(record);
         }
         
         // no tab strip shows what has a React place, so a design's `activated` means nothing there

@@ -73,6 +73,12 @@ readUpdatePending INTERNAL 'lsfusion.tests.ReadUpdatePendingAction' ();
 shownColumnInForm = DATA LOCAL BOOLEAN (STRING);
 readShownColumns INTERNAL 'lsfusion.tests.ReadShownColumnsAction' ();
 
+// whether the answer the open form the action runs in gives its client carries the values of a property, by its name in
+// the form, as of the last readValuesSent(), read the way the form reads that answer: what the client does not show - a
+// page its tab strip does not show, a collapsed container - the form does not read
+valueSentInForm = DATA LOCAL BOOLEAN (STRING);
+readValuesSent INTERNAL 'lsfusion.tests.ReadValuesSentAction' ();
+
 // what the open form the action runs in sends its client for a property, by its name in the form, as of the last
 // readSent() of it: the value of its cell for the form's current objects - where the form builds a selection for the
 // property, the list of its options, as JSON -, the function it tells the client to draw the property by - a render

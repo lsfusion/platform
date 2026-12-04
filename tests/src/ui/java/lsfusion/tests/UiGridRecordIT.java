@@ -46,6 +46,33 @@ public class UiGridRecordIT extends UiTest {
         close(form);
     }
 
+    // what the DESIGN says of the record as the form opens holds there as in any container: the record a classic custom
+    // view pops up opens on the page the design activates, showing the code it holds, and with the pane the design
+    // collapses collapsed - the pane, opened, shows what it holds. Both were ignored: the record opened on its first
+    // page, with its pane open
+    @Test
+    public void aClassicViewsPopupOpensAsTheDesignSays() throws Exception {
+        String[] items = seed();
+        Locator form = open("UiGridRecord.uiGridRecord", "UiGridRecord.uiGridRecordOpened");
+        Locator popup = page.locator(".tippy-box"), code = popup.locator("[lsfusion-container='PROPERTY(openedCode)']"),
+                name = popup.locator("[lsfusion-container='PROPERTY(openedName)']"),
+                paneName = popup.locator("[lsfusion-container='PROPERTY(openedPaneName)']");
+
+        card(form, items[0]).click();
+        assertThat(code).isVisible();
+        assertThat(code).containsText("A1");
+        assertThat(name).hasCount(1);
+        assertThat(name).isHidden(); // the page not shown
+        assertThat(paneName).hasCount(1);
+        assertThat(paneName).isHidden(); // the pane collapsed
+
+        popup.getByText("Pane", new Locator.GetByTextOptions().setExact(true)).click();
+        assertThat(paneName).isVisible();
+        assertThat(paneName).containsText(items[0]);
+        assertNoErrorDialog();
+        close(form);
+    }
+
     // a React view around the grid is given what the record holds as what any container holds: the entries of a card of
     // the record it places (custom = NULL) and of a container of it it draws carry their computed captions; where the
     // current item has no note, the placed card's entry says hidden by its SHOWIF, the host the view places it in is

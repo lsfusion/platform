@@ -1,0 +1,51 @@
+package lsfusion.tests;
+
+import com.google.common.base.Throwables;
+import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.server.data.sql.exception.SQLHandledException;
+import lsfusion.server.data.value.DataObject;
+import lsfusion.server.language.ScriptingErrorLog;
+import lsfusion.server.language.ScriptingLogicsModule;
+import lsfusion.server.language.property.LP;
+import lsfusion.server.logics.action.controller.context.ExecutionContext;
+import lsfusion.server.logics.classes.ValueClass;
+import lsfusion.server.logics.form.interactive.changed.FormChanges;
+import lsfusion.server.logics.form.interactive.instance.FormInstance;
+import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
+import lsfusion.server.logics.property.classes.ClassPropertyInterface;
+import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
+
+import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.Set;
+
+// the properties of the form the action runs in whose values its answer to its client carries
+// (FormChanges.getGroupProperties, which the answer's JSON is made of), read the way the form reads that answer - a form
+// opened with no client never does it by itself. A property the client does not show - on a page its tab strip does not
+// show, in a collapsed container - is not read: the answer only says it is hidden. Each property of the form is marked in
+// valueSentInForm by its name in the form
+public class ReadValuesSentAction extends InternalAction {
+
+    public ReadValuesSentAction(ScriptingLogicsModule LM, ValueClass... classes) {
+        super(LM, classes);
+    }
+
+    @Override
+    public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
+        LP<?> sent;
+        try {
+            sent = findProperty("valueSentInForm[STRING]");
+        } catch (ScriptingErrorLog.SemanticErrorException e) {
+            throw Throwables.propagate(e);
+        }
+
+        FormInstance form = context.getFormInstance(false, true);
+        FormChanges changes = form.getChanges(context.stack, form.context);
+        Set<PropertyDrawInstance> values = new HashSet<>();
+        for (ImSet<PropertyDrawInstance> groupValues : changes.getGroupProperties().valueIt())
+            for (PropertyDrawInstance property : groupValues)
+                values.add(property);
+        for (PropertyDrawInstance<?> property : form.properties)
+            sent.change(values.contains(property) ? true : null, context, new DataObject(property.getSID()));
+    }
+}

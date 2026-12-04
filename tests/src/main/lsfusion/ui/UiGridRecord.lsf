@@ -66,6 +66,31 @@ EXTEND FORM uiGridRecordCards
            ON COLLAPSE recordPane { uiGridRecordSay('pane of ' + uiGridRecordName(i) + ' collapsed'); }
 ;
 
+// the same classic custom view pops up a record the DESIGN opens on its second page, with its pane collapsed
+FORM uiGridRecordOpened 'Opened'
+    OBJECTS i = UiGridRecordItem CUSTOM 'uiGridRecordCards'
+    PROPERTIES(i) READONLY uiGridRecordName
+    PROPERTIES(i) PANEL READONLY openedName = uiGridRecordName, openedCode = uiGridRecordCode,
+                                 openedPaneName = uiGridRecordName
+    FILTERS uiGridRecordShown(i)
+    ORDERS uiGridRecordName(i)
+;
+
+DESIGN uiGridRecordOpened {
+    GRID(i) {
+        NEW openedPages {
+            tabbed = TRUE;
+            NEW openedMain { caption = 'Main'; MOVE PROPERTY(openedName); }
+            NEW openedMore { caption = 'More'; activated = TRUE; MOVE PROPERTY(openedCode); }
+        }
+        NEW openedPane {
+            caption = 'Pane';
+            collapsed = TRUE;
+            MOVE PROPERTY(openedPaneName);
+        }
+    }
+}
+
 // React draws the grid: the view around it (UiGridRecordBoard) places a card of the record the platform draws, draws
 // another container of it, which it shows or not with useShown, and places a nested React view of it
 FORM uiGridRecordBoard 'Board'
@@ -115,6 +140,7 @@ onWebClientInit() + {
 NAVIGATOR {
     NEW FOLDER uiGridRecord 'UI grid record' WINDOW toolbar {
         NEW uiGridRecordCards;
+        NEW uiGridRecordOpened;
         NEW uiGridRecordBoard;
     }
 }

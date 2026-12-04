@@ -88,3 +88,55 @@ testRecordOfAGridReactDraws 'What the record of a grid React draws holds is foun
     assertWalked('GridRecord.grdReact', 'grdUnder', 'found sent hidable');
     assertWalked('GridRecord.grdReact', 'PROPERTY(grdNote(i))', 'found hidable');
 }
+
+// what the DESIGN says of the record's components as the form opens holds there as anywhere else: a page it activates
+// is the tab shown, a container it collapses is collapsed - and what the client does not show is not read
+FORM grdOpened 'Grid record as the form opens'
+    OBJECTS i = GrdItem
+    PROPERTIES(i) grdName
+    PROPERTIES(i) PANEL firstNote = grdNote, secondNote = grdNote, paneNote = grdNote
+;
+
+DESIGN grdOpened {
+    GRID(i) {
+        NEW grdOpenedPages {
+            tabbed = TRUE;
+            NEW grdOpenedFirst { MOVE PROPERTY(firstNote); }
+            NEW grdOpenedSecond {
+                activated = TRUE;
+                MOVE PROPERTY(secondNote);
+            }
+        }
+        NEW grdOpenedPane {
+            caption = 'Pane';
+            collapsed = TRUE;
+            MOVE PROPERTY(paneNote);
+        }
+    }
+}
+
+testRecordOpensOnThePageTheDesignActivates 'A page of a grid record the design activates is the tab shown as the form opens' () {
+    NEW item = GrdItem {
+        SHOW grdOpened OBJECTS i = item NOWAIT {
+            readValuesSent(); // the first answer
+            assertTrue(ACTIVE TAB grdOpened.grdOpenedSecond, 'the page the design activates is not the active tab');
+            assertTrue(valueSentInForm('secondNote'), 'what the page the design activates holds is not read');
+            assertFalse(valueSentInForm('firstNote'), 'what the page not shown holds is read');
+            ACTIVATE TAB grdOpened.grdOpenedFirst;
+            readValuesSent();
+            assertTrue(valueSentInForm('firstNote'), 'what the first page holds is not read once it is shown: the steps no longer reach what they test');
+        };
+    }
+}
+
+testRecordOpensWithTheContainerTheDesignCollapses 'A container of a grid record the design collapses is collapsed as the form opens' () {
+    NEW item = GrdItem {
+        SHOW grdOpened OBJECTS i = item NOWAIT {
+            readValuesSent(); // the first answer
+            assertFalse(valueSentInForm('paneNote'), 'what the container the design collapses holds is read');
+            EXPAND CONTAINER grdOpened.grdOpenedPane;
+            readValuesSent();
+            assertTrue(valueSentInForm('paneNote'), 'what the container holds is not read once it is expanded: the steps no longer reach what they test');
+        };
+    }
+}
