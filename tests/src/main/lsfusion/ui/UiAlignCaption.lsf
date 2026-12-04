@@ -1,0 +1,69 @@
+MODULE UiAlignCaption;
+
+REQUIRE System;
+
+// the forms UiAlignCaptionIT works on in the browser - a property with no caption and no image but with a comment, whose
+// caption the design aligns (alignCaption = TRUE): a tab of a tabbed container, a child of a container that aligns its
+// children's captions, and such a child whose caption goes after its value (captionLast) and that is inline - neither
+// changes a property with no caption
+
+uiAlignCaptionNote 'Note' = DATA LOCAL STRING[50] ();
+uiAlignCaptionHint '' = DATA LOCAL STRING[50] ();
+
+FORM uiAlignCaptionTab 'Comment tab'
+    PROPERTIES() uiAlignCaptionNote, uiAlignCaptionHint
+;
+
+DESIGN uiAlignCaptionTab {
+    NEW uiAlignCaptionTabPages FIRST {
+        tabbed = TRUE;
+        NEW uiAlignCaptionTabFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiAlignCaptionNote());
+        }
+        MOVE PROPERTY(uiAlignCaptionHint()) {
+            comment = 'Hint';
+            alignCaption = TRUE;
+        }
+    }
+}
+
+FORM uiAlignCaptionLines 'Comment in aligned captions'
+    PROPERTIES() uiAlignCaptionNote, uiAlignCaptionHint
+;
+
+DESIGN uiAlignCaptionLines {
+    NEW uiAlignCaptionLinesBox FIRST {
+        alignCaptions = TRUE;
+        MOVE PROPERTY(uiAlignCaptionNote());
+        MOVE PROPERTY(uiAlignCaptionHint()) {
+            comment = 'Hint';
+            alignCaption = TRUE;
+        }
+    }
+}
+
+FORM uiAlignCaptionLast 'Comment, caption last, inline'
+    PROPERTIES() uiAlignCaptionNote, uiAlignCaptionHint
+;
+
+DESIGN uiAlignCaptionLast {
+    NEW uiAlignCaptionLastBox FIRST {
+        alignCaptions = TRUE;
+        MOVE PROPERTY(uiAlignCaptionNote());
+        MOVE PROPERTY(uiAlignCaptionHint()) {
+            comment = 'Hint';
+            alignCaption = TRUE;
+            captionLast = TRUE;
+            inline = TRUE;
+        }
+    }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiAlignCaptionFolder 'UI align caption' WINDOW toolbar {
+        NEW uiAlignCaptionTab;
+        NEW uiAlignCaptionLines;
+        NEW uiAlignCaptionLast;
+    }
+}

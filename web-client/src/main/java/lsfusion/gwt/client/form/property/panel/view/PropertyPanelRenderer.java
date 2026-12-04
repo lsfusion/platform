@@ -156,6 +156,11 @@ public class PropertyPanelRenderer extends PanelRenderer {
         }
 
         if (isAlignCaption) { // align caption
+            // a design may align the caption of a property that has none (alignCaption = TRUE): with a comment such a
+            // property gets here with no label, and gives no caption, as it does with no comment (returned above)
+            if(sizedLabel == null)
+                return valuePanel.view;
+
             if(captionLast && property.isPanelBoolean()) // the main problem here is that in the boolean default caption last we don't know if it's gonna be aligned, so we'll use that hack for now (until we'll move isAlignCaptions to the server)
                 captionLast = false;
 
