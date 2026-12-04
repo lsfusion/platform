@@ -88,7 +88,7 @@ printOrder (Order o) { PRINT printOrder OBJECTS o = o XLSX TO orderFile; }
 
 Иерархию меняет [инструкция `DESIGN`](../language/DESIGN_statement.md): `NEW` создает контейнер, `MOVE` переносит компонент, `REMOVE` убирает его, имя компонента с блоком редактирует его, `propertyName = value` задает свойство. Компонент выбирается по имени или конструкциями `PROPERTY(...)`, `GRID(...)`, `BOX(...)`, `PANEL(...)`, `TOOLBARBOX`, `GROUP(...)`, `PARENT(...)`. Позиция вставки — `FIRST`, `LAST`, `BEFORE`, `AFTER`.
 
-Раскладку потомков задают опции контейнера `horizontal`, `tabbed`, `lines` (вместе с `grid`), внешний вид — `caption`, `image` ([иконки](../paradigm/Icons.md)), `border`, `collapsible` (из кода такой контейнер сворачивают действия [`EXPAND` и `COLLAPSE`](../paradigm/Container_visibility_EXPAND_COLLAPSE.md)), `popup` и `showIf`.
+Раскладку потомков задают опции контейнера `horizontal`, `tabbed`, `lines` (вместе с `grid`), внешний вид — `caption`, `image` ([иконки](../paradigm/Icons.md) — назначаются автоматически по заголовку или имени и отключаются через `NOIMAGE` или `image = 'null'`), `border`, `collapsible` (из кода такой контейнер сворачивают действия [`EXPAND` и `COLLAPSE`](../paradigm/Container_visibility_EXPAND_COLLAPSE.md)), `popup` и `showIf`.
 
 Представления контейнеров (`custom`), компонентов и окон, которые рисует клиентский код, описаны в статье [Краткий обзор: пользовательские представления](Brief_custom.md).
 

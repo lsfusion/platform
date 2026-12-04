@@ -162,7 +162,7 @@ To access design components, you can use their names or address property compone
 |`caption`|Container header. For the main container `BOX` — the caption of the form itself (of its window or tab) in the interactive view; an expression whose value depends on data updates it when the data changes, the form caption in the [navigator](../paradigm/Navigator.md) does not change. An empty string is equivalent to `NULL`: no header is created (and the container stops being `collapsible` by default)|Expression (string value)|`NULL`|`'Caption'`<br/>`'Order ' + number(o)`|
 |`captionClass`|[CSS classes](CSS_view_styles.md#classes) of the container caption|Expression (string value)|`NULL`|`'some-caption-class'`|
 |`valueClass`|[CSS classes](CSS_view_styles.md#classes) of the container content|Expression (string value)|`NULL`|`'some-value-class'`|
-|`image`|Image shown in the container caption. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), or an HTTP(S) URL|Expression (string value)|`NULL`|`'image.png'`|
+|`image`|Image shown in the container caption. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), an HTTP(S) URL, a keyword looked up in the `Icon.lsf` module, `'auto'` for explicit automatic selection, or `'null'` to disable the icon (including an automatically assigned one)|Expression (string value)|`NULL`|`'image.png'`<br/>`'bi bi-box'`<br/>`'null'`|
 |`collapsible`|Lets the user collapse and expand the container; when collapsed, only its caption is shown|Logical literal|depends on the caption|`TRUE`<br/>`FALSE`|
 |`popup`|Shows the container's content in a popup opened from its caption instead of inline (the container starts collapsed)|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`border`|Draws a border around the container|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
@@ -215,7 +215,7 @@ To access design components, you can use their names or address property compone
 |`caption`|Caption of a property or action|String literal|caption of a property or action|`'Caption'`|
 |`tag`|HTML tag of the value element (for example `input`, `a`, `button`, `select`). It overrides the [tag chosen by the platform](CSS_view_styles.md#property-value-elements). The empty string `''` leaves the value without an explicit tag.|String literal|`NULL`|`'a'`|
 |`inputType`|HTML input type used when editing the value (for example `password`, `range`); overrides the type-derived default|String literal|`NULL`|`'password'`|
-|`image`|Image displayed as an action icon. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), or an HTTP(S) URL|Expression (string value)|`NULL`|`'image.png'`|
+|`image`|Image displayed as a property or action icon. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), an HTTP(S) URL, a keyword looked up in the `Icon.lsf` module, `'auto'` for explicit automatic selection, or `'null'` to disable the icon (including an automatically assigned one)|Expression (string value)|`NULL`|`'image.png'`<br/>`'bi bi-box'`<br/>`'null'`|
 |`imagePath`|**deprecated since version 6, use `image`**|String literal|`NULL`|`'image.png'`|
 |`comment`|Comment of a property or action|Expression (string value)|`NULL`|`'Comment'`|
 |`commentClass`|[CSS classes](CSS_view_styles.md#classes) of the property or action comment|Expression (string value)|`NULL`|`'comment-class'`|
