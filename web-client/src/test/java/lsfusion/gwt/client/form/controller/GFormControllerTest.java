@@ -542,6 +542,22 @@ public class GFormControllerTest extends GWTTestCase {
         lookups.answer(0, suggestion("ab"));
     }
 
+    // a suggestion of the objects mode is of a row of the property's group: beside the row's handle it has the row's
+    // key, as the form's state gives a row, by which JSON, which has no handle, names the row
+    public void testALookupsRowHasItsKey() {
+        LookupServer lookups = lookups();
+        JavaScriptObject promise = lookups.getValuesByName("ab");
+        GGroupObjectValue row = new GGroupObjectValue(lookups.form.group.ID, 17);
+        delayTestFinish(5000);
+        then(promise, (JavaScriptObject answer) -> {
+            JavaScriptObject suggestion = field(field(answer, "data"), "0");
+            assertEquals("17", jsonStringify(field(suggestion, "key")));
+            assertSame(row, GGroupObjectValue.resolveObject(suggestion));
+            finishTest();
+        }, error -> fail(error));
+        lookups.answer(0, new GAsync("AB", "ab", row));
+    }
+
     // a query too short for the server to search by is rejected with what the platform's editor says then, as exec and
     // eval are with the server's message
     public void testAQueryTooShortToSearchByIsRejectedWithThePlatformsMessage() {

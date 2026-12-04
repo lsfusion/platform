@@ -3847,7 +3847,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     // ... whose `more` is the caller's: a boolean for the classic callbacks, a member's the Promise of the final answer
-    // where one follows (getPropertyValues)
+    // where one follows (getPropertyValues). A suggestion of the objects mode is of a row of the property's group: it
+    // has the row's `objects` handle and its `key`, as every row the controllers give has (GGroupObjectValue.registerRow),
+    // so it is named by what JSON has too - the form's state's key; a JSON property's change has the objects of its
+    // row as JSON, the other modes none
     private static JavaScriptObject convertToJSObject(GAsyncResult result) {
         JavaScriptObject[] results = new JavaScriptObject[result.asyncs.size()];
         for (int i = 0; i < result.asyncs.size(); i++) {
@@ -3855,19 +3858,15 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             GAsync suggestion = result.asyncs.get(i);
             GwtClientUtils.setField(object, "displayString", JSValueConverter.fromString(PValue.getStringValue(suggestion.getDisplayValue())));
             GwtClientUtils.setField(object, "rawString", JSValueConverter.fromString(PValue.getStringValue(suggestion.getRawValue())));
-            GwtClientUtils.setField(object, "objects", convertToJSKey(suggestion.key));
+            if (suggestion.key instanceof GGroupObjectValue)
+                GGroupObjectValue.registerRow(object, (GGroupObjectValue) suggestion.key);
+            else
+                GwtClientUtils.setField(object, "objects", GwtClientUtils.jsonParse((String) suggestion.key));
             results[i] = object;
         }
         JavaScriptObject data = GwtClientUtils.newObject();
         GwtClientUtils.setField(data, "data", JSValueConverter.fromObject(results));
         return data;
-    }
-
-    private static JavaScriptObject convertToJSKey(Serializable key) {
-        if (key instanceof GGroupObjectValue)
-            return JSValueConverter.fromObject(key);
-
-        return GwtClientUtils.jsonParse((String) key);
     }
 
     private static GAsyncResult convertAsyncResult(ListResult result) {

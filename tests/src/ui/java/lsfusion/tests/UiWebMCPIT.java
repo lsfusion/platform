@@ -850,6 +850,35 @@ public class UiWebMCPIT extends UiTest {
                 callForm("changeObject", "{\"group\":\"i\",\"row\":0}"));
     }
 
+    // a value the form suggests for a property, from the objects lookup, is of a row of the property's group: the answer
+    // gives the row's key - the one the page shows on the row's element, of a group of one object its object's id -,
+    // which a call takes back as its `row`: the row made the current one, a property changed in it
+    @Test
+    public void aRowTheFormSuggestsIsTheRowACallTakes() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        Locator names = form.locator("td[lsfusion-container='PROPERTY(name)']");
+        assertThat(names).hasCount(3);
+        Locator note = form.locator("[lsfusion-property='uiWebMCPNote'] input");
+
+        String lookup = "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"value\":\"\"},\"form\":{}}";
+        String found = call(CLIENT_TOOL, lookup, "answer => JSON.stringify(answer.result.map(value => [value.rawString, value.key]).sort())");
+        String aKey = row(form, "name", "a").getAttribute("lsfusion-row"), bKey = row(form, "name", "b").getAttribute("lsfusion-row"),
+                cKey = row(form, "name", "c").getAttribute("lsfusion-row");
+        assertEquals("[[\"a\"," + aKey + "],[\"b\"," + bKey + "],[\"c\"," + cKey + "]]", found);
+        assertEquals(cKey, call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX LONG(i) IF UiWebMCP.uiWebMCPName(i) = 'c'; }\",\"form\":{}}", VALUES));
+
+        // ... given back as `row`, as the answer has it
+        String c = call(CLIENT_TOOL, lookup, "answer => JSON.stringify(answer.result.find(value => value.rawString === 'c').key)");
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + c + "}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.touch\"}"));
+        assertThat(note).hasValue("touched c");
+        String b = call(CLIENT_TOOL, lookup, "answer => JSON.stringify(answer.result.find(value => value.rawString === 'b').key)");
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + b + ",\"value\":23}"));
+        assertThat(row(form, "name", "b").locator("td[lsfusion-container='PROPERTY(quantity)']")).hasText("23");
+    }
+
     // the selection of a table and its clipboard, the table's own where the platform draws it: a row and a column made
     // current with what becomes of the rows and of the columns selected, the cells selected answered as a text - the
     // current row's while no row is selected -, a value pasted into every one of them, every row and column selected

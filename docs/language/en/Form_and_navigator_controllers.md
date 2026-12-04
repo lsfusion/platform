@@ -255,7 +255,7 @@ controller.form.batch(() => {                     // one request, the tab select
 
 ### Value lookup {#looking-up-values}
 
-`getValues` asks the server for a capped suggestion list for a property — a suggestion list, not a full `SELECT DISTINCT` — and returns the `Promise` of the answer, `{ data: [ { displayString, rawString, objects }, ... ] }`.
+`getValues` asks the server for a capped suggestion list for a property — a suggestion list, not a full `SELECT DISTINCT` — and returns the `Promise` of the answer, `{ data: [ { displayString, rawString, objects }, ... ] }` — an item of the `'objects'` mode has its row's `key` too.
 
 A query too short for the server to search rejects it with the message the platform's editor shows then — "String too short to search", in the user's language —, as `form.exec` and `form.eval` reject with the server's message. An answer the server gave before it was sure the form's unsaved changes do not affect it contains `more` too — the `Promise` of the final answer.
 
@@ -268,11 +268,11 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 - `row` — an optional row that scopes the lookup to that row: the member of a list property takes a data row, a raw handle or the row's key; the form's controller a data row, its `objects` handle or its key, of the named group. Omit it for the current object; a property of the empty group takes none. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
 - `mode` — one of:
 
-  | `mode` | result | `item.objects` |
-  | --- | --- | --- |
-  | `'objects'` (default) | the matching `OBJECTS` for the property — an object picker | a raw `objects` handle for that object |
-  | `'values'` | the distinct values of the property | `null` (use `displayString` / `rawString`) |
-  | `'change'` | the property's edit-time suggestions | depends on the property |
+  | `mode` | result | `item.objects` | `item.key` |
+  | --- | --- | --- | --- |
+  | `'objects'` (default) | the matching `OBJECTS` for the property — an object picker | a raw `objects` handle for that object | the key of its row (below) |
+  | `'values'` | the distinct values of the property | `null` (use `displayString` / `rawString`) | none |
+  | `'change'` | the property's edit-time suggestions | depends on the property | none |
 
   `'change'` reflects how the property is *edited* — a custom `INPUT` list, a `notNull` constraint, or a custom change action — rather than the distinct values already present. For a property that cannot be changed in this context (for example, a read-only property, or a calculated property without a change action) there are no such suggestions, and the `Promise` is rejected, whereas `'values'` still returns its distinct values.
 
@@ -283,6 +283,8 @@ A query that is not a string, an option the call does not know, or one whose val
 The server looks a form's values up one lookup at a time: one it is still running when a later one comes is cancelled, its `Promise` rejected with an `Error` whose `cancelled` is `true`. An answer can still come after a later lookup's, so a view that looks values up as the user types checks that an answer is for the query it shows.
 
 Pass `item.objects` from an `'objects'` result straight back as a row, to act on the picked object: to the group's `.change`, to make it the current object, or as the `row` of a list property's `.change(value, row)` or `.exec(row)`. It is never a value: a handle passed as an FK value silently sets it to `NULL` (see [Value formats](#value-formats)), and an FK is set by the object's id.
+
+`item.key` is the key of that row, as the [form's state](#state) gives it, and names the row as a key does: the form's controller takes it among the rows the form has of the group, a member among the rows its view draws — a lookup finds rows the client may not have. In a group of a tree below its first it has the group's own objects only, while a row of the tree is keyed by the objects of the tree's groups above it too, so it does not name its row. Of a single-object group of a custom class it is the object's id, which a property whose change takes that object — an FK — is given as its value. Passed on as JSON, which keeps no handle, the answer names the row by the key.
 
 ### The form's state {#state}
 
@@ -524,7 +526,7 @@ A method that targets a row accepts one of:
 - a data row object the view received (from the React `props` / the classic `update` list);
 - a spread or `Object.assign` clone of such a row — the enumerable `objects` handle is copied with it, so the clone resolves to the same object;
 - a raw `objects` handle — `row.objects`, or `item.objects` from a `getValues` `'objects'` result;
-- the **key** the projection gave the row — `row.key`, or a key out of `data.<group>.keys` / `byKey`.
+- the **key** the projection gave the row — `row.key`, or a key out of `data.<group>.keys` / `byKey` —, or `item.key` of a `getValues` `'objects'` result.
 
 A row is taken only where its group's rows are drawn, so there is always this view's `byKey` to look the key up in: it is looked up among the rows of the member's own group, and a key naming no row there fails with an error. This is what lets a view hand back what it was handed: `byKey` is a JS object, and `Object.keys()` on it yields strings, so a key obtained that way is a string regardless of the original type of `row.key`.
 

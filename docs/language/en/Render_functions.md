@@ -141,7 +141,7 @@ The result is delivered to the `ok` callback as `{ data: [ { displayString, rawS
 controller.getPropertyValues('name', query, result => { ... });
 ```
 
-Both lookup methods return no value. In the answer, `displayString` is the suggestion's display text, `rawString` its raw text, and `objects` depends on the [lookup mode](Form_and_navigator_controllers.md#looking-up-values). An unknown column, an unknown mode or a failed lookup calls `fail()` if supplied. An unknown mode also logs the reason on the console. In `getPropertyValues`, a positive `count` requests more suggestions. The default is `0`, which the group's `getValues` shorthand always uses.
+Both lookup methods return no value. In the answer, `displayString` is the suggestion's display text, `rawString` its raw text, and `objects` depends on the [lookup mode](Form_and_navigator_controllers.md#looking-up-values); in the `'objects'` mode an item has `key` too, the key of its row. An unknown column, an unknown mode or a failed lookup calls `fail()` if supplied. An unknown mode also logs the reason on the console. In `getPropertyValues`, a positive `count` requests more suggestions. The default is `0`, which the group's `getValues` shorthand always uses.
 
 #### List changes {#list-changes}
 
