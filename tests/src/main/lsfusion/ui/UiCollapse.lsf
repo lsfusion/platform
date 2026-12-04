@@ -3,7 +3,8 @@ MODULE UiCollapse;
 REQUIRE System, SystemEvents;
 
 // the form UiCollapseIT works on in the browser - a captioned container, collapsible, that the form's action collapses
-// with COLLAPSE CONTAINER -, the code that customizes the form, and another form the action runs in
+// with COLLAPSE CONTAINER -, the code that customizes the form, another form the action runs in, and a form with a
+// popup container in a collapsible one
 
 uiCollapseNote 'Note' = DATA LOCAL STRING[50] ();
 uiCollapseExtra 'Extra' = DATA LOCAL STRING[50] ();
@@ -33,10 +34,43 @@ FORM uiCollapseOther 'Collapse other'
     PROPERTIES() uiCollapseNote, uiCollapseFold
 ;
 
+// a popup container - captioned, so collapsed by its design until it is opened, as `popup = TRUE` makes it - in a
+// captioned container, collapsible, beside a property of that one's own, and an action outside both that changes it
+uiCollapseInside 'Inside' = DATA LOCAL STRING[50] ();
+uiCollapseBeside 'Beside' = DATA LOCAL STRING[50] ();
+
+uiCollapseChange 'Change' () {
+    uiCollapseBeside() <- 'Changed';
+}
+
+// read only, so drawn as text
+FORM uiCollapsePopup 'Collapse popup'
+    PROPERTIES() READONLY uiCollapseBeside, uiCollapseInside
+    PROPERTIES() uiCollapseChange
+    EVENTS ON INIT {
+        uiCollapseInside() <- 'Read';
+    }
+;
+
+DESIGN uiCollapsePopup {
+    NEW uiCollapseBox {
+        caption = 'Box';
+        collapsible = TRUE;
+        MOVE PROPERTY(uiCollapseBeside());
+        NEW uiCollapsePop {
+            caption = 'Pop';
+            popup = TRUE;
+            MOVE PROPERTY(uiCollapseInside());
+        }
+    }
+    MOVE PROPERTY(uiCollapseChange());
+}
+
 NAVIGATOR {
     NEW FOLDER uiCollapseFolder 'UI collapse' WINDOW toolbar {
         NEW uiCollapse;
         NEW uiCollapseOther;
+        NEW uiCollapsePopup;
     }
 }
 

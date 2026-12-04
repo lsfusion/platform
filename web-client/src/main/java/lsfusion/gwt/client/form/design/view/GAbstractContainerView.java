@@ -149,7 +149,8 @@ public abstract class GAbstractContainerView {
                 ((FlexPanel)wrapPanel).addFillShrink(view);
             else { // popup
                 attachContainer.add(view);
-                ((PopupButton) wrapPanel).setContent(container, view);
+                // the popup container is what opens and closes - the child, as a collapsible one is (LayoutContainerView)
+                ((PopupButton) wrapPanel).setContent((GContainer) child, view);
             }
             view = wrapPanel;
         }
