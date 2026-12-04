@@ -1024,6 +1024,39 @@ public class UiWebMCPIT extends UiTest {
         assertThat(pane).isHidden();
     }
 
+    // a tab selected has its data read, but for the changes the server defers for a group whose update is manual: a
+    // list on a tab not selected, a row of it renamed meanwhile, shows the new name once the tab is selected; its update
+    // made manual, the tab selected after another rename keeps showing what the server holds back - as nothing -, the
+    // form's session renamed, until the group's update brings the rows
+    @Test
+    public void aTabSelectedReadsItsDataButWhatAManualUpdateDefers() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPTabList");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(rename)']")).isVisible();
+        Locator names = form.locator("td[lsfusion-container='PROPERTY(name)']");
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
+        assertThat(names).hasText(new String[] {"a", "b", "c"});
+
+        // the update automatic: the row renamed while its tab is not selected is read once it is
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listFirst\"}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"rename\"}"));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
+        assertThat(names).hasText(new String[] {"a", "b!", "c"});
+
+        // ... manual: not read once the tab is selected, but by the update
+        assertEquals("{}", callForm("changeManual", "{\"group\":\"l\",\"manual\":true}"));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listFirst\"}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"rename\"}"));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
+        assertEquals("a,b!!,c", call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP CONCAT UiWebMCP.uiWebMCPName(UiWebMCP.UiWebMCPItem i), ','"
+                + " ORDER UiWebMCP.uiWebMCPName(i); }\",\"form\":{}}", VALUES));
+        assertThat(names.first()).isVisible();
+        assertThat(names).hasText(new String[] {"", "", ""});
+        assertEquals("{}", callForm("update", "{\"group\":\"l\"}"));
+        assertThat(names).hasText(new String[] {"a", "b!!", "c"});
+    }
+
     // with no form the method is the navigator's: an element of the navigator activated by its name, which the page
     // shows on it (`lsfusion-container`, what a test opens a form by), as a click on it does - a folder's, shown, and a
     // form's, opened

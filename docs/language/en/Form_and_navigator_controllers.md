@@ -231,7 +231,7 @@ What the user does with the form itself, and with the tabs and the collapsible c
 | --- | --- | --- |
 | `activate()` | on the form's tab: the form becomes the current one | — |
 | `close()` | on the close button of the form's tab | — |
-| `activateTab(tab)` | on the tab's header: the tab is selected, [`ACTIVE TAB`](ACTIVE_operator.md) changes, the form's [`ON TAB`](Event_block.md) runs, and the tab's data is read | the tab's name in the design, as the page shows it in the `lsfusion-tab` attribute of the header |
+| `activateTab(tab)` | on the tab's header: the tab is selected, [`ACTIVE TAB`](ACTIVE_operator.md) changes, the form's [`ON TAB`](Event_block.md) runs, and the tab's data is read — all but the changes the server defers for a group while its update is manual, which its [`update`](#across-containers) retrieves | the tab's name in the design, as the page shows it in the `lsfusion-tab` attribute of the header |
 | `collapseContainer(container)` / `expandContainer(container)` | on the container's caption: the container is collapsed or expanded, and the form's [`ON COLLAPSE` or `ON EXPAND`](Event_block.md) runs | the container's name in the design, as the page shows it in the `lsfusion-container` attribute |
 
 `activate` and `close` act on a form docked into a [forms window](React_windows.md#forms-window), and throw for any other form — a floating one, a popup, a form in a container of another. `activate` throws if the form has not become the current one: its window is not shown, a form opened from it blocks it, or a modal window is open. `close` commits an edit under way in the form first, and throws for a form blocked by a form opened from it. Closing is a request: a form with unsaved changes asks the user first, and stays open if the answer is no. `activate` returns nothing. `close` returns a `Promise`, resolved when the server has answered the close or, if the user answers no, at the answer.
@@ -245,7 +245,7 @@ A tab or a container a React view draws or places has no tab and no collapse of 
 `activateTab`, `collapseContainer` and `expandContainer` go with a [batch](#batch-request). `activate` and `close` are [refused in it](#batch-calls).
 
 ```js
-await controller.form.activateTab('linesTab');   // the tab's data is read once this resolves
+await controller.form.activateTab('linesTab');   // the tab's data is read once this resolves, except the changes a manual update defers
 controller.form.expandContainer('stock');
 controller.form.batch(() => {                     // one request, the tab selected first
     controller.form.activateTab('paymentsTab');

@@ -151,6 +151,28 @@ uiWebMCPChromeFlip 'Flip' () {
 }
 EXTEND FORM uiWebMCPChrome PROPERTIES() back = uiWebMCPChromeBack, flip = uiWebMCPChromeFlip;
 
+// a list on a tab that is not selected, and an action on the selected tab that renames a row of it, in the form's
+// session: the item b, its name one '!' longer at each run
+uiWebMCPTabRename 'Rename' () {
+    FOR uiWebMCPQuantity(UiWebMCPItem i) = 20 DO
+        uiWebMCPName(i) <- uiWebMCPName(i) + '!';
+}
+
+FORM uiWebMCPTabList 'WebMCP tab list'
+    PROPERTIES() rename = uiWebMCPTabRename
+    OBJECTS l = UiWebMCPItem
+    PROPERTIES(l) READONLY name = uiWebMCPName
+    ORDERS name
+;
+
+DESIGN uiWebMCPTabList {
+    NEW listTabs {
+        tabbed = TRUE;
+        NEW listFirst { caption = 'First'; MOVE PROPERTY(rename); }
+        NEW listSecond { caption = 'Second'; MOVE BOX(l); }
+    }
+}
+
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {
         NEW uiWebMCP;
@@ -160,6 +182,7 @@ NAVIGATOR {
         NEW uiWebMCPClosing;
         NEW uiWebMCPItem;
         NEW uiWebMCPChrome;
+        NEW uiWebMCPTabList;
     }
 }
 

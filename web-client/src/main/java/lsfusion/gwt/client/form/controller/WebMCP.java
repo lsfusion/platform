@@ -659,7 +659,7 @@ public class WebMCP {
             close: { alone: true, takes: [],
                 does: "Close the form, as the close button of its tab does: a form docked into a `FORMS` window. An edit under way in it is committed first. A form with unsaved changes asks first whether to close it without them, and stays open if the answer is no." },
             activateTab: { takes: ['tab'],
-                does: "Select `tab` in its container, as a click on its header does. The call answers once the server has it: its events have run, and a tab that is shown has its data read. Only a tab shown in its container is selected, and only there: a tab inside another tab that is not selected waits for that one, which is selected by a call of its own. A tab a React component of the application draws, with no `lsfusion-tab`, is refused." },
+                does: "Select `tab` in its container, as a click on its header does. The call answers once the server has it: its events have run, and a tab that is shown has its data read - all but the changes the server defers for a group whose update is manual (`changeManual`), which `update` reads. Only a tab shown in its container is selected, and only there: a tab inside another tab that is not selected waits for that one, which is selected by a call of its own. A tab a React component of the application draws, with no `lsfusion-tab`, is refused." },
             collapseContainer: { takes: ['container'],
                 does: "Collapse `container`, as a click on its caption does: only a container whose caption has the `collapsible` class." },
             expandContainer: { takes: ['container'],
