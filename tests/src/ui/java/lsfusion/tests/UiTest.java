@@ -541,10 +541,10 @@ public abstract class UiTest {
         page.route("**/main/dispatch", held::add);
     }
 
-    // ... only the requests of an action, the others going through
-    protected void hold(String action) {
+    // ... only the requests of the actions, the others going through
+    protected void hold(String... actions) {
         page.route("**/main/dispatch", route -> {
-            if (carries(route.request().postData(), action))
+            if (Arrays.stream(actions).anyMatch(action -> carries(route.request().postData(), action)))
                 held.add(route);
             else
                 route.resume();
@@ -556,6 +556,17 @@ public abstract class UiTest {
         for (Route route : held)
             route.resume();
         held.clear();
+    }
+
+    // ... only the held requests of an action, waited for until the server has answered them, the others still held
+    protected void release(String action) {
+        page.waitForCondition(() -> held.stream().anyMatch(route -> carries(route.request().postData(), action)));
+        List<Route> released = new ArrayList<>(); // taken out first: a request held while one is answered joins held
+        held.removeIf(route -> carries(route.request().postData(), action) && released.add(route));
+        for (Route route : released) {
+            String body = route.request().postData();
+            page.waitForResponse(response -> body.equals(response.request().postData()), route::resume);
+        }
     }
 
     protected List<String> consoleErrors() {

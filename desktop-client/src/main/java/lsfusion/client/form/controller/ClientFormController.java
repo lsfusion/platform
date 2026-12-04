@@ -198,6 +198,7 @@ public class ClientFormController implements AsyncListener {
     private final Map<ClientGroupObject, Long> pendingChangeFiltersRequests = Maps.newHashMap();
     private final Map<ClientRegularFilterGroup, Long> pendingChangeRegularFilterRequests = Maps.newHashMap();
     private final Map<ClientContainer, Long> pendingChangeTabRequests = Maps.newHashMap();
+    private final Map<ClientContainer, Long> pendingChangeCollapsedRequests = Maps.newHashMap();
     private final Table<ClientPropertyDraw, ClientGroupObjectValue, PropertyChange> pendingChangePropertyRequests = HashBasedTable.create();
 
     private boolean hasColumnGroupObjects;
@@ -713,6 +714,8 @@ public class ClientFormController implements AsyncListener {
 
         modifyFormChangesWithChangeTabAsyncs(requestIndex, formChanges);
 
+        modifyFormChangesWithChangeCollapsedAsyncs(requestIndex, formChanges);
+
         modifyFormChangesWithChangePropertyAsyncs(requestIndex, formChanges);
 
         for (GridController controller : controllers.values()) {
@@ -905,6 +908,23 @@ public class ClientFormController implements AsyncListener {
                 iterator.remove();
             } else {
                 formChanges.activateTabs.removeIf(tab -> entry.getKey().equals(tab.container));
+            }
+        }
+    }
+
+    // a container the server reports collapsed or expanded while a request collapsing or expanding it is not answered
+    // is older than what the container shows
+    private void modifyFormChangesWithChangeCollapsedAsyncs(long currentDispatchingRequestIndex, ClientFormChanges formChanges) {
+        assert currentDispatchingRequestIndex >= 0 || pendingChangeCollapsedRequests.isEmpty();
+
+        for (Iterator<Map.Entry<ClientContainer, Long>> iterator = pendingChangeCollapsedRequests.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<ClientContainer, Long> entry = iterator.next();
+
+            if (entry.getValue() <= currentDispatchingRequestIndex) {
+                iterator.remove();
+            } else {
+                formChanges.collapseContainers.removeIf(entry.getKey()::equals);
+                formChanges.expandContainers.removeIf(entry.getKey()::equals);
             }
         }
     }
@@ -1323,6 +1343,11 @@ public class ClientFormController implements AsyncListener {
 
     public void setContainerCollapsed(ClientContainer container, boolean collapsed) {
         rmiQueue.adaptiveSyncRequest(new ProcessServerResponseRmiRequest("setContainerCollapsed") {
+            @Override
+            protected void onAsyncRequest(long requestIndex) {
+                pendingChangeCollapsedRequests.put(container, requestIndex);
+            }
+
             @Override
             protected ServerResponse doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
                 return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetUserHidden(container.getID(), collapsed));

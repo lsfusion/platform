@@ -3,8 +3,8 @@ MODULE UiCollapse;
 REQUIRE System, SystemEvents;
 
 // the form UiCollapseIT works on in the browser - a captioned container, collapsible, that the form's action collapses
-// with COLLAPSE CONTAINER -, the code that customizes the form, another form the action runs in, and a form with a
-// popup container in a collapsible one
+// with COLLAPSE CONTAINER -, the code that customizes the form, another form the action runs in, a form with a popup
+// container in a collapsible one, and a form whose actions collapse and expand its container while the user does
 
 uiCollapseNote 'Note' = DATA LOCAL STRING[50] ();
 uiCollapseExtra 'Extra' = DATA LOCAL STRING[50] ();
@@ -66,11 +66,42 @@ DESIGN uiCollapsePopup {
     MOVE PROPERTY(uiCollapseChange());
 }
 
+// a form with a captioned container collapsed as the form opens, and two actions that collapse and expand it, sent
+// without waiting for their answers (NOWAIT), so that the user can click the container's caption while one is on its way
+uiCollapseLateNote 'Late note' = DATA LOCAL STRING[50] ();
+
+FORM uiCollapseLate 'Collapse late'
+    PROPERTIES() uiCollapseLateNote READONLY
+    EVENTS ON INIT { uiCollapseLateNote() <- 'read'; }
+;
+
+DESIGN uiCollapseLate {
+    NEW uiCollapseLatePane {
+        caption = 'Late pane';
+        collapsible = TRUE;
+        collapsed = TRUE;
+        MOVE PROPERTY(uiCollapseLateNote());
+    }
+}
+
+uiCollapseLateFold 'Collapse the pane' () {
+    COLLAPSE CONTAINER uiCollapseLate.uiCollapseLatePane;
+}
+
+uiCollapseLateUnfold 'Expand the pane' () {
+    EXPAND CONTAINER uiCollapseLate.uiCollapseLatePane;
+}
+
+EXTEND FORM uiCollapseLate
+    PROPERTIES() uiCollapseLateFold NOWAIT, uiCollapseLateUnfold NOWAIT
+;
+
 NAVIGATOR {
     NEW FOLDER uiCollapseFolder 'UI collapse' WINDOW toolbar {
         NEW uiCollapse;
         NEW uiCollapseOther;
         NEW uiCollapsePopup;
+        NEW uiCollapseLate;
     }
 }
 

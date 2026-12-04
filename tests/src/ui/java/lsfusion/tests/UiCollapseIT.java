@@ -3,6 +3,8 @@ package lsfusion.tests;
 import com.microsoft.playwright.Locator;
 import org.junit.Test;
 
+import java.util.regex.Pattern;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 // COLLAPSE CONTAINER and EXPAND CONTAINER as the browser shows them (UiCollapse.lsf): the server sends the containers
@@ -59,8 +61,54 @@ public class UiCollapseIT extends UiTest {
         close(form);
     }
 
+    // a COLLAPSE whose answer comes after the user expanded the container leaves it expanded, its content read: the
+    // server takes the click after the action - in the order they were sent -, so it has what the click left, and the
+    // action's report, older than the click, is not shown over it
+    @Test
+    public void aCollapseAnsweredAfterTheUserExpandedLeavesItExpanded() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseLate");
+        Locator pane = pane(form), note = property(form, "uiCollapseLateNote");
+        assertThat(pane).hasClass(COLLAPSED); // as the form opens
+
+        clickedMeanwhile(form, "uiCollapseLateFold", pane); // expanded by the click
+        assertThat(pane).not().hasClass(COLLAPSED);
+        assertThat(note).isVisible();
+        assertThat(note).containsText("read"); // ... and read by the server
+    }
+
+    // ... and an EXPAND whose answer comes after the user collapsed it leaves it collapsed
+    @Test
+    public void anExpandAnsweredAfterTheUserCollapsedLeavesItCollapsed() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseLate");
+        Locator pane = pane(form);
+        answered(0, pane::click); // expanded, and answered
+        assertThat(pane).not().hasClass(COLLAPSED);
+
+        clickedMeanwhile(form, "uiCollapseLateUnfold", pane); // collapsed by the click
+        assertThat(pane).hasClass(COLLAPSED);
+    }
+
+    private static final Pattern COLLAPSED = Pattern.compile("(^|\\s)collapsed(\\s|$)");
+
+    // the user clicks the container's caption while the action's request is on its way, and the click's request reaches
+    // the server once the action's answer is made: one that reached it while the action ran would take the action's
+    // changes into its own answer (RemoteForm.prepareResponse), and the click drops the report before it is sent
+    private void clickedMeanwhile(Locator form, String action, Locator pane) {
+        trackRequests();
+        hold("ExecuteEventAction", "SetUserHidden");
+        action(form, action).click();
+        pane.click();
+        release("ExecuteEventAction");
+        release();
+        settled();
+    }
+
     private static void openPopup(Locator form) {
         form.locator(".popup-panel-button").filter(new Locator.FilterOptions().setHasText("Pop")).click();
+    }
+
+    private static Locator pane(Locator form) {
+        return form.locator(".collapsible").filter(new Locator.FilterOptions().setHasText("Late pane"));
     }
 
     private static Locator property(Locator form, String property) {

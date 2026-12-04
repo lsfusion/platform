@@ -208,6 +208,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private final NativeSIDMap<GGroupObject, Long> pendingChangeFiltersRequests = new NativeSIDMap<>();
     private final NativeSIDMap<GRegularFilterGroup, Long> pendingChangeRegularFilterRequests = new NativeSIDMap<>();
     private final NativeSIDMap<GContainer, Long> pendingChangeTabRequests = new NativeSIDMap<>();
+    private final NativeSIDMap<GContainer, Long> pendingChangeCollapsedRequests = new NativeSIDMap<>();
     private final NativeSIDMap<GPropertyReader, NativeHashMap<GGroupObjectValue, Change>> pendingChangePropertyRequests = new NativeSIDMap<>(); // assert that should contain columnKeys + list keys if property is in list
     private final NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, Long>> pendingLoadingPropertyRequests = new NativeSIDMap<>(); // assert that should contain columnKeys + list keys if property is in list
     private final NativeSIDMap<GFilterConditionView, Long> pendingLoadingFilterRequests = new NativeSIDMap<>();
@@ -1421,6 +1422,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
         modifyFormChangesWithChangeTabAsyncs(requestIndex, fc);
 
+        modifyFormChangesWithChangeCollapsedAsyncs(requestIndex, fc);
+
         modifyFormChangesWithChangePropertyAsyncs(requestIndex, fc);
 
         modifyFormChangesWithLoadingPropertyAsyncs(requestIndex, fc);
@@ -1669,6 +1672,19 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 pendingChangeTabRequests.remove(tabbedPane);
             else
                 fc.activateTabs.removeIf(tab -> tabbedPane.equals(tab.container));
+        });
+    }
+
+    // a container the server reports collapsed or expanded while a request collapsing or expanding it is not answered
+    // is older than what the container shows
+    private void modifyFormChangesWithChangeCollapsedAsyncs(final long currentDispatchingRequestIndex, final GFormChanges fc) {
+        pendingChangeCollapsedRequests.foreachEntry((container, requestIndex) -> {
+            if (requestIndex <= currentDispatchingRequestIndex)
+                pendingChangeCollapsedRequests.remove(container);
+            else {
+                fc.collapseContainers.removeIf(container::equals);
+                fc.expandContainers.removeIf(container::equals);
+            }
         });
     }
 
@@ -2662,6 +2678,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     
     public long setContainerCollapsed(GContainer container, boolean collapsed) {
         long requestIndex = setUserHidden(container, collapsed);
+        pendingChangeCollapsedRequests.put(container, requestIndex);
 
         formLayout.updatePanels(); // we want to avoid blinking between setting visibility and getting response (and having updatePanels there)
         return requestIndex;
