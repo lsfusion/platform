@@ -1427,7 +1427,9 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         if (viewType.isList() && !(currentObject = getGroupObjectValue()).isEmpty()) { // scrolling in grid
             int keyNum = keys.indexOf(currentObject);
             int pageSize = getPageSize();
-            if (upKeys && keyNum < pageSize) { // если меньше PageSize осталось и сверху есть ключи
+            if (keyNum < 0 && setGroupMode == null) // the current object is no row read - a JS controller's changeObject names a row the client has not read by its handle -: the rows around it are read (in a group mode the keys are the groups)
+                scroll = new Pair<>(SEEK_PREV(), null);
+            else if (upKeys && keyNum < pageSize) { // если меньше PageSize осталось и сверху есть ключи
                 int lowestInd = pageSize * 2 - 1;
                 if (lowestInd >= keys.size()) // по сути END
                     scroll = new Pair<>(SEEK_END, null);

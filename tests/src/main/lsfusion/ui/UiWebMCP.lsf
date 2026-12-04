@@ -232,6 +232,17 @@ uiWebMCPSeedItems () {
     uiWebMCPNote() <- NULL;
     APPLY;
 }
+// ... and many more after them, the last, `far`, past the rows a form reads at once
+uiWebMCPSeedMany () {
+    uiWebMCPSeedItems();
+    FOR iterate(INTEGER k, 1, 500) DO NEW i = UiWebMCPItem {
+        uiWebMCPName(i) <- 'n' + k;
+    }
+    NEW far = UiWebMCPItem {
+        uiWebMCPName(far) <- 'far';
+    }
+    APPLY;
+}
 
 uiWebMCPExtra 'Extra' = DATA STRING[100] ();
 

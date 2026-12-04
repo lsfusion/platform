@@ -734,6 +734,23 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("before the failure", call("lsfusion_eval", "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPNote(); }\",\"form\":{}}", VALUES));
     }
 
+    // the form's controller makes a row the current one by the handle a lookup gives it, of a row the client has not
+    // read - past the rows the form reads at once -: the form reads the rows around it and stands on it
+    @Test
+    public void aRowTheClientHasNotReadIsTheCurrentOneOnceChosen() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedMany");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(row(form, "name", "a")).hasCount(1);
+        assertThat(row(form, "name", "far")).hasCount(0);
+        keepFormController();
+        page.evaluate("() => window.uiWebMCPController.getValues('i.name', 'far').then(answer => window.uiWebMCPController.changeObject('i',"
+                + " answer.data.find(value => value.rawString === 'far').objects))");
+        assertEquals("far", page.evaluate("() => { const current = window.uiWebMCPController.state({groups: ['i'], count: 0}).groups.i.current;"
+                + " return current && current.cells.name.value; }"));
+        assertThat(row(form, "name", "far")).hasCount(1);
+    }
+
     // what the agent names it reads on the page: a property by the name on what shows it, a row by the group and the
     // key on its element. A row it sees it makes the current one, whose properties it then changes, and a node of a
     // tree it opens and closes; a key that is no row the form has of the group is refused
