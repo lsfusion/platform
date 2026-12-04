@@ -8,9 +8,9 @@ the commit).
 Most rules apply one idea, **one of each**: one way to solve a problem (P), one place for a piece of logic (G), one
 copy of a piece of state (S), one path, with no unexplained exception (X), one shape and one name for a concept (C),
 one owner of an element (R). Two copies of anything drift apart, and a later change has to reach, and be reviewed in,
-each of them. Where no rule names a case, ask of the diff what a review asks: is it the platform's way; is anything
-there twice; can it be simpler; is each thing where its concept lives; does it read like the code around it; does it
-change only what it must.
+each of them. Hence the first step of every change (P1): look at how the platform's code already does the same thing.
+Where no rule names a case, ask of the diff what a review asks: is anything there twice; can it be simpler; is each
+thing where its concept lives; does it read like the code around it; does it change only what it must.
 
 The rules apply to the code a change adds or rewrites. Existing code that breaks one is brought in line when a change
 touches it for its own reasons, not in an unrelated commit (K3).
@@ -18,7 +18,7 @@ touches it for its own reasons, not in an unrelated commit (K3).
 ## Checklist
 
 All code:
-- **P1** Solve it the way the platform already solves it.
+- **P1** Look first at how the platform already does it, and do it that way: reinvent nothing without need.
 - **P2** One mechanism per concern: a variant is the general mechanism, restricted.
 - **P3** Fix where every path passes, not at one site.
 - **P4** What lsFusion can express is written in lsFusion.
@@ -56,15 +56,21 @@ Commits: **K1** One concern per commit. **K2** Each commit shows the final form 
 
 ## Do it the platform's way
 
-### P1. Solve it the way the platform already solves it
+### P1. Look first at how the platform already does it, and do it that way
 
-Before writing a new class, check, signal, state holder or path, find where the platform solves the same problem —
-another form container, popup or dispatcher; the structure the new one is a twin of (an entity built like
-`FormEntity`, its mapping like `ObjectMapping`); the family a new operation joins; the means its siblings use for the
-same kind of problem (`@NFLazy` where they use it, not `synchronized` beside it; NF, not an ad hoc value with a
-version); a library's own mechanism — and solve it that way, in the same shape and style. Do so even when that way has
-a known problem: it is then fixed later everywhere at once, not avoided in one place. Name the problem, and a better
-way if there is one; going another way is the maintainers' decision.
+Every change starts by looking at how the platform's code already does the same thing, and follows it in the same shape
+and style: the same problem solved elsewhere (another form container, popup or dispatcher), the structure the new one is
+a twin of (an entity built like `FormEntity`, its mapping like `ObjectMapping`), the family a new operation joins, the
+means its siblings use for the same kind of problem (`@NFLazy` where they use it, not `synchronized` beside it; NF, not
+an ad hoc value with a version); with a library, that library's own idiom. A precedent is code that solves the same
+problem, not code that only looks alike; where the platform has several ways, follow the one most of its code uses. What
+the platform already has is used, not written again beside it: no new mechanism, class or helper for what an existing
+one does (a variant of an existing operation is P2; where a helper lives, G3), while a new kind in an existing family
+follows the family's structure and reuses its shared logic. Only where none fits is a new mechanism made, and the commit
+message names the closest code looked at and why it does not fit. Follow a precedent even when it has a known problem:
+it is then fixed later everywhere at once, not avoided in one place. Name the problem, and a better way if there is one;
+going another way is the maintainers' decision. In a review: for each thing the diff adds, look for the existing one; a
+finding names it.
 
 *Why:* one way per problem keeps the platform readable, and one fix then reaches every place.
 

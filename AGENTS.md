@@ -161,6 +161,7 @@ The AI guidance is published as documentation pages — `docs/brief/{en,ru}/Brie
 ## Code conventions
 
 - The rules platform code is written and reviewed by are in `CODE_RULES.md`: read it before writing or reviewing code here. It is a file of its own to stay out of codex's `AGENTS.md` budget (Per-agent extension files).
+- Before writing code, find how the platform's code already does the same thing and do it that way; a new mechanism only where nothing fits (`CODE_RULES.md` P1).
 - No emojis in source, commits, or comments unless the user explicitly asks. Prefer editing existing files to creating new ones.
 
 ## Risk discipline
