@@ -1878,7 +1878,9 @@ public abstract class BusinessLogics extends LifecycleAdapter implements Initial
         }
     }
 
-    @IdentityLazy
+    // structural, as the property list it is built from: it depends on the statistics only through hasAlotKeys, which the statistics of real data
+    // never move, so the drops of all the caches (by statistics, dropLRU, the memory tuner) do not make the next apply rebuild it, ~0.8 GB on a large logic
+    @IdentityStrongLazy
     private Pair<ImMap<ApplyCalcEvent, ImOrderMap<ApplySingleEvent, SessionEnvEvent>>, ImMap<ApplyUpdatePrevEvent, Integer>> getOrderMapSingleApplyDepends(ApplyFilter increment, boolean includeCorrelations) {
         assert Settings.get().isEnableApplySingleStored();
 
