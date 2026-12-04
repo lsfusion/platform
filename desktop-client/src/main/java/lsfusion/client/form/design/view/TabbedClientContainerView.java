@@ -20,16 +20,18 @@ public class TabbedClientContainerView extends AbstractClientContainerView {
     // the tab the server has active, as far as the client knows: selecting it sends nothing
     protected ClientComponent currentChild;
 
+    private final ClientFormController formController;
+
     public TabbedClientContainerView(final ClientFormController formController, final ClientContainer container) {
         super(container);
 
         assert container.tabbed;
 
+        this.formController = formController;
+
         panel = new FlexTabbedPanel(vertical);
 
-        panel.setSelectionHandler(index -> {
-            onTabSelected(index, formController, container);
-        });
+        panel.setSelectionHandler(this::onTabSelected);
     }
 
     @Override
@@ -52,17 +54,25 @@ public class TabbedClientContainerView extends AbstractClientContainerView {
     }
 
     // a tab the server has made active (ACTIVATE TAB): selected with nothing sent, now if it is shown, else when the
-    // panel selects a tab (ensureTabSelection) or once it is shown (activateTab)
+    // panel selects a tab (ensureTabSelection) or after the layout (activateServerTab)
     public void setActiveTab(ClientComponent component) {
         currentChild = component;
         activateTab(component);
     }
 
     // a tab the server has made active, selected after the layout once it is shown: only while it is the server's tab -
-    // a later one of the container, reported or the user's, takes its place, and selecting this one would send it
+    // a later one of the container, reported or the user's, takes its place, and selecting this one would send it. One
+    // the layout does not show - SHOWIF hides it, or nothing in it is shown - leaves the panel on the tab it shows, which
+    // is sent as the client's choice, as the layout's own one is (ensureTabSelection): the server reads the data of its
+    // active tab only, so that of the tab shown would stay as it was, and selecting the tab shown sends nothing
     public void activateServerTab(ClientComponent component) {
-        if (component.equals(currentChild))
-            activateTab(component);
+        if (component.equals(currentChild)) {
+            int index = getTabIndex(component);
+            if (index >= 0)
+                panel.selectTab(index);
+            else
+                onTabSelected(panel.getSelectedTab());
+        }
     }
 
     public void updateCaption(ClientContainer container) {
@@ -71,7 +81,7 @@ public class TabbedClientContainerView extends AbstractClientContainerView {
             panel.setTabCaption(index, container.caption);
     }
 
-    protected void onTabSelected(int selectedIndex, ClientFormController formController, ClientContainer container) {
+    protected void onTabSelected(int selectedIndex) {
         if (selectedIndex >= 0) {
             ClientComponent selectedChild = visibleChildren.get(selectedIndex);
             if (currentChild != selectedChild) {

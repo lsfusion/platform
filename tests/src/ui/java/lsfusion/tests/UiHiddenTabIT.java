@@ -1,0 +1,57 @@
+package lsfusion.tests;
+
+import com.microsoft.playwright.Locator;
+import org.junit.Test;
+
+import java.util.List;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.Assert.assertEquals;
+
+// ACTIVATE TAB of a tab the browser does not show (UiHiddenTab.lsf): the panel stays on the tab it shows, and the server,
+// which reads the data of its active tab only, is told that tab. The client took the server's tab for the active one and
+// sent nothing, so the tab shown kept the data it had, and selecting it, selected already, sent nothing either
+public class UiHiddenTabIT extends UiTest {
+
+    // a tab SHOWIF hides: the count the action changes on the first tab is shown, the first tab sent once
+    @Test
+    public void anActivateTabOfATabShowIfHidesLeavesTheTabShownRead() {
+        anActivateTabOfATabNotShownLeavesTheTabShownRead("uiHiddenTabToSecond", "uiHiddenTabSecond");
+    }
+
+    // ... and a tab with nothing shown in it, its only property hidden by SHOWIF
+    @Test
+    public void anActivateTabOfATabWithNothingShownLeavesTheTabShownRead() {
+        anActivateTabOfATabNotShownLeavesTheTabShownRead("uiHiddenTabToThird", "uiHiddenTabThird");
+    }
+
+    private void anActivateTabOfATabNotShownLeavesTheTabShownRead(String action, String tab) {
+        trackRequests(); // before the open: the first tab, which the form opens on and sends, is waited for
+        Locator form = open("UiHiddenTab.uiHiddenTabFolder", "UiHiddenTab.uiHiddenTab");
+        Locator count = form.locator("[lsfusion-container='PROPERTY(uiHiddenTabCount())'] input");
+        assertThat(count).isVisible();
+        assertThat(form.locator("[lsfusion-tab='" + tab + "']")).hasCount(0);
+        settled();
+
+        List<String> sent = requests("SetTabActive");
+        action(form, action).click();
+        assertThat(count).hasValue("1");
+        assertEquals(1, sent.size());
+    }
+
+    // a tab the request that selects it shows is selected once it is shown, with nothing sent
+    @Test
+    public void anActivateTabOfATabShownInTheSameRequestSelectsIt() {
+        trackRequests();
+        Locator form = open("UiHiddenTab.uiHiddenTabFolder", "UiHiddenTab.uiHiddenTab");
+        Locator note = form.locator("[lsfusion-container='PROPERTY(uiHiddenTabNote())']");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiHiddenTabCount())']")).isVisible();
+        settled();
+
+        List<String> sent = requests("SetTabActive");
+        action(form, "uiHiddenTabShowSecond").click();
+        assertThat(note).isVisible();
+        settled();
+        assertEquals(0, sent.size());
+    }
+}

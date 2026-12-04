@@ -21,16 +21,18 @@ public class TabbedContainerView extends GAbstractContainerView {
     // the tab the server has active, as far as the client knows: selecting it sends nothing
     protected GComponent currentChild;
 
+    private final GFormController formController;
+
     public TabbedContainerView(final GFormController formController, final GContainer container) {
         super(container);
 
         assert container.tabbed;
 
+        this.formController = formController;
+
         panel = new FlexTabbedPanel(null, vertical, false);
 
-        panel.setSelectionHandler(index -> {
-            onTabSelected(index, formController, container);
-        });
+        panel.setSelectionHandler(this::onTabSelected);
     }
 
     @Override
@@ -59,17 +61,25 @@ public class TabbedContainerView extends GAbstractContainerView {
     }
 
     // a tab the server has made active (ACTIVATE TAB): selected with nothing sent, now if it is shown, else when the
-    // panel selects a tab (ensureTabSelection) or once it is shown (activateTab)
+    // panel selects a tab (ensureTabSelection) or after the layout (activateServerTab)
     public void setActiveTab(GComponent component) {
         currentChild = component;
         activateTab(component);
     }
 
     // a tab the server has made active, selected after the layout once it is shown: only while it is the server's tab -
-    // a later one of the container, reported or the user's, takes its place, and selecting this one would send it
+    // a later one of the container, reported or the user's, takes its place, and selecting this one would send it. One
+    // the layout does not show - SHOWIF hides it, or nothing in it is shown - leaves the panel on the tab it shows, which
+    // is sent as the client's choice, as the layout's own one is (ensureTabSelection): the server reads the data of its
+    // active tab only, so that of the tab shown would stay as it was, and selecting the tab shown sends nothing
     public void activateServerTab(GComponent component) {
-        if (component.equals(currentChild))
-            activateTab(component);
+        if (component.equals(currentChild)) {
+            int index = getTabIndex(component);
+            if (index >= 0)
+                panel.selectTab(index);
+            else
+                onTabSelected(panel.getSelectedTab());
+        }
     }
 
     // the last tab, selected as if the user picked it: sent to the server (unless it is a form's), which reads a tab's
@@ -80,7 +90,7 @@ public class TabbedContainerView extends GAbstractContainerView {
             panel.selectTab(index);
     }
 
-    protected void onTabSelected(int selectedIndex, GFormController formController, GContainer container) {
+    protected void onTabSelected(int selectedIndex) {
         if (selectedIndex >= 0) {
             GComponent selectedChild = visibleChildren.get(selectedIndex);
             if (currentChild != selectedChild && !(selectedChild instanceof GFormComponent)) {

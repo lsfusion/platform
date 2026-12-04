@@ -1,0 +1,59 @@
+MODULE UiHiddenTab;
+
+REQUIRE System;
+
+// the form UiHiddenTabIT works on in the browser - a tabbed container whose second tab SHOWIF hides and whose third shows
+// nothing, its only property hidden by SHOWIF -: the form's actions count on the first tab and, in the same request,
+// select the second tab or the third with ACTIVATE TAB; another one shows them and selects the second
+
+uiHiddenTabCount 'Count' = DATA LOCAL INTEGER ();
+uiHiddenTabShown 'Shown' = DATA LOCAL BOOLEAN ();
+uiHiddenTabNote 'Note' = DATA LOCAL STRING[50] ();
+
+FORM uiHiddenTab 'Hidden tab'
+    PROPERTIES() uiHiddenTabCount, uiHiddenTabNote, uiHiddenTabExtra = uiHiddenTabNote SHOWIF uiHiddenTabShown()
+;
+
+DESIGN uiHiddenTab {
+    NEW uiHiddenTabPages FIRST {
+        tabbed = TRUE;
+        NEW uiHiddenTabFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiHiddenTabCount());
+        }
+        NEW uiHiddenTabSecond {
+            caption = 'Second';
+            showIf = uiHiddenTabShown();
+            MOVE PROPERTY(uiHiddenTabNote());
+        }
+        NEW uiHiddenTabThird {
+            caption = 'Third';
+            MOVE PROPERTY(uiHiddenTabExtra);
+        }
+    }
+}
+
+uiHiddenTabToSecond 'To second' () {
+    uiHiddenTabCount() <- (OVERRIDE uiHiddenTabCount(), 0) + 1;
+    ACTIVATE TAB uiHiddenTab.uiHiddenTabSecond;
+}
+
+uiHiddenTabToThird 'To third' () {
+    uiHiddenTabCount() <- (OVERRIDE uiHiddenTabCount(), 0) + 1;
+    ACTIVATE TAB uiHiddenTab.uiHiddenTabThird;
+}
+
+uiHiddenTabShowSecond 'Show second' () {
+    uiHiddenTabShown() <- TRUE;
+    ACTIVATE TAB uiHiddenTab.uiHiddenTabSecond;
+}
+
+EXTEND FORM uiHiddenTab
+    PROPERTIES() uiHiddenTabToSecond, uiHiddenTabToThird, uiHiddenTabShowSecond
+;
+
+NAVIGATOR {
+    NEW FOLDER uiHiddenTabFolder 'UI hidden tab' WINDOW toolbar {
+        NEW uiHiddenTab;
+    }
+}
