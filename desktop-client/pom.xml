@@ -153,6 +153,11 @@
                     <groupId>junit</groupId>
                     <artifactId>junit</artifactId>
                 </exclusion>
+                <!-- only the Ant tasks of jasperreports, barcode4j, ecj, xmlbeans and jtidy use it, the client runs none of them -->
+                <exclusion>
+                    <groupId>org.apache.ant</groupId>
+                    <artifactId>ant</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
 
