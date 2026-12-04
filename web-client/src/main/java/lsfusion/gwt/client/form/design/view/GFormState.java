@@ -81,6 +81,12 @@ public class GFormState {
     private JavaScriptObject write() {
         JavaScriptObject state = newObject();
         writeAddress(state, form);
+        // the module of its code, where a file has it: the resource path of the module of its FORM statement - of the @
+        // statement of the module's own code that generates it, where a metacode makes the form - (FormEntity.getPath),
+        // as lsfusion_files_read takes it. None for a form the platform makes or a customization's code declares - a
+        // form opened with its own code is the copy that code declares (FormEntity.getCustomizedForm). Not in its
+        // address: the calls take a form by its name, label and window
+        emitPresent(state, "path", model.path);
 
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)

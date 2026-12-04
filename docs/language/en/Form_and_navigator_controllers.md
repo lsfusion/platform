@@ -292,6 +292,7 @@ Pass `item.objects` from an `'objects'` result straight back as a row, to act on
 controller.form.state();
 // {
 //   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Invoice', current: true,
+//   path: '/sales/Invoice.lsf',
 //   properties: { total: { value: 120, readOnly: true, caption: 'Total', type: 'number', askConfirm: false } },
 //   groups: {
 //     l: {
@@ -313,6 +314,7 @@ controller.form.state();
 | `name`, `label`, `window` | The form's address, as a call of the page's tool names a form: its name, the label it was opened with — `''` for none —, and the `FORMS` window it is docked into, where it is |
 | `caption` | Its caption |
 | `current`, `blocked` | Whether it is the form the user is in — none under a modal popup —, and whether a docked modal form opened from it masks it, which `close` is refused by; each there only when it is so |
+| `path` | The file of its code: the classpath path of the file of the module that declares the form. The path starts with `/`, and the [File API](../paradigm/Access_from_an_external_system.md#files) and the [MCP server](../paradigm/MCP_server.md)'s `lsfusion_files_read` read the file by it. That module has the form's `FORM` statement. For a form a metacode makes, it has the [`@` statement](commat_statement.md), in its own code, that generates the form's declaration. A form no file declares has none: one the platform makes, and one declared in a [customization code](../paradigm/System_SystemEvents.md), which the database stores. Nor has a form opened with its own customization code: what opens is a copy that code declares |
 | `properties` | The properties of the empty group, by name: each its `value` and its attributes |
 | `filterGroups` | The filter groups of the form level — of filters on no object —, as a group's |
 | `groups` | Each object group, by its name |

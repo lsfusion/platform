@@ -1152,6 +1152,29 @@ public class UiWebMCPIT extends UiTest {
         return "answer => Object.keys(answer.windows).some(name => !!answer.windows[name].byName['" + element + "'])";
     }
 
+    // where the form's code is: the state's `path`, the module that declares the form, which lsfusion_files_read reads
+    // as it is. A form opened with its customization code is the copy that code declares: no file, no path
+    @Test
+    public void theStateSaysWhereTheFormsCodeIs() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        String address = "\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}";
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
+        String path = call(STATE_TOOL, "{" + address + "}", "answer => answer.path");
+        assertEquals("/ui/UiWebMCP.lsf", path); // as lsfusion_files_list names the file
+        String code = call("lsfusion_files_read", "{\"path\":\"" + path + "\"}", "answer => answer.content");
+        assertTrue(code, code.lines().anyMatch("FORM uiWebMCPItems 'WebMCP items'"::equals));
+        try {
+            exec("UiWebMCP.uiWebMCPCustomize", "true");
+            call("lsfusion_exec", "{\"action\":\"SystemEvents.formRecreate\"," + address + "}");
+            assertThat(action(form, "uiWebMCPReadNote")).isVisible(); // the copy
+            assertEquals("false", call(STATE_TOOL, "{" + address + "}", "answer => 'path' in answer"));
+        } finally {
+            exec("UiWebMCP.uiWebMCPCustomize");
+        }
+    }
+
     // the methods the tool calls are the controllers': every function of the form's controller, and of the
     // navigator's, is one of them, or one of those the tool leaves out - what takes an element or a function, a view's
     // own filters, and what other tools of the page are: the calls of the logic, and the state, which
