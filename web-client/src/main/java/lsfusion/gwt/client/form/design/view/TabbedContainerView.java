@@ -140,7 +140,10 @@ public class TabbedContainerView extends GAbstractContainerView {
         int index = GwtSharedUtils.relativePosition(child, children, visibleChildren);
         visibleChildren.add(index, child);
         // just like in grid it's not clear how to manage inline elements, so we'll just assert that there are no such elements in the tabbed container
-        panel.insertTab(childrenCaptions.get(i).widget.widget, index, beforeIndex -> addChildrenWidget(panel, i, beforeIndex));
+        // a child with no caption of its own - a table, a toolbar, a property whose caption is not aligned - has a tab with
+        // an empty title, as a container with no caption has
+        CaptionWidget caption = childrenCaptions.get(i);
+        panel.insertTab(caption != null ? caption.widget.widget : null, index, beforeIndex -> addChildrenWidget(panel, i, beforeIndex));
     }
 
     private void removeTab(int visibleIndex) {

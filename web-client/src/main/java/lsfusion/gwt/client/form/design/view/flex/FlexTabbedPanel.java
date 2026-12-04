@@ -106,8 +106,9 @@ public class FlexTabbedPanel extends SizedFlexPanel implements IndexedPanel, Req
         insertTab(tabWidget, index != null ? index : getTabCount(), (beforeIndex) -> addFillShrink(w, beforeIndex));
     }
 
+    // a tab with no title widget (null) gets an empty title
     public void insertTab(Widget tabWidget, int beforeIndex, AddToDeck addToDeck) {
-        tabBar.insertTab(tabWidget, beforeIndex);
+        tabBar.insertTab(tabWidget != null ? tabWidget : createTab("", false), beforeIndex);
 
         int tabIndex = getTabIndex(beforeIndex);
         addToDeck.add(tabIndex);

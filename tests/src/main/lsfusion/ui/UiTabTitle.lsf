@@ -1,0 +1,81 @@
+MODULE UiTabTitle;
+
+REQUIRE System;
+
+// the forms UiTabTitleIT works on in the browser - a tabbed container whose second tab is a child with no caption of
+// its own: the table of an object group, put into the container directly, and a property whose caption is not aligned,
+// so it stays by the property's value; and the table's tab hidden by its SHOWIF and shown again
+
+CLASS UiTabTitleColor 'Color' {
+    red 'Red',
+    green 'Green'
+}
+uiTabTitleColorName 'Name' (UiTabTitleColor c) = caption(c);
+
+uiTabTitleNote 'Note' = DATA LOCAL STRING[50] ();
+uiTabTitleComment 'Comment' = DATA LOCAL STRING[50] ();
+
+FORM uiTabTitleTable 'Table tab'
+    OBJECTS c = UiTabTitleColor
+    PROPERTIES(c) READONLY uiTabTitleColorName
+    PROPERTIES() uiTabTitleNote
+;
+
+DESIGN uiTabTitleTable {
+    NEW uiTabTitleTablePages FIRST {
+        tabbed = TRUE;
+        NEW uiTabTitleTableFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiTabTitleNote());
+        }
+        MOVE GRID(c);
+    }
+}
+
+FORM uiTabTitleProperty 'Property tab'
+    PROPERTIES() uiTabTitleNote, uiTabTitleComment
+;
+
+DESIGN uiTabTitleProperty {
+    NEW uiTabTitlePropertyPages FIRST {
+        tabbed = TRUE;
+        NEW uiTabTitlePropertyFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiTabTitleNote());
+        }
+        MOVE PROPERTY(uiTabTitleComment()) {
+            alignCaption = FALSE;
+        }
+    }
+}
+
+// another form, the table's tab hidden by its SHOWIF and shown again by an action outside the tabs
+uiTabTitleHidden = DATA LOCAL BOOLEAN ();
+uiTabTitleToggle 'Toggle' () { uiTabTitleHidden() <- NOT uiTabTitleHidden(); }
+
+FORM uiTabTitleShowIf 'Table tab shown again'
+    OBJECTS c = UiTabTitleColor
+    PROPERTIES(c) READONLY uiTabTitleColorName
+    PROPERTIES() uiTabTitleNote, uiTabTitleToggle
+;
+
+DESIGN uiTabTitleShowIf {
+    NEW uiTabTitleShowIfPages FIRST {
+        tabbed = TRUE;
+        NEW uiTabTitleShowIfFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiTabTitleNote());
+        }
+        MOVE GRID(c) {
+            showIf = NOT uiTabTitleHidden();
+        }
+    }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiTabTitleFolder 'UI tab title' WINDOW toolbar {
+        NEW uiTabTitleTable;
+        NEW uiTabTitleProperty;
+        NEW uiTabTitleShowIf;
+    }
+}
