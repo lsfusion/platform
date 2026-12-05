@@ -160,6 +160,7 @@ public class ScriptParser {
                 if (!enabledMeta && isTopParser) {
                     insideNonEnabledMeta = true;
                 }
+                int expandedLinesBefore = globalExpandedLines;
 
                 parser.metaCodeParsingStatement();
 
@@ -170,6 +171,10 @@ public class ScriptParser {
 
                 if (isTopParser) {
                     currentExpandedLines = 0;
+                    // expanded in the file : its lines, with those of the metacodes inside it, are the file's own, which the
+                    // code below it is already counted with
+                    if (enabledMeta)
+                        globalExpandedLines = expandedLinesBefore;
                 } else {
                     currentExpandedLines += codeLinesCnt - 1;
                 }

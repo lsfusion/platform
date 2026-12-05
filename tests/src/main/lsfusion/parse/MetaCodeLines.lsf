@@ -27,3 +27,36 @@ testClassOfAMetaCodeAfterAnotherMetaCode 'A class and a table of a metacode are 
     assertDeclared('table', 'MetaCodeLines.mclSecond', 'MetaCodeLines(24:5↕)');
     assertDeclared('property', 'MetaCodeLines.mclSecondNumber[MetaCodeLines.MclSecond]', 'MetaCodeLines(25:5↕)');
 }
+
+// a metacode the IDE has expanded in the file : the lines of its code - with those of the metacodes it uses, expanded
+// inside it - are the file's own, which the usages below are already counted with. They were added to the lines of the
+// expansions as well, so a statement a later metacode generates was put as many lines too far : two after
+// mclDefineProperty(third), five more after mclDefineBoth(fifth)
+@mclDefineProperty(third) {
+    mclThird = DATA INTEGER ();
+};
+@mclDefineClass(fourth);
+
+META mclDefineBoth(name)
+    @mclDefineProperty(name##Inner);
+    mcl###name##Outer = DATA INTEGER ();
+END
+
+@mclDefineBoth(fifth) {
+    @mclDefineProperty(fifthInner) {
+        mclFifthInner = DATA INTEGER ();
+    };
+    mclFifthOuter = DATA INTEGER ();
+};
+@mclDefineProperty(sixth);
+
+testLinesOfAMetaCodeExpandedInTheFile 'The lines of a metacode expanded in the file are counted once for the code a later metacode generates' () {
+    assertDeclared('property', 'MetaCodeLines.mclThird[]', 'MetaCodeLines(36:5)');
+    assertDeclared('class', 'MetaCodeLines.MclFourth', 'MetaCodeLines(45:5↕)');
+    assertDeclared('table', 'MetaCodeLines.mclFourth', 'MetaCodeLines(46:5↕)');
+    assertDeclared('property', 'MetaCodeLines.mclFourthNumber[MetaCodeLines.MclFourth]', 'MetaCodeLines(47:5↕)');
+
+    assertDeclared('property', 'MetaCodeLines.mclFifthInner[]', 'MetaCodeLines(47:5)');
+    assertDeclared('property', 'MetaCodeLines.mclFifthOuter[]', 'MetaCodeLines(49:5)');
+    assertDeclared('property', 'MetaCodeLines.mclSixth[]', 'MetaCodeLines(62:5↕)');
+}
