@@ -1,0 +1,28 @@
+MODULE DeclarationPoints;
+
+REQUIRE TestUtils;
+
+// a property, an action, a form, a navigator element and a group keep the point of their statement - the module, the
+// line and the column, as the platform writes it in its messages. A class kept it only for the debugger, while that is
+// on, and a table, a window and a metacode kept none : they keep it now. The test names the lines and the columns of
+// the statements below, so a line added above one moves it
+
+CLASS DpOrder 'Order';
+TABLE dpOrder (DpOrder);
+dpNumber 'Number' = DATA INTEGER (DpOrder);
+
+    WINDOW dpWindow 'Window' VERTICAL POSITION(20, 15, 80, 1) HIDETITLE;
+HIDE WINDOW dpWindow;
+
+META dpDefineNumber(name)
+    dp###name##Number = DATA INTEGER ();
+END
+
+testDeclarationsKept 'A class, a table, a window and a metacode keep where they are declared, as a property does' () {
+    assertDeclared('class', 'DeclarationPoints.DpOrder', 'DeclarationPoints(10:1)');
+    assertDeclared('table', 'DeclarationPoints.dpOrder', 'DeclarationPoints(11:1)');
+    assertDeclared('property', 'DeclarationPoints.dpNumber[DeclarationPoints.DpOrder]', 'DeclarationPoints(12:1)');
+    assertDeclared('window', 'DeclarationPoints.dpWindow', 'DeclarationPoints(14:5)');
+    assertDeclared('window copy', 'DeclarationPoints.dpWindow', 'DeclarationPoints(14:5)');
+    assertDeclared('metacode', 'DeclarationPoints.dpDefineNumber', 'DeclarationPoints(17:1)');
+}

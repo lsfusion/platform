@@ -3,6 +3,7 @@ package lsfusion.server.language.metacode;
 import lsfusion.base.Pair;
 import lsfusion.server.language.ScriptedStringUtils;
 import lsfusion.server.physics.admin.log.ServerLoggers;
+import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 
 import java.util.ArrayList;
@@ -18,15 +19,14 @@ public class MetaCodeFragment {
     public List<String> parameters;
     public List<Pair<String, Boolean>> tokens;
     private String canonicalName;
-    private String moduleName;
-    private int lineNumber;
+    // where the metacode is declared
+    private final DebugInfo.DebugPoint debugPoint;
 
-    public MetaCodeFragment(String canonicalName, List<String> params, List<Pair<String, Boolean>> tokens, String moduleName, int lineNumber) {
+    public MetaCodeFragment(String canonicalName, List<String> params, List<Pair<String, Boolean>> tokens, DebugInfo.DebugPoint debugPoint) {
         this.parameters = params;
         this.tokens = tokens;
-        this.moduleName = moduleName;
-        this.lineNumber = lineNumber;
         this.canonicalName = canonicalName;
+        this.debugPoint = debugPoint;
     }
 
     public String getCode(List<String> params, Function<String, String> getIdFromReversedI18NDictionary, Consumer<String> appendEntry) {
@@ -163,11 +163,17 @@ public class MetaCodeFragment {
     }
 
     public String getModuleName() {
-        return moduleName;
+        return debugPoint.moduleName;
     }
 
+    // the line of the META statement, from 1 : the body of a META statement holds no other one, so a metacode is declared
+    // by a statement of the file, and its point is on a line the file has
     public int getLineNumber() {
-        return lineNumber;
+        return debugPoint.line + 1;
+    }
+
+    public DebugInfo.DebugPoint getDebugPoint() {
+        return debugPoint;
     }
 
     public List<String> getParameters() {

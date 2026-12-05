@@ -1,0 +1,2 @@
+MetaCodeError:13:	@defineBroken(name=broken)
+MetaCodeError:10:37 property or action 'noSuchProperty[]' is not found

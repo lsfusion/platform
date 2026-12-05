@@ -110,3 +110,11 @@ readExcel (FILE file) {
     excelText(INTEGER row, INTEGER column) <- NULL;
     readExcelCells(file);
 }
+
+// where the logics keeps an element as declared - the point of its statement as the platform writes it,
+// Module(line:column), with ↕ after the column where a metacode generates the statement and the file does not have it,
+// the line then counted in the module with its metacodes expanded - failing unless it is `point`. The element by its
+// type - property, class, table, window, metacode (one of one parameter), or `window copy`, the window a customization's
+// code changes instead of the logics' - and its canonical name
+assertDeclared (STRING type, STRING name, STRING point)
+    INTERNAL 'lsfusion.tests.DeclaredAction' (STRING, STRING, STRING);

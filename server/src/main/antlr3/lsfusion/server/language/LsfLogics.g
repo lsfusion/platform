@@ -5375,10 +5375,11 @@ tableStatement
 @init {
 	boolean isFull = false;
 	boolean isNoDefault = false;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMetaClassTableParseState()) {
-		self.addScriptedTable($name.text, $dbName.val, $list.ids, isFull, isNoDefault);
+		self.addScriptedTable($name.text, $dbName.val, $list.ids, isFull, isNoDefault, point);
 	}
 }
 	:	'TABLE' name=ID (dbName = stringLiteral)? '(' list=classIdList ')' ('FULL' {isFull = true;} | 'NODEFAULT' { isNoDefault = true; } )? ';';
@@ -5431,10 +5432,11 @@ windowCreateStatement
 	boolean isForms = false;
 	boolean single = false;
 	Integer closeDelay = null;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedWindow(isNative, isForms, single, closeDelay, $name.name, $name.caption, $opts.options);
+		self.addScriptedWindow(isNative, isForms, single, closeDelay, $name.name, $name.caption, $opts.options, point);
 	}
 }
     // FORMS: the window holds forms opened into it with SHOW ... WINDOW <window>, and draws one at a time unless
@@ -5931,13 +5933,13 @@ componentPropertyValue returns [Object value]
 metaCodeDeclarationStatement
 @init {
 	List<Pair<String, Boolean>> tokens;
-	int lineNumber = self.getParser().getCurrentParserLineNumber();
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 
     ScriptParser.State oldState = null;
 }
 @after {
 	if (inMetaClassTableParseState()) {
-		self.addScriptedMetaCodeFragment($id.text, $list.ids, tokens, lineNumber);
+		self.addScriptedMetaCodeFragment($id.text, $list.ids, tokens, point);
 	}
 }
 	

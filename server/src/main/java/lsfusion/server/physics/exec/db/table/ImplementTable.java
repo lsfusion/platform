@@ -64,6 +64,7 @@ import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.classes.user.ClassDataProperty;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.physics.admin.reflection.ReflectionLogicsModule;
+import lsfusion.server.physics.dev.debug.DebugInfo;
 
 import java.sql.SQLException;
 import java.util.Iterator;
@@ -367,6 +368,17 @@ public class ImplementTable extends DBTable { // последний интерф
 
     public boolean isNamed() {
         return canonicalName != null;
+    }
+
+    // where the table is declared
+    private DebugInfo.DebugPoint debugPoint;
+
+    public DebugInfo.DebugPoint getDebugPoint() {
+        return debugPoint;
+    }
+
+    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+        this.debugPoint = debugPoint;
     }
 
     public void finalizeAroundInit() {

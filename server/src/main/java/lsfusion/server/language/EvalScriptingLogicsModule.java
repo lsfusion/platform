@@ -99,7 +99,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("TABLE statement");
     }
 
@@ -294,10 +294,10 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         if (!changesNavigator)
             emitEvalError("WINDOW statement");
-        super.addScriptedWindow(isNative, isForms, single, closeDelay, name, captionStr, options);
+        super.addScriptedWindow(isNative, isForms, single, closeDelay, name, captionStr, options, debugPoint);
     }
 
     @Override

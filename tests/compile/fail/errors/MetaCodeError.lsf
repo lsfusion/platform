@@ -1,0 +1,13 @@
+MODULE MetaCodeError;
+
+REQUIRE System;
+
+// an error in the code a metacode generates is reported at the usage and at the line of the metacode's own code that
+// has it - the line of its META statement and the lines of the code down to the error
+
+META defineBroken(name)
+    name = DATA INTEGER ();
+    name##Twice () = noSuchProperty();
+END
+
+@defineBroken(broken);

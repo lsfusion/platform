@@ -51,6 +51,7 @@ import lsfusion.server.logics.property.classes.IsClassProperty;
 import lsfusion.server.logics.property.classes.user.ClassDataProperty;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.physics.dev.debug.ClassDebugInfo;
+import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 
@@ -62,6 +63,8 @@ import java.util.function.Function;
 public abstract class CustomClass extends ImmutableObject implements ObjectClass, ValueClass {
 
     private ClassDebugInfo debugInfo;
+    // where the class is declared : debugInfo is kept only while the debugger is on, and is written into toString
+    private DebugInfo.DebugPoint debugPoint;
 
     public Type getType() {
         return ObjectType.instance;
@@ -326,6 +329,14 @@ public abstract class CustomClass extends ImmutableObject implements ObjectClass
 
     public void setDebugInfo(ClassDebugInfo debugInfo) {
         this.debugInfo = debugInfo;
+    }
+
+    public DebugInfo.DebugPoint getDebugPoint() {
+        return debugPoint;
+    }
+
+    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+        this.debugPoint = debugPoint;
     }
 
     // проверяет находятся ли он и все верхние в OrObjectClassSet'е

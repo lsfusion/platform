@@ -646,6 +646,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             cls = addConcreteClass(className, caption, image, instNames, captions, images, parents);
         }
         cls.isComplex = isComplex;
+        cls.setDebugPoint(point);
 
         ClassDebugInfo debugInfo = new ClassDebugInfo(point);
         if (debugger.isEnabled() && point.needToCreateDelegate()) {
@@ -4827,12 +4828,12 @@ public class ScriptingLogicsModule extends LogicsModule {
         return form.view.getFilter(findPropertyDrawEntity(form, sid, sid));
     }
 
-    public void addScriptedMetaCodeFragment(String name, List<String> params, List<Pair<String, Boolean>> tokens, int lineNumber) throws RecognitionException {
+    public void addScriptedMetaCodeFragment(String name, List<String> params, List<Pair<String, Boolean>> tokens, DebugInfo.DebugPoint debugPoint) throws RecognitionException {
         parser.setDeclaredName(name);
         checks.checkDuplicateMetaCodeFragment(name, params.size());
         checks.checkDistinctParameters(params);
 
-        MetaCodeFragment fragment = new MetaCodeFragment(elementCanonicalName(name), params, tokens, getName(), lineNumber);
+        MetaCodeFragment fragment = new MetaCodeFragment(elementCanonicalName(name), params, tokens, debugPoint);
         addMetaCodeFragment(fragment);
     }
 
@@ -5663,7 +5664,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         addAspectEvent(mainActionLA.action, actionImplements.get(0), before);
     }
 
-    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(name);
         checks.checkDuplicateTable(name);
 
@@ -5677,7 +5678,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             classes = new ValueClass[classIds.size()];
         }
         
-        tempTables.add(new TemporaryTableInfo(name, dbName, classes, isFull, isExplicit, isCustomObjectClassTable));
+        tempTables.add(new TemporaryTableInfo(name, dbName, classes, isFull, isExplicit, isCustomObjectClassTable, debugPoint));
     }
 
     private boolean isCustomObjectClassTable(String name, List<String> classIds) {
@@ -5690,7 +5691,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             if (info.isCustomObjectClassTable) {
                 classes = new ValueClass[] {baseLM.baseClass.objectClass};
             }
-            addTable(info.name, info.dbName, info.isFull, info.isExplicit, namingPolicy, classes);
+            addTable(info.name, info.dbName, info.isFull, info.isExplicit, namingPolicy, classes).setDebugPoint(info.debugPoint);
         }
         tempTables.clear(); 
     } 
@@ -5703,14 +5704,16 @@ public class ScriptingLogicsModule extends LogicsModule {
         public final ValueClass[] classes;
         public final boolean isFull, isExplicit;
         public final boolean isCustomObjectClassTable;
+        public final DebugInfo.DebugPoint debugPoint;
         
-        public TemporaryTableInfo(String name, String dbName, ValueClass[] classes, boolean isFull, boolean isExplicit, boolean isCustomObjectClassTable) {
+        public TemporaryTableInfo(String name, String dbName, ValueClass[] classes, boolean isFull, boolean isExplicit, boolean isCustomObjectClassTable, DebugInfo.DebugPoint debugPoint) {
             this.name = name;
             this.dbName = dbName;
             this.classes = classes;
             this.isFull = isFull;
             this.isExplicit = isExplicit;
             this.isCustomObjectClassTable = isCustomObjectClassTable;  
+            this.debugPoint = debugPoint;
         }
     }  
 
@@ -5769,7 +5772,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         return seconds;
     }
 
-    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(name);
         checks.checkDuplicateWindow(name);
         checks.checkFormsClose(single, closeDelay);
@@ -5781,6 +5784,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         window.titleShown = nvl(options.getDrawTitle(), true);
         window.autoSize = options.getAutoSize();
         window.vertical = options.getOrientation() == Orientation.VERTICAL; // AUTOSIZE hugs across this
+        window.setDebugPoint(debugPoint);
 
         addWindow(window);
     }
