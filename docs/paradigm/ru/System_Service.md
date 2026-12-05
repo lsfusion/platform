@@ -61,9 +61,9 @@ title: 'Service'
 
 | Свойство              | Что означает                                                                 |
 |-----------------------|-------------------------------------------------------------------------------|
-| `inDevMode[]`         | сервер запущен в режиме разработки (`-Dlsfusion.server.devmode`)             |
-| `isLightStart[]`      | сервер запущен в режиме облегчённого запуска (`-Dlsfusion.server.lightstart`): синхронизация [рефлексии](System_Reflection.md), кроме таблиц, пропущена |
-| `inTestMode[]`        | сервер запущен в тестовом режиме (`-Dlsfusion.server.testmode`)              |
+| `inDevMode[]`         | сервер запущен в режиме разработки (`-Dlsfusion.server.devmode=true`)        |
+| `isLightStart[]`      | сервер запущен в режиме облегчённого запуска (`-Dlsfusion.server.lightstart=true`): синхронизация [рефлексии](System_Reflection.md), кроме таблиц, пропущена |
+| `inTestMode[]`        | сервер запущен в тестовом режиме (`-Dlsfusion.server.testmode=true`)         |
 
 ### Виртуальная машина и память
 

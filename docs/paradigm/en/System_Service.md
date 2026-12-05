@@ -61,9 +61,9 @@ These parameterless flags reflect the server's [launch parameters](Launch_parame
 
 | Property              | What it means                                                                 |
 |-----------------------|-------------------------------------------------------------------------------|
-| `inDevMode[]`         | the server runs in development mode (`-Dlsfusion.server.devmode`)             |
-| `isLightStart[]`      | the server was started in light start mode (`-Dlsfusion.server.lightstart`): the [reflection](System_Reflection.md) synchronization, except for tables, was skipped |
-| `inTestMode[]`        | the server runs in test mode (`-Dlsfusion.server.testmode`)                   |
+| `inDevMode[]`         | the server runs in development mode (`-Dlsfusion.server.devmode=true`)        |
+| `isLightStart[]`      | the server was started in light start mode (`-Dlsfusion.server.lightstart=true`): the [reflection](System_Reflection.md) synchronization, except for tables, was skipped |
+| `inTestMode[]`        | the server runs in test mode (`-Dlsfusion.server.testmode=true`)              |
 
 ### Virtual machine and memory
 
