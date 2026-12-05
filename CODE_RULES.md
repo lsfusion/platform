@@ -39,6 +39,7 @@ All code:
 - **C2** No type without a meaning of its own.
 - **C3** Siblings are symmetric.
 - **C4** One vocabulary, the platform's: few names, preferably short.
+- **C5** Override the step that varies: no override calls `super` with other arguments.
 - **H1** Comments say why.
 
 Server: **V1** Concurrency by the collections' own operations. **V2** Hot and parallel paths keep master's cost.
@@ -405,6 +406,21 @@ what the code does has to change whenever the code does.
 `PropertiesNode` ← abstract `GroupNode` ← final `PanelGroupNode` / `RowsGroupNode` (C1 and C4 at once); a first
 version's `getDrawController(GPropertyDraw draw)` is `getPropertyController(GPropertyDraw property)`, as master names
 it.
+
+### C5. Override the step that varies
+
+A kind does not override a method to call the base's version through `super` with other arguments. The step that varies
+by kind is a hook the base calls — an existing one where it fits (`getSource`, `getPartitionCalc`) —, and the kind
+implements it, taking from its arguments what it uses; where what differs is what a caller passes, the caller prepares
+it. An override may still add work around a `super` call, or fall back to it, with the arguments it got.
+
+*Why:* an override that changes the arguments splits one operation between two classes: the base works on what its
+caller did not give it, and a reader has to follow both implementations to see what the base receives.
+
+*Example:* a first version of `5e7d000a2c` overrode `PartitionType.createAggr` in `Custom` to call `super.createAggr`
+without the window's first expression, the conditions on its rows; `Custom.getPartitionCalc` leaves that expression out
+of its call itself, as `GroupType.LAST.getSource` takes only its value, and `createAggr` registers only the inputs a
+calculation takes.
 
 ### H1. Comments say why
 
