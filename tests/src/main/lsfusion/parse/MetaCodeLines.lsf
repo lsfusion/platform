@@ -1,0 +1,29 @@
+MODULE MetaCodeLines;
+
+REQUIRE TestUtils;
+
+// a statement of the code a metacode generates is on no line of the file : its point is a line of the module with its
+// metacodes expanded - the file's lines and, above them, those of every expansion -, marked with ↕. The tests name these
+// lines for the statements the usages below generate, so a line added above a usage moves them
+
+META mclDefineProperty(name)
+    mcl###name = DATA INTEGER ();
+END
+
+META mclDefineClass(name)
+    CLASS Mcl###name;
+    TABLE mcl###name (Mcl###name);
+    mcl###name##Number = DATA INTEGER (Mcl###name);
+END
+
+@mclDefineProperty(first);
+@mclDefineClass(second);
+
+// the classes and the tables are read at a step of their own, before the properties : that step did not count the lines
+// of the expansions above, and put the class and the table two lines - the ones mclDefineProperty(first) generates -
+// above where the property after them says they are
+testClassOfAMetaCodeAfterAnotherMetaCode 'A class and a table of a metacode are where its code has them, after the code another metacode generates' () {
+    assertDeclared('class', 'MetaCodeLines.MclSecond', 'MetaCodeLines(23:5↕)');
+    assertDeclared('table', 'MetaCodeLines.mclSecond', 'MetaCodeLines(24:5↕)');
+    assertDeclared('property', 'MetaCodeLines.mclSecondNumber[MetaCodeLines.MclSecond]', 'MetaCodeLines(25:5↕)');
+}

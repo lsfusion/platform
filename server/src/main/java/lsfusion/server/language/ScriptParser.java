@@ -156,7 +156,6 @@ public class ScriptParser {
                 currentExpansionLine += lineNumberAfter - 1;
 
                 boolean isTopParser = parsers.size() == 2; // for meta decl parsing it doesn't matter; 2 because we already pushed lastParser
-                boolean needOffset = parser.inMainParseState(); // in theory we might also need offset in class step
 
                 if (!enabledMeta && isTopParser) {
                     insideNonEnabledMeta = true;
@@ -164,15 +163,14 @@ public class ScriptParser {
 
                 parser.metaCodeParsingStatement();
 
-                int codeLinesCnt = 0;
-                if (needOffset) {
-                    codeLinesCnt = linesCount(code);
-                    globalExpandedLines += codeLinesCnt - 1;
-                }
+                // at each step that runs a metacode, the one of the classes too : where a class, a table of a metacode is
+                // declared is a line of this count
+                int codeLinesCnt = linesCount(code);
+                globalExpandedLines += codeLinesCnt - 1;
 
                 if (isTopParser) {
                     currentExpandedLines = 0;
-                } else if (needOffset) {
+                } else {
                     currentExpandedLines += codeLinesCnt - 1;
                 }
 
