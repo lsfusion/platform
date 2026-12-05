@@ -1,0 +1,16 @@
+MODULE MaterializedDeclared;
+
+REQUIRE TestUtils;
+
+// a MATERIALIZED property whose expression does not tell the classes of its parameters is declared as another property
+// than the one its expression makes : that one with the classes of the parameters added to it. Where the statement is and
+// its text were given to the property of the expression, and the one found by the name kept neither. The test names the
+// line of the statement below, so a line added above it moves it
+
+CLASS MdOrder;
+mdNote = DATA STRING (Object);
+mdOrderNote (MdOrder o) = mdNote(o) MATERIALIZED;
+
+testMaterializedDeclared 'A MATERIALIZED property the classes of its parameters are added to keeps where it is declared' () {
+    assertDeclared('property', 'MaterializedDeclared.mdOrderNote[MaterializedDeclared.MdOrder]', 'MaterializedDeclared(12:1)');
+}

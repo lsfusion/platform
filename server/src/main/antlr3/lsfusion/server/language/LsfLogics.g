@@ -1793,7 +1793,7 @@ scope {
 }
 @after {
 	if (inMainParseState() && property != null) { // == null when native
-    	self.addSettingsToProperty(property, propertyName, caption, context, signature, ps, point);
+		property = self.addSettingsToProperty(property, propertyName, caption, context, signature, ps, point);
 	    self.setPropertyScriptInfo(property, $text, point);
 	}
 }

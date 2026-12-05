@@ -212,7 +212,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }    
     
     @Override
-    public <K extends PropertyInterface> void addSettingsToProperty(LP<K> property, String name, LocalizedString caption, List<TypedParameter> params,
+    public <K extends PropertyInterface> LP<?> addSettingsToProperty(LP<K> property, String name, LocalizedString caption, List<TypedParameter> params,
                                                                     List<ResolveClassSet> signature, PropertySettings ps, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         if (ps.isMaterialized) {
             emitEvalError("MATERIALIZED property option");
@@ -221,8 +221,8 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
         } else if (ps.notNull != null) {
             emitEvalError("NONULL property option");
         }
-        super.addSettingsToProperty(property, name, caption, params, signature, ps, debugPoint);
-    }    
+        return super.addSettingsToProperty(property, name, caption, params, signature, ps, debugPoint);
+    }
     
     @Override
     public <P extends PropertyInterface> void addBaseEvent(Action<P> action, Event event, boolean single) {

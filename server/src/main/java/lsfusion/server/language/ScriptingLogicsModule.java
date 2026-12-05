@@ -1371,7 +1371,9 @@ public class ScriptingLogicsModule extends LogicsModule {
             drawOptions.setAskConfirm(as.askConfirm);
     }
 
-    public <K extends PropertyInterface> void addSettingsToProperty(LP<K> property, String name, LocalizedString caption, List<TypedParameter> params, List<ResolveClassSet> signature,
+    // returns the property the statement declares : a MATERIALIZED one is another than the one given when the classes of its
+    // parameters are added to it
+    public <K extends PropertyInterface> LP<?> addSettingsToProperty(LP<K> property, String name, LocalizedString caption, List<TypedParameter> params, List<ResolveClassSet> signature,
                                                                     PropertySettings ps, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         checks.checkDuplicateProperty(name, signature);
 
@@ -1447,6 +1449,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             drawOptions.setEventID(ps.eventId);
         if(ps.lazy != null)
             property.property.setLazy(ps.lazy, ps.lazyWait != null ? ps.lazyWait : ps.lazy == Property.Lazy.STRONG, ps.debugPoint); // NOWAIT by default (WAIT for STRONG - its invalidation has always been synchronous)
+        return property;
     }
 
     /** Проверяет нужно ли обернуть свойство в join.
