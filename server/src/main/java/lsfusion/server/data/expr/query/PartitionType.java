@@ -94,8 +94,14 @@ public abstract class PartitionType implements AggrType {
         }
 
         @Override
+        public int getMainIndex(int props) {
+            return 1;
+        }
+
+        @Override
         protected PartitionCalc getPartitionCalc(SQLSyntax syntax, Type type, TypeEnvironment typeEnv, MExclSet<PartitionCalc> mCalcTokens, ImList<PartitionToken> exprs, ImOrderMap<PartitionToken, CompileOrder> orders, ImSet<PartitionToken> partitions) {
-            return new PartitionCalc(new PartitionCalc.Aggr(aggrFunc, exprs, orders, partitions));
+            // the first expression is the conditions on the rows, as GROUP LAST's WHERE (see ScriptingLogicsModule.addScriptedPartitionProp), the function takes the others
+            return new PartitionCalc(new PartitionCalc.Aggr(aggrFunc, exprs.subList(1, exprs.size()), orders, partitions));
         }
         public boolean needsOrderTiebreak() { // the custom function is a black box, assuming order-sensitive
             return true;
@@ -153,7 +159,6 @@ public abstract class PartitionType implements AggrType {
     public PartitionCalc createAggr(MExclMap<PartitionToken, String> mTokens, ImList<String> sourceExprs, ImOrderMap<String, CompileOrder> sourceOrders, ImSet<String> sourcePartitions, SQLSyntax syntax, Type type, TypeEnvironment typeEnv) {
         ImSet<String> paramNames = getSet(sourceExprs, sourceOrders, sourcePartitions);
         ImRevMap<String, PartitionParam> params = paramNames.mapRevValues(PartitionParam::new);
-        mTokens.exclAddAll(params.reverse());
         MExclSet<PartitionCalc> mCalcTokens = SetFact.mExclSet();
 
         ImRevMap<String, PartitionToken> castParams = BaseUtils.immutableCast(params);
@@ -162,6 +167,8 @@ public abstract class PartitionType implements AggrType {
         ImSet<PartitionToken> partitions = sourcePartitions.mapRev(castParams);
 
         PartitionCalc result = getPartitionCalc(syntax, type, typeEnv, mCalcTokens, exprs, orders, partitions);
+        // the inputs a calculation takes (a custom window leaves its first expression out): one that none takes would be carried up by CompiledQuery's PartitionSelect as a result
+        mTokens.exclAddAll(params.filterFnValuesRev(param -> !param.getNext().isEmpty()).reverse());
 
         ImMap<PartitionToken, String> tokens = mTokens.immutableCopy();
         for(PartitionCalc token: mCalcTokens.immutable()) {

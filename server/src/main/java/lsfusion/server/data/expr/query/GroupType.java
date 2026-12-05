@@ -264,6 +264,8 @@ public abstract class GroupType implements AggrType {
         }
 
         public String getSource(ImList<String> exprs, ImList<ClassReader> exprReaders, ImOrderMap<String, CompileOrder> orders, Type type, SQLSyntax syntax, TypeEnvironment typeEnv) {
+            if(setOrdered) // the first expression is the conditions on the rows, as LAST's WHERE (see ScriptingLogicsModule.addScriptedCDIGProp)
+                exprs = exprs.subList(1, exprs.size());
             return getAggrSource(aggrFunc, exprs.toString(","), orders, syntax, setOrdered);
         }
         public String name() {

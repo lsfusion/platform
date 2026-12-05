@@ -1380,8 +1380,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             DataClass<?> averageClass = integral instanceof DoubleClass ? integral : NumericClass.get(integral.getWhole() + scale, scale);
             query.addProperty("average", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
                     GroupType.CUSTOM("AVG", false, averageClass, false), MapFact.EMPTY(), false));
-            // percentile_cont takes and gives a DOUBLE: a big LONG or NUMERIC loses precision
-            query.addProperty("median", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(new StaticValueExpr(0.5, DoubleClass.instance)),
+            // percentile_cont takes and gives a DOUBLE: a big LONG or NUMERIC loses precision; the first expression is the conditions on the rows, as LAST's
+            query.addProperty("median", GroupExpr.create(MapFact.EMPTY(), ListFact.toList(ValueExpr.TRUE, new StaticValueExpr(0.5, DoubleClass.instance)),
                     MapFact.singletonOrder(selected, false), true, GroupType.CUSTOM("percentile_cont", true, DoubleClass.instance, false), MapFact.EMPTY(), false));
             query.addProperty("negative", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(0, IntegerClass.instance), Compare.LESS)), GroupType.SUM, MapFact.EMPTY()));
         }

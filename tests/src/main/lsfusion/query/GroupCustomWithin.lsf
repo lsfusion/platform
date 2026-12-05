@@ -67,6 +67,28 @@ gcwRankOfTwo (GroupCustomWithinTeam t) = GROUP CUSTOM LONG 'rank' 2 WITHIN ORDER
 gcwHalf = FORMULA DOUBLE '0.5';
 gcwHalfMedian (GroupCustomWithinTeam t) = GROUP CUSTOM DOUBLE 'percentile_cont' gcwHalf() WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwTeam(g);
 
+// with no expression to carry the conditions on its rows - no argument before WITHIN, a PARTITION with no expression -,
+// an aggregate BY a key failed to compile ("Set operation is incorrect"), read for a value of the key or summed over the
+// keys: the conditions went into the first expression, which it does not have
+gcwModeBy (GroupCustomWithinTeam t) = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwTeam(g);
+gcwModeByHomeAway (INTEGER home, INTEGER away) = GROUP CUSTOM INTEGER 'mode' WITHIN ORDER gcwGoals(GroupCustomWithinGame g) BY gcwHome(g), gcwAway(g);
+gcwRowNumber (GroupCustomWithinGame g) = PARTITION CUSTOM LONG 'row_number' ORDER gcwGoals(g), g BY gcwTeam(g);
+gcwMarked = DATA BOOLEAN (GroupCustomWithinTeam);
+// a custom window with an argument keeps that first expression too: its value and its type are the argument's
+gcwPrevGoals (GroupCustomWithinGame g) = PARTITION CUSTOM NULL 'lag' gcwGoals(g) ORDER gcwGoals(g), g BY gcwTeam(g);
+
+gcwCheckNoArguments (GroupCustomWithinTeam t, STRING when) {
+    assertEquals(gcwModeBy(t), 8, 'mode BY team ' + when);
+    assertEquals(gcwModeByHomeAway(7, 7), 4, 'mode BY two keys ' + when);
+    assertEquals((GROUP SUM gcwModeBy(GroupCustomWithinTeam u) IF gcwMarked(u)), 8, 'mode BY team summed over the teams ' + when);
+    FOR gcwTeam(GroupCustomWithinGame g) = t AND gcwGoals(g) = 9 DO
+        assertEquals(gcwRowNumber(g), 4l, 'row_number BY team ' + when);
+    assertEquals((GROUP SUM gcwRowNumber(GroupCustomWithinGame g) IF gcwTeam(g) = t), 10l, 'row_number BY team summed over the games ' + when);
+    FOR gcwTeam(GroupCustomWithinGame g) = t AND gcwGoals(g) = 9 DO
+        assertEquals(gcwPrevGoals(g), 8, 'lag BY team ' + when);
+    assertEquals((GROUP SUM gcwPrevGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t), 20, 'lag BY team summed over the games ' + when);
+}
+
 gcwCheckShared (GroupCustomWithinTeam t, STRING when) {
     assertEquals(gcwHomeAwayMedians(t), 22.0, 'two percentile_cont of other conditions read together ' + when);
     assertEquals(gcwHomeAwayMediansTotal(), 22.0, 'two percentile_cont of other conditions summed over the teams ' + when);
@@ -171,5 +193,19 @@ testGroupCustomWithinGroupedArguments 'GROUP CUSTOM ... WITHIN ORDER of argument
         gcwCheckGrouped(t, 'over the changes of a session');
         APPLY;
         gcwCheckGrouped(t, 'over applied data');
+    }
+}
+
+testGroupCustomWithinNoArguments 'GROUP CUSTOM ... WITHIN ORDER and PARTITION CUSTOM without expressions BY a key' () {
+    NEW t = GroupCustomWithinTeam {
+        // the goals are 4 where home and away are 7, 8 and 8 where away is 8, 9 where it is 9
+        gcwNewMatch(t, 7, 7, 4);
+        gcwNewMatch(t, 7, 8, 8);
+        gcwNewMatch(t, 7, 8, 8);
+        gcwNewMatch(t, 7, 9, 9);
+        gcwMarked(t) <- TRUE;
+        gcwCheckNoArguments(t, 'over the changes of a session');
+        APPLY;
+        gcwCheckNoArguments(t, 'over applied data');
     }
 }

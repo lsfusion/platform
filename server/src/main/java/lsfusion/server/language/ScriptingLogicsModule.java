@@ -3432,6 +3432,8 @@ public class ScriptingLogicsModule extends LogicsModule {
 
         Supplier<ConstraintData> constraintCaption = () -> getConstraintData(type == GroupingType.EQUAL ? "{logics.property.derived.violate.property.equality.for.objects}" : "{logics.property.derived.violate.property.uniqueness.for.objects}", allGroupProps, debugPoint);
 
+        if (type instanceof CustomGroupingType && ((CustomGroupingType) type).setOrdered) // nor can its main expressions take the conditions the query adds to the rows (see patchOrder): those go into a first expression of their own, as the WHERE of LAST, which the function does not get
+            mainProps.add(0, new LPWithParams(baseLM.vtrue));
         LP gProp = addScriptedGProp(allGroupProps, type, mainProps, orderProps, ordersNotNull, selectTop.CONST(), descending, constraintCaption, whereProp, explicitInnerClasses);
 
         if(!selectTop.isEmpty()) { // optimization
@@ -3643,6 +3645,10 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     @NotNull
     private Pair<LP, List<Integer>> addScriptedPartitionProp(PartitionType partitionType, boolean strict, int precision, boolean descending, SelectTop<Integer> selectTop, int exprCnt, int groupPropsCnt, List<LPWithParams> paramProps, List<TypedParameter> context, LP ungroupProp) {
+        if(partitionType instanceof PartitionType.Custom) { // a custom function may take no expression (row_number): the conditions on the rows go into a first expression of their own, as the WHERE of GROUP LAST, which the function does not get
+            paramProps.add(groupPropsCnt, new LPWithParams(baseLM.vtrue));
+            exprCnt++;
+        }
         boolean ordersNotNull = doesExtendContext(0, paramProps.subList(0, groupPropsCnt + exprCnt), paramProps.subList(groupPropsCnt + exprCnt, paramProps.size()));
 
         List<Object> resultParams = getParamsPlainList(paramProps);
