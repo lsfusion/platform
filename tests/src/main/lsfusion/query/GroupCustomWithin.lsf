@@ -89,6 +89,16 @@ gcwCheckNoArguments (GroupCustomWithinTeam t, STRING when) {
     assertEquals((GROUP SUM gcwPrevGoals(GroupCustomWithinGame g) IF gcwTeam(g) = t), 20, 'lag BY team summed over the games ' + when);
 }
 
+// the class check of a parameter goes into the first expression with the other conditions on the rows, as LAST's into
+// its WHERE: a row of another class takes no part, where it took part with a NULL order, first in the order, which rank
+// counted (percentile_cont and mode skip a NULL)
+CLASS GroupCustomWithinScored 'Scored';
+CLASS GroupCustomWithinShot 'Shot' : GroupCustomWithinScored;
+CLASS GroupCustomWithinPass 'Pass' : GroupCustomWithinScored;
+gcwScore = DATA INTEGER (GroupCustomWithinScored);
+gcwBucket = DATA INTEGER (GroupCustomWithinScored);
+gcwShotRank (INTEGER bucket) = GROUP CUSTOM LONG 'rank' 5 WITHIN ORDER gcwScore(GroupCustomWithinShot s) BY gcwBucket(s);
+
 gcwCheckShared (GroupCustomWithinTeam t, STRING when) {
     assertEquals(gcwHomeAwayMedians(t), 22.0, 'two percentile_cont of other conditions read together ' + when);
     assertEquals(gcwHomeAwayMediansTotal(), 22.0, 'two percentile_cont of other conditions summed over the teams ' + when);
@@ -208,4 +218,11 @@ testGroupCustomWithinNoArguments 'GROUP CUSTOM ... WITHIN ORDER and PARTITION CU
         APPLY;
         gcwCheckNoArguments(t, 'over applied data');
     }
+}
+
+testGroupCustomWithinClassCheck 'GROUP CUSTOM ... WITHIN ORDER over the rows of the class of its parameter' () {
+    NEW s = GroupCustomWithinShot { gcwBucket(s) <- 101; gcwScore(s) <- 10; }
+    NEW p = GroupCustomWithinPass { gcwBucket(p) <- 101; gcwScore(p) <- 3; }
+    // no shot of the bucket scores below 5; the pass is of another class
+    assertEquals(gcwShotRank(101), 1l, 'rank of 5 among the shots of a bucket');
 }

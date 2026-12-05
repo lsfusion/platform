@@ -3391,7 +3391,8 @@ public class ScriptingLogicsModule extends LogicsModule {
                 mainProps.add(mainProps.get(0));
             }
             whereProp = null;
-        }
+        } else if (type instanceof CustomGroupingType && ((CustomGroupingType) type).setOrdered) // the main expressions of an ordered-set aggregate are direct arguments, evaluated once per group, and there may be none:
+            mainProps.add(0, new LPWithParams(baseLM.vtrue)); // the conditions on the rows, the class check too, go into a first expression of their own, as the WHERE of LAST, which the function does not get
 
         List<LPWithParams> whereProps = whereProp != null ? singletonList(whereProp) : Collections.emptyList();
 
@@ -3415,9 +3416,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         List<LPWithParams> notNullParams = mergeLists(whereProps, removeList(mainProps, type.getSkipWhereIndex()), groupProps);
         boolean ordersNotNull = doesExtendContext(0, notNullParams, orderProps);
 
-        // an ordered-set aggregate (WITHIN ORDER) evaluates its main expressions once per group, as direct arguments, and aggregates the ordered ones, and an aggregate can have no main expressions at all,
-        // so the class check goes into the first ordered expression, which keeps its value where the check passes
-        boolean patchOrder = whereProp == null && type instanceof CustomGroupingType && (mainProps.isEmpty() || ((CustomGroupingType) type).setOrdered);
+        // an aggregate can have no main expressions at all, so the class check goes into the first ordered expression, which keeps its value where the check passes
+        boolean patchOrder = whereProp == null && type instanceof CustomGroupingType && mainProps.isEmpty();
         LPWithParams patchedWhere = patchExtendParams(patchOrder ? mergeLists(singletonList(orderProps.get(0)), notNullParams) : notNullParams, orderProps, ordersNotNull, newContext, oldContextSize, debugPoint);
         if (orderIgnored && !orderProps.isEmpty()) {
             patchedWhere = addScriptedIfProp(mergeLists(singletonList(patchedWhere), orderProps));
@@ -3432,8 +3432,6 @@ public class ScriptingLogicsModule extends LogicsModule {
 
         Supplier<ConstraintData> constraintCaption = () -> getConstraintData(type == GroupingType.EQUAL ? "{logics.property.derived.violate.property.equality.for.objects}" : "{logics.property.derived.violate.property.uniqueness.for.objects}", allGroupProps, debugPoint);
 
-        if (type instanceof CustomGroupingType && ((CustomGroupingType) type).setOrdered) // nor can its main expressions take the conditions the query adds to the rows (see patchOrder): those go into a first expression of their own, as the WHERE of LAST, which the function does not get
-            mainProps.add(0, new LPWithParams(baseLM.vtrue));
         LP gProp = addScriptedGProp(allGroupProps, type, mainProps, orderProps, ordersNotNull, selectTop.CONST(), descending, constraintCaption, whereProp, explicitInnerClasses);
 
         if(!selectTop.isEmpty()) { // optimization
