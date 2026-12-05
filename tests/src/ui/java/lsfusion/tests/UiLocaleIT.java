@@ -6,11 +6,16 @@ import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 // the web client follows the user's language: its own texts, not a stale locale cookie (#1103), and the separators of
 // the numbers put into its editors (#2037)
@@ -19,11 +24,14 @@ public class UiLocaleIT extends UiTest {
     private static final String PASSWORD = "uiLocalePassword1";
     private static final String FOLDER = "UiLocale.uiLocale", FORM = "UiLocale.uiLocaleDates";
 
+    private String permutations; // the war's compiled scripts, each with the locale and the browser it is for
+
     @Before
     public void russianInTheWar() {
         APIResponse mappings = page.context().request().get(webClient() + "/main/compilation-mappings.txt");
         assertEquals(mappings.text(), 200, mappings.status());
-        Assume.assumeTrue("the war has no Russian permutation", mappings.text().contains("locale ru"));
+        permutations = mappings.text();
+        Assume.assumeTrue("the war has no Russian permutation", permutations.contains("locale ru"));
     }
 
     private String login(String language) throws Exception {
@@ -67,6 +75,34 @@ public class UiLocaleIT extends UiTest {
         page.reload();
         root();
         datePicker("Сегодня");
+    }
+
+    // several languages share one compiled script (the locales main.gwt.xml collapses), which takes the texts of the
+    // user's language as it starts: each of them shows its own (#2042)
+    @Test
+    public void languagesOfOneScript() throws Exception {
+        Set<List<String>> scripts = scripts("es");
+        assertFalse("the war has no Spanish script", scripts.isEmpty());
+        assertEquals(scripts, scripts("pt"));
+
+        String login = login("es");
+        datePicker("Hoy");
+
+        exec("UiLocale.uiLocaleLanguage", login, "pt");
+        page.reload();
+        root();
+        datePicker("Hoje");
+    }
+
+    // each script with the browser it is for: languages share a script where a browser gets the same one for them
+    private Set<List<String>> scripts(String language) {
+        Set<List<String>> scripts = new HashSet<>();
+        for (String permutation : permutations.split("\n\n")) {
+            List<String> script = new ArrayList<>(Arrays.asList(permutation.split("\n")));
+            if (script.remove("locale " + language))
+                scripts.add(script);
+        }
+        return scripts;
     }
 
     @Test

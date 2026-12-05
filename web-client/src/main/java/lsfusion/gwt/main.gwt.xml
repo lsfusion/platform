@@ -18,13 +18,21 @@
     <!-- Declaration of supported locales and removal of the "default" locale
          http://www.gwtproject.org/doc/latest/DevGuideI18nLocale.html#LocaleDefault
      -->
-    <extend-property name="locale" values="ru,en,be,uk"/>
-    <set-property name="locale" value="ru,en,be,uk"/>
+    <extend-property name="locale" values="en,ru,fr,de,zh,es,pt,pl,be,uk,uz"/>
+    <set-property name="locale" value="en,ru,fr,de,zh,es,pt,pl,be,uk,uz"/>
     <set-property-fallback name="locale" value="en"/>
+
+    <!-- every locale would be a compiled script (permutation) of its own: the locales of a group share one script,
+         which takes the texts of its locale at runtime, at the price of carrying the texts of the whole group.
+         A locale that is in no group still gets a script of its own -->
+    <collapse-property name="locale" values="es,pt"/>
+    <collapse-property name="locale" values="pl,be,uk,uz"/>
 
     <set-configuration-property name="locale.cookie" value="LSFUSION_LOCALE"/>
 
     <set-property name="user.agent" value="gecko1_8,safari"/>
+    <!-- one script for all the browsers, rather than one per browser for each of the locales' scripts -->
+    <collapse-property name="user.agent" values="*"/>
 
     <!-- note:
          Раскомментить при разработке для быстрой компиляции.
