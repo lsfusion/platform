@@ -430,7 +430,7 @@ classStatement
 @after {
 	if (inMetaClassTableParseState()) {
 	    if (!isNative)
-		    self.addScriptedClass($nameCaption.name, $nameCaption.caption, $image.image, isAbstract, $classData.names, $classData.captions, $classData.images, $classData.parents, isComplex, point);
+		    self.addScriptedClass($nameCaption.name, $nameCaption.caption, $image.image, isAbstract, $classData.names, $classData.captions, $classData.images, $classData.parents, isComplex, point, $text);
 	}
 }
 	:	'CLASS'
@@ -484,10 +484,11 @@ groupStatement
 @init {
 	String parent = null;
 	boolean isNative = false;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState() && !isNative) {
-		self.addScriptedGroup($groupNameCaption.name, $groupNameCaption.caption, $extID.val, parent, getCurrentDebugPoint(true));
+		self.addScriptedGroup($groupNameCaption.name, $groupNameCaption.caption, $extID.val, parent, point, $text);
 	}
 }
 	:	'GROUP' ('NATIVE' { isNative = true; })?
@@ -515,7 +516,7 @@ scope {
 	if (inMainParseState()) {
 	    $formStatement::form.getForm().addFormOrDesignStatementTokens(formStatementTokens);
         if(initialDeclaration)
-    		self.finalizeScriptedForm($formStatement::form);
+            self.finalizeScriptedForm($formStatement::form, $text);
 	}
 }
 	:	{ self.getParser().enterFormOrDesignStatementState(); }
@@ -5382,7 +5383,7 @@ tableStatement
 }
 @after {
 	if (inMetaClassTableParseState()) {
-		self.addScriptedTable($name.text, $dbName.val, $list.ids, isFull, isNoDefault, point);
+		self.addScriptedTable($name.text, $dbName.val, $list.ids, isFull, isNoDefault, point, $text);
 	}
 }
 	:	'TABLE' name=ID (dbName = stringLiteral)? '(' list=classIdList ')' ('FULL' {isFull = true;} | 'NODEFAULT' { isNoDefault = true; } )? ';';
@@ -5440,7 +5441,7 @@ windowCreateStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedWindow(isNative, isForms, single, closeDelay, $name.name, $name.caption, $opts.options, point);
+		self.addScriptedWindow(isNative, isForms, single, closeDelay, $name.name, $name.caption, $opts.options, point, $text);
 	}
 }
     // FORMS: the window holds forms opened into it with SHOW ... WINDOW <window>, and draws one at a time unless
@@ -5603,11 +5604,14 @@ moveNavigatorElementStatement[NavigatorElement parentElement]
 newNavigatorElementStatement[NavigatorElement parentElement]
 @init {
 	NavigatorElement newElement = null;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 	:	'NEW' b=navigatorElementDescription opts=navigatorElementOptions
 		{
 			if (inMainParseState()) {
 				self.setupNavigatorElement($b.element, null, $parentElement, $opts.options, false);
+				// what declares the element ends here : the elements inside it are declared each by its own NEW
+				$b.element.setScriptInfo($text, point);
 			}
 		}
 		navigatorElementStatementBody[$b.element]
@@ -5619,7 +5623,7 @@ navigatorElementDescription returns [NavigatorElement element]
 }
 @after {
 	if (inMainParseState()) {
- 		$element = self.createScriptedNavigatorElement($name.text, $caption.val, getCurrentDebugPoint(true), $pu.propUsage, $formName.sid, isAction);
+		$element = self.createScriptedNavigatorElement($name.text, $caption.val, $pu.propUsage, $formName.sid, isAction);
  	}	
 }
 	:	'FOLDER' name=ID (caption=localizedStringLiteral)?

@@ -33,6 +33,7 @@ import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.language.EvalScriptingLogicsModule;
 import lsfusion.server.language.ScriptErrorException;
 import lsfusion.server.language.ScriptParsingException;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptingErrorLog;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.action.LA;
@@ -114,7 +115,7 @@ import java.util.function.Supplier;
 import static lsfusion.base.BaseUtils.nvl;
 import static lsfusion.interop.action.ServerResponse.CHANGE;
 
-public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implements FormSelector<ObjectEntity> {
+public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implements FormSelector<ObjectEntity>, ScriptedElement {
     public static Boolean DEFAULT_NOCANCEL = null;
 
     public static final IsDevProperty isDev = IsDevProperty.instance;
@@ -151,6 +152,17 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     // the module code running on the form sees : that code, compiled under what opened the form, else what opened it
     public EvalScriptingLogicsModule getCustomizeLM(EvalScriptingLogicsModule openerLM) {
         return customizeLM != null ? customizeLM : openerLM;
+    }
+
+    // the text of the FORM statement that declares the form : where it starts is debugPoint
+    private String script;
+
+    public void setScript(String script) {
+        this.script = script;
+    }
+
+    public String getScript() {
+        return script;
     }
 
     public List<String> formOrDesignStatementList = new ArrayList<>();
@@ -1943,6 +1955,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     public FormEntity(FormEntity src, ObjectMapping mapping) {
         super(src, mapping);
 
+        script = src.script;
         customizeLM = src.customizeLM; // strictly for form customizing, not sure that needed at all, because customized form is customized once
 
         mapping.sets(integrationSID, src.integrationSID);

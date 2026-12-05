@@ -1,0 +1,45 @@
+MODULE DeclaredElements;
+
+REQUIRE TestUtils;
+
+// an element a statement declares keeps that statement - its text and where it starts -, and every kind keeps it the
+// same way. A class, a group, a table, a window and a navigator element kept the point alone - a group at the last
+// token of its statement, a navigator element at the last one before its options -, a form the texts of all its
+// statements in one list. The test names the lines and columns of the statements below: a line added above moves it
+
+CLASS DeOrder 'Order' {
+    deNew 'New',
+    deClosed 'Closed'
+}
+GROUP deTotals 'Totals';
+TABLE deOrder (DeOrder);
+WINDOW deWindow 'Elements' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;
+FORM deOrders 'Orders' OBJECTS o = DeOrder;
+
+// what declares a navigator element is its NEW with its options : the elements inside it are declared each by its own
+NAVIGATOR {
+    NEW FOLDER deFolder 'Elements' WINDOW toolbar {
+        NEW deOrders;
+    }
+}
+
+testElementsKeepScript 'A class, a group, a table, a window, a form and a navigator element keep the text of their statement' () {
+    assertScript('class', 'DeclaredElements.DeOrder', 'CLASS DeOrder \'Order\' \{\n    deNew \'New\',\n    deClosed \'Closed\'\n\}');
+    assertScript('group', 'DeclaredElements.deTotals', 'GROUP deTotals \'Totals\';');
+    assertScript('table', 'DeclaredElements.deOrder', 'TABLE deOrder (DeOrder);');
+    assertScript('window', 'DeclaredElements.deWindow', 'WINDOW deWindow \'Elements\' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;');
+    assertScript('window copy', 'DeclaredElements.deWindow', 'WINDOW deWindow \'Elements\' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;');
+    assertScript('form', 'DeclaredElements.deOrders', 'FORM deOrders \'Orders\' OBJECTS o = DeOrder;');
+    assertScript('navigator element', 'DeclaredElements.deFolder', 'NEW FOLDER deFolder \'Elements\' WINDOW toolbar');
+    assertScript('navigator element', 'DeclaredElements.deOrders', 'NEW deOrders');
+}
+
+testElementsKeepPoint 'A group and a navigator element are declared where their statement starts, as the other elements' () {
+    assertDeclared('class', 'DeclaredElements.DeOrder', 'DeclaredElements(10:1)');
+    assertDeclared('group', 'DeclaredElements.deTotals', 'DeclaredElements(14:1)');
+    assertDeclared('table', 'DeclaredElements.deOrder', 'DeclaredElements(15:1)');
+    assertDeclared('window', 'DeclaredElements.deWindow', 'DeclaredElements(16:1)');
+    assertDeclared('form', 'DeclaredElements.deOrders', 'DeclaredElements(17:1)');
+    assertDeclared('navigator element', 'DeclaredElements.deFolder', 'DeclaredElements(21:5)');
+    assertDeclared('navigator element', 'DeclaredElements.deOrders', 'DeclaredElements(22:9)');
+}

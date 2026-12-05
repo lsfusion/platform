@@ -129,7 +129,7 @@ public class ReflectionManager extends LogicsManager implements InitializingBean
             List<Integer> moduleHashCodes = new ArrayList<>();
             for (LogicsModule module : businessLogics.getLogicModules()) {
                 if (module instanceof ScriptingLogicsModule) {
-                    moduleHashCodes.add(((ScriptingLogicsModule) module).getCode().hashCode());
+                    moduleHashCodes.add(((ScriptingLogicsModule) module).getScript().hashCode());
                 }
             }
             moduleHashCodes.add((SystemProperties.lightStart ? "light" : "full").hashCode());

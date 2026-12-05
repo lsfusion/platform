@@ -204,7 +204,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     protected final BusinessLogics BL;
 
-    private final String code;
+    private final String script;
     private String path = null;
     protected final ScriptingErrorLog errLog;
     protected ScriptParser parser;
@@ -263,14 +263,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         this.path = lsfPath;
     }
 
-    // a module of no file : a code evaluated at run time, the module LogicsExtendCode
+    // a module of no file : a script evaluated at run time, the module LogicsExtendCode
     // (BusinessLogics.createLogicsExtendCodeModule)
-    public ScriptingLogicsModule(String code, BaseLogicsModule baseModule, BusinessLogics BL) {
-        assert code != null;
-        
+    public ScriptingLogicsModule(String script, BaseLogicsModule baseModule, BusinessLogics BL) {
+        assert script != null;
+
         setBaseLogicsModule(baseModule);
         this.BL = BL;
-        this.code = code;
+        this.script = script;
         
         errLog = new ScriptingErrorLog();
         errLog.setModuleId(getIdentifier());
@@ -387,13 +387,13 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     private CharStream createStream() {
-        return new ANTLRStringStream(code);
+        return new ANTLRStringStream(script);
     }
 
     @Override
     @IdentityLazy
     public int getModuleComplexity() {
-        return code.length(); // ANTLRStringStream's size is the length of the string it copied, and the copy was the whole module text
+        return script.length(); // ANTLRStringStream's size is the length of the string it copied, and the copy was the whole module text
     }
 
     public ScriptingErrorLog getErrLog() {
@@ -408,8 +408,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         return path;
     }
 
-    public String getCode() {
-        return code;
+    public String getScript() {
+        return script;
     }
 
     public ScriptingLogicsModuleChecks getChecks() {
@@ -624,7 +624,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public void addScriptedClass(String className, LocalizedString captionStr, String image, boolean isAbstract,
                                  List<String> instNames, List<LocalizedString> instCaptions, List<String> images, List<String> parentNames, boolean isComplex,
-                                 DebugInfo.DebugPoint point) throws ScriptingErrorLog.SemanticErrorException {
+                                 DebugInfo.DebugPoint point, String script) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(className);
         checks.checkDuplicateClass(className);
         checks.checkStaticClassConstraints(isAbstract, instNames, instCaptions);
@@ -648,7 +648,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             cls = addConcreteClass(className, caption, image, instNames, captions, images, parents);
         }
         cls.isComplex = isComplex;
-        cls.setDebugPoint(point);
+        cls.setScriptInfo(script, point);
 
         ClassDebugInfo debugInfo = new ClassDebugInfo(point);
         if (debugger.isEnabled() && point.needToCreateDelegate()) {
@@ -889,14 +889,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         return null;
     }
 
-    public void addScriptedGroup(String groupName, LocalizedString captionStr, String integrationSID, String parentName, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedGroup(String groupName, LocalizedString captionStr, String integrationSID, String parentName, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(groupName);
         checks.checkDuplicateGroup(groupName);
         LocalizedString caption = (captionStr == null ? LocalizedString.create(groupName) : captionStr);
         Group parentGroup = (parentName == null ? null : findGroup(parentName));
         Group group = addAbstractGroup(groupName, caption, parentGroup);
         group.setIntegrationSID(integrationSID);
-        group.setDebugPoint(debugPoint);
+        group.setScriptInfo(script, debugPoint);
     }
 
     public ScriptingFormEntity createScriptedForm(String formName, LocalizedString caption, DebugInfo.DebugPoint point, String icon) throws ScriptingErrorLog.SemanticErrorException {
@@ -944,7 +944,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         return new ScriptingFormView(view, this);
     }
 
-    public void finalizeScriptedForm(ScriptingFormEntity form) {
+    public void finalizeScriptedForm(ScriptingFormEntity form, String script) {
+        form.getForm().setScript(script);
         form.getForm().finalizeInit(getVersion());
     }
 
@@ -5680,7 +5681,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         addAspectEvent(mainActionLA.action, actionImplements.get(0), before);
     }
 
-    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(name);
         checks.checkDuplicateTable(name);
 
@@ -5694,7 +5695,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             classes = new ValueClass[classIds.size()];
         }
         
-        tempTables.add(new TemporaryTableInfo(name, dbName, classes, isFull, isExplicit, isCustomObjectClassTable, debugPoint));
+        tempTables.add(new TemporaryTableInfo(name, dbName, classes, isFull, isExplicit, isCustomObjectClassTable, debugPoint, script));
     }
 
     private boolean isCustomObjectClassTable(String name, List<String> classIds) {
@@ -5707,7 +5708,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             if (info.isCustomObjectClassTable) {
                 classes = new ValueClass[] {baseLM.baseClass.objectClass};
             }
-            addTable(info.name, info.dbName, info.isFull, info.isExplicit, namingPolicy, classes).setDebugPoint(info.debugPoint);
+            addTable(info.name, info.dbName, info.isFull, info.isExplicit, namingPolicy, classes).setScriptInfo(info.script, info.debugPoint);
         }
         tempTables.clear(); 
     } 
@@ -5746,8 +5747,9 @@ public class ScriptingLogicsModule extends LogicsModule {
         public final boolean isFull, isExplicit;
         public final boolean isCustomObjectClassTable;
         public final DebugInfo.DebugPoint debugPoint;
+        public final String script;
         
-        public TemporaryTableInfo(String name, String dbName, ValueClass[] classes, boolean isFull, boolean isExplicit, boolean isCustomObjectClassTable, DebugInfo.DebugPoint debugPoint) {
+        public TemporaryTableInfo(String name, String dbName, ValueClass[] classes, boolean isFull, boolean isExplicit, boolean isCustomObjectClassTable, DebugInfo.DebugPoint debugPoint, String script) {
             this.name = name;
             this.dbName = dbName;
             this.classes = classes;
@@ -5755,6 +5757,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             this.isExplicit = isExplicit;
             this.isCustomObjectClassTable = isCustomObjectClassTable;  
             this.debugPoint = debugPoint;
+            this.script = script;
         }
     }  
 
@@ -5815,7 +5818,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         return seconds;
     }
 
-    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(name);
         checks.checkDuplicateWindow(name);
         checks.checkFormsClose(single, closeDelay);
@@ -5827,7 +5830,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         window.titleShown = nvl(options.getDrawTitle(), true);
         window.autoSize = options.getAutoSize();
         window.vertical = options.getOrientation() == Orientation.VERTICAL; // AUTOSIZE hugs across this
-        window.setDebugPoint(debugPoint);
+        window.setScriptInfo(script, debugPoint);
 
         addWindow(window);
     }
@@ -6059,7 +6062,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     }
 
-    public NavigatorElement createScriptedNavigatorElement(String name, LocalizedString caption, DebugInfo.DebugPoint point,
+    public NavigatorElement createScriptedNavigatorElement(String name, LocalizedString caption,
                                                            NamedPropertyUsage actionUsage, String formName, boolean isAction) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(name);
         LA<?> action = null;
@@ -6081,7 +6084,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         checks.checkNavigatorElementName(name);
         checks.checkDuplicateNavigatorElement(name);
 
-        return createNavigatorElement(name, caption, point, action, form);
+        return createNavigatorElement(name, caption, action, form);
     }
 
     private String createDefaultNavigatorElementName(LA<?> action, FormEntity form) {
@@ -6093,7 +6096,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         return null;
     }
 
-    private NavigatorElement createNavigatorElement(String name, LocalizedString caption, DebugInfo.DebugPoint point, LA<?> action, FormEntity form) {
+    private NavigatorElement createNavigatorElement(String name, LocalizedString caption, LA<?> action, FormEntity form) {
         Version version = getVersion();
         String canonicalName = elementCanonicalName(name);
 
@@ -6120,7 +6123,6 @@ public class ScriptingLogicsModule extends LogicsModule {
         newElement.setCaption(defaultCaption, version);
         newElement.defaultImage = defaultImage;
 
-        newElement.setDebugPoint(point);
         addNavigatorElement(newElement);
 
         return newElement;

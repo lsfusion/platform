@@ -18,6 +18,7 @@ import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.base.version.NFFact;
 import lsfusion.server.base.version.Version;
 import lsfusion.server.base.version.interfaces.NFOrderSet;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.struct.ValueClassWrapper;
 import lsfusion.server.logics.form.struct.property.oraction.ActionOrPropertyClassImplement;
@@ -31,7 +32,7 @@ import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import java.util.HashSet;
 import java.util.Set;
 
-public class Group extends AbstractNode {
+public class Group extends AbstractNode implements ScriptedElement {
 
     private final String canonicalName;
 
@@ -39,6 +40,8 @@ public class Group extends AbstractNode {
 
     private NFOrderSet<AbstractNode> children = NFFact.orderSet();
 
+    // the statement that declares the group : its text and where it starts
+    private String script;
     private DebugInfo.DebugPoint debugPoint;
 
     public Group(String canonicalName, LocalizedString caption) {
@@ -266,8 +269,13 @@ public class Group extends AbstractNode {
         return canonicalName != null;
     }
 
-    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+    public void setScriptInfo(String script, DebugInfo.DebugPoint debugPoint) {
+        this.script = script;
         this.debugPoint = debugPoint;
+    }
+
+    public String getScript() {
+        return script;
     }
 
     public DebugInfo.DebugPoint getDebugPoint() {

@@ -1,0 +1,22 @@
+MODULE MetaCodeBody;
+
+REQUIRE TestUtils;
+
+// a metacode keeps its body as the tokens a usage substitutes its arguments into, each with its kind. Its code is that
+// body as the statement has it, without the spaces and the line breaks around it : the parameters as they are written,
+// the comments and the line breaks inside it. What the IDE expanded in the file inside a body is not among the tokens
+
+META mbDefine(name)
+    // a comment inside the body is its code
+    mb###name 'Number' = DATA INTEGER ();
+    mbNext###name () = mb###name() + 1;
+END
+
+@mbDefine(count);
+
+testBodyKeptAsWritten 'The code of a metacode is its body as it is written' () {
+    assertScript('metacode', 'MetaCodeBody.mbDefine',
+        '// a comment inside the body is its code\n' +
+        '    mb###name \'Number\' = DATA INTEGER ();\n' +
+        '    mbNext###name () = mb###name() + 1;');
+}

@@ -71,7 +71,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     @Override
     public void addScriptedClass(String className, LocalizedString captionStr, String image, boolean isAbstract,
                                  List<String> instNames, List<LocalizedString> instCaptions, List<String> images, List<String> parentNames, boolean isComplex,
-                                 DebugInfo.DebugPoint point) throws ScriptingErrorLog.SemanticErrorException {
+                                 DebugInfo.DebugPoint point, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("CLASS statement");
     }
 
@@ -99,7 +99,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedTable(String name, String dbName, List<String> classIds, boolean isFull, boolean isExplicit, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("TABLE statement");
     }
 
@@ -230,11 +230,11 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedGroup(String groupName, LocalizedString captionStr, String integrationSID, String parentName, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedGroup(String groupName, LocalizedString captionStr, String integrationSID, String parentName, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         if (parentName != null && !isNewGroup(parentName)) {
             emitEvalError("group parents from another module");    
         }
-        super.addScriptedGroup(groupName, captionStr, integrationSID, parentName, debugPoint);
+        super.addScriptedGroup(groupName, captionStr, integrationSID, parentName, debugPoint, script);
     }
 
     public Set<LazyProperty> lazyProps = new LinkedHashSet<>();
@@ -294,10 +294,10 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWindow(boolean isNative, boolean isForms, boolean single, Integer closeDelay, String name, LocalizedString captionStr, NavigatorWindowOptions options, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         if (!changesNavigator)
             emitEvalError("WINDOW statement");
-        super.addScriptedWindow(isNative, isForms, single, closeDelay, name, captionStr, options, debugPoint);
+        super.addScriptedWindow(isNative, isForms, single, closeDelay, name, captionStr, options, debugPoint, script);
     }
 
     @Override
@@ -315,11 +315,11 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public NavigatorElement createScriptedNavigatorElement(String name, LocalizedString caption, DebugInfo.DebugPoint point,
+    public NavigatorElement createScriptedNavigatorElement(String name, LocalizedString caption,
                                                            NamedPropertyUsage actionUsage, String formName, boolean isAction) throws ScriptingErrorLog.SemanticErrorException {
         if (!changesNavigator)
             emitEvalError("NAVIGATOR statement");
-        return super.createScriptedNavigatorElement(name, caption, point, actionUsage, formName, isAction);
+        return super.createScriptedNavigatorElement(name, caption, actionUsage, formName, isAction);
     }
 
     @Override

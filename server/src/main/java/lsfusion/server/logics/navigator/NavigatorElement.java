@@ -14,6 +14,7 @@ import lsfusion.server.base.version.NFFact;
 import lsfusion.server.base.version.Version;
 import lsfusion.server.base.version.interfaces.NFComplexOrderSet;
 import lsfusion.server.base.version.interfaces.NFProperty;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.converters.KeyStrokeConverter;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.form.interactive.action.async.AsyncExec;
@@ -38,7 +39,7 @@ import static lsfusion.base.BaseUtils.nvl;
 import static lsfusion.base.col.MapFact.mergeOrderMapsExcl;
 import static lsfusion.base.col.MapFact.singletonOrder;
 
-public abstract class NavigatorElement implements NavigatorMappingInterface<NavigatorElement> {
+public abstract class NavigatorElement implements NavigatorMappingInterface<NavigatorElement>, ScriptedElement {
 
     public void addOrMove(NavigatorElement element, ComplexLocation location, Version version) {
         removeFromParent(element, version);
@@ -84,6 +85,8 @@ public abstract class NavigatorElement implements NavigatorMappingInterface<Navi
     private final NFProperty<Boolean> showChangeMouse = NFFact.property();
 
     private final String canonicalName;
+    // what declares the element, NEW with its options and without the elements inside it : its text and where it starts
+    private String script;
     private DebugInfo.DebugPoint debugPoint;
 
     private NFProperty<NavigatorElement> parent = NFFact.property();
@@ -108,6 +111,7 @@ public abstract class NavigatorElement implements NavigatorMappingInterface<Navi
         this.ID = BaseLogicsModule.generateStaticNewID();
         this.customizeElement = src;
 
+        this.script = src.script;
         this.debugPoint = src.debugPoint;
         this.defaultImage = src.defaultImage;
 
@@ -470,7 +474,16 @@ public abstract class NavigatorElement implements NavigatorMappingInterface<Navi
         AsyncSerializer.serializeEventExec(getAsyncExec(context), context, outStream);
     }
 
-    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+    public void setScriptInfo(String script, DebugInfo.DebugPoint debugPoint) {
+        this.script = script;
         this.debugPoint = debugPoint;
+    }
+
+    public String getScript() {
+        return script;
+    }
+
+    public DebugInfo.DebugPoint getDebugPoint() {
+        return debugPoint;
     }
 }

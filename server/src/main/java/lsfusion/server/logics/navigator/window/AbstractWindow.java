@@ -7,6 +7,7 @@ import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.base.version.NFFact;
 import lsfusion.server.base.version.Version;
 import lsfusion.server.base.version.interfaces.NFProperty;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.logics.navigator.NavigatorMapping;
 import lsfusion.server.logics.navigator.NavigatorMappingInterface;
 import lsfusion.server.logics.property.Property;
@@ -17,19 +18,25 @@ import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
-public class AbstractWindow implements NavigatorMappingInterface<AbstractWindow> {
+public class AbstractWindow implements NavigatorMappingInterface<AbstractWindow>, ScriptedElement {
     private String canonicalName;
     
     public LocalizedString caption = LocalizedString.NONAME;
 
-    // where the window is declared
+    // the statement that declares the window : its text and where it starts
+    private String script;
     private DebugInfo.DebugPoint debugPoint;
+
+    public String getScript() {
+        return script;
+    }
 
     public DebugInfo.DebugPoint getDebugPoint() {
         return debugPoint;
     }
 
-    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+    public void setScriptInfo(String script, DebugInfo.DebugPoint debugPoint) {
+        this.script = script;
         this.debugPoint = debugPoint;
     }
 
@@ -134,6 +141,7 @@ public class AbstractWindow implements NavigatorMappingInterface<AbstractWindow>
     protected AbstractWindow(AbstractWindow src, NavigatorMapping mapping) {
         this.canonicalName = src.canonicalName;
         this.caption = src.caption;
+        this.script = src.script;
         this.debugPoint = src.debugPoint;
 
         this.drawScrollBars = src.drawScrollBars;

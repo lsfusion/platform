@@ -51,6 +51,7 @@ import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.classes.infer.ExClassSet;
 import lsfusion.server.logics.property.implement.PropertyInterfaceImplement;
 import lsfusion.server.physics.admin.log.ServerLoggers;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameParser;
@@ -68,7 +69,7 @@ import static lsfusion.server.logics.form.struct.property.PropertyDrawEntity.NOS
 import static lsfusion.server.logics.form.struct.property.PropertyDrawEntity.SELECT;
 import static lsfusion.server.physics.admin.log.ServerLoggers.startLog;
 
-public abstract class ActionOrProperty<T extends PropertyInterface> extends AbstractNode {
+public abstract class ActionOrProperty<T extends PropertyInterface> extends AbstractNode implements ScriptedElement {
     public static final IntFunction<PropertyInterface> genInterface = PropertyInterface::new;
 
     private int ID = 0;
@@ -214,6 +215,10 @@ public abstract class ActionOrProperty<T extends PropertyInterface> extends Abst
 
     public String getScript() {
         return script;
+    }
+
+    public DebugInfo.DebugPoint getDebugPoint() {
+        return debugPoint;
     }
 
     public String getCreationPath() {

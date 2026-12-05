@@ -114,12 +114,13 @@ readExcel (FILE file) {
 // where the logics keeps an element as declared - the point of its statement as the platform writes it,
 // Module(line:column), with ↕ after the column where a metacode generates the statement and the file does not have it,
 // the line then counted in the module with its metacodes expanded - failing unless it is `point`. The element by its
-// type - property, class, table, window, metacode (one of one parameter), or `window copy`, the window a customization's
-// code changes instead of the logics' - and its canonical name
+// type - property, action, form, class, group, table, window, navigator element, metacode (one of one parameter), or
+// `window copy`, the window a customization's code changes instead of the logics' - and its canonical name
 assertDeclared (STRING type, STRING name, STRING point)
     INTERNAL 'lsfusion.tests.DeclaredAction' (STRING, STRING, STRING);
 
-// the script the logics keeps of an element - the statement that declares it - failing unless it is `script`. The
-// element by its type, property or action, and its canonical name
+// the script the logics keeps of an element - the statement that declares it : of a navigator element its NEW with its
+// options, of a metacode its body - failing unless it is `script`. The element by its type, one of assertDeclared's,
+// and its canonical name
 assertScript (STRING type, STRING name, TEXT script)
     INTERNAL 'lsfusion.tests.ScriptAction' (STRING, STRING, TEXT);

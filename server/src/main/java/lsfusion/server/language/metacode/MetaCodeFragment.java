@@ -1,6 +1,7 @@
 package lsfusion.server.language.metacode;
 
 import lsfusion.base.Pair;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStringUtils;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.dev.debug.DebugInfo;
@@ -15,7 +16,7 @@ import static lsfusion.server.language.ScriptedStringUtils.*;
 import static lsfusion.server.physics.dev.i18n.LocalizedString.CLOSE_CH;
 import static lsfusion.server.physics.dev.i18n.LocalizedString.OPEN_CH;
 
-public class MetaCodeFragment {
+public class MetaCodeFragment implements ScriptedElement {
     public List<String> parameters;
     public List<Pair<String, Boolean>> tokens;
     private String canonicalName;
@@ -27,6 +28,15 @@ public class MetaCodeFragment {
         this.tokens = tokens;
         this.canonicalName = canonicalName;
         this.debugPoint = debugPoint;
+    }
+
+    // the body as it is written, its parameters not substituted : what the statement has between the parameters and END
+    // but for the blocks the IDE expanded in the file, which the tokens do not have
+    public String getScript() {
+        StringBuilder script = new StringBuilder();
+        for (Pair<String, Boolean> token : tokens)
+            script.append(token.first);
+        return script.toString().trim();
     }
 
     public String getCode(List<String> params, Function<String, String> getIdFromReversedI18NDictionary, Consumer<String> appendEntry) {

@@ -50,6 +50,7 @@ import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.data.where.Where;
 import lsfusion.server.data.where.WhereBuilder;
 import lsfusion.server.data.where.classes.ClassWhere;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.property.LP;
 import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.action.session.change.PropertyChanges;
@@ -77,7 +78,7 @@ import java.util.function.Supplier;
 import static lsfusion.base.BaseUtils.nvl;
 import static lsfusion.server.physics.admin.log.ServerLoggers.runWithServiceLog;
 
-public class ImplementTable extends DBTable { // последний интерфейс assert что isFull
+public class ImplementTable extends DBTable implements ScriptedElement { // последний интерфейс assert что isFull
     private static double topCoefficient = 0.8;
 
     private final ImMap<KeyField, ValueClass> mapFields;
@@ -370,14 +371,20 @@ public class ImplementTable extends DBTable { // последний интерф
         return canonicalName != null;
     }
 
-    // where the table is declared
+    // the statement that declares the table : its text and where it starts
+    private String script;
     private DebugInfo.DebugPoint debugPoint;
+
+    public String getScript() {
+        return script;
+    }
 
     public DebugInfo.DebugPoint getDebugPoint() {
         return debugPoint;
     }
 
-    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+    public void setScriptInfo(String script, DebugInfo.DebugPoint debugPoint) {
+        this.script = script;
         this.debugPoint = debugPoint;
     }
 

@@ -26,6 +26,7 @@ import lsfusion.server.data.expr.join.classes.ObjectClassField;
 import lsfusion.server.data.stat.Stat;
 import lsfusion.server.data.type.ObjectType;
 import lsfusion.server.data.type.Type;
+import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.action.Action;
@@ -60,10 +61,12 @@ import java.io.IOException;
 import java.util.Set;
 import java.util.function.Function;
 
-public abstract class CustomClass extends ImmutableObject implements ObjectClass, ValueClass {
+public abstract class CustomClass extends ImmutableObject implements ObjectClass, ValueClass, ScriptedElement {
 
     private ClassDebugInfo debugInfo;
-    // where the class is declared : debugInfo is kept only while the debugger is on, and is written into toString
+    // the statement that declares the class, its text and where it starts : debugInfo is kept only while the debugger is on,
+    // and is written into toString
+    private String script;
     private DebugInfo.DebugPoint debugPoint;
 
     public Type getType() {
@@ -331,11 +334,16 @@ public abstract class CustomClass extends ImmutableObject implements ObjectClass
         this.debugInfo = debugInfo;
     }
 
+    public String getScript() {
+        return script;
+    }
+
     public DebugInfo.DebugPoint getDebugPoint() {
         return debugPoint;
     }
 
-    public void setDebugPoint(DebugInfo.DebugPoint debugPoint) {
+    public void setScriptInfo(String script, DebugInfo.DebugPoint debugPoint) {
+        this.script = script;
         this.debugPoint = debugPoint;
     }
 
