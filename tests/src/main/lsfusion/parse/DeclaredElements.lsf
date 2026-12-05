@@ -13,7 +13,7 @@ CLASS DeOrder 'Order' {
 }
 GROUP deTotals 'Totals';
 TABLE deOrder (DeOrder);
-WINDOW deWindow 'Elements' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;
+WINDOW deWindow 'Elements' VERTICAL POSITION(20, 14, 80, 1) HIDETITLE;
 FORM deOrders 'Orders' OBJECTS o = DeOrder;
 
 // what declares a navigator element is its NEW with its options : the elements inside it are declared each by its own
@@ -23,12 +23,16 @@ NAVIGATOR {
     }
 }
 
+// the suite's browser application loads this module too : the window is a hidden strip of System.forms' area, in the
+// row under the other test modules' ones (WindowReactCustoms)
+HIDE WINDOW deWindow;
+
 testElementsKeepScript 'A class, a group, a table, a window, a form and a navigator element keep the text of their statement' () {
     assertScript('class', 'DeclaredElements.DeOrder', 'CLASS DeOrder \'Order\' \{\n    deNew \'New\',\n    deClosed \'Closed\'\n\}');
     assertScript('group', 'DeclaredElements.deTotals', 'GROUP deTotals \'Totals\';');
     assertScript('table', 'DeclaredElements.deOrder', 'TABLE deOrder (DeOrder);');
-    assertScript('window', 'DeclaredElements.deWindow', 'WINDOW deWindow \'Elements\' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;');
-    assertScript('window copy', 'DeclaredElements.deWindow', 'WINDOW deWindow \'Elements\' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;');
+    assertScript('window', 'DeclaredElements.deWindow', 'WINDOW deWindow \'Elements\' VERTICAL POSITION(20, 14, 80, 1) HIDETITLE;');
+    assertScript('window copy', 'DeclaredElements.deWindow', 'WINDOW deWindow \'Elements\' VERTICAL POSITION(20, 14, 80, 1) HIDETITLE;');
     assertScript('form', 'DeclaredElements.deOrders', 'FORM deOrders \'Orders\' OBJECTS o = DeOrder;');
     assertScript('navigator element', 'DeclaredElements.deFolder', 'NEW FOLDER deFolder \'Elements\' WINDOW toolbar');
     assertScript('navigator element', 'DeclaredElements.deOrders', 'NEW deOrders');

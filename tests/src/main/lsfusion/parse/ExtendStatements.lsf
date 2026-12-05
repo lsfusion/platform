@@ -39,10 +39,10 @@ DESIGN esOrders { OBJECTS { caption = 'Orders'; } }
 // the statements that extend a class and a window - what draws it, how it draws forms -, and a NAVIGATOR statement
 CLASS EsState { esNew 'New' }
 EXTEND CLASS EsState { esClosed 'Closed' }
-WINDOW esWindow 'Extend' VERTICAL POSITION(20, 17, 80, 1) HIDETITLE;
-EXTEND WINDOW esWindow CUSTOM 'EsNothing';
+WINDOW esWindow 'Extend' VERTICAL POSITION(20, 16, 80, 1) HIDETITLE;
+EXTEND WINDOW esWindow CUSTOM '<div/>';
 HIDE WINDOW esWindow;
-WINDOW esForms FORMS POSITION(20, 18, 80, 1) HIDETITLE;
+WINDOW esForms FORMS POSITION(20, 17, 80, 1) HIDETITLE;
 EXTEND WINDOW esForms FORMS TABBED;
 HIDE WINDOW esForms;
 NAVIGATOR {
@@ -66,7 +66,7 @@ testExtendStatementsKept 'A module keeps its statements that extend an element' 
     ksAssertKept(7, 'EXTEND ExtendStatements.esPost[ExtendStatements.EsOrder] ExtendStatements(33:5↕) of action: esPost(EsOrder o) + \{ esNumber(o) <- 2; \}');
     ksAssertKept(8, 'EXTEND ExtendStatements.esOrders ExtendStatements(36:1) of : EXTEND FORM esOrders PROPERTIES(o) esNumber;');
     ksAssertKept(9, 'EXTEND ExtendStatements.esOrders ExtendStatements(37:1) of : DESIGN esOrders \{ OBJECTS \{ caption = \'Orders\'; \} \}');
-    ksAssertKept(10, 'EXTEND ExtendStatements.esWindow ExtendStatements(43:1) of : EXTEND WINDOW esWindow CUSTOM \'EsNothing\';');
+    ksAssertKept(10, 'EXTEND ExtendStatements.esWindow ExtendStatements(43:1) of : EXTEND WINDOW esWindow CUSTOM \'<div/>\';');
     ksAssertKept(11, 'EXTEND ExtendStatements.esWindow ExtendStatements(44:1) of : HIDE WINDOW esWindow;');
     ksAssertKept(12, 'EXTEND ExtendStatements.esForms ExtendStatements(46:1) of : EXTEND WINDOW esForms FORMS TABBED;');
     ksAssertKept(13, 'EXTEND ExtendStatements.esForms ExtendStatements(47:1) of : HIDE WINDOW esForms;');
