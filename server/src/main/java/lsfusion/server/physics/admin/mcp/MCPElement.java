@@ -3,6 +3,7 @@ package lsfusion.server.physics.admin.mcp;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.action.LA;
@@ -20,6 +21,7 @@ import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.physics.dev.debug.DebugInfo;
+import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.json.JSONObject;
@@ -82,6 +84,16 @@ abstract class MCPElement<T> {
         return null;
     }
 
+    // what its declaration gives for the user to read, in the language of the server : a call has no user's language of
+    // its own
+    String getCaption() {
+        return null;
+    }
+
+    protected static String getCaption(LocalizedString caption) {
+        return BaseUtils.nullEmpty(ThreadLocalContext.localize(caption));
+    }
+
     // what takes an object : the classes of the element's parameters, of its objects, of its keys; a class that is not
     // known is null
     ImList<ResolveClassSet> getClasses() {
@@ -95,7 +107,7 @@ abstract class MCPElement<T> {
         if (code != null && code.length() > codeSymbols)
             code = code.substring(0, codeSymbols) + "…";
         DebugInfo.DebugPoint point = getDebugPoint();
-        return new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("module", module).put("path", path)
+        return new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", module).put("path", path)
                 .put("location", point != null ? point.toString() : null).put("code", code); // a position as the platform writes it in its messages
     }
 
@@ -152,6 +164,10 @@ abstract class MCPElement<T> {
             super(Type.CLASS, cls, module);
         }
 
+        String getCaption() {
+            return getCaption(object.caption);
+        }
+
         ImList<ResolveClassSet> getClasses() {
             return ListFact.singleton(object.getResolveSet());
         }
@@ -179,6 +195,10 @@ abstract class MCPElement<T> {
             return object.getName();
         }
 
+        String getCaption() {
+            return getCaption(object.caption);
+        }
+
         ImList<ResolveClassSet> getClasses() {
             return ListFact.fromJavaList(logicsModule.getParamClasses(lap));
         }
@@ -188,6 +208,10 @@ abstract class MCPElement<T> {
 
         FormElement(FormEntity form, LogicsModule module) {
             super(Type.FORM, form, module);
+        }
+
+        String getCaption() {
+            return getCaption(object.getCaption());
         }
 
         ImList<ResolveClassSet> getClasses() {
@@ -200,6 +224,10 @@ abstract class MCPElement<T> {
         NavigatorElementElement(NavigatorElement element) {
             super(Type.NAVIGATOR_ELEMENT, element);
         }
+
+        String getCaption() {
+            return BaseUtils.nullEmpty(object.getCaption());
+        }
     }
 
     static class WindowElement extends DeclaredElement<AbstractWindow> {
@@ -207,12 +235,20 @@ abstract class MCPElement<T> {
         WindowElement(AbstractWindow window) {
             super(Type.WINDOW, window);
         }
+
+        String getCaption() {
+            return getCaption(object.caption);
+        }
     }
 
     static class GroupElement extends DeclaredElement<Group> {
 
         GroupElement(Group group, LogicsModule module) {
             super(Type.GROUP, group, module);
+        }
+
+        String getCaption() {
+            return getCaption(object.caption);
         }
     }
 

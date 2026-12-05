@@ -424,6 +424,7 @@ public class McpToolsIT {
         Assert.assertTrue(property.toString(), new JSONObject()
                 .put("type", "property")
                 .put("name", "McpFindElements.mfeNumber[McpFindElements.MfeOrder]")
+                .put("caption", "Number")
                 .put("module", MFE)
                 .put("path", "/integration/McpFindElements.lsf")
                 .put("location", "McpFindElements(15:1)")
@@ -542,6 +543,18 @@ public class McpToolsIT {
         // any of the names
         Assert.assertEquals("action McpFindElements.mfePost[McpFindElements.MfeOrder]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]\ngroup McpFindElements.mfeGroup",
                 names(find(new JSONObject().put("names", new JSONArray().put("^mfeP(ost|rint)$").put("McpFindElements.mfeGroup")))));
+    }
+
+    // `captions`: what the user reads of an element, a part of it in any case
+    @Test
+    public void anElementIsFoundByItsCaption() throws Exception {
+        JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
+        Assert.assertEquals("navigatorElement McpFindElements.mfeFolder", names(find(module.put("captions", new JSONArray().put("find ELEM")))));
+        JSONObject orders = find(module.put("captions", new JSONArray().put("orders")));
+        Assert.assertEquals("form McpFindElements.mfeOrders\nnavigatorElement McpFindElements.mfeOrders", names(orders));
+        Assert.assertEquals("Orders", item(orders, "form", "McpFindElements.mfeOrders").getString("caption"));
+        // a module has no caption
+        Assert.assertEquals("", names(find(module.put("captions", new JSONArray().put("e")).put("elementTypes", new JSONArray().put("module")))));
     }
 
     // `contains`: what has a text in its code - a word in any case, or else a regex; what has no code is not found
