@@ -47,6 +47,13 @@ END
 
 WINDOW mfeWindow 'Window' VERTICAL POSITION(20, 18, 80, 1) HIDETITLE;
 
+// the statements that declare no element by a name
+WHEN SET(mfeNumber(MfeOrder o)) DO mfePrint(o);
+mfeNumber(MfeOrder o) <- 'new' WHEN SET(o IS MfeOrder);
+CONSTRAINT mfeTotal(MfeOrder o) < 0 MESSAGE 'The total of an order is negative';
+mfeQuantity(MfeLine l) => mfeOrder(l);
+INDEX mfeNumber(MfeOrder o);
+
 // the browser tests' application loads this module too : the window is a hidden strip of System.forms' area, in the
 // row under the other test modules' ones
 HIDE WINDOW mfeWindow;

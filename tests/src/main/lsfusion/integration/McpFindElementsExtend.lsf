@@ -1,0 +1,25 @@
+MODULE McpFindElementsExtend;
+
+// for McpToolsIT: the statements that extend an element another statement declares, and a NAVIGATOR one - what
+// lsfusion_find_elements answers with as `extension` and `navigator`. The names all have `mfx`; the test expects the
+// lines of this file in a statement's `location`, and its text in `code`
+
+CLASS MfxOrder 'Order';
+CLASS MfxState { mfxNew 'New' }
+mfxNumber = DATA INTEGER (MfxOrder);
+mfxTotal = ABSTRACT INTEGER (MfxOrder);
+mfxPost ABSTRACT LIST (MfxOrder);
+mfxLog (MfxOrder o) { mfxNumber(o) <- 0; }
+FORM mfxOrders 'Orders' OBJECTS o = MfxOrder;
+
+mfxTotal(MfxOrder o) += mfxNumber(o);
+mfxPost(MfxOrder o) + { mfxNumber(o) <- 1; }
+BEFORE mfxLog(MfxOrder o) DO mfxPost(o);
+EXTEND FORM mfxOrders PROPERTIES(o) mfxNumber;
+DESIGN mfxOrders { OBJECTS { caption = 'Orders'; } }
+EXTEND CLASS MfxState { mfxClosed 'Closed' }
+NAVIGATOR {
+    NEW FOLDER mfxFolder 'Extend' WINDOW toolbar {
+        NEW mfxOrders;
+    }
+}

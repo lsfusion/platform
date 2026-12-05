@@ -1,11 +1,15 @@
 package lsfusion.server.physics.admin.mcp;
 
 import lsfusion.base.col.ListFact;
+import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
+import lsfusion.base.col.interfaces.mutable.add.MAddMap;
+import lsfusion.server.language.ScriptedStatement;
+import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.BusinessLogics;
@@ -33,7 +37,7 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
- * The find elements tool: the elements the modules of the logics declare by a name, found by name, caption, code, type, module
+ * The find elements tool: the elements the modules of the logics declare, found by name, caption, code, type, module
  * and class. The IDE plugin's tool of the same name searches the code of a project; this one reads the logics the server
  * runs - what the modules' registries and the navigator hold once the logics is built -, so it needs no sources and
  * answers with what is deployed.
@@ -166,10 +170,13 @@ public class MCPFindElements {
         private boolean isNamed(MCPElement<?> element) {
             if (names.isEmpty())
                 return true;
-            String name = element.getName(), canonicalName = element.getCanonicalName();
-            for (NameFilter filter : names)
-                if (filter.matches(name, canonicalName))
-                    return true;
+            String name = element.getName();
+            if (name != null) {
+                String canonicalName = element.getCanonicalName();
+                for (NameFilter filter : names)
+                    if (filter.matches(name, canonicalName))
+                        return true;
+            }
             return false;
         }
 
@@ -237,6 +244,8 @@ public class MCPFindElements {
     private final ImList<Filter> filters;
     private final int maxSymbols;
 
+    // the element of what the logics keeps of it
+    private final MAddMap<Object, MCPElement<?>> objectElements = MapFact.mAddMap(MapFact.override());
 
     private MCPFindElements(BusinessLogics BL, JSONObject args) {
         checkArguments(args, ARGUMENTS);
@@ -284,6 +293,16 @@ public class MCPFindElements {
         for (AbstractWindow window : BL.LM.navigator.getWindows())
             mElements.add(new MCPElement.WindowElement(window));
 
+        // the statements that declare no element by a name, after the elements : one that extends an element is told it
+        for (int i = 0, size = mElements.size(); i < size; i++)
+            objectElements.add(mElements.get(i).object, mElements.get(i));
+        for (LogicsModule module : BL.getLogicModules())
+            for (ScriptedStatement statement : ((ScriptingLogicsModule) module).getStatements()) { // every module is a scripted one
+                MCPElement<?> element = new MCPElement.StatementElement(statement, module, statement.element != null ? objectElements.get(statement.element) : null);
+                mElements.add(element);
+                objectElements.add(statement, element);
+            }
+
         return mElements.immutableList();
     }
 
@@ -296,9 +315,9 @@ public class MCPFindElements {
                 mFound.add(element);
         ImSet<MCPElement<?>> found = mFound.immutable();
 
-        // by type, then by name
+        // by type, then by name; the statements that declare none stay as the modules have them
         return getAnswer(elements.filterList(found::contains).getCol().sort(
-                Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName)));
+                Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))));
     }
 
     // within maxSymbols : every element with its code where the answer holds that, else with the code's start, else

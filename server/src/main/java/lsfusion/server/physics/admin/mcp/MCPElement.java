@@ -3,8 +3,10 @@ package lsfusion.server.physics.admin.mcp;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
+import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeFragment;
@@ -19,6 +21,7 @@ import lsfusion.server.logics.form.struct.group.Group;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
+import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
@@ -35,7 +38,9 @@ abstract class MCPElement<T> {
     // in the order of the answer
     enum Type {
         MODULE("module"), CLASS("class"), PROPERTY("property"), ACTION("action"), FORM("form"),
-        NAVIGATOR_ELEMENT("navigatorElement"), WINDOW("window"), GROUP("group"), TABLE("table"), METACODE("metacode");
+        NAVIGATOR_ELEMENT("navigatorElement"), WINDOW("window"), GROUP("group"), TABLE("table"), METACODE("metacode"),
+        EVENT("event"), CALCULATED_EVENT("calculatedEvent"), CONSTRAINT("constraint"), INDEX("index"),
+        EXTENSION("extension"), NAVIGATOR("navigator");
 
         final String name;
 
@@ -67,7 +72,8 @@ abstract class MCPElement<T> {
         this(type, object, point != null ? point.moduleName : null, point != null ? point.path : null);
     }
 
-    // with the namespace; a property's and an action's with the signature too
+    // with the namespace; a property's and an action's with the signature too. None of a statement that declares no
+    // element by a name
     abstract String getCanonicalName();
 
     // the element's own
@@ -272,6 +278,68 @@ abstract class MCPElement<T> {
 
         JSONObject toJSON(int codeSymbols) {
             return super.toJSON(codeSymbols).put("params", object.getParameters());
+        }
+    }
+
+    // a statement that declares no element by a name : an event, a calculated event, a constraint, an index, one that
+    // extends an element another statement declares, a NAVIGATOR one
+    static class StatementElement extends MCPElement<ScriptedStatement> {
+        // what an extension extends : none of the other kinds, nor of an extension of what the search does not find
+        private final MCPElement<?> extendedElement;
+
+        StatementElement(ScriptedStatement statement, LogicsModule module, MCPElement<?> extendedElement) {
+            super(getType(statement.type), statement, module);
+            this.extendedElement = extendedElement;
+        }
+
+        private static Type getType(ScriptedStatement.Type type) {
+            switch (type) {
+                case EVENT:
+                    return Type.EVENT;
+                case CALCULATED_EVENT:
+                    return Type.CALCULATED_EVENT;
+                case CONSTRAINT:
+                    return Type.CONSTRAINT;
+                case INDEX:
+                    return Type.INDEX;
+                case EXTEND:
+                    return Type.EXTENSION;
+                case NAVIGATOR:
+                    return Type.NAVIGATOR;
+            }
+            throw new UnsupportedOperationException();
+        }
+
+        String getCanonicalName() {
+            return null;
+        }
+
+        String getName() {
+            return null;
+        }
+
+        DebugInfo.DebugPoint getDebugPoint() {
+            return object.debugPoint;
+        }
+
+        String getCode() {
+            return object.script;
+        }
+
+        // of the parameters of the properties and the actions it is made of, and those of what it extends
+        ImList<ResolveClassSet> getClasses() {
+            MList<ResolveClassSet> mClasses = ListFact.mList();
+            for (ActionOrProperty<?> use : object.uses)
+                for (ValueClass paramClass : use.getInterfaceClasses(ClassType.signaturePolicy).valueIt())
+                    mClasses.add(paramClass != null ? paramClass.getResolveSet() : null);
+            if (extendedElement != null)
+                mClasses.addAll(extendedElement.getClasses());
+            return mClasses.immutableList();
+        }
+
+        // the element it extends as `relatedElements` takes one
+        JSONObject toJSON(int codeSymbols) {
+            return super.toJSON(codeSymbols).put("extends", extendedElement != null ? extendedElement.type.name + ":" + extendedElement.getCanonicalName() : null);
         }
     }
 }
