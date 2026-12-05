@@ -1898,24 +1898,33 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // whoever draws them. A key is not read, it is looked up, as a view's is among its own rows
     // (GReactFormData.RowsPart.resolveRow) - but of a group of one object, not in a tree, a key that is a number and
     // names no row the form has is that object given by its id (GObjectId), which the client may not have read: the
-    // server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). Not in a batch, whose
-    // calls take the rows as the page has them before the server answers. A key that names no row is refused; null for
-    // what is no group of the form's, which the method the row is given to says. What the page's tool reads a row by (WebMCP)
+    // server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A key that names no row
+    // is refused; null for what is no group of the form's, which the method the row is given to says. What the page's
+    // tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one (changeObject - a tree's
+    // nodes, which expand and collapse take, are no objects' ids): by its object's id not in a batch, whose calls after
+    // it would take the current row the page has, the one before
     public GGroupObjectValue readRow(String groupSID, String key) {
         GGroupObject group = form.getGroupObject(groupSID);
         if (group == null)
             return null;
+        GGroupObjectValue row = readRow(group, key);
+        if (row.hasObjectId() && dispatcher.isBatching())
+            throw GwtClientUtils.refusal("'" + key + "' names a row of group '" + groupSID + "' by its object's id, which"
+                    + " becomes the current one when the server answers: a call beside a group takes it alone, not in `batch`");
+        return row;
+    }
+    private GGroupObjectValue readRow(GGroupObject group, String key) {
         GGroupObjectValue found = findRow(group, key);
         if (found != null)
             return found;
         boolean byId = group.objects.size() == 1 && !group.isInTree();
-        if (byId && !dispatcher.isBatching())
+        if (byId)
             try {
                 return new GGroupObjectValue(group.objects.get(0).ID, new GObjectId(Long.parseLong(key)));
             } catch (NumberFormatException ignored) {
             }
-        throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + groupSID + "': a row is named by"
-                + " the `lsfusion-row` of its element" + (byId ? ", or, not in `batch`, by its object's id" : ""));
+        throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + group.getSID() + "': a row is named"
+                + " by the `lsfusion-row` of its element" + (byId ? ", or by its object's id" : ""));
     }
     // ... the row of a key among the rows the form has of a group, whoever draws them, null for none: what the form's
     // controller names a row by too (GReactFormData.Verbs.findRow)
@@ -1929,7 +1938,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GPropertyDraw property = readClassicProperty(form, "", name);
         if (property.groupObject == null)
             throw noRowsOfFormLevel("", name);
-        return readRow(property.groupObject.getSID(), key);
+        return readRow(property.groupObject, key);
     }
 
     // the controller drawing this platform-drawn property, for whoever is placing one of its per-row renderers

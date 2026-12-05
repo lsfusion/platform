@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 // WebMCP: the page registers the tools of the application's MCP server with the browser's agent. A tool is the server's
@@ -880,11 +881,12 @@ public class UiWebMCPIT extends UiTest {
     }
 
     // ... and a row the client does not have, past the rows the form reads at once, by its key - its object's id, known
-    // from anywhere, getValues answering it too -, in a call made alone: a property changed in it, its action run, the
-    // row made the current one, which the next call's property is changed in, the server finding the row in each request
-    // among the rows the group's list has, as its filters leave it. Not in a batch, whose calls take the rows as the page
-    // has them, nor by a lookup. An object a filter of the form leaves out, an id of no object, and an object the user's
-    // filter leaves out the server refuses the call - as a controller's call, with no failure the user is shown
+    // from anywhere, getValues answering it too -: a property changed in it, alone and in a batch with its action run,
+    // the row made the current one, which the next call's property is changed in, the server finding the row in each
+    // request among the rows the group's list has, as its filters leave it. Made the current one alone, not in a batch,
+    // whose later calls would take the current row the page has; not by a lookup. An object a filter of the form leaves
+    // out, an id of no object, and an object the user's filter leaves out the server refuses the call - as a
+    // controller's call, with no failure the user is shown
     @Test
     public void aRowTheClientDoesNotHaveIsNamedByItsObjectsId() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedMany");
@@ -894,20 +896,30 @@ public class UiWebMCPIT extends UiTest {
         assertThat(row(form, "name", "far")).hasCount(0);
         Locator note = form.locator("[lsfusion-property='uiWebMCPNote'] input");
         String id = "{\"script\":\"run() { RETURN GROUP MAX LONG(i) IF UiWebMCP.uiWebMCPName(i) = '%s'; }\",\"form\":{}}";
-        String far = call("lsfusion_eval", String.format(id, "far"), VALUES), hidden = call("lsfusion_eval", String.format(id, "hidden"), VALUES);
-        String quantity = "{\"script\":\"run() { RETURN GROUP MAX UiWebMCP.uiWebMCPQuantity(UiWebMCP.UiWebMCPItem i) IF UiWebMCP.uiWebMCPName(i) = 'far'; }\",\"form\":{}}";
+        String far = call("lsfusion_eval", String.format(id, "far"), VALUES), hidden = call("lsfusion_eval", String.format(id, "hidden"), VALUES),
+                n400 = call("lsfusion_eval", String.format(id, "n400"), VALUES);
+        String quantityOf = "{\"script\":\"run() { RETURN GROUP MAX UiWebMCP.uiWebMCPQuantity(UiWebMCP.UiWebMCPItem i) IF UiWebMCP.uiWebMCPName(i) = '%s'; }\",\"form\":{}}";
+        String quantity = String.format(quantityOf, "far");
         String current = "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"count\":0}}";
 
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + far + ",\"value\":7}"));
         assertEquals("7", call("lsfusion_eval", quantity, VALUES));
-        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.touch\",\"row\":" + far + "}"));
+        // ... in a batch: the server refusing a row the call alone, the batch's other calls made
+        String refusedInBatch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + far + ",\"value\":8}},"
+                + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + hidden + ",\"value\":1}},"
+                + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + n400 + ",\"value\":3}},"
+                + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.touch\",\"row\":" + far + "}}],\"form\":{}}");
+        assertTrue(refusedInBatch, refusedInBatch.startsWith(CLIENT_TOOL + " error: ") && refusedInBatch.contains("'" + hidden + "' is no row of group 'i' the form shows"));
+        assertEquals("8", call("lsfusion_eval", quantity, VALUES));
+        assertEquals("3", call("lsfusion_eval", String.format(quantityOf, "n400"), VALUES));
+        assertNotEquals("1", call("lsfusion_eval", String.format(quantityOf, "hidden"), VALUES));
         assertThat(note).hasValue("touched far");
         String lookup = call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"row\":" + far + ",\"value\":\"far\"},\"form\":{}}");
         assertTrue(lookup, lookup.startsWith(CLIENT_TOOL + " error: ") && lookup.endsWith("'" + far + "' is no row the form has of group 'i'"));
         String batch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeObject\",\"args\":{\"group\":\"i\",\"row\":" + far + "}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"value\":8}}],\"form\":{}}");
-        assertTrue(batch, batch.startsWith(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' is no row the form has of group 'i'")
-                && batch.contains("or, not in `batch`, by its object's id"));
+        assertEquals(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' names a row of group 'i' by its object's id, which becomes"
+                + " the current one when the server answers: a call beside a group takes it alone, not in `batch`. The calls after it were not made.", batch);
         String refused = CLIENT_TOOL + " error: '%s' is no row of group 'i' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now";
         String before = call(STATE_TOOL, current, "answer => answer.groups.i.current.key");
         for (String none : new String[] {hidden, "0"})
