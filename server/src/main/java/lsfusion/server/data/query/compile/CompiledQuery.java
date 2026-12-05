@@ -1654,7 +1654,6 @@ public class CompiledQuery<K,V> extends ImmutableObject {
                         PartitionToken token = tokens.getKey(j);
                         ImSet<PartitionCalc> tokenNext = token.getNext();
                         boolean neededUp = tokenNext.isEmpty(); // верхний, надо протаскивать
-                        last = true;
                         for(PartitionCalc usedToken : tokenNext) {
                             if(usedToken.getLevel() >= i) {
                                 if(usedToken.getLevel() == i) // если тот же уровень

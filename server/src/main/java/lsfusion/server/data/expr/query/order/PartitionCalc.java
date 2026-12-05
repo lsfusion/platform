@@ -58,6 +58,12 @@ public class PartitionCalc extends PartitionToken {
 
     @Override
     public String getSource(ImMap<PartitionToken, String> sources, SQLSyntax syntax) {
+        // a calculation the level already has a source for - one createAggr gave, or the result of a window of fewer levels
+        // than another one of the select, carried up past its parameters - is read by that source, as a parameter is
+        String source = sources.get(this);
+        if(source != null)
+            return source;
+
         String sourceString = formula;
         for(int i=0,size=params.size();i<size;i++)
             sourceString = sourceString.replace(params.getKey(i), sources.get(params.getValue(i)));

@@ -1,0 +1,32 @@
+MODULE PartitionStrictProportion;
+
+REQUIRE TestUtils;
+
+// PARTITION UNGROUP ... PROPORTION STRICT takes two passes over its window - the shares rounded, then what the rounding
+// left added to the first record -, the other PARTITION types one. Read in one select with another PARTITION of the same
+// records and conditions, it was either never computed, the select stopping after the first pass, or the other one was
+// computed once more in the second pass, from values the first pass had not carried there (#2043)
+
+CLASS PartitionStrictProportionDoc 'Document';
+CLASS PartitionStrictProportionLine 'Line';
+pspDoc = DATA PartitionStrictProportionDoc (PartitionStrictProportionLine);
+pspWeight = DATA INTEGER (PartitionStrictProportionLine);
+pspTotal = DATA INTEGER (PartitionStrictProportionDoc);
+
+pspShare (PartitionStrictProportionLine l) = PARTITION UNGROUP pspTotal PROPORTION STRICT ROUND(0) pspWeight(l) ORDER l BY pspDoc(l);
+// the records and conditions of pspShare, so that the two are read in one select
+pspRunning (PartitionStrictProportionLine l) = PARTITION SUM (pspWeight(l) IF pspTotal(pspDoc(l))) ORDER l BY pspDoc(l);
+
+testPartitionStrictProportionWithSum 'PARTITION UNGROUP ... PROPORTION STRICT read with a PARTITION SUM of its records' () {
+    NEW d = PartitionStrictProportionDoc {
+        pspTotal(d) <- 10;
+        NEW l = PartitionStrictProportionLine { pspDoc(l) <- d; pspWeight(l) <- 1; }
+        NEW l = PartitionStrictProportionLine { pspDoc(l) <- d; pspWeight(l) <- 1; }
+        NEW l = PartitionStrictProportionLine { pspDoc(l) <- d; pspWeight(l) <- 1; }
+        // read from the tables: what the session changed can be a constant in the select, which the two do not take alike,
+        // and then they are not read in one select
+        APPLY;
+        assertEquals((GROUP CONCAT STRING(pspShare(PartitionStrictProportionLine l)) + ':' + STRING(pspRunning(l)) IF pspDoc(l) = d, ',' ORDER l),
+                     '4:1,3:2,3:3', 'the share : the running sum');
+    }
+}
