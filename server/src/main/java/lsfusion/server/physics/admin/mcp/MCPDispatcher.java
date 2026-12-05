@@ -449,7 +449,7 @@ public class MCPDispatcher {
                 .put("annotations", readOnly());
     }
 
-    // the filters of the find elements tool
+    // the filters of the find elements tool : the call's own, and those of each of its `moreFilters`
     private static JSONObject findElementsFilters() {
         JSONArray types = new JSONArray();
         for (MCPElement.Type type : MCPElement.Type.values())
@@ -468,12 +468,13 @@ public class MCPDispatcher {
         JSONObject input = new JSONObject()
                 .put("type", "object")
                 .put("properties", findElementsFilters()
+                        .put("moreFilters", arrProp(new JSONObject().put("type", "object").put("properties", findElementsFilters()).put("additionalProperties", false), "More filters, each an object of the filters above — every argument but this one and `maxSymbols`. An element is found if the call's own filters hold for it, or those of one of these: the call's own are one of the alternatives, and with none of its own they hold for every element."))
                         .put("maxSymbols", intProp("Cap on the answer's length, in characters of its JSON; `total`, `truncated` and `items` itself are in the answer under any cap. Default " + MCPFindElements.DEFAULT_MAX_SYMBOLS + ", max " + MCPFindElements.MAX_MAX_SYMBOLS + ".")))
                 .put("additionalProperties", false);
         return new JSONObject()
                 .put("name", TOOL_FIND_ELEMENTS)
                 .put("description",
-                        "Find elements of the application's logic by name, caption, code, type, module and class, among what the running server has loaded. It answers with elements — their names, where they are declared, their code —, where `" + TOOL_FILES_SEARCH + "` answers with lines of text: use this tool to learn which element a name is, what a property or an action takes, where an element is declared, what there is for a class or in a module, which elements have a text in their code — also what a metacode generates, which no line of a file declares; use `" + TOOL_FILES_SEARCH + "` for the lines a text is in, a comment, or a file that is not lsFusion code. Every filter given has to hold; with none, every element is found.\n\n" +
+                        "Find elements of the application's logic by name, caption, code, type, module and class, among what the running server has loaded. It answers with elements — their names, where they are declared, their code —, where `" + TOOL_FILES_SEARCH + "` answers with lines of text: use this tool to learn which element a name is, what a property or an action takes, where an element is declared, what there is for a class or in a module, which elements have a text in their code — also what a metacode generates, which no line of a file declares; use `" + TOOL_FILES_SEARCH + "` for the lines a text is in, a comment, or a file that is not lsFusion code. Every filter given has to hold — of the call's own, or of one of `moreFilters`; with none, every element is found.\n\n" +
                         "The elements are of the types `elementTypes` lists; a `group` is a property group. A property or an action whose name starts with `_` is one the platform makes for an element — its policy, its log —, and is not found.\n\n" +
                         "Returns `{items, total, truncated?}`. An item has its `type` and, of the rest, what the element has:\n" +
                         "  - `name`, the canonical name — of a property or an action with its signature, `Namespace.name[Class1,Class2]`, as `" + TOOL_EXEC + "` takes an action;\n" +

@@ -87,6 +87,15 @@ public final class JsonToolArgs {
         return getArray(obj, key, String.class, "a string", "strings");
     }
 
+    /**
+     * Read {@code obj[key]} as an array of objects. Returns an empty list if the key is absent
+     * or explicitly JSON-null. Throws if present-but-not-an-array, or if an element of it is
+     * not an object.
+     */
+    public static ImList<JSONObject> getObjects(JSONObject obj, String key) {
+        return getArray(obj, key, JSONObject.class, "an object", "objects");
+    }
+
     private static <T> ImList<T> getArray(JSONObject obj, String key, Class<T> elementClass, String element, String elements) {
         if (!obj.has(key)) return ListFact.EMPTY();
         Object v = obj.opt(key);

@@ -46,15 +46,17 @@ public class MCPFindElements {
     static final int CODE_PREVIEW_SYMBOLS = 200;
 
     private static final String NAMES = "names", CAPTIONS = "captions", CONTAINS = "contains", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
-            CLASSES = "classes", MAX_SYMBOLS = "maxSymbols";
-    private static final ImSet<String> ARGUMENTS = SetFact.toSet(NAMES, CAPTIONS, CONTAINS, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES, MAX_SYMBOLS);
+            CLASSES = "classes", MORE_FILTERS = "moreFilters", MAX_SYMBOLS = "maxSymbols";
+    // of a filter - the call is one, each of its `moreFilters` is one -, and of the call
+    private static final ImSet<String> FILTER_ARGUMENTS = SetFact.toSet(NAMES, CAPTIONS, CONTAINS, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES);
+    private static final ImSet<String> ARGUMENTS = FILTER_ARGUMENTS.merge(SetFact.toSet(MORE_FILTERS, MAX_SYMBOLS));
 
     // an argument the tool does not take is refused, not left out of the search : a search the plugin's tool would
     // narrow by it is not to come back wider
-    private static void checkArguments(JSONObject args) {
+    private static void checkArguments(JSONObject args, ImSet<String> arguments) {
         for (String argument : args.keySet())
-            if (!ARGUMENTS.contains(argument))
-                throw new IllegalArgumentException("no argument `" + argument + "`, the arguments are " + ARGUMENTS.toString(known -> "`" + known + "`", ", "));
+            if (!arguments.contains(argument))
+                throw new IllegalArgumentException("no argument `" + argument + "`, the arguments are " + arguments.toString(known -> "`" + known + "`", ", "));
     }
 
     // one of `names`, as a check of an element's own name and of its canonical name
@@ -231,13 +233,17 @@ public class MCPFindElements {
         return new IllegalArgumentException("the search was not done in " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds: a regex took long to match");
     }
 
-    private final Filter filter;
+    // an element one of them holds for is found
+    private final ImList<Filter> filters;
     private final int maxSymbols;
 
 
     private MCPFindElements(BusinessLogics BL, JSONObject args) {
-        checkArguments(args);
-        filter = new Filter(BL, args);
+        checkArguments(args, ARGUMENTS);
+        filters = ListFact.add(new Filter(BL, args), JsonToolArgs.getObjects(args, MORE_FILTERS).mapListValues((JSONObject filter) -> {
+            checkArguments(filter, FILTER_ARGUMENTS);
+            return new Filter(BL, filter);
+        }));
         maxSymbols = Math.max(1, Math.min(JsonToolArgs.getInt(args, MAX_SYMBOLS, DEFAULT_MAX_SYMBOLS), MAX_MAX_SYMBOLS));
     }
 
@@ -284,8 +290,14 @@ public class MCPFindElements {
     private JSONObject find(BusinessLogics BL) {
         ImList<MCPElement<?>> elements = getElements(BL);
 
+        MSet<MCPElement<?>> mFound = SetFact.mSet();
+        for (Filter filter : filters)
+            for (MCPElement<?> element : elements.filterList(filter::matches))
+                mFound.add(element);
+        ImSet<MCPElement<?>> found = mFound.immutable();
+
         // by type, then by name
-        return getAnswer(elements.filterList(filter::matches).getCol().sort(
+        return getAnswer(elements.filterList(found::contains).getCol().sort(
                 Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName)));
     }
 

@@ -595,6 +595,17 @@ public class McpToolsIT {
                 names(find(new JSONObject().put("names", new JSONArray().put("mfe")).put("classes", new JSONArray().put("McpFindElementsBase.MfeDocument")))));
     }
 
+    // `moreFilters`: what the call's own filters hold for, or those of one of them
+    @Test
+    public void theElementsOfAnyOfTheFiltersAreFound() throws Exception {
+        JSONObject tables = new JSONObject().put("elementTypes", new JSONArray().put("table")).put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
+        Assert.assertEquals("property McpFindElements.mfeNumber[McpFindElements.MfeOrder]\naction McpFindElements.mfePost[McpFindElements.MfeOrder]\ntable McpFindElements.mfeOrder",
+                names(find(new JSONObject().put("names", new JSONArray().put("mfeNumber"))
+                        .put("moreFilters", new JSONArray().put(new JSONObject().put("names", new JSONArray().put("McpFindElements.mfePost"))).put(tables)))));
+        // an element two of them hold for is found once
+        Assert.assertEquals("table McpFindElements.mfeOrder", names(find(new JSONObject(tables.toMap()).put("moreFilters", new JSONArray().put(tables)))));
+    }
+
     // an answer longer than maxSymbols is cut, and says so: first the code of each element to its start, then all of
     // it, then the elements from the end
     @Test
@@ -632,6 +643,8 @@ public class McpToolsIT {
         Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("MfeNoSuchClass"))).contains("no class `MfeNoSuchClass`"));
         Assert.assertTrue(findError(new JSONObject().put("names", new JSONArray().put("mfe("))).contains("Invalid regex"));
         Assert.assertTrue(findError(new JSONObject().put("names", "mfe")).contains("`names` must be an array of strings"));
+        // the cap is the call's, not a filter's
+        Assert.assertTrue(findError(new JSONObject().put("moreFilters", new JSONArray().put(new JSONObject().put("maxSymbols", 100)))).contains("no argument `maxSymbols`"));
     }
 
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
