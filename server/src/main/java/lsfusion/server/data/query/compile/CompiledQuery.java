@@ -249,14 +249,15 @@ public class CompiledQuery<K,V> extends ImmutableObject {
     }
 
     // многие субд сами не могут определить некоторые вещи, приходится им помогать
-    public static <P> ImOrderMap<P, CompileOrder> getPackedCompileOrders(ImMap<P, Expr> orderExprs, Where where, ImOrderMap<P, Boolean> orders) {
+    // sort: the orders only sort the rows, so an order the key orders before it fix goes; the orders of an ordered-set aggregate are arguments of its function, all of them stay
+    public static <P> ImOrderMap<P, CompileOrder> getPackedCompileOrders(ImMap<P, Expr> orderExprs, Where where, ImOrderMap<P, Boolean> orders, boolean sort) {
         MOrderExclMap<P, CompileOrder> mResult = MapFact.mOrderExclMapMax(orders.size());
         MAddSet<KeyExpr> currentKeys = SetFact.mAddSet();
         orderExprs = PropertyChange.simplifyExprs(orderExprs, where); // чтобы KeyEquals еще учесть
         for(int i=0,size=orders.size();i<size;i++) {
             P order = orders.getKey(i);
             Expr orderExpr = orderExprs.get(order);
-            if(!currentKeys.containsAll(BaseUtils.<ImSet<KeyExpr>>immutableCast(orderExpr.getOuterKeys()))) {
+            if(!sort || !currentKeys.containsAll(BaseUtils.<ImSet<KeyExpr>>immutableCast(orderExpr.getOuterKeys()))) {
                 boolean notNull = false; // ??? where.means orderExpr.getWhere
                 if(orderExpr instanceof KeyExpr) {
                     notNull = true;
@@ -419,7 +420,7 @@ public class CompiledQuery<K,V> extends ImmutableObject {
         if (limit.hasOffset() && limit.hasLimit()) // when we have union we have to read all offset + limit
             limitString += "+" + limit.getOffset();
 
-        return getSelect(andFrom, andKeySelect.result, keyNames, keyOrder, andPropertySelect.result, propertyNames, propertyOrder, andWhereSelect.result, syntax, getPackedCompileOrders(compiledProps, innerSelect.getFullWhere(), orders), limitString, "", limit.isDistinctValues(), noInline);
+        return getSelect(andFrom, andKeySelect.result, keyNames, keyOrder, andPropertySelect.result, propertyNames, propertyOrder, andWhereSelect.result, syntax, getPackedCompileOrders(compiledProps, innerSelect.getFullWhere(), orders, true), limitString, "", limit.isDistinctValues(), noInline);
     }
 
     private static <K, V> String fillInnerCastSelect(ImRevMap<K, KeyExpr> mapKeys, GroupJoinsWhere innerSelect, ImMap<V, Expr> compiledProps, Result<ImMap<K, String>> andKeySelect, Result<ImMap<V, String>> andPropertySelect, Result<ImCol<String>> andWhereSelect, ImRevMap<ParseValue, String> params, SQLSyntax syntax, SubQueryContext subcontext, boolean hasLimit, ImOrderSet<V> orders, MStaticExecuteEnvironment env, Result<Cost> mBaseCost, Result<Boolean> mOptAdjustLimit, Result<Stat> mRows, MExclMap<String, SQLQuery> mSubQueries, Result<ImSet<K>> resultKeyValues, Result<ImSet<V>> resultPropValues, DebugInfoWriter debugInfoWriter, ImMap<V, Type> castTypes) {

@@ -408,12 +408,12 @@ public class Query<K,V> extends IQuery<K,V> {
 
     @IdentityLazy
     @Pack
-    public ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders) {
-        return getPackedCompileOrders(orders);
+    public ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders, boolean sort) {
+        return CompiledQuery.getPackedCompileOrders(properties, where, orders, sort);
     }
 
     public ImOrderMap<V, CompileOrder> getPackedCompileOrders(ImOrderMap<V, Boolean> orders) {
-        return CompiledQuery.getPackedCompileOrders(properties, where, orders);
+        return CompiledQuery.getPackedCompileOrders(properties, where, orders, true);
     }
 
     private static class OrderWhereJoins {

@@ -58,8 +58,8 @@ public class MapQuery<K,V,MK,MV> extends IQuery<K,V> {
         return new CompiledQuery<>(query.compile(orders.map(mapProps), options.map(mapProps)), mapKeys, mapProps, mapValues);
     }
 
-    public ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders) {
-        return query.getCompileOrders(orders.map(mapProps)).map(mapProps.reverse());
+    public ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders, boolean sort) {
+        return query.getCompileOrders(orders.map(mapProps), sort).map(mapProps.reverse());
     }
 
     public <B> ClassWhere<B> getClassWhere(ImSet<? extends V> classProps) {

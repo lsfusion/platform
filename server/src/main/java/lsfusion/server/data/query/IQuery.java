@@ -63,7 +63,11 @@ public abstract class IQuery<K,V> extends AbstractInnerContext<IQuery<K, V>> imp
     }
     public abstract CompiledQuery<K,V> compile(ImOrderMap<V, Boolean> orders, CompileOptions<V> options);
 
-    public abstract ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders);
+    public ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders) {
+        return getCompileOrders(orders, true);
+    }
+    // sort: the orders only sort the rows, so an order the key orders before it fix goes; the orders of an ordered-set aggregate are arguments of its function
+    public abstract ImOrderMap<V, CompileOrder> getCompileOrders(ImOrderMap<V, Boolean> orders, boolean sort);
 
     public ImOrderSet<ImMap<V, Object>> executeDistinctValues(DataSession session, ImOrderMap<V, Boolean> orders, LimitOffset limitOffset) throws SQLException, SQLHandledException {
         ReadDistinctValuesHandler<K, V> result = new ReadDistinctValuesHandler<>();

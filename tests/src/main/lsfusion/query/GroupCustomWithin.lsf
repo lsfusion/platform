@@ -99,6 +99,10 @@ gcwScore = DATA INTEGER (GroupCustomWithinScored);
 gcwBucket = DATA INTEGER (GroupCustomWithinScored);
 gcwShotRank (INTEGER bucket) = GROUP CUSTOM LONG 'rank' 5 WITHIN ORDER gcwScore(GroupCustomWithinShot s) BY gcwBucket(s);
 
+// the orders of an ordered-set aggregate are arguments of its function: with a parameter first, the ones after it, which
+// that parameter fixes, went as a sort needs them no more, and rank got fewer ordered arguments than direct ones
+gcwRankOfGame (GroupCustomWithinTeam t) = GROUP CUSTOM LONG 'rank' 0l, 5 WITHIN ORDER GroupCustomWithinGame g, gcwGoals(g) BY gcwTeam(g);
+
 gcwCheckShared (GroupCustomWithinTeam t, STRING when) {
     assertEquals(gcwHomeAwayMedians(t), 22.0, 'two percentile_cont of other conditions read together ' + when);
     assertEquals(gcwHomeAwayMediansTotal(), 22.0, 'two percentile_cont of other conditions summed over the teams ' + when);
@@ -225,4 +229,12 @@ testGroupCustomWithinClassCheck 'GROUP CUSTOM ... WITHIN ORDER over the rows of 
     NEW p = GroupCustomWithinPass { gcwBucket(p) <- 101; gcwScore(p) <- 3; }
     // no shot of the bucket scores below 5; the pass is of another class
     assertEquals(gcwShotRank(101), 1l, 'rank of 5 among the shots of a bucket');
+}
+
+testGroupCustomWithinKeyOrder 'GROUP CUSTOM ... WITHIN ORDER with a parameter first in its order' () {
+    NEW t = GroupCustomWithinTeam {
+        gcwNewGame(t, 4);
+        // (0, 5) comes before any game, by the game first
+        assertEquals(gcwRankOfGame(t), 1l, 'rank by a game and its goals');
+    }
 }
