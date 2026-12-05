@@ -33,7 +33,7 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
- * The find elements tool: the elements the modules of the logics declare by a name, found by name, type, module and
+ * The find elements tool: the elements the modules of the logics declare by a name, found by name, code, type, module and
  * class. The IDE plugin's tool of the same name searches the code of a project; this one reads the logics the server
  * runs - what the modules' registries and the navigator hold once the logics is built -, so it needs no sources and
  * answers with what is deployed.
@@ -45,9 +45,9 @@ public class MCPFindElements {
     // of an element's code, where the answer does not hold the whole of each
     static final int CODE_PREVIEW_SYMBOLS = 200;
 
-    private static final String NAMES = "names", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
+    private static final String NAMES = "names", CONTAINS = "contains", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
             CLASSES = "classes", MAX_SYMBOLS = "maxSymbols";
-    private static final ImSet<String> ARGUMENTS = SetFact.toSet(NAMES, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES, MAX_SYMBOLS);
+    private static final ImSet<String> ARGUMENTS = SetFact.toSet(NAMES, CONTAINS, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES, MAX_SYMBOLS);
 
     // an argument the tool does not take is refused, not left out of the search : a search the plugin's tool would
     // narrow by it is not to come back wider
@@ -72,12 +72,14 @@ public class MCPFindElements {
     // what an element is to be for the search to find it : every part that is given holds
     private class Filter {
         private final ImList<NameFilter> names;
+        private final ImList<Predicate<String>> contains;
         private final ImSet<MCPElement.Type> types;
         private final ImSet<String> modules; // null - any
         private final ImList<CustomClass> classes;
 
         private Filter(BusinessLogics BL, JSONObject args) {
             names = JsonToolArgs.getStrings(args, NAMES).mapListValues(this::getNameFilter);
+            contains = JsonToolArgs.getStrings(args, CONTAINS).mapListValues(this::getTextFilter);
 
             ImList<String> typeNames = JsonToolArgs.getStrings(args, ELEMENT_TYPES);
             types = typeNames.isEmpty() ? SetFact.toSet(MCPElement.Type.values()) : typeNames.mapListValues(typeName -> {
@@ -133,7 +135,8 @@ public class MCPFindElements {
             return (elementName, canonicalName) -> filter.test(elementName);
         }
 
-        // what is looked for in a text : a word is a part of it, in any case; anything else is a regex, found in it
+        // what is looked for in a text - an element's name, its code : a word is a part of it, in any case; anything else
+        // is a regex, found in it
         private Predicate<String> getTextFilter(String sought) {
             if (WORD.matcher(sought).matches())
                 return text -> StringUtils.containsIgnoreCase(text, sought);
@@ -153,7 +156,7 @@ public class MCPFindElements {
 
         private boolean matches(MCPElement<?> element) {
             return types.contains(element.type) && (modules == null || element.module != null && modules.contains(element.module))
-                    && isNamed(element) && takes(element);
+                    && isNamed(element) && contains(element) && takes(element);
         }
 
         private boolean isNamed(MCPElement<?> element) {
@@ -163,6 +166,18 @@ public class MCPFindElements {
             for (NameFilter filter : names)
                 if (filter.matches(name, canonicalName))
                     return true;
+            return false;
+        }
+
+        // an element that has no code has none of `contains`
+        private boolean contains(MCPElement<?> element) {
+            if (contains.isEmpty())
+                return true;
+            String code = element.getCode();
+            if (code != null)
+                for (Predicate<String> filter : contains)
+                    if (filter.test(code))
+                        return true;
             return false;
         }
 

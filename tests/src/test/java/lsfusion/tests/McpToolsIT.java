@@ -544,6 +544,22 @@ public class McpToolsIT {
                 names(find(new JSONObject().put("names", new JSONArray().put("^mfeP(ost|rint)$").put("McpFindElements.mfeGroup")))));
     }
 
+    // `contains`: what has a text in its code - a word in any case, or else a regex; what has no code is not found
+    @Test
+    public void anElementIsFoundByItsCode() throws Exception {
+        Assert.assertEquals("action McpFindElements.mfePost[McpFindElements.MfeOrder]\nform McpFindElements.mfeOrders",
+                names(find(new JSONObject().put("contains", new JSONArray().put("MFEPOST")))));
+        Assert.assertEquals("property McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+                names(find(new JSONObject().put("contains", new JSONArray().put("GROUP\\s+SUM mfe")))));
+        // a word is of any language
+        Assert.assertEquals("property McpFindElements.mfeDescription[McpFindElements.MfeOrder]", names(find(new JSONObject().put("contains", new JSONArray().put("ЗАКАЗ")))));
+        // with a name: both hold
+        Assert.assertEquals("form McpFindElements.mfeOrders",
+                names(find(new JSONObject().put("contains", new JSONArray().put("mfePost")).put("names", new JSONArray().put("orders")))));
+        // a module has no code
+        Assert.assertEquals("", names(find(new JSONObject().put("contains", new JSONArray().put("Mfe")).put("elementTypes", new JSONArray().put("module")))));
+    }
+
     // `classes`: what takes an object of the class - by a parameter, an object of a form, a key of a table, of the class
     // or of a class it inherits; of the classes, the class and those it inherits
     @Test
