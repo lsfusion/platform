@@ -94,7 +94,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedIndex(String dbName, List<TypedParameter> params, List<LPWithParams> lps, IndexType indexType) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedIndex(String dbName, List<TypedParameter> params, List<LPWithParams> lps, IndexType indexType, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("INDEX statement");
     }
 
@@ -114,7 +114,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("ON statement");
     }
 
@@ -159,13 +159,13 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedWriteWhen(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, LPWithParams valueProp, LPWithParams whenProp, boolean action) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWriteWhen(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, LPWithParams valueProp, LPWithParams whenProp, boolean action, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("<- ... WHEN statement");
     }
 
     @Override
     public void addScriptedFollows(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, List<PropertyFollowsDebug> resolveOptions, 
-                                   LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+                                   LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint, DebugInfo.DebugPoint statementPoint) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("=> statement");
     }
 

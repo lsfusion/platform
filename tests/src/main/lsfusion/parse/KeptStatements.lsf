@@ -1,0 +1,58 @@
+MODULE KeptStatements;
+
+REQUIRE TestUtils;
+
+// an event (WHEN, ON), a calculated event (<- ... WHEN), a constraint (CONSTRAINT, =>) and an index (INDEX) declare no
+// element by a name, and the logics kept of them only what runs them : an action, a field of a property or of a table.
+// A module keeps these statements now - the kind, where the statement starts and the properties and actions it is
+// made of. The test names the lines of the statements below, so a line added above one moves it
+
+CLASS KsOrder;
+ksNumber = DATA INTEGER (KsOrder);
+ksDate = DATA DATE (KsOrder);
+ksTotal = DATA INTEGER (KsOrder);
+ksPost (KsOrder o) { ksTotal(o) <- 0; }
+// the form no test opens, for the events that never run
+FORM ksOrders OBJECTS o = KsOrder;
+
+WHEN SET(ksNumber(KsOrder o)) ORDER ksDate(o) DO ksPost(o);
+ON LOCAL FORMS ksOrders { ksTotal(KsOrder o) <- NULL; }
+// an event that names its action is kept all the same
+ON ksCleared LOCAL FORMS ksOrders { ksDate(KsOrder o) <- NULL; }
+ksTotal(KsOrder o) <- ksNumber(o) WHEN SET(ksDate(o));
+// the properties a constraint is only checked by are not what it is made of, nor is a parameter alone
+CONSTRAINT ksNumber(KsOrder o) < 0 CHECKED BY ksTotal[KsOrder]
+    MESSAGE 'The number of an order is negative' PROPERTIES ksDate(o), o;
+ksDate(KsOrder o) => ksNumber(o);
+INDEX ksNumber(KsOrder o), o;
+
+// a statement a metacode generates : it starts on a line of the generated code
+META ksDefineIndex(property)
+    INDEX property(KsOrder o);
+END
+@ksDefineIndex(ksDate);
+
+// an index and a constraint a property's options make are no statements
+ksCode = DATA STRING[10] (KsOrder) INDEXED NONULL;
+
+// the statements the module keeps, by their order in the code, from 0, as of the last ksReadKept() : each as its kind,
+// where it starts and what it is made of - a property or an action by its name, one of no name as that word
+ksKept = DATA LOCAL TEXT (INTEGER);
+ksReadKept INTERNAL 'lsfusion.tests.ReadStatementsAction' ();
+
+ksAssertKept (INTEGER index, TEXT statement) {
+    assertEquals(ksKept(index), statement, 'the statement ' + index + ' is kept as ' + ksKept(index));
+}
+
+testStatementsKept 'A module keeps its statements that declare no element by a name' () {
+    ksReadKept();
+    ksAssertKept(0, 'EVENT KeptStatements(18:1) of KeptStatements.ksDate[KeptStatements.KsOrder], property, action');
+    ksAssertKept(1, 'EVENT KeptStatements(19:1) of action');
+    ksAssertKept(2, 'EVENT KeptStatements(21:1) of KeptStatements.ksCleared[]');
+    ksAssertKept(3, 'CALCULATED_EVENT KeptStatements(22:1) of KeptStatements.ksNumber[KeptStatements.KsOrder], property, KeptStatements.ksTotal[KeptStatements.KsOrder]');
+    ksAssertKept(4, 'CONSTRAINT KeptStatements(24:1) of KeptStatements.ksDate[KeptStatements.KsOrder], property, property');
+    ksAssertKept(5, 'CONSTRAINT KeptStatements(26:1) of KeptStatements.ksNumber[KeptStatements.KsOrder], KeptStatements.ksDate[KeptStatements.KsOrder]');
+    ksAssertKept(6, 'INDEX KeptStatements(27:1) of KeptStatements.ksNumber[KeptStatements.KsOrder]');
+    ksAssertKept(7, 'INDEX KeptStatements(34:5↕) of KeptStatements.ksDate[KeptStatements.KsOrder]');
+    assertNull(ksKept(8), 'one statement more is kept: ' + ksKept(8));
+}

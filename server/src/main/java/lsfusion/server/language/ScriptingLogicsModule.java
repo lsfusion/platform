@@ -299,6 +299,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         warningList.clear();
         
         parseStep(ScriptParser.State.MAIN);
+        statements = mStatements.immutableList();
+        mStatements = null;
         
         if (!parser.isInsideMetacode()) {
             showWarnings();
@@ -5482,6 +5484,8 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     <T extends PropertyInterface> void addScriptedConstraint(LP<T> property, List<TypedParameter> context, Event event, boolean checked, List<NamedPropertyUsage> propUsages, LP<?> messageProperty, List<LPWithParams> properties, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, debugPoint, properties, property, messageProperty);
+
         property = patchExtendParams(property, context, debugPoint);
 
         if (!property.property.checkAlwaysNull(true)) {
@@ -5580,8 +5584,11 @@ public class ScriptingLogicsModule extends LogicsModule {
         return addScriptedJProp(hasScale ? baseLM.roundScale : baseLM.round, propParams);
     }
 
-    public void addScriptedFollows(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, List<PropertyFollowsDebug> resolveOptions, LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    // debugPoint - where the right side starts, statementPoint - where the statement does
+    public void addScriptedFollows(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, List<PropertyFollowsDebug> resolveOptions, LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint, DebugInfo.DebugPoint statementPoint) throws ScriptingErrorLog.SemanticErrorException {
         LP mainProp = findLPByPropertyUsage(mainPropUsage, namedParams);
+        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, statementPoint, Collections.singletonList(rightProp), mainProp);
+
         checks.checkParamCount(mainProp, namedParams.size());
         checks.checkDistinctParameters(getParamNamesFromTypedParams(namedParams));
 
@@ -5599,8 +5606,10 @@ public class ScriptingLogicsModule extends LogicsModule {
         addFollows(mainProp, ListFact.fromJavaList(resolveOptions), optResConds, event, rightProp.getLP(), constraintData, params);
     }
 
-    public void addScriptedWriteWhen(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, LPWithParams valueProp, LPWithParams whenProp, boolean action) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWriteWhen(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, LPWithParams valueProp, LPWithParams whenProp, boolean action, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
         LP mainProp = findLPByPropertyUsage(mainPropUsage, namedParams);
+        addScriptedStatement(ScriptedStatement.Type.CALCULATED_EVENT, debugPoint, asList(valueProp, whenProp), mainProp);
+
         if (!(mainProp.property instanceof DataProperty)) {
             errLog.emitOnlyDataPropertyIsAllowedError(parser, mainPropUsage.name);
         }
@@ -5636,6 +5645,8 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public void addScriptedWhen(LPWithParams whenProp, List<TypedParameter> newContext, LAWithParams event, List<LPWithParams> orders, boolean descending, Event baseEvent, List<LPWithParams> noInline, boolean forceInline, DebugInfo.DebugPoint debugPoint, LocalizedString debugCaption) throws ScriptingErrorLog.SemanticErrorException {
+        addScriptedStatement(ScriptedStatement.Type.EVENT, debugPoint, orders, whenProp.getLP(), event.getLP());
+
         whenProp = patchExtendParams(whenProp, newContext, 0, debugPoint);
 
         if(noInline==null) {
@@ -5647,7 +5658,9 @@ public class ScriptingLogicsModule extends LogicsModule {
         addWhenAction(baseEvent, descending, false, noInline.size(), forceInline, debugPoint, debugCaption, params.toArray());
     }
 
-    public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+        addScriptedStatement(ScriptedStatement.Type.EVENT, debugPoint, Collections.singletonList(event));
+
         checks.checkEventNoParameters(event.getLP());
         addBaseEvent((Action) event.getLP().action, baseEvent, single);
     }
@@ -5697,6 +5710,31 @@ public class ScriptingLogicsModule extends LogicsModule {
     } 
     
     private List<TemporaryTableInfo> tempTables = new ArrayList<>();
+
+    // the statements of the module that declare no element by a name, in the order of its code : collected while the
+    // code is read, and final once it is
+    private MList<ScriptedStatement> mStatements = ListFact.mList();
+    private ImList<ScriptedStatement> statements;
+
+    public ImList<ScriptedStatement> getStatements() {
+        return statements;
+    }
+
+    // what makes a statement records it first, with its operands as the code has them - before they are fitted to the
+    // statement's parameters, a parameter alone made a property. uses - what the statement is made of : each with its
+    // property or its action, a parameter alone having none
+    private void addScriptedStatement(ScriptedStatement.Type type, DebugInfo.DebugPoint debugPoint, List<? extends LAPWithParams> uses, LAP<?, ?>... moreUses) {
+        MList<ActionOrProperty<?>> mUses = ListFact.mList();
+        for (LAPWithParams use : uses) {
+            LAP<?, ?> lap = use.getLP();
+            if (lap != null)
+                mUses.add(lap.getActionOrProperty());
+        }
+        for (LAP<?, ?> use : moreUses)
+            if (use != null)
+                mUses.add(use.getActionOrProperty());
+        mStatements.add(new ScriptedStatement(type, debugPoint, mUses.immutableList()));
+    }
     
     private static class TemporaryTableInfo {
         public final String name;
@@ -5744,7 +5782,9 @@ public class ScriptingLogicsModule extends LogicsModule {
         return new LPWithParams(toPropertyLP, getParamsAssertList(toPropertyMapping));
     }
 
-    public void addScriptedIndex(String dbName, List<TypedParameter> params, List<LPWithParams> lps, IndexType indexType) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedIndex(String dbName, List<TypedParameter> params, List<LPWithParams> lps, IndexType indexType, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+        addScriptedStatement(ScriptedStatement.Type.INDEX, debugPoint, lps);
+
         checks.checkIndexNecessaryProperty(lps);
         checks.checkMarkStoredProperties(lps);
         checks.checkDistinctParametersList(lps);

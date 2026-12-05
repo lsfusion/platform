@@ -5153,10 +5153,11 @@ followsStatement
 	List<TypedParameter> context;
 	NamedPropertyUsage mainProp;
 	Event event = Event.APPLY;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedFollows(mainProp, context, $fcl.pfollows, $fcl.prop, $fcl.event, $fcl.debug);
+		self.addScriptedFollows(mainProp, context, $fcl.pfollows, $fcl.prop, $fcl.event, $fcl.debug, point);
 	}
 }
 	:	prop=mappedProperty { mainProp = $prop.propUsage; context = $prop.mapping; }
@@ -5195,10 +5196,11 @@ followsClause[List<TypedParameter> context] returns [LPWithParams prop, Event ev
 writeWhenStatement
 @init {
     boolean action = false;
+    DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedWriteWhen($mainProp.propUsage, $mainProp.mapping, $valueExpr.property, $whenExpr.property, action);
+		self.addScriptedWriteWhen($mainProp.propUsage, $mainProp.mapping, $valueExpr.property, $whenExpr.property, action, point);
 	}
 }
 	:	mainProp=mappedProperty
@@ -5264,10 +5266,11 @@ eventStatement
 globalEventStatement
 @init {
 	boolean single = false;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedGlobalEvent($action.action, $et.event, single);
+		self.addScriptedGlobalEvent($action.action, $et.event, single, point);
 	}
 }
 	:	'ON' 
@@ -5406,10 +5409,11 @@ indexStatement
 @init {
 	List<TypedParameter> context = new ArrayList<>();
 	IndexType indexType = IndexType.DEFAULT;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedIndex($dbName.val, context, $list.props, indexType);
+		self.addScriptedIndex($dbName.val, context, $list.props, indexType, point);
 	}	
 }
 	:	'INDEX' (dbName=stringLiteralNoID)? ('LIKE' { indexType = IndexType.LIKE; } | 'MATCH' { indexType = IndexType.MATCH; })? list=nonEmptyMappedPropertyOrSimpleParamList[context] ';'
