@@ -344,12 +344,12 @@ public class ClasspathFileTools {
      * 4096 chars — hot enough to bound a runaway, cheap enough that normal matches pay almost
      * nothing.
      */
-    private static final class DeadlineCharSequence implements CharSequence {
+    public static final class DeadlineCharSequence implements CharSequence {
         private final CharSequence wrapped;
         private final long deadlineNanos;
         private int charCount;
 
-        DeadlineCharSequence(CharSequence wrapped, long deadlineNanos) {
+        public DeadlineCharSequence(CharSequence wrapped, long deadlineNanos) {
             this.wrapped = wrapped;
             this.deadlineNanos = deadlineNanos;
         }
@@ -373,7 +373,7 @@ public class ClasspathFileTools {
         @Override public String toString() { return wrapped.toString(); }
     }
 
-    private static final class RegexDeadlineException extends RuntimeException {
+    public static final class RegexDeadlineException extends RuntimeException {
         RegexDeadlineException() { super(null, null, false, false); }
     }
 
@@ -502,7 +502,7 @@ public class ClasspathFileTools {
         return path.substring(dot + 1);
     }
 
-    private static Pattern compile(String regex) {
+    public static Pattern compile(String regex) {
         try {
             return Pattern.compile(regex);
         } catch (PatternSyntaxException e) {

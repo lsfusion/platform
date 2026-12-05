@@ -318,16 +318,20 @@ public class ExternalApiAccessIT {
     private static void assertLetIn(String token) throws Exception {
         for (HttpResponse<String> response : apiCalls(token))
             Assert.assertEquals(response.uri() + " answered " + response.body(), "pong", response.statusCode() == 200 ? response.body() : null);
-        JSONObject tool = mcpEval(token);
+        JSONObject tool = mcpTool(token, "lsfusion_eval", MCP_EVAL);
         Assert.assertFalse(tool.toString(), tool.optBoolean("isError"));
         Assert.assertEquals("pong", tool.getJSONObject("structuredContent").getJSONArray("results").getJSONObject(0).getString("value"));
+        JSONObject found = mcpTool(token, "lsfusion_find_elements", MCP_FIND);
+        Assert.assertFalse(found.toString(), found.optBoolean("isError"));
+        Assert.assertEquals(found.toString(), 1, found.getJSONObject("structuredContent").getInt("total"));
     }
 
     private static void assertDisabled(String token) throws Exception {
         for (HttpResponse<String> response : apiCalls(token))
             Assert.assertTrue(response.uri() + " answered " + response.statusCode() + " " + response.body(), response.statusCode() == 500 && response.body().contains("Api is disabled"));
-        JSONObject tool = mcpEval(token);
-        Assert.assertTrue(tool.toString(), tool.optBoolean("isError") && tool.toString().contains("Api is disabled"));
+        // ... the search before it looks up a name it is given: a module there is not is not told from one there is
+        for (JSONObject tool : new JSONObject[]{mcpTool(token, "lsfusion_eval", MCP_EVAL), mcpTool(token, "lsfusion_find_elements", MCP_FIND), mcpTool(token, "lsfusion_find_elements", "{\"modules\":[\"HrsNoSuchModule\"]}")})
+            Assert.assertTrue(tool.toString(), tool.optBoolean("isError") && tool.toString().contains("Api is disabled"));
     }
 
     private static HttpResponse<String>[] apiCalls(String token) throws Exception {
@@ -338,9 +342,13 @@ public class ExternalApiAccessIT {
                 post("/eval/action", "RETURN 'pong';", "text/plain", authorization)};
     }
 
-    private static JSONObject mcpEval(String token) throws Exception {
-        String request = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"lsfusion_eval\",\"arguments\":"
-                + "{\"script\":" + JSONObject.quote("run() { RETURN 'pong'; }") + ",\"params\":[]}}}";
+    // the MCP server's tools that are behind the gate: the one that runs a script, and the search of the logic's elements,
+    // which tells what the code has
+    private static final String MCP_EVAL = "{\"script\":" + JSONObject.quote("run() { RETURN 'pong'; }") + ",\"params\":[]}";
+    private static final String MCP_FIND = "{\"names\":[\"HttpRoleSettings.hrsPing\"]}";
+
+    private static JSONObject mcpTool(String token, String name, String arguments) throws Exception {
+        String request = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + name + "\",\"arguments\":" + arguments + "}}";
         JSONObject response = new JSONObject(logics.mcp(new AuthenticationToken(token), new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
                 new ExternalRequest(new ExternalRequest.Param[0], null, null, null, null, null, null, null, null, null, null, null, null, null, null), request).json);
         Assert.assertTrue(response.toString(), response.has("result"));

@@ -138,14 +138,15 @@ public class UiWebMCPIT extends UiTest {
     }
 
     // the hints the agent is given of a tool: what is run where the user works can save what it changes - the page's
-    // hint -, what reads the guidance, the documentation or the application's files only reads - /mcp's hint, which the
-    // page passes on (McpToolsIT) -, and so does the page's read of the client's state; the feedback's report is neither
+    // hint -, what reads the guidance, the documentation, the application's files or the elements of its logic only reads -
+    // /mcp's hint, which the page passes on (McpToolsIT) -, and so does the page's read of the client's state; the
+    // feedback's report is neither
     @Test
     public void thePageSaysWhichToolsOnlyReadAndWhichCanSave() {
         loadWithAgent();
-        List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search",
+        List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search", "lsfusion_find_elements",
                 STATE_TOOL, "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
-        assertEquals(GUIDANCE_TOOL + ": readOnlyHint, lsfusion_retrieve_docs: readOnlyHint, lsfusion_files_list: readOnlyHint, lsfusion_files_read: readOnlyHint, lsfusion_files_search: readOnlyHint, "
+        assertEquals(GUIDANCE_TOOL + ": readOnlyHint, lsfusion_retrieve_docs: readOnlyHint, lsfusion_files_list: readOnlyHint, lsfusion_files_read: readOnlyHint, lsfusion_files_search: readOnlyHint, lsfusion_find_elements: readOnlyHint, "
                         + STATE_TOOL + ": readOnlyHint, lsfusion_eval: consequentialHint, lsfusion_exec: consequentialHint, " + CLIENT_TOOL + ": consequentialHint, " + OPERATION_TOOL + ": consequentialHint, lsfusion_report_feedback: ",
                 page.evaluate("names => names.map(name => { const hints = window.uiWebMCPTools[name].annotations || {};"
                         + " return name + ': ' + Object.keys(hints).filter(hint => hints[hint] === true).sort().join(); }).join(', ')", tools));
@@ -1192,6 +1193,8 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("canonicalName,declaration,formDeclaration,objects,sid", call(STATE_TOOL, address, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
         assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".touch.debugInfo.declaration)")).startsWith("uiWebMCPTouch 'Touch'"));
         assertEquals("NEW uiWebMCPItems;", declared(code, call(STATE_TOOL, "{}", "answer => " + DECLARED + "(" + element + ".debugInfo.declaration)")));
+        // the search of the logic's elements, the server's tool the page passes on, gives the form the file of its code
+        assertEquals("/ui/UiWebMCP.lsf", call("lsfusion_find_elements", "{\"names\":[\"UiWebMCP.uiWebMCPItems\"],\"elementTypes\":[\"form\"]}", "answer => answer.items.map(item => item.path).join()"));
 
         try {
             exec("UiWebMCP.uiWebMCPCustomize", "true");

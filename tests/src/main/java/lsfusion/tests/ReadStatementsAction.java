@@ -3,7 +3,6 @@ package lsfusion.tests;
 import com.google.common.base.Throwables;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.DataObject;
-import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingErrorLog;
 import lsfusion.server.language.ScriptingLogicsModule;
@@ -11,11 +10,7 @@ import lsfusion.server.language.property.LP;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.classes.ValueClass;
-import lsfusion.server.logics.classes.user.CustomClass;
-import lsfusion.server.logics.form.struct.FormEntity;
-import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
-import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
 import java.sql.SQLException;
@@ -37,21 +32,11 @@ public class ReadStatementsAction extends InternalAction {
             int index = 0;
             for (ScriptedStatement statement : LM.getStatements()) {
                 String uses = statement.uses.toString(use -> use.isNamed() ? use.getCanonicalName() : use instanceof Action ? "action" : "property", ", ");
-                String element = statement.element != null ? " " + name(statement.element) : "";
+                String element = statement.element != null ? " " + statement.element.getCanonicalName() : "";
                 kept.change(statement.type + element + " " + statement.debugPoint + " of " + uses + ": " + ScriptingLogicsModule.removeCarriageReturn(statement.script), context, new DataObject(index++));
             }
         } catch (ScriptingErrorLog.SemanticErrorException e) {
             throw Throwables.propagate(e);
         }
-    }
-
-    private static String name(ScriptedElement element) {
-        if (element instanceof FormEntity)
-            return ((FormEntity) element).getCanonicalName();
-        if (element instanceof CustomClass)
-            return ((CustomClass) element).getCanonicalName();
-        if (element instanceof AbstractWindow)
-            return ((AbstractWindow) element).getCanonicalName();
-        return ((ActionOrProperty<?>) element).getCanonicalName();
     }
 }

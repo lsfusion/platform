@@ -1,0 +1,17 @@
+MODULE McpFindElementsMeta;
+
+// for McpToolsIT: where lsfusion_find_elements says a class and a table of a metacode are, after the code another
+// metacode generates. The names all have `mfm`
+
+META mfmDefineProperty(name)
+    mfm###name = DATA INTEGER ();
+END
+
+META mfmDefineClass(name)
+    CLASS Mfm###name;
+    TABLE mfm###name (Mfm###name);
+    mfm###name##Number = DATA INTEGER (Mfm###name);
+END
+
+@mfmDefineProperty(first);
+@mfmDefineClass(second);

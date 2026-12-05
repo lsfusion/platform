@@ -1,0 +1,7 @@
+MODULE McpFindElementsBase;
+
+// the module McpFindElements requires: what lsfusion_find_elements finds in the modules a module requires
+
+CLASS ABSTRACT MfeDocument 'Document';
+
+mfeTitle 'Title' = DATA STRING[50] (MfeDocument);

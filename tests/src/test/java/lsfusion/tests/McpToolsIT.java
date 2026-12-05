@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static lsfusion.tests.TestServer.BASE;
 
@@ -152,11 +154,11 @@ public class McpToolsIT {
         return result.getJSONArray("content").getJSONObject(0).getString("text");
     }
 
-    // a tool that only reads - the application's files, the documentation, the guidance - is marked so, with MCP's
-    // readOnlyHint; one that runs code or sends a report is not
+    // a tool that only reads - the application's files, the elements of its logic, the documentation, the guidance - is
+    // marked so, with MCP's readOnlyHint; one that runs code or sends a report is not
     @Test
     public void theToolsThatOnlyReadAreMarkedSo() throws Exception {
-        for (String name : Arrays.asList("lsfusion_files_list", "lsfusion_files_search", "lsfusion_files_read", "lsfusion_retrieve_docs", "lsfusion_get_guidance"))
+        for (String name : Arrays.asList("lsfusion_files_list", "lsfusion_files_search", "lsfusion_files_read", "lsfusion_find_elements", "lsfusion_retrieve_docs", "lsfusion_get_guidance"))
             Assert.assertTrue(name, tool(name).getJSONObject("annotations").getBoolean("readOnlyHint"));
         for (String name : Arrays.asList("lsfusion_eval", "lsfusion_exec", "lsfusion_report_feedback")) {
             JSONObject annotations = tool(name).optJSONObject("annotations");
@@ -396,10 +398,256 @@ public class McpToolsIT {
     }
 
     private static JSONObject files(String tool, JSONObject arguments) throws Exception {
-        JSONObject result = answer(send(new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/call")
-                .put("params", new JSONObject().put("name", tool).put("arguments", arguments)).toString()));
+        JSONObject result = tool(tool, arguments);
         Assert.assertFalse(result.toString(), result.optBoolean("isError"));
         return result.getJSONObject("structuredContent");
+    }
+
+    private static JSONObject tool(String tool, JSONObject arguments) throws Exception {
+        return answer(send(new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/call")
+                .put("params", new JSONObject().put("name", tool).put("arguments", arguments)).toString()));
+    }
+
+    // lsfusion_find_elements finds the elements the modules of the logics declare, here those of
+    // integration/McpFindElements.lsf, whose names all have `mfe`, and of the module it requires
+
+    private static final String MFE = "McpFindElements";
+
+    // an element is found by a part of its name, in any case, and the answer says what it is: its canonical name - a
+    // property's with its signature -, its module and the module's file, where its statement is and the statement. What
+    // the platform makes for the property in the System module - the actions of its policy, named after it - is not found
+    @Test
+    public void anElementIsFoundByItsName() throws Exception {
+        JSONObject found = find(new JSONObject().put("names", new JSONArray().put("MFENUMB")));
+        Assert.assertTrue(found.toString(), found.getInt("total") == 1 && found.getJSONArray("items").length() == 1 && !found.has("truncated"));
+        JSONObject property = found.getJSONArray("items").getJSONObject(0);
+        Assert.assertTrue(property.toString(), new JSONObject()
+                .put("type", "property")
+                .put("name", "McpFindElements.mfeNumber[McpFindElements.MfeOrder]")
+                .put("module", MFE)
+                .put("path", "/integration/McpFindElements.lsf")
+                .put("location", "McpFindElements(15:1)")
+                .put("code", "mfeNumber 'Number' = DATA STRING[20] (MfeOrder) IN mfeGroup;").similar(property));
+
+        // the file is the one lsfusion_files_read reads, the statement is in it
+        JSONObject file = files("lsfusion_files_read", new JSONObject().put("path", property.getString("path")));
+        Assert.assertTrue(file.toString(), file.getString("content").contains(property.getString("code")));
+    }
+
+    // the elements of each type: in the answer by type, then by name
+    @Test
+    public void theElementsOfAModuleAreFoundByType() throws Exception {
+        JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
+        Assert.assertEquals(String.join("\n",
+                "module McpFindElements",
+                "class McpFindElements.MfeLine",
+                "class McpFindElements.MfeOrder",
+                "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeGenerated[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeOrder[McpFindElements.MfeLine]",
+                "property McpFindElements.mfeQuantity[McpFindElements.MfeLine]",
+                "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+                "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
+                "action McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
+                "form McpFindElements.mfeOrders",
+                "navigatorElement McpFindElements.mfeFolder",
+                "navigatorElement McpFindElements.mfeOrders",
+                "window McpFindElements.mfeWindow",
+                "group McpFindElements.mfeGroup",
+                "table McpFindElements.mfeOrder",
+                "metacode McpFindElements.mfeDefine"), names(find(module)));
+
+        Assert.assertEquals("action McpFindElements.mfePost[McpFindElements.MfeOrder]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]\ntable McpFindElements.mfeOrder",
+                names(find(module.put("elementTypes", new JSONArray().put("table").put("action")))));
+    }
+
+    // what each type's element has of its own, and where its statement is
+    @Test
+    public void anElementHasWhatItsTypeHas() throws Exception {
+        JSONObject found = find(new JSONObject().put("names", new JSONArray().put("mfe").put(MFE)).put("modules", new JSONArray().put(MFE)));
+        Assert.assertEquals("McpFindElements", item(found, "module", MFE).getString("namespace"));
+        Assert.assertEquals("/integration/McpFindElements.lsf", item(found, "module", MFE).getString("path"));
+
+        JSONObject order = item(found, "class", "McpFindElements.MfeOrder");
+        Assert.assertEquals("[\"McpFindElementsBase.MfeDocument\"]", order.getJSONArray("parents").toString());
+        Assert.assertFalse(order.toString(), order.has("abstract"));
+        Assert.assertEquals("McpFindElements(8:1)", order.getString("location"));
+        Assert.assertEquals("CLASS MfeOrder 'Order' : MfeDocument;", order.getString("code"));
+        Assert.assertEquals("/integration/McpFindElements.lsf", order.getString("path"));
+        // of a module the given one requires
+        JSONObject document = item(found, "class", "McpFindElementsBase.MfeDocument");
+        Assert.assertTrue(document.toString(), document.getBoolean("abstract"));
+        Assert.assertEquals("/integration/McpFindElementsBase.lsf", document.getString("path"));
+        Assert.assertEquals("McpFindElementsBase(5:1)", document.getString("location"));
+
+        JSONObject post = item(found, "action", "McpFindElements.mfePost[McpFindElements.MfeOrder]");
+        Assert.assertEquals("McpFindElements(26:1)", post.getString("location"));
+        Assert.assertEquals("mfePost 'Post' (MfeOrder o) {\n    mfeNumber(o) <- 'posted';\n}", post.getString("code"));
+
+        JSONObject form = item(found, "form", "McpFindElements.mfeOrders");
+        Assert.assertEquals("McpFindElements(31:1)", form.getString("location"));
+        Assert.assertEquals("FORM mfeOrders 'Orders'\n    OBJECTS o = MfeOrder\n    PROPERTIES(o) mfeNumber, mfePost\n;", form.getString("code"));
+
+        // every element a statement declares has where that statement starts and its text: a navigator element its NEW
+        JSONObject group = item(found, "group", "McpFindElements.mfeGroup");
+        Assert.assertEquals("McpFindElements(11:1)", group.getString("location"));
+        Assert.assertEquals("GROUP mfeGroup 'Group';", group.getString("code"));
+        JSONObject table = item(found, "table", "McpFindElements.mfeOrder");
+        Assert.assertEquals("McpFindElements(13:1)", table.getString("location"));
+        Assert.assertEquals("TABLE mfeOrder (MfeOrder);", table.getString("code"));
+        JSONObject window = item(found, "window", "McpFindElements.mfeWindow");
+        Assert.assertEquals("McpFindElements(48:1)", window.getString("location"));
+        Assert.assertEquals("WINDOW mfeWindow 'Window' VERTICAL POSITION(20, 18, 80, 1) HIDETITLE;", window.getString("code"));
+        JSONObject folder = item(found, "navigatorElement", "McpFindElements.mfeFolder");
+        Assert.assertEquals("McpFindElements(37:5)", folder.getString("location"));
+        Assert.assertEquals("NEW FOLDER mfeFolder 'Find elements' WINDOW toolbar", folder.getString("code"));
+
+        JSONObject metaCode = item(found, "metacode", "McpFindElements.mfeDefine");
+        Assert.assertEquals("McpFindElements(43:1)", metaCode.getString("location"));
+        Assert.assertEquals("[\"name\"]", metaCode.getJSONArray("params").toString());
+        Assert.assertEquals("mfe###name = DATA INTEGER (MfeOrder);", metaCode.getString("code"));
+
+        // what a metacode generates: the arrow says its line is no line of the file
+        JSONObject generated = item(found, "property", "McpFindElements.mfeGenerated[McpFindElements.MfeOrder]");
+        Assert.assertEquals("mfeGenerated = DATA INTEGER (MfeOrder);", generated.getString("code"));
+        Assert.assertTrue(generated.toString(), generated.getString("location").matches("McpFindElements\\(\\d+:\\d+↕\\)"));
+    }
+
+    // `modules` narrows the search to what the modules declare, and, unless told not to, what the modules they require
+    // declare
+    @Test
+    public void theModulesRequiredByTheGivenOnesAreSearchedToo() throws Exception {
+        JSONObject title = new JSONObject().put("names", new JSONArray().put("mfeTitle")).put("modules", new JSONArray().put(MFE));
+        Assert.assertEquals("property McpFindElementsBase.mfeTitle[McpFindElementsBase.MfeDocument]", names(find(title)));
+        Assert.assertEquals("", names(find(title.put("requiredModules", false))));
+        // not the other way: the module that is required does not see the one requiring it
+        Assert.assertEquals("", names(find(new JSONObject().put("names", new JSONArray().put("mfeNumber")).put("modules", new JSONArray().put("McpFindElementsBase")))));
+    }
+
+    // a name with its namespace is a canonical name, whole - a property's with its signature or without -; anything that
+    // is no word nor such a name is a regex, found in the element's own name
+    @Test
+    public void aNameIsAWordACanonicalNameOrARegex() throws Exception {
+        // the word finds the class MfeOrder and the form mfeOrders too
+        Assert.assertEquals("class McpFindElements.MfeOrder\nproperty McpFindElements.mfeOrder[McpFindElements.MfeLine]\nform McpFindElements.mfeOrders\nnavigatorElement McpFindElements.mfeOrders\ntable McpFindElements.mfeOrder",
+                names(find(new JSONObject().put("names", new JSONArray().put("mfeOrder")))));
+        Assert.assertEquals("property McpFindElements.mfeOrder[McpFindElements.MfeLine]\ntable McpFindElements.mfeOrder",
+                names(find(new JSONObject().put("names", new JSONArray().put("McpFindElements.mfeOrder")))));
+        Assert.assertEquals("property McpFindElements.mfeOrder[McpFindElements.MfeLine]",
+                names(find(new JSONObject().put("names", new JSONArray().put("McpFindElements.mfeOrder[McpFindElements.MfeLine]")))));
+        // a regex with a dot and a bracket is no canonical name: a signature is the names of classes
+        Assert.assertEquals("property McpFindElements.mfeNumber[McpFindElements.MfeOrder]", names(find(new JSONObject().put("names", new JSONArray().put("mfe.umbe[a-z]")))));
+        Assert.assertEquals("property McpFindElements.mfeNumber[McpFindElements.MfeOrder]", names(find(new JSONObject().put("names", new JSONArray().put("mfeN.m[bc]er")))));
+        // any of the names
+        Assert.assertEquals("action McpFindElements.mfePost[McpFindElements.MfeOrder]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]\ngroup McpFindElements.mfeGroup",
+                names(find(new JSONObject().put("names", new JSONArray().put("^mfeP(ost|rint)$").put("McpFindElements.mfeGroup")))));
+    }
+
+    // `classes`: what takes an object of the class - by a parameter, an object of a form, a key of a table, of the class
+    // or of a class it inherits; of the classes, the class and those it inherits
+    @Test
+    public void theElementsThatTakeAnObjectOfAClassAreFound() throws Exception {
+        Assert.assertEquals(String.join("\n",
+                "class McpFindElements.MfeOrder",
+                "class McpFindElementsBase.MfeDocument",
+                "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeGenerated[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+                "property McpFindElementsBase.mfeTitle[McpFindElementsBase.MfeDocument]",
+                "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
+                "action McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
+                "form McpFindElements.mfeOrders",
+                "table McpFindElements.mfeOrder"),
+                names(find(new JSONObject().put("names", new JSONArray().put("mfe")).put("classes", new JSONArray().put("MfeOrder")))));
+        // an object of the parent is none of its child's
+        Assert.assertEquals("class McpFindElementsBase.MfeDocument\nproperty McpFindElementsBase.mfeTitle[McpFindElementsBase.MfeDocument]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
+                names(find(new JSONObject().put("names", new JSONArray().put("mfe")).put("classes", new JSONArray().put("McpFindElementsBase.MfeDocument")))));
+    }
+
+    // an answer longer than maxSymbols is cut, and says so: first the code of each element to its start, then all of
+    // it, then the elements from the end
+    @Test
+    public void anAnswerOverTheCapIsCut() throws Exception {
+        JSONObject description = new JSONObject().put("names", new JSONArray().put("mfeDescription"));
+        JSONObject whole = find(description);
+        String code = whole.getJSONArray("items").getJSONObject(0).getString("code");
+        Assert.assertTrue(code, code.startsWith("mfeDescription 'Description'") && code.endsWith("keeps';") && code.length() > 400);
+        Assert.assertFalse(whole.toString(), whole.has("truncated"));
+
+        JSONObject started = find(description.put("maxSymbols", whole.toString().length() - 1));
+        Assert.assertEquals(code.substring(0, 200) + "…", started.getJSONArray("items").getJSONObject(0).getString("code"));
+        Assert.assertTrue(started.toString(), started.getBoolean("truncated") && started.getInt("total") == 1);
+
+        JSONObject bare = find(description.put("maxSymbols", started.toString().length() - 1));
+        Assert.assertFalse(bare.toString(), bare.getJSONArray("items").getJSONObject(0).has("code"));
+        Assert.assertTrue(bare.toString(), bare.getBoolean("truncated"));
+
+        JSONObject none = find(description.put("maxSymbols", bare.toString().length() - 1));
+        Assert.assertEquals(none.toString(), 0, none.getJSONArray("items").length());
+        Assert.assertTrue(none.toString(), none.getBoolean("truncated") && none.getInt("total") == 1);
+
+        // the first of the elements, as many as the cap holds
+        JSONObject first = find(new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false).put("maxSymbols", 700));
+        Assert.assertTrue(first.toString(), first.toString().length() <= 700 && first.getInt("total") == 18 && first.getBoolean("truncated"));
+        Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 18 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
+    }
+
+    // what the tool does not take is refused, not left out of the search
+    @Test
+    public void aSearchItCannotMakeIsRefused() throws Exception {
+        Assert.assertTrue(findError(new JSONObject().put("scope", "project")).contains("no argument `scope`"));
+        Assert.assertTrue(findError(new JSONObject().put("elementTypes", new JSONArray().put("windows"))).contains("no type `windows`"));
+        Assert.assertTrue(findError(new JSONObject().put("modules", new JSONArray().put("McpFindNoSuchModule"))).contains("no module `McpFindNoSuchModule`"));
+        Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("MfeNoSuchClass"))).contains("no class `MfeNoSuchClass`"));
+        Assert.assertTrue(findError(new JSONObject().put("names", new JSONArray().put("mfe("))).contains("Invalid regex"));
+        Assert.assertTrue(findError(new JSONObject().put("names", "mfe")).contains("`names` must be an array of strings"));
+    }
+
+    // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
+    // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
+    // above too, here the first, which the step that reads the classes counts as the step that reads the properties does
+    @Test
+    public void aClassOfAMetacodeIsWhereItsCodeHasIt() throws Exception {
+        JSONObject found = find(new JSONObject().put("names", new JSONArray().put("mfmSecond")));
+        Assert.assertEquals("class McpFindElementsMeta.MfmSecond\nproperty McpFindElementsMeta.mfmSecondNumber[McpFindElementsMeta.MfmSecond]\ntable McpFindElementsMeta.mfmSecond", names(found));
+
+        String property = item(found, "property", "McpFindElementsMeta.mfmSecondNumber[McpFindElementsMeta.MfmSecond]").getString("location");
+        Matcher position = Pattern.compile("McpFindElementsMeta\\((\\d+)(:\\d+↕\\))").matcher(property);
+        Assert.assertTrue(property, position.matches());
+        int line = Integer.parseInt(position.group(1));
+        Assert.assertEquals("McpFindElementsMeta(" + (line - 2) + position.group(2), item(found, "class", "McpFindElementsMeta.MfmSecond").getString("location"));
+        Assert.assertEquals("McpFindElementsMeta(" + (line - 1) + position.group(2), item(found, "table", "McpFindElementsMeta.mfmSecond").getString("location"));
+    }
+
+    private static JSONObject find(JSONObject arguments) throws Exception {
+        return files("lsfusion_find_elements", arguments);
+    }
+
+    private static String findError(JSONObject arguments) throws Exception {
+        JSONObject result = tool("lsfusion_find_elements", arguments);
+        Assert.assertTrue(result.toString(), result.getBoolean("isError"));
+        return result.getJSONArray("content").getJSONObject(0).getString("text");
+    }
+
+    // the answer's elements, each as its type and name - where its statement is, for one of no name
+    private static String names(JSONObject found) {
+        List<String> names = new ArrayList<>();
+        JSONArray items = found.getJSONArray("items");
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.getJSONObject(i);
+            names.add(item.getString("type") + " " + (item.has("name") ? item.getString("name") : item.getString("location")));
+        }
+        return String.join("\n", names);
+    }
+
+    private static JSONObject item(JSONObject found, String type, String name) {
+        JSONArray items = found.getJSONArray("items");
+        for (int i = 0; i < items.length(); i++)
+            if (items.getJSONObject(i).getString("type").equals(type) && items.getJSONObject(i).getString("name").equals(name))
+                return items.getJSONObject(i);
+        throw new AssertionError("no " + type + " " + name + " in " + found);
     }
 
     private static JSONObject eval(String script, String params) throws Exception {

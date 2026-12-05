@@ -1,5 +1,9 @@
 package lsfusion.server.physics.admin.files;
 
+import lsfusion.base.col.ListFact;
+import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.mutable.MList;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -57,5 +61,50 @@ public final class JsonToolArgs {
         }
         throw new IllegalArgumentException("`" + key + "` must be an integer, got "
                 + v.getClass().getSimpleName());
+    }
+
+    /**
+     * Read {@code obj[key]} as a boolean. Returns {@code defaultValue} if the key is absent or
+     * explicitly JSON-null. Throws if present-but-not-a-boolean.
+     */
+    public static boolean getBoolean(JSONObject obj, String key, boolean defaultValue) {
+        if (!obj.has(key)) return defaultValue;
+        Object v = obj.opt(key);
+        if (v == null || JSONObject.NULL.equals(v)) return defaultValue;
+        if (!(v instanceof Boolean)) {
+            throw new IllegalArgumentException("`" + key + "` must be a boolean, got "
+                    + v.getClass().getSimpleName());
+        }
+        return (Boolean) v;
+    }
+
+    /**
+     * Read {@code obj[key]} as an array of strings. Returns an empty list if the key is absent
+     * or explicitly JSON-null. Throws if present-but-not-an-array, or if an element of it is
+     * not a string.
+     */
+    public static ImList<String> getStrings(JSONObject obj, String key) {
+        return getArray(obj, key, String.class, "a string", "strings");
+    }
+
+    private static <T> ImList<T> getArray(JSONObject obj, String key, Class<T> elementClass, String element, String elements) {
+        if (!obj.has(key)) return ListFact.EMPTY();
+        Object v = obj.opt(key);
+        if (v == null || JSONObject.NULL.equals(v)) return ListFact.EMPTY();
+        if (!(v instanceof JSONArray)) {
+            throw new IllegalArgumentException("`" + key + "` must be an array of " + elements + ", got "
+                    + v.getClass().getSimpleName());
+        }
+        JSONArray array = (JSONArray) v;
+        MList<T> mElements = ListFact.mList(array.length());
+        for (int i = 0; i < array.length(); i++) {
+            Object arrayElement = array.get(i);
+            if (!elementClass.isInstance(arrayElement)) {
+                throw new IllegalArgumentException("`" + key + "[" + i + "]` must be " + element + ", got "
+                        + arrayElement.getClass().getSimpleName());
+            }
+            mElements.add(elementClass.cast(arrayElement));
+        }
+        return mElements.immutableList();
     }
 }

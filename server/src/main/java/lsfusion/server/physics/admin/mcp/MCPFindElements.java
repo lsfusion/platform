@@ -1,0 +1,291 @@
+package lsfusion.server.physics.admin.mcp;
+
+import lsfusion.base.col.ListFact;
+import lsfusion.base.col.SetFact;
+import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.col.interfaces.mutable.MList;
+import lsfusion.base.col.interfaces.mutable.MSet;
+import lsfusion.server.language.metacode.MetaCodeFragment;
+import lsfusion.server.language.property.oraction.LAP;
+import lsfusion.server.logics.BusinessLogics;
+import lsfusion.server.logics.LogicsModule;
+import lsfusion.server.logics.classes.user.ConcreteCustomClass;
+import lsfusion.server.logics.classes.user.CustomClass;
+import lsfusion.server.logics.classes.user.set.ResolveClassSet;
+import lsfusion.server.logics.classes.user.set.ResolveOrObjectClassSet;
+import lsfusion.server.logics.form.struct.FormEntity;
+import lsfusion.server.logics.form.struct.group.Group;
+import lsfusion.server.logics.navigator.NavigatorElement;
+import lsfusion.server.logics.navigator.window.AbstractWindow;
+import lsfusion.server.physics.admin.files.ClasspathFileTools;
+import lsfusion.server.physics.admin.files.JsonToolArgs;
+import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
+import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
+import lsfusion.server.physics.dev.id.resolve.BusinessLogicsResolvingUtils;
+import lsfusion.server.physics.exec.db.table.ImplementTable;
+import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Comparator;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+/**
+ * The find elements tool: the elements the modules of the logics declare by a name, found by name, type, module and
+ * class. The IDE plugin's tool of the same name searches the code of a project; this one reads the logics the server
+ * runs - what the modules' registries and the navigator hold once the logics is built -, so it needs no sources and
+ * answers with what is deployed.
+ */
+public class MCPFindElements {
+
+    static final int DEFAULT_MAX_SYMBOLS = 20_000;
+    static final int MAX_MAX_SYMBOLS = 200_000;
+    // of an element's code, where the answer does not hold the whole of each
+    static final int CODE_PREVIEW_SYMBOLS = 200;
+
+    private static final String NAMES = "names", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
+            CLASSES = "classes", MAX_SYMBOLS = "maxSymbols";
+    private static final ImSet<String> ARGUMENTS = SetFact.toSet(NAMES, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES, MAX_SYMBOLS);
+
+    // an argument the tool does not take is refused, not left out of the search : a search the plugin's tool would
+    // narrow by it is not to come back wider
+    private static void checkArguments(JSONObject args) {
+        for (String argument : args.keySet())
+            if (!ARGUMENTS.contains(argument))
+                throw new IllegalArgumentException("no argument `" + argument + "`, the arguments are " + ARGUMENTS.toString(known -> "`" + known + "`", ", "));
+    }
+
+    // one of `names`, as a check of an element's own name and of its canonical name
+    private interface NameFilter {
+        boolean matches(String name, String canonicalName);
+    }
+
+    // letters of any language with their marks, digits and `_`
+    private static final Pattern WORD = Pattern.compile("\\w+", Pattern.UNICODE_CHARACTER_CLASS);
+    // of a canonical name : the names of the parameters' classes, a set of them in the brackets of
+    // ClassCanonicalNameUtils. It is told by its form, not read by the platform's parser of canonical names, which is
+    // made for the names the platform writes and fails on other strings in more ways than a refusal
+    private static final Pattern SIGNATURE = Pattern.compile("\\[[a-zA-Z0-9_.,?(){}]*]");
+
+    // what an element is to be for the search to find it : every part that is given holds
+    private class Filter {
+        private final ImList<NameFilter> names;
+        private final ImSet<MCPElement.Type> types;
+        private final ImSet<String> modules; // null - any
+        private final ImList<CustomClass> classes;
+
+        private Filter(BusinessLogics BL, JSONObject args) {
+            names = JsonToolArgs.getStrings(args, NAMES).mapListValues(this::getNameFilter);
+
+            ImList<String> typeNames = JsonToolArgs.getStrings(args, ELEMENT_TYPES);
+            types = typeNames.isEmpty() ? SetFact.toSet(MCPElement.Type.values()) : typeNames.mapListValues(typeName -> {
+                for (MCPElement.Type type : MCPElement.Type.values())
+                    if (type.name.equals(typeName))
+                        return type;
+                throw new IllegalArgumentException("`" + ELEMENT_TYPES + "`: no type `" + typeName + "`, the types are " + ListFact.toList(MCPElement.Type.values()).toString(type -> "`" + type.name + "`", ", "));
+            }).getCol().toSet();
+
+            ImList<String> moduleNames = JsonToolArgs.getStrings(args, MODULES);
+            boolean requiredModules = JsonToolArgs.getBoolean(args, REQUIRED_MODULES, true);
+            if (moduleNames.isEmpty())
+                modules = null;
+            else {
+                ImList<LogicsModule> given = moduleNames.mapListValues(moduleName -> {
+                    LogicsModule module = BL.getSysModule(moduleName);
+                    if (module == null)
+                        throw new IllegalArgumentException("`" + MODULES + "`: no module `" + moduleName + "`");
+                    return module;
+                });
+                MSet<String> mModules = SetFact.mSet();
+                for (LogicsModule module : BL.getLogicModules())
+                    for (LogicsModule givenModule : given)
+                        if (requiredModules ? givenModule.visible.contains(module.getVersion()) : givenModule == module)
+                            mModules.add(module.getName());
+                modules = mModules.immutable();
+            }
+
+            classes = JsonToolArgs.getStrings(args, CLASSES).mapListValues(className -> {
+                CustomClass cls;
+                try {
+                    cls = BL.findClassByCompoundName(className);
+                } catch (BusinessLogicsResolvingUtils.AmbiguousElementException e) {
+                    throw new IllegalArgumentException("`" + CLASSES + "`: " + e.getMessage());
+                }
+                if (cls == null)
+                    throw new IllegalArgumentException("`" + CLASSES + "`: no class `" + className + "`");
+                return cls;
+            });
+        }
+
+        // a name with its namespace is an element's canonical name, whole - a property's or an action's with its
+        // signature or without -; anything else is looked for in the element's own name
+        private NameFilter getNameFilter(String name) {
+            int signature = name.indexOf(PropertyCanonicalNameUtils.signatureLBracket);
+            boolean signed = signature >= 0 && SIGNATURE.matcher(name.substring(signature)).matches();
+            if (CanonicalNameUtils.isCorrect(signed ? name.substring(0, signature) : name)) {
+                String unsigned = name + PropertyCanonicalNameUtils.signatureLBracket; // what the names with a signature start with
+                return (elementName, canonicalName) -> canonicalName.equals(name) || !signed && canonicalName.startsWith(unsigned);
+            }
+
+            Predicate<String> filter = getTextFilter(name);
+            return (elementName, canonicalName) -> filter.test(elementName);
+        }
+
+        // what is looked for in a text : a word is a part of it, in any case; anything else is a regex, found in it
+        private Predicate<String> getTextFilter(String sought) {
+            if (WORD.matcher(sought).matches())
+                return text -> StringUtils.containsIgnoreCase(text, sought);
+
+            Pattern regex = ClasspathFileTools.compile(sought);
+            return text -> {
+                checkDeadline();
+                try {
+                    return regex.matcher(new ClasspathFileTools.DeadlineCharSequence(text, deadline)).find();
+                } catch (ClasspathFileTools.RegexDeadlineException e) {
+                    throw getDeadlineException();
+                } catch (StackOverflowError e) { // the matcher recurses over a repetition, as deep as the text is long
+                    throw new IllegalArgumentException("the regex `" + sought + "` is too deep for a text of " + text.length() + " characters");
+                }
+            };
+        }
+
+        private boolean matches(MCPElement<?> element) {
+            return types.contains(element.type) && (modules == null || element.module != null && modules.contains(element.module))
+                    && isNamed(element) && takes(element);
+        }
+
+        private boolean isNamed(MCPElement<?> element) {
+            if (names.isEmpty())
+                return true;
+            String name = element.getName(), canonicalName = element.getCanonicalName();
+            for (NameFilter filter : names)
+                if (filter.matches(name, canonicalName))
+                    return true;
+            return false;
+        }
+
+        // whether an object of a class of `classes` is one of the element's
+        private boolean takes(MCPElement<?> element) {
+            if (classes.isEmpty())
+                return true;
+            for (ResolveClassSet elementClass : element.getClasses())
+                if (elementClass != null)
+                    for (CustomClass cls : classes)
+                        if (MCPFindElements.takes(elementClass, cls))
+                            return true;
+            return false;
+        }
+    }
+
+    // by the hierarchy, as a signature is asked when a name is resolved - not by the objects there can be, or an abstract
+    // class with one child would be that child. A set that also lists concrete classes answers no containsAll : its
+    // parts are asked, as ResolveUpClassSet.containsAll asks them
+    private static boolean takes(ResolveClassSet elementClass, CustomClass cls) {
+        if (elementClass instanceof ResolveOrObjectClassSet) {
+            ResolveOrObjectClassSet orClass = (ResolveOrObjectClassSet) elementClass;
+            return orClass.up.has(cls) || cls instanceof ConcreteCustomClass && orClass.set.contains((ConcreteCustomClass) cls);
+        }
+        return elementClass.containsAll(cls.getResolveSet(), false);
+    }
+
+    // the search is to be done by then : a regex that backtracks without end is stopped, as a search of the files is
+    private final long deadline = System.nanoTime() + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS * 1_000_000_000L;
+
+    private void checkDeadline() {
+        if (System.nanoTime() > deadline)
+            throw getDeadlineException();
+    }
+
+    private static IllegalArgumentException getDeadlineException() {
+        return new IllegalArgumentException("the search was not done in " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds: a regex took long to match");
+    }
+
+    private final Filter filter;
+    private final int maxSymbols;
+
+
+    private MCPFindElements(BusinessLogics BL, JSONObject args) {
+        checkArguments(args);
+        filter = new Filter(BL, args);
+        maxSymbols = Math.max(1, Math.min(JsonToolArgs.getInt(args, MAX_SYMBOLS, DEFAULT_MAX_SYMBOLS), MAX_MAX_SYMBOLS));
+    }
+
+    public static JSONObject find(BusinessLogics BL, JSONObject args) {
+        return new MCPFindElements(BL, args).find(BL);
+    }
+
+    private ImList<MCPElement<?>> getElements(BusinessLogics BL) {
+        MList<MCPElement<?>> mElements = ListFact.mList();
+        for (LogicsModule module : BL.getLogicModules()) {
+            mElements.add(new MCPElement.ModuleElement(module));
+
+            for (CustomClass cls : module.getClasses())
+                mElements.add(new MCPElement.ClassElement(cls, module));
+
+            for (LAP<?, ?> lap : module.getNamedLAPs())
+                // an identifier of the language starts with a letter : a name that does not is one the platform makes for
+                // an element of the code - its policy, its log, a table's class, a form's navigator action -, no element of it
+                if (Character.isLetter(lap.getActionOrProperty().getName().charAt(0)))
+                    mElements.add(new MCPElement.ActionOrPropertyElement(lap, module));
+
+            for (FormEntity form : module.getNamedForms())
+                mElements.add(new MCPElement.FormElement(form, module));
+
+            for (Group group : module.getGroups())
+                mElements.add(new MCPElement.GroupElement(group, module));
+
+            for (ImplementTable table : module.getTables())
+                mElements.add(new MCPElement.TableElement(table, module));
+
+            for (MetaCodeFragment metaCode : module.getMetaCodeFragments())
+                mElements.add(new MCPElement.MetaCodeElement(metaCode, module));
+        }
+
+        for (NavigatorElement element : BL.LM.navigator.getElements())
+            mElements.add(new MCPElement.NavigatorElementElement(element));
+
+        for (AbstractWindow window : BL.LM.navigator.getWindows())
+            mElements.add(new MCPElement.WindowElement(window));
+
+        return mElements.immutableList();
+    }
+
+    private JSONObject find(BusinessLogics BL) {
+        ImList<MCPElement<?>> elements = getElements(BL);
+
+        // by type, then by name
+        return getAnswer(elements.filterList(filter::matches).getCol().sort(
+                Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName)));
+    }
+
+    // within maxSymbols : every element with its code where the answer holds that, else with the code's start, else
+    // with none, else the first of them it holds
+    private JSONObject getAnswer(ImList<MCPElement<?>> found) {
+        JSONObject answer = new JSONObject().put("total", found.size());
+        ImList<JSONObject> items = ListFact.EMPTY();
+        for (int codeSymbols : new int[]{Integer.MAX_VALUE, CODE_PREVIEW_SYMBOLS, 0}) {
+            items = getHeld(found, codeSymbols, answer);
+            if (items.size() == found.size())
+                break;
+            answer.put("truncated", true);
+        }
+        return answer.put("items", new JSONArray(items.toJavaList()));
+    }
+
+    // the items of the elements, from the first, that the answer holds : no item is made past them, a search of
+    // everything being cut to its first elements
+    private ImList<JSONObject> getHeld(ImList<MCPElement<?>> found, int codeSymbols, JSONObject answer) {
+        int symbols = answer.put("items", new JSONArray()).toString().length();
+        MList<JSONObject> mHeld = ListFact.mList();
+        for (MCPElement<?> element : found) {
+            JSONObject item = element.toJSON(codeSymbols);
+            symbols += item.toString().length() + (mHeld.size() > 0 ? 1 : 0);
+            if (symbols > maxSymbols)
+                break;
+            mHeld.add(item);
+        }
+        return mHeld.immutableList();
+    }
+}

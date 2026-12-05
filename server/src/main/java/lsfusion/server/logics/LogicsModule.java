@@ -315,6 +315,13 @@ public abstract class LogicsModule {
         return Iterables.concat(namedActions.values());
     }
 
+    // the named properties and actions there are now : the System module gets them while the server runs (addModuleLAP), and a
+    // walk of its lists would fail on one added meanwhile
+    @NFLazy
+    public ImList<LAP<?, ?>> getNamedLAPs() {
+        return ListFact.toList(Iterables.<LAP<?, ?>>concat(getNamedProperties(), getNamedActions()));
+    }
+
     public Iterable<LP<?>> getNamedProperties(String name) {
         return createEmptyIfNull(namedProperties.get(name));
     }
@@ -397,6 +404,10 @@ public abstract class LogicsModule {
         return groups.get(name);
     }
 
+    public Collection<Group> getGroups() {
+        return groups.values();
+    }
+
     protected void addGroup(Group group) {
         assert !groups.containsKey(group.getName());
         groups.put(group.getName(), group);
@@ -436,6 +447,10 @@ public abstract class LogicsModule {
 
     public MetaCodeFragment getMetaCodeFragment(String name, int paramCnt) {
         return metaCodeFragments.get(new Pair<>(name, paramCnt));
+    }
+
+    public Collection<MetaCodeFragment> getMetaCodeFragments() {
+        return metaCodeFragments.values();
     }
 
     protected void addMetaCodeFragment(MetaCodeFragment fragment) {

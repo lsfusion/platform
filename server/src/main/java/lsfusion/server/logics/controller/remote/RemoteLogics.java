@@ -38,6 +38,7 @@ import lsfusion.server.physics.admin.files.ClasspathFileTools;
 import lsfusion.server.physics.admin.log.RemoteLoggerAspect;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.admin.mcp.MCPDispatcher;
+import lsfusion.server.physics.admin.mcp.MCPFindElements;
 import lsfusion.server.physics.admin.oauth.OAuthDispatcher;
 import lsfusion.server.physics.exec.db.controller.manager.DBManager;
 import org.apache.log4j.Logger;
@@ -235,6 +236,13 @@ public class RemoteLogics<T extends BusinessLogics> extends ContextAwarePendingR
         JSONObject args = argsJson == null || argsJson.trim().isEmpty() ? new JSONObject() : new JSONObject(argsJson);
         access(token, connectionInfo, request);
         return ClasspathFileTools.execute(operation, args).toString();
+    }
+
+    // The MCP lsfusion_find_elements tool: it tells the structure of the code files() gives, so it is behind the same
+    // gate. The names its arguments give are looked up after the gate, which a refused caller learns nothing by
+    public JSONObject findElements(AuthenticationToken token, ConnectionInfo connectionInfo, ExternalRequest request, JSONObject args) throws RemoteException {
+        access(token, connectionInfo, request);
+        return MCPFindElements.find(businessLogics, args);
     }
 
     private OAuthDispatcher oauthDispatcher;

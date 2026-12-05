@@ -38,7 +38,8 @@ import java.util.Set;
  *       {@code lsfusion_retrieve_*}, {@code lsfusion_get_guidance}. No session, no gate.</li>
  *   <li>Classpath read + gated — {@code lsfusion_files_*} (via {@link ClasspathFileTools}).
  *       {@code RemoteLogics.access} runs the per-role {@code enableAPI} check, then the
- *       classpath scan runs without a session.</li>
+ *       classpath scan runs without a session. {@code lsfusion_find_elements}
+ *       ({@link MCPFindElements}) reads the logics behind the same check.</li>
  *   <li>Script execution — {@code lsfusion_eval} via {@link MCPEvalTool} → {@code RemoteLogics.eval}.
  *       Reuses the API-eval pipeline incl. {@code checkEnableApi}, which ignores the script's own annotations.</li>
  * </ul>
@@ -58,6 +59,8 @@ public class MCPDispatcher {
     static final String TOOL_FILES_LIST = TOOL_FILES_PREFIX + "list";
     static final String TOOL_FILES_SEARCH = TOOL_FILES_PREFIX + "search";
     static final String TOOL_FILES_READ = TOOL_FILES_PREFIX + "read";
+
+    static final String TOOL_FIND_ELEMENTS = "lsfusion_find_elements";
 
     static final String TOOL_RETRIEVE_DOCS = "lsfusion_retrieve_docs";
     static final String TOOL_GET_GUIDANCE = "lsfusion_get_guidance";
@@ -256,6 +259,8 @@ public class MCPDispatcher {
                     }
                     return rpcResult(jsonrpc, id, result);
                 }
+                case TOOL_FIND_ELEMENTS:
+                    return rpcResult(jsonrpc, id, structuredResult(remoteLogics.findElements(token, connectionInfo, request, args)));
                 case TOOL_EVAL:
                 case TOOL_EXEC: {
                     // MCPEvalTool decides binary inline-vs-URL itself (it sees raw bytes BEFORE
@@ -380,6 +385,7 @@ public class MCPDispatcher {
         tools.put(filesListDescriptor());
         tools.put(filesSearchDescriptor());
         tools.put(filesReadDescriptor());
+        tools.put(findElementsDescriptor());
         tools.put(retrieveDocsDescriptor());
         tools.put(getGuidanceDescriptor());
         tools.put(reportFeedbackDescriptor());
@@ -439,6 +445,42 @@ public class MCPDispatcher {
                         "  • Small text (< " + largeKiB + " KiB) — inline `content` (UTF-8).\n" +
                         "  • Larger text / any binary — sibling `resource` content entry (text → `resource.text`, binary → `resource.blob`); the structured payload's `resourceUri` identifies that embedded entry (it is NOT a separately fetchable URL — the bytes are already in the same response).\n" +
                         "Always sets `mimeType` (`application/octet-stream` fallback) + `bytesRead` + `eof` + `truncated`. Partial reads encode their byte range as `?range=<offset>-<end>` in the URI.")
+                .put("inputSchema", input)
+                .put("annotations", readOnly());
+    }
+
+    // the filters of the find elements tool
+    private static JSONObject findElementsFilters() {
+        JSONArray types = new JSONArray();
+        for (MCPElement.Type type : MCPElement.Type.values())
+            types.put(type.name);
+        return new JSONObject()
+                .put("names", arrProp(new JSONObject().put("type", "string"), "Names; an element matching any of them is found. A word (`sum`) is a part of the element's own name, in any case. A name with its namespace (`Sale.sum`, `Sale.Order`) is the element's canonical name, whole — of a property or an action with its signature too, as the answer gives it (`Sale.sum[Sale.Order]`), or without. Anything else is a `java.util.regex`, found in the element's own name (`^sum`, `sum|total`); a search whose regexes take over " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds fails."))
+                .put("elementTypes", arrProp(enumProp("", types), "The types of the elements to find, here in the order the answer gives them. Omitted ⇒ every type."))
+                .put("modules", arrProp(new JSONObject().put("type", "string"), "Names of modules: only what they declare is found — and, unless `requiredModules` is false, what the modules they require declare."))
+                .put("requiredModules", new JSONObject().put("type", "boolean").put("description", "With `modules`: also what the modules they require declare, and the modules those require — all that the code of the given modules sees. Default true."))
+                .put("classes", arrProp(new JSONObject().put("type", "string"), "Names of object classes (`Sale.Order`; `Order` where only one namespace has it): only what takes an object of one of them is found — a property or an action by a parameter, a form by an object, a table by a key, each of the class or of a class it inherits; and of the classes, the class and the classes it inherits. Elements of the other types are not found."));
+    }
+
+    private static JSONObject findElementsDescriptor() {
+        JSONObject input = new JSONObject()
+                .put("type", "object")
+                .put("properties", findElementsFilters()
+                        .put("maxSymbols", intProp("Cap on the answer's length, in characters of its JSON; `total`, `truncated` and `items` itself are in the answer under any cap. Default " + MCPFindElements.DEFAULT_MAX_SYMBOLS + ", max " + MCPFindElements.MAX_MAX_SYMBOLS + ".")))
+                .put("additionalProperties", false);
+        return new JSONObject()
+                .put("name", TOOL_FIND_ELEMENTS)
+                .put("description",
+                        "Find elements of the application's logic by name, type, module and class, among what the running server has loaded. It answers with elements — their names, where they are declared, their code —, where `" + TOOL_FILES_SEARCH + "` answers with lines of text: use this tool to learn which element a name is, what a property or an action takes, where an element is declared, what there is for a class or in a module — also what a metacode generates, which no line of a file declares; use `" + TOOL_FILES_SEARCH + "` for a text inside a statement, a comment, or a file that is not lsFusion code. Every filter given has to hold; with none, every element is found.\n\n" +
+                        "The elements are of the types `elementTypes` lists; a `group` is a property group. A property or an action whose name starts with `_` is one the platform makes for an element — its policy, its log —, and is not found.\n\n" +
+                        "Returns `{items, total, truncated?}`. An item has its `type` and, of the rest, what the element has:\n" +
+                        "  - `name`, the canonical name — of a property or an action with its signature, `Namespace.name[Class1,Class2]`, as `" + TOOL_EXEC + "` takes an action;\n" +
+                        "  - `module`, the module that declares it — a module has none —, and `path`, the file of that module's code, as `" + TOOL_FILES_READ + "` takes it — none for a module no file has;\n" +
+                        "  - `location`, where its statement starts in the module's code, `Module(line:column)` — the statement that declares it by a name; of a navigator element, its `NEW`. A `↕` after the column says that the statement is in what a metacode generates and the file does not have: its line counts the module's lines with the metacodes expanded;\n" +
+                        "  - `code`, the text of that statement — of a form its `FORM` statement, of a navigator element its `NEW` with its options, of a metacode its body;\n" +
+                        "  - of a module, its `namespace`; of a class, its `parents` and, if it is abstract, `abstract: true`; of a metacode, its `params`.\n" +
+                        "A module, and what no statement of its own declares — what the platform's code declares, a property an aggregation makes —, has neither `location` nor `code`.\n\n" +
+                        "The items go by type, in the order `elementTypes` lists the types, then by name. `total` is how many elements are found. An answer longer than `maxSymbols` is cut, and says so with `truncated: true`: first every `code` longer than " + MCPFindElements.CODE_PREVIEW_SYMBOLS + " characters is cut to them, with `…` after; then the items have no `code`; then the answer has only the first items. Narrow the search or raise `maxSymbols` to get the rest. Whatever the cap, the answer has its `total`, and `truncated` when it is cut.")
                 .put("inputSchema", input)
                 .put("annotations", readOnly());
     }

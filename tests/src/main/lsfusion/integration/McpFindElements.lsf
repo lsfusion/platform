@@ -1,0 +1,52 @@
+MODULE McpFindElements;
+
+REQUIRE McpFindElementsBase;
+
+// the elements McpToolsIT finds with the MCP server's lsfusion_find_elements, each type of them; the test expects the
+// lines of this file in an element's `location`, and the texts of the statements in its `code`
+
+CLASS MfeOrder 'Order' : MfeDocument;
+CLASS MfeLine 'Line';
+
+GROUP mfeGroup 'Group';
+
+TABLE mfeOrder (MfeOrder);
+
+mfeNumber 'Number' = DATA STRING[20] (MfeOrder) IN mfeGroup;
+mfeOrder = DATA MfeOrder (MfeLine);
+mfeQuantity = DATA INTEGER (MfeLine);
+mfeTotal 'Total' (MfeOrder o) = GROUP SUM mfeQuantity(MfeLine l)
+    IF mfeOrder(l) = o;
+// a statement longer than the start of a code a cut answer keeps
+mfeDescription 'Description' (MfeOrder o) = 'Заказ ' + mfeNumber(o) + ', the total quantity of its lines is '
+    + STRING[10](mfeTotal(o)) + ', which is the sum of the quantities of the lines of the order, each of the lines'
+    + ' being a line of exactly one order, and the order being a document, which has a title of its own: '
+    + mfeTitle(o) + '; the description is this long for its text to be longer than the start a cut answer keeps';
+
+mfePost 'Post' (MfeOrder o) {
+    mfeNumber(o) <- 'posted';
+}
+mfePrint 'Print' (MfeDocument d) { MESSAGE mfeTitle(d); }
+
+FORM mfeOrders 'Orders'
+    OBJECTS o = MfeOrder
+    PROPERTIES(o) mfeNumber, mfePost
+;
+
+NAVIGATOR {
+    NEW FOLDER mfeFolder 'Find elements' WINDOW toolbar {
+        NEW mfeOrders;
+    }
+}
+
+// what a metacode generates is declared by no line of the file
+META mfeDefine(name)
+    mfe###name = DATA INTEGER (MfeOrder);
+END
+@mfeDefine(generated);
+
+WINDOW mfeWindow 'Window' VERTICAL POSITION(20, 18, 80, 1) HIDETITLE;
+
+// the browser tests' application loads this module too : the window is a hidden strip of System.forms' area, in the
+// row under the other test modules' ones
+HIDE WINDOW mfeWindow;
