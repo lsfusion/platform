@@ -1,0 +1,27 @@
+MODULE McpFindElementsDrawn;
+
+// for McpToolsIT: the properties the options of a form's column and group of objects, of an element of the navigator and
+// of a window name - a header, a condition of showing, a background, a class -, which lsfusion_find_elements counts as
+// used by them. The names all have `mfd`
+
+CLASS MfdOrder 'Order';
+mfdNumber = DATA INTEGER (MfdOrder);
+mfdShown = DATA BOOLEAN (MfdOrder);
+mfdRank = DATA INTEGER (MfdOrder);
+mfdColor = DATA COLOR (MfdOrder);
+mfdHeader = DATA STRING ();
+mfdOpen = DATA BOOLEAN ();
+mfdClass = DATA STRING ();
+
+FORM mfdOrders 'Orders'
+    OBJECTS o = MfdOrder BACKGROUND mfdColor(o)
+    PROPERTIES(o) mfdNumber HEADER mfdHeader() SHOWIF mfdShown(o) PIVOT LAST (mfdRank(o))
+;
+
+WINDOW mfdWindow 'Drawn' VERTICAL POSITION(20, 19, 80, 1) HIDETITLE CLASS mfdClass();
+// hidden, in the row under the other test modules' ones : the browser tests' application loads this module too
+HIDE WINDOW mfdWindow;
+
+NAVIGATOR {
+    NEW FOLDER mfdFolder 'Drawn' WINDOW toolbar HEADER mfdHeader() SHOWIF mfdOpen() CLASS mfdClass();
+}

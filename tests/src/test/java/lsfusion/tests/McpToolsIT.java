@@ -580,6 +580,78 @@ public class McpToolsIT {
         Assert.assertEquals("", names(find(new JSONObject().put("names", new JSONArray().put("mfe")).put("elementTypes", new JSONArray().put("event").put("constraint")))));
     }
 
+    // `relatedElements`: what the given elements use, and what uses them - through other elements too; a statement of no
+    // name is given by where it is
+    @Test
+    public void theElementsAnElementUsesAndIsUsedByAreFound() throws Exception {
+        JSONObject total = new JSONObject().put("relatedElements", new JSONArray().put("property:McpFindElements.mfeTotal")).put("names", new JSONArray().put("mfe"));
+        // what the total is computed from, and the classes of them all
+        Assert.assertEquals(String.join("\n",
+                "class McpFindElements.MfeLine",
+                "class McpFindElements.MfeOrder",
+                "class McpFindElementsBase.MfeDocument",
+                "property McpFindElements.mfeOrder[McpFindElements.MfeLine]",
+                "property McpFindElements.mfeQuantity[McpFindElements.MfeLine]",
+                "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]"), names(find(total.put("relatedDirection", "uses"))));
+        // what is computed from the total
+        Assert.assertEquals("property McpFindElements.mfeDescription[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+                names(find(total.put("relatedDirection", "used"))));
+
+        // what uses the number: the property computed from it, the action that changes it, the form that shows it, the
+        // navigator's element of that form and the folder it is in, the statements made of it
+        JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
+        Assert.assertEquals(String.join("\n",
+                "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
+                "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
+                "form McpFindElements.mfeOrders",
+                "navigatorElement McpFindElements.mfeFolder",
+                "navigatorElement McpFindElements.mfeOrders",
+                "event McpFindElements(51:1)",
+                "calculatedEvent McpFindElements(52:1)",
+                "index McpFindElements(55:1)"),
+                names(find(module.put("relatedElements", new JSONArray().put("property:McpFindElements.mfeNumber[McpFindElements.MfeOrder]")).put("relatedDirection", "used"))));
+
+        // what the action uses: the property it changes and that property's group, the classes of them
+        Assert.assertEquals(String.join("\n",
+                "class McpFindElements.MfeOrder",
+                "class McpFindElementsBase.MfeDocument",
+                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
+                "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
+                "group McpFindElements.mfeGroup"),
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("action:McpFindElements.mfePost")).put("relatedDirection", "uses").put("names", new JSONArray().put("mfe")))));
+
+        // both, unless told: the class's parent and its child; the properties of a constraint, given by where it is
+        Assert.assertEquals("class McpFindElements.MfeOrder\nclass McpFindElementsBase.MfeDocument",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("class:McpFindElementsBase.MfeDocument")).put("elementTypes", new JSONArray().put("class")).put("names", new JSONArray().put("Mfe")))));
+        Assert.assertEquals("property McpFindElements.mfeOrder[McpFindElements.MfeLine]\nproperty McpFindElements.mfeQuantity[McpFindElements.MfeLine]\nproperty McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("McpFindElements(53:1)")).put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("property")))));
+
+        // the properties the options of an element name are used by it as well: of a form's column and group of objects,
+        // of an element of the navigator, of a window
+        JSONObject drawn = new JSONObject().put("modules", new JSONArray().put("McpFindElementsDrawn")).put("requiredModules", false);
+        JSONObject drawnBy = new JSONObject(drawn.toString()).put("elementTypes", new JSONArray().put("property")).put("relatedDirection", "uses");
+        Assert.assertEquals(String.join("\n",
+                "property McpFindElementsDrawn.mfdColor[McpFindElementsDrawn.MfdOrder]",
+                "property McpFindElementsDrawn.mfdHeader[]",
+                "property McpFindElementsDrawn.mfdNumber[McpFindElementsDrawn.MfdOrder]",
+                "property McpFindElementsDrawn.mfdRank[McpFindElementsDrawn.MfdOrder]",
+                "property McpFindElementsDrawn.mfdShown[McpFindElementsDrawn.MfdOrder]"),
+                names(find(drawnBy.put("relatedElements", new JSONArray().put("form:McpFindElementsDrawn.mfdOrders")))));
+        Assert.assertEquals("property McpFindElementsDrawn.mfdClass[]\nproperty McpFindElementsDrawn.mfdHeader[]\nproperty McpFindElementsDrawn.mfdOpen[]",
+                names(find(drawnBy.put("relatedElements", new JSONArray().put("navigatorElement:McpFindElementsDrawn.mfdFolder")))));
+        Assert.assertEquals("property McpFindElementsDrawn.mfdClass[]",
+                names(find(drawnBy.put("relatedElements", new JSONArray().put("window:McpFindElementsDrawn.mfdWindow")))));
+        JSONObject draws = drawn.put("elementTypes", new JSONArray().put("form").put("navigatorElement").put("window")).put("relatedDirection", "used");
+        Assert.assertEquals("form McpFindElementsDrawn.mfdOrders\nnavigatorElement McpFindElementsDrawn.mfdFolder",
+                names(find(draws.put("relatedElements", new JSONArray().put("property:McpFindElementsDrawn.mfdHeader")))));
+        Assert.assertEquals("navigatorElement McpFindElementsDrawn.mfdFolder\nwindow McpFindElementsDrawn.mfdWindow",
+                names(find(draws.put("relatedElements", new JSONArray().put("property:McpFindElementsDrawn.mfdClass")))));
+
+        Assert.assertTrue(findError(new JSONObject().put("relatedElements", new JSONArray().put("property:McpFindElements.mfeNoSuch"))).contains("no element `property:McpFindElements.mfeNoSuch`"));
+        Assert.assertTrue(findError(new JSONObject().put("relatedElements", new JSONArray().put("class:McpFindElements.MfeOrder")).put("relatedDirection", "up")).contains("no direction `up`"));
+    }
+
     // `captions`: what the user reads of an element, a part of it in any case
     @Test
     public void anElementIsFoundByItsCaption() throws Exception {
@@ -684,7 +756,8 @@ public class McpToolsIT {
 
     // the statements that extend an element another statement declares - an implementation of an abstract property or
     // action, an aspect of an action, EXTEND FORM, DESIGN, EXTEND CLASS, HIDE WINDOW - and a NAVIGATOR statement
-    // declare no element by a name either: an `extension` says what it extends
+    // declare no element by a name either: an `extension` says what it extends, as `relatedElements` takes an element,
+    // and is found by it
     @Test
     public void theStatementsThatExtendAnElementAreFound() throws Exception {
         JSONObject module = new JSONObject().put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false);
@@ -717,8 +790,12 @@ public class McpToolsIT {
         JSONObject hidden = find(new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false).put("elementTypes", new JSONArray().put("extension"))).getJSONArray("items").getJSONObject(0);
         Assert.assertEquals("window:McpFindElements.mfeWindow HIDE WINDOW mfeWindow;", hidden.getString("extends") + " " + hidden.getString("code"));
 
-        // the form's own code is its FORM statement
+        // the form's own code is its FORM statement; what extends it is what uses it among the extensions
         Assert.assertEquals("FORM mfxOrders 'Orders' OBJECTS o = MfxOrder;", item(find(new JSONObject().put("names", new JSONArray().put("McpFindElementsExtend.mfxOrders")).put("elementTypes", new JSONArray().put("form"))), "form", "McpFindElementsExtend.mfxOrders").getString("code"));
+        Assert.assertEquals("extension McpFindElementsExtend(18:1)\nextension McpFindElementsExtend(19:1)",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("form:McpFindElementsExtend.mfxOrders")).put("relatedDirection", "used").put("elementTypes", new JSONArray().put("extension")))));
+        Assert.assertEquals("extension McpFindElementsExtend(20:1)",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("class:McpFindElementsExtend.MfxState")).put("relatedDirection", "used").put("elementTypes", new JSONArray().put("extension")))));
         // an extension takes what the element it extends takes, and what its statement is made of; of the module's - an
         // extension of what takes any object, in the platform's modules, takes one of the class too
         Assert.assertEquals("extension McpFindElementsExtend(20:1)", names(find(module.put("classes", new JSONArray().put("MfxState")).put("elementTypes", new JSONArray().put("extension")))));

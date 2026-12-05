@@ -7,6 +7,7 @@ import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
+import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.base.col.interfaces.mutable.add.MAddMap;
 import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
@@ -22,8 +23,10 @@ import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.group.Group;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
+import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.physics.admin.files.ClasspathFileTools;
 import lsfusion.server.physics.admin.files.JsonToolArgs;
+import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
 import lsfusion.server.physics.dev.id.resolve.BusinessLogicsResolvingUtils;
@@ -32,15 +35,17 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
- * The find elements tool: the elements the modules of the logics declare, found by name, caption, code, type, module
- * and class. The IDE plugin's tool of the same name searches the code of a project; this one reads the logics the server
- * runs - what the modules' registries and the navigator hold once the logics is built -, so it needs no sources and
- * answers with what is deployed.
+ * The find elements tool: the elements the modules of the logics declare, found by name, caption, code, type, module,
+ * class and by what they use. The IDE plugin's tool of the same name searches the code of a project; this one reads
+ * the logics the server runs - what the modules' registries and the navigator hold once the logics is built -, so it
+ * needs no sources and answers with what is deployed.
  */
 public class MCPFindElements {
 
@@ -50,9 +55,9 @@ public class MCPFindElements {
     static final int CODE_PREVIEW_SYMBOLS = 200;
 
     private static final String NAMES = "names", CAPTIONS = "captions", CONTAINS = "contains", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
-            CLASSES = "classes", MORE_FILTERS = "moreFilters", MAX_SYMBOLS = "maxSymbols";
+            CLASSES = "classes", RELATED_ELEMENTS = "relatedElements", RELATED_DIRECTION = "relatedDirection", MORE_FILTERS = "moreFilters", MAX_SYMBOLS = "maxSymbols";
     // of a filter - the call is one, each of its `moreFilters` is one -, and of the call
-    private static final ImSet<String> FILTER_ARGUMENTS = SetFact.toSet(NAMES, CAPTIONS, CONTAINS, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES);
+    private static final ImSet<String> FILTER_ARGUMENTS = SetFact.toSet(NAMES, CAPTIONS, CONTAINS, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES, RELATED_ELEMENTS, RELATED_DIRECTION);
     private static final ImSet<String> ARGUMENTS = FILTER_ARGUMENTS.merge(SetFact.toSet(MORE_FILTERS, MAX_SYMBOLS));
 
     // an argument the tool does not take is refused, not left out of the search : a search the plugin's tool would
@@ -75,6 +80,48 @@ public class MCPFindElements {
     // made for the names the platform writes and fails on other strings in more ways than a refusal
     private static final Pattern SIGNATURE = Pattern.compile("\\[[a-zA-Z0-9_.,?(){}]*]");
 
+    // whose usages `relatedElements` asks for
+    enum Direction {
+        BOTH("both"), USES("uses"), USED("used");
+
+        final String name;
+
+        Direction(String name) {
+            this.name = name;
+        }
+    }
+
+    // one of `relatedElements` : an element by its type and canonical name - a property or an action with its signature
+    // or, for every one of the name, without -, or by where its statement is
+    private static class Seed {
+        private final String seed;
+        private final MCPElement.Type type; // null - by the location
+        private final String name;
+
+        private Seed(String seed) {
+            this.seed = seed;
+            int colon = seed.indexOf(':');
+            String typeName = colon >= 0 ? seed.substring(0, colon) : null;
+            MCPElement.Type type = null;
+            for (MCPElement.Type elementType : MCPElement.Type.values())
+                if (elementType.name.equals(typeName))
+                    type = elementType;
+            this.type = type;
+            this.name = type != null ? seed.substring(colon + 1) : null;
+        }
+
+        private boolean is(MCPElement<?> element) {
+            if (type == null) {
+                DebugInfo.DebugPoint point = element.getDebugPoint();
+                return point != null && seed.equals(point.toString());
+            }
+            if (element.type != type)
+                return false;
+            String canonicalName = element.getCanonicalName();
+            return canonicalName != null && (canonicalName.equals(name) || canonicalName.startsWith(name + PropertyCanonicalNameUtils.signatureLBracket));
+        }
+    }
+
     // what an element is to be for the search to find it : every part that is given holds
     private class Filter {
         private final ImList<NameFilter> names;
@@ -83,6 +130,8 @@ public class MCPFindElements {
         private final ImSet<MCPElement.Type> types;
         private final ImSet<String> modules; // null - any
         private final ImList<CustomClass> classes;
+        private final ImList<Seed> related;
+        private final Direction relatedDirection;
 
         private Filter(BusinessLogics BL, JSONObject args) {
             names = JsonToolArgs.getStrings(args, NAMES).mapListValues(this::getNameFilter);
@@ -127,6 +176,16 @@ public class MCPFindElements {
                     throw new IllegalArgumentException("`" + CLASSES + "`: no class `" + className + "`");
                 return cls;
             });
+
+            related = JsonToolArgs.getStrings(args, RELATED_ELEMENTS).mapListValues(Seed::new);
+            String directionName = JsonToolArgs.getString(args, RELATED_DIRECTION);
+            Direction direction = directionName == null ? Direction.BOTH : null;
+            for (Direction relatedDirection : Direction.values())
+                if (relatedDirection.name.equals(directionName))
+                    direction = relatedDirection;
+            if (direction == null)
+                throw new IllegalArgumentException("`" + RELATED_DIRECTION + "`: no direction `" + directionName + "`, the directions are " + ListFact.toList(Direction.values()).toString(relatedDirection -> "`" + relatedDirection.name + "`", ", "));
+            relatedDirection = direction;
         }
 
         // a name with its namespace is an element's canonical name, whole - a property's or an action's with its
@@ -160,6 +219,32 @@ public class MCPFindElements {
                     throw new IllegalArgumentException("the regex `" + sought + "` is too deep for a text of " + text.length() + " characters");
                 }
             };
+        }
+
+        // the elements it holds for : what `relatedElements` asks is asked of those the other parts hold for, a walk of
+        // what they use being the costly part
+        private ImList<MCPElement<?>> find(ImList<MCPElement<?>> elements) {
+            ImList<MCPElement<?>> found = elements.filterList(this::matches);
+            if (related.isEmpty())
+                return found;
+
+            MSet<Object> mSeeds = SetFact.mSet();
+            for (Seed seed : related) {
+                ImList<MCPElement<?>> seedElements = elements.filterList(seed::is);
+                if (seedElements.isEmpty())
+                    throw new IllegalArgumentException("`" + RELATED_ELEMENTS + "`: no element `" + seed.seed + "`");
+                for (MCPElement<?> seedElement : seedElements)
+                    mSeeds.add(seedElement.object);
+            }
+            ImSet<Object> seeds = mSeeds.immutable();
+
+            MSet<Object> mRelatedObjects = SetFact.mSet();
+            if (relatedDirection != Direction.USED)
+                mRelatedObjects.addAll(getAllUses(seeds));
+            if (relatedDirection != Direction.USES)
+                mRelatedObjects.addAll(getUsing(found.mapListValues((MCPElement<?> element) -> element.object), seeds));
+            ImSet<Object> relatedObjects = mRelatedObjects.immutable();
+            return found.filterList(element -> relatedObjects.contains(element.object));
         }
 
         private boolean matches(MCPElement<?> element) {
@@ -228,7 +313,8 @@ public class MCPFindElements {
         return elementClass.containsAll(cls.getResolveSet(), false);
     }
 
-    // the search is to be done by then : a regex that backtracks without end is stopped, as a search of the files is
+    // the search is to be done by then : a regex that backtracks without end is stopped, as a search of the files is,
+    // and so is a walk of the usages of too many elements
     private final long deadline = System.nanoTime() + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS * 1_000_000_000L;
 
     private void checkDeadline() {
@@ -237,7 +323,7 @@ public class MCPFindElements {
     }
 
     private static IllegalArgumentException getDeadlineException() {
-        return new IllegalArgumentException("the search was not done in " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds: a regex took long to match");
+        return new IllegalArgumentException("the search was not done in " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds: a regex took long to match, or too many elements had their usages walked - narrow the search by its other filters");
     }
 
     // an element one of them holds for is found
@@ -246,6 +332,8 @@ public class MCPFindElements {
 
     // the element of what the logics keeps of it
     private final MAddMap<Object, MCPElement<?>> objectElements = MapFact.mAddMap(MapFact.override());
+    // what each object met in a walk uses
+    private final MAddExclMap<Object, ImSet<Object>> uses = MapFact.mAddExclMap();
 
     private MCPFindElements(BusinessLogics BL, JSONObject args) {
         checkArguments(args, ARGUMENTS);
@@ -311,13 +399,71 @@ public class MCPFindElements {
 
         MSet<MCPElement<?>> mFound = SetFact.mSet();
         for (Filter filter : filters)
-            for (MCPElement<?> element : elements.filterList(filter::matches))
+            for (MCPElement<?> element : filter.find(elements))
                 mFound.add(element);
         ImSet<MCPElement<?>> found = mFound.immutable();
 
         // by type, then by name; the statements that declare none stay as the modules have them
         return getAnswer(elements.filterList(found::contains).getCol().sort(
                 Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))));
+    }
+
+    // what an object uses : an element - as its kind tells; a property or an action that is none - one of no name, or one
+    // the platform makes for an element - what it is made of
+    private ImSet<Object> getUses(Object object) {
+        ImSet<Object> objectUses = uses.get(object);
+        if (objectUses == null) {
+            MCPElement<?> element = objectElements.get(object);
+            objectUses = element != null ? element.getUses() : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object) : SetFact.EMPTY();
+            uses.exclAdd(object, objectUses);
+            checkDeadline(); // after : what an action uses is read through its compile, which is not interrupted
+        }
+        return objectUses;
+    }
+
+    // everything the objects use, themselves and through what they use; the objects are among it
+    private ImSet<Object> getAllUses(Iterable<Object> objects) {
+        MSet<Object> mAllUses = SetFact.mSet();
+        Deque<Object> walked = new ArrayDeque<>();
+        for (Object object : objects)
+            if (!mAllUses.add(object))
+                walked.add(object);
+        while (!walked.isEmpty())
+            for (Object use : getUses(walked.remove()))
+                if (!mAllUses.add(use))
+                    walked.add(use);
+        return mAllUses.immutable();
+    }
+
+    // those of the objects that use one of the seeds, themselves or through what they use; a seed among the objects is one
+    private ImSet<Object> getUsing(Iterable<Object> objects, ImSet<Object> seeds) {
+        MAddExclMap<Object, MList<Object>> usedBy = MapFact.mAddExclMap();
+        for (Object object : getAllUses(objects)) {
+            checkDeadline();
+            for (Object use : getUses(object)) {
+                MList<Object> mUsedBy = usedBy.get(use);
+                if (mUsedBy == null) {
+                    mUsedBy = ListFact.mList();
+                    usedBy.exclAdd(use, mUsedBy);
+                }
+                mUsedBy.add(object);
+            }
+        }
+
+        MSet<Object> mUsing = SetFact.mSet();
+        Deque<Object> walked = new ArrayDeque<>();
+        for (Object seed : seeds)
+            if (!mUsing.add(seed))
+                walked.add(seed);
+        while (!walked.isEmpty()) {
+            checkDeadline();
+            MList<Object> mUsedBy = usedBy.get(walked.remove());
+            if (mUsedBy != null)
+                for (int i = 0, size = mUsedBy.size(); i < size; i++)
+                    if (!mUsing.add(mUsedBy.get(i)))
+                        walked.add(mUsedBy.get(i));
+        }
+        return mUsing.immutable();
     }
 
     // within maxSymbols : every element with its code where the answer holds that, else with the code's start, else

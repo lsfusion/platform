@@ -2,8 +2,11 @@ package lsfusion.server.physics.admin.mcp;
 
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.ListFact;
+import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStatement;
@@ -12,15 +15,25 @@ import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.LogicsModule;
+import lsfusion.server.logics.action.Action;
+import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.user.AbstractCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 import lsfusion.server.logics.form.struct.FormEntity;
+import lsfusion.server.logics.form.struct.filter.FilterEntity;
+import lsfusion.server.logics.form.struct.filter.RegularFilterEntity;
+import lsfusion.server.logics.form.struct.filter.RegularFilterGroupEntity;
 import lsfusion.server.logics.form.struct.group.Group;
+import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
+import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
+import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
+import lsfusion.server.logics.navigator.NavigatorAction;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
+import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.physics.dev.debug.DebugInfo;
@@ -31,7 +44,7 @@ import org.json.JSONObject;
 
 /**
  * An element of the logics as the find elements tool sees it: what the search asks of it - its names, its module, its
- * classes - and what the answer tells of it. A kind for each kind of elements the logics keeps.
+ * classes, what it uses - and what the answer tells of it. A kind for each kind of elements the logics keeps.
  */
 abstract class MCPElement<T> {
 
@@ -106,6 +119,48 @@ abstract class MCPElement<T> {
         return ListFact.EMPTY();
     }
 
+    // what the element uses, as the logics keeps it : the objects of other elements, and the properties and the actions
+    // of no name that stand between it and them
+    ImSet<Object> getUses() {
+        return SetFact.EMPTY();
+    }
+
+    // ... of those that are : a parameter of no class, an element of the navigator with no form give none
+    protected static void addUse(MSet<Object> mUses, Object use) {
+        if (use != null)
+            mUses.add(use);
+    }
+
+    protected static void addUses(MSet<Object> mUses, Iterable<?> uses) {
+        for (Object use : uses)
+            addUse(mUses, use);
+    }
+
+    protected static ImSet<Object> getUses(Iterable<?> objects) {
+        MSet<Object> mUses = SetFact.mSet();
+        addUses(mUses, objects);
+        return mUses.immutable();
+    }
+
+    // ... a property - what it is computed from; an action - what it reads, changes and calls, itself and what it calls,
+    // which compiles it as its first run does
+    static ImSet<Object> getUses(ActionOrProperty<?> actionOrProperty) {
+        MSet<Object> mUses = SetFact.mSet();
+        if (actionOrProperty instanceof Property)
+            mUses.addAll(((Property<?>) actionOrProperty).getDepends(false)); // without the calculated events, which are elements of their own
+        else {
+            Action<?> action = (Action<?>) actionOrProperty;
+            mUses.addAll(action.getDependActions());
+            for (ActionMapImplement<?, ?> aspect : action.getBeforeAspects())
+                mUses.add(aspect.action);
+            for (ActionMapImplement<?, ?> aspect : action.getAfterAspects())
+                mUses.add(aspect.action);
+            mUses.addAll(action.getUsedProps());
+            mUses.addAll(action.getChangeProps());
+        }
+        return mUses.immutable();
+    }
+
     // an item of the answer, with the code cut to codeSymbols : what the element has not, it is left without (as
     // JSONObject.put leaves out a null)
     JSONObject toJSON(int codeSymbols) {
@@ -178,6 +233,10 @@ abstract class MCPElement<T> {
             return ListFact.singleton(object.getResolveSet());
         }
 
+        ImSet<Object> getUses() {
+            return getUses(object.getParentsListIt());
+        }
+
         JSONObject toJSON(int codeSymbols) {
             JSONObject item = super.toJSON(codeSymbols).put("parents", ListFact.toList(object.getParentsListIt()).mapListValues(CustomClass::getCanonicalName).toJavaList());
             if (object instanceof AbstractCustomClass)
@@ -208,6 +267,17 @@ abstract class MCPElement<T> {
         ImList<ResolveClassSet> getClasses() {
             return ListFact.fromJavaList(logicsModule.getParamClasses(lap));
         }
+
+        // ... and the classes of its signature and of its value, and the group it is in
+        ImSet<Object> getUses() {
+            MSet<Object> mUses = SetFact.mSet();
+            mUses.addAll(getUses(object));
+            addUses(mUses, object.getInterfaceClasses(ClassType.signaturePolicy).valueIt());
+            if (object instanceof Property)
+                addUse(mUses, ((Property<?>) object).getValueClass(ClassType.signaturePolicy));
+            addUse(mUses, object.getParent());
+            return mUses.immutable();
+        }
     }
 
     static class FormElement extends DeclaredElement<FormEntity> {
@@ -223,6 +293,42 @@ abstract class MCPElement<T> {
         ImList<ResolveClassSet> getClasses() {
             return object.getObjects().toList().mapListValues((ObjectEntity objectEntity) -> objectEntity.baseClass != null ? objectEntity.baseClass.getResolveSet() : null);
         }
+
+        // the classes of its objects, the properties and the actions it shows - each as the form has it and as it is
+        // declared -, the properties their options and those of its groups of objects name (a header, a condition of
+        // showing, a background ...), those of its filters and its events. Not what the other components of its design name
+        ImSet<Object> getUses() {
+            MSet<Object> mUses = SetFact.mSet();
+            for (ObjectEntity objectEntity : object.getObjects())
+                addUse(mUses, objectEntity.baseClass);
+            for (GroupObjectEntity group : object.getGroupsIt()) {
+                addOption(mUses, group.getPropertyBackground());
+                addOption(mUses, group.getPropertyForeground());
+                addOption(mUses, group.getPropertyCustomOptions());
+            }
+            for (PropertyDrawEntity<?, ?> propertyDraw : object.getPropertyDrawsList()) {
+                addUse(mUses, propertyDraw.actionOrProperty.property);
+                addUse(mUses, propertyDraw.getInheritedProperty());
+                for (PropertyObjectEntity<?> option : propertyDraw.getPropertyExtras().valueIt())
+                    addOption(mUses, option);
+                for (PropertyObjectEntity<?> option : propertyDraw.getLastAggrColumns())
+                    addOption(mUses, option);
+            }
+            for (FilterEntity filter : object.getFixedFilters())
+                addUse(mUses, filter.getProperty().property);
+            for (RegularFilterGroupEntity filterGroup : object.getRegularFilterGroupsList())
+                for (RegularFilterEntity filter : filterGroup.getFiltersList())
+                    addUse(mUses, filter.filter.getProperty().property);
+            for (FormEntity.EventAction eventAction : object.getEventActionsIt())
+                addUse(mUses, eventAction.action.property);
+            return mUses.immutable();
+        }
+
+        // the property an option names, if the option is given
+        private static void addOption(MSet<Object> mUses, PropertyObjectEntity<?> option) {
+            if (option != null)
+                addUse(mUses, option.property);
+        }
     }
 
     static class NavigatorElementElement extends DeclaredElement<NavigatorElement> {
@@ -233,6 +339,22 @@ abstract class MCPElement<T> {
 
         String getCaption() {
             return BaseUtils.nullEmpty(object.getCaption());
+        }
+
+        // the elements in it and its window; the properties it is drawn by; the action it runs and the form it opens
+        ImSet<Object> getUses() {
+            MSet<Object> mUses = SetFact.mSet();
+            addUses(mUses, object.getChildren());
+            addUse(mUses, object.getWindow());
+            addUse(mUses, object.getHeaderProperty());
+            addUse(mUses, object.getShowIfProperty());
+            addUse(mUses, object.getPropertyImage());
+            addUse(mUses, object.getPropertyElementClass());
+            if (object instanceof NavigatorAction) {
+                addUse(mUses, ((NavigatorAction) object).getAction());
+                addUse(mUses, ((NavigatorAction) object).getForm());
+            }
+            return mUses.immutable();
         }
     }
 
@@ -245,6 +367,14 @@ abstract class MCPElement<T> {
         String getCaption() {
             return getCaption(object.caption);
         }
+
+        // the properties it is drawn by
+        ImSet<Object> getUses() {
+            MSet<Object> mUses = SetFact.mSet();
+            addUse(mUses, object.propertyElementClass);
+            addUse(mUses, object.getPropertyCustom());
+            return mUses.immutable();
+        }
     }
 
     static class GroupElement extends DeclaredElement<Group> {
@@ -256,6 +386,13 @@ abstract class MCPElement<T> {
         String getCaption() {
             return getCaption(object.caption);
         }
+
+        // the group it is in
+        ImSet<Object> getUses() {
+            MSet<Object> mUses = SetFact.mSet();
+            addUse(mUses, object.getParent());
+            return mUses.immutable();
+        }
     }
 
     static class TableElement extends DeclaredElement<ImplementTable> {
@@ -266,6 +403,10 @@ abstract class MCPElement<T> {
 
         ImList<ResolveClassSet> getClasses() {
             return object.getMapFields().values().toList().mapListValues(ValueClass::getResolveSet);
+        }
+
+        ImSet<Object> getUses() {
+            return getUses(object.getMapFields().values());
         }
     }
 
@@ -335,6 +476,14 @@ abstract class MCPElement<T> {
             if (extendedElement != null)
                 mClasses.addAll(extendedElement.getClasses());
             return mClasses.immutableList();
+        }
+
+        // what it is made of, and what it extends
+        ImSet<Object> getUses() {
+            MSet<Object> mUses = SetFact.mSet();
+            addUses(mUses, object.uses);
+            addUse(mUses, object.element);
+            return mUses.immutable();
         }
 
         // the element it extends as `relatedElements` takes one
