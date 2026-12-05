@@ -206,7 +206,7 @@ To access design components, you can use their names or address property compone
 |`changeMouse`|The mouse action that will trigger the property change event. A value supplied by a property follows the same rule as `changeKey`.|Expression (string value)|`NULL`|`'DBLCLK'`|
 |`showChangeMouse`|Specifying that the property caption will include that name of the mouse action that will trigger the change event|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`focusable`|Specifying that the property (action) component or a table column can get focus|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
-|`inline`|Renders the property or action inline within its container's flow rather than as a separate layout box|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
+|`inline`|Renders the property or action inline within its container's flow rather than as a separate layout box. Ignored in a container that gives each child a cell or a tab of its own — laid out in several `lines` (or as a `grid`), with captions aligned (`alignCaptions`), `tabbed` — and for a property with groups-in-columns|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
 |`panelColumnVertical`|In a panel, stacks the property's column-group columns vertically instead of horizontally|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`class`|[CSS classes](CSS_view_styles.md#classes) of the property|Expression (string value)|`NULL`|`some-class-one some-class-two`|
 |`footerClass`|[CSS classes](CSS_view_styles.md#classes) of the property footer|Expression (string value)|`NULL`|`some-footer-class`|

@@ -1180,8 +1180,8 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
 
     public boolean isInline() {
         // not supported yet
-        // also there is an alignCaptions check, but it's done above
-        if(hasColumnGroupObjects() || isTab())
+        // also there is an aligned caption check, but it's done above
+        if(hasColumnGroupObjects() || (container != null && !container.supportsInline()))
             return false;
 
         if(inline != null)

@@ -205,6 +205,13 @@ public class GContainer extends GComponent {
 
         return false;
     }
+
+    // a child laid out inline puts its caption, value and comment here as children of their own: a custom container takes
+    // them as any children (what a React one places is drawn whole anyway), a linear one only as a single line with no grid
+    // and no aligned captions - otherwise it gives each child a cell (a place in its line), as a tabbed one gives a tab
+    public boolean supportsInline() {
+        return isCustom() || (!tabbed && lines == 1 && !grid && !isAlignCaptions());
+    }
     
     public GSize getLineSize() {
         return GSize.getContainerNSize(lineSize);

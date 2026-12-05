@@ -1,0 +1,85 @@
+MODULE UiInline;
+
+REQUIRE System;
+
+// the forms UiInlineIT works on in the browser - a property laid out inline (inline = TRUE) in a container that gives each
+// child a cell of its own: one that aligns its children's captions, a grid with the property spanning two cells, and a
+// container of two lines; and in a container of a single line, which lays it out inline. The property is a check box,
+// whose caption is not aligned
+
+uiInlineName 'Name' = DATA LOCAL STRING[50] ();
+uiInlineNote 'Note' = DATA LOCAL STRING[50] ();
+uiInlineActive 'Active' = DATA LOCAL BOOLEAN ();
+
+FORM uiInlineAligned 'Inline among aligned captions'
+    PROPERTIES() uiInlineName, uiInlineNote, uiInlineActive
+;
+
+DESIGN uiInlineAligned {
+    NEW uiInlineAlignedBox FIRST {
+        alignCaptions = TRUE;
+        MOVE PROPERTY(uiInlineName());
+        MOVE PROPERTY(uiInlineNote());
+        MOVE PROPERTY(uiInlineActive()) {
+            inline = TRUE;
+        }
+    }
+}
+
+FORM uiInlineGrid 'Inline in a grid'
+    PROPERTIES() uiInlineName, uiInlineNote, uiInlineActive
+;
+
+DESIGN uiInlineGrid {
+    NEW uiInlineGridBox FIRST {
+        grid = TRUE;
+        lines = 2;
+        alignCaptions = FALSE;
+        MOVE PROPERTY(uiInlineActive()) {
+            inline = TRUE;
+            span = 2;
+        }
+        MOVE PROPERTY(uiInlineName());
+        MOVE PROPERTY(uiInlineNote());
+    }
+}
+
+FORM uiInlineLines 'Inline in two lines'
+    PROPERTIES() uiInlineName, uiInlineNote, uiInlineActive
+;
+
+DESIGN uiInlineLines {
+    NEW uiInlineLinesBox FIRST {
+        lines = 2;
+        alignCaptions = FALSE;
+        MOVE PROPERTY(uiInlineActive()) {
+            inline = TRUE;
+        }
+        MOVE PROPERTY(uiInlineName());
+        MOVE PROPERTY(uiInlineNote());
+    }
+}
+
+FORM uiInlineLine 'Inline in a single line'
+    PROPERTIES() uiInlineName, uiInlineNote, uiInlineActive
+;
+
+DESIGN uiInlineLine {
+    NEW uiInlineLineBox FIRST {
+        alignCaptions = FALSE;
+        MOVE PROPERTY(uiInlineName());
+        MOVE PROPERTY(uiInlineActive()) {
+            inline = TRUE;
+        }
+        MOVE PROPERTY(uiInlineNote());
+    }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiInlineFolder 'UI inline' WINDOW toolbar {
+        NEW uiInlineAligned;
+        NEW uiInlineGrid;
+        NEW uiInlineLines;
+        NEW uiInlineLine;
+    }
+}
