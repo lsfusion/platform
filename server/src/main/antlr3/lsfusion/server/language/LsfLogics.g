@@ -6271,14 +6271,18 @@ staticObjectID returns [String sid]
 	;
 
 formGroupObjectID returns [String sid]
-    :	(namespacePart=ID '.')? formPart=ID '.' namePart=ID { $sid = ($namespacePart != null ? $namespacePart.text + '.' : "") + $formPart.text + '.' + $namePart.text; }
+    :	id=formPartID { $sid = $id.sid; }
     ;
 
 formFilterGroupID returns [String sid]
-    :	(namespacePart=ID '.')? formPart=ID '.' namePart=ID { $sid = ($namespacePart != null ? $namespacePart.text + '.' : "") + $formPart.text + '.' + $namePart.text; }
+    :	id=formPartID { $sid = $id.sid; }
     ;
 
 formObjectID returns [String sid]
+    :	id=formPartID { $sid = $id.sid; }
+    ;
+
+formPartID returns [String sid]
     :	(namespacePart=ID '.')? formPart=ID '.' namePart=ID { $sid = ($namespacePart != null ? $namespacePart.text + '.' : "") + $formPart.text + '.' + $namePart.text; }
     ;
 
