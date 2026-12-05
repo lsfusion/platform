@@ -175,10 +175,12 @@ public class GContainer extends GComponent {
         return grid;
     }
     public boolean isAlignCaptions() {
-        // a react container has no line grid to align captions across (React owns its layout), and an aligned caption
-        // becomes a SEPARATE CaptionWidget, which no <Platform> placeholder claims — a platform-drawn child would lose
-        // its caption. Keeping captions inside the child's own widget is the only meaningful option here.
-        if (isReact())
+        // an aligned caption is a CaptionWidget of its own (with captionLast, the value is), which a linear container
+        // places in its caption column and a tabbed one in its tab strip; a custom container - a React component, an
+        // HTML template, or one that lays its children out in order (custom = '') - places only its children's views, so
+        // it aligns none, and a child keeps its caption: as a part of its own laid out inline, or inside its view (a
+        // React view draws the caption of a child it places from its data)
+        if (isCustom())
             return false;
 
         // children count in filters container changes in runtime, so this should go before check on children.size()

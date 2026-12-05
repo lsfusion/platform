@@ -4,8 +4,9 @@ REQUIRE TestUtils, SystemEvents;
 
 // the forms UiCustomContainerIT works on in the browser - containers drawn by React components (UiCustomContainer.js,
 // and two no-build .jsx files of web/init) and by an HTML template: the size of a window whose content is such a
-// container, the size of a grid such a container places, two .jsx files on one page, and the keys in fields a view or a
-// custom cell renderer draws itself and in the platform's own editors
+// container, the size of a grid such a container places, two .jsx files on one page, the keys in fields a view or a
+// custom cell renderer draws itself and in the platform's own editors, and the captions of the properties a container
+// laid out in order or an HTML template holds
 
 // the content of each is one container the platform does not draw, which draws a block of a fixed size and nothing the
 // platform measures: opened as a window, the form takes the size of what the container drew when it opened
@@ -121,6 +122,48 @@ DESIGN uiCustomContainerSized {
     }
 }
 
+// two properties with a caption each, in a container that lays its children out in order (custom = '') and in an HTML
+// template - containers the platform took for ones that align their children's captions -, there one property laid
+// out inline, its caption given a place of its own, and one not (inline = FALSE); and a property in a container laid out
+// in order whose design asks it to align its children's captions
+uiCustomContainerName 'Name' = DATA LOCAL STRING[50] ();
+
+FORM uiCustomContainerCaptions 'Captions'
+    PROPERTIES() uiCustomContainerName, uiCustomContainerNote
+;
+
+DESIGN uiCustomContainerCaptions {
+    NEW captions FIRST {
+        custom = '';
+        MOVE PROPERTY(uiCustomContainerName());
+        MOVE PROPERTY(uiCustomContainerNote());
+    }
+}
+
+FORM uiCustomContainerTemplateCaptions 'Template captions'
+    PROPERTIES() uiCustomContainerName, uiCustomContainerNote
+;
+
+DESIGN uiCustomContainerTemplateCaptions {
+    NEW captions FIRST {
+        custom = '<div class="ui-custom-container-name"><Platform:PROPERTY(uiCustomContainerName()).caption></div><Platform:PROPERTY(uiCustomContainerName())><Platform:PROPERTY(uiCustomContainerNote())>';
+        MOVE PROPERTY(uiCustomContainerName());
+        MOVE PROPERTY(uiCustomContainerNote()) { inline = FALSE; }
+    }
+}
+
+FORM uiCustomContainerAlignedCaptions 'Aligned captions'
+    PROPERTIES() uiCustomContainerName
+;
+
+DESIGN uiCustomContainerAlignedCaptions {
+    NEW captions FIRST {
+        custom = '';
+        alignCaptions = TRUE;
+        MOVE PROPERTY(uiCustomContainerName());
+    }
+}
+
 onWebClientInit() + {
     onWebClientInit('UiCustomContainer.js') <- 1;
 }
@@ -135,5 +178,8 @@ NAVIGATOR {
         NEW uiCustomContainerPlaced;
         NEW uiCustomContainerCell;
         NEW uiCustomContainerSized;
+        NEW uiCustomContainerCaptions;
+        NEW uiCustomContainerTemplateCaptions;
+        NEW uiCustomContainerAlignedCaptions;
     }
 }

@@ -10,8 +10,8 @@ import static org.junit.Assert.assertTrue;
 
 // containers a React component or an HTML template draws (UiCustomContainer.lsf): the size of the window a form opens
 // in when such a container is its content, the size a grid a component places is given, two no-build .jsx views on one
-// page, and the form's ENTER and ESCAPE in fields and blocks a view or a custom cell renderer draws itself, and in the
-// platform's own editors
+// page, the captions of the properties a container laid out in order or an HTML template holds, and the form's ENTER and
+// ESCAPE in fields and blocks a view or a custom cell renderer draws itself, and in the platform's own editors
 public class UiCustomContainerIT extends UiTest {
 
     private static final String FOLDER = "UiCustomContainer.uiCustomContainer";
@@ -71,6 +71,56 @@ public class UiCustomContainerIT extends UiTest {
         assertThat(form.locator(".ui-custom-container-first")).hasText("The first view");
         assertThat(form.locator(".ui-custom-container-second")).hasText("The second view");
         close(form);
+    }
+
+    // two properties with a caption each in a container that lays its children out in order (custom = ''): each shows its
+    // caption before its value. The web client took the container for one that aligns its children's captions, as a
+    // vertical container of the platform's own with two such properties is, and drew each caption apart from its property,
+    // where the container places nothing: no caption was shown
+    @Test
+    public void aContainerLaidOutInOrderShowsThePropertiesCaptions() throws Exception {
+        Locator form = open(FOLDER, "UiCustomContainer.uiCustomContainerCaptions");
+        captionBeforeValue(form, "uiCustomContainerName", "Name");
+        captionBeforeValue(form, "uiCustomContainerNote", "Note");
+        close(form);
+    }
+
+    // ... and in an HTML template: a property laid out inline has its caption in the place the template gives it, and one
+    // that is not (inline = FALSE) in its view
+    @Test
+    public void aTemplateShowsThePropertiesCaptions() throws Exception {
+        Locator form = open(FOLDER, "UiCustomContainer.uiCustomContainerTemplateCaptions");
+        assertThat(form.locator(".ui-custom-container-name .panel-property-label")).hasText("Name");
+        captionBeforeValue(form, "uiCustomContainerName", "Name");
+
+        Locator note = form.locator("[lsfusion-container='PROPERTY(uiCustomContainerNote())']");
+        assertThat(note.locator(".panel-property-label")).hasText("Note");
+        captionBeforeValue(note.locator(".panel-property-label"), note.locator(".panel-renderer-value"));
+        close(form);
+    }
+
+    // ... and a container laid out in order whose design asks it to align its children's captions shows them as one that
+    // does not: it has no column to align them in
+    @Test
+    public void aContainerLaidOutInOrderAlignsNoCaptions() throws Exception {
+        Locator form = open(FOLDER, "UiCustomContainer.uiCustomContainerAlignedCaptions");
+        captionBeforeValue(form, "uiCustomContainerName", "Name");
+        close(form);
+    }
+
+    // the caption of a property laid out inline shown before its value, each a part of its own
+    private static void captionBeforeValue(Locator form, String property, String caption) {
+        captionBeforeValue(form.locator(".panel-property-label").filter(new Locator.FilterOptions().setHasText(caption)),
+                form.locator(".panel-renderer-value[lsfusion-container='PROPERTY(" + property + "())']"));
+    }
+
+    // a caption shown before its value: above it or to its left
+    private static void captionBeforeValue(Locator caption, Locator value) {
+        assertThat(caption).isVisible();
+        assertThat(value).isVisible();
+        BoundingBox captionBox = caption.boundingBox(), valueBox = value.boundingBox();
+        assertTrue("the caption " + box(captionBox) + " is not before its value " + box(valueBox),
+                captionBox.y + captionBox.height <= valueBox.y || captionBox.x + captionBox.width <= valueBox.x);
     }
 
     // in a field a view says the user is editing in (controller.form.startEditing), ENTER does not move the focus to

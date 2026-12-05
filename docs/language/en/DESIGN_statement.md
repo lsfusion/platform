@@ -170,7 +170,7 @@ To access design components, you can use their names or address property compone
 |`horizontal`|Container is horizontal|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`tabbed`|Container is tabbed; ignored on a container a React component draws, which lays out what it draws itself|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`childrenAlignment`|Alignment of child components inside a container. Acceptable values: `START`, `CENTER`, `END`|Alignment type|`START`|`CENTER`|
-|`alignCaptions`|Aligns child property captions into a shared column so their values line up|Logical literal|depends on the container|`TRUE`<br/>`FALSE`|
+|`alignCaptions`|Aligns child property captions into a shared column so their values line up. Ignored in a container with a custom view (`custom`)|Logical literal|depends on the container|`TRUE`<br/>`FALSE`|
 |`grid`|Lays children out as a grid (using `lines` as the number of tracks and each child's `span`) instead of a plain linear flow|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`wrap`|Allows children to wrap onto several lines when they do not fit in one. The default is `TRUE` if the container is horizontal or has several lines (both characteristics account for the `reversed` option), otherwise `FALSE`|Logical literal|depends on the container|`TRUE`<br/>`FALSE`|
 |`resizeOverflow`|Allows the container to grow beyond the available space when its content overflows (acts as a maximum size)|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
