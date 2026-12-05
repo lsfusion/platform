@@ -305,13 +305,38 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     private ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(byte[] keysArray) throws IOException {
         return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)), form);
     }
+    // ... the key of a ROW a call names - the current object it changes, the row of a property's change -: where it gives
+    // an object by its id alone (88, GObjectId) - a row the client has not read (GFormController.readRow) -, the object of
+    // that id its group's list has now (FormInstance.readGroupObjectRow); where the list has none, null, the call refused
+    // as a controller's call is (ControllerExceptionClientAction) - no failure of the request, which the user would be shown
+    private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValues(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
+        DataInputStream inStream = new DataInputStream(new ByteArrayInputStream(keysArray));
+        MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
+        int cnt = inStream.readInt();
+        for (int i = 0 ; i < cnt; ++i) {
+            ObjectInstance object = form.getObjectInstance(inStream.readInt());
+            byte type = inStream.readByte();
+            if (type != 88) {
+                mMapValues.exclAdd(object, FormChanges.deserializeObjectValue(type, inStream, object.getBaseClass()));
+                continue;
+            }
+            long id = inStream.readLong();
+            DataObject row = form.readGroupObjectRow(object, id);
+            if (row == null) {
+                delayUserInteraction(new ControllerExceptionClientAction("'" + id + "' is no row of group '" + object.groupTo.getSID() + "' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now", false));
+                return null;
+            }
+            mMapValues.exclAdd(object, row);
+        }
+        return mMapValues.immutable();
+    }
     // actually in most cases there can be only DataObjects, however when getting full keys (getFullKey on client - current objects of all groups), there might be some nulls, so it's better to check this case too
     public static ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(DataInputStream inStream, FormInstance form) throws IOException {
         MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
         int cnt = inStream.readInt();
         for (int i = 0 ; i < cnt; ++i) {
             ObjectInstance object = form.getObjectInstance(inStream.readInt());
-            mMapValues.exclAdd(object, FormChanges.deserializeObjectValue(inStream, object.getBaseClass()));
+            mMapValues.exclAdd(object, FormChanges.deserializeObjectValue(inStream.readByte(), inStream, object.getBaseClass()));
         }
         return mMapValues.immutable();
     }
@@ -330,7 +355,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     public void changeGroupObject(ExecutionStack stack, BatchRequest.ChangeGroupObject request) throws IOException, SQLException, SQLHandledException {
         GroupObjectInstance groupObject = form.getGroupObjectInstance(request.groupID);
 
-        ImMap<ObjectInstance, ? extends ObjectValue> valueToSet = deserializeKeysValues(request.value);
+        ImMap<ObjectInstance, ? extends ObjectValue> valueToSet = deserializeRowKeysValues(request.value);
         if(valueToSet == null)
             return;
 
@@ -841,7 +866,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         FormInstanceContext context = getRemoteContext();
         for (int j = 0; j < request.propertyIDs.length; j++) {
             PropertyDrawInstance propertyDraw = form.getPropertyDraw(request.propertyIDs[j]);
-            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeKeysValues(request.fullKeys[j]);
+            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValues(request.fullKeys[j]);
+            if(keys == null)
+                continue;
 
             Function<AsyncEventExec, PushAsyncResult> asyncResult = null;
             byte[] pushAsyncResult = request.pushAsyncResults[j];

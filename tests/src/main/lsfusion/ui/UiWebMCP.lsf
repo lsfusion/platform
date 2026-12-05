@@ -23,6 +23,8 @@ uiWebMCPQuantity 'Quantity' = DATA INTEGER (UiWebMCPItem);
 uiWebMCPDate 'Date' = DATA DATE (UiWebMCPItem);
 uiWebMCPParent 'Parent' = DATA UiWebMCPItem (UiWebMCPItem);
 uiWebMCPTouch 'Touch' (UiWebMCPItem i) { uiWebMCPNote() <- 'touched ' + uiWebMCPName(i); }
+// an item the items form leaves out by a filter of its own
+uiWebMCPHidden = DATA BOOLEAN (UiWebMCPItem);
 // ... and one the server fails
 uiWebMCPCrash 'Crash' INTERNAL <{ if (true) throw new Error("uiWebMCPCrash: the action failed"); }>;
 // ... and what waits for the user: one that opens a form into the FORMS window and waits until it is closed - as a
@@ -59,6 +61,7 @@ FORM uiWebMCPItems 'WebMCP items'
     PROPERTIES() uiWebMCPNote, uiWebMCPCrash, uiWebMCPOpenWait, uiWebMCPAskTwice, uiWebMCPTell
     OBJECTS i = UiWebMCPItem
     PROPERTIES(i) name = uiWebMCPName, quantity = uiWebMCPQuantity, date = uiWebMCPDate, touch = uiWebMCPTouch
+    FILTERS NOT uiWebMCPHidden(i)
     FILTERGROUP many
         FILTER 'Many' uiWebMCPQuantity(i) > 10
 
@@ -240,6 +243,10 @@ uiWebMCPSeedMany () {
     }
     NEW far = UiWebMCPItem {
         uiWebMCPName(far) <- 'far';
+    }
+    NEW hidden = UiWebMCPItem {
+        uiWebMCPName(hidden) <- 'hidden';
+        uiWebMCPHidden(hidden) <- TRUE;
     }
     APPLY;
 }

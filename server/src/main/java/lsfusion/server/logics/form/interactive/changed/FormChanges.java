@@ -524,8 +524,7 @@ public class FormChanges {
     }
 
     // should match ClientGroupObjectValue.serializeObjectValue
-    public static ObjectValue deserializeObjectValue(DataInputStream inStream, ValueClass valueClass) throws IOException {
-        byte type = inStream.readByte();
+    public static ObjectValue deserializeObjectValue(byte type, DataInputStream inStream, ValueClass valueClass) throws IOException {
         if(type == 87) {
             long id = inStream.readLong();
             Long idClass = null;

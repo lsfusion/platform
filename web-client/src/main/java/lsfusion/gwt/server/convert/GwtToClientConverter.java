@@ -23,6 +23,7 @@ import lsfusion.gwt.client.form.design.GFont;
 import lsfusion.gwt.client.form.event.GChangeSelection;
 import lsfusion.gwt.client.form.object.GCustomObjectValue;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.GObjectId;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GColumnUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
@@ -234,7 +235,12 @@ public class GwtToClientConverter extends ObjectConverter {
             dataStream.writeInt(size);
             for (int i = 0; i < size; ++i) {
                 dataStream.writeInt(groupObjectValue.getKey(i));
-                ClientGroupObjectValue.serializeObjectValue(dataStream, convertOrCast(groupObjectValue.getValue(i)));
+                Object value = groupObjectValue.getValue(i);
+                if (value instanceof GObjectId) { // an object given by its id alone, which the server finds (RemoteForm.deserializeRowKeysValues)
+                    dataStream.writeByte(88);
+                    dataStream.writeLong(((GObjectId) value).id);
+                } else
+                    ClientGroupObjectValue.serializeObjectValue(dataStream, convertOrCast(value));
             }
         } catch (IOException e) {
             Throwables.propagate(e);

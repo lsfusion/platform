@@ -225,6 +225,13 @@ public class GGroupObjectValue implements Serializable {
         Object single = key.getValue(0);
         return single instanceof GCustomObjectValue ? ((GCustomObjectValue) single).id : ((Number) single).doubleValue();
     }
+    // whether an object of it is given by its id alone (GObjectId): a row the client has not read, which no view has
+    public boolean hasObjectId() {
+        for (int i = 0; i < size; i++)
+            if (getValue(i) instanceof GObjectId)
+                return true;
+        return false;
+    }
     private static native void writeKeyNum(JavaScriptObject t, String field, double v) /*-{ t[field] = v; }-*/;
     private static native void writeKeyStr(JavaScriptObject t, String field, String v) /*-{ t[field] = v; }-*/;
     private static native boolean isKeyNumAt(JavaScriptObject t, String field, double v) /*-{ return t[field] === v; }-*/;

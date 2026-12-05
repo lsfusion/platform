@@ -822,7 +822,7 @@ public class UiWebMCPIT extends UiTest {
                 {"changeObject", "{\"group\":\"none\",\"row\":" + cKey + "}", "unknown object group 'none'"},
                 {"changeObject", "{\"group\":\"i\"}", "expects a row of 'i'"},
                 // ... beside a property: a key that is no row of the property's group, and a property that has no rows
-                {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "'0' is no row the form has of group 'i'"},
+                {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "'0' is no row of group 'i' the form shows"},
                 {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "'0' is no row the form has of group 'i'"},
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + ",\"value\":\"x\"}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
                 // ... with no value too, where the key would be taken for the value
@@ -846,7 +846,7 @@ public class UiWebMCPIT extends UiTest {
         view.waitFor("current && current.number.value === 1");
         assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + view.value("String(rows[2].key)") + "}"));
         view.waitFor("current.number.value === 3");
-        assertEquals(CLIENT_TOOL + " error: '0' is no row the form has of group 'i': a row is named by the `lsfusion-row` of its element",
+        assertEquals(CLIENT_TOOL + " error: '0' is no row of group 'i' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now",
                 callForm("changeObject", "{\"group\":\"i\",\"row\":0}"));
     }
 
@@ -877,6 +877,55 @@ public class UiWebMCPIT extends UiTest {
         String b = call(CLIENT_TOOL, lookup, "answer => JSON.stringify(answer.result.find(value => value.rawString === 'b').key)");
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + b + ",\"value\":23}"));
         assertThat(row(form, "name", "b").locator("td[lsfusion-container='PROPERTY(quantity)']")).hasText("23");
+    }
+
+    // ... and a row the client does not have, past the rows the form reads at once, by its key - its object's id, known
+    // from anywhere, getValues answering it too -, in a call made alone: a property changed in it, its action run, the
+    // row made the current one, which the next call's property is changed in, the server finding the row in each request
+    // among the rows the group's list has, as its filters leave it. Not in a batch, whose calls take the rows as the page
+    // has them, nor by a lookup. An object a filter of the form leaves out, an id of no object, and an object the user's
+    // filter leaves out the server refuses the call - as a controller's call, with no failure the user is shown
+    @Test
+    public void aRowTheClientDoesNotHaveIsNamedByItsObjectsId() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedMany");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(row(form, "name", "a")).hasCount(1);
+        assertThat(row(form, "name", "far")).hasCount(0);
+        Locator note = form.locator("[lsfusion-property='uiWebMCPNote'] input");
+        String id = "{\"script\":\"run() { RETURN GROUP MAX LONG(i) IF UiWebMCP.uiWebMCPName(i) = '%s'; }\",\"form\":{}}";
+        String far = call("lsfusion_eval", String.format(id, "far"), VALUES), hidden = call("lsfusion_eval", String.format(id, "hidden"), VALUES);
+        String quantity = "{\"script\":\"run() { RETURN GROUP MAX UiWebMCP.uiWebMCPQuantity(UiWebMCP.UiWebMCPItem i) IF UiWebMCP.uiWebMCPName(i) = 'far'; }\",\"form\":{}}";
+        String current = "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"count\":0}}";
+
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + far + ",\"value\":7}"));
+        assertEquals("7", call("lsfusion_eval", quantity, VALUES));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.touch\",\"row\":" + far + "}"));
+        assertThat(note).hasValue("touched far");
+        String lookup = call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"row\":" + far + ",\"value\":\"far\"},\"form\":{}}");
+        assertTrue(lookup, lookup.startsWith(CLIENT_TOOL + " error: ") && lookup.endsWith("'" + far + "' is no row the form has of group 'i'"));
+        String batch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeObject\",\"args\":{\"group\":\"i\",\"row\":" + far + "}},"
+                + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"value\":8}}],\"form\":{}}");
+        assertTrue(batch, batch.startsWith(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' is no row the form has of group 'i'")
+                && batch.contains("or, not in `batch`, by its object's id"));
+        String refused = CLIENT_TOOL + " error: '%s' is no row of group 'i' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now";
+        String before = call(STATE_TOOL, current, "answer => answer.groups.i.current.key");
+        for (String none : new String[] {hidden, "0"})
+            assertEquals(String.format(refused, none), callForm("changeObject", "{\"group\":\"i\",\"row\":" + none + "}"));
+        assertEquals(before, call(STATE_TOOL, current, "answer => answer.groups.i.current.key"));
+
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + far + "}"));
+        assertEquals(far + " far", call(STATE_TOOL, current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"value\":9}"));
+        assertEquals("9", call("lsfusion_eval", quantity, VALUES));
+        assertEquals(far, call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"value\":\"far\"},\"form\":{}}",
+                "answer => JSON.stringify(answer.result.find(value => value.rawString === 'far').key)"));
+
+        assertEquals("{}", callForm("changeFilters", "{\"table\":\"i\",\"conditions\":[{\"property\":\"name\",\"value\":\"a\"}]}"));
+        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasText(new String[] {"a"});
+        assertEquals(String.format(refused, far), callForm("changeObject", "{\"group\":\"i\",\"row\":" + far + "}"));
+        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasText(new String[] {"a"});
+        assertEquals("a", call(STATE_TOOL, current, "answer => answer.groups.i.current.cells.name.value"));
     }
 
     // the selection of a table and its clipboard, the table's own where the platform draws it: a row and a column made

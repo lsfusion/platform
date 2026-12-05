@@ -1304,6 +1304,20 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return instanceFactory.getInstance(group.entity.getGroupChangeSelectProperty()).getExpr(mapKeys, getModifier()).getWhere();
     }
 
+    // the object of a list group of one object of a custom class - not in a tree, not grouped (a pivot), whose rows are
+    // objects - named by its id, which the client may not have read: the object of that id where the group's list has it
+    // now, its filters, the user's too, leaving it - of its stored class, so an object not saved yet is none -, null where
+    // it has none. And null while the form does not send the group's rows - it is hidden, or updated by hand -: the
+    // client would not learn the group's current object then, and a call after it would take the one it shows
+    public DataObject readGroupObjectRow(ObjectInstance object, long id) throws SQLException, SQLHandledException {
+        GroupObjectInstance group = object.groupTo;
+        if (!entity.isSingleCustomObject(object.entity) || !group.viewType.isList() || group.isInTree() || group.setGroupMode != null
+                || isHidden(group) || !group.toUpdate())
+            return null;
+        DataObject row = session.getDataObject(object.getBaseClass(), id);
+        return new Query<Object, Object>(MapFact.EMPTYREV(), group.getWhere(MapFact.singleton(object, row.getExpr()), getModifier())).execute(this).isEmpty() ? null : row;
+    }
+
     private ImMap<ObjectInstance, Expr> overrideColumnKeys(ImRevMap<ObjectInstance, KeyExpr> mapKeys, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) {
         // замещение с добавлением
         return MapFact.override(mapKeys, columnKeys.mapValues(ObjectValue::getExpr));
