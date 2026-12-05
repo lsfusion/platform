@@ -4,6 +4,7 @@ import lsfusion.server.data.expr.formula.SQLSyntaxType;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.physics.admin.Settings;
+import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.id.resolve.NamespaceElementFinder.FoundItem;
 import org.antlr.runtime.BaseRecognizer;
 import org.antlr.runtime.RecognitionException;
@@ -102,12 +103,21 @@ public class ScriptingErrorLog {
     }
 
     private String getPosition(ScriptParser parser, RecognitionException e) {
-        String module = moduleId.isEmpty() ? getModulePath(parser) : moduleId;
-        return parser.getLsfConsoleLink(module, e.line, e.charPositionInLine + 1, lineNumberShift);
+        return getPosition(parser, e.line, e.charPositionInLine + 1);
     }
 
     public String getPosition(ScriptParser parser) {
         return getPosition(parser, new SemanticErrorException(parser.getCurrentParser().input));
+    }
+
+    // where a parse step stopped, for the stack of what it stopped on : a debug point counts its line and column from 0
+    public String getPosition(ScriptParser parser, DebugInfo.DebugPoint point) {
+        return getPosition(parser, point.line + 1, point.offset + 1);
+    }
+
+    private String getPosition(ScriptParser parser, int line, int position) {
+        String module = moduleId.isEmpty() ? getModulePath(parser) : moduleId;
+        return parser.getLsfConsoleLink(module, line, position, lineNumberShift);
     }
 
     //If the error occurs in the moduleHeader rule, moduleId is not yet set

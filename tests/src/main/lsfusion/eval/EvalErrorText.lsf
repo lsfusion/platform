@@ -36,3 +36,11 @@ testEvalErrorNamesTheLinesOfAMetacodeCall 'An error in a metacode an EVAL script
     eetEval('run() \{ \}\n@eetBrokenMeta(a);');
     assertTrue(messageCaughtException() LIKE '%NSNAME:2:%EvalErrorText:10:%eetMissingInMeta%', 'the script calling a metacode of the logics failed with ' + messageCaughtException());
 }
+
+// the stack of an error names where the parse stopped, its line counted as the error's text counts it : from the
+// script's first line
+testEvalErrorStackNamesTheLineOfTheError 'The stack of an error of an EVAL script names the line its text names' () {
+    eetEval('run() \{\n    eetMissingOnLine2() <- 1;\n\}');
+    assertTrue(messageCaughtException() LIKE '%NSNAME:2:%eetMissingOnLine2%', 'the script failed with ' + messageCaughtException());
+    assertTrue(lsfStackTraceCaughtException() LIKE '%Error during parsing at UNIQUE%NSNAME:2:%', 'the stack of the error names another line: ' + lsfStackTraceCaughtException());
+}

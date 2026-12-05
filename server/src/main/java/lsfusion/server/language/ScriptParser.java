@@ -124,8 +124,7 @@ public class ScriptParser {
                 parser.script();
             }
         } catch (Throwable t) {
-            DebugInfo.DebugPoint cdg = parser.getCurrentDebugPoint();
-            ExecutionStackAspect.setExceptionStackString("Error during parsing at " + getLsfConsoleLink(cdg.moduleName, cdg.line, cdg.offset, 0));
+            ExecutionStackAspect.setExceptionStackString("Error during parsing at " + LM.getErrLog().getPosition(this, parser.getCurrentDebugPoint()));
             throw ExceptionUtils.propagate(t, RecognitionException.class);
         } finally {
             parsers.pop();
