@@ -1,0 +1,75 @@
+MODULE ExtendStatements;
+
+REQUIRE TestUtils, KeptStatements;
+
+// a statement that extends an element another statement declares - an implementation of an abstract property or action
+// (+=, +), an aspect of an action (BEFORE, AFTER), EXTEND FORM, DESIGN, EXTEND CLASS, EXTEND WINDOW, HIDE WINDOW -
+// declares no element by a name, and so does a NAVIGATOR statement, which makes and changes many. The logics
+// kept of it only what it changed in the element : neither where the statement is nor its text. The module that writes
+// it keeps it now, as an event - what it extends, where it starts, its text and the properties and actions it is made of.
+// The test names the lines of the statements below, so a line added above one moves it
+
+CLASS EsOrder;
+esNumber = DATA INTEGER (EsOrder);
+esDate = DATA DATE (EsOrder);
+esTotal = ABSTRACT INTEGER (EsOrder);
+esLabel = ABSTRACT CASE STRING (EsOrder);
+esPost ABSTRACT LIST (EsOrder);
+esCheck ABSTRACT CASE (EsOrder);
+esLog (EsOrder o) { esNumber(o) <- 0; }
+
+esTotal(EsOrder o) += esNumber(o);
+esLabel(EsOrder o) += WHEN esDate(o) THEN 'dated';
+esPost(EsOrder o) + { esNumber(o) <- 1; }
+esCheck(EsOrder o) + WHEN esNumber(o) > 0 THEN { esDate(o) <- NULL; }
+BEFORE esLog(EsOrder o) DO esPost(o);
+AFTER esLog(EsOrder o) DO { esDate(o) <- NULL; }
+
+// a statement a metacode generates : its text is the generated one
+META esImplement(property)
+    esPost(EsOrder o) + { property(o) <- 2; }
+END
+@esImplement(esNumber);
+
+// the statements that extend a form, which a FORM statement declares
+FORM esOrders OBJECTS o = EsOrder;
+EXTEND FORM esOrders PROPERTIES(o) esNumber;
+DESIGN esOrders { OBJECTS { caption = 'Orders'; } }
+
+// the statements that extend a class and a window - what draws it, how it draws forms -, and a NAVIGATOR statement
+CLASS EsState { esNew 'New' }
+EXTEND CLASS EsState { esClosed 'Closed' }
+WINDOW esWindow 'Extend' VERTICAL POSITION(20, 17, 80, 1) HIDETITLE;
+EXTEND WINDOW esWindow CUSTOM 'EsNothing';
+HIDE WINDOW esWindow;
+WINDOW esForms FORMS POSITION(20, 18, 80, 1) HIDETITLE;
+EXTEND WINDOW esForms FORMS TABBED;
+HIDE WINDOW esForms;
+NAVIGATOR {
+    NEW FOLDER esFolder 'Extend' WINDOW toolbar {
+        NEW esOrders;
+    }
+}
+
+esReadKept INTERNAL 'lsfusion.tests.ReadStatementsAction' ();
+
+testExtendStatementsKept 'A module keeps its statements that extend an element' () {
+    esReadKept();
+    // the statements of the step of the classes are kept before the others
+    ksAssertKept(0, 'EXTEND ExtendStatements.EsState ExtendStatements(41:1) of : EXTEND CLASS EsState \{ esClosed \'Closed\' \}');
+    ksAssertKept(1, 'EXTEND ExtendStatements.esTotal[ExtendStatements.EsOrder] ExtendStatements(21:1) of property: esTotal(EsOrder o) += esNumber(o);');
+    ksAssertKept(2, 'EXTEND ExtendStatements.esLabel[ExtendStatements.EsOrder] ExtendStatements(22:1) of property, property: esLabel(EsOrder o) += WHEN esDate(o) THEN \'dated\';');
+    ksAssertKept(3, 'EXTEND ExtendStatements.esPost[ExtendStatements.EsOrder] ExtendStatements(23:1) of action: esPost(EsOrder o) + \{ esNumber(o) <- 1; \}');
+    ksAssertKept(4, 'EXTEND ExtendStatements.esCheck[ExtendStatements.EsOrder] ExtendStatements(24:1) of action, property: esCheck(EsOrder o) + WHEN esNumber(o) > 0 THEN \{ esDate(o) <- NULL; \}');
+    ksAssertKept(5, 'EXTEND ExtendStatements.esLog[ExtendStatements.EsOrder] ExtendStatements(25:1) of action: BEFORE esLog(EsOrder o) DO esPost(o);');
+    ksAssertKept(6, 'EXTEND ExtendStatements.esLog[ExtendStatements.EsOrder] ExtendStatements(26:1) of action: AFTER esLog(EsOrder o) DO \{ esDate(o) <- NULL; \}');
+    ksAssertKept(7, 'EXTEND ExtendStatements.esPost[ExtendStatements.EsOrder] ExtendStatements(33:5↕) of action: esPost(EsOrder o) + \{ esNumber(o) <- 2; \}');
+    ksAssertKept(8, 'EXTEND ExtendStatements.esOrders ExtendStatements(36:1) of : EXTEND FORM esOrders PROPERTIES(o) esNumber;');
+    ksAssertKept(9, 'EXTEND ExtendStatements.esOrders ExtendStatements(37:1) of : DESIGN esOrders \{ OBJECTS \{ caption = \'Orders\'; \} \}');
+    ksAssertKept(10, 'EXTEND ExtendStatements.esWindow ExtendStatements(43:1) of : EXTEND WINDOW esWindow CUSTOM \'EsNothing\';');
+    ksAssertKept(11, 'EXTEND ExtendStatements.esWindow ExtendStatements(44:1) of : HIDE WINDOW esWindow;');
+    ksAssertKept(12, 'EXTEND ExtendStatements.esForms ExtendStatements(46:1) of : EXTEND WINDOW esForms FORMS TABBED;');
+    ksAssertKept(13, 'EXTEND ExtendStatements.esForms ExtendStatements(47:1) of : HIDE WINDOW esForms;');
+    ksAssertKept(14, 'NAVIGATOR ExtendStatements(48:1) of : NAVIGATOR \{\n    NEW FOLDER esFolder \'Extend\' WINDOW toolbar \{\n        NEW esOrders;\n    \}\n\}');
+    assertNull(ksKept(15), 'one statement more is kept: ' + ksKept(15));
+}

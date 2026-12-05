@@ -4,8 +4,8 @@ REQUIRE TestUtils;
 
 // an event (WHEN, ON), a calculated event (<- ... WHEN), a constraint (CONSTRAINT, =>) and an index (INDEX) declare no
 // element by a name, and the logics kept of them only what runs them : an action, a field of a property or of a table.
-// A module keeps these statements now - the kind, where the statement starts and the properties and actions it is
-// made of. The test names the lines of the statements below, so a line added above one moves it
+// A module keeps these statements now - the kind, where the statement starts, its text and the properties and actions
+// it is made of. The test names the lines of the statements below, so a line added above one moves it
 
 CLASS KsOrder;
 ksNumber = DATA INTEGER (KsOrder);
@@ -26,7 +26,7 @@ CONSTRAINT ksNumber(KsOrder o) < 0 CHECKED BY ksTotal[KsOrder]
 ksDate(KsOrder o) => ksNumber(o);
 INDEX ksNumber(KsOrder o), o;
 
-// a statement a metacode generates : it starts on a line of the generated code
+// a statement a metacode generates : its text is the generated one
 META ksDefineIndex(property)
     INDEX property(KsOrder o);
 END
@@ -36,7 +36,7 @@ END
 ksCode = DATA STRING[10] (KsOrder) INDEXED NONULL;
 
 // the statements the module keeps, by their order in the code, from 0, as of the last ksReadKept() : each as its kind,
-// where it starts and what it is made of - a property or an action by its name, one of no name as that word
+// where it starts, what it is made of - a property or an action by its name, one of no name as that word - and its text
 ksKept = DATA LOCAL TEXT (INTEGER);
 ksReadKept INTERNAL 'lsfusion.tests.ReadStatementsAction' ();
 
@@ -46,13 +46,13 @@ ksAssertKept (INTEGER index, TEXT statement) {
 
 testStatementsKept 'A module keeps its statements that declare no element by a name' () {
     ksReadKept();
-    ksAssertKept(0, 'EVENT KeptStatements(18:1) of KeptStatements.ksDate[KeptStatements.KsOrder], property, action');
-    ksAssertKept(1, 'EVENT KeptStatements(19:1) of action');
-    ksAssertKept(2, 'EVENT KeptStatements(21:1) of KeptStatements.ksCleared[]');
-    ksAssertKept(3, 'CALCULATED_EVENT KeptStatements(22:1) of KeptStatements.ksNumber[KeptStatements.KsOrder], property, KeptStatements.ksTotal[KeptStatements.KsOrder]');
-    ksAssertKept(4, 'CONSTRAINT KeptStatements(24:1) of KeptStatements.ksDate[KeptStatements.KsOrder], property, property');
-    ksAssertKept(5, 'CONSTRAINT KeptStatements(26:1) of KeptStatements.ksNumber[KeptStatements.KsOrder], KeptStatements.ksDate[KeptStatements.KsOrder]');
-    ksAssertKept(6, 'INDEX KeptStatements(27:1) of KeptStatements.ksNumber[KeptStatements.KsOrder]');
-    ksAssertKept(7, 'INDEX KeptStatements(34:5↕) of KeptStatements.ksDate[KeptStatements.KsOrder]');
+    ksAssertKept(0, 'EVENT KeptStatements(18:1) of KeptStatements.ksDate[KeptStatements.KsOrder], property, action: WHEN SET(ksNumber(KsOrder o)) ORDER ksDate(o) DO ksPost(o);');
+    ksAssertKept(1, 'EVENT KeptStatements(19:1) of action: ON LOCAL FORMS ksOrders \{ ksTotal(KsOrder o) <- NULL; \}');
+    ksAssertKept(2, 'EVENT KeptStatements(21:1) of KeptStatements.ksCleared[]: ON ksCleared LOCAL FORMS ksOrders \{ ksDate(KsOrder o) <- NULL; \}');
+    ksAssertKept(3, 'CALCULATED_EVENT KeptStatements(22:1) of KeptStatements.ksNumber[KeptStatements.KsOrder], property, KeptStatements.ksTotal[KeptStatements.KsOrder]: ksTotal(KsOrder o) <- ksNumber(o) WHEN SET(ksDate(o));');
+    ksAssertKept(4, 'CONSTRAINT KeptStatements(24:1) of KeptStatements.ksDate[KeptStatements.KsOrder], property, property: CONSTRAINT ksNumber(KsOrder o) < 0 CHECKED BY ksTotal[KsOrder]\n    MESSAGE \'The number of an order is negative\' PROPERTIES ksDate(o), o;');
+    ksAssertKept(5, 'CONSTRAINT KeptStatements(26:1) of KeptStatements.ksNumber[KeptStatements.KsOrder], KeptStatements.ksDate[KeptStatements.KsOrder]: ksDate(KsOrder o) => ksNumber(o);');
+    ksAssertKept(6, 'INDEX KeptStatements(27:1) of KeptStatements.ksNumber[KeptStatements.KsOrder]: INDEX ksNumber(KsOrder o), o;');
+    ksAssertKept(7, 'INDEX KeptStatements(34:5↕) of KeptStatements.ksDate[KeptStatements.KsOrder]: INDEX ksDate(KsOrder o);');
     assertNull(ksKept(8), 'one statement more is kept: ' + ksKept(8));
 }

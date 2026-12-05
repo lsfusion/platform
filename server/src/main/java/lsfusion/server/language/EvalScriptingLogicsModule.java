@@ -94,7 +94,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedIndex(String dbName, List<TypedParameter> params, List<LPWithParams> lps, IndexType indexType, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedIndex(String dbName, List<TypedParameter> params, List<LPWithParams> lps, IndexType indexType, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("INDEX statement");
     }
 
@@ -104,17 +104,17 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    <T extends PropertyInterface> void addScriptedConstraint(LP<T> property, List<TypedParameter> context, Event event, boolean checked, List<NamedPropertyUsage> propUsages, LP<?> messageProperty, List<LPWithParams> properties, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    <T extends PropertyInterface> void addScriptedConstraint(LP<T> property, List<TypedParameter> context, Event event, boolean checked, List<NamedPropertyUsage> propUsages, LP<?> messageProperty, List<LPWithParams> properties, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("CONSTRAINT statement");
     }
 
     @Override
-    public void addScriptedWhen(LPWithParams whenProp, List<TypedParameter> newContext, LAWithParams event, List<LPWithParams> orders, boolean descending, Event baseEvent, List<LPWithParams> noInline, boolean forceInline, DebugInfo.DebugPoint debugPoint, LocalizedString debugCaption) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWhen(LPWithParams whenProp, List<TypedParameter> newContext, LAWithParams event, List<LPWithParams> orders, boolean descending, Event baseEvent, List<LPWithParams> noInline, boolean forceInline, DebugInfo.DebugPoint debugPoint, LocalizedString debugCaption, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("WHEN statement");
     }
 
     @Override
-    public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("ON statement");
     }
 
@@ -159,13 +159,13 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedWriteWhen(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, LPWithParams valueProp, LPWithParams whenProp, boolean action, DebugInfo.DebugPoint debugPoint) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedWriteWhen(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, LPWithParams valueProp, LPWithParams whenProp, boolean action, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("<- ... WHEN statement");
     }
 
     @Override
     public void addScriptedFollows(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, List<PropertyFollowsDebug> resolveOptions, 
-                                   LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint, DebugInfo.DebugPoint statementPoint) throws ScriptingErrorLog.SemanticErrorException {
+                                   LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint, DebugInfo.DebugPoint statementPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("=> statement");
     }
 
@@ -183,12 +183,12 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addImplementationToAbstractProp(NamedPropertyUsage abstractPropUsage, List<TypedParameter> context, LPWithParams implement, LPWithParams when) throws ScriptingErrorLog.SemanticErrorException {
+    public void addImplementationToAbstractProp(NamedPropertyUsage abstractPropUsage, List<TypedParameter> context, LPWithParams implement, LPWithParams when, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("+= statement");
     }
 
     @Override
-    public void addImplementationToAbstractAction(NamedPropertyUsage abstractPropUsage, List<TypedParameter> context, LAWithParams implement, LPWithParams when, boolean optimisticAsync) throws ScriptingErrorLog.SemanticErrorException {
+    public void addImplementationToAbstractAction(NamedPropertyUsage abstractPropUsage, List<TypedParameter> context, LAWithParams implement, LPWithParams when, boolean optimisticAsync, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("ACTION+ statement");
     }
 
@@ -287,10 +287,10 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     // from the logics' navigator, still follow the React components the logics' navigator gives, whatever the copy draws the
     // windows with (sacrificed : the copy's values would have to reach the session the navigator reads the classes in)
     @Override
-    public void setWindowCustom(String name, String custom, LPWithParams customProperty) throws ScriptingErrorLog.SemanticErrorException {
+    public void setWindowCustom(String name, String custom, LPWithParams customProperty, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         if (!changesNavigator)
             emitEvalError("CUSTOM option of a WINDOW statement");
-        super.setWindowCustom(name, custom, customProperty);
+        super.setWindowCustom(name, custom, customProperty, debugPoint, script);
     }
 
     @Override
@@ -301,17 +301,17 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void setWindowFormsKind(String name, Boolean single, Integer closeDelay) throws ScriptingErrorLog.SemanticErrorException {
+    public void setWindowFormsKind(String name, Boolean single, Integer closeDelay, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         if (!changesNavigator)
             emitEvalError("WINDOW statement");
-        super.setWindowFormsKind(name, single, closeDelay);
+        super.setWindowFormsKind(name, single, closeDelay, debugPoint, script);
     }
 
     @Override
-    public void hideWindow(String name) throws ScriptingErrorLog.SemanticErrorException {
+    public void hideWindow(String name, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         if (!changesNavigator)
             emitEvalError("HIDE WINDOW statement");
-        super.hideWindow(name);
+        super.hideWindow(name, debugPoint, script);
     }
 
     @Override
@@ -358,7 +358,7 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     }
 
     @Override
-    public void addScriptedAspect(NamedPropertyUsage mainPropUsage, List<TypedParameter> mainPropParams, LAWithParams action, boolean before) throws ScriptingErrorLog.SemanticErrorException {
+    public void addScriptedAspect(NamedPropertyUsage mainPropUsage, List<TypedParameter> mainPropParams, LAWithParams action, boolean before, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError(before ? "BEFORE statement" : "AFTER statement");
     }
 

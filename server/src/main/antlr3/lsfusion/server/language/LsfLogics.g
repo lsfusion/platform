@@ -442,9 +442,12 @@ classStatement
 	;
 
 extendClassStatement
+@init {
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
+}
 @after {
 	if (inMetaClassTableParseState()) {
-		self.extendClass($className.sid, $classData.names, $classData.captions, $classData.images, $classData.parents);
+		self.extendClass($className.sid, $classData.names, $classData.captions, $classData.images, $classData.parents, point, $text);
 	}
 }
 	:	'EXTEND' 'CLASS' 
@@ -517,6 +520,8 @@ scope {
 	    $formStatement::form.getForm().addFormOrDesignStatementTokens(formStatementTokens);
         if(initialDeclaration)
             self.finalizeScriptedForm($formStatement::form, $text);
+        else
+            self.addScriptedExtend($formStatement::form.getForm(), point, $text);
 	}
 }
 	:	{ self.getParser().enterFormOrDesignStatementState(); }
@@ -5057,10 +5062,11 @@ scope {
 @init {
 	List<TypedParameter> context = new ArrayList<>();
 	LPWithParams when = null;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-        self.addImplementationToAbstractProp($prop.propUsage, $list.params, $expr.property, when);
+        self.addImplementationToAbstractProp($prop.propUsage, $list.params, $expr.property, when, point, $text);
 	}
 }
 	:	prop=propertyUsage 
@@ -5087,10 +5093,11 @@ scope {
 	LPWithParams when = null;
 
 	boolean optimisticAsync = false;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-        self.addImplementationToAbstractAction($prop.propUsage, $list.params, $actionDB.action, when, optimisticAsync);
+        self.addImplementationToAbstractAction($prop.propUsage, $list.params, $actionDB.action, when, optimisticAsync, point, $text);
 	}
 }
 	:	'ACTION'?
@@ -5120,7 +5127,7 @@ constraintStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedConstraint(property, context, $et.event, checked, propUsages, $message.property.getLP(), properties, debugPoint);
+		self.addScriptedConstraint(property, context, $et.event, checked, propUsages, $message.property.getLP(), properties, debugPoint, $text);
 	}
 }
 	:	'CONSTRAINT'
@@ -5158,7 +5165,7 @@ followsStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedFollows(mainProp, context, $fcl.pfollows, $fcl.prop, $fcl.event, $fcl.debug, point);
+		self.addScriptedFollows(mainProp, context, $fcl.pfollows, $fcl.prop, $fcl.event, $fcl.debug, point, $text);
 	}
 }
 	:	prop=mappedProperty { mainProp = $prop.propUsage; context = $prop.mapping; }
@@ -5201,7 +5208,7 @@ writeWhenStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedWriteWhen($mainProp.propUsage, $mainProp.mapping, $valueExpr.property, $whenExpr.property, action, point);
+		self.addScriptedWriteWhen($mainProp.propUsage, $mainProp.mapping, $valueExpr.property, $whenExpr.property, action, point, $text);
 	}
 }
 	:	mainProp=mappedProperty
@@ -5236,7 +5243,7 @@ eventStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedWhen($whenExpr.property, context, $action.action, orderProps, descending, $et.event, $in.noInline, $in.forceInline, debug, null);
+		self.addScriptedWhen($whenExpr.property, context, $action.action, orderProps, descending, $et.event, $in.noInline, $in.forceInline, debug, null, $text);
 	} 
 }
 	:	'WHEN'
@@ -5271,7 +5278,7 @@ globalEventStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedGlobalEvent($action.action, $et.event, single, point);
+		self.addScriptedGlobalEvent($action.action, $et.event, single, point, $text);
 	}
 }
 	:	'ON' 
@@ -5357,10 +5364,11 @@ inlineStatement[List<TypedParameter> context] returns [List<LPWithParams> noInli
 aspectStatement
 @init {
 	boolean before = true;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedAspect($mainProp.propUsage, $mainProp.mapping, $action.action, before);
+		self.addScriptedAspect($mainProp.propUsage, $mainProp.mapping, $action.action, before, point, $text);
 	}
 }
 	:	(	'BEFORE' 
@@ -5414,7 +5422,7 @@ indexStatement
 }
 @after {
 	if (inMainParseState()) {
-		self.addScriptedIndex($dbName.val, context, $list.props, indexType, point);
+		self.addScriptedIndex($dbName.val, context, $list.props, indexType, point, $text);
 	}	
 }
 	:	'INDEX' (dbName=stringLiteralNoID)? ('LIKE' { indexType = IndexType.LIKE; } | 'MATCH' { indexType = IndexType.MATCH; })? list=nonEmptyMappedPropertyOrSimpleParamList[context] ';'
@@ -5466,12 +5474,13 @@ windowExtendStatement
 @init {
 	Boolean single = null;
 	Integer closeDelay = null;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 	:	'EXTEND' 'WINDOW' wid=compoundID
 		(	cst=windowCustom ';'
 			{
 				if (inMainParseState()) {
-					self.setWindowCustom($wid.sid, $cst.custom, $cst.property);
+					self.setWindowCustom($wid.sid, $cst.custom, $cst.property, point, $text);
 				}
 			}
 		// how a window draws the forms opened into it is the other thing an EXTEND can turn over, and the only way
@@ -5480,7 +5489,7 @@ windowExtendStatement
 		|	'FORMS' (fk=formsKind { single = !$fk.tabbed; } (fc=formsClose { closeDelay = $fc.delay; })? | fc2=formsClose { closeDelay = $fc2.delay; }) ';'
 			{
 				if (inMainParseState()) {
-					self.setWindowFormsKind($wid.sid, single, closeDelay);
+					self.setWindowFormsKind($wid.sid, single, closeDelay, point, $text);
 				}
 			}
 		)
@@ -5499,10 +5508,13 @@ windowCustom returns [String custom, LPWithParams property]
 	;
 
 windowHideStatement
+@init {
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
+}
 	:	'HIDE' 'WINDOW' wid=compoundID ';'
 		{
 			if (inMainParseState()) {
-				self.hideWindow($wid.sid);
+				self.hideWindow($wid.sid, point, $text);
 			}
 		}
 	;
@@ -5566,6 +5578,14 @@ orientation returns [Orientation val]
 ////////////////////////////////////////////////////////////////////////////////
 
 navigatorStatement
+@init {
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
+}
+@after {
+	if (inMainParseState()) {
+		self.addScriptedNavigator(point, $text);
+	}
+}
 	:	'NAVIGATOR'
 		// what lays the navigator's windows out instead of the standard layout - said of the navigator as a whole, so
 		// it is an option of the statement and not of an element
@@ -5720,10 +5740,12 @@ scope {
 	ScriptingFormView formView = null;
 	boolean applyDefault = false;
 	List<String> designStatementTokens;
+	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
 	    formView.getView().entity.addFormOrDesignStatementTokens(designStatementTokens);
+	    self.addScriptedExtend(formView.getView().entity, point, $text);
 	}
 }
 	:   { self.getParser().enterFormOrDesignStatementState(); }
