@@ -1450,7 +1450,7 @@ public class CompiledQuery<K,V> extends ImmutableObject {
 
                 String fromSelect = compiled.fillSelect(new Result<>(), fromPropertySelect, whereSelect, subQueries, params, mSubEnv, pushPrefix(debugInfoWriter, "GROUP", innerJoin));
 
-                // the expressions before WITHIN ORDER are grouped by as the keys, by number: written in GROUP BY a constant is refused or taken for a column number
+                // the expressions of an ordered-set aggregate - the ones before WITHIN ORDER and the first one, its conditions on the rows - are grouped by as the keys, by number: written in GROUP BY a constant is refused or taken for a column number
                 ImMap<String, String> keySelect = group.addExcl(mOrderedSetExprs.immutable().mapRevKeys(new GenFieldNameIndex("a", ""))).join(fromPropertySelect.result);
                 ImMap<String, String> propertySelect = queries.mapValues(value -> value.getSource(fromPropertySelect.result, compiled.getMapPropertyReaders(), query, syntax, mSubEnv, exprs.get(value).getType()));
                 ImSet<String> areKeyValues = group.filterValues(compiled.arePropValues).keys();

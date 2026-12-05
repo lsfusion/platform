@@ -258,7 +258,7 @@ public abstract class GroupType implements AggrType {
             return setOrdered;
         }
 
-        // a group puts its conditions into its first expression: rows of another query of the select, NULL there, split the group
+        // a group puts its conditions into its first expression, which the call does not get: rows of another query of the select, NULL there, would split the group
         public boolean nullsNotAllowed() {
             return setOrdered;
         }

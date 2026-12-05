@@ -38,6 +38,8 @@ User-defined DBMS aggregate functions and custom aggregate functions declared in
 
 The additional arguments of an ordered-set aggregate are passed to it once per group. An object collection for which one of them is `NULL` takes no part in the calculation, and for the other object collections of the group each of them must have the same value. This is not checked: if an argument takes different values inside a group, the results of the query that reads the aggregate are undefined.
 
+If no object collection of a group is left after the selection and the slice, an ordered-set aggregate is `NULL`, whatever its function returns for no values.
+
 The result class of a custom aggregate may be set explicitly. Otherwise it is inferred from the values that drive the aggregation: the aggregated operand values for a regular custom aggregate, or the ordered sample for an ordered-set aggregate.
 
 ### Language

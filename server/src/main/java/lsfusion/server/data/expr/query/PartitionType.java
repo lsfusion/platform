@@ -167,7 +167,7 @@ public abstract class PartitionType implements AggrType {
         ImSet<PartitionToken> partitions = sourcePartitions.mapRev(castParams);
 
         PartitionCalc result = getPartitionCalc(syntax, type, typeEnv, mCalcTokens, exprs, orders, partitions);
-        // the inputs a calculation takes (a custom window leaves its first expression out): one that none takes would be carried up by CompiledQuery's PartitionSelect as a result
+        // a select's inputs are the ones some calculation takes: CompiledQuery's PartitionSelect reads a token nothing takes as a result
         mTokens.exclAddAll(params.filterFnValuesRev(param -> !param.getNext().isEmpty()).reverse());
 
         ImMap<PartitionToken, String> tokens = mTokens.immutableCopy();
