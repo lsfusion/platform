@@ -48,6 +48,8 @@ import lsfusion.server.data.sql.adapter.DataAdapter;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.stat.Stat;
 import lsfusion.server.data.value.DataObject;
+import lsfusion.server.language.ScriptedElement;
+import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeFragment;
@@ -2104,6 +2106,22 @@ public abstract class BusinessLogics extends LifecycleAdapter implements Initial
     @IdentityLazy
     public FormEntity findForm(String canonicalName) {
         return findElementByCanonicalName(this, canonicalName, null, new ModuleFormFinder());
+    }
+
+    // the statement that declares an element, then those that extend it - of the logics' modules, by their order, in a
+    // module by its statements'. A statement of a code compiled while the server runs is kept by that code's module and
+    // is not among them. Walked when asked for : it is asked for when a form is customized
+    public ImList<String> getScripts(ScriptedElement element) {
+        MList<String> mScripts = ListFact.mList();
+        String script = element.getScript();
+        if (script != null) // an element no statement declares has none
+            mScripts.add(script);
+        for (LogicsModule module : getLogicModules())
+            if (module instanceof ScriptingLogicsModule)
+                for (ScriptedStatement statement : ((ScriptingLogicsModule) module).getStatements())
+                    if (statement.element == element)
+                        mScripts.add(statement.script);
+        return mScripts.immutableList();
     }
 
     @IdentityLazy

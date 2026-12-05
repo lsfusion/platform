@@ -512,20 +512,17 @@ scope {
 }
 @init {
 	boolean initialDeclaration = false;
-	List<String> formStatementTokens;
 	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-	    $formStatement::form.getForm().addFormOrDesignStatementTokens(formStatementTokens);
         if(initialDeclaration)
             self.finalizeScriptedForm($formStatement::form, $text);
         else
             self.addScriptedExtend($formStatement::form.getForm(), point, $text);
 	}
 }
-	:	{ self.getParser().enterFormOrDesignStatementState(); }
-	    (	declaration=formDeclaration { $formStatement::form = $declaration.form; initialDeclaration = true; }
+	:	(	declaration=formDeclaration { $formStatement::form = $declaration.form; initialDeclaration = true; }
 		|	extDecl=extendingFormDeclaration { $formStatement::form = $extDecl.form; }
 		)
 		(	formFormsList
@@ -551,7 +548,6 @@ scope {
 		|	formAPIList
 		)*
 		';'
-		{ formStatementTokens = self.getParser().leaveFormOrDesignStatementState(); }
 	;
 
 dialogFormDeclaration
@@ -5739,19 +5735,15 @@ scope {
 @init {
 	ScriptingFormView formView = null;
 	boolean applyDefault = false;
-	List<String> designStatementTokens;
 	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-	    formView.getView().entity.addFormOrDesignStatementTokens(designStatementTokens);
 	    self.addScriptedExtend(formView.getView().entity, point, $text);
 	}
 }
-	:   { self.getParser().enterFormOrDesignStatementState(); }
-	    header=designHeader	{ $designStatement::design = formView = $header.view; }
+	:	header=designHeader	{ $designStatement::design = formView = $header.view; }
 		componentStatementBody[formView == null ? null : formView.getMainContainer()]
-		{ designStatementTokens = self.getParser().leaveFormOrDesignStatementState(); }
 	;
 
 designHeader returns [ScriptingFormView view]

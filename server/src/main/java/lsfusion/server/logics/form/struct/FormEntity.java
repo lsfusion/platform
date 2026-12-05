@@ -23,7 +23,6 @@ import lsfusion.server.base.caches.ManualLazy;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.base.version.ComplexLocation;
 import lsfusion.server.base.version.NFFact;
-import lsfusion.server.base.version.NFLazy;
 import lsfusion.server.base.version.Version;
 import lsfusion.server.base.version.interfaces.*;
 import lsfusion.server.data.sql.exception.SQLHandledException;
@@ -101,7 +100,6 @@ import lsfusion.server.physics.dev.integration.external.to.CallHTTPAction;
 import lsfusion.server.physics.dev.integration.external.to.ExternalLSFAction;
 import lsfusion.server.physics.dev.integration.external.to.InternalClientAction;
 import lsfusion.server.physics.dev.property.IsDevProperty;
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONObject;
 
@@ -163,20 +161,6 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
 
     public String getScript() {
         return script;
-    }
-
-    public List<String> formOrDesignStatementList = new ArrayList<>();
-    // modules that do not require each other are parsed at once, and two of them can extend one form
-    @NFLazy
-    public void addFormOrDesignStatementTokens(List<String> tokens) {
-        String result = StringUtils.join(tokens, "");
-        while(result.startsWith("\r") || result.startsWith("\n"))
-            result = result.substring(1);
-        formOrDesignStatementList.add(result);
-    }
-    @NFLazy
-    public String getCode() {
-        return StringUtils.join(formOrDesignStatementList, "\n");
     }
 
     public static class EventAction implements MappingInterface<EventAction> {

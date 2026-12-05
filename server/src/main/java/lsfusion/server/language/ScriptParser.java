@@ -68,9 +68,6 @@ public class ScriptParser {
         private final int prevMetaToken;
         private final List<Pair<String, Boolean>> metaTokens;
         private final boolean insideNonEnabledMeta;
-        private final boolean insideFormOrDesignStatement;
-        private final int prevFormOrDesignStatementToken;
-        private final List<String> formOrDesignStatementTokens;
 
         private RecoveryPoint(ScriptParser parser, ScriptingLogicsModule LM) {
             prevScope = LM.getPrevScope();
@@ -84,9 +81,6 @@ public class ScriptParser {
             prevMetaToken = parser.prevMetaToken;
             metaTokens = parser.metaTokens;
             insideNonEnabledMeta = parser.insideNonEnabledMeta;
-            insideFormOrDesignStatement = parser.insideFormOrDesignStatement;
-            prevFormOrDesignStatementToken = parser.prevFormOrDesignStatementToken;
-            formOrDesignStatementTokens = parser.formOrDesignStatementTokens;
         }
     }
 
@@ -107,9 +101,6 @@ public class ScriptParser {
         prevMetaToken = point.prevMetaToken;
         metaTokens = point.metaTokens;
         insideNonEnabledMeta = point.insideNonEnabledMeta;
-        insideFormOrDesignStatement = point.insideFormOrDesignStatement;
-        prevFormOrDesignStatementToken = point.prevFormOrDesignStatementToken;
-        formOrDesignStatementTokens = point.formOrDesignStatementTokens;
     }
 
     public void initParseStep(ScriptingLogicsModule LM, CharStream stream, State state) throws RecognitionException {
@@ -288,44 +279,6 @@ public class ScriptParser {
 
     public boolean isInsideMetacode() {
         return parsers.size() > 1;
-    }
-
-    private boolean insideFormOrDesignStatement = false;
-    private int prevFormOrDesignStatementToken;
-    private List<String> formOrDesignStatementTokens;
-    public void enterFormOrDesignStatementState() {
-        insideFormOrDesignStatement = true;
-        // same as for the metacode body above : only the main pass keeps the statement text
-        formOrDesignStatementTokens = currentState == State.MAIN ? new ArrayList<>() : null;
-        markFormOrDesignStatementCode();
-    }
-
-    public void grabFormOrDesignStatementCode() {
-        if(!insideFormOrDesignStatement || formOrDesignStatementTokens == null)
-            return;
-
-        Parser curParser = getCurrentParser();
-        int newToken = curParser.input.index();
-        for(int i = prevFormOrDesignStatementToken; i < newToken; i++) {
-            formOrDesignStatementTokens.add(curParser.input.get(i).getText());
-        }
-        prevFormOrDesignStatementToken = newToken;
-    }
-
-    private void markFormOrDesignStatementCode() {
-        Token prevToken = getCurrentParser().input.LT(-1);
-        prevFormOrDesignStatementToken = prevToken != null ? prevToken.getTokenIndex() + 1 : 0;
-    }
-
-    public List<String> leaveFormOrDesignStatementState() {
-        grabFormOrDesignStatementCode();
-
-        List<String> result = formOrDesignStatementTokens;
-
-        formOrDesignStatementTokens = null;
-        insideFormOrDesignStatement = false;
-
-        return result;
     }
 
     public LsfLogicsParser getCurrentParser() {

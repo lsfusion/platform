@@ -26,7 +26,7 @@ public class FormCustomizeAction extends FormFlowAction {
     @Override
     protected void executeForm(FormInstance form, ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         FormEntity formEntity = form.entity.getCustomizeForm();
-        context.getBL().systemEventsLM.customize.execute(context, new DataObject(formEntity.getSID()), new DataObject(formEntity.getCode()));
+        context.getBL().systemEventsLM.customize.execute(context, new DataObject(formEntity.getSID()), new DataObject(context.getBL().getScripts(formEntity).toString("\n")));
     }
 
     // for the toolbar's Customize and for one a form places itself

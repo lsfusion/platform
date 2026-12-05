@@ -1,0 +1,7 @@
+MODULE FormStatementsMore;
+
+REQUIRE FormStatements;
+
+// a module that extends a form another module declares : it keeps the statement, and the code of the form has it after
+// the statements of the module that declares the form (FormStatements.testStatementsKeptAsWritten)
+EXTEND FORM fsOrders PROPERTIES(o) fsMore = fsNumber;

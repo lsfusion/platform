@@ -2,17 +2,46 @@ MODULE FormStatements;
 
 REQUIRE TestUtils;
 
-// a form keeps the text of the FORM, EXTEND FORM and DESIGN statements that build it - the code a user customizes it by.
-// Modules that do not require each other are parsed at once, each in a thread of its own, so two of them that extend one
-// form add to its statements at once: they went into a plain list, and now and then the server's start failed with an
-// ArrayIndexOutOfBoundsException from it
+// a form keeps the text of its FORM statement, as every element keeps the statement that declares it, and the EXTEND FORM
+// and DESIGN statements that extend it are kept by the modules that write them. The code of a form, which its
+// customization shows, is collected of them : the FORM statement, then the others by the modules' order.
+// The text of a statement is the statement, from its first token to its last : a form kept with each of its statements
+// the comments and the empty lines around it - those above it, and those below it up to the next statement of the
+// module, the comment of that statement among them
 
-FORM fsForm 'Statements';
+CLASS FsOrder;
+fsNumber = DATA INTEGER (FsOrder);
+fsDate = DATA DATE (FsOrder);
 
-fsFailure = DATA LOCAL STRING ();
-fsAddAtOnce INTERNAL 'lsfusion.tests.AddFormStatementsAtOnceAction' ();
+// a comment above the first statement of the form
+FORM fsOrders 'Orders'
+    OBJECTS o = FsOrder // a comment inside a statement is its text
+    PROPERTIES(o) fsNumber
+;
+// a comment between two statements of the form
 
-testStatementsAddedAtOnce 'Statements two threads add to one form at once are both kept' () {
-    fsAddAtOnce();
-    assertNull(fsFailure(), fsFailure());
+EXTEND FORM fsOrders PROPERTIES(o) READONLY fsCopy = fsNumber;
+
+// the comment of a statement that is not the form's
+fsTotal = DATA INTEGER ();
+
+DESIGN fsOrders {
+    OBJECTS { caption = 'All orders'; }
+}
+// a comment below the last statement of the form
+
+// a statement a metacode generates : its text is the generated one, which the file does not have
+META fsExtend(property)
+    EXTEND FORM fsOrders PROPERTIES(o) property;
+END
+@fsExtend(fsDate);
+
+// the statements of FormStatementsMore, a module that requires this one, come after this module's
+testStatementsKeptAsWritten 'The code of a form is its statements, with nothing of what is around them' () {
+    assertScripts('form', 'FormStatements.fsOrders',
+        'FORM fsOrders \'Orders\'\n    OBJECTS o = FsOrder // a comment inside a statement is its text\n    PROPERTIES(o) fsNumber\n;\n' +
+        'EXTEND FORM fsOrders PROPERTIES(o) READONLY fsCopy = fsNumber;\n' +
+        'DESIGN fsOrders \{\n    OBJECTS \{ caption = \'All orders\'; \}\n\}\n' +
+        'EXTEND FORM fsOrders PROPERTIES(o) fsDate;\n' +
+        'EXTEND FORM fsOrders PROPERTIES(o) fsMore = fsNumber;');
 }

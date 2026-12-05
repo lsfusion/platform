@@ -124,3 +124,9 @@ assertDeclared (STRING type, STRING name, STRING point)
 // and its canonical name
 assertScript (STRING type, STRING name, TEXT script)
     INTERNAL 'lsfusion.tests.ScriptAction' (STRING, STRING, TEXT);
+
+// the whole code of an element - the statement that declares it and those that extend it, one after another, each from
+// a new line, as the customization of a form shows the form's - failing unless it is `scripts`. The element as in
+// assertScript
+assertScripts (STRING type, STRING name, TEXT scripts)
+    INTERNAL 'lsfusion.tests.ScriptsAction' (STRING, STRING, TEXT);
