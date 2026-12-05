@@ -1,0 +1,18 @@
+MODULE PartitionCustomTwins;
+
+REQUIRE TestUtils;
+
+// two equal custom windows of two properties, read in one query, are compared as twins: the comparison of their types
+// failed with a ClassCastException, casting the other one to a GROUP CUSTOM type
+CLASS PartitionCustomTwinsGame;
+pctTeam = DATA INTEGER (PartitionCustomTwinsGame);
+pctGoals = DATA INTEGER (PartitionCustomTwinsGame);
+pctSumA (PartitionCustomTwinsGame g) = PARTITION CUSTOM INTEGER 'sum' pctGoals(g) ORDER pctGoals(g), g BY pctTeam(g);
+pctSumB (PartitionCustomTwinsGame g) = PARTITION CUSTOM INTEGER 'sum' pctGoals(g) ORDER pctGoals(g), g BY pctTeam(g);
+
+testPartitionCustomTwins 'two equal PARTITION CUSTOM windows read together' () {
+    NEW a = PartitionCustomTwinsGame { pctTeam(a) <- 1; pctGoals(a) <- 2; }
+    NEW b = PartitionCustomTwinsGame { pctTeam(b) <- 1; pctGoals(b) <- 3; }
+    // the running sums are 2 and 5 in each window
+    assertEquals((GROUP SUM pctSumA(PartitionCustomTwinsGame g) (+) pctSumB(g) IF pctTeam(g) = 1), 14, 'two equal windows read together');
+}

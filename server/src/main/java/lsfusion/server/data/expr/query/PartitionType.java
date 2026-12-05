@@ -125,7 +125,7 @@ public abstract class PartitionType implements AggrType {
         }
 
         public boolean equals(Object o) {
-            return this == o || o instanceof Custom && aggrFunc.equals(((Custom) o).aggrFunc)  && BaseUtils.nullEquals(dataClass, ((GroupType.Custom) o).dataClass) && valueNull == ((GroupType.Custom) o).valueNull;
+            return this == o || o instanceof Custom && aggrFunc.equals(((Custom) o).aggrFunc)  && BaseUtils.nullEquals(dataClass, ((Custom) o).dataClass) && valueNull == ((Custom) o).valueNull;
         }
 
         public int hashCode() {
