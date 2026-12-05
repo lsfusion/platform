@@ -31,7 +31,7 @@ public class DeclaredAction extends InternalAction {
     private Object point(BusinessLogics BL, String type, String name) {
         switch (type) {
             case "property":
-                return BL.findProperty(name).getCreationPath();
+                return BL.findProperty(name).property.getCreationPath();
             case "class":
                 return BL.findClass(name).getDebugPoint();
             case "table":

@@ -32,11 +32,7 @@ public class ActionObjectEntity<P extends PropertyInterface> extends ActionOrPro
         this(property.action, MapFact.EMPTYREV());
     }
     public ActionObjectEntity(Action<P> property, ImRevMap<P, ObjectEntity> mapping) {
-        this(property, mapping, null, null, null);
-    }
-
-    public ActionObjectEntity(Action<P> property, ImRevMap<P, ObjectEntity> mapping, String creationScript, String creationPath, String path) {
-        super(property, mapping, creationScript, creationPath, path);
+        super(property, mapping);
     }
 
     public ActionObjectInstance<P> getInstance(InstanceFactory instanceFactory) {

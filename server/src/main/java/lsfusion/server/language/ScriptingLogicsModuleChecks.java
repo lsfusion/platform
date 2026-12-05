@@ -493,7 +493,7 @@ public class ScriptingLogicsModuleChecks {
 
     public void checkSessionProperty(LP<?> lp) throws ScriptingErrorLog.SemanticErrorException {
         if (!(lp.property instanceof SessionDataProperty)) {
-            errLog.emitNotSessionOrLocalPropertyError(parser, lp.getCreationScript());
+            errLog.emitNotSessionOrLocalPropertyError(parser, lp.property.getScript());
         }
     }
 

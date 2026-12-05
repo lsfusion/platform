@@ -20,9 +20,6 @@ import java.util.List;
 public abstract class LAP<T extends PropertyInterface, P extends ActionOrProperty<T>> {
 
     public ImOrderSet<T> listInterfaces;
-    private String creationScript = null;
-    private String creationPath = null;
-    private String path = null;
 
     public LAP(P property) {
         listInterfaces = property.getFriendlyOrderInterfaces();
@@ -69,32 +66,8 @@ public abstract class LAP<T extends PropertyInterface, P extends ActionOrPropert
         getActionOrProperty().drawOptions.setPivotOptions(pivotOptions);
     }
 
-    public String getCreationScript() {
-        return creationScript;
-    }
-
-    public void setCreationScript(String creationScript) {
-        this.creationScript = creationScript;
-    }
-
-    public String getCreationPath() {
-        return creationPath;
-    }
-
-    public void setCreationPath(String creationPath) {
-        this.creationPath = creationPath;
-    }
-
-    public String getPath() {
-        return path;
-    }
-
-    public void setPath(String path) {
-        this.path = path;
-    }
-
     public ActionOrPropertyObjectEntity<T, ?, ?> createObjectEntity(ImOrderSet<ObjectEntity> objects) {
-        return ActionOrPropertyObjectEntity.create(getActionOrProperty(), getRevMap(objects), creationScript, creationPath, path);
+        return ActionOrPropertyObjectEntity.create(getActionOrProperty(), getRevMap(objects));
     }
 
     public void setExplicitClasses(List<ResolveClassSet> signature) {

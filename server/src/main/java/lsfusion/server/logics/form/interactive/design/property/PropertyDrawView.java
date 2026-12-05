@@ -1,5 +1,6 @@
 package lsfusion.server.logics.form.interactive.design.property;
 
+import lsfusion.base.BaseUtils;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
@@ -451,9 +452,13 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
             if(binding.show(this, context)) {
                 ActionObjectEntity<?> eventAction = entity.getCheckedEventAction(actionSID, context);
                 if (eventAction != null && context.securityPolicy.checkPropertyViewPermission(eventAction.property)) {
-                    mContextMenuItems.exclAdd(actionSID, binding.action != null ?
-                            new ContextMenuInfo(binding.caption, binding.action.getActionOrProperty().getSID(), binding.action.getCreationPath(), binding.action.getPath())
-                            : new ContextMenuInfo(binding.caption, actionSID, eventAction.getCreationPath(), eventAction.getPath()));
+                    ActionOrProperty<?> action = eventAction.property;
+                    String sid = actionSID;
+                    if (binding.action != null) {
+                        action = binding.action.getActionOrProperty();
+                        sid = action.getSID();
+                    }
+                    mContextMenuItems.exclAdd(actionSID, new ContextMenuInfo(binding.caption, sid, action.getCreationPath(), action.getPath()));
                 }
             }
         }
@@ -805,9 +810,9 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
 
         pool.writeString(outStream, entity.getEventID());
 
-        pool.writeString(outStream, debug.getCreationScript());
-        pool.writeString(outStream, debug.getCreationPath());
-        pool.writeString(outStream, debug.getPath());
+        pool.writeString(outStream, BaseUtils.substring(debug.property.getScript(), 10000));
+        pool.writeString(outStream, debug.property.getCreationPath());
+        pool.writeString(outStream, debug.property.getPath());
         pool.writeString(outStream, entity.getFormPath());
 
         ImMap<KeyStroke, String> keyBindings = entity.getKeyBindings(pool.context);

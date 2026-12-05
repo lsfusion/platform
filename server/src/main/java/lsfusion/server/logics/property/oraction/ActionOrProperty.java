@@ -199,8 +199,30 @@ public abstract class ActionOrProperty<T extends PropertyInterface> extends Abst
     }
 
     protected DebugInfo debugInfo;
-    
+
     public abstract DebugInfo getDebugInfo();
+
+    // the statement that declares it by a name : its text and where it starts. The point of debugInfo is another one,
+    // where the definition starts - of a property after the `=`
+    private String script;
+    private DebugInfo.DebugPoint debugPoint;
+
+    public void setScriptInfo(String script, DebugInfo.DebugPoint debugPoint) {
+        this.script = script;
+        this.debugPoint = debugPoint;
+    }
+
+    public String getScript() {
+        return script;
+    }
+
+    public String getCreationPath() {
+        return debugPoint != null ? debugPoint.toString() : null;
+    }
+
+    public String getPath() {
+        return debugPoint != null ? debugPoint.path : null;
+    }
 
     public boolean isField() {
         return false;

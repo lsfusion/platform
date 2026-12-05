@@ -295,7 +295,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         for (int i = 0; i < clientPropertyDraw.interfacesTypes.length; i++) {
             propertyDraw.interfacesTypes[i] = typeConverter.convertOrCast(clientPropertyDraw.interfacesTypes[i]);
         }
-        propertyDraw.creationScript = clientPropertyDraw.creationScript;
+        propertyDraw.script = clientPropertyDraw.script;
         propertyDraw.creationPath = clientPropertyDraw.creationPath;
         propertyDraw.path = clientPropertyDraw.path;
         propertyDraw.formPath = clientPropertyDraw.formPath;

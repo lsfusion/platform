@@ -1,0 +1,29 @@
+MODULE PropertyScript;
+
+REQUIRE TestUtils;
+
+// a property and an action keep the statement that declares them - its text and where it starts - on themselves. They
+// were kept on the LP / LA the module finds by the name, so whoever had the property or the action alone - from a
+// form's group of properties, from what another property is made of - had neither
+
+CLASS PsOrder;
+psNumber 'Number' = DATA INTEGER (PsOrder)
+    INDEXED;
+psPost 'Post' (PsOrder o) { psNumber(o) <- 0; }
+
+// a statement a metacode generates : its text is the generated one, which the file does not have
+META psDefine(name)
+    ps###name = DATA STRING (PsOrder);
+END
+@psDefine(note);
+
+// a MATERIALIZED property the classes of its parameters are added to : the property declared, not the one of its expression
+psMark = DATA BOOLEAN (Object);
+psMarked (PsOrder o) = psMark(o) MATERIALIZED;
+
+testStatementKeptOnProperty 'A property and an action keep the text of the statement that declares them' () {
+    assertScript('property', 'PropertyScript.psNumber[PropertyScript.PsOrder]', 'psNumber \'Number\' = DATA INTEGER (PsOrder)\n    INDEXED;');
+    assertScript('action', 'PropertyScript.psPost[PropertyScript.PsOrder]', 'psPost \'Post\' (PsOrder o) \{ psNumber(o) <- 0; \}');
+    assertScript('property', 'PropertyScript.psNote[PropertyScript.PsOrder]', 'psNote = DATA STRING (PsOrder);');
+    assertScript('property', 'PropertyScript.psMarked[PropertyScript.PsOrder]', 'psMarked (PsOrder o) = psMark(o) MATERIALIZED;');
+}

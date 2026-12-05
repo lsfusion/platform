@@ -79,7 +79,7 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
     public String tableName;
     public String[] interfacesCaptions;
     public GClass[] interfacesTypes;
-    public String creationScript;
+    public String script;
     public String creationPath;
     public String path;
     public String formPath;
@@ -848,7 +848,7 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
                 String tableName = this.tableName != null ? this.tableName : "&lt;none&gt;";
                 String returnClass = this.returnClass != null ? this.returnClass.toString() : "";
                 String ifaceClasses = GwtSharedUtils.toString(", ", interfacesTypes);
-                String script = creationScript != null ? creationScript : "";
+                String script = this.script != null ? this.script : "";
 
                 return GwtSharedUtils.stringFormat(TOOL_TIP_FORMAT + getDetailedToolTipFormat(),
                         propCaption, bindingText, canonicalName, tableName, ifaceObjects, returnClass, ifaceClasses,

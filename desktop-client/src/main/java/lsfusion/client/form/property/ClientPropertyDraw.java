@@ -238,7 +238,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
     public boolean selectChangeValue;
     public String selectSeparator;
 
-    public String creationScript;
+    public String script;
     public String creationPath;
     public String path;
     public String formPath;
@@ -744,7 +744,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
 
         eventID = pool.readString(inStream);
 
-        creationScript = pool.readString(inStream);
+        script = pool.readString(inStream);
         creationPath = pool.readString(inStream);
         path = pool.readString(inStream);
         formPath = pool.readString(inStream);
@@ -918,7 +918,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
                 String tableName = this.tableName != null ? this.tableName : "&lt;none&gt;";
                 String ifaceClasses = BaseUtils.toString(", ", interfacesTypes);
                 String returnClass = this.returnClass != null ? this.returnClass.toString() : "";
-                String script = creationScript != null ? escapeLineBreakHTML(escapeHTML(creationScript)) : "";
+                String script = this.script != null ? escapeLineBreakHTML(escapeHTML(this.script)) : "";
                 
                 return String.format(TOOL_TIP_FORMAT + DETAILED_TOOL_TIP_FORMAT,
                         propCaption, bindingText, canonicalName, tableName, ifaceObjects, ifaceClasses, returnClass,

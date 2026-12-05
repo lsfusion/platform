@@ -42,7 +42,7 @@ public abstract class AutoFormEntity extends FormEntity {
     }
 
     public <I extends PropertyInterface, P extends ActionOrProperty<I>> PropertyDrawEntity<I, ?> addPropertyDraw(P property, Pair<ActionOrProperty, List<String>> inherited, ImOrderSet<I> orderInterfaces, ImRevMap<I, ObjectEntity> mapping, Version version) {
-        ActionOrPropertyObjectEntity<I, ?, ?> entity = ActionOrPropertyObjectEntity.create(property, mapping, null, null, null);
+        ActionOrPropertyObjectEntity<I, ?, ?> entity = ActionOrPropertyObjectEntity.create(property, mapping);
         return addPropertyDraw(entity, inherited, orderInterfaces, version);
     }
 

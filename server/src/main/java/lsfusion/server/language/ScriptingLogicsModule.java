@@ -6567,10 +6567,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         }
     }
 
-    public void setPropertyScriptInfo(LAP property, String script, DebugInfo.DebugPoint point) {
-        property.setCreationScript(script);
-        property.setCreationPath(point.toString());
-        property.setPath(point.path);
+    public void setScriptInfo(LAP<?, ?> property, String script, DebugInfo.DebugPoint point) {
+        property.getActionOrProperty().setScriptInfo(script, point);
     }
 
     private void parseStep(ScriptParser.State state) throws RecognitionException {

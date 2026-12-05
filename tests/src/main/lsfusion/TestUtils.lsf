@@ -118,3 +118,8 @@ readExcel (FILE file) {
 // code changes instead of the logics' - and its canonical name
 assertDeclared (STRING type, STRING name, STRING point)
     INTERNAL 'lsfusion.tests.DeclaredAction' (STRING, STRING, STRING);
+
+// the script the logics keeps of an element - the statement that declares it - failing unless it is `script`. The
+// element by its type, property or action, and its canonical name
+assertScript (STRING type, STRING name, TEXT script)
+    INTERNAL 'lsfusion.tests.ScriptAction' (STRING, STRING, TEXT);

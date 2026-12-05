@@ -1794,7 +1794,7 @@ scope {
 @after {
 	if (inMainParseState() && property != null) { // == null when native
 		property = self.addSettingsToProperty(property, propertyName, caption, context, signature, ps, point);
-	    self.setPropertyScriptInfo(property, $text, point);
+		self.setScriptInfo(property, $text, point);
 	}
 }
 	:	declaration=actionOrPropertyDeclaration { if ($declaration.params != null) { context = $declaration.params; dynamic = false; } }
@@ -1826,7 +1826,7 @@ scope {
 @after {
 	if (inMainParseState()) {
         self.addSettingsToAction(action, actionName, caption, context, signature, as);
-		self.setPropertyScriptInfo(action, $text, point);
+		self.setScriptInfo(action, $text, point);
 	}
 }
 	:	'ACTION'?

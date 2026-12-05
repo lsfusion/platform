@@ -27,9 +27,6 @@ public abstract class ActionOrPropertyObjectEntity<P extends PropertyInterface, 
 
     protected ActionOrPropertyObjectEntity() {
         //нужен для десериализации
-        creationScript = null;
-        creationPath = null;
-        path = null;
     }
 
     public String toString() {
@@ -44,12 +41,9 @@ public abstract class ActionOrPropertyObjectEntity<P extends PropertyInterface, 
         return property.hashCode() * 31 + mapping.hashCode();
     }
 
-    public ActionOrPropertyObjectEntity(T property, ImRevMap<P, ObjectEntity> mapping, String creationScript, String creationPath, String path) {
+    public ActionOrPropertyObjectEntity(T property, ImRevMap<P, ObjectEntity> mapping) {
         this.property = property;
         this.mapping = mapping;
-        this.creationScript = creationScript==null ? null : creationScript.substring(0, Math.min(10000, creationScript.length()));
-        this.creationPath = creationPath;
-        this.path = path;
         assert !mapping.containsNull();
         assert property.interfaces.equals(mapping.keys());
     }
@@ -58,27 +52,11 @@ public abstract class ActionOrPropertyObjectEntity<P extends PropertyInterface, 
         return mapping.valuesSet();
     }
 
-    protected final String creationScript;
-    protected final String creationPath;
-    protected final String path;
-
-    public String getCreationScript() {
-        return creationScript;
-    }
-
-    public String getCreationPath() {
-        return creationPath;
-    }
-
-    public String getPath() {
-        return path;
-    }
-
-    public static <I extends PropertyInterface, T extends ActionOrProperty<I>> ActionOrPropertyObjectEntity<I, ?, ?> create(T property, ImRevMap<I, ObjectEntity> map, String creationScript, String creationPath, String path) {
+    public static <I extends PropertyInterface, T extends ActionOrProperty<I>> ActionOrPropertyObjectEntity<I, ?, ?> create(T property, ImRevMap<I, ObjectEntity> map) {
         if(property instanceof Property)
-            return new PropertyObjectEntity<>((Property<I>) property, map, creationScript, creationPath, path);
+            return new PropertyObjectEntity<>((Property<I>) property, map);
         else
-            return new ActionObjectEntity<>((Action<I>) property, map, creationScript, creationPath, path);
+            return new ActionObjectEntity<>((Action<I>) property, map);
     }
 
     public static <P extends PropertyInterface> PropertyObjectEntity.Select getSelectProperty(FormInstanceContext context, Boolean forceFilterSelected, Property.MapSelect<P> mapSelect) {
@@ -113,9 +91,6 @@ public abstract class ActionOrPropertyObjectEntity<P extends PropertyInterface, 
     // copy-constructor
     public ActionOrPropertyObjectEntity(ActionOrPropertyObjectEntity<P, T, This> src, ObjectMapping mapping) {
         this.property = src.property;
-        this.creationScript = src.creationScript;
-        this.creationPath = src.creationPath;
-        this.path = src.path;
 
         this.mapping = mapping.gets(src.mapping);
     }
