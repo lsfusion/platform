@@ -883,10 +883,10 @@ public class UiWebMCPIT extends UiTest {
     // ... and a row the client does not have, past the rows the form reads at once, by its key - its object's id, known
     // from anywhere, getValues answering it too -: a property changed in it, alone and in a batch with its action run,
     // the row made the current one, which the next call's property is changed in, the server finding the row in each
-    // request among the rows the group's list has, as its filters leave it. Made the current one alone, not in a batch,
-    // whose later calls would take the current row the page has; not by a lookup. An object a filter of the form leaves
-    // out, an id of no object, and an object the user's filter leaves out the server refuses the call - as a
-    // controller's call, with no failure the user is shown
+    // request among the rows the group's list has, as its filters leave it - an object made in the form's session, not
+    // saved yet, too. Made the current one alone, not in a batch, whose later calls would take the current row the page
+    // has; not by a lookup. An object a filter of the form leaves out, an id of no object, and an object the user's
+    // filter leaves out the server refuses the call - as a controller's call, with no failure the user is shown
     @Test
     public void aRowTheClientDoesNotHaveIsNamedByItsObjectsId() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedMany");
@@ -925,6 +925,15 @@ public class UiWebMCPIT extends UiTest {
         for (String none : new String[] {hidden, "0"})
             assertEquals(String.format(refused, none), callForm("changeObject", "{\"group\":\"i\",\"row\":" + none + "}"));
         assertEquals(before, call(STATE_TOOL, current, "answer => answer.groups.i.current.key"));
+
+        // ... and an object made in the form's session, not saved yet: a property changed in it, the row made the current one
+        assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { NEW i = UiWebMCP.UiWebMCPItem { UiWebMCP.uiWebMCPName(i) <- 'fresh'; } }\",\"form\":{}}", VALUES));
+        String fresh = call("lsfusion_eval", String.format(id, "fresh"), VALUES);
+        assertThat(row(form, "name", "fresh")).hasCount(0);
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + fresh + ",\"value\":11}"));
+        assertEquals("11", call("lsfusion_eval", String.format(quantityOf, "fresh"), VALUES));
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + fresh + "}"));
+        assertEquals(fresh + " fresh", call(STATE_TOOL, current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));
 
         assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + far + "}"));
         assertEquals(far + " far", call(STATE_TOOL, current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));

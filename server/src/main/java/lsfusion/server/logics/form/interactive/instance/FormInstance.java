@@ -1306,9 +1306,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
     // the object of a list group of one object of a custom class - not in a tree, not grouped (a pivot), whose rows are
     // objects - named by its id, which the client may not have read: the object of that id where the group's list has it
-    // now, its filters, the user's too, leaving it - of its stored class, so an object not saved yet is none -, null where
-    // it has none. And null while the form does not send the group's rows - it is hidden, or updated by hand -: the
-    // client would not learn the group's current object then, and a call after it would take the one it shows
+    // now, its filters, the user's too, leaving it -, null where it has none. Of its stored class, as a grid's keys are
+    // (Query.executeClasses) and the form's objects (DataObject.refresh) - `unknown` for one made in the session, as
+    // DataSession.addObject makes it and the session keys its changes; its class in the session is apart
+    // (DataSession.getCurrentClass), and a key of that class would not meet its changes -, the group's where, read in the
+    // form's session, finding one not saved yet too. And null while the form does not send the group's rows - it is
+    // hidden, or updated by hand -: the client would not learn the group's current object then, and a call after it would
+    // take the one it shows
     public DataObject readGroupObjectRow(ObjectInstance object, long id) throws SQLException, SQLHandledException {
         GroupObjectInstance group = object.groupTo;
         if (!entity.isSingleCustomObject(object.entity) || !group.viewType.isList() || group.isInTree() || group.setGroupMode != null
