@@ -185,6 +185,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -2785,60 +2786,51 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public LAWithParams addScriptedOrderProp(String goName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity go = findGroupObjectEntity(goName);
-
-        if(from == null) {
-            from = new LPWithParams(BL.userEventsLM.orders);
-        }
-        return addScriptedJoinAProp(baseLM.addOrderAProp(go, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
+        return addScriptedUserEventProp(from, BL.userEventsLM.orders, context, fromType -> baseLM.addOrderAProp(go, fromType));
     }
 
     public LAWithParams addScriptedReadOrdersProp(String goName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity go = findGroupObjectEntity(goName);
-
-        LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-        return new LAWithParams(baseLM.addReadOrdersAProp(go, targetProp), Collections.emptyList());
+        return addScriptedReadUserEventsProp(propertyUsage, targetProp -> baseLM.addReadOrdersAProp(go, targetProp));
     }
 
     public LAWithParams addScriptedFilterProp(String goName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity go = findGroupObjectEntity(goName);
-
-        if(from == null) {
-            from = new LPWithParams(BL.userEventsLM.filters);
-        }
-        return addScriptedJoinAProp(baseLM.addFilterAProp(go, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
+        return addScriptedUserEventProp(from, BL.userEventsLM.filters, context, fromType -> baseLM.addFilterAProp(go, fromType));
     }
 
     public LAWithParams addScriptedReadFiltersProp(String goName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity go = findGroupObjectEntity(goName);
-
-        LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-        return new LAWithParams(baseLM.addReadFiltersAProp(go, targetProp), Collections.emptyList());
+        return addScriptedReadUserEventsProp(propertyUsage, targetProp -> baseLM.addReadFiltersAProp(go, targetProp));
     }
 
     public LAWithParams addScriptedFilterGroupProp(String fgName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
         RegularFilterGroupEntity filterGroup = findFilterGroupEntity(fgName);
-        if(from == null) {
-            from = new LPWithParams(BL.userEventsLM.filterGroups);
-        }
-        return addScriptedJoinAProp(baseLM.addFilterGroupAProp(filterGroup, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
+        return addScriptedUserEventProp(from, BL.userEventsLM.filterGroups, context, fromType -> baseLM.addFilterGroupAProp(filterGroup, fromType));
     }
 
     public LAWithParams addScriptedReadFilterGroupsProp(String fgName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
         RegularFilterGroupEntity filterGroup = findFilterGroupEntity(fgName);
-        LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-        return new LAWithParams(baseLM.addReadFilterGroupsAProp(filterGroup, targetProp), Collections.emptyList());
+        return addScriptedReadUserEventsProp(propertyUsage, targetProp -> baseLM.addReadFilterGroupsAProp(filterGroup, targetProp));
     }
 
     public LAWithParams addScriptedFilterPropertyProp(PropertyDrawEntity property, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
-        if(from == null) {
-            from = new LPWithParams(BL.userEventsLM.filtersProperty);
-        }
-        return addScriptedJoinAProp(baseLM.addFilterPropertyAProp(property, (DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
+        return addScriptedUserEventProp(from, BL.userEventsLM.filtersProperty, context, fromType -> baseLM.addFilterPropertyAProp(property, fromType));
     }
 
     public LAWithParams addScriptedReadFiltersPropertyProp(PropertyDrawEntity property, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
+        return addScriptedReadUserEventsProp(propertyUsage, targetProp -> baseLM.addReadFiltersPropertyAProp(property, targetProp));
+    }
+
+    private LAWithParams addScriptedUserEventProp(LPWithParams from, LP<?> defaultFrom, List<TypedParameter> context, Function<DataClass, LA<?>> addAction) throws ScriptingErrorLog.SemanticErrorException {
+        if(from == null)
+            from = new LPWithParams(defaultFrom);
+        return addScriptedJoinAProp(addAction.apply((DataClass) getTypeByParamProperty(from, context)), Collections.singletonList(from));
+    }
+
+    private LAWithParams addScriptedReadUserEventsProp(NamedPropertyUsage propertyUsage, Function<LP<?>, LA<?>> addAction) throws ScriptingErrorLog.SemanticErrorException {
         LP<?> targetProp = propertyUsage != null ? findLPNoParamsByPropertyUsage(propertyUsage) : null;
-        return new LAWithParams(baseLM.addReadFiltersPropertyAProp(property, targetProp), Collections.emptyList());
+        return new LAWithParams(addAction.apply(targetProp), Collections.emptyList());
     }
 
     public LAWithParams addScriptedEvalAction(LPWithParams property, List<LPWithParams> params, List<TypedParameter> contextParams, boolean action) throws ScriptingErrorLog.SemanticErrorException {
