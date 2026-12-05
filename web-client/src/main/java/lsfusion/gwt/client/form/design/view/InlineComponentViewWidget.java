@@ -36,9 +36,16 @@ public class InlineComponentViewWidget implements ComponentViewWidget {
         return null;
     }
 
+    // the property is shown while its value is - the part with no name of its own, placed in the component's own place
+    // (<Platform:sID>) -, whichever part comes first: a template may give its caption and its comment, which have places
+    // of their own, no place, and such a part stays parked
+    private ComponentViewWidget getValueWidget() {
+        return widgets.get(sIDs.indexOf(""));
+    }
+
     @Override
     public Widget getShowingWidget() {
-        return widgets.get(0).getShowingWidget();
+        return getValueWidget().getShowingWidget();
     }
 
     @Override
@@ -55,7 +62,7 @@ public class InlineComponentViewWidget implements ComponentViewWidget {
 
     @Override
     public boolean isVisible() {
-        return widgets.get(0).isVisible();
+        return getValueWidget().isVisible();
     }
 
     private String getInnerSID(String sID, int index) {

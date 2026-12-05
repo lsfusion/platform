@@ -279,6 +279,35 @@ public class UiKeysIT extends UiTest {
         close(form);
     }
 
+    // the key of a property with a caption that an HTML template places by its value alone: taken while the value is
+    // shown, the caption given no place and not shown, as the key of one whose caption the template places too is, the
+    // control; and not the key of one the template places by its caption alone, its value not shown. The web client
+    // asked whether the first part of such a property's inline view was shown - the caption here
+    @Test
+    public void aKeyOfAPropertyATemplatePlacesWithoutItsCaption() throws Exception {
+        seed();
+        Locator form = open(FOLDER, "UiKeys.uiKeysTemplate"), template = form.locator(".ui-keys-template");
+        assertThat(form.locator(".panel-renderer-value[lsfusion-container='PROPERTY(uiKeysValueOnly())']")).isVisible();
+        parked(form, "PROPERTY(uiKeysValueOnly()).caption");
+        assertThat(form.locator(".panel-property-label[lsfusion-container='PROPERTY(uiKeysCaptionOnly()).caption']")).isVisible();
+        parked(form, "PROPERTY(uiKeysCaptionOnly())");
+        template.focus();
+        pressAndWait("F7");
+        template.focus();
+        pressAndWait("F8");
+        template.focus();
+        pressAndWait("F6");
+        log("value only", "captioned");
+        close(form);
+    }
+
+    // a part of a property's view a template gives no place: there, parked, not shown
+    private static void parked(Locator form, String part) {
+        Locator parked = form.locator("[lsfusion-container='" + part + "']");
+        assertThat(parked).hasCount(1);
+        assertThat(parked).isHidden();
+    }
+
     // one key of actions of two groups: the group the focus is in takes it, on its row (#1901)
     @Test
     public void aKeyOfTwoGroupsGoesToTheGroupOfTheFocus() throws Exception {

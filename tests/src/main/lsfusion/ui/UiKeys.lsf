@@ -298,6 +298,28 @@ DESIGN uiKeysTabs {
     }
 }
 
+// three properties with a caption and a key each, in an HTML template that places the caption and the value of the
+// first, the value alone of the second - its caption, given no place, is not shown - and the caption alone of the third,
+// whose value is not shown
+uiKeysCaptioned 'Captioned' = DATA LOCAL STRING[50] () CHANGEKEY 'F6';
+uiKeysValueOnly 'Value only' = DATA LOCAL STRING[50] () CHANGEKEY 'F7';
+uiKeysCaptionOnly 'Caption only' = DATA LOCAL STRING[50] () CHANGEKEY 'F8';
+
+FORM uiKeysTemplate 'Template'
+    PROPERTIES() uiKeysCaptioned ON CHANGE { uiKeysSay('captioned'); },
+                 uiKeysValueOnly ON CHANGE { uiKeysSay('value only'); },
+                 uiKeysCaptionOnly ON CHANGE { uiKeysSay('caption only'); }
+;
+
+DESIGN uiKeysTemplate {
+    NEW template FIRST {
+        custom = '<div class="ui-keys-template" tabindex="0"><Platform:PROPERTY(uiKeysCaptioned()).caption><Platform:PROPERTY(uiKeysCaptioned())><Platform:PROPERTY(uiKeysValueOnly())><Platform:PROPERTY(uiKeysCaptionOnly()).caption></div>';
+        MOVE PROPERTY(uiKeysCaptioned());
+        MOVE PROPERTY(uiKeysValueOnly());
+        MOVE PROPERTY(uiKeysCaptionOnly());
+    }
+}
+
 // one key of actions of two groups
 uiKeysMarkA 'Mark in a' (UiKeysItem i) { uiKeysSay('marked in a ' + uiKeysName(i)); } CHANGEKEY 'F8';
 uiKeysMarkB 'Mark in b' (UiKeysItem i) { uiKeysSay('marked in b ' + uiKeysName(i)); } CHANGEKEY 'F8';
@@ -396,6 +418,7 @@ NAVIGATOR {
         NEW uiKeysEdits;
         NEW uiKeysShowIf;
         NEW uiKeysTabs;
+        NEW uiKeysTemplate;
         NEW uiKeysGroups;
         NEW uiKeysPriorities;
         NEW uiKeysGiven;
