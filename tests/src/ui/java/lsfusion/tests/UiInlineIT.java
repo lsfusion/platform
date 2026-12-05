@@ -4,6 +4,8 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
 import org.junit.Test;
 
+import java.util.regex.Pattern;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertTrue;
 
@@ -65,6 +67,27 @@ public class UiInlineIT extends UiTest {
                         + (captionBox.y + captionBox.height) + ", the note starts at " + note.y,
                 captionBox.y >= value.y + value.height && note.y >= captionBox.y + captionBox.height);
         close(form);
+    }
+
+    // its class - given in the design, or computed and changed after the form opens - goes to its value, the part in the
+    // property's own place, as the class of a property whose caption is aligned does; its caption has a class of its own.
+    // The web client gave it to no part
+    @Test
+    public void anInlinePropertysClassGoesToItsValue() {
+        Locator form = open("UiInline.uiInlineFolder", "UiInline.uiInlineClass");
+        assertThat(property(form, "uiInlineActive")).hasClass(classed("ui-inline-static"));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiInlineActive()).caption']")).not().hasClass(classed("ui-inline-static"));
+        Locator name = property(form, "uiInlineName");
+        assertThat(name).hasClass(classed("ui-inline-plain"));
+
+        action(form, "uiInlineMark").click();
+        assertThat(name).hasClass(classed("ui-inline-marked"));
+        assertThat(name).not().hasClass(classed("ui-inline-plain"));
+        close(form);
+    }
+
+    private static Pattern classed(String className) {
+        return Pattern.compile("(^|\\s)" + className + "(\\s|$)");
     }
 
     // the check box and its caption in the property's component

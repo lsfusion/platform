@@ -13,7 +13,7 @@ Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass
 
 | Option | HTML element |
 |---|---|
-| [`class`](DESIGN_statement.md#component-properties) | The element of a form component placed in a container. For a property or action in a panel, it is the component around the value and caption. For a property in a table, it is the render element, either the cell itself or an element inside it. `class` has no effect on the form's main (root) container. Select it with [`lsfusion-form`](#selector-attributes). |
+| [`class`](DESIGN_statement.md#component-properties) | The element of a form component placed in a container. For a property or action in a panel, it is the component around the value and caption; for a property laid out inline (`inline`), whose caption, value and comment are placed apart, it is the element around its value, without the caption and the comment. For a property in a table, it is the render element, either the cell itself or an element inside it. `class` has no effect on the form's main (root) container. Select it with [`lsfusion-form`](#selector-attributes). |
 | [`captionClass`](DESIGN_statement.md#containerprops) | The container's caption element, the caption of a property or action in a panel, or the column header of a property in a table. |
 | [`valueClass`](DESIGN_statement.md#containerprops) | The container's content element or the [value element of a property or action](#property-value-classes). |
 | [`footerClass`](DESIGN_statement.md) | The footer cell of the property's column. |

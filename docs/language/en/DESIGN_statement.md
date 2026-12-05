@@ -208,7 +208,7 @@ To access design components, you can use their names or address property compone
 |`focusable`|Specifying that the property (action) component or a table column can get focus|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
 |`inline`|Renders the property inline within its container's flow rather than as a separate layout box. Ignored in a container that gives each child a cell or a tab of its own — laid out in several `lines` (or as a `grid`), with captions aligned (`alignCaptions`), `tabbed` — and for an action or a property with groups-in-columns|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
 |`panelColumnVertical`|In a panel, stacks the property's column-group columns vertically instead of horizontally|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
-|`class`|[CSS classes](CSS_view_styles.md#classes) of the property|Expression (string value)|`NULL`|`some-class-one some-class-two`|
+|`class`|[CSS classes](CSS_view_styles.md#classes) of the property; of a property laid out inline (`inline`), of the element around its value: its caption and its comment have classes of their own (`captionClass`, `commentClass`)|Expression (string value)|`NULL`|`some-class-one some-class-two`|
 |`footerClass`|[CSS classes](CSS_view_styles.md#classes) of the property footer|Expression (string value)|`NULL`|`some-footer-class`|
 |`valueClass`|[CSS classes](CSS_view_styles.md#property-value-classes) of the property value|Expression (string value)|`NULL`|`some-value-class`|
 |`captionClass`|[CSS classes](CSS_view_styles.md#classes) of the property caption|Expression (string value)|`NULL`|`some-caption-class`|

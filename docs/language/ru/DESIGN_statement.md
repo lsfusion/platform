@@ -207,7 +207,7 @@ TREE treeSelector
 |`focusable`|Указание того, что компонент свойства (действия) или колонка в таблице могут владеть фокусом|Дополненный логический литерал|`NULL`|`TRUE`<br/>`FALSE`|
 |`inline`|Отображает свойство в потоке своего контейнера, а не как отдельный блок раскладки. Не учитывается в контейнере, который отводит каждому потомку свою ячейку или вкладку, — с раскладкой в несколько `lines` (или `grid`), с выравниванием заголовков (`alignCaptions`), `tabbed`, — и у действия или свойства с группами-в-колонки|Дополненный логический литерал|`NULL`|`TRUE`<br/>`FALSE`|
 |`panelColumnVertical`|В панели располагает колонки группы-в-колонки свойства вертикально, а не горизонтально|Логический литерал|`FALSE`|`TRUE`<br/>`FALSE`|
-|`class`|[Классы CSS](CSS_view_styles.md#classes) свойства|Выражение (строковое значение)|`NULL`|`some-class-one some-class-two`|
+|`class`|[Классы CSS](CSS_view_styles.md#classes) свойства; у свойства, отображаемого в потоке контейнера (`inline`), — элемента вокруг его значения: у заголовка и комментария свои классы (`captionClass`, `commentClass`)|Выражение (строковое значение)|`NULL`|`some-class-one some-class-two`|
 |`footerClass`|[Классы CSS](CSS_view_styles.md#classes) футера свойства|Выражение (строковое значение)|`NULL`|`some-footer-class`|
 |`valueClass`|[Классы CSS](CSS_view_styles.md#property-value-classes) значения свойства|Выражение (строковое значение)|`NULL`|`some-value-class`|
 |`captionClass`|[Классы CSS](CSS_view_styles.md#classes) заголовка свойства|Выражение (строковое значение)|`NULL`|`some-caption-class`|

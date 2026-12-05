@@ -65,6 +65,8 @@ public abstract class GAbstractContainerView {
 
         childrenViews.add(index, componentViewWidget);
 
+        GFormLayout.updateComponentClass(child.elementClass, getChildWidget(child), BaseImage.emptyPostfix);
+
         addImpl(index);
     }
 
@@ -155,8 +157,6 @@ public abstract class GAbstractContainerView {
             view = wrapPanel;
         }
 
-        GFormLayout.updateComponentClass(child.elementClass, view, BaseImage.emptyPostfix);
-
         return view;
     }
 
@@ -182,15 +182,17 @@ public abstract class GAbstractContainerView {
         return children.get(index);
     }
 
+    // the widget of a child, which its class goes to (add, GFormLayout.setElementClass): of a property laid out inline,
+    // as its parts, its value - the part in the property's own place (InlineComponentViewWidget.getShowingWidget) -, as
+    // of a property whose caption is aligned; the caption and the comment have classes of their own
     public Widget getChildWidget(GComponent child) {
         int index = children.indexOf(child);
         if(index == -1)
             return null;
 
-        SizedWidget singleWidget = getChildView(index).getSingleWidget();
-        if(singleWidget != null)
-            return singleWidget.widget;
-        return null;
+        ComponentViewWidget view = getChildView(index);
+        SizedWidget singleWidget = view.getSingleWidget();
+        return singleWidget != null ? singleWidget.widget : view.getShowingWidget();
     }
 
     public ComponentViewWidget getChildView(int index) {

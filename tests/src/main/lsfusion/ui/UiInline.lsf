@@ -75,11 +75,35 @@ DESIGN uiInlineLine {
     }
 }
 
+// a property laid out inline with a class of its own - the check box's given in the design, the name's computed, changed by
+// an action after the form opens: the class goes to its value
+uiInlineMarked = DATA LOCAL BOOLEAN ();
+uiInlineMark 'Mark' () { uiInlineMarked() <- NOT uiInlineMarked(); }
+
+FORM uiInlineClass 'Inline with a class'
+    PROPERTIES() uiInlineName, uiInlineActive, uiInlineMark
+;
+
+DESIGN uiInlineClass {
+    NEW uiInlineClassBox FIRST {
+        alignCaptions = FALSE;
+        MOVE PROPERTY(uiInlineActive()) {
+            inline = TRUE;
+            class = 'ui-inline-static';
+        }
+        MOVE PROPERTY(uiInlineName()) {
+            inline = TRUE;
+            class = IF uiInlineMarked() THEN 'ui-inline-marked' ELSE 'ui-inline-plain';
+        }
+    }
+}
+
 NAVIGATOR {
     NEW FOLDER uiInlineFolder 'UI inline' WINDOW toolbar {
         NEW uiInlineAligned;
         NEW uiInlineGrid;
         NEW uiInlineLines;
         NEW uiInlineLine;
+        NEW uiInlineClass;
     }
 }
