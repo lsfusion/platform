@@ -176,12 +176,24 @@ DESIGN uiWebMCPTabList {
     }
 }
 
+// a list of two objects, the item `a` paired with each item: a row named by its key, the ids of its objects, though the
+// client has not read it
+uiWebMCPPairQuantity 'Pair quantity' = DATA INTEGER (UiWebMCPItem, UiWebMCPItem);
+
+FORM uiWebMCPPairs 'WebMCP pairs'
+    OBJECTS p = (a = UiWebMCPItem, b = UiWebMCPItem)
+    PROPERTIES READONLY first = uiWebMCPName(a), second = uiWebMCPName(b)
+    PROPERTIES quantity = uiWebMCPPairQuantity(a, b)
+    FILTERS uiWebMCPName(a) = 'a', NOT uiWebMCPHidden(b)
+;
+
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {
         NEW uiWebMCP;
         NEW uiWebMCPOther;
         NEW uiWebMCPLabelled;
         NEW uiWebMCPItems;
+        NEW uiWebMCPPairs;
         NEW uiWebMCPClosing;
         NEW uiWebMCPItem;
         NEW uiWebMCPChrome;

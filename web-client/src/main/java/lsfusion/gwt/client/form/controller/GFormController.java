@@ -1896,20 +1896,20 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // a ROW of a group named by its KEY as the page shows it - on the row's element (lsfusion-row), and a React view
     // in its rows (GGroupObjectValue.toKeyString) -: the row of that key among the rows the form has of the group,
     // whoever draws them. A key is not read, it is looked up, as a view's is among its own rows
-    // (GReactFormData.RowsPart.resolveRow) - but of a group of one object, not in a tree, a key that is a number and
-    // names no row the form has is that object given by its id (GObjectId), which the client may not have read: the
-    // server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A key that names no row
-    // is refused; null for what is no group of the form's, which the method the row is given to says. What the page's
-    // tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one (changeObject - a tree's
-    // nodes, which expand and collapse take, are no objects' ids): by its object's id not in a batch, whose calls after
-    // it would take the current row the page has, the one before
+    // (GReactFormData.RowsPart.resolveRow) - but of a group not in a tree, a key that names no row the form has is read
+    // back (GGroupObjectValue.fromKeyString), its objects given by their ids (GObjectId), a row the client may not have
+    // read: the server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A key that
+    // names no row is refused; null for what is no group of the form's, which the method the row is given to says. What
+    // the page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one
+    // (changeObject - a tree's nodes, which expand and collapse take, are no objects' ids): one the client has not read
+    // not in a batch, whose calls after it would take the current row the page has, the one before
     public GGroupObjectValue readRow(String groupSID, String key) {
         GGroupObject group = form.getGroupObject(groupSID);
         if (group == null)
             return null;
         GGroupObjectValue row = readRow(group, key);
         if (row.hasObjectId() && dispatcher.isBatching())
-            throw GwtClientUtils.refusal("'" + key + "' names a row of group '" + groupSID + "' by its object's id, which"
+            throw GwtClientUtils.refusal("'" + key + "' names a row of group '" + groupSID + "' the client has not read, which"
                     + " becomes the current one when the server answers: a call beside a group takes it alone, not in `batch`");
         return row;
     }
@@ -1917,14 +1917,13 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GGroupObjectValue found = findRow(group, key);
         if (found != null)
             return found;
-        boolean byId = group.objects.size() == 1 && !group.isInTree();
-        if (byId)
-            try {
-                return new GGroupObjectValue(group.objects.get(0).ID, new GObjectId(Long.parseLong(key)));
-            } catch (NumberFormatException ignored) {
-            }
+        boolean byKey = !group.isInTree();
+        GGroupObjectValue named = byKey ? GGroupObjectValue.fromKeyString(group, key) : null;
+        if (named != null)
+            return named;
         throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + group.getSID() + "': a row is named"
-                + " by the `lsfusion-row` of its element" + (byId ? ", or by its object's id" : ""));
+                + " by the `lsfusion-row` of its element" + (byKey ? ", or, in a list of objects of custom classes, by its key: "
+                + (group.objects.size() == 1 ? "its object's id" : "its objects' ids, joined by '|'") : ""));
     }
     // ... the row of a key among the rows the form has of a group, whoever draws them, null for none: what the form's
     // controller names a row by too (GReactFormData.Verbs.findRow)

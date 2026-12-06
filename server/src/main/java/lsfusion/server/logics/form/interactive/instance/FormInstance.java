@@ -1304,22 +1304,27 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return instanceFactory.getInstance(group.entity.getGroupChangeSelectProperty()).getExpr(mapKeys, getModifier()).getWhere();
     }
 
-    // the object of a list group of one object of a custom class - not in a tree, not grouped (a pivot), whose rows are
-    // objects - named by its id, which the client may not have read: the object of that id where the group's list has it
-    // now, its filters, the user's too, leaving it -, null where it has none. Of its stored class, as a grid's keys are
-    // (Query.executeClasses) and the form's objects (DataObject.refresh) - `unknown` for one made in the session, as
-    // DataSession.addObject makes it and the session keys its changes; its class in the session is apart
+    // the row of a list group of objects of custom classes - not in a tree, not grouped (a pivot), whose rows are its
+    // objects - named by its objects' ids, which the client may not have read: the objects of those ids where the group's
+    // list has them now, its filters, the user's too, leaving them -, null where it has none. Each of its stored class, as
+    // a grid's keys are (Query.executeClasses) and the form's objects (DataObject.refresh) - `unknown` for one made in the
+    // session, as DataSession.addObject makes it and the session keys its changes; its class in the session is apart
     // (DataSession.getCurrentClass), and a key of that class would not meet its changes -, the group's where, read in the
     // form's session, finding one not saved yet too. And null while the form does not send the group's rows - it is
-    // hidden, or updated by hand -: the client would not learn the group's current object then, and a call after it would
-    // take the one it shows
-    public DataObject readGroupObjectRow(ObjectInstance object, long id) throws SQLException, SQLHandledException {
-        GroupObjectInstance group = object.groupTo;
-        if (!entity.isSingleCustomObject(object.entity) || !group.viewType.isList() || group.isInTree() || group.setGroupMode != null
-                || isHidden(group) || !group.toUpdate())
+    // hidden, or updated by hand -: the client would not learn the group's current objects then, and a call after it
+    // would take the ones it shows
+    public ImMap<ObjectInstance, DataObject> readGroupObjectRow(GroupObjectInstance group, ImMap<ObjectInstance, Long> ids) throws SQLException, SQLHandledException {
+        if (!group.viewType.isList() || group.isInTree() || group.setGroupMode != null || isHidden(group) || !group.toUpdate())
             return null;
-        DataObject row = session.getDataObject(object.getBaseClass(), id);
-        return new Query<Object, Object>(MapFact.EMPTYREV(), group.getWhere(MapFact.singleton(object, row.getExpr()), getModifier())).execute(this).isEmpty() ? null : row;
+        MExclMap<ObjectInstance, DataObject> mRow = MapFact.mExclMap();
+        for (ObjectInstance object : group.getOrderObjects()) {
+            Long id = ids.get(object);
+            if (id == null || !(object.getBaseClass() instanceof CustomClass))
+                return null;
+            mRow.exclAdd(object, session.getDataObject(object.getBaseClass(), id));
+        }
+        ImMap<ObjectInstance, DataObject> row = mRow.immutable();
+        return new Query<Object, Object>(MapFact.EMPTYREV(), group.getWhere(row.mapValues(value -> value.getExpr()), getModifier())).execute(this).isEmpty() ? null : row;
     }
 
     private ImMap<ObjectInstance, Expr> overrideColumnKeys(ImRevMap<ObjectInstance, KeyExpr> mapKeys, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) {

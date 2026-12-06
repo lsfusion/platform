@@ -237,11 +237,11 @@ public class GGroupObjectValue implements Serializable {
     private static native boolean isKeyNumAt(JavaScriptObject t, String field, double v) /*-{ return t[field] === v; }-*/;
     private static native boolean isKeyStrAt(JavaScriptObject t, String field, String v) /*-{ return t[field] === v; }-*/;
 
-    // ===== the canonical string (one-way) =====
+    // ===== the canonical string =====
     // ENCODE computes: toKeyString(types) == String(row.key) — single: digits / the value's text / 'n'; multi: parts
-    // joined with '|', each self-delimiting left-to-right (digits, 'n', or "len:value"). There is NO decode (the
-    // string omits the object-instance identity), so nothing turns it back into a key: it resolves only by being
-    // LOOKED UP among the rows of a known group - a row handle or a raw GGV is what resolves on its own.
+    // joined with '|', each self-delimiting left-to-right (digits, 'n', or "len:value"). The string omits the
+    // object-instance identity, so a key resolves only within a known group: LOOKED UP among its rows, or DECODED by its
+    // objects (fromKeyString) - a row handle or a raw GGV is what resolves on its own.
     // The parts of a MULTI-value key cannot be misread for one another; a SINGLE value is written raw, so it is only
     // unambiguous against keys OF THE SAME SIZE - which is every row of one group, and hence every use that matters
     // (`byKey`, `keys`, the React key, row equality). Comparing across sizes is a tree's `parent`, and there
@@ -281,6 +281,25 @@ public class GGroupObjectValue implements Serializable {
     // by its DTO's toString, which is no text of it (assert false)
     private static String formatValue(GType type, Serializable value) {
         return type.getDataType().formatISOString(PValue.convertFileValue(value));
+    }
+    // DECODE, within a known group: the group gives what the string omits - its objects, in the order of their IDs the
+    // parts are written in: of a group of objects of custom classes their ids, joined by '|'. Each object given by its id
+    // (GObjectId), a row the client may not have read, which the server finds (RemoteForm.deserializeRowKeysValues); null
+    // for what is no such key
+    public static GGroupObjectValue fromKeyString(GGroupObject group, String key) {
+        String[] ids = key.split("\\|", -1);
+        if (ids.length != group.objects.size())
+            return null;
+        ArrayList<GObject> objects = new ArrayList<>(group.objects);
+        Collections.sort(objects, (object1, object2) -> Integer.compare(object1.ID, object2.ID));
+        GGroupObjectValueBuilder row = new GGroupObjectValueBuilder();
+        try {
+            for (int i = 0; i < ids.length; i++)
+                row.put(objects.get(i).ID, new GObjectId(Long.parseLong(ids[i])));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return row.toGroupObjectValue();
     }
     // the identity of a key held OUTSIDE a group: the canonical string says what the key's values ARE, which tells two
     // rows apart within ONE group - every use that has a group (`byKey`, `keys`, the React key). A list an author

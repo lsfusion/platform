@@ -307,25 +307,28 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)), form);
     }
     // ... the key of a ROW a call names - the current object it changes, the row of a property's change, of a lookup -:
-    // where it gives an object by its id alone (88, GObjectId) - a row the client has not read (GFormController.readRow)
-    // -, the object of that id its group's list has now (FormInstance.readGroupObjectRow), read in the request that takes
-    // it, under the form's lock; where the list has none, the call refused, with what says so
+    // where it gives a row's objects by their ids alone (88, GObjectId) - a row the client has not read
+    // (GFormController.readRow) -, the objects of those ids its group's list has now (FormInstance.readGroupObjectRow),
+    // read in the request that takes it, under the form's lock; where the list has none, the call refused, with what says so
     private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValues(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
         DataInputStream inStream = new DataInputStream(new ByteArrayInputStream(keysArray));
         MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
+        MExclMap<ObjectInstance, Long> mIds = MapFact.mExclMap();
         int cnt = inStream.readInt();
         for (int i = 0 ; i < cnt; ++i) {
             ObjectInstance object = form.getObjectInstance(inStream.readInt());
             byte type = inStream.readByte();
-            if (type != 88) {
+            if (type == 88)
+                mIds.exclAdd(object, inStream.readLong());
+            else
                 mMapValues.exclAdd(object, FormChanges.deserializeObjectValue(type, inStream, object.getBaseClass()));
-                continue;
-            }
-            long id = inStream.readLong();
-            DataObject row = form.readGroupObjectRow(object, id);
+        }
+        ImMap<ObjectInstance, Long> ids = mIds.immutable();
+        for (GroupObjectInstance group : ids.keys().group(object -> object.groupTo).keyIt()) {
+            ImMap<ObjectInstance, DataObject> row = form.readGroupObjectRow(group, ids);
             if (row == null)
-                throw new RemoteMessageException("'" + id + "' is no row of group '" + object.groupTo.getSID() + "' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now");
-            mMapValues.exclAdd(object, row);
+                throw new RemoteMessageException("the key names no row of group '" + group.getSID() + "' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now");
+            mMapValues.exclAddAll(row);
         }
         return mMapValues.immutable();
     }
