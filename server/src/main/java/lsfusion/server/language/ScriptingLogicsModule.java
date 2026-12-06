@@ -6318,15 +6318,13 @@ public class ScriptingLogicsModule extends LogicsModule {
 
         if(needToCreateDelegate == null)
             needToCreateDelegate = startPoint.needToCreateDelegate();
+        needToCreateDelegate = debugger.isEnabled() && needToCreateDelegate && delegationType != null;
 
-        if (debugger.isEnabled() && needToCreateDelegate && delegationType != null) {
-            DebugInfo.DebugPoint typePoint = delegationType.getDebugPoint(startPoint, endPoint);
-            ActionDebugInfo info = new ActionDebugInfo(startPoint, typePoint.line, typePoint.offset, delegationType);
-            debugger.addDelegate(info);
-            property.setDebugInfo(info);
-        } else {
-            property.setDebugInfo(new ActionDebugInfo(startPoint, delegationType, false));
+        ActionDebugInfo debugInfo = new ActionDebugInfo(startPoint, needToCreateDelegate ? delegationType.getDebugPoint(startPoint, endPoint) : startPoint, delegationType, needToCreateDelegate);
+        if (needToCreateDelegate) {
+            debugger.addDelegate(debugInfo);
         }
+        property.setDebugInfo(debugInfo);
     }
 
     public void topContextActionDefinitionBodyCreated(LAWithParams lpWithParams) {

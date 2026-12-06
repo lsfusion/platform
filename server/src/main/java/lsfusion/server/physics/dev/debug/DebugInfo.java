@@ -3,7 +3,7 @@ package lsfusion.server.physics.dev.debug;
 import lsfusion.base.Pair;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 
-public class DebugInfo {
+public abstract class DebugInfo {
 
     public static class DebugPoint {
         public final String moduleName;
@@ -54,20 +54,20 @@ public class DebugInfo {
         }
     }
 
-    private DebugPoint point;
-    
-    private boolean needToCreateDelegate = true;
-    private Integer debuggerLine = null;
-    private Integer debuggerOffset = null;
-    
-    protected DebugInfo(DebugPoint debugPoint) {
-        this.point = debugPoint;
+    private final DebugPoint point;
+    // where the debugger stops : the point, but the end of a block the debugger stops at once the block has run
+    // (ActionDelegationType.BEFORE_DELEGATE)
+    private final DebugPoint debuggerPoint;
+    private final boolean needToCreateDelegate;
+
+    protected DebugInfo(DebugPoint point, boolean needToCreateDelegate) {
+        this(point, point, needToCreateDelegate);
     }
-    
-    protected DebugInfo(DebugPoint debugPoint, Integer debuggerLine, Integer debuggerOffset) {
-        this(debugPoint);
-        this.debuggerLine = debuggerLine;
-        this.debuggerOffset = debuggerOffset;
+
+    protected DebugInfo(DebugPoint point, DebugPoint debuggerPoint, boolean needToCreateDelegate) {
+        this.point = point;
+        this.debuggerPoint = debuggerPoint;
+        this.needToCreateDelegate = needToCreateDelegate;
     }
 
     public Pair<String, Integer> getDebuggerModuleLine() {
@@ -79,20 +79,16 @@ public class DebugInfo {
     }
 
     public int getDebuggerLine() {
-        return debuggerLine == null ? point.line : debuggerLine;
+        return debuggerPoint.line;
     }
     
     public int getDebuggerOffset() {
-        return debuggerOffset == null ? point.offset : debuggerOffset;
+        return debuggerPoint.offset;
     }   
     
     @Override
     public String toString() {
         return point.toString();
-    }
-
-    public void setNeedToCreateDelegate(boolean needToCreateDelegate) {
-        this.needToCreateDelegate = needToCreateDelegate;
     }
 
     public boolean needToCreateDelegate() {
