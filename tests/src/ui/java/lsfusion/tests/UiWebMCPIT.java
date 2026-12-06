@@ -949,6 +949,23 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("a", call(STATE_TOOL, current, "answer => answer.groups.i.current.cells.name.value"));
     }
 
+    // a lookup reads as many more values as the call asks - the server answering it at once, and in the request the form
+    // queues, where the form's session changed the data the list reads
+    @Test
+    public void aLookupReadsAsManyMoreValuesAsTheCallAsksInTheRequestTheFormQueuesToo() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedMany");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(row(form, "name", "a")).hasCount(1);
+        String lookup = "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"value\":\"n\",\"options\":{%s}},\"form\":{}}";
+        String length = "answer => String(answer.result.length)";
+        int fewer = Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, ""), length));
+        assertEquals(fewer + 3, Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, "\"count\":3"), length)));
+
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.name\",\"value\":\"n0\"}"));
+        assertEquals(fewer + 3, Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, "\"count\":3"), length)));
+    }
+
     // the selection of a table and its clipboard, the table's own where the platform draws it: a row and a column made
     // current with what becomes of the rows and of the columns selected, the cells selected answered as a text - the
     // current row's while no row is selected -, a value pasted into every one of them, every row and column selected

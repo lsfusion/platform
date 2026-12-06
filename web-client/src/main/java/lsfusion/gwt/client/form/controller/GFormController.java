@@ -3777,8 +3777,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     // synchronous call (with request indices, etc.)
-    private void getPessimisticValues(int propertyID, GGroupObjectValue columnKey, String actionSID, String value, int index, AsyncCallback<GAsyncResult> callback) {
-        asyncDispatch(new GetAsyncValues(propertyID, columnKey, actionSID, value, index), new CustomCallback<ListResult>() {
+    private void getPessimisticValues(int propertyID, GGroupObjectValue columnKey, String actionSID, String value, int index, int increaseValuesNeededCount, AsyncCallback<GAsyncResult> callback) {
+        asyncDispatch(new GetAsyncValues(propertyID, columnKey, actionSID, value, index, increaseValuesNeededCount), new CustomCallback<ListResult>() {
             @Override
             public void onFailure(ExceptionResult exceptionResult) {
                 callback.onFailure(exceptionResult.throwable);
@@ -3821,7 +3821,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {
         GGroupObjectValue currentKey = getFullCurrentKey(property, columnKey);
 
-        Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, fCallback);
+        Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
         if (!editAsyncUsePessimistic)
             dispatcher.executePriority(new GetPriorityAsyncValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
                 @Override
