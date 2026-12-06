@@ -122,7 +122,6 @@ import java.util.function.UnaryOperator;
 import java.util.function.IntFunction;
 
 import static com.google.common.collect.Iterables.size;
-import static lsfusion.base.BaseUtils.consecutiveList;
 import static lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils.intervalPrefix;
 import static lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils.objValuePrefix;
 
@@ -1086,10 +1085,6 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
         return addInputAProp(dataClass, targetProp, false, null, SetFact.EMPTYORDER(), null, null, null, ListFact.EMPTY(), null, objectEntity.groupTo.getUpdateType() != UpdateType.NULL);
     }
 
-    protected LP<?> wrapObjProperty(LP<?> property) {
-        return addJProp(property, consecutiveList(property.property.interfaces.size(), 1).toArray());
-    }
-
     @Override
     @IdentityStrongLazy
     public LP getObjValueProp(FormEntity formEntity, ObjectEntity obj) {
@@ -1102,7 +1097,7 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
 
             boolean named = formEntity.isNamed();
             if(named || isData)
-                value = wrapObjProperty(value); // wrapping because all other form operators create new actions / properties or we need selector as a default event
+                value = wrap(value); // wrapping because all other form operators create new actions / properties or we need selector as a default event
             if (named) {
                 String name = objValuePrefix + getFormPrefix(formEntity) + getObjectPrefix(obj); // issue #47
                 makePropertyPublic(value, name, obj.baseClass.getResolveSet());
@@ -1137,7 +1132,7 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
     @Override
     @IdentityStrongLazy
     public LP getObjIntervalProp(FormEntity formEntity, ObjectEntity objectFrom, ObjectEntity objectTo, LP intervalProperty, LP fromIntervalProperty, LP toIntervalProperty) {
-        LP value = wrapObjProperty(intervalProperty); // wrapping because all other form operators create new actions / properties and we need a selector action
+        LP value = wrap(intervalProperty); // wrapping because all other form operators create new actions / properties and we need a selector action
         if (formEntity.isNamed()) {
             String name = intervalPrefix + getFormPrefix(formEntity) + getObjectPrefix(objectFrom) + getObjectPrefix(objectTo); // issue #47
             makePropertyPublic(value, name, objectFrom.baseClass.getResolveSet(), objectTo.baseClass.getResolveSet());

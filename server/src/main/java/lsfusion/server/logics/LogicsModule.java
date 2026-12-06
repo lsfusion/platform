@@ -166,6 +166,7 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 import static lsfusion.base.BaseUtils.add;
+import static lsfusion.base.BaseUtils.consecutiveList;
 import static lsfusion.server.logics.form.open.stat.PrintAction.getExtraParams;
 import static lsfusion.server.logics.property.PropertyFact.createAnd;
 import static lsfusion.server.logics.property.oraction.ActionOrPropertyUtils.*;
@@ -1405,6 +1406,11 @@ public abstract class LogicsModule {
         }
 
         return lp;
+    }
+
+    // a join of its own over a property, by the property's parameters
+    protected LP<?> wrap(LP<?> property) {
+        return addJProp(property, consecutiveList(property.property.interfaces.size(), 1).toArray());
     }
 
     // ------------------- mapLProp ----------------- //
