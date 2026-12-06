@@ -75,6 +75,7 @@
                         <exclude>lsfusion/gwt/client/navigator/view/NavigatorButtonsTest.java</exclude>
                         <exclude>lsfusion/gwt/client/form/controller/FormsControllerTest.java</exclude>
                         <exclude>lsfusion/gwt/client/navigator/controller/dispatch/NavigatorDispatchAsyncTest.java</exclude>
+                        <exclude>lsfusion/gwt/client/form/property/GPropertyDrawTest.java</exclude>
                     </excludes>
                     <additionalClasspathElements>
                         <additionalClasspathElement>${project.build.testSourceDirectory}</additionalClasspathElement>

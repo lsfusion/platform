@@ -2,6 +2,7 @@ package lsfusion.gwt.client.form.property;
 
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.InputElement;
+import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.user.client.Event;
 import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.base.*;
@@ -848,7 +849,7 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
                 String tableName = this.tableName != null ? this.tableName : "&lt;none&gt;";
                 String returnClass = this.returnClass != null ? this.returnClass.toString() : "";
                 String ifaceClasses = GwtSharedUtils.toString(", ", interfacesTypes);
-                String script = this.script != null ? this.script : "";
+                String script = this.script != null ? SafeHtmlUtils.htmlEscape(this.script).replaceAll("(\r\n|\n\r|\r|\n)", "<br/>") : "";
 
                 return GwtSharedUtils.stringFormat(TOOL_TIP_FORMAT + getDetailedToolTipFormat(),
                         propCaption, bindingText, canonicalName, tableName, ifaceObjects, returnClass, ifaceClasses,
