@@ -48,8 +48,11 @@
                 </executions>
             </plugin>
             <!-- the GWT tests (GWTTestCase) compile the client from source and run it in HtmlUnit: the test sources go on
-                 the classpath as sources, the unit cache and the war into target, and the GWT compiler's own asserts stay
-                 off - one of them fails on merging permutations under the -ea surefire gives everything else. The
+                 the classpath as sources, the war into target, and the GWT compiler's own asserts stay off - one of them
+                 fails on merging permutations under the -ea surefire gives everything else. The compile keeps no unit
+                 cache between runs: with units taken from one, GWT takes the type of a field of a cached class that JSNI
+                 names - a test reading a private field - for a class, and fails when the type is an interface that it
+                 then meets as one, so a run after a change of the sources failed until the cache was removed. The
                  client's GWT test classes run through their suite, GClientTestSuite, and not one by one: GWT compiles a
                  module once, with the test classes it knows of at that moment. Of the module's locales only English is
                  compiled, the one HtmlUnit takes: the scripts of the others would be compiled and never loaded -->
@@ -80,7 +83,7 @@
                     <additionalClasspathElements>
                         <additionalClasspathElement>${project.build.testSourceDirectory}</additionalClasspathElement>
                     </additionalClasspathElements>
-                    <argLine>-Xmx3g -da:com.google.gwt... -Dgwt.persistentunitcachedir=${project.build.directory}/gwt-unitCache</argLine>
+                    <argLine>-Xmx3g -da:com.google.gwt... -Dgwt.persistentunitcache=false</argLine>
                     <systemPropertyVariables>
                         <gwt.args>-runStyle HtmlUnit:Chrome -war ${project.build.directory}/gwt-test-war -logLevel WARN -setProperty locale=en</gwt.args>
                     </systemPropertyVariables>

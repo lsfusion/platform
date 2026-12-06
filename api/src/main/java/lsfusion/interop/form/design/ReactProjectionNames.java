@@ -5,8 +5,8 @@ package lsfusion.interop.form.design;
 // that would give a property one of them where the part is drawn (FormView.getReservedNodeNames, getReservedRowNames),
 // and the web client writes them (GReactFormData, whose test checks that a part writes no other). Each list is one
 // constant, its names joined by commas: a compile-time constant, which the GWT client reads too, with no source of
-// this module - and which GWT's unit cache does not see change: after a change here, the client's test sees it once
-// web-client/target/gwt-unitCache is dropped (a build from scratch has none)
+// this module - and which GWT's unit cache does not see change: after a change here, the war's compile sees it once
+// web-client/target/gwt-unitCache is dropped (a build from scratch has none); the client's tests keep no such cache
 public class ReactProjectionNames {
     // what a react container's controller carries beside its members: the form's controller and the batch
     public static final String CONTROLLER = "form,batch";
