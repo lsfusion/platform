@@ -213,7 +213,8 @@ public class ScriptingLogicsModule extends LogicsModule {
     private final List<String> warningList = new ArrayList<>();
     private final Map<Property<?>, String> alwaysNullProperties = new HashMap<>();
 
-    private String lastOptimizedJPropSID = null;
+    // the property itself, not its SID : a property's SID changes as the property is named, and two properties can share one
+    private Property<?> deferredWrapProp = null;
 
     public enum ConstType { STATIC, INT, REAL, NUMERIC, STRING, RSTRING, LOGICAL, TLOGICAL, LONG, DATE, DATETIME, TIME, COLOR, NULL }
     public enum WindowType {MENU, PANEL, TOOLBAR, TREE, NATIVE}
@@ -1461,16 +1462,24 @@ public class ScriptingLogicsModule extends LogicsModule {
     /** Проверяет нужно ли обернуть свойство в join.
      *  Свойства нужно обернуть, если это не только что созданное свойство, а свойство, созданное ранее с уже установленными 
      *  параметрами (например, с установленным каноническим именем или debug point'ом). Такая ситуация возникает, если 
-     *  была произведена какая-то оптимизация: кэширование (например, с помощью IdentityLazy) либо логика с lastOptimizedJPropSID.
+     *  свойство закэшировано (например, с помощью IdentityLazy) либо выражение отдало созданное до него свойство как есть (deferWrap).
      *  todo [dale]: Сейчас проверяются только основные частные случаи.
      */
     private boolean propertyNeedsToBeWrapped(LP<?> property) {
         // Если объявление имеет вид f(x, y) = g(x, y), то нужно дополнительно обернуть свойство g в join
-        return isLastOptimized(property) || isLazy(property);
+        return isWrapDeferred(property) || isLazy(property);
     }
 
-    private boolean isLastOptimized(LP<?> property) {
-        return property.property.getSID().equals(lastOptimizedJPropSID);
+    private boolean isWrapDeferred(LP<?> property) {
+        return property.property == deferredWrapProp;
+    }
+
+    // a property an expression gives as it is, made before it, gets its wrap deferred to the declaration : a declaration
+    // that gets it as it is declares a property of its own over it (propertyNeedsToBeWrapped) rather than naming the one
+    // every reference to it gets; inside an expression it needs none. A join optimized away gives the property it joins.
+    private <L extends LP<?>> L deferWrap(L property) {
+        deferredWrapProp = property.property;
+        return property;
     }
 
     // it seems that there are a lot more lazy properties (for example AndFormulaProperty instances in BaseLogicsModule - object, and1, etc.)
@@ -1818,8 +1827,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         List<Object> resultParams = getParamsPlainList(paramProps);
         LP prop;
         if (isTrivialParamList(resultParams)) {
-            prop = mainProp;
-            lastOptimizedJPropSID = mainProp.property.getSID();
+            prop = deferWrap(mainProp);
         } else {
             prop = addJProp(user, mainProp, resultParams.toArray());
         }
