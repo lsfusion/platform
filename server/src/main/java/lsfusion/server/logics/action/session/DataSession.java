@@ -627,15 +627,9 @@ public class DataSession extends ExecutionEnvironment implements SessionChanges,
     public static void delegateToDebugger(ImSet<CustomClass> addClasses, ImSet<CustomClass> removeClasses) throws SQLException, SQLHandledException {
         ActionDebugger debugger = ActionDebugger.getInstance();
         if (debugger.isEnabled()) {
-            for (CustomClass addClass : addClasses) {
-                ClassDebugInfo debugInfo = addClass.getDebugInfo();
-                if (debugInfo != null) {
-                    debugger.delegate(debugInfo);
-                }
-            }
-            for (CustomClass removeClass : removeClasses) {
-                ClassDebugInfo debugInfo = removeClass.getDebugInfo();
-                if (debugInfo != null) {
+            for (CustomClass changedClass : Iterables.concat(addClasses, removeClasses)) {
+                ClassDebugInfo debugInfo = changedClass.getDebugInfo();
+                if (debugInfo != null && debugInfo.needToCreateDelegate()) {
                     debugger.delegate(debugInfo);
                 }
             }

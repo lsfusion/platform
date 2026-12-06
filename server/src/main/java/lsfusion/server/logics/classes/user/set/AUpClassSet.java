@@ -62,6 +62,6 @@ public abstract class AUpClassSet<This extends AUpClassSet<This>> extends ExtraM
 
     @Override
     public String toString() {
-        return "up{" + Arrays.toString(wheres) + "}";
+        return "up{" + Arrays.toString(Arrays.stream(wheres).map(CustomClass::getNameWithCaption).toArray()) + "}";
     }
 }

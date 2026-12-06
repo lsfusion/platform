@@ -140,7 +140,7 @@ public class OrObjectClassSet extends TwinImmutableObject implements OrClassSet,
     }
 
     public String toString() {
-        return set+(!up.isFalse() && !set.isEmpty()?" ":"")+(!up.isFalse()?"Up:"+ up.toString():"")+(!up.isFalse() || !set.isEmpty()?" ":"")+(unknown?"unknown":"");
+        return set.toString(CustomClass::getNameWithCaption, ",")+(!up.isFalse() && !set.isEmpty()?" ":"")+(!up.isFalse()?"Up:"+ up.toString():"")+(!up.isFalse() || !set.isEmpty()?" ":"")+(unknown?"unknown":"");
     }
 
     // возвращает до каких классов можно дойти и с каким минимальным путем

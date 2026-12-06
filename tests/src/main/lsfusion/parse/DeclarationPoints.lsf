@@ -26,3 +26,31 @@ testDeclarationsKept 'A class, a table, a window and a metacode keep where they 
     assertDeclared('window copy', 'DeclarationPoints.dpWindow', 'DeclarationPoints(14:5)');
     assertDeclared('metacode', 'DeclarationPoints.dpDefineNumber', 'DeclarationPoints(17:1)');
 }
+
+dpClassText = DATA LOCAL STRING ();
+dpReadClassText () INTERNAL <{ findProperty("dpClassText[]").change(findClass("DpOrder").toString(), context); }>;
+
+// the text of a class - what a message or a log writes of it - named where the class is declared only while the debugger
+// was on : the class kept the debugger's record, which the text reads, only then, while a property keeps it at all times
+testClassTextNamesWhereTheClassIsDeclared 'The text of a class names where the class is declared, as the text of a property does' () {
+    dpReadClassText();
+    assertEquals(dpClassText(), 'DeclarationPoints.DpOrder \'Order\' [DeclarationPoints(10:1)]', 'the class is written as ' + dpClassText());
+}
+
+// a table that keeps the objects of its class but not those of a descendant, which has a table of its own : the class
+// data property of the first is of the set of the classes it does keep, not of every descendant of its class
+CLASS DpItem 'Item';
+TABLE dpItem (DpItem);
+CLASS DpPart 'Part' : DpItem;
+TABLE dpPart (DpPart);
+
+dpClassDataCaptions = DATA LOCAL STRING ();
+dpReadClassDataCaptions () INTERNAL <{ findProperty("dpClassDataCaptions[]").change("<" + ((lsfusion.server.logics.classes.user.ConcreteCustomClass) findClass("DpOrder")).dataProperty.caption.getSourceString() + "> <" + ((lsfusion.server.logics.classes.user.ConcreteCustomClass) findClass("DpItem")).dataProperty.caption.getSourceString() + ">", context); }>;
+
+// the caption of the property that keeps the classes of a table's objects is the text of their class set, and the server
+// stores it with the other captions : it names the classes without where they are declared, or a class moved in its
+// file would change what is stored
+testClassDataCaptionNamesNoPoint 'The stored caption of a class data property names its classes without where they are declared' () {
+    dpReadClassDataCaptions();
+    assertEquals(dpClassDataCaptions(), '<up\{[DeclarationPoints.DpOrder \'Order\']\}> <DeclarationPoints.DpItem \'Item\' >', 'the captions are ' + dpClassDataCaptions());
+}

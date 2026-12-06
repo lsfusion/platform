@@ -651,11 +651,12 @@ public class ScriptingLogicsModule extends LogicsModule {
         cls.isComplex = isComplex;
         cls.setScriptInfo(script, point);
 
-        ClassDebugInfo debugInfo = new ClassDebugInfo(point);
-        if (debugger.isEnabled() && point.needToCreateDelegate()) {
+        boolean needToCreateDelegate = debugger.isEnabled() && point.needToCreateDelegate();
+        ClassDebugInfo debugInfo = new ClassDebugInfo(point, needToCreateDelegate);
+        if (needToCreateDelegate) {
             debugger.addDelegate(debugInfo);
-            cls.setDebugInfo(debugInfo);
         }
+        cls.setDebugInfo(debugInfo);
     }
 
     public void extendClass(String className, List<String> instNames, List<LocalizedString> instCaptions, List<String> images, List<String> parentNames, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {

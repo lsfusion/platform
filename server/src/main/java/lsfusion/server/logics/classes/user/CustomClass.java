@@ -64,8 +64,7 @@ import java.util.function.Function;
 public abstract class CustomClass extends ImmutableObject implements ObjectClass, ValueClass, ScriptedElement {
 
     private ClassDebugInfo debugInfo;
-    // the statement that declares the class, its text and where it starts : debugInfo is kept only while the debugger is on,
-    // and is written into toString
+    // the statement that declares the class : its text and where it starts
     private String script;
     private DebugInfo.DebugPoint debugPoint;
 
@@ -100,11 +99,18 @@ public abstract class CustomClass extends ImmutableObject implements ObjectClass
         return children.getIt();
     }
 
-    public String toString() {
+    // the class without where it is declared : what a class set, whose text the logics stores - as the caption of a class
+    // data property (BaseLogicsModule.markClassData) -, names its classes with
+    public String getNameWithCaption() {
         String result = getCanonicalName();
         if (caption != null) {
             result += " '" + ThreadLocalContext.localize(caption) + "'";
         }
+        return result;
+    }
+
+    public String toString() {
+        String result = getNameWithCaption();
         if (debugInfo != null) {
             result += " [" + debugInfo + "]";
         }
