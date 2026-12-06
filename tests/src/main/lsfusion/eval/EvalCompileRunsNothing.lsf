@@ -55,6 +55,16 @@ testEvalWindowCustomIsRefused 'EXTEND WINDOW ... CUSTOM in EVAL is refused' () {
     assertTrue(messageCaughtException() LIKE '%CUSTOM option of a WINDOW statement cannot be used in EVAL module%', 'EXTEND WINDOW ... CUSTOM failed with ' + messageCaughtException());
 }
 
+CLASS EcrItem 'Item';
+
+// a class is the whole server's too, and a script declares none : extending one was not refused as such, the script
+// failed where it got to change the class, with the server's own "NF COLLECTION RESTARTED"
+testEvalExtendClassIsRefused 'EXTEND CLASS in EVAL is refused' () {
+    ecrEval('EXTEND CLASS EvalCompileRunsNothing.EcrItem \{ ecrAdded \'Added\' \} run() \{ \}');
+    assertNotNull(messageCaughtException(), 'EXTEND CLASS was not refused');
+    assertTrue(messageCaughtException() LIKE '%EXTEND CLASS statement cannot be used in EVAL module%', 'EXTEND CLASS failed with ' + messageCaughtException());
+}
+
 ecrTarget () { }
 ecrTargetProperty = DATA LOCAL BOOLEAN ();
 

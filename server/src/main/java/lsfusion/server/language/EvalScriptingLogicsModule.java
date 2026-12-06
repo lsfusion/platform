@@ -75,6 +75,12 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
         emitEvalError("CLASS statement");
     }
 
+    @Override
+    public void extendClass(String className, List<String> instNames, List<LocalizedString> instCaptions, List<String> images, List<String> parentNames,
+                            DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
+        emitEvalError("EXTEND CLASS statement");
+    }
+
     // a script can be compiled before its access is checked, and its text can come with data : what its literals wrap
     // is added once it runs (EvalUtils.findAction), a code that customizes the application adds them as it compiles
     // (BaseLogicsModule.evaluateCustomize)
