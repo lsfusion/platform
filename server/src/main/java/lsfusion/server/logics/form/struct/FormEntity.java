@@ -1998,7 +1998,12 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     }
 
     public abstract static class ExProp<T, This extends ExProp<T, This>> implements MappingInterface<This> {
-        public final NFProperty<Boolean> used = NFFact.property();
+        // the form keeps the state - writes the property - only if some code refers to it. Not NF : a code compiled while
+        // the server runs (EVAL, a customization) may refer to it first after the form is final - opened, a tab activated -,
+        // and an NF mark, final by then, takes no write : the form would never write the state, and it would read NULL
+        private volatile boolean used;
+        // asked as it reads : the source may be referred to after the copy is made
+        private final ExProp<T, ?> source;
         public final ExSupplier<T> supplier;
 
         interface ExSupplier<T> {
@@ -2055,22 +2060,27 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         }
 
         public ExProp(Supplier<T> supplier) {
+            this.source = null;
             this.supplier = new LazySupplier<>(supplier);
         }
 
         public ExProp(This exProp, Function<T, T> mapping, ObjectMapping objectMapping) {
-            objectMapping.sets(used, exProp.used);
+            this.source = exProp;
             this.supplier = new MapSupplier<>(exProp.supplier, mapping);
         }
 
         public T getNF(Version version) {
-            if(!used.isFinal())
-                used.set(true, version);
-            return supplier.getNF();
+            T result = supplier.getNF();
+            used = true; // after the property is made : a reader that sees the mark sees the property
+            return result;
+        }
+
+        private boolean isUsed() {
+            return used || (source != null && source.isUsed());
         }
 
         public T get() {
-            return used.get() != null ? supplier.get() : null;
+            return isUsed() ? supplier.get() : null;
         }
     }
     public abstract static class ExMapProp<T extends MappingInterface<T>, This extends ExMapProp<T, This>> extends ExProp<T, This> {

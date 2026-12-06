@@ -1,0 +1,49 @@
+MODULE EvalFormStates;
+
+REQUIRE TestUtils;
+
+// a form keeps a state of its own - its active tab, its active or selected property, the rows of a group shown - only
+// once some code refers to it, and asks whether one does as it first needs the state. A script compiled while the server
+// runs refers to it when the form may have been opened long before : the form keeps it from then on all the same
+
+efsNote = DATA LOCAL STRING ();
+
+FORM efsTabs
+    PROPERTIES efsFirstNote = efsNote(), efsSecondNote = efsNote()
+;
+DESIGN efsTabs {
+    NEW efsPages {
+        tabbed = TRUE;
+        NEW efsFirst { MOVE PROPERTY(efsFirstNote); }
+        NEW efsSecond { MOVE PROPERTY(efsSecondNote); }
+    }
+}
+
+efsActive = DATA LOCAL BOOLEAN ();
+
+testEvalReadsTheActiveTabOfAFormOpenedBefore 'An EVAL script reads the active tab of a form of the logics whose tab was activated before the script referred to it' () {
+    // the form asks whether some code refers to the tab's state as the tab is activated : none does yet
+    SHOW efsTabs NOWAIT { ACTIVATE TAB efsTabs.efsSecond; };
+
+    efsActive() <- NULL;
+    EVAL 'run() \{ SHOW EvalFormStates.efsTabs NOWAIT \{ ACTIVATE TAB EvalFormStates.efsTabs.efsSecond; EvalFormStates.efsActive() <- ACTIVE TAB EvalFormStates.efsTabs.efsSecond; \}; \}';
+    assertTrue(efsActive(), 'ACTIVE TAB of the tab the form has activated is not TRUE');
+}
+
+CLASS EfsItem 'Item';
+FORM efsItems OBJECTS i = EfsItem;
+
+efsItem = DATA LOCAL EfsItem ();
+efsShown = DATA LOCAL BOOLEAN ();
+
+testEvalReadsTheRowsShownOfAFormOpenedBefore 'An EVAL script reads the rows a group shows of a form of the logics opened before the script referred to them' () {
+    NEW item = EfsItem {
+        efsItem() <- item;
+        // the form asks whether some code refers to the rows its group shows as it is opened : none does yet
+        SHOW efsItems NOWAIT;
+
+        efsShown() <- NULL;
+        EVAL 'run() \{ SHOW EvalFormStates.efsItems NOWAIT \{ TestUtils.readShown(); EvalFormStates.efsShown() <- [VIEW EvalFormStates.efsItems.i](EvalFormStates.efsItem()); \}; \}';
+        assertTrue(efsShown(), 'VIEW of the row the group shows is not TRUE');
+    }
+}
