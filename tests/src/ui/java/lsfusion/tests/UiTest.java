@@ -283,6 +283,9 @@ public abstract class UiTest {
                 if (!clientErrors.isEmpty())
                     throw new AssertionError("errors the client reported:\n" + String.join("\n", clientErrors));
                 context.tracing().stop();
+            } catch (AssumptionViolatedException skipped) { // the test does not apply to this run: JUnit skips it, it has not failed
+                context.tracing().stop();
+                throw skipped;
             } catch (Throwable t) {
                 Path failure = Files.createDirectories(UI.resolve("failures")).resolve(name);
                 try {

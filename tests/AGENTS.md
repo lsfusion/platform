@@ -30,7 +30,7 @@ mvn -pl web-client -am package -P-sign-desktop-jar -Pgwt-dev -Dmaven.antrun.skip
 mvn -pl tests -am verify -Pui -Dit.test=UiGridIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-- `-Pgwt-dev` builds the war about twice as fast: only the permutation Chrome and Edge take, in English, in draft mode.
+- `-Pgwt-dev` builds the war about twice as fast: only the permutation Chrome and Edge take, in English, in draft mode. A class that assumes more of the war (`UiLocaleIT`, a Russian script) is skipped against it.
 - `-Dit.test` picks the classes (`'Ui*IT'` all the browser ones) and leaves out the server behaviour tests; `-Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` leaves out the compile corpus. `-Dui.war=<path>` takes the war from elsewhere, e.g. another worktree, so a fresh one need not build its own.
 - `-Dui.container`: `jetty` (default; the client is developed with it) or `tomcat` (the distribution of the Tomcat it is shipped in).
 - `-Dui.browser`: a Playwright channel of an installed browser, `chrome` (default) or `msedge`, or `docker`, Playwright's image, for a box with no browser — it needs Docker on Linux, where its container on the host's network reaches the web client on `localhost`. `-Dui.headless=false` shows the browser.
