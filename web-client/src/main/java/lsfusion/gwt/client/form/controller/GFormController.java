@@ -3822,7 +3822,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GGroupObjectValue currentKey = getFullCurrentKey(property, columnKey);
 
         Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
-        if (!editAsyncUsePessimistic)
+        // a row given by its object's id (GObjectId) the server finds among its group's rows under the form's lock, which
+        // the optimistic request goes around (RemoteForm.getAsyncValues): such a lookup is queued at once
+        if (!editAsyncUsePessimistic && !currentKey.hasObjectId())
             dispatcher.executePriority(new GetPriorityAsyncValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
                 @Override
                 public void onFailure(Throwable caught) {

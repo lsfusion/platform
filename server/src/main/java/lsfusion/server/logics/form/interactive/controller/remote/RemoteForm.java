@@ -16,6 +16,7 @@ import lsfusion.base.col.interfaces.mutable.mapvalue.ImValueMap;
 import lsfusion.base.file.FileData;
 import lsfusion.base.file.RawFileData;
 import lsfusion.interop.action.*;
+import lsfusion.interop.base.exception.RemoteMessageException;
 import lsfusion.interop.form.FormClientData;
 import lsfusion.interop.form.event.FormEvent;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
@@ -305,10 +306,10 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     private ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(byte[] keysArray) throws IOException {
         return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)), form);
     }
-    // ... the key of a ROW a call names - the current object it changes, the row of a property's change -: where it gives
-    // an object by its id alone (88, GObjectId) - a row the client has not read (GFormController.readRow) -, the object of
-    // that id its group's list has now (FormInstance.readGroupObjectRow); where the list has none, null, the call refused
-    // as a controller's call is (ControllerExceptionClientAction) - no failure of the request, which the user would be shown
+    // ... the key of a ROW a call names - the current object it changes, the row of a property's change, of a lookup -:
+    // where it gives an object by its id alone (88, GObjectId) - a row the client has not read (GFormController.readRow)
+    // -, the object of that id its group's list has now (FormInstance.readGroupObjectRow), read in the request that takes
+    // it, under the form's lock; where the list has none, the call refused, with what says so
     private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValues(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
         DataInputStream inStream = new DataInputStream(new ByteArrayInputStream(keysArray));
         MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
@@ -322,13 +323,21 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             }
             long id = inStream.readLong();
             DataObject row = form.readGroupObjectRow(object, id);
-            if (row == null) {
-                delayUserInteraction(new ControllerExceptionClientAction("'" + id + "' is no row of group '" + object.groupTo.getSID() + "' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now", false));
-                return null;
-            }
+            if (row == null)
+                throw new RemoteMessageException("'" + id + "' is no row of group '" + object.groupTo.getSID() + "' the form shows: its list, as its filters leave it, has no object of that id, or the form does not show the list now");
             mMapValues.exclAdd(object, row);
         }
         return mMapValues.immutable();
+    }
+    // ... in a request that changes - the current object, a property -: the call refused as a controller's call is
+    // (ControllerExceptionClientAction), no failure of the request, which the user would be shown - null then
+    private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValuesOrRefuse(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
+        try {
+            return deserializeRowKeysValues(keysArray);
+        } catch (RemoteMessageException e) {
+            delayUserInteraction(new ControllerExceptionClientAction(e.getMessage(), false));
+            return null;
+        }
     }
     // actually in most cases there can be only DataObjects, however when getting full keys (getFullKey on client - current objects of all groups), there might be some nulls, so it's better to check this case too
     public static ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(DataInputStream inStream, FormInstance form) throws IOException {
@@ -355,7 +364,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     public void changeGroupObject(ExecutionStack stack, BatchRequest.ChangeGroupObject request) throws IOException, SQLException, SQLHandledException {
         GroupObjectInstance groupObject = form.getGroupObjectInstance(request.groupID);
 
-        ImMap<ObjectInstance, ? extends ObjectValue> valueToSet = deserializeRowKeysValues(request.value);
+        ImMap<ObjectInstance, ? extends ObjectValue> valueToSet = deserializeRowKeysValuesOrRefuse(request.value);
         if(valueToSet == null)
             return;
 
@@ -866,7 +875,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         FormInstanceContext context = getRemoteContext();
         for (int j = 0; j < request.propertyIDs.length; j++) {
             PropertyDrawInstance propertyDraw = form.getPropertyDraw(request.propertyIDs[j]);
-            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValues(request.fullKeys[j]);
+            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValuesOrRefuse(request.fullKeys[j]);
             if(keys == null)
                 continue;
 
@@ -947,6 +956,8 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             if(result == null)
                 return null;
             return serializeAsyncs(context, result);
+        } catch (RemoteMessageException e) { // a row named by its object's id the group's list has not (deserializeRowKeysValues): the lookup's refusal
+            throw e;
         } catch (Throwable t) { // interrupted for example
 //            if(ExceptionUtils.getRootCause(t) instanceof InterruptedException)
             wasInterrupted = Thread.interrupted(); // we want to reset interrupted state, otherwise RemoteExceptionsAspect will rethrow InterruptedException to the client, where it is not always ignored (for example getPessimisticValues)
@@ -988,7 +999,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             return new Async[] {Async.CANCELED};
 
         PropertyDrawInstance propertyDraw = form.getPropertyDraw(propertyID);
-        ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeKeysValues(fullKey);
+        // a row named by its object's id comes in the queued lookup only, under the form's lock (GFormController.
+        // getAsyncValues): refused with what says so, which the lookup's catch lets through to the client
+        ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValues(fullKey);
 
         int neededCount = Settings.get().getAsyncValuesNeededCount();
 

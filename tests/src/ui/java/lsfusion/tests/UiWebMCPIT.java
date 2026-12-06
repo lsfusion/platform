@@ -824,7 +824,7 @@ public class UiWebMCPIT extends UiTest {
                 {"changeObject", "{\"group\":\"i\"}", "expects a row of 'i'"},
                 // ... beside a property: a key that is no row of the property's group, and a property that has no rows
                 {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "'0' is no row of group 'i' the form shows"},
-                {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "'0' is no row the form has of group 'i'"},
+                {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "'0' is no row of group 'i' the form shows"},
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + ",\"value\":\"x\"}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
                 // ... with no value too, where the key would be taken for the value
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + "}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
@@ -882,11 +882,12 @@ public class UiWebMCPIT extends UiTest {
 
     // ... and a row the client does not have, past the rows the form reads at once, by its key - its object's id, known
     // from anywhere, getValues answering it too -: a property changed in it, alone and in a batch with its action run,
-    // the row made the current one, which the next call's property is changed in, the server finding the row in each
-    // request among the rows the group's list has, as its filters leave it - an object made in the form's session, not
-    // saved yet, too. Made the current one alone, not in a batch, whose later calls would take the current row the page
-    // has; not by a lookup. An object a filter of the form leaves out, an id of no object, and an object the user's
-    // filter leaves out the server refuses the call - as a controller's call, with no failure the user is shown
+    // its values looked up, as many more as the call asks, the row made the current one, which the next call's property
+    // is changed in, the server finding the row in each request among the rows the group's list has, as its filters
+    // leave it - an object made in the form's session, not saved yet, too. Made the current one alone, not in a batch,
+    // whose later calls would take the current row the page has. An object a filter of the form leaves out, an id of no
+    // object, and an object the user's filter leaves out the server refuses the call - as a controller's call, with no
+    // failure the user is shown; a lookup as its answer
     @Test
     public void aRowTheClientDoesNotHaveIsNamedByItsObjectsId() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedMany");
@@ -914,8 +915,16 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("3", call("lsfusion_eval", String.format(quantityOf, "n400"), VALUES));
         assertNotEquals("1", call("lsfusion_eval", String.format(quantityOf, "hidden"), VALUES));
         assertThat(note).hasValue("touched far");
-        String lookup = call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"row\":" + far + ",\"value\":\"far\"},\"form\":{}}");
-        assertTrue(lookup, lookup.startsWith(CLIENT_TOOL + " error: ") && lookup.endsWith("'" + far + "' is no row the form has of group 'i'"));
+        // ... its values looked up, in the request the form queues: as many more as the call asks, and refused where the
+        // list has no row of that id
+        String lookup = "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"row\":%s,\"value\":\"%s\",\"options\":{%s}},\"form\":{}}";
+        assertEquals("true", call(CLIENT_TOOL, String.format(lookup, far, "far", "\"mode\":\"values\""), "answer => String(answer.result.some(value => value.rawString === 'far'))"));
+        String length = "answer => String(answer.result.length)";
+        int fewer = Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, far, "n", ""), length));
+        assertEquals(fewer + 3, Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, far, "n", "\"count\":3"), length)));
+        String noRow = call(CLIENT_TOOL, String.format(lookup, hidden, "", ""));
+        assertTrue(noRow, noRow.startsWith(CLIENT_TOOL + " error: ") && noRow.endsWith("'" + hidden + "' is no row of group 'i' the form shows: its list,"
+                + " as its filters leave it, has no object of that id, or the form does not show the list now"));
         String batch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeObject\",\"args\":{\"group\":\"i\",\"row\":" + far + "}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"value\":8}}],\"form\":{}}");
         assertEquals(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' names a row of group 'i' by its object's id, which becomes"
