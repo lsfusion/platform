@@ -1,0 +1,41 @@
+MODULE FormOwnPropertiesDeclared;
+
+REQUIRE System;
+
+// a property declared as a form's own one alone - the value of an object, the active tab or property, a group's filter,
+// order, rows shown, selection mode or view type, the selected property - is a property of its own: it was the form's one,
+// named, so a second such declaration of it failed with assertions on the logic (the form's property was named already)
+// and renamed it without them
+
+CLASS FopdItem 'Item';
+fopdName 'Name' = DATA STRING (FopdItem);
+
+FORM fopdItems 'Items'
+    OBJECTS i = FopdItem
+    PROPERTIES(i) fopdName
+;
+DESIGN fopdItems {
+    NEW fopdTabs {
+        tabbed = TRUE;
+        NEW fopdTab { MOVE BOX(i); }
+    }
+}
+
+fopdValue () = VALUE fopdItems.i;
+fopdValueAgain () = ACTIVE fopdItems.i;
+fopdActiveTab () = ACTIVE TAB fopdItems.fopdTab;
+fopdActiveTabAgain () = ACTIVE TAB fopdItems.fopdTab;
+fopdActiveProperty () = ACTIVE PROPERTY fopdItems.fopdName(i);
+fopdActivePropertyAgain () = ACTIVE PROPERTY fopdItems.fopdName(i);
+fopdFiltered = FILTER fopdItems.i;
+fopdFilteredAgain = FILTER fopdItems.i;
+fopdOrdered = ORDER fopdItems.i;
+fopdOrderedAgain = ORDER fopdItems.i;
+fopdShown = VIEW fopdItems.i;
+fopdShownAgain = VIEW fopdItems.i;
+fopdSelectActive = SELECT ACTIVE fopdItems.i;
+fopdSelectActiveAgain = SELECT ACTIVE fopdItems.i;
+fopdViewType = VIEWTYPE fopdItems.i;
+fopdViewTypeAgain = VIEWTYPE fopdItems.i;
+fopdSelected = SELECT PROPERTY fopdItems.fopdName(i);
+fopdSelectedAgain = SELECT PROPERTY fopdItems.fopdName(i);

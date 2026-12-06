@@ -1,0 +1,36 @@
+MODULE OperatorPropertiesDeclared;
+
+REQUIRE System;
+
+// a property declared as an operator's alone - PREV, CHANGED and the other change operators, ISCLASS of a property - is a
+// property of its own: the operator gives every reference the property it made once, which the declaration named, so a
+// second such declaration of it failed with assertions on the logic (the property was named already) and renamed it
+// without them
+
+CLASS OpdItem 'Item';
+opdPrice 'Price' = DATA INTEGER (OpdItem);
+opdQuantity 'Quantity' = DATA INTEGER (OpdItem);
+
+opdPrev (OpdItem i) = PREV(opdPrice(i));
+opdPrevAgain (OpdItem i) = PREV(opdPrice(i));
+opdChanged (OpdItem i) = CHANGED(opdPrice(i));
+opdChangedAgain (OpdItem i) = CHANGED(opdPrice(i));
+opdSet (OpdItem i) = SET(opdPrice(i));
+opdSetAgain (OpdItem i) = SET(opdPrice(i));
+opdDropped (OpdItem i) = DROPPED(opdPrice(i));
+opdDroppedAgain (OpdItem i) = DROPPED(opdPrice(i));
+opdSetChanged (OpdItem i) = SETCHANGED(opdPrice(i));
+opdSetChangedAgain (OpdItem i) = SETCHANGED(opdPrice(i));
+opdDropChanged (OpdItem i) = DROPCHANGED(opdPrice(i));
+opdDropChangedAgain (OpdItem i) = DROPCHANGED(opdPrice(i));
+opdSetDropped (OpdItem i) = SETDROPPED(opdPrice(i));
+opdSetDroppedAgain (OpdItem i) = SETDROPPED(opdPrice(i));
+opdIsClass (OpdItem i) = ISCLASS(opdPrice(i));
+opdIsClassAgain (OpdItem i) = ISCLASS(opdPrice(i));
+
+// a form's alias of such a property names it while it has no name: a declaration of it after the alias failed the same way
+FORM opdItems 'Items'
+    OBJECTS i = OpdItem
+    PROPERTIES opdPrevQuantityShown = PREV(opdQuantity(i))
+;
+opdPrevQuantity (OpdItem i) = PREV(opdQuantity(i));

@@ -1477,6 +1477,9 @@ public class ScriptingLogicsModule extends LogicsModule {
     // a property an expression gives as it is, made before it, gets its wrap deferred to the declaration : a declaration
     // that gets it as it is declares a property of its own over it (propertyNeedsToBeWrapped) rather than naming the one
     // every reference to it gets; inside an expression it needs none. A join optimized away gives the property it joins.
+    // A form gives its own one, which it makes once and keeps (VALUE f.o, ACTIVE TAB, ACTIVE PROPERTY), PREV, CHANGED and the
+    // other change operators, ISCLASS the one they keep for the property they are given. A form's context-independent
+    // operator wraps at once instead (wrap)
     private <L extends LP<?>> L deferWrap(L property) {
         deferredWrapProp = property.property;
         return property;
@@ -4904,20 +4907,26 @@ public class ScriptingLogicsModule extends LogicsModule {
         return new Pair<>(new LPWithParams(paramIndex), isCompoundID ? new LPCompoundID(name, semanticError) : null);
     }
 
+    // a context-independent definition takes what it is given as it is - it checks no deferred wrap (deferWrap) -, sets its
+    // debug point and the explicit classes of its parameters on it, and a declaration of it alone names it : so FILTER f.g,
+    // ORDER, VIEW, SELECT ACTIVE, VIEWTYPE - and SELECT PROPERTY f.p - wrap the property the form makes once and keeps
+    // (SELECT f.g the one it makes) at once, giving a property of their own as DATA, FORMULA or a GROUP with BY do
     public LP addScriptedGroupObjectProp(String name, GroupObjectProp prop, List<ResolveClassSet> outClasses) throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity groupObject = findGroupObjectEntity(name);
 
         Version version = getVersion();
+        LP property;
         if (prop instanceof GroupObjectRowProp) {
             // Row properties with object parameters (FILTER, ORDER, SELECT, VIEW)
             for (ObjectEntity obj : groupObject.getOrderObjects()) {
                 outClasses.add(obj.getResolveClassSet());
             }
-            return addGroupObjectProp(groupObject, (GroupObjectRowProp) prop, version);
+            property = addGroupObjectProp(groupObject, (GroupObjectRowProp) prop, version);
         } else {
             // State properties without object parameters (ISSELECT, VIEWTYPE)
-            return new LP<>(groupObject.getNFStateProperty((GroupObjectStateProp) prop, version));
+            property = new LP<>(groupObject.getNFStateProperty((GroupObjectStateProp) prop, version));
         }
+        return wrap(property);
     }
 
     public LP addScriptedPropertyDrawProp(PropertyDrawEntity<?, ?> propertyDraw, ColumnProp prop, List<ResolveClassSet> outClasses) throws ScriptingErrorLog.SemanticErrorException {
@@ -4926,12 +4935,12 @@ public class ScriptingLogicsModule extends LogicsModule {
         for (ObjectEntity obj : columnObjects) {
             outClasses.add(obj.getResolveClassSet());
         }
-        return addPropertyDrawProp(propertyDraw, prop, columnObjects, version);
+        return wrap(addPropertyDrawProp(propertyDraw, prop, columnObjects, version));
     }
 
     public LPWithParams addScriptedValueObjectProp(String name) throws ScriptingErrorLog.SemanticErrorException {
         ObjectEntity object = findObjectEntity(name);
-        return new LPWithParams(addValueObjectProp(object, getVersion()));
+        return new LPWithParams(deferWrap(addValueObjectProp(object, getVersion())));
     }
 
 
@@ -5555,12 +5564,12 @@ public class ScriptingLogicsModule extends LogicsModule {
         } else {
             newProp = addCHProp(property.getLP(), type, scope);
         }
-        return new LPWithParams(newProp, property);
+        return new LPWithParams(deferWrap(newProp), property);
     }
 
     public LPWithParams addScriptedSignatureProp(LPWithParams property) {
         LP newProp = addClassProp(property.getLP());
-        return new LPWithParams(newProp, property);
+        return new LPWithParams(deferWrap(newProp), property);
     }
 
     public LPWithParams addScriptedChangeClassProp(LPWithParams property) {
@@ -5574,11 +5583,11 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public LPWithParams addScriptedActiveTabProp(ComponentView tab) {
-        return new LPWithParams(new LP<>(tab.getNFActiveTab(getVersion())));
+        return new LPWithParams(deferWrap(new LP<>(tab.getNFActiveTab(getVersion()))));
     }
 
     public LPWithParams addScriptedActivePropertyProp(PropertyDrawEntity property) {
-        return new LPWithParams(new LP<>(property.getNFActiveProperty(getVersion())));
+        return new LPWithParams(deferWrap(new LP<>(property.getNFActiveProperty(getVersion()))));
     }
 
     public LPWithParams addScriptedRoundProp(LPWithParams expr, LPWithParams scaleExpr) throws ScriptingErrorLog.SemanticErrorException {
