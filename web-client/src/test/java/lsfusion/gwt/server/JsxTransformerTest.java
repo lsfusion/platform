@@ -2,6 +2,7 @@ package lsfusion.gwt.server;
 
 import lsfusion.base.file.RawFileData;
 import org.apache.commons.io.IOUtils;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -42,6 +43,25 @@ public class JsxTransformerTest {
     @BeforeClass
     public static void webServerTempFolder() {
         FileUtils.APP_DOWNLOAD_FOLDER_PATH = webServerTemp.getRoot().getPath();
+    }
+
+    // these tests check what a transform produces, not how long a page waits for it - that is
+    // aPageWaitsAsLongAsTheTimeoutSetting's, which sets the wait it needs. The first transform in the JVM also starts the
+    // engine (Babel and the React Compiler, interpreted by GraalJS on a stock JDK): seconds on a free machine, but past
+    // the web server's default 30 s on the build server under the parallel build, so whichever test came first got the
+    // stub and failed. The wait is still finite, so a hung engine fails the tests instead of hanging the build
+    private static final int TRANSFORM_WAIT = 120;
+    private static int webServerWait;
+
+    @BeforeClass
+    public static void waitForEveryTransform() {
+        webServerWait = JsxTransformer.timeout;
+        JsxTransformer.timeout = TRANSFORM_WAIT;
+    }
+
+    @AfterClass
+    public static void restoreWebServerWait() {
+        JsxTransformer.timeout = webServerWait;
     }
 
     private static String transform(String name, String source) {
