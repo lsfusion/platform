@@ -192,6 +192,8 @@ public class ClientFormChanges {
         switch (inStream.readByte()) {
             case PropertyReadType.DRAW:
                 return clientForm.getProperty(inStream.readInt());
+            case PropertyReadType.PENDING:
+                return clientForm.getProperty(inStream.readInt()).pendingReader;
             case PropertyReadType.CAPTION:
                 return clientForm.getProperty(inStream.readInt()).captionReader;
             case PropertyReadType.SHOWIF:

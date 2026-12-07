@@ -932,6 +932,12 @@ public class ClientFormController implements AsyncListener {
         }
     }
 
+    // whether the delta says the server holds the property's values back (ClientPropertyDraw.PendingReader)
+    private static boolean isPendingRead(ClientFormChanges formChanges, ClientPropertyDraw property) {
+        Map<ClientGroupObjectValue, Object> pending = formChanges.properties.get(property.pendingReader);
+        return pending != null && pending.get(ClientGroupObjectValue.EMPTY) != null;
+    }
+
     private void modifyFormChangesWithChangePropertyAsyncs(long currentDispatchingRequestIndex, ClientFormChanges formChanges) {
         assert currentDispatchingRequestIndex >= 0 || pendingChangePropertyRequests.isEmpty();
 
@@ -944,7 +950,9 @@ public class ClientFormController implements AsyncListener {
                 ClientPropertyDraw property = cell.getRowKey();
                 ClientGroupObjectValue keys = cell.getColumnKey();
 
-                if(isPropertyShown(property) && !formChanges.dropProperties.contains(property)) {
+                // an answer that holds the property's values back brings none of them, but the server may have changed
+                // them: the change stays as the cell shows it
+                if(isPropertyShown(property) && !formChanges.dropProperties.contains(property) && !isPendingRead(formChanges, property)) {
                     Map<ClientGroupObjectValue, Object> propertyValues = formChanges.properties.get(property);
                     if (propertyValues == null) { // включаем изменение на старое значение, если ответ с сервера пришел, а новое значение нет
                         propertyValues = new HashMap<>();

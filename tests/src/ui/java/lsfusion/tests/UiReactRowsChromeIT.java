@@ -68,8 +68,8 @@ public class UiReactRowsChromeIT extends UiTest {
     }
 
     // the platform's manual update over the rows a view draws: a change held back lights the update - the view's rows
-    // get no values meanwhile, as the platform's grid shows none - and the update brings it; back in automatic update,
-    // a change comes at once
+    // keep the values they have meanwhile, as the platform's grid keeps its own - and the update brings it; back in
+    // automatic update, a change comes at once
     @Test
     public void thePlatformsManualUpdateOverTheRowsAViewDraws() throws Exception {
         String[] items = seed();
@@ -80,7 +80,7 @@ public class UiReactRowsChromeIT extends UiTest {
         assertThat(update).isDisabled();
         rename(form);
         assertThat(update).isEnabled();
-        view.waitFor("data.i.list.length === 2 && data.i.list.every(row => row.name.value === null)");
+        view.waitFor("data.i.list.map(row => row.name.value).join() === '" + items[0] + "," + items[1] + "'");
         update.click();
         assertThat(rows(form)).hasText(new String[] {items[0] + "!", items[1]});
         button(form, "Manual update").click();

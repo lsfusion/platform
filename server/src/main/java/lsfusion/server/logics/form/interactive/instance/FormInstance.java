@@ -2997,16 +2997,35 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         boolean needed = !hidden && update;
 
-        boolean read = refresh || !wasShown || (toDraw != null && toDraw.toRefresh()) || propertyUpdated(propertyReader, toDraw, drawProperty, columnGroupGrids, changedDrawProps, changedProps, !needed, context);
+        // the client has nothing of it: it is shown now, or the client makes its view of the group anew (grid / pivot)
+        boolean renewed = !wasShown || (toDraw != null && toDraw.toRefresh());
 
-        if(needed)
-            read = pendingRead.remove(propertyReader) || read;
-        else {
+        boolean read = refresh || renewed || propertyUpdated(propertyReader, toDraw, drawProperty, columnGroupGrids, changedDrawProps, changedProps, !needed, context);
+
+        // a property's values held back are said to be (pendingReader): the client keeps the ones it has. An action has
+        // no value, so nothing is said of it; what its reader brings - whether it can be run - is kept the same way
+        boolean isProperty = propertyReader instanceof PropertyDrawInstance && ((PropertyDrawInstance<?>) propertyReader).isProperty(context);
+
+        if(needed) {
+            if(pendingRead.remove(propertyReader)) {
+                if(isProperty) // its values are read now
+                    result.properties.exclAdd(((PropertyDrawInstance<?>)propertyReader).pendingReader, getPendingValues(false));
+                read = true;
+            }
+        } else {
             if(read) {
                 pendingRead.add(propertyReader);
 
-                if(propertyReader instanceof PropertyDrawInstance) // we need to send property to the client anyway, because tab requires that information to be shown (or not) + group mode requires
-                    readProperties.exclAdd(((PropertyDrawInstance<?>)propertyReader).hiddenReader, columnGroupGrids);
+                if(propertyReader instanceof PropertyDrawInstance) {
+                    PropertyDrawInstance<?> property = (PropertyDrawInstance<?>) propertyReader;
+                    if(isProperty)
+                        result.properties.exclAdd(property.pendingReader, getPendingValues(true));
+                    // nulls go in the values' place - the property shown, with the keys it has now - only where the
+                    // client has nothing to keep them in (the tab needs to know whether to show the property), or the
+                    // keys of a group in its columns are read anew, which a client takes with the property's values alone
+                    if(renewed || groupUpdated(property.getColumnGroupObjectsInGrid(), UPDATED_KEYS))
+                        readProperties.exclAdd(property.hiddenReader, columnGroupGrids);
+                }
 
                 read = false;
             }
@@ -3023,6 +3042,10 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         if(read)
             readProperties.exclAdd(propertyReader, columnGroupGrids);
+    }
+
+    private static ImMap<ImMap<ObjectInstance, DataObject>, ObjectValue> getPendingValues(boolean pending) {
+        return MapFact.singleton(MapFact.EMPTY(), pending ? new DataObject(true) : NullValue.instance);
     }
 
     public ImSet<PropertyDrawInstance<?>> getProperties() {

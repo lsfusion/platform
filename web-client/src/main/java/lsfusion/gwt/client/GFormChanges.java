@@ -137,6 +137,8 @@ public class GFormChanges {
         switch (typeId) {
             case GPropertyReadType.DRAW:
                 return form.getProperty(readerId);
+            case GPropertyReadType.PENDING:
+                return form.getProperty(readerId).pendingReader;
             case GPropertyReadType.CAPTION:
                 return form.getProperty(readerId).captionReader;
             case GPropertyReadType.SHOWIF:
@@ -266,5 +268,6 @@ public class GFormChanges {
         public final static byte FOOTERELEMENTCLASS = 36;
         public final static byte DEFAULTVALUE = 37;
         public final static byte ROW_SELECT = 38;
+        public final static byte PENDING = 39;
     }
 }

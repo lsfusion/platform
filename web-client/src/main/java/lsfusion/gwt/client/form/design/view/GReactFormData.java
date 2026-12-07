@@ -2845,10 +2845,12 @@ public class GReactFormData {
             }
         }
         // its values go with it, and so does what loads them - an answer to a change of a property the form no longer
-        // shows takes no loading off; its attributes stay as the server last sent them
+        // shows takes no loading off - and what says they are held back; its other attributes stay as the server last
+        // sent them
         public void dropProperty(GPropertyDraw dropped) {
             values.remove(property);
             values.remove(property.loadingReader);
+            values.remove(property.pendingReader);
             setShown(false);
         }
         // what React draws nothing from - its classes, its change keys - goes nowhere

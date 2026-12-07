@@ -1034,8 +1034,8 @@ public class UiWebMCPIT extends UiTest {
 
     // a tab selected has its data read, but for the changes the server defers for a group whose update is manual: a
     // list on a tab not selected, a row of it renamed meanwhile, shows the new name once the tab is selected; its update
-    // made manual, the tab selected after another rename keeps showing what the server holds back - as nothing -, the
-    // form's session renamed, until the group's update brings the rows
+    // made manual, the tab selected after another rename keeps showing the names it has - the server holds the new
+    // ones back -, the form's session renamed, until the group's update brings the rows
     @Test
     public void aTabSelectedReadsItsDataButWhatAManualUpdateDefers() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1060,7 +1060,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("a,b!!,c", call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP CONCAT UiWebMCP.uiWebMCPName(UiWebMCP.UiWebMCPItem i), ','"
                 + " ORDER UiWebMCP.uiWebMCPName(i); }\",\"form\":{}}", VALUES));
         assertThat(names.first()).isVisible();
-        assertThat(names).hasText(new String[] {"", "", ""});
+        assertThat(names).hasText(new String[] {"a", "b!", "c"});
         assertEquals("{}", callForm("update", "{\"group\":\"l\"}"));
         assertThat(names).hasText(new String[] {"a", "b!!", "c"});
     }

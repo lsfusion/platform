@@ -183,6 +183,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
     }
 
     public HiddenReaderInstance hiddenReader = new HiddenReaderInstance();
+    public final PendingReaderInstance pendingReader = new PendingReaderInstance();
 
     // предполагается что propertyCaption ссылается на все из propertyObject но без toDraw (хотя опять таки не обязательно)
     public final PropertyObjectInstance<?> propertyCaption;
@@ -381,6 +382,33 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
 
         public byte getTypeID() {
             return PropertyDrawInstance.this.getTypeID();
+        }
+
+        public int getID() {
+            return PropertyDrawInstance.this.getID();
+        }
+
+        @Override
+        public Object getProfiledObject() {
+            return NullValueProperty.instance;
+        }
+
+        @Override
+        public PropertyDrawInstance<P> getPropertyDraw() {
+            return PropertyDrawInstance.this;
+        }
+    }
+
+    // whether its values are held back (PropertyReadType.PENDING): what the form says itself, as it holds a read of them
+    // back and as it reads them (FormInstance.fillChangedReader), read from no property - as a component's SHOWIF is
+    public class PendingReaderInstance implements PropertyReaderInstance {
+
+        public PropertyObjectInstance getReaderProperty() {
+            return new PropertyObjectInstance<>(NullValueProperty.instance, MapFact.<PropertyInterface, ObjectInstance>EMPTY());
+        }
+
+        public byte getTypeID() {
+            return PropertyReadType.PENDING;
         }
 
         public int getID() {

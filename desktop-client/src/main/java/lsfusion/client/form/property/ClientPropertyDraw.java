@@ -52,6 +52,7 @@ import static lsfusion.interop.form.property.PropertyReadType.*;
 public class ClientPropertyDraw extends ClientComponent implements ClientPropertyReader, ClientPropertyDrawOrPivotColumn {
 
     public CaptionReader captionReader = new CaptionReader();
+    public PendingReader pendingReader = new PendingReader();
     public ShowIfReader showIfReader = new ShowIfReader();
     public GridElementClassReader gridElementClassReader = new GridElementClassReader();
     public ValueElementClassReader valueElementClassReader = new ValueElementClassReader();
@@ -958,6 +959,26 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
 
         public byte getType() {
             return PropertyReadType.CAPTION;
+        }
+    }
+
+    // whether the server holds the property's values back (PropertyReadType.PENDING). The values the client has stay;
+    // it draws no mark of them - the web client does (GPendingReader) -, and takes the flag only for a change of its own
+    // the answer holds back (ClientFormController.isPendingRead)
+    public class PendingReader implements ClientPropertyReader {
+        public ClientGroupObject getGroupObject() {
+            return ClientPropertyDraw.this.getGroupObject();
+        }
+
+        public void update(Map<ClientGroupObjectValue, Object> readKeys, boolean updateKeys, TableController controller) {
+        }
+
+        public int getID() {
+            return ClientPropertyDraw.this.getID();
+        }
+
+        public byte getType() {
+            return PropertyReadType.PENDING;
         }
     }
 

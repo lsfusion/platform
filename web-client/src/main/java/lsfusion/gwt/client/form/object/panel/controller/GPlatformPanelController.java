@@ -35,7 +35,13 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     @Override
     public void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         GPropertyDraw property = formController.getProperty(reader.propertyID);
-        propertyControllers.get(property).setAttributeValues(reader, values);
+        GPropertyPanelController propertyController = propertyControllers.get(property);
+        // not there yet: what the server says of a property with none of its values (GPendingReader), in an answer
+        // older than this panel - of a group switched to the view it draws the rows of while a request was on its
+        // way. The panel gets it with the property
+        if (propertyController == null)
+            return;
+        propertyController.setAttributeValues(reader, values);
 
         updatedProperties.put(property, TRUE);
     }

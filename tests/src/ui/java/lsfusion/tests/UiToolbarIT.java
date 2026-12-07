@@ -142,7 +142,7 @@ public class UiToolbarIT extends UiTest {
 
         reprice(form, "1");
         assertThat(update).isEnabled();
-        assertThat(totals(form)).hasText(new String[] {"", ""});
+        assertThat(totals(form)).hasText(new String[] {"2", "2.25"});
         update.click();
         assertThat(totals(form)).hasText(new String[] {"2", "3.25"});
         assertThat(update).isDisabled();
@@ -158,8 +158,8 @@ public class UiToolbarIT extends UiTest {
     }
 
     // a group started in manual update (enableManualUpdate) shows no rows until the update brings them; a change held
-    // back lights the update button and blanks the cells - the server sends the values it holds back as nothing -, and
-    // the update brings it, nothing held back then
+    // back lights the update button and leaves the cells as they are - the server holds their values back -, and the
+    // update brings it, nothing held back then
     @Test
     public void aGroupStartedInManualUpdate() throws Exception {
         String[] items = seed();
@@ -177,8 +177,7 @@ public class UiToolbarIT extends UiTest {
         rename(form, "1");
         assertThat(update).isEnabled();
         assertThat(grid(form)).hasCSS("filter", "opacity(0.5)");
-        assertThat(names(form)).hasText(new String[] {"", ""});
-        assertThat(form.locator("td[lsfusion-container='PROPERTY(price)']")).hasText(new String[] {"", ""});
+        assertThat(names(form)).hasText(items);
         update.click();
         assertThat(names(form)).hasText(new String[] {items[0] + "!", items[1]});
         assertThat(update).isDisabled();

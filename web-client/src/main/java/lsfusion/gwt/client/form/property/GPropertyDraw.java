@@ -399,6 +399,7 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
 
     public GCaptionReader captionReader;
     public GLoadingReader loadingReader;
+    public GPendingReader pendingReader;
     public GShowIfReader showIfReader;
     public GFooterReader footerReader;
     public GReadOnlyReader readOnlyReader;

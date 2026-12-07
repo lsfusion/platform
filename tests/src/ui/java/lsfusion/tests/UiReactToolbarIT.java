@@ -115,7 +115,7 @@ public class UiReactToolbarIT extends UiTest {
         view.waitFor("data.i.manual === true && data.i.updatePending === false");
         rename(form);
         view.waitFor("data.i.updatePending === true");
-        assertThat(names(form)).hasText(new String[] {"", ""}); // the server sends what it holds back as nothing
+        assertThat(names(form)).hasText(items); // the server holds the new ones back: the ones the client has stay
         view.call("controller.i.update()");
         assertThat(names(form)).hasText(new String[] {items[0] + "!", items[1]});
         view.waitFor("data.i.updatePending === false");
@@ -184,7 +184,8 @@ public class UiReactToolbarIT extends UiTest {
         view.call("controller.i.manual.change(true)");
         view.waitFor("data.i.manual === true");
         rename(form);
-        view.waitFor("data.i.updatePending === true && data.i.list.length === 2 && data.i.list.every(row => row.name.value === null)");
+        // the server holds the new names back: the rows keep the ones the view has
+        view.waitFor("data.i.updatePending === true && names() === '" + items[0] + "," + items[1] + "'");
         view.call("controller.i.update()");
         view.waitFor("data.i.updatePending === false && names() === '" + items[0] + "!," + items[1] + "'");
         close(form);
@@ -206,7 +207,7 @@ public class UiReactToolbarIT extends UiTest {
 
         rename(form);
         view.waitFor("data.i.updatePending === true");
-        assertThat(names(form)).hasText(new String[] {"", ""}); // the server sends what it holds back as nothing
+        assertThat(names(form)).hasText(items); // the server holds the new ones back: the ones the client has stay
         view.call("controller.i.update()");
         assertThat(names(form)).hasText(new String[] {items[0] + "!", items[1]});
         view.waitFor("data.i.updatePending === false");
@@ -226,7 +227,7 @@ public class UiReactToolbarIT extends UiTest {
 
         rename(form);
         view.waitFor("data.i.updatePending === true");
-        assertThat(names(form)).hasText(new String[] {"", ""});
+        assertThat(names(form)).hasText(new String[] {items[0] + "!", items[1]});
         view.call("controller.i.manual.change(false)");
         assertThat(names(form)).hasText(new String[] {items[0] + "!!", items[1]});
         view.waitFor("data.i.manual === false && data.i.updatePending === false");

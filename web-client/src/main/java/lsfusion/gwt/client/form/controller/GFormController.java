@@ -1697,7 +1697,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 // whether the form shows it now is its controller's answer: the platform's, or what React has of it
                 boolean propertyShown = !(property instanceof GPropertyDraw)
                         || (!fc.dropProperties.contains((GPropertyDraw) property) && getPropertyController((GPropertyDraw) property).isPropertyShown((GPropertyDraw) property));
-                if(propertyShown) {
+                // an answer that holds the property's values back brings none of them, but the server may have changed
+                // them: the change stays as the cell shows it
+                if(propertyShown && !isPendingRead(fc, property)) {
                     NativeHashMap<GGroupObjectValue, PValue> propertyValues = fc.properties.get(property);
                     if (propertyValues == null) {
                         // включаем изменение на старое значение, если ответ с сервера пришел, а новое значение нет
@@ -1721,6 +1723,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 });
             }
         });
+    }
+
+    // whether the delta says the server holds the property's values back (GPendingReader)
+    private static boolean isPendingRead(GFormChanges fc, GPropertyReader property) {
+        NativeHashMap<GGroupObjectValue, PValue> pending = property instanceof GPropertyDraw ? fc.properties.get(((GPropertyDraw) property).pendingReader) : null;
+        return pending != null && PValue.getBooleanValue(pending.get(GGroupObjectValue.EMPTY));
     }
 
     private void modifyFormChangesWithLoadingPropertyAsyncs(final int currentDispatchingRequestIndex, final GFormChanges fc) {

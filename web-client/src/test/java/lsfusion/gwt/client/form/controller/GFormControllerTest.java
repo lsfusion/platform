@@ -128,6 +128,7 @@ import lsfusion.gwt.client.form.property.GExtraPropReader;
 import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.GExtInt;
 import lsfusion.gwt.client.form.property.GLoadingReader;
+import lsfusion.gwt.client.form.property.GPendingReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.panel.view.PropertyPanelRenderer;
 import lsfusion.gwt.client.form.property.GPropertyReaderDTO;
@@ -2667,6 +2668,42 @@ public class GFormControllerTest extends GWTTestCase {
         controller.applyRemoteChanges(shown, 2); // ... and then shown
         assertNull(loading(published(view), "note"));
     }
+
+    // a change whose answer says the server holds the property's values back (GPendingReader) stays in the cell - the
+    // answer brings none of them, and what the server made of the change is not read yet -, while one whose answer says
+    // nothing of the property goes back to the value before it
+    public void testAChangeStaysWhenItsAnswerHoldsTheValuesBack() {
+        ChangeServer changes = changes();
+        GFormController controller = changes.controller;
+        GPropertyDraw note = changes.note;
+        Object view = controller.getFormLayout().getContainerView(note.container);
+        controller.applyRemoteChanges(read(note, 1, new GFormChanges()), -1);
+        changes.change(5);
+        controller.applyRemoteChanges(pending(note, true), (int) ((FormRequestAction<?>) changes.actions.get(0)).requestIndex);
+        assertEquals("5", value(published(view), "note"));
+        changes.answer(0, false);
+
+        changes.change(7);
+        controller.applyRemoteChanges(new GFormChanges(), (int) ((FormRequestAction<?>) changes.actions.get(1)).requestIndex);
+        assertEquals("5", value(published(view), "note"));
+        changes.answer(1, false);
+    }
+    // ... a delta in which the server holds the property's values back, or holds them back no longer
+    private static GFormChanges pending(GPropertyDraw property, boolean pending) {
+        GFormChanges changes = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+        values.put(GGroupObjectValue.EMPTY, pending ? PValue.getPValue(true) : null);
+        changes.properties.put(property.pendingReader, values);
+        return changes;
+    }
+    // ... and one that brings its value, with what `changes` brings
+    private static GFormChanges read(GPropertyDraw property, int value, GFormChanges changes) {
+        NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+        values.put(GGroupObjectValue.EMPTY, PValue.getPValue(value));
+        changes.properties.put(property, values);
+        return changes;
+    }
+    private static native String value(JavaScriptObject data, String name) /*-{ return data[name].value == null ? null : '' + data[name].value; }-*/;
 
     // an input asks for its value in the cell the change asking for it was made in; one asked for by no such change - a
     // view's call, a key of what a React view draws, a form's event - finds no cell: it is cancelled, as a user cancels
@@ -6247,6 +6284,7 @@ public class GFormControllerTest extends GWTTestCase {
         property.valueType = GIntegerType.instance; property.valueWidth = 80; property.valueHeight = 20;
         property.valueAlignmentHorz = GFlexAlignment.END; property.valueAlignmentVert = GFlexAlignment.CENTER;
         property.loadingReader = new GLoadingReader(id, group != null ? group.ID : -1); // as the server gives every one
+        property.pendingReader = new GPendingReader(id, group != null ? group.ID : -1);
         property.interfacesCaptions = new String[0]; property.interfacesTypes = new GClass[0]; // and its objects, none here
         form.propertyDraws.add(property);
         return property;

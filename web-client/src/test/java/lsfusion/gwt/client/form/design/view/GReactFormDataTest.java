@@ -96,6 +96,7 @@ import lsfusion.gwt.client.form.property.GExtraPropReader;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.GLoadingReader;
+import lsfusion.gwt.client.form.property.GPendingReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GSelect;
 import lsfusion.gwt.client.form.property.GPropertyReader;
@@ -1048,6 +1049,7 @@ public class GReactFormDataTest extends GWTTestCase {
         property.groupObject = group; property.isList = list; property.container = scope;
         property.valueType = GIntegerType.instance;
         property.loadingReader = new GLoadingReader(id, group != null ? group.ID : -1);
+        property.pendingReader = new GPendingReader(id, group != null ? group.ID : -1);
         form.propertyDraws.add(property); scope.children.add(property);
         return property;
     }

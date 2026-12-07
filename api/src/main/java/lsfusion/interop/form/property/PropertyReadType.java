@@ -78,4 +78,9 @@ public class PropertyReadType {
     public final static byte DEFAULTVALUE = 37;
 
     public final static byte ROW_SELECT = 38;
+
+    // whether the server holds a property's values back - not read while what draws them is hidden, or while their
+    // group waits for its update (FormInstance.pendingRead): TRUE under the empty key with every response that holds a
+    // read of them back, NULL with the one that reads them
+    public final static byte PENDING = 39;
 }
