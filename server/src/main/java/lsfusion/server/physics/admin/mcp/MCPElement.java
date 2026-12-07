@@ -329,9 +329,19 @@ abstract class MCPElement<T> {
         return calls.isEmpty() ? null : new JSONArray(calls.mapListValues((MetaCodeCall call) -> call.script).toJavaList());
     }
 
-    // ... their metacodes : what a metacode generates uses the metacode
+    // ... their metacodes : what a metacode generates uses the metacode - an element by its own statement, and by those
+    // that extend it, of whatever module
     ImSet<Object> getMetaCodes() {
-        return getUses(getMetaCodeCalls(getDebugPoint()).mapListValues((MetaCodeCall call) -> call.metaCode));
+        MSet<Object> mMetaCodes = SetFact.mSet();
+        addMetaCodes(mMetaCodes, getDebugPoint());
+        for (ScriptedStatement extension : getExtensions())
+            addMetaCodes(mMetaCodes, extension.debugPoint);
+        return mMetaCodes.immutable();
+    }
+
+    private static void addMetaCodes(MSet<Object> mMetaCodes, DebugInfo.DebugPoint point) {
+        for (MetaCodeCall call : getMetaCodeCalls(point))
+            mMetaCodes.add(call.metaCode);
     }
 
     // what an answer has of a text however it is cut : its head - the first line, where as a rule what the statement

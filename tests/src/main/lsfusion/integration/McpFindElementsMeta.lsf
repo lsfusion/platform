@@ -24,3 +24,10 @@ META mfmDefineBoth(name)
 END
 
 @mfmDefineBoth(third);
+
+// a statement a metacode generates that extends an element another statement declares: the element uses the metacode
+FORM mfmForm 'Form';
+META mfmExtendForm(property)
+    EXTEND FORM mfmForm PROPERTIES() property;
+END
+@mfmExtendForm(mfmFirst);

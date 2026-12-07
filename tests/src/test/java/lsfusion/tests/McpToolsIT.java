@@ -1175,6 +1175,14 @@ public class McpToolsIT {
                 .put("relatedElements", new JSONArray().put("metacode:McpFindElementsMeta.mfmDefineProperty")).put("relatedDirection", "used").put("elementTypes", new JSONArray().put("property")))));
         Assert.assertEquals("metacode McpFindElementsMeta.mfmDefineBoth\nmetacode McpFindElementsMeta.mfmDefineProperty", names(find(new JSONObject()
                 .put("relatedElements", new JSONArray().put("property:mfmThirdInner")).put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("metacode")))));
+
+        // a statement of a metacode that extends an element: the element says the call in that statement, and uses the
+        // metacode by it
+        JSONObject form = item(find(new JSONObject().put("names", new JSONArray().put("mfmForm"))), "form", "McpFindElementsMeta.mfmForm");
+        Assert.assertFalse(form.toString(), form.has("metacodeStack"));
+        Assert.assertEquals("[\"@mfmExtendForm(mfmFirst)\"]", form.getJSONArray("extends").getJSONObject(0).getJSONArray("metacodeStack").toString());
+        Assert.assertEquals("form McpFindElementsMeta.mfmForm", names(find(new JSONObject()
+                .put("relatedElements", new JSONArray().put("metacode:McpFindElementsMeta.mfmExtendForm")).put("relatedDirection", "used").put("elementTypes", new JSONArray().put("form")))));
     }
 
     private static JSONObject find(JSONObject arguments) throws Exception {
