@@ -1,0 +1,13 @@
+MODULE McpFindElementsUses;
+
+// for McpToolsIT: what lsfusion_find_elements counts as used by an element - a case to a section, each with names of
+// its own, so that a section added later changes no answer of the ones above. The names all have `mfu`; the test
+// expects the lines of this file in a statement's `location`
+
+CLASS MfuOrder 'Order';
+
+// a previous value of a property is a use of the property
+mfuNumber = DATA INTEGER (MfuOrder);
+mfuLimit = DATA INTEGER (MfuOrder);
+mfuWas (MfuOrder o) = PREV(mfuNumber(o));
+CONSTRAINT DROPPED(MfuOrder o IS MfuOrder) AND PREV(mfuLimit(o)) MESSAGE 'An order with a limit is deleted';

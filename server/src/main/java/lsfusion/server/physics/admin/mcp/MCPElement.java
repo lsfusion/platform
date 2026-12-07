@@ -17,6 +17,7 @@ import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.implement.ActionMapImplement;
+import lsfusion.server.logics.action.session.changed.OldProperty;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.user.AbstractCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
@@ -146,9 +147,13 @@ abstract class MCPElement<T> {
     // which compiles it as its first run does
     static ImSet<Object> getUses(ActionOrProperty<?> actionOrProperty) {
         MSet<Object> mUses = SetFact.mSet();
-        if (actionOrProperty instanceof Property)
+        if (actionOrProperty instanceof Property) {
             mUses.addAll(((Property<?>) actionOrProperty).getDepends(false)); // without the calculated events, which are elements of their own
-        else {
+            // a previous value depends on nothing for the platform - a change of the property does not change it -, but
+            // it is the property's
+            if (actionOrProperty instanceof OldProperty)
+                mUses.add(((OldProperty<?>) actionOrProperty).property);
+        } else {
             Action<?> action = (Action<?>) actionOrProperty;
             mUses.addAll(action.getDependActions());
             for (ActionMapImplement<?, ?> aspect : action.getBeforeAspects())

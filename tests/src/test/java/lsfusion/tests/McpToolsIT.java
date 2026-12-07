@@ -806,6 +806,27 @@ public class McpToolsIT {
                 names(find(new JSONObject().put("contains", new JSONArray().put("^BEFORE")).put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false))));
     }
 
+    // integration/McpFindElementsUses.lsf, whose names all have `mfu`: what is a use of an element, a case to a section
+    // of the module
+
+    private static final String MFU = "McpFindElementsUses";
+
+    // what of the module, of the types, the element uses, or what of it uses the element
+    private static String related(String element, String direction, String... types) throws Exception {
+        return names(find(new JSONObject().put("modules", new JSONArray().put(MFU)).put("requiredModules", false)
+                .put("relatedElements", new JSONArray().put(element)).put("relatedDirection", direction).put("elementTypes", new JSONArray(Arrays.asList(types)))));
+    }
+
+    // a previous value of a property is a use of the property: one read only through PREV was used by nothing, neither
+    // by the property that reads it nor by a statement
+    @Test
+    public void aPreviousValueOfAPropertyUsesIt() throws Exception {
+        Assert.assertEquals("property McpFindElementsUses.mfuNumber[McpFindElementsUses.MfuOrder]\nproperty McpFindElementsUses.mfuWas[McpFindElementsUses.MfuOrder]",
+                related("property:McpFindElementsUses.mfuNumber", "used", "property"));
+        Assert.assertEquals("property McpFindElementsUses.mfuLimit[McpFindElementsUses.MfuOrder]\nconstraint McpFindElementsUses(13:1)",
+                related("property:McpFindElementsUses.mfuLimit", "used", "property", "constraint"));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does
