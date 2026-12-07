@@ -1099,6 +1099,8 @@ public class McpToolsIT {
         Assert.assertEquals(sized, related("property:McpFindElementsUses.mfuSized[STRING[10],McpFindElementsUses.MfuOrder]", "uses", "property"));
         // as the canonical name has it - as before
         Assert.assertEquals(sized, related(sized.replace("property ", "property:"), "uses", "property"));
+        // a class two namespaces have, without its namespace, is the class of the property's own parameter
+        Assert.assertEquals("property McpFindElementsUses.mfuTwinNumber[McpFindElementsUses.MfuTwin]", related("property:McpFindElementsUses.mfuTwinNumber[MfuTwin]", "uses", "property"));
 
         // the classes are those of the parameters, each as it is, a string with its length; a class there is none of
         // and what is no signature give no element

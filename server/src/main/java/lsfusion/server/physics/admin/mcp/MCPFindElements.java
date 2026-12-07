@@ -36,9 +36,7 @@ import lsfusion.server.physics.admin.files.JsonToolArgs;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import lsfusion.server.physics.dev.id.name.ClassCanonicalNameUtils;
-import lsfusion.server.physics.dev.id.name.CompoundNameUtils;
 import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
-import lsfusion.server.physics.dev.id.name.PropertyCompoundNameParser;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -176,20 +174,51 @@ public class MCPFindElements {
 
         // the properties or the actions of a name with a signature no canonical name has - one written as the code
         // writes it, a class without its namespace, a built-in one with its length : those of the name whose parameters
-        // are of the classes it names. A signature the platform does not read, a class it does not find, gives none
+        // are of the classes it names. Each class is told by itself, of the parameter it is written for : a name that
+        // several namespaces have is the class of any of them
         private ImList<MCPElement<?>> ofSignature(ImList<MCPElement<?>> elements) {
             int signature = name.indexOf(PropertyCanonicalNameUtils.signatureLBracket);
-            if (signature < 0 || type != MCPElement.Type.PROPERTY && type != MCPElement.Type.ACTION)
+            if (signature < 0 || !name.endsWith(PropertyCanonicalNameUtils.signatureRBracket) || type != MCPElement.Type.PROPERTY && type != MCPElement.Type.ACTION)
                 return ListFact.EMPTY();
 
-            ImList<ResolveClassSet> classes;
-            try {
-                classes = ListFact.fromJavaList(new PropertyCompoundNameParser(ThreadLocalContext.getBusinessLogics(), name).getSignature());
-            } catch (CompoundNameUtils.ParseException e) {
-                return ListFact.EMPTY();
+            // the classes as they are written, parted by the commas outside the brackets a class has of its own
+            String written = name.substring(signature + 1, name.length() - 1);
+            MList<String> mClassNames = ListFact.mList();
+            int depth = 0, start = 0;
+            for (int i = 0; i <= written.length(); i++) {
+                char symbol = i < written.length() ? written.charAt(i) : ',';
+                if (symbol == '[' || symbol == '(')
+                    depth++;
+                else if (symbol == ']' || symbol == ')')
+                    depth--;
+                else if (symbol == ',' && (depth == 0 || i == written.length()) && !written.trim().isEmpty()) {
+                    mClassNames.add(written.substring(start, i).trim());
+                    start = i + 1;
+                }
             }
+            ImList<String> classNames = mClassNames.immutableList();
+
             Seed unsigned = new Seed(type.name + ":" + name.substring(0, signature));
-            return elements.filterList(element -> unsigned.is(element) && element.getClasses().equals(classes));
+            return elements.filterList(element -> unsigned.is(element) && isSignature(element.getClasses(), classNames));
+        }
+
+        private static boolean isSignature(ImList<ResolveClassSet> classes, ImList<String> classNames) {
+            if (classes.size() != classNames.size())
+                return false;
+            for (int i = 0, size = classes.size(); i < size; i++)
+                if (!isClass(classes.get(i), classNames.get(i)))
+                    return false;
+            return true;
+        }
+
+        // a class as the code writes one : a custom class by its name, with its namespace or without, a built-in one by
+        // its name with its length
+        private static boolean isClass(ResolveClassSet cls, String className) {
+            if (cls == null)
+                return false;
+            String canonicalName = cls.getCanonicalName();
+            return canonicalName.equals(className) || canonicalName.endsWith(CanonicalNameUtils.DELIMITER + className)
+                    || isBuiltInClass(className) && ClassCanonicalNameUtils.getScriptedDataClass(className).equals(cls);
         }
 
         // how close a statement is to the location : the closest starts there; then the one that has it inside, the
