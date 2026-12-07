@@ -2350,6 +2350,23 @@ public class GFormControllerTest extends GWTTestCase {
         groups.answer(0, false);
     }
 
+    // a level of a tree the form shows no property of - SHOWIF hides its one property, of which the server then sends
+    // nothing - is in the form's state, its property hidden: the tree made a level's list of its properties with the
+    // first one that came, and the state, asking whether the property was shown, failed (a NullPointerException)
+    public void testAFormsStateHasATreeLevelNoPropertyOfWhichIsShown() {
+        GroupServer groups = groups();
+        GFormController controller = groups.controller;
+        GForm form = controller.getForm();
+        GFormChanges shown = new GFormChanges(); // the top level's property, the one shown
+        NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+        values.put(new GGroupObjectValue(90, 1), PValue.getPValue(5));
+        shown.properties.put(form.getProperty(95), values);
+        controller.applyRemoteChanges(shown, -1);
+        JavaScriptObject state = field((JavaScriptObject) call(controller.controller, "state"), "groups");
+        assertNull(jsonStringify(field(field(field(field(state, "g90"), "properties"), "name90"), "hidden")));
+        assertEquals("true", jsonStringify(field(field(field(field(state, "g100"), "properties"), "name100"), "hidden")));
+    }
+
     // members' ordinary requests are answered without an event action callback, each Promise by its own index
     public void testAGroupMembersPromiseWaitsForItsOwnAnswer() {
         GroupServer groups = groups();

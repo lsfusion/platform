@@ -21,9 +21,12 @@ public class GTreeTableTree {
 
     public GTreeRootTableNode root;
 
-    public GTreeTableTree(GForm iForm) {
+    public GTreeTableTree(GForm iForm, List<GGroupObject> groups) {
         form = iForm;
         root = new GTreeRootTableNode();
+        // a level has its list from the start, a level the form shows no property of too (one SHOWIF hides)
+        for (GGroupObject group : groups)
+            groupProperties.put(group, new ArrayList<>());
     }
 
     public int getPropertyIndex(GPropertyDraw propertyDraw) {
@@ -35,7 +38,7 @@ public class GTreeTableTree {
 
     public int updateProperty(GPropertyDraw property) {
         GGroupObject group = property.groupObject;
-        ArrayList<GPropertyDraw> properties = groupProperties.computeIfAbsent(group, k -> new ArrayList<>());
+        ArrayList<GPropertyDraw> properties = groupProperties.get(group);
         if (!properties.contains(property) && !property.hideOrRemove()) {
             int gins = GwtSharedUtils.relativePosition(property, form.propertyDraws, properties);
             properties.add(gins, property);
@@ -316,7 +319,7 @@ public class GTreeTableTree {
         column = column - 1;
 
         ArrayList<GPropertyDraw> groupProperties = this.groupProperties.get(group);
-        if (groupProperties == null || column < 0 || column >= groupProperties.size()) {
+        if (column < 0 || column >= groupProperties.size()) {
             return null;
         }
 

@@ -55,7 +55,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     public GTreeTable(GFormController iformController, GForm iform, GPlatformTreeController treeGroupController, GTreeGroup treeGroup, TableContainer tableContainer) {
         super(iformController, treeGroup, treeGroupController, lastGroupObject(treeGroup), tableContainer, treeGroup.font);
 
-        tree = new GTreeTableTree(iform);
+        tree = new GTreeTableTree(iform, treeGroup.groups);
 
         Column<GTreeGridRecord, Object> column = new ExpandTreeColumn();
         String hierarchicalCaption = nvl(treeGroup.hierarchicalCaption, messages.formTree());
@@ -921,10 +921,8 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     public List<Pair<lsfusion.gwt.client.form.view.Column, String>> getFilterColumns() {
         List<Pair<lsfusion.gwt.client.form.view.Column, String>> result = new ArrayList<>();
         for (GGroupObject group : grid.groups) {
-            ArrayList<GPropertyDraw> properties = tree.getProperties(group);
-            if (properties != null)
-                for (GPropertyDraw property : properties)
-                    result.add(getFilterColumn(property, GGroupObjectValue.EMPTY));
+            for (GPropertyDraw property : tree.getProperties(group))
+                result.add(getFilterColumn(property, GGroupObjectValue.EMPTY));
         }
         return result;
     }

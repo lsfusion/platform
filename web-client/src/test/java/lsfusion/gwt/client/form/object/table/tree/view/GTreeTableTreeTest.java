@@ -31,7 +31,7 @@ public class GTreeTableTreeTest extends GWTTestCase {
         group(cat, 60, "cat");
         group(item, 61, "item");
         item.upTreeGroups.add(cat);
-        tree = new GTreeTableTree(new GForm());
+        tree = new GTreeTableTree(new GForm(), treeGroup.groups);
     }
     private void group(GGroupObject group, int id, String sid) {
         group.ID = id; group.nativeSID = "g" + id; group.sID = sid;
@@ -100,7 +100,7 @@ public class GTreeTableTreeTest extends GWTTestCase {
         Runnable[] levels = {() -> categories(0), () -> items(0, i15, i16, i27),
                 () -> tree.setKeys(part, keys(p159), noParents(1), new NativeHashMap<>(), 0)};
         for (int[] order : new int[][]{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}) {
-            tree = new GTreeTableTree(new GForm());
+            tree = new GTreeTableTree(new GForm(), treeGroup.groups);
             for (int level : order)
                 levels[level].run();
             String at = Arrays.toString(order);
