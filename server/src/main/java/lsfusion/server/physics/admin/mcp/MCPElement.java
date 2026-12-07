@@ -562,11 +562,17 @@ abstract class MCPElement<T> {
         }
     }
 
-    // its text is its body
     static class MetaCodeElement extends DeclaredElement<MetaCodeFragment> {
 
         MetaCodeElement(MetaCodeFragment metaCode, LogicsModule module) {
             super(Type.METACODE, metaCode, module);
+        }
+
+        // its statement : the logics keeps the body - what a use of the metacode expands -, so the name, the parameters and
+        // END are written around it again. It starts where the element is, with the word a search of metacodes by their
+        // code looks for
+        String getCode() {
+            return "META " + object.getName() + "(" + String.join(", ", object.getParameters()) + ")\n    " + object.getScript() + "\nEND";
         }
 
         JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {

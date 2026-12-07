@@ -512,7 +512,9 @@ public class McpToolsIT {
         JSONObject metaCode = item(found, "metacode", "McpFindElements.mfeDefine");
         Assert.assertEquals("McpFindElements(43:1)", metaCode.getString("location"));
         Assert.assertEquals("[\"name\"]", metaCode.getJSONArray("params").toString());
-        Assert.assertEquals("mfe###name = DATA INTEGER (MfeOrder);", metaCode.getString("code"));
+        Assert.assertEquals("META mfeDefine(name)\n    mfe###name = DATA INTEGER (MfeOrder);\nEND", metaCode.getString("code"));
+        // ... found by the word it starts with, as the other statements are by theirs
+        Assert.assertEquals("metacode McpFindElements.mfeDefine", names(find(new JSONObject().put("contains", new JSONArray().put("^META mfe")).put("modules", new JSONArray().put(MFE)).put("requiredModules", false))));
 
         // what a metacode generates: the arrow says its line is no line of the file
         JSONObject generated = item(found, "property", "McpFindElements.mfeGenerated[McpFindElements.MfeOrder]");
