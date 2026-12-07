@@ -160,9 +160,18 @@ abstract class MCPElement<T> {
     }
 
     // what the element uses, as the logics keeps it : the objects of other elements, and the properties and the actions
-    // of no name that stand between it and them
-    ImSet<Object> getUses() {
-        return SetFact.EMPTY();
+    // of no name that stand between it and them - what its kind tells, and the metacodes whose calls generate its
+    // statements : its own, and those that extend it, of whatever module
+    final ImSet<Object> getUses() {
+        MSet<Object> mUses = SetFact.mSet();
+        addUses(mUses);
+        addMetaCodes(mUses, getDebugPoint());
+        for (ScriptedStatement extension : getExtensions())
+            addMetaCodes(mUses, extension.debugPoint);
+        return mUses.immutable();
+    }
+
+    void addUses(MSet<Object> mUses) {
     }
 
     // ... of those that are : a parameter of no class, an element of the navigator with no form give none
@@ -208,9 +217,7 @@ abstract class MCPElement<T> {
         } else {
             Action<?> action = (Action<?>) actionOrProperty;
             mUses.addAll(action.getDependActions());
-            for (ActionMapImplement<?, ?> aspect : action.getBeforeAspects())
-                mUses.add(aspect.action);
-            for (ActionMapImplement<?, ?> aspect : action.getAfterAspects())
+            for (ActionMapImplement<?, ?> aspect : BaseUtils.<ActionMapImplement<?, ?>>mergeIterables(action.getBeforeAspects(), action.getAfterAspects()))
                 mUses.add(aspect.action);
             mUses.addAll(action.getUsedProps());
             // an action that changes the class of objects - NEW, DELETE, CHANGECLASS - changes the properties that tell
@@ -333,19 +340,10 @@ abstract class MCPElement<T> {
         return calls.isEmpty() ? null : new JSONArray(calls.mapListValues((MetaCodeCall call) -> call.script).toJavaList());
     }
 
-    // ... their metacodes : what a metacode generates uses the metacode - an element by its own statement, and by those
-    // that extend it, of whatever module
-    ImSet<Object> getMetaCodes() {
-        MSet<Object> mMetaCodes = SetFact.mSet();
-        addMetaCodes(mMetaCodes, getDebugPoint());
-        for (ScriptedStatement extension : getExtensions())
-            addMetaCodes(mMetaCodes, extension.debugPoint);
-        return mMetaCodes.immutable();
-    }
-
-    private static void addMetaCodes(MSet<Object> mMetaCodes, DebugInfo.DebugPoint point) {
+    // ... their metacodes : what a metacode generates uses the metacode
+    private static void addMetaCodes(MSet<Object> mUses, DebugInfo.DebugPoint point) {
         for (MetaCodeCall call : getMetaCodeCalls(point))
-            mMetaCodes.add(call.metaCode);
+            mUses.add(call.metaCode);
     }
 
     // what an answer has of a text however it is cut : its head - the first line, where as a rule what the statement
@@ -384,12 +382,10 @@ abstract class MCPElement<T> {
 
         // the modules its REQUIRE names, and no other it is made to require : not System, of a module that names none,
         // nor every module, of the one that is over them all
-        ImSet<Object> getUses() {
+        void addUses(MSet<Object> mUses) {
             BusinessLogics BL = ThreadLocalContext.getBusinessLogics();
-            MSet<Object> mUses = SetFact.mSet();
             for (String requiredName : object.getHeaderRequiredNames())
                 mUses.add(BL.getSysModule(requiredName));
-            return mUses.immutable();
         }
 
         String getCanonicalName() {
@@ -464,8 +460,8 @@ abstract class MCPElement<T> {
             return ListFact.toList(object.getParentsListIt()).filterList(parent -> parent != baseClass && parent != baseClass.staticObjectClass);
         }
 
-        ImSet<Object> getUses() {
-            return getUses(getParents());
+        void addUses(MSet<Object> mUses) {
+            addUses(mUses, getParents());
         }
 
         // with those parents, of a class that has them
@@ -504,8 +500,7 @@ abstract class MCPElement<T> {
         }
 
         // ... and the classes of its signature and of its value, the group it is in, and the actions of its own events
-        ImSet<Object> getUses() {
-            MSet<Object> mUses = SetFact.mSet();
+        void addUses(MSet<Object> mUses) {
             mUses.addAll(getUses(object));
             addUses(mUses, object.getInterfaceClasses(ClassType.signaturePolicy).valueIt());
             if (object instanceof Property)
@@ -515,12 +510,11 @@ abstract class MCPElement<T> {
             // own statement (ON) or by an action's (ASON), wherever it is shown. Those of the context menu and of a key
             // are kept under the actions' names, with what the platform binds by itself - a log, a policy -, and are not
             // told from that
-            for (String event : new String[]{ServerResponse.CHANGE, ServerResponse.GROUP_CHANGE, ServerResponse.EDIT_OBJECT}) {
+            for (String event : ServerResponse.events) {
                 ActionMapImplement<?, ?> eventAction = object.getExplicitEventAction(event);
                 if (eventAction != null)
                     mUses.add(eventAction.action);
             }
-            return mUses.immutable();
         }
     }
 
@@ -543,8 +537,7 @@ abstract class MCPElement<T> {
         // showing, a background ...), the actions it sets for their events, the properties of its filters and the actions
         // of its own events. Not what the other components of its design name, nor what every form has with no word of
         // its code : its own buttons - to apply, to close and the like -, the number of the rows of a group of its objects
-        ImSet<Object> getUses() {
-            MSet<Object> mUses = SetFact.mSet();
+        void addUses(MSet<Object> mUses) {
             for (ObjectEntity objectEntity : object.getObjects())
                 addUse(mUses, objectEntity.baseClass);
             for (GroupObjectEntity group : object.getGroupsIt()) {
@@ -578,7 +571,6 @@ abstract class MCPElement<T> {
             for (FormEntity.EventAction eventAction : object.getEventActionsIt())
                 if (!ownEventActions.contains(eventAction.action.property))
                     addUse(mUses, eventAction.action.property);
-            return mUses.immutable();
         }
 
         // the property an option names, if the option is given
@@ -601,8 +593,7 @@ abstract class MCPElement<T> {
         // the folder it is in - not the root of the navigator, which takes what names no folder - and its window; the
         // properties it is drawn by; the action it runs and the form it opens. Not the elements in it : it is they that
         // refer to it
-        ImSet<Object> getUses() {
-            MSet<Object> mUses = SetFact.mSet();
+        void addUses(MSet<Object> mUses) {
             if (!object.isParentRoot())
                 mUses.add(object.getParent());
             addUse(mUses, object.getWindow());
@@ -614,7 +605,6 @@ abstract class MCPElement<T> {
                 addUse(mUses, ((NavigatorAction) object).getAction());
                 addUse(mUses, ((NavigatorAction) object).getForm());
             }
-            return mUses.immutable();
         }
     }
 
@@ -629,11 +619,9 @@ abstract class MCPElement<T> {
         }
 
         // the properties it is drawn by
-        ImSet<Object> getUses() {
-            MSet<Object> mUses = SetFact.mSet();
+        void addUses(MSet<Object> mUses) {
             addUse(mUses, object.propertyElementClass);
             addUse(mUses, object.getPropertyCustom());
-            return mUses.immutable();
         }
     }
 
@@ -648,10 +636,8 @@ abstract class MCPElement<T> {
         }
 
         // the group it is in
-        ImSet<Object> getUses() {
-            MSet<Object> mUses = SetFact.mSet();
+        void addUses(MSet<Object> mUses) {
             addGroup(mUses, object);
-            return mUses.immutable();
         }
     }
 
@@ -665,8 +651,8 @@ abstract class MCPElement<T> {
             return object.getMapFields().values().toList().mapListValues(ValueClass::getResolveSet);
         }
 
-        ImSet<Object> getUses() {
-            return getUses(object.getMapFields().values());
+        void addUses(MSet<Object> mUses) {
+            addUses(mUses, object.getMapFields().values());
         }
     }
 
@@ -739,8 +725,9 @@ abstract class MCPElement<T> {
 
         // what it is made of, and what its options name : the options are none of the statement's parameters, so none of
         // its classes
-        ImSet<Object> getUses() {
-            return getUses(object.uses.addList(object.optionUses));
+        void addUses(MSet<Object> mUses) {
+            addUses(mUses, object.uses);
+            addUses(mUses, object.optionUses);
         }
     }
 }
