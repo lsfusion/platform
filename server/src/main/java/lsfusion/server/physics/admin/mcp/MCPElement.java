@@ -72,6 +72,7 @@ import lsfusion.server.logics.property.value.ValueProperty;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
+import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -129,9 +130,11 @@ abstract class MCPElement<T> {
     // element by a name
     abstract String getCanonicalName();
 
-    // the element's own
+    // the element's own : what its canonical name has after the namespace. Cut here, not asked of the platform, whose
+    // readers of a name check both its parts by a regex at every call - and a search asks every element of the logics
     String getName() {
-        return CanonicalNameUtils.getName(getCanonicalName());
+        String canonicalName = getCanonicalName();
+        return canonicalName.substring(canonicalName.indexOf(CanonicalNameUtils.DELIMITER) + 1);
     }
 
     // where its statement starts in the module's code, and the text of that statement
@@ -487,8 +490,10 @@ abstract class MCPElement<T> {
             this.logicsModule = module;
         }
 
+        // ... without the signature
         String getName() {
-            return object.getName();
+            String name = super.getName();
+            return name.substring(0, name.indexOf(PropertyCanonicalNameUtils.signatureLBracket));
         }
 
         String getCaption() {

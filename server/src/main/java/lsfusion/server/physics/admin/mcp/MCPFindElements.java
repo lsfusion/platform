@@ -293,7 +293,7 @@ class MCPFindElements {
                 int before = mClasses.size();
                 for (LogicsModule module : BL.getLogicModules())
                     for (CustomClass cls : module.getClasses())
-                        if (cls.getCanonicalName().equals(className) || cls.getName().equals(className))
+                        if (cls.getCanonicalName().equals(className) || cls.getCanonicalName().endsWith(CanonicalNameUtils.DELIMITER + className))
                             mClasses.add(cls);
                 if (mClasses.size() == before)
                     throw new IllegalArgumentException("`" + CLASSES + "`: " + (getBuiltInClass(className) != null
@@ -483,11 +483,13 @@ class MCPFindElements {
             for (CustomClass cls : module.getClasses())
                 mElements.add(new MCPElement.ClassElement(cls, module));
 
-            for (LAP<?, ?> lap : module.getNamedLAPs())
+            for (LAP<?, ?> lap : module.getNamedLAPs()) {
+                MCPElement.ActionOrPropertyElement element = new MCPElement.ActionOrPropertyElement(lap, module);
                 // an identifier of the language starts with a letter : a name that does not is one the platform makes for
                 // an element of the code - its policy, its log, a table's class, a form's navigator action -, no element of it
-                if (Character.isLetter(lap.getActionOrProperty().getName().charAt(0)))
-                    mElements.add(new MCPElement.ActionOrPropertyElement(lap, module));
+                if (Character.isLetter(element.getName().charAt(0)))
+                    mElements.add(element);
+            }
 
             for (FormEntity form : module.getNamedForms())
                 mElements.add(new MCPElement.FormElement(form, module));
