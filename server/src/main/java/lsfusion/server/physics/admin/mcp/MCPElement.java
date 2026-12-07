@@ -16,6 +16,7 @@ import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.BaseLogicsModule;
+import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.change.AddObjectAction;
@@ -285,16 +286,17 @@ abstract class MCPElement<T> {
     }
 
     static class ModuleElement extends MCPElement<LogicsModule> {
-        // the modules its REQUIRE names - the System one, of a module that has none
-        private final ImList<LogicsModule> required;
-
-        ModuleElement(LogicsModule module, ImList<LogicsModule> required) {
+        ModuleElement(LogicsModule module) {
             super(Type.MODULE, module, module);
-            this.required = required;
         }
 
+        // the modules its REQUIRE names - the System one, of a module that has none
         ImSet<Object> getUses() {
-            return getUses(required);
+            BusinessLogics BL = ThreadLocalContext.getBusinessLogics();
+            MSet<Object> mUses = SetFact.mSet();
+            for (String requiredName : object.getRequiredNames())
+                mUses.add(BL.getSysModule(requiredName));
+            return mUses.immutable();
         }
 
         String getCanonicalName() {
