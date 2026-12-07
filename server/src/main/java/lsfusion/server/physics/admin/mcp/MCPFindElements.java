@@ -116,31 +116,26 @@ public class MCPFindElements {
         private final String seed;
         private final MCPElement.Type type; // null - by the location
         private final String name;
+        // of a location written as Module(line:column) : its module and its place there
+        private final String module;
+        private final long position;
 
         private Seed(String seed) {
             this.seed = seed;
             int colon = seed.indexOf(':');
             type = colon >= 0 ? MCPElement.Type.get(seed.substring(0, colon)) : null;
             name = type != null ? seed.substring(colon + 1) : null;
+            Matcher location = LOCATION.matcher(seed);
+            boolean located = type == null && location.matches();
+            module = located ? location.group(1) : null;
+            position = located ? getPosition(Integer.parseInt(location.group(2)) - 1, Integer.parseInt(location.group(3)) - 1) : -1; // a point counts from 0
         }
 
         private boolean is(MCPElement<?> element) {
-            if (type == null) {
-                if (isAt(element.getDebugPoint()))
-                    return true;
-                for (ScriptedStatement extension : element.getExtensions())
-                    if (isAt(extension.debugPoint))
-                        return true;
-                return false;
-            }
             if (element.type != type)
                 return false;
             String canonicalName = element.getCanonicalName();
             return canonicalName != null && (isName(canonicalName) || isName(canonicalName.substring(canonicalName.indexOf('.') + 1)));
-        }
-
-        private boolean isAt(DebugInfo.DebugPoint point) {
-            return point != null && seed.equals(point.toString());
         }
 
         // the name is the whole of it, or all of it but the signature
@@ -148,38 +143,38 @@ public class MCPFindElements {
             return elementName.equals(name) || elementName.startsWith(name + PropertyCanonicalNameUtils.signatureLBracket);
         }
 
-        // the elements it gives : those it is; by a location no statement starts at - those of the statement that has the
-        // location inside, the innermost of such. A statement of an element is its own or one that extends it, of
-        // whatever module
+        // the elements it gives : by a name - those it is; by a location - those of the statement closest to it. A
+        // statement of an element is its own or one that extends it, of whatever module
         private ImList<MCPElement<?>> of(ImList<MCPElement<?>> elements) {
-            ImList<MCPElement<?>> exact = elements.filterList(this::is);
-            Matcher location;
-            if (!exact.isEmpty() || type != null || !(location = LOCATION.matcher(seed)).matches())
-                return exact;
+            if (type != null)
+                return elements.filterList(this::is);
 
-            String module = location.group(1);
-            long position = getPosition(Integer.parseInt(location.group(2)) - 1, Integer.parseInt(location.group(3)) - 1); // a point counts from 0
-            long innermost = -1;
-            MList<MCPElement<?>> mInside = ListFact.mList();
+            long closest = -1;
+            MList<MCPElement<?>> mClosest = ListFact.mList();
             for (MCPElement<?> element : elements) {
-                long start = getStart(element.getDebugPoint(), element.getCode(), module, position);
+                long start = getStart(element.getDebugPoint(), element.getCode());
                 for (ScriptedStatement extension : element.getExtensions())
-                    start = Math.max(start, getStart(extension.debugPoint, extension.script, module, position));
-                if (start >= 0 && start >= innermost) {
-                    if (start > innermost)
-                        mInside = ListFact.mList();
-                    innermost = start;
-                    mInside.add(element);
+                    start = Math.max(start, getStart(extension.debugPoint, extension.script));
+                if (start >= 0 && start >= closest) {
+                    if (start > closest)
+                        mClosest = ListFact.mList();
+                    closest = start;
+                    mClosest.add(element);
                 }
             }
-            return mInside.immutableList();
+            return mClosest.immutableList();
         }
 
-        // where the statement starts, if the position is inside it, or -1. A statement ends where the lines of its text
-        // end; in the code a metacode generates and the file has not the lines are counted with the metacodes expanded,
-        // so a location there is taken only as an answer gives it
-        private static long getStart(DebugInfo.DebugPoint point, String code, String module, long position) {
-            if (point == null || code == null || point.isInsideNonEnabledMeta || !point.moduleName.equals(module))
+        // how close a statement is to the location : the closest starts there; then the one that has it inside, the
+        // later it starts the closer - the innermost; -1 - one the location is not of. A statement ends where the lines
+        // of its text end; in the code a metacode generates and the file has not the lines are counted with the
+        // metacodes expanded, so a location there is taken only as an answer gives it
+        private long getStart(DebugInfo.DebugPoint point, String code) {
+            if (point == null)
+                return -1;
+            if (seed.equals(point.toString()))
+                return Long.MAX_VALUE;
+            if (code == null || point.isInsideNonEnabledMeta || !point.moduleName.equals(module))
                 return -1;
             int lines = StringUtils.countMatches(code, '\n');
             long start = getPosition(point.line, point.offset);
