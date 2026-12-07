@@ -20,6 +20,7 @@ import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.LogicsModule;
+import lsfusion.server.logics.classes.data.DataClass;
 import lsfusion.server.logics.classes.user.ConcreteCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
@@ -87,16 +88,16 @@ class MCPFindElements {
     // made for the names the platform writes and fails on other strings in more ways than a refusal
     private static final Pattern SIGNATURE = Pattern.compile("\\[[a-zA-Z0-9_.,?(){}]*]");
 
-    // a name of a built-in class, with its parameters too (STRING[10], INTERVAL[DATE]). The platform's reader of such
-    // names is made for what its parser has read : it asserts that a name has no blank, and a length no number holds
-    // fails in it
-    private static boolean isBuiltInClass(String className) {
+    // the built-in class of a name, with its parameters too (STRING[10], INTERVAL[DATE]); null - the name is of none.
+    // The platform's reader of such names is made for what its parser has read : it asserts that a name has no blank,
+    // and a length no number holds fails in it
+    private static DataClass<?> getBuiltInClass(String className) {
         if (className.contains(" "))
-            return false;
+            return null;
         try {
-            return ClassCanonicalNameUtils.getScriptedDataClass(className) != null;
+            return ClassCanonicalNameUtils.getScriptedDataClass(className);
         } catch (NumberFormatException e) {
-            return false;
+            return null;
         }
     }
 
@@ -136,15 +137,15 @@ class MCPFindElements {
             position = located ? getPosition(Integer.parseInt(location.group(2)) - 1, Integer.parseInt(location.group(3)) - 1) : -1; // a point counts from 0
         }
 
-        private boolean is(MCPElement<?> element) {
+        private boolean is(MCPElement<?> element, String name) {
             if (element.type != type)
                 return false;
             String canonicalName = element.getCanonicalName();
-            return canonicalName != null && (isName(canonicalName) || isName(canonicalName.substring(canonicalName.indexOf('.') + 1)));
+            return canonicalName != null && (isName(canonicalName, name) || isName(canonicalName.substring(canonicalName.indexOf('.') + 1), name));
         }
 
         // the name is the whole of it, or all of it but the signature
-        private boolean isName(String elementName) {
+        private static boolean isName(String elementName, String name) {
             return elementName.equals(name) || elementName.startsWith(name + PropertyCanonicalNameUtils.signatureLBracket);
         }
 
@@ -152,7 +153,7 @@ class MCPFindElements {
         // statement of an element is its own or one that extends it, of whatever module
         private ImList<MCPElement<?>> of(ImList<MCPElement<?>> elements) {
             if (type != null) {
-                ImList<MCPElement<?>> named = elements.filterList(this::is);
+                ImList<MCPElement<?>> named = elements.filterList(element -> is(element, name));
                 return named.isEmpty() ? ofSignature(elements) : named;
             }
 
@@ -198,8 +199,8 @@ class MCPFindElements {
             }
             ImList<String> classNames = mClassNames.immutableList();
 
-            Seed unsigned = new Seed(type.name + ":" + name.substring(0, signature));
-            return elements.filterList(element -> unsigned.is(element) && isSignature(element.getClasses(), classNames));
+            String unsigned = name.substring(0, signature);
+            return elements.filterList(element -> is(element, unsigned) && isSignature(element.getClasses(), classNames));
         }
 
         private static boolean isSignature(ImList<ResolveClassSet> classes, ImList<String> classNames) {
@@ -217,8 +218,7 @@ class MCPFindElements {
             if (cls == null)
                 return false;
             String canonicalName = cls.getCanonicalName();
-            return canonicalName.equals(className) || canonicalName.endsWith(CanonicalNameUtils.DELIMITER + className)
-                    || isBuiltInClass(className) && ClassCanonicalNameUtils.getScriptedDataClass(className).equals(cls);
+            return canonicalName.equals(className) || canonicalName.endsWith(CanonicalNameUtils.DELIMITER + className) || cls.equals(getBuiltInClass(className));
         }
 
         // how close a statement is to the location : the closest starts there; then the one that has it inside, the
@@ -293,10 +293,10 @@ class MCPFindElements {
                 int before = mClasses.size();
                 for (LogicsModule module : BL.getLogicModules())
                     for (CustomClass cls : module.getClasses())
-                        if (cls.getCanonicalName().equals(className) || CanonicalNameUtils.getName(cls.getCanonicalName()).equals(className))
+                        if (cls.getCanonicalName().equals(className) || cls.getName().equals(className))
                             mClasses.add(cls);
                 if (mClasses.size() == before)
-                    throw new IllegalArgumentException("`" + CLASSES + "`: " + (isBuiltInClass(className)
+                    throw new IllegalArgumentException("`" + CLASSES + "`: " + (getBuiltInClass(className) != null
                             ? "`" + className + "` is a built-in class, and the filter is by the classes declared with `CLASS`: an object of them is what an element takes"
                             : "no class `" + className + "`"));
             }
