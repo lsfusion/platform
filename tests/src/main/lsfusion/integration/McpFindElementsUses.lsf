@@ -68,5 +68,5 @@ mfuOwnFlag = DATA BOOLEAN (MfuOrder);
 mfuOwnChange (MfuOrder o) { mfuOwnFlag(o) <- TRUE; }
 mfuOwnEdit (MfuOrder o) { mfuOwnFlag(o) <- NULL; }
 mfuOwnMenu 'Own' (MfuOrder o) { mfuOwnFlag(o) <- NULL; }
-mfuOwn (MfuOrder o) = mfuNumber(o) ON CHANGE mfuOwnChange(o) ON EDIT mfuOwnEdit(o) ON CONTEXTMENU mfuOwnMenu(o);
+mfuOwn (MfuOrder o) = mfuNumber(o) ON CHANGE { mfuOwnChange(o); } ON EDIT { mfuOwnEdit(o); } ON CONTEXTMENU { mfuOwnMenu(o); };
 mfuOwnGroup (MfuOrder o) { mfuOwnFlag(o) <- TRUE; } ASON GROUPCHANGE mfuOwn[MfuOrder];
