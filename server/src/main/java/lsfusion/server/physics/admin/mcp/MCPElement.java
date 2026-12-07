@@ -355,17 +355,19 @@ abstract class MCPElement<T> {
 
         // its parents, but for the ones a class has with no word of its code : the class of every object, of a class
         // that names no parent, and the class of the static objects, of a class that has them
-        ImSet<Object> getUses() {
+        private ImList<CustomClass> getParents() {
             BaseClass baseClass = object.getBaseClass();
-            MSet<Object> mUses = SetFact.mSet();
-            for (CustomClass parent : object.getParentsListIt())
-                if (parent != baseClass && parent != baseClass.staticObjectClass)
-                    mUses.add(parent);
-            return mUses.immutable();
+            return ListFact.toList(object.getParentsListIt()).filterList(parent -> parent != baseClass && parent != baseClass.staticObjectClass);
         }
 
+        ImSet<Object> getUses() {
+            return getUses(getParents());
+        }
+
+        // with those parents, of a class that has them
         JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
-            JSONObject item = super.toJSON(codeSymbols, modules).put("parents", ListFact.toList(object.getParentsListIt()).mapListValues(CustomClass::getCanonicalName).toJavaList());
+            ImList<CustomClass> parents = getParents();
+            JSONObject item = super.toJSON(codeSymbols, modules).put("parents", parents.isEmpty() ? null : parents.mapListValues(CustomClass::getCanonicalName).toJavaList());
             if (object instanceof AbstractCustomClass)
                 item.put("abstract", true);
             return item;

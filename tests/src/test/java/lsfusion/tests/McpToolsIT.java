@@ -477,6 +477,8 @@ public class McpToolsIT {
 
         JSONObject order = item(found, "class", "McpFindElements.MfeOrder");
         Assert.assertEquals("[\"McpFindElementsBase.MfeDocument\"]", order.getJSONArray("parents").toString());
+        // a class that names no parent has none: the class of every object is no word of its code
+        Assert.assertFalse(item(found, "class", "McpFindElements.MfeLine").has("parents"));
         Assert.assertFalse(order.toString(), order.has("abstract"));
         Assert.assertEquals("McpFindElements(8:1)", order.getString("location"));
         Assert.assertEquals("CLASS MfeOrder 'Order' : MfeDocument;", order.getString("code"));
