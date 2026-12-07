@@ -955,13 +955,13 @@ public class McpToolsIT {
     // platform binds to a property by itself, and is none
     @Test
     public void aPropertyUsesTheActionsOfItsOwnEvents() throws Exception {
-        String flagAndOwn = "property McpFindElementsUses.mfuOwnFlag[McpFindElementsUses.MfuOrder]\nproperty McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]";
-        Assert.assertEquals(flagAndOwn + "\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
+        String flag = "property McpFindElementsUses.mfuOwnFlag[McpFindElementsUses.MfuOrder]", own = "property McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]";
+        Assert.assertEquals(flag + "\nproperty McpFindElementsUses.mfuOwnNumber[McpFindElementsUses.MfuOrder]\n" + own + "\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
                         + "action McpFindElementsUses.mfuOwnEdit[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnGroup[McpFindElementsUses.MfuOrder]",
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("property:mfuOwn")).put("relatedDirection", "uses").put("names", new JSONArray().put("mfuOwn")))));
-        Assert.assertEquals("property McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]", related("action:mfuOwnChange", "used", "property"));
+        Assert.assertEquals(own, related("action:mfuOwnChange", "used", "property"));
         // and through the action what the action uses
-        Assert.assertEquals(flagAndOwn, related("property:mfuOwnFlag", "used", "property"));
+        Assert.assertEquals(flag + "\n" + own, related("property:mfuOwnFlag", "used", "property"));
     }
 
     // a form does not use what every form has with no word of its code: its own buttons - to apply, to close and the
