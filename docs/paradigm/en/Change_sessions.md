@@ -15,9 +15,9 @@ Two basic operations are supported for a session — [application](Apply_changes
 
 Note that change sessions are not thread safe, therefore when using operators that explicitly or implicitly perform actions in a new thread and do not block their execution flow, it is highly recommended not to access the current session after they are executed (such "multi-threaded" operators include the [new thread](New_threads_NEWTHREAD_NEWEXECUTOR.md) and [asynchronous](In_an_interactive_view_SHOW_DIALOG.md#flow) [form opening](In_an_interactive_view_SHOW_DIALOG.md) operators). In this case, it is recommended that you always create a new session.
 
-### Session life cycle {#lifecycle}
+## Session life cycle {#lifecycle}
 
-#### Applying and canceling {#apply}
+### Applying and canceling {#apply}
 
 In a session that is not nested, applying and canceling changes work as follows:
 
@@ -29,7 +29,7 @@ In a session that is not nested, applying and canceling changes work as follows:
 
 After the apply changes operator completes, `System.canceled[]` is `TRUE` if the apply was canceled and `NULL` otherwise, and `System.applyMessage[]` holds the messages issued during the apply transaction. By default, at the start of the transaction and again after a canceled apply, a row is [dropped](Apply_changes_APPLY.md) from the changes if an argument or the value is an object that has meanwhile been deleted in the database or has changed class there to one the property does not accept.
 
-#### Local properties {#local}
+### Local properties {#local}
 
 |Local property|In a session that is not nested, after a successful apply or after a cancel outside an apply transaction|Into a [new session](#new) and back|
 |---|---|---|
@@ -42,7 +42,7 @@ A new session carries in and copies back only the nested local properties that t
 
 A local property can also be marked nested on a particular operator — by name, or together with all the local properties of the session. Such a mark covers only that operator. In particular, a mark on a new session does not cover an apply or a cancel executed in it: a successful apply and a cancel outside an apply transaction reset the property, and the reset value is what is copied back, unless that apply or cancel marks the property too, or the property is declared nested in a mode that keeps it after applying and canceling.
 
-#### New sessions {#new}
+### New sessions {#new}
 
 |Session|What it sees|When the action finishes|An apply and a cancel in it|
 |---|---|---|---|
@@ -52,7 +52,7 @@ A local property can also be marked nested on a particular operator — by name,
 
 If any of these sessions is to be created during the apply transaction of the current session — in the applied action or in a global event handler — none is created. The action is deferred: it runs in the current session, inside the same transaction, after the event handlers and constraint checks of the apply have run and the changes have been written, and then the event handlers and constraint checks run again for its changes. Its changes are committed or rolled back together with those of the apply, and an apply inside it does not apply anything separately.
 
-#### Event handlers and constraints {#events}
+### Event handlers and constraints {#events}
 
 |What runs|When|On a cancel or a violation|
 |---|---|---|
@@ -61,7 +61,7 @@ If any of these sessions is to be created during the apply transaction of the cu
 |[Constraints](Constraints.md) on a global event (the default)|Together with the global event handlers, so a constraint sees the changes of the handlers that precede it in the order of dependencies. Not when data changes, not when local events run, and not when a nested session is applied|A violation cancels the apply, and the constraints after the violated one in the order of dependencies are not checked|
 |Constraints on a local event|Where local events run|A violation cancels the changes of the session|
 
-#### Previous values and change operators {#prev}
+### Previous values and change operators {#prev}
 
 |Where it is read|[Previous value](Previous_value_PREV.md)|[Change operators](Change_operators_SET_CHANGED_etc.md)|
 |---|---|---|
