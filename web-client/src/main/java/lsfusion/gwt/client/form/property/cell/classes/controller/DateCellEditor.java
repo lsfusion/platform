@@ -53,7 +53,7 @@ public class DateCellEditor extends DateRangePickerBasedCellEditor {
             if (value == null)
                 return "";
 
-            return type.formatISOString(value);
+            return type.formatInputString(value);
         }
 
         return super.tryFormatInputText(value);
@@ -65,7 +65,7 @@ public class DateCellEditor extends DateRangePickerBasedCellEditor {
             if (inputText.isEmpty())
                 return null;
 
-            return type.parseISOString(inputText);
+            return type.parseInputString(inputText);
         }
 
         return super.tryParseInputText(inputText, onCommit);

@@ -42,21 +42,22 @@ public abstract class GADateType extends GFormatType {
         return formatString(value, getFormat(pattern));
     }
 
-    public PValue parseISOString(String value) throws ParseException {
-        return parseString(value, getISOFormat());
+    @Override
+    public PValue parseInputString(String value) throws ParseException {
+        return parseString(value, getInputFormat());
     }
-
+    @Override
+    public String formatInputString(PValue value) {
+        return formatString(value, getInputFormat());
+    }
+    // a value in ISO, exactly - with its seconds and milliseconds -, as the form's state gives it
+    // (JSValueConverter.convertToJSONValue), and read back so, or as an input has it, as a script's call takes it
+    // (JSValueConverter.fromJSDate)
     public String formatISOString(PValue value) {
         return formatString(value, getISOFormat());
     }
-    // ... and exactly - with its seconds and milliseconds, which an input's has not -, as the form's state gives a value
-    // (JSValueConverter.convertToJSONValue), and read back so or as an input has it, as a script's call takes it
-    // (JSValueConverter.fromJSDate)
-    public String formatISOExactString(PValue value) {
-        return formatString(value, getISOExactFormat());
-    }
-    public PValue parseISOExactString(String value) throws ParseException {
-        return parseString(value, getISOExactFormat(), getISOFormat());
+    public PValue parseISOString(String value) throws ParseException {
+        return parseString(value, getISOFormat(), getInputFormat());
     }
 
     private String formatString(PValue value, DateTimeFormat format) {
@@ -78,10 +79,10 @@ public abstract class GADateType extends GFormatType {
     }
 
     public abstract DateTimeFormat getFormat(String pattern);
-    public abstract DateTimeFormat getISOFormat(); // format to be used in input date / datetime-local / time
-    // ... and the exact one: with seconds and milliseconds, where the type has them
-    protected DateTimeFormat getISOExactFormat() {
-        return getISOFormat();
+    public abstract DateTimeFormat getInputFormat(); // format to be used in input date / datetime-local / time
+    // ... and the ISO one: with seconds and milliseconds, where the type has them
+    protected DateTimeFormat getISOFormat() {
+        return getInputFormat();
     }
 
     public abstract JsDate toJsDate(PValue value);

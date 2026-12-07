@@ -20,7 +20,7 @@ public abstract class FormatCellRenderer<T> extends TextBasedCellRenderer {
     public String format(PValue value, RendererType rendererType, String pattern) {
         GFormatType formatType = getFormatType(rendererType);
         return rendererType == RendererType.CELL && isTagInput(rendererType) && isNative(getInputType(rendererType)) ?
-                formatType.formatISOString(value) : formatType.formatString(value, pattern);
+                formatType.formatInputString(value) : formatType.formatString(value, pattern);
     }
 
     public FormatCellRenderer(GPropertyDraw property) {

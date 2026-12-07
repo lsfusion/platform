@@ -40,7 +40,7 @@ public class IntegralCellEditor extends TextBasedCellEditor implements FormatCel
             if (inputText.isEmpty())
                 return null;
 
-            return type.parseISOString(inputText);
+            return type.parseInputString(inputText);
         }
 
         if (inputText.isEmpty() || (onCommit && "-".equals(inputText)))
@@ -57,7 +57,7 @@ public class IntegralCellEditor extends TextBasedCellEditor implements FormatCel
     @Override
     protected String tryFormatInputText(PValue value) {
         if(isNative())
-            return type.formatISOString(value);
+            return type.formatInputString(value);
 
         String result = super.tryFormatInputText(value);
 

@@ -98,4 +98,13 @@ public abstract class GIntegralType extends GFormatType {
 
         return Double.toString(getDoubleValue(value));
     }
+    // ... which a number input has as it is
+    @Override
+    public String formatInputString(PValue value) {
+        return formatISOString(value);
+    }
+    @Override
+    public PValue parseInputString(String value) {
+        return parseISOString(value);
+    }
 }

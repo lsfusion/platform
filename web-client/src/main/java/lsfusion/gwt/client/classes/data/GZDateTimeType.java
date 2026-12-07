@@ -32,13 +32,13 @@ public class GZDateTimeType extends GDateTimeType {
     // string names the moment whatever the time zone it is read in, in the hour a clock goes back twice too -; read back
     // as the moment a string with an offset names, Z among them, or, with none, as a time in the form's time zone
     @Override
-    public String formatISOExactString(PValue value) {
+    public String formatISOString(PValue value) {
         return formatISOInstant(PValue.getZDateTimeValue(value).instant);
     }
     @Override
-    public PValue parseISOExactString(String value) throws ParseException {
+    public PValue parseISOString(String value) throws ParseException {
         Double instant = parseISOInstant(value);
-        return instant != null ? PValue.getPValue(new GZDateTimeDTO(instant.longValue())) : super.parseISOExactString(value);
+        return instant != null ? PValue.getPValue(new GZDateTimeDTO(instant.longValue())) : super.parseISOString(value);
     }
     private static native String formatISOInstant(double instant)/*-{
         return new Date(instant).toISOString();

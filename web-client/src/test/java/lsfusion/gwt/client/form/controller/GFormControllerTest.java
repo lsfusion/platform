@@ -928,7 +928,7 @@ public class GFormControllerTest extends GWTTestCase {
                                                {"0099-01-01T00:00:00.2-00:00", "0099-01-01T00:00:00.200Z"},
                                                {"2026-10-25T00:30:00Z", "2026-10-25T00:30:00.000Z"},
                                                {"2026-10-25T00:30:00.250+18:00", "2026-10-24T06:30:00.250Z"}})
-            assertEquals(moment[0], moment[1], type.formatISOExactString(type.parseISOExactString(moment[0])));
+            assertEquals(moment[0], moment[1], type.formatISOString(type.parseISOString(moment[0])));
     }
 
     // The statistics of a column answer the object of their fields - a value of the property's by its class, a field

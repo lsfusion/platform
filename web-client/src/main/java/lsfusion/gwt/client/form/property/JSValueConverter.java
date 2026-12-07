@@ -80,9 +80,9 @@ public class JSValueConverter {
 
         return PValue.getPValue(toString(value));
     }
-    // a date as JS gives one back: a Date, as it is projected, or the string a date input of the type has for its
-    // value - with its seconds and milliseconds too, a ZDATETIME's with its offset, as the form's state gives it
-    // (GADateType.parseISOExactString) -,
+    // a date as JS gives one back: a Date, as it is projected, or its ISO string, as the form's state gives it - with its
+    // seconds and milliseconds, a ZDATETIME's with its offset -, or the one a date input of the type has for its value
+    // (GADateType.parseISOString),
     // read strictly: a day its month does not have is no date
     private static PValue fromJSDate(GADateType type, JavaScriptObject value) {
         if (isDate(value))
@@ -90,7 +90,7 @@ public class JSValueConverter {
         String string = GwtClientUtils.isJSString(value) ? toString(value) : "";
         try {
             if (!string.isEmpty())
-                return type.parseISOExactString(string);
+                return type.parseISOString(string);
         } catch (ParseException ignored) {
         }
         throw GwtClientUtils.refusal(GwtClientUtils.jsonStringify(value) + " is not a date: a date is given as a Date, or as its ISO string");
@@ -189,7 +189,7 @@ public class JSValueConverter {
             if (dataType instanceof GFileType && data instanceof Boolean)
                 return fromBoolean(true);
             if (dataType instanceof GADateType)
-                return fromString(((GADateType) dataType).formatISOExactString(value));
+                return fromString(((GADateType) dataType).formatISOString(value));
             if (property != null && property.isPredefinedImage())
                 return fromString(data instanceof AppBaseImage ? ((AppBaseImage) data).getImageElementSrc(true) : PValue.getStringValue(value));
         }
@@ -215,7 +215,7 @@ public class JSValueConverter {
     }
     // ... and as JSON has it (GValueFormat.JSON), where the value is a string of a shape of its own, which a call takes
     // back (convertFromJSValue): named by its kind - a date's other kinds (each an ISO string of its own:
-    // GADateType.formatISOExactString), an interval, a color
+    // GADateType.formatISOString), an interval, a color
     public static String getJSONTypeName(GType type) {
         GType dataType = type != null ? type.getDataType() : null;
         if (dataType instanceof GZDateTimeType)

@@ -37,12 +37,12 @@ public class GTimeType extends GADateType {
     }
 
     @Override
-    public DateTimeFormat getISOFormat() {
+    public DateTimeFormat getInputFormat() {
         return DateTimeFormat.getFormat("HH:mm");
     }
 
     @Override
-    protected DateTimeFormat getISOExactFormat() {
+    protected DateTimeFormat getISOFormat() {
         return DateTimeFormat.getFormat("HH:mm:ss.SSS");
     }
 

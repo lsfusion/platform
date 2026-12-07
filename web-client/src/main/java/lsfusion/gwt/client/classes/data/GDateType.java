@@ -38,7 +38,7 @@ public class GDateType extends GADateType {
     }
 
     @Override
-    public DateTimeFormat getISOFormat() {
+    public DateTimeFormat getInputFormat() {
         return DateTimeFormat.getFormat("yyyy-MM-dd");
     }
 
