@@ -7,7 +7,6 @@ import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
-import lsfusion.base.lambda.set.FullFunctionSet;
 import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
@@ -223,10 +222,15 @@ abstract class MCPElement<T> {
         return modules.isFull() || module != null && modules.contains(module);
     }
 
-    // the statements that extend it and are shown, in the order of the modules and of a module's code : one a statement
-    // declares has them
-    ImList<ScriptedStatement> getExtensions(FunctionSet<String> modules) {
+    // the statements that extend it, in the order of the modules and of a module's code : one a statement declares has
+    // them
+    ImList<ScriptedStatement> getExtensions() {
         return ListFact.EMPTY();
+    }
+
+    // ... those of them that are shown
+    ImList<ScriptedStatement> getExtensions(FunctionSet<String> modules) {
+        return getExtensions().filterList(extension -> modules.contains(extension.debugPoint.moduleName));
     }
 
     // the texts that are shown of it
@@ -244,7 +248,7 @@ abstract class MCPElement<T> {
     // whatever module the statement
     ImSet<Object> getExtensionsUses() {
         MSet<Object> mUses = SetFact.mSet();
-        for (ScriptedStatement extension : getExtensions(FullFunctionSet.instance()))
+        for (ScriptedStatement extension : getExtensions())
             addUses(mUses, extension.uses);
         return mUses.immutable();
     }
@@ -314,18 +318,14 @@ abstract class MCPElement<T> {
     abstract static class DeclaredElement<T extends ScriptedElement> extends MCPElement<T> {
         // the statements that extend the element - an implementation of an abstract property or action, an aspect of an
         // action, EXTEND FORM, DESIGN, EXTEND CLASS, EXTEND WINDOW, HIDE WINDOW -, added as the modules are gone through
-        private final MList<ScriptedStatement> mExtensions = ListFact.mList();
+        private ImList<ScriptedStatement> extensions = ListFact.EMPTY();
 
         void addExtension(ScriptedStatement extension) {
-            mExtensions.add(extension);
+            extensions = extensions.addList(extension);
         }
 
-        ImList<ScriptedStatement> getExtensions(FunctionSet<String> modules) {
-            MList<ScriptedStatement> mShown = ListFact.mList();
-            for (int i = 0, size = mExtensions.size(); i < size; i++)
-                if (modules.contains(mExtensions.get(i).debugPoint.moduleName))
-                    mShown.add(mExtensions.get(i));
-            return mShown.immutableList();
+        ImList<ScriptedStatement> getExtensions() {
+            return extensions;
         }
 
         protected DeclaredElement(Type type, T object, LogicsModule module) {

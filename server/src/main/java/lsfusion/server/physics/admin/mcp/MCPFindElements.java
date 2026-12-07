@@ -128,7 +128,7 @@ public class MCPFindElements {
             if (type == null) {
                 if (isAt(element.getDebugPoint()))
                     return true;
-                for (ScriptedStatement extension : element.getExtensions(FullFunctionSet.instance()))
+                for (ScriptedStatement extension : element.getExtensions())
                     if (isAt(extension.debugPoint))
                         return true;
                 return false;
@@ -163,7 +163,7 @@ public class MCPFindElements {
             MList<MCPElement<?>> mInside = ListFact.mList();
             for (MCPElement<?> element : elements) {
                 long start = getStart(element.getDebugPoint(), element.getCode(), module, position);
-                for (ScriptedStatement extension : element.getExtensions(FullFunctionSet.instance()))
+                for (ScriptedStatement extension : element.getExtensions())
                     start = Math.max(start, getStart(extension.debugPoint, extension.script, module, position));
                 if (start >= 0 && start >= innermost) {
                     if (start > innermost)
