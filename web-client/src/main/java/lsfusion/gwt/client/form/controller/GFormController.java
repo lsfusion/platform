@@ -1719,6 +1719,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             final NativeHashMap<GGroupObjectValue, PValue> propertyValues = fc.properties.get(property);
             if (propertyValues != null) {
                 values.foreachEntry((key, change) -> {
+                    // the value the server has made of the requests before this one: the one it goes back to if it fails
+                    if (propertyValues.containsKey(key))
+                        change.oldValue = propertyValues.get(key);
                     propertyValues.put(key, change.newValue);
                 });
             }
@@ -1966,7 +1969,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private void pendingChangeGroupObject(GGroupObject group, NativeHashMap<GGroupObjectValue, PValue> changeSelectionRows, long requestIndex) {
         pendingChangeCurrentObjectsRequests.put(group, requestIndex);
         if(changeSelectionRows != null)
-            changeSelectionRows.foreachEntry((k, v) -> putToDoubleNativeMap(pendingChangePropertyRequests, group.rowSelectReader, k, new Change(requestIndex, v, GridDataRecord.invertSelect(v))));
+            changeSelectionRows.foreachEntry((k, v) -> putToDoubleNativeMap(pendingChangePropertyRequests, group.rowSelectReader, k, new Change(requestIndex, v, getPendingOldValue(group.rowSelectReader, k, GridDataRecord.invertSelect(v)))));
     }
 
     private final NativeSIDMap<GGroupObject, NativeHashMap<GGroupObjectValue, PValue>> delayedChangeSelectionRows = new NativeSIDMap<>();
@@ -2560,14 +2563,15 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public void pendingChangeProperty(GPropertyDraw property, GGroupObjectValue fullKey, PValue value, PValue oldValue, long changeRequestIndex) {
-        putToDoubleNativeMap(pendingChangePropertyRequests, property, fullKey, new Change(changeRequestIndex, value, getPendingOldValue(property, fullKey, oldValue, changeRequestIndex)));
+        putToDoubleNativeMap(pendingChangePropertyRequests, property, fullKey, new Change(changeRequestIndex, value, getPendingOldValue(property, fullKey, oldValue)));
     }
-    // a cell changed again under the same request - twice in a React batch, which is one request; by an editor and by
-    // the prediction of its change (asyncExecutePropertyEventAction: onExec, then onRequestExec) - goes back, if the
-    // request fails, to its value before the first change, not to the first change's: the server may have made neither
-    private PValue getPendingOldValue(GPropertyDraw property, GGroupObjectValue fullKey, PValue oldValue, long requestIndex) {
+    // a cell - a row's selection too - changed again before the server has answered its earlier change - by a later
+    // request, or under the same one: twice in a React batch, which is one request; by an editor and by the prediction
+    // of its change (asyncExecutePropertyEventAction: onExec, then onRequestExec) - goes back, if the requests fail, to
+    // the value the server last gave it, not to the earlier change's: the server may have made neither
+    private PValue getPendingOldValue(GPropertyReader property, GGroupObjectValue fullKey, PValue oldValue) {
         Change pending = getFromDoubleMap(pendingChangePropertyRequests, property, fullKey);
-        return pending != null && pending.requestIndex == requestIndex ? pending.oldValue : oldValue;
+        return pending != null ? pending.oldValue : oldValue;
     }
 
     public void asyncNoWait(EditContext editContext, ExecContext execContext, EventHandler handler, String actionSID, GAsyncNoWaitExec asyncNoWait, GPushAsyncInput pushAsyncResult, GEventSource eventSource, ExecCallback onExec) {
@@ -3285,7 +3289,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private static final class Change {
         public final long requestIndex;
         public final PValue newValue;
-        public final PValue oldValue;
+        public PValue oldValue; // the server's, as its answers to the earlier requests bring it
 
         private Change(long requestIndex, PValue newValue, PValue oldValue) {
             this.requestIndex = requestIndex;

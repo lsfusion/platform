@@ -1303,6 +1303,33 @@ public class GFormControllerTest extends GWTTestCase {
         requests.answer(0, false);
         requests.answer(1, false);
     }
+    // ... and two moves, the second made before the first is answered, both failing - a request that fails is answered
+    // with no changes (onServerInvocationFailed) -, leave the rows as they were before the first: the second went back to
+    // the rows the first selected, which the server never had
+    public void testTwoMovesBothFailingLeaveTheRowsAsTheyWereBeforeTheFirst() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.deliver(true);
+        filters.form.sessionID = "failed" + (++asksForms);
+        filters.group.rowSelectReader = new GRowSelectReader(filters.group.ID); // the rows selected, as every group of a form reads them
+        GFormController controller = filters.controller();
+        Server requests = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof ChangeGroupObject && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        server = requests;
+        JavaScriptObject form = controller.controller;
+        GGroupObject group = filters.group;
+        call(form, "changeObject", "items", objects(new GGroupObjectValue(group.ID, 2)), parse("{\"selection\": \"extend\"}"));
+        call(form, "changeObject", "items", objects(new GGroupObjectValue(group.ID, 1))); // a range anew: none selected
+        assertEquals("", rowsSelected(controller, group));
+        controller.applyRemoteChanges(new GFormChanges(), (int) ((FormRequestAction<?>) requests.actions.get(0)).requestIndex);
+        controller.applyRemoteChanges(new GFormChanges(), (int) ((FormRequestAction<?>) requests.actions.get(1)).requestIndex);
+        assertEquals("", rowsSelected(controller, group));
+        requests.answer(0, false);
+        requests.answer(1, false);
+    }
     // the rows of a group that say they are selected, by their keys, as the view of its grid that draws them is given
     // them now
     private static native String rowsSelected(GFormController controller, GGroupObject group) /*-{
@@ -2740,6 +2767,41 @@ public class GFormControllerTest extends GWTTestCase {
         assertNull(pending(published(view), "note"));
     }
     private static native Boolean pending(JavaScriptObject data, String name) /*-{ return data[name].pending; }-*/;
+
+    // two changes of a cell, the second sent before the first is answered, both refused - the server changes nothing -,
+    // go back to the value before the first: the second went back to the first's value, which the server never had
+    public void testTwoChangesOfACellBothRefusedGoBackToTheValueBeforeTheFirst() {
+        ChangeServer changes = changes();
+        GFormController controller = changes.controller;
+        GPropertyDraw note = changes.note;
+        Object view = controller.getFormLayout().getContainerView(note.container);
+        controller.applyRemoteChanges(read(note, 1, new GFormChanges()), -1);
+        changes.change(5);
+        changes.change(7);
+        controller.applyRemoteChanges(new GFormChanges(), (int) ((FormRequestAction<?>) changes.actions.get(0)).requestIndex);
+        changes.answer(0, false);
+        assertEquals("7", value(published(view), "note"));
+        controller.applyRemoteChanges(new GFormChanges(), (int) ((FormRequestAction<?>) changes.actions.get(1)).requestIndex);
+        changes.answer(1, false);
+        assertEquals("1", value(published(view), "note"));
+    }
+    // ... and the second alone refused goes back to the value the answer to the first brings - what the server made of
+    // the first change, 6 of 5 here -, not to the value the first change showed
+    public void testTheSecondOfTwoChangesOfACellRefusedGoesBackToTheValueTheFirstsAnswerBrings() {
+        ChangeServer changes = changes();
+        GFormController controller = changes.controller;
+        GPropertyDraw note = changes.note;
+        Object view = controller.getFormLayout().getContainerView(note.container);
+        controller.applyRemoteChanges(read(note, 1, new GFormChanges()), -1);
+        changes.change(5);
+        changes.change(7);
+        controller.applyRemoteChanges(read(note, 6, new GFormChanges()), (int) ((FormRequestAction<?>) changes.actions.get(0)).requestIndex);
+        changes.answer(0, false);
+        assertEquals("7", value(published(view), "note"));
+        controller.applyRemoteChanges(new GFormChanges(), (int) ((FormRequestAction<?>) changes.actions.get(1)).requestIndex);
+        changes.answer(1, false);
+        assertEquals("6", value(published(view), "note"));
+    }
 
     // an input asks for its value in the cell the change asking for it was made in; one asked for by no such change - a
     // view's call, a key of what a React view draws, a form's event - finds no cell: it is cancelled, as a user cancels
