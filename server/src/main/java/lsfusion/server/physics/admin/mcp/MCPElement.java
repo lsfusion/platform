@@ -8,6 +8,7 @@ import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.lambda.set.FunctionSet;
+import lsfusion.interop.action.ServerResponse;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStatement;
@@ -394,7 +395,7 @@ abstract class MCPElement<T> {
             return ListFact.fromJavaList(logicsModule.getParamClasses(lap));
         }
 
-        // ... and the classes of its signature and of its value, and the group it is in
+        // ... and the classes of its signature and of its value, the group it is in, and the actions of its own events
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
             mUses.addAll(getUses(object));
@@ -402,6 +403,15 @@ abstract class MCPElement<T> {
             if (object instanceof Property)
                 addUse(mUses, ((Property<?>) object).getValueClass(ClassType.signaturePolicy));
             addGroup(mUses, object);
+            // the actions set for its events - of a change, of a change of a group, of the editing of its object - by its
+            // own statement (ON) or by an action's (ASON), wherever it is shown. Those of the context menu and of a key
+            // are kept under the actions' names, with what the platform binds by itself - a log, a policy -, and are not
+            // told from that
+            for (String event : new String[]{ServerResponse.CHANGE, ServerResponse.GROUP_CHANGE, ServerResponse.EDIT_OBJECT}) {
+                ActionMapImplement<?, ?> eventAction = object.getExplicitEventAction(event);
+                if (eventAction != null)
+                    mUses.add(eventAction.action);
+            }
             return mUses.immutable();
         }
     }

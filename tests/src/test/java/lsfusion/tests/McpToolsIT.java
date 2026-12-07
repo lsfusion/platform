@@ -942,6 +942,20 @@ public class McpToolsIT {
         Assert.assertEquals("form McpFindElementsUses.mfuEdited", related("property:McpFindElementsUses.mfuChanged", "used", "form"));
     }
 
+    // a property uses the actions set for its own events of a change and of editing - by its statement, or by the
+    // statement of an action -, as a form uses those it sets; one set for its context menu is not told from what the
+    // platform binds to a property by itself, and is none
+    @Test
+    public void aPropertyUsesTheActionsOfItsOwnEvents() throws Exception {
+        String flagAndOwn = "property McpFindElementsUses.mfuOwnFlag[McpFindElementsUses.MfuOrder]\nproperty McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]";
+        Assert.assertEquals(flagAndOwn + "\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
+                        + "action McpFindElementsUses.mfuOwnEdit[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnGroup[McpFindElementsUses.MfuOrder]",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("property:mfuOwn")).put("relatedDirection", "uses").put("names", new JSONArray().put("mfuOwn")))));
+        Assert.assertEquals("property McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]", related("action:mfuOwnChange", "used", "property"));
+        // and through the action what the action uses
+        Assert.assertEquals(flagAndOwn, related("property:mfuOwnFlag", "used", "property"));
+    }
+
     // a form does not use what every form has with no word of its code: its own buttons - to apply, to close and the
     // like -, the number of the rows of a group of its objects, the actions it runs when it is applied and closed
     @Test

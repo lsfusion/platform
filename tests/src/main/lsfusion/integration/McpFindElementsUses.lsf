@@ -62,3 +62,11 @@ mfuLong 'A caption long enough for the first line of this statement to be longer
 
 // a property given by its signature as the code writes it: a built-in class with its length, a class of this module
 mfuSized = DATA INTEGER (STRING[10], MfuOrder);
+
+// a property uses the actions set for its own events: by its statement, by the statement of an action
+mfuOwnFlag = DATA BOOLEAN (MfuOrder);
+mfuOwnChange (MfuOrder o) { mfuOwnFlag(o) <- TRUE; }
+mfuOwnEdit (MfuOrder o) { mfuOwnFlag(o) <- NULL; }
+mfuOwnMenu 'Own' (MfuOrder o) { mfuOwnFlag(o) <- NULL; }
+mfuOwn (MfuOrder o) = mfuNumber(o) ON CHANGE mfuOwnChange(o) ON EDIT mfuOwnEdit(o) ON CONTEXTMENU mfuOwnMenu(o);
+mfuOwnGroup (MfuOrder o) { mfuOwnFlag(o) <- TRUE; } ASON GROUPCHANGE mfuOwn[MfuOrder];
