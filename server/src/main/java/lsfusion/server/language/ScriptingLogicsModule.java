@@ -5526,6 +5526,12 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     <T extends PropertyInterface> void addScriptedConstraint(LP<T> property, List<TypedParameter> context, Event event, boolean checked, List<NamedPropertyUsage> propUsages, LP<?> messageProperty, List<LPWithParams> properties, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
+        LP<T> written = property; // as the code has it : what the statement is recorded with, once its options are resolved
+        property = patchExtendParams(property, context, debugPoint);
+
+        if (!property.property.checkAlwaysNull(true)) {
+            errLog.emitConstraintPropertyAlwaysNullError(parser);
+        }
         ImSet<Property<?>> checkedProps = null;
         Property.CheckType type = (checked ? Property.CheckType.CHECK_ALL : Property.CheckType.CHECK_NO);
         if (checked && propUsages != null) {
@@ -5537,13 +5543,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             type = Property.CheckType.CHECK_SOME;
             checkedProps = mCheckedProps.immutable();
         }
-        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, debugPoint, script, event, checkedProps, properties, property, messageProperty);
-
-        property = patchExtendParams(property, context, debugPoint);
-
-        if (!property.property.checkAlwaysNull(true)) {
-            errLog.emitConstraintPropertyAlwaysNullError(parser);
-        }
+        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, debugPoint, script, event, checkedProps, properties, written, messageProperty);
 
         properties = checkSingleParams(properties);
         ImList<PropertyMapImplement<?, T>> mapImplements = (ImList<PropertyMapImplement<?, T>>) (ImList<?>) readCalcImplements(property.listInterfaces, getParamsPlainList(properties).toArray());
