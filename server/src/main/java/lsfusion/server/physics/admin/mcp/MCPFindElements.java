@@ -56,7 +56,7 @@ import java.util.regex.Pattern;
  * the logics the server runs - what the modules' registries and the navigator hold once the logics is built -, so it
  * needs no sources and answers with what is deployed.
  */
-public class MCPFindElements {
+class MCPFindElements {
 
     static final int DEFAULT_MAX_SYMBOLS = 20_000;
     static final int MAX_MAX_SYMBOLS = 200_000;
@@ -470,7 +470,8 @@ public class MCPFindElements {
         maxSymbols = Math.max(1, Math.min(JsonToolArgs.getInt(args, MAX_SYMBOLS, DEFAULT_MAX_SYMBOLS), MAX_MAX_SYMBOLS));
     }
 
-    public static JSONObject find(BusinessLogics BL, JSONObject args) {
+    static JSONObject find(JSONObject args) {
+        BusinessLogics BL = ThreadLocalContext.getBusinessLogics();
         return new MCPFindElements(BL, args).find(BL);
     }
 

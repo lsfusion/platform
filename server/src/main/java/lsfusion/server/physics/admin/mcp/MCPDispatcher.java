@@ -260,7 +260,10 @@ public class MCPDispatcher {
                     return rpcResult(jsonrpc, id, result);
                 }
                 case TOOL_FIND_ELEMENTS:
-                    return rpcResult(jsonrpc, id, structuredResult(remoteLogics.findElements(token, connectionInfo, request, args)));
+                    // it tells the structure of the code the files tools give, so it is behind their gate. The names
+                    // its arguments give are looked up after the gate, which a refused caller learns nothing by
+                    remoteLogics.access(token, connectionInfo, request);
+                    return rpcResult(jsonrpc, id, structuredResult(MCPFindElements.find(args)));
                 case TOOL_EVAL:
                 case TOOL_EXEC: {
                     // MCPEvalTool decides binary inline-vs-URL itself (it sees raw bytes BEFORE
