@@ -250,19 +250,17 @@ abstract class MCPElement<T> {
         return item;
     }
 
-    // what a cut text ends with, and the symbols it takes in the answer, where JSON writes it as an escape
-    private static final String CUT = "…";
-    private static final int CUT_SYMBOLS = JSONObject.quote(CUT).length() - 2;
-
-    // the start of a text, of codeSymbols; none of a text for none of them. A text that the cut and its mark would not
-    // make shorter stays whole, so a longer start never takes less of the answer than a shorter one - what the search
-    // of the longest start goes by. A character of two symbols is not parted
+    // the start of a text, of codeSymbols, with the mark of a cut after; none of a text for none of them. A text the cut
+    // would not make shorter in the answer - JSON writes the mark, as it writes the end of a line, in more symbols than
+    // one - stays whole, so a longer start never takes less of the answer than a shorter one : what the search of the
+    // longest start goes by. A character of two symbols is not parted
     private static String cut(String code, int codeSymbols) {
         if (code == null || codeSymbols == 0)
             return null;
-        if (code.length() - CUT_SYMBOLS <= codeSymbols) // codeSymbols is the largest number where no cut is asked
+        if (code.length() <= codeSymbols)
             return code;
-        return code.substring(0, Character.isHighSurrogate(code.charAt(codeSymbols - 1)) ? codeSymbols - 1 : codeSymbols) + CUT;
+        String start = code.substring(0, Character.isHighSurrogate(code.charAt(codeSymbols - 1)) ? codeSymbols - 1 : codeSymbols) + "…";
+        return JSONObject.quote(start).length() < JSONObject.quote(code).length() ? start : code;
     }
 
     static class ModuleElement extends MCPElement<LogicsModule> {
