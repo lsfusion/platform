@@ -137,10 +137,10 @@ deliveredCount(m) = GROUP SUM 1 IF status(m, CustomUser user) == MessageStatus.d
 
 status '{chat.status.message}' (Message m) = 
     IF own(m) THEN 
-        BPISTRING[10](caption(IF seenCount(m) > 1 THEN MessageStatus.seen 
+        caption(IF seenCount(m) > 1 THEN MessageStatus.seen 
                                                         ELSE IF deliveredCount(m) > 0 THEN 
                                                                 MessageStatus.delivered 
-                                                                ELSE MessageStatus.sent)) 
+                                                                ELSE MessageStatus.sent) 
     ELSE '' 
         CHARWIDTH 10 NOFLEX;
  

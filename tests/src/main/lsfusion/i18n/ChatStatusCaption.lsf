@@ -1,0 +1,16 @@
+MODULE ChatStatusCaption;
+
+REQUIRE TestUtils, Chat;
+
+// The status of a message is shown to its author by the caption of the status, whole. It was cut to ten characters
+// (#2046): on a server in Ukrainian a sent message lost the last letter of its status, on one in Polish a delivered and
+// a seen one
+
+testChatStatusIsShownWhole 'The status of a message is shown by the whole caption of the status' () {
+    // a caption of more than ten characters, as the server has them in some of its languages
+    caption(MessageStatus s) <- 'Sent a while ago' WHERE s = MessageStatus.sent;
+    NEW m = Message {
+        author(m) <- currentUser();
+        assertTrue(status(m) = 'Sent a while ago', 'The author of a sent message is shown ' + (OVERRIDE status(m), 'nothing') + ' as its status');
+    }
+}
