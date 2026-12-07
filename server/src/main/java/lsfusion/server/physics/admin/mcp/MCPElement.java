@@ -374,8 +374,10 @@ abstract class MCPElement<T> {
 
         // with those parents, of a class that has them
         JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
+            JSONObject item = super.toJSON(codeSymbols, modules);
             ImList<CustomClass> parents = getParents();
-            JSONObject item = super.toJSON(codeSymbols, modules).put("parents", parents.isEmpty() ? null : parents.mapListValues(CustomClass::getCanonicalName).toJavaList());
+            if (!parents.isEmpty())
+                item.put("parents", parents.mapListValues(CustomClass::getCanonicalName).toJavaList());
             if (object instanceof AbstractCustomClass)
                 item.put("abstract", true);
             return item;
