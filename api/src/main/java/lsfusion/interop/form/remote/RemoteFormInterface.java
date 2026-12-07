@@ -8,6 +8,7 @@ import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 
 import java.rmi.RemoteException;
 import java.util.ArrayList;
@@ -57,11 +58,8 @@ public interface RemoteFormInterface extends RemoteRequestInterface {
 
     Object getTreeGroupReportData(long requestIndex, long lastReceivedRequestIndex, int groupId, FormUserPreferences userPreferences) throws RemoteException;
 
-    long countRecords(long requestIndex, long lastReceivedRequestIndex, int groupObjectID) throws RemoteException;
-
-    Object calculateSum(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException;
-
-    ColumnStatistics calculateStatistics(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException;
+    // the column, propertyID with its columnKeys, none for the count
+    ColumnStatistics getStatistics(long requestIndex, long lastReceivedRequestIndex, int groupObjectID, StatisticsType type, Integer propertyID, byte[] columnKeys) throws RemoteException;
 
     byte[] groupData(long requestIndex, long lastReceivedRequestIndex, Map<Integer, List<byte[]>> groupMap, Map<Integer, List<byte[]>> sumMap,
                                               Map<Integer, List<byte[]>> maxMap, boolean onlyNotNull) throws RemoteException;

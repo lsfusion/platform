@@ -1,6 +1,6 @@
 package lsfusion.gwt.server.form.handlers;
 
-import lsfusion.gwt.client.controller.remote.action.form.CalculateStatistics;
+import lsfusion.gwt.client.controller.remote.action.form.GetStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.server.MainDispatchServlet;
 import lsfusion.gwt.server.convert.ClientFormChangesToGwtConverter;
@@ -12,18 +12,18 @@ import net.customware.gwt.dispatch.server.ExecutionContext;
 
 import java.rmi.RemoteException;
 
-public class CalculateStatisticsHandler extends FormActionHandler<CalculateStatistics, GColumnStatistics> {
+public class GetStatisticsHandler extends FormActionHandler<GetStatistics, GColumnStatistics> {
     private static final GwtToClientConverter gwtConverter = GwtToClientConverter.getInstance();
     private static final ClientFormChangesToGwtConverter clientValuesConverter = ClientFormChangesToGwtConverter.getInstance();
 
-    public CalculateStatisticsHandler(MainDispatchServlet servlet) {
+    public GetStatisticsHandler(MainDispatchServlet servlet) {
         super(servlet);
     }
 
     @Override
-    public GColumnStatistics executeEx(CalculateStatistics action, ExecutionContext context) throws RemoteException {
+    public GColumnStatistics executeEx(GetStatistics action, ExecutionContext context) throws RemoteException {
         FormSessionObject form = getFormSessionObject(action.formSessionID);
-        ColumnStatistics statistics = form.remoteForm.calculateStatistics(action.requestIndex, action.lastReceivedRequestIndex, action.propertyID, (byte[]) gwtConverter.convertOrCast(action.columnKey));
+        ColumnStatistics statistics = form.remoteForm.getStatistics(action.requestIndex, action.lastReceivedRequestIndex, action.groupObjectID, gwtConverter.convertOrCast(action.type), action.propertyID, (byte[]) gwtConverter.convertOrCast(action.columnKey));
         if (statistics == null) // a late request, not run (RemoteRequestObject.processRMIRequest)
             return null;
 

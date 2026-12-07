@@ -19,7 +19,7 @@ public class UiReactBatchChromeIT extends UiTest {
     private static final String FOLDER = "UiReactBatchChrome.uiRbc";
     private static final String REFUSAL = "a batch is running, which carries changes only: make this call before the batch or after it";
 
-    // a toolbar's calls in a batch: those that ask the server - the count, a sum, the export - rejected with the reason,
+    // a toolbar's calls in a batch: those that ask the server - the statistics, the export - rejected with the reason,
     // nothing of them made; the view switch and the manual update go with the batch, in its one request, the update
     // too; after the batch the count and the sum are made - the export and the update outside a batch are
     // UiReactToolbarIT's (#1884)
@@ -29,11 +29,10 @@ public class UiReactBatchChromeIT extends UiTest {
         Locator form = open(FOLDER, "UiReactBatchChrome.uiRbcHeader");
         view.waitFor("data.i.listView === 'grid'");
         assertThat(names(form)).hasText(items);
-        assertEquals("controller.i.getCount(): " + REFUSAL, view.drawn().rejection("(() => { let count; controller.batch(() => { count = controller.i.getCount(); }); return count; })()"));
-        assertEquals("controller.i.getSum(): " + REFUSAL, view.drawn().rejection("(() => { let sum; controller.batch(() => { sum = controller.i.getSum('price'); }); return sum; })()"));
+        assertEquals("controller.i.getStatistics(): " + REFUSAL, view.drawn().rejection("(() => { let count; controller.batch(() => { count = controller.i.getStatistics('count'); }); return count; })()"));
         assertEquals("controller.i.export(): " + REFUSAL, view.drawn().rejection("(() => { let result; controller.batch(() => { result = controller.i.export(); }); return result; })()"));
-        assertEquals("2", view.drawn().answer("controller.i.getCount()"));
-        assertEquals("2.25", view.drawn().answer("controller.i.getSum('price')"));
+        assertEquals("2", view.drawn().answer("controller.i.getStatistics('count').then(s => s.rows)"));
+        assertEquals("2.25", view.drawn().answer("controller.i.getStatistics('sum', 'price').then(s => s.sum)"));
 
         List<String> requests = requests(request -> request.method().equals("POST"));
         view.drawn().call("controller.batch(() => { controller.i.listView.change('pivot'); controller.i.manual.change(true); controller.i.update(); })");
@@ -86,7 +85,7 @@ public class UiReactBatchChromeIT extends UiTest {
             closeDialog("GainedFocus is no request a batch carries");
             reported("GainedFocus is no request a batch carries");
             assertThat(form).isVisible();
-            assertEquals("2", first.answer("controller.i.getCount()"));
+            assertEquals("2", first.answer("controller.i.getStatistics('count').then(s => s.rows)"));
             close(form); // the other one is shown then
             close(other);
         } finally {

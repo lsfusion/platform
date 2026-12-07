@@ -35,6 +35,7 @@ import lsfusion.client.view.MainFrame;
 import lsfusion.interop.form.UpdateMode;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 
 import javax.swing.*;
 import java.awt.*;
@@ -182,7 +183,7 @@ public class GridController extends AbstractTableController {
                     public void addListener() {
                         addActionListener(e -> RmiQueue.runAction(() -> {
                             try {
-                                showPopupMenu(formController.countRecords(getGroupObject().getID()));
+                                formController.getStatistics(getGroupObject().getID(), StatisticsType.COUNT, null, ClientGroupObjectValue.EMPTY, statistics -> showPopupMenu(statistics.rows));
                             } catch (Exception ex) {
                                 throw Throwables.propagate(ex);
                             }
@@ -200,8 +201,7 @@ public class GridController extends AbstractTableController {
                                 String caption = property.getPropertyCaption();
                                 if (property.baseType instanceof ClientIntegralClass) {
                                     ClientGroupObjectValue columnKey = ((GridTable) table).getTableModel().getColumnKey(Math.max(((GridTable) table).getSelectedColumn(), 0));
-                                    Object sum = formController.calculateSum(property.getID(), columnKey.serialize());
-                                    showPopupMenu(caption, sum);
+                                    formController.getStatistics(getGroupObject().getID(), StatisticsType.SUM, property.getID(), columnKey, statistics -> showPopupMenu(caption, statistics.sum));
                                 } else {
                                     showPopupMenu(caption, null);
                                 }

@@ -32,6 +32,7 @@ import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 import lsfusion.interop.form.order.Scroll;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.property.Compare;
@@ -1303,92 +1304,78 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return instanceFactory.getInstance(group.entity.getGroupChangeSelectProperty()).getExpr(mapKeys, getModifier()).getWhere();
     }
 
-    public long countRecords(int groupObjectID) throws SQLException, SQLHandledException {
-        GroupObjectInstance group = getGroupObjectInstance(groupObjectID);
-        Expr expr = GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, getSelectionWhere(group, group.getMapKeys()), GroupType.SUM, MapFact.EMPTY());
-        QueryBuilder<Object, Object> query = new QueryBuilder<>(MapFact.EMPTYREV());
-        query.addProperty("quant", expr);
-        ImOrderMap<ImMap<Object, Object>, ImMap<Object, Object>> result = query.execute(this);
-        Long quantity = (Long) result.getValue(0).get("quant");
-        return nvl(quantity, 0L);
-    }
-
     private ImMap<ObjectInstance, Expr> overrideColumnKeys(ImRevMap<ObjectInstance, KeyExpr> mapKeys, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) {
         // замещение с добавлением
         return MapFact.override(mapKeys, columnKeys.mapValues(ObjectValue::getExpr));
     }
 
-    public Object calculateSum(PropertyDrawInstance propertyDraw, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) throws SQLException, SQLHandledException {
-        GroupObjectInstance groupObject = propertyDraw.toDraw;
-
+    // the statistics of the rows a group change would target (getSelectionWhere), those asked, in one query: their count,
+    // or of a column of them - of a number - the sum, or all the statistics its class has (ColumnStatistics)
+    public ColumnStatistics getStatistics(GroupObjectInstance groupObject, StatisticsType asked, PropertyDrawInstance<?> propertyDraw, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) throws SQLException, SQLHandledException {
         ImRevMap<ObjectInstance, KeyExpr> mapKeys = groupObject.getMapKeys();
-
-        ImMap<ObjectInstance, Expr> keys = overrideColumnKeys(mapKeys, columnKeys);
-
-        Expr expr = GroupExpr.create(MapFact.EMPTY(), propertyDraw.getSumProperty().getExpr(keys, getModifier()), getSelectionWhere(groupObject, mapKeys), GroupType.SUM, MapFact.EMPTY());
-
-        QueryBuilder<Object, String> query = new QueryBuilder<>(MapFact.EMPTYREV());
-        query.addProperty("sum", expr);
-        ImOrderMap<ImMap<Object, Object>, ImMap<String, Object>> result = query.execute(this);
-        Object sum = result.getValue(0).get("sum");
-        return sum == null ? 0 : sum;
-    }
-
-    // the statistics of a column (ColumnStatistics) over the rows its sum is calculated over, in one query
-    public ColumnStatistics calculateStatistics(PropertyDrawInstance propertyDraw, ImMap<ObjectInstance, ? extends ObjectValue> columnKeys) throws SQLException, SQLHandledException {
-        GroupObjectInstance groupObject = propertyDraw.toDraw;
-        ImRevMap<ObjectInstance, KeyExpr> mapKeys = groupObject.getMapKeys();
-
-        PropertyObjectInstance<?> property = propertyDraw.getSumProperty();
-        Expr expr = property.getExpr(overrideColumnKeys(mapKeys, columnKeys), getModifier());
         Where where = getSelectionWhere(groupObject, mapKeys);
 
-        Type type = property.getType();
+        // the column's values on the rows, and its class - none for the count, which names no column and asks nothing of one
+        Expr expr = null, selected = null;
+        Type type = null;
+        if (propertyDraw != null) {
+            PropertyObjectInstance<?> property = propertyDraw.getSumProperty();
+            expr = property.getExpr(overrideColumnKeys(mapKeys, columnKeys), getModifier());
+            selected = expr.and(where);
+            type = property.getType();
+        }
         boolean number = type instanceof IntegralClass;
         boolean amount = number && !(type instanceof YearClass); // a year has no average, median, negatives
         boolean ordered = number || type instanceof TimeSeriesClass || type instanceof StringClass;
         boolean counted = ordered || type instanceof ObjectType;
         boolean threeState = type instanceof LogicalClass && ((LogicalClass) type).threeState;
 
+        boolean all = asked == StatisticsType.ALL;
+        boolean count = all || asked == StatisticsType.COUNT;
+        boolean sum = all ? amount : asked == StatisticsType.SUM; // a year's too where it is asked alone, as the toolbar's sum always gave it
+
         QueryBuilder<Object, String> query = new QueryBuilder<>(MapFact.EMPTYREV());
-        query.addProperty("rows", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where, GroupType.SUM, MapFact.EMPTY()));
-        query.addProperty("filled", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.getWhere()), GroupType.SUM, MapFact.EMPTY()));
-        if (threeState)
-            query.addProperty("checked", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(true, LogicalClass.threeStateInstance), Compare.EQUALS)), GroupType.SUM, MapFact.EMPTY()));
-        if (counted) {
-            KeyExpr value = new KeyExpr("value");
-            Expr frequency = GroupExpr.create(MapFact.singleton("value", expr), ValueExpr.COUNT, where, GroupType.SUM, MapFact.singleton("value", value));
-            Where valueWhere = frequency.getWhere();
-            query.addProperty("distinct", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, valueWhere, GroupType.SUM, MapFact.EMPTY()));
-            if (ordered) { // an object's most frequent value would be its id
-                query.addProperty("mostFrequent", GroupExpr.create(MapFact.EMPTY(), ListFact.toList(ValueExpr.get(valueWhere), value),
-                        MapFact.toOrderMap(frequency, false, value, true), false, GroupType.LAST, MapFact.EMPTY(), false)); // the least of several
-                query.addProperty("mostFrequentCount", GroupExpr.create(MapFact.EMPTY(), frequency, valueWhere, GroupType.MAX, MapFact.EMPTY()));
-                query.addProperty("min", GroupExpr.create(MapFact.EMPTY(), expr, where, GroupType.MIN, MapFact.EMPTY()));
-                query.addProperty("max", GroupExpr.create(MapFact.EMPTY(), expr, where, GroupType.MAX, MapFact.EMPTY()));
-            }
-        }
-        if (amount) {
-            Expr selected = expr.and(where);
-            // the database's SUM and AVG: the platform's SUM sums INTEGERs as an INTEGER, which overflows, and takes a
-            // sum near zero for none (notZero); the sum read as a NUMERIC of any size, the average with two digits after
-            // the point at least
-            IntegralClass<?> integral = (IntegralClass<?>) type;
+        if (count)
+            query.addProperty("rows", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where, GroupType.SUM, MapFact.EMPTY()));
+        // the database's SUM, read as a NUMERIC of any size, a DOUBLE's as a DOUBLE: the platform's SUM sums INTEGERs as an
+        // INTEGER, which overflows, and takes a sum near zero for none (notZero)
+        if (sum)
             query.addProperty("sum", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
-                    GroupType.CUSTOM("SUM", false, integral instanceof DoubleClass ? integral : NumericClass.defaultNumeric, false), MapFact.EMPTY(), false));
-            int scale = Math.max(integral.getScale(), 2);
-            DataClass<?> averageClass = integral instanceof DoubleClass ? integral : NumericClass.get(integral.getWhole() + scale, scale);
-            query.addProperty("average", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
-                    GroupType.CUSTOM("AVG", false, averageClass, false), MapFact.EMPTY(), false));
-            // percentile_cont takes and gives a DOUBLE: a big LONG or NUMERIC loses precision; the first expression is the conditions on the rows, as LAST's
-            query.addProperty("median", GroupExpr.create(MapFact.EMPTY(), ListFact.toList(ValueExpr.TRUE, new StaticValueExpr(0.5, DoubleClass.instance)),
-                    MapFact.singletonOrder(selected, false), true, GroupType.CUSTOM("percentile_cont", true, DoubleClass.instance, false), MapFact.EMPTY(), false));
-            query.addProperty("negative", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(0, IntegerClass.instance), Compare.LESS)), GroupType.SUM, MapFact.EMPTY()));
-        }
-        if (type instanceof StringClass && !((StringClass) type).length.isUnlimited()) { // a text's length tells little, and reads the whole text
-            Expr length = FormulaExpr.createCustomFormula("char_length(prm1)", IntegerClass.instance, expr);
-            query.addProperty("minLength", GroupExpr.create(MapFact.EMPTY(), length, where, GroupType.MIN, MapFact.EMPTY()));
-            query.addProperty("maxLength", GroupExpr.create(MapFact.EMPTY(), length, where, GroupType.MAX, MapFact.EMPTY()));
+                    GroupType.CUSTOM("SUM", false, type instanceof DoubleClass ? (DoubleClass) type : NumericClass.defaultNumeric, false), MapFact.EMPTY(), false));
+        if (all) {
+            query.addProperty("filled", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.getWhere()), GroupType.SUM, MapFact.EMPTY()));
+            if (threeState)
+                query.addProperty("checked", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(true, LogicalClass.threeStateInstance), Compare.EQUALS)), GroupType.SUM, MapFact.EMPTY()));
+            if (counted) {
+                KeyExpr value = new KeyExpr("value");
+                Expr frequency = GroupExpr.create(MapFact.singleton("value", expr), ValueExpr.COUNT, where, GroupType.SUM, MapFact.singleton("value", value));
+                Where valueWhere = frequency.getWhere();
+                query.addProperty("distinct", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, valueWhere, GroupType.SUM, MapFact.EMPTY()));
+                if (ordered) { // an object's most frequent value would be its id
+                    query.addProperty("mostFrequent", GroupExpr.create(MapFact.EMPTY(), ListFact.toList(ValueExpr.get(valueWhere), value),
+                            MapFact.toOrderMap(frequency, false, value, true), false, GroupType.LAST, MapFact.EMPTY(), false)); // the least of several
+                    query.addProperty("mostFrequentCount", GroupExpr.create(MapFact.EMPTY(), frequency, valueWhere, GroupType.MAX, MapFact.EMPTY()));
+                    query.addProperty("min", GroupExpr.create(MapFact.EMPTY(), expr, where, GroupType.MIN, MapFact.EMPTY()));
+                    query.addProperty("max", GroupExpr.create(MapFact.EMPTY(), expr, where, GroupType.MAX, MapFact.EMPTY()));
+                }
+            }
+            if (amount) {
+                // the database's AVG, with two digits after the point at least
+                IntegralClass<?> integral = (IntegralClass<?>) type;
+                int scale = Math.max(integral.getScale(), 2);
+                DataClass<?> averageClass = integral instanceof DoubleClass ? integral : NumericClass.get(integral.getWhole() + scale, scale);
+                query.addProperty("average", GroupExpr.create(MapFact.EMPTY(), ListFact.singleton(selected), MapFact.EMPTYORDER(), false,
+                        GroupType.CUSTOM("AVG", false, averageClass, false), MapFact.EMPTY(), false));
+                // percentile_cont takes and gives a DOUBLE: a big LONG or NUMERIC loses precision; the first expression is the conditions on the rows, as LAST's
+                query.addProperty("median", GroupExpr.create(MapFact.EMPTY(), ListFact.toList(ValueExpr.TRUE, new StaticValueExpr(0.5, DoubleClass.instance)),
+                        MapFact.singletonOrder(selected, false), true, GroupType.CUSTOM("percentile_cont", true, DoubleClass.instance, false), MapFact.EMPTY(), false));
+                query.addProperty("negative", GroupExpr.create(MapFact.EMPTY(), ValueExpr.COUNT, where.and(expr.compare(new StaticValueExpr(0, IntegerClass.instance), Compare.LESS)), GroupType.SUM, MapFact.EMPTY()));
+            }
+            if (type instanceof StringClass && !((StringClass) type).length.isUnlimited()) { // a text's length tells little, and reads the whole text
+                Expr length = FormulaExpr.createCustomFormula("char_length(prm1)", IntegerClass.instance, expr);
+                query.addProperty("minLength", GroupExpr.create(MapFact.EMPTY(), length, where, GroupType.MIN, MapFact.EMPTY()));
+                query.addProperty("maxLength", GroupExpr.create(MapFact.EMPTY(), length, where, GroupType.MAX, MapFact.EMPTY()));
+            }
         }
         ImMap<String, Object> result = query.execute(this).getValue(0);
 
@@ -1405,13 +1392,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         }
 
         // a count of no rows is NULL, as any sum of the platform's that is zero (notZero)
-        long filled = nvl((Long) result.get("filled"), 0L);
-        Long checked = type instanceof LogicalClass ? (threeState ? nvl((Long) result.get("checked"), 0L) : filled) : null; // a BOOLEAN has no other value
-        Long distinct = counted ? nvl((Long) result.get("distinct"), 0L) : null;
-        Long negative = amount ? nvl((Long) result.get("negative"), 0L) : null;
-        return new ColumnStatistics(nvl((Long) result.get("rows"), 0L), filled, checked,
+        Long filled = all ? nvl((Long) result.get("filled"), 0L) : null;
+        Long checked = all && type instanceof LogicalClass ? (threeState ? nvl((Long) result.get("checked"), 0L) : filled) : null; // a BOOLEAN has no other value
+        Long distinct = all && counted ? nvl((Long) result.get("distinct"), 0L) : null;
+        Long negative = all && amount ? nvl((Long) result.get("negative"), 0L) : null;
+        return new ColumnStatistics(count ? nvl((Long) result.get("rows"), 0L) : null, filled, checked,
                 distinct, result.get("mostFrequent"), (Long) result.get("mostFrequentCount"), min, max, range,
-                amount ? nvl((Number) result.get("sum"), 0) : null, (Number) result.get("average"), (Number) result.get("median"), negative,
+                sum ? nvl((Number) result.get("sum"), 0) : null, (Number) result.get("average"), (Number) result.get("median"), negative,
                 (Integer) result.get("minLength"), (Integer) result.get("maxLength"));
     }
 

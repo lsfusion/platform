@@ -2,10 +2,11 @@ package lsfusion.interop.form.object.table.grid.user.toolbar;
 
 import java.io.Serializable;
 
-// the statistics of a column over the rows its sum is calculated over, null where its class has no such statistic
+// the statistics of the rows a sum is calculated over - their count, the rest of a column of them -, those asked
+// (StatisticsType); null where not asked or where the column's class has no such statistic
 public class ColumnStatistics implements Serializable {
-    public final long rows;
-    public final long filled;
+    public final Long rows;
+    public final Long filled;
     public final Long checked; // the rows of TRUE
     public final Long distinct;
     public final Object mostFrequent; // the least of several
@@ -13,14 +14,14 @@ public class ColumnStatistics implements Serializable {
     public final Object min;
     public final Object max;
     public final Number range; // of a date or a time in milliseconds
-    public final Number sum; // 0 where there are no values, as the toolbar's sum
+    public final Number sum; // 0 where there are no values
     public final Number average;
     public final Number median;
     public final Long negative;
     public final Integer minLength;
     public final Integer maxLength;
 
-    public ColumnStatistics(long rows, long filled, Long checked,
+    public ColumnStatistics(Long rows, Long filled, Long checked,
                             Long distinct, Object mostFrequent, Long mostFrequentCount, Object min, Object max, Number range,
                             Number sum, Number average, Number median, Long negative,
                             Integer minLength, Integer maxLength) {

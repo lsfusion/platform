@@ -22,6 +22,7 @@ import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.print.ReportGenerationData;
 import lsfusion.interop.form.property.EventSource;
@@ -575,44 +576,15 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             form.fireOnUserActivity(stack, groupObject, UserEventObject.Type.ORDER);
     }
 
-    public long countRecords(long requestIndex, long lastReceivedRequestIndex, final int groupObjectID) throws RemoteException {
+    public ColumnStatistics getStatistics(long requestIndex, long lastReceivedRequestIndex, final int groupObjectID, final StatisticsType type, final Integer propertyID, final byte[] columnKeys) throws RemoteException {
         return processRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
+            GroupObjectInstance groupObject = form.getGroupObjectInstance(groupObjectID);
+            PropertyDrawInstance<?> propertyDraw = propertyID != null ? form.getPropertyDraw(propertyID) : null;
 
-            long result = form.countRecords(groupObjectID);
+            ColumnStatistics result = form.getStatistics(groupObject, type, propertyDraw, deserializeKeysValues(columnKeys));
 
             if (logger.isDebugEnabled()) {
-                GroupObjectInstance groupObject = form.getGroupObjectInstance(groupObjectID);
-                logger.debug(String.format("countRecords Action. GroupObjectID: %s. Result: %s", groupObject.getID(), result));
-            }
-
-            return result;
-        });
-    }
-
-    public Object calculateSum(long requestIndex, long lastReceivedRequestIndex, final int propertyID, final byte[] columnKeys) throws RemoteException {
-        return processRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
-            PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(propertyID);
-            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeKeysValues(columnKeys);
-
-            Object result = form.calculateSum(propertyDraw, keys);
-            
-            if (logger.isDebugEnabled()) {
-                logger.debug(String.format("calculateSum Action. propertyDrawID: %s. Result: %s", propertyDraw.getSID(), result));
-            }
-            
-            return result;
-        });
-    }
-
-    public ColumnStatistics calculateStatistics(long requestIndex, long lastReceivedRequestIndex, final int propertyID, final byte[] columnKeys) throws RemoteException {
-        return processRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
-            PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(propertyID);
-            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeKeysValues(columnKeys);
-
-            ColumnStatistics result = form.calculateStatistics(propertyDraw, keys);
-
-            if (logger.isDebugEnabled()) {
-                logger.debug(String.format("calculateStatistics Action. propertyDrawID: %s. Rows: %s. Filled: %s", propertyDraw.getSID(), result.rows, result.filled));
+                logger.debug(String.format("getStatistics Action. GroupObjectID: %s. Type: %s. propertyDrawID: %s. Rows: %s. Filled: %s. Sum: %s", groupObject.getID(), type, propertyDraw != null ? propertyDraw.getSID() : null, result.rows, result.filled, result.sum));
             }
 
             return result;

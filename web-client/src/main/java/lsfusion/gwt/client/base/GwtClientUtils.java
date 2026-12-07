@@ -2201,11 +2201,7 @@ public class GwtClientUtils {
     public static native boolean isThenable(JavaScriptObject value)/*-{
         return value != null && typeof value.then === 'function';
     }-*/;
-    // what ask answers, as a Promise: the number - null where there is none -, or the error
-    public static JavaScriptObject answerPromise(BiConsumer<Consumer<Number>, Consumer<Throwable>> ask) {
-        return answerPromise(ask, number -> number != null ? number.doubleValue() : null);
-    }
-    // ... any answer, as convert gives it to JS
+    // what ask answers, as a Promise: the answer, as convert gives it to JS, or the error
     public static <T> JavaScriptObject answerPromise(BiConsumer<Consumer<T>, Consumer<Throwable>> ask, Function<T, Object> convert) {
         return newPromise((resolve, reject) -> ask.accept(
                 answer -> resolveAnswer(resolve, convert.apply(answer)),

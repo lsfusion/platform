@@ -135,7 +135,7 @@ title: 'Проекция формы'
 | Узел группы там, где рисуются её строки | `list`, `byKey`, `keys`, `options`, а у группы вне дерева и `orders`, `viewFilters`, `selectAll`, `copy` и `paste` — у группы дерева `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | Узел группы в виде `LIST` там, где стоит `FILTERS(<group>)` | `filters`, `filterProperties` |
 | Узел группы в виде `LIST` там, где стоит `FILTERCONTROLS(<group>)` | Имена [управляющих элементов фильтров](React_filters_and_toolbar.md#filter-controls): `addFilter`, `applyFilters`, `resetFilters`, `filtersPending`, `filtersManual` |
-| Узел группы в виде `LIST` там, где стоит `TOOLBARSYSTEM(<group>)`, если дизайн его не прячет (`visible = FALSE`) | Имена всех кнопок [тулбара](React_filters_and_toolbar.md#toolbar), что бы ни говорили флаги дизайна `show…`: `manual`, `updatePending`, `update`, `filterControlsVisible`, `listView`, `listViews`, `getCount`, `getSum`, `getStatistics`, `export` |
+| Узел группы в виде `LIST` там, где стоит `TOOLBARSYSTEM(<group>)`, если дизайн его не прячет (`visible = FALSE`) | Имена всех кнопок [тулбара](React_filters_and_toolbar.md#toolbar), что бы ни говорили флаги дизайна `show…`: `manual`, `updatePending`, `update`, `filterControlsVisible`, `listView`, `listViews`, `getStatistics`, `export` |
 | Узел группы там, где стоит `FILTERGROUP(<filterGroup>)` | Собственное имя [группы фильтров](React_filters_and_toolbar.md#filter-groups), как у свойства |
 | Узел группы там, где рисуется фильтр по её свойству, `FILTER(<property>)` | `filter` |
 | Верхний уровень, где узел пустой группы — это ещё и сам контроллер | То, что содержит [контроллер](React_view_controller.md) помимо членов: `form`, `batch` |
@@ -144,7 +144,7 @@ title: 'Проекция формы'
 
 `__proto__` зарезервировано везде: присваивание по этому имени не добавляет поле, а заменяет прототип объекта. Объекта `meta` нет нигде.
 
-Форма, в которой проецируемый интеграционный SID занимает зарезервированное имя или два проецируемых элемента занимают одно имя на одном уровне данных, отклоняется с явной ошибкой при её построении. Как и форма, в которой группа, строки или пользовательские фильтры которой рисует представление или тулбар которой с суммой и статистикой рисует оно, имеет два свойства с одним именем где-либо на форме, в том числе на нарисованном платформой: [сортировка](React_trees_sortings_selection.md#orders), [условие](React_filters_and_toolbar.md#filters), `getSum` и `getStatistics` [тулбара](React_filters_and_toolbar.md#toolbar) называют свойство группы этим именем. Задайте одному из этих свойств явный `EXTID` или переименуйте его.
+Форма, в которой проецируемый интеграционный SID занимает зарезервированное имя или два проецируемых элемента занимают одно имя на одном уровне данных, отклоняется с явной ошибкой при её построении. Как и форма, в которой группа, строки или пользовательские фильтры которой рисует представление или тулбар которой со статистикой рисует оно, имеет два свойства с одним именем где-либо на форме, в том числе на нарисованном платформой: [сортировка](React_trees_sortings_selection.md#orders), [условие](React_filters_and_toolbar.md#filters), `getStatistics` [тулбара](React_filters_and_toolbar.md#toolbar) называет свойство группы этим именем. Задайте одному из этих свойств явный `EXTID` или переименуйте его.
 
 Свойство, которое такой контейнер рисует или размещает, вообще должно иметь имя - представление достаёт его только по этому имени, и запись, и `<Platform>`: объявленное с `NOEXTID` отклоняется так же - задайте ему `EXTID`.
 

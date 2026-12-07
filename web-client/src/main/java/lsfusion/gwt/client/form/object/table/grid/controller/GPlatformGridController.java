@@ -24,6 +24,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGridUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.view.GUserPreferencesDialog;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GCalculateStatisticsButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GCalculateSumButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
@@ -215,7 +216,7 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
                             GPropertyDraw property = getSelectedProperty();
                             if (property != null) {
                                 if (property.getValueType() instanceof GIntegralType)
-                                    formController.calculateSum(groupObject, property, view.getCurrentColumnKey(), sum -> showPopup(sum, property), error -> { });
+                                    formController.getStatistics(groupObject, GStatisticsType.SUM, property, view.getCurrentColumnKey(), statistics -> showPopup(statistics.sum, property));
                                 else
                                     showPopup(null, property);
                             }
@@ -231,10 +232,7 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
                         return event -> {
                             GPropertyDraw property = getSelectedProperty();
                             if (property != null)
-                                formController.calculateStatistics(groupObject, property, view.getCurrentColumnKey(), statistics -> {
-                                    if (statistics != null) // a late request, not run
-                                        showPopup(statistics, property);
-                                }, error -> { });
+                                formController.getStatistics(groupObject, GStatisticsType.ALL, property, view.getCurrentColumnKey(), statistics -> showPopup(statistics, property));
                         };
                     }
                 });

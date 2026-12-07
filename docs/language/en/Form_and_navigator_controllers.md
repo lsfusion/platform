@@ -199,7 +199,7 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `changeFilterControlsVisible(table, shown)` | the [toolbar](React_filters_and_toolbar.md#toolbar)'s `filterControlsVisible.change(shown)` | a list group's SID, or a tree's name |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | the filter group's name |
 | `changeViewFilters(group, conditions)` | `<group>.viewFilters.change(conditions)` — the [view filters](React_filters_and_toolbar.md#view-filters) of the rows another container draws; refused where the platform draws them | the SID of a list group not in a tree |
-| `getCount(group)` / `getSum(group, property)` / `getStatistics(group, property)` | `<group>.getCount()` / `.getSum(property)` / `.getStatistics(property)` — a `Promise` | a list group's SID |
+| `getStatistics(group, type[, property])` | `<group>.getStatistics(type[, property])` — a `Promise` | a list group's SID |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | a list group's SID |
 | `export(table)` | `<table>.export()` | a list group's SID, or a tree's name |
 | `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given | `'<group>.<property>'`, a property of the empty group by its name |
@@ -327,7 +327,7 @@ A group has:
 | `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column and the property's own `readOnly` or `disabled`, which a cell has where its `READONLYIF` says nothing; of a panel property, its `value` for the current object and its attributes |
 | `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, which a method takes as the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
 | `current` | The current row, the object a row is, wherever it is among the rows; `null` while there is none. The current row has `current: true` |
-| `rowCount` | How many rows the client has — not how many the filters leave, which [`getCount`](#across-containers) asks the server |
+| `rowCount` | How many rows the client has — not how many the filters leave, which [`getStatistics`](#across-containers) with `'count'` asks the server |
 | `orders`, `filters` | Its sortings and its user filters, as `changeOrders` and `changeFilters` take them back; a group of a tree has none, the tree has them |
 | `filterProperties` | What a condition can be on, as a React view is given it ([properties a condition can be on](React_filters_and_toolbar.md#filter-properties)): each property's `property`, `caption`, the `type` of a condition's value, `compares` and `defaultCompare`; a group of a tree has none, the tree has them |
 | `filtersManual`, `filtersPending` | Whether the conditions wait for `applyFilters` — the manual apply mode —, and whether any does; a group of a tree has none, the tree has them |
@@ -387,7 +387,7 @@ Inside `fn`, call members and the form's controller's methods only: moving the f
 A batch includes changes only. Inside `fn`, these are refused:
 
 - `getValues` and a server call of the form's controller (`form.exec`, `form.eval`, `form.evalAction`, `form.change`), their promise rejected;
-- a toolbar's calls that ask the server — `getCount`, `getSum`, `getStatistics`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
+- a toolbar's calls that ask the server — `getStatistics`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
 - the form's controller's methods that stand for them;
 - the form's controller's [`activate` and `close`](#form-tabs), which throw.
 

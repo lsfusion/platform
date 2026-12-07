@@ -26,6 +26,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GColumnUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
 import lsfusion.gwt.client.form.property.GClassViewType;
 import lsfusion.gwt.client.form.property.GEventSource;
@@ -47,6 +48,7 @@ import lsfusion.interop.form.object.table.grid.ListViewType;
 import lsfusion.interop.form.object.table.grid.user.design.ColumnUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 import lsfusion.interop.form.property.ClassViewType;
 import lsfusion.interop.form.property.EventSource;
 import lsfusion.interop.form.property.PropertyGroupType;
@@ -155,6 +157,11 @@ public class GwtToClientConverter extends ObjectConverter {
     @Converter(from = GUpdateMode.class)
     public UpdateMode convertGroupType(GUpdateMode gViewType) {
         return UpdateMode.valueOf(gViewType.name());
+    }
+
+    @Converter(from = GStatisticsType.class)
+    public StatisticsType convertStatisticsType(GStatisticsType type) {
+        return StatisticsType.valueOf(type.name());
     }
 
     @Converter(from = GGroupObjectValue.class)

@@ -17,7 +17,6 @@ import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeLinkedSIDMap;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.base.result.ListResult;
-import lsfusion.gwt.client.base.result.NumberResult;
 import lsfusion.gwt.client.base.result.VoidResult;
 import lsfusion.gwt.client.base.size.GSize;
 import lsfusion.gwt.client.base.view.*;
@@ -78,6 +77,7 @@ import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferenc
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGridUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
@@ -2913,67 +2913,40 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         }
     }
 
-    // the count of a group's rows, the sum of a column of them and its statistics, asked of the server for whoever shows
-    // them - the platform's toolbar in a popup, a view's member as the Promise it returned (GReactFormData.
-    // GridToolbarPart): the answer given them, or the failure told, which is shown as any other
+    // the statistics of a group's rows - their count, or of a column of them the sum or all its statistics
+    // (GStatisticsType), the column none for the count -, asked of the server for whoever shows them - the platform's
+    // toolbar in a popup, a view's member as the Promise it returned (GReactFormData.GridToolbarPart), as the object of
+    // their fields (GReactFormData.writeStatistics), their values in the format asked: the answer given them, or the
+    // failure told, which is shown as any other; null for a late request, which the server did not run
     @Override
-    public JavaScriptObject countRecords(String surface, GGroupObject groupObject) {
+    public JavaScriptObject getStatistics(String surface, GGroupObject groupObject, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
         String refusal = getBatchOrClosedRefusal(surface);
         if (refusal != null)
             return GController.rejectedControllerPromise(refusal);
-        return answerPromise((answer, failed) -> countRecords(groupObject, answer, failed));
-    }
-
-    public void countRecords(final GGroupObject groupObject, Consumer<Number> answer, Consumer<Throwable> failed) {
-        DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
-        asyncDispatch(new CountRecords(groupObject.ID), new AnswerCallback<NumberResult>(result -> answer.accept(result.value), failed));
-    }
-
-    @Override
-    public JavaScriptObject calculateSum(String surface, GGroupObject groupObject, GPropertyDraw property, GGroupObjectValue columnKey) {
-        String refusal = getBatchOrClosedRefusal(surface);
-        if (refusal != null)
-            return GController.rejectedControllerPromise(refusal);
-        return answerPromise((answer, failed) -> calculateSum(groupObject, property, columnKey, answer, failed));
-    }
-
-    public void calculateSum(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<Number> answer, Consumer<Throwable> failed) {
-        DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
-        asyncDispatch(new CalculateSum(property.ID, columnKey), new AnswerCallback<NumberResult>(result -> answer.accept(result.value), failed));
-    }
-
-    // ... its statistics given a view as the object of their fields (GReactFormData.writeStatistics), their values in
-    // the format asked - null, as the sum's, for a late request, which the server did not run
-    @Override
-    public JavaScriptObject calculateStatistics(String surface, GGroupObject groupObject, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
-        String refusal = getBatchOrClosedRefusal(surface);
-        if (refusal != null)
-            return GController.rejectedControllerPromise(refusal);
-        return answerPromise((answer, failed) -> calculateStatistics(groupObject, property, columnKey, answer, failed),
+        return answerPromise((answer, failed) -> getStatistics(groupObject, type, property, columnKey, answer, failed),
                 (GColumnStatistics statistics) -> statistics != null ? GReactFormData.writeStatistics(property, statistics, format) : null);
     }
 
-    public void calculateStatistics(final GGroupObject groupObject, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer, Consumer<Throwable> failed) {
+    private void getStatistics(final GGroupObject groupObject, GStatisticsType type, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer, Consumer<Throwable> failed) {
         DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
-        asyncDispatch(new CalculateStatistics(property.ID, columnKey), new AnswerCallback<>(answer, failed));
+        asyncDispatch(new GetStatistics(groupObject.ID, type, property != null ? property.ID : null, columnKey), new SimpleRequestCallback<GColumnStatistics>() {
+            @Override
+            public void onSuccess(GColumnStatistics result) {
+                answer.accept(result);
+            }
+            @Override
+            public void onFailure(ExceptionResult exceptionResult) {
+                super.onFailure(exceptionResult);
+                failed.accept(exceptionResult.throwable);
+            }
+        });
     }
-    private class AnswerCallback<R extends Result> extends SimpleRequestCallback<R> {
-        private final Consumer<R> answer;
-        private final Consumer<Throwable> failed;
-
-        AnswerCallback(Consumer<R> answer, Consumer<Throwable> failed) {
-            this.answer = answer;
-            this.failed = failed;
-        }
-        @Override
-        public void onSuccess(R result) {
-            answer.accept(result);
-        }
-        @Override
-        public void onFailure(ExceptionResult exceptionResult) {
-            super.onFailure(exceptionResult);
-            failed.accept(exceptionResult.throwable);
-        }
+    // ... the platform's toolbar's, which shows the answer, not a late one
+    public void getStatistics(GGroupObject groupObject, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> show) {
+        getStatistics(groupObject, type, property, columnKey, statistics -> {
+            if (statistics != null)
+                show.accept(statistics);
+        }, error -> { });
     }
 
     // the update mode a user chose for each list group - manual or not -, as the server starts it (enableManualUpdate)

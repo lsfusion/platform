@@ -81,7 +81,7 @@ DESIGN layoutToolbarHeader {
 
 FORM layoutToolbarNamesFree
     OBJECTS i = ToolbarLayoutItem
-    PROPERTIES(i) toolbarLayoutName EXTID 'getSum', toolbarLayoutCode EXTID 'filterControlsVisible'
+    PROPERTIES(i) toolbarLayoutName EXTID 'getStatistics', toolbarLayoutCode EXTID 'filterControlsVisible'
 ;
 
 DESIGN layoutToolbarNamesFree {

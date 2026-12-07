@@ -268,7 +268,7 @@ public class UiReactFiltersIT extends UiTest {
 
         view.drawn().call("window.uiRflListsDrawn = 0; controller.i.change(data.i.list[1])");
         view.waitFor("data.i.list[1].current");
-        assertEquals("2", view.drawn().answer("controller.i.getCount()")); // the answer to the change has come before the count's
+        assertEquals("2", view.drawn().answer("controller.i.getStatistics('count').then(s => s.rows)")); // the answer to the change has come before the count's
         assertEquals("0", view.drawn().eval("window.uiRflListsDrawn"));
 
         view.drawn().call("controller.i.filters.change({property: 'price', compare: '>', value: 1})");

@@ -47,7 +47,7 @@ public class UiFilterGroupsIT extends UiTest {
         assertThat(rows(form)).hasText(new String[] {items[0]});
         view.waitFor("data.i.uiFgrKind.value === 0");
         key(form.locator(".ui-fgr-view"), "F10");
-        assertEquals("1", view.drawn().answer("controller.i.getCount()")); // asked after the key, the count would be of both rows
+        assertEquals("1", view.drawn().answer("controller.i.getStatistics('count').then(s => s.rows)")); // asked after the key, the count would be of both rows
         assertThat(rows(form)).hasText(new String[] {items[0]});
         view.waitFor("data.i.uiFgrKind.value === 0");
         close(form);

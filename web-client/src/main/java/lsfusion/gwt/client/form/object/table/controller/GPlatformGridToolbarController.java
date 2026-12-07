@@ -5,8 +5,10 @@ import lsfusion.gwt.client.base.StaticImage;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.GUpdateMode;
 import lsfusion.gwt.client.form.controller.GFormController;
+import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.controller.GGridController;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GCountQuantityButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButtonGroup;
@@ -90,12 +92,12 @@ public final class GPlatformGridToolbarController extends GPlatformToolbarContro
     }
 
     // ===== the count of the group's rows: a button - one of the group's calculations, so whoever builds the toolbar
-    // puts it in their group -, which shows the count it asks the server for in a popup (GFormController.countRecords)
+    // puts it in their group -, which shows the count it asks the server for in a popup (GFormController.getStatistics)
     public GCountQuantityButton createCountButton() {
         return new GCountQuantityButton() {
             @Override
             public ClickHandler getClickHandler() {
-                return event -> form.countRecords(table.groupObject, quantity -> showPopup(quantity.longValue()), error -> { });
+                return event -> form.getStatistics(table.groupObject, GStatisticsType.COUNT, null, GGroupObjectValue.EMPTY, statistics -> showPopup(statistics.rows));
             }
         };
     }

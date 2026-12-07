@@ -444,6 +444,10 @@ public class UiWebMCPIT extends UiTest {
     private static final String STATE_TOOL = "lsfusion_client_state";
     private static final List<String> PAGE_TOOLS = Arrays.asList(CLIENT_TOOL, OPERATION_TOOL, STATE_TOOL);
 
+    // the statistics the toolbar counts, of the group i - getStatistics' `count` -, and the count picked from its answer
+    private static final String COUNT = "{\"group\":\"i\",\"type\":\"count\"}";
+    private static final String ROWS = "answer => answer.result.rows";
+
     // a method of the form the user is in
     private String callForm(String method, String args) {
         return call(CLIENT_TOOL, formMethod(method, args));
@@ -465,17 +469,20 @@ public class UiWebMCPIT extends UiTest {
     public void theClientToolCallsAMethodOfTheForm() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
         loadWithAgent();
-        assertEquals(CLIENT_TOOL + " error: the user is in no form", callForm("getCount", "{\"group\":\"i\"}"));
+        assertEquals(CLIENT_TOOL + " error: the user is in no form", callForm("getStatistics", COUNT));
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
         Locator names = form.locator("td[lsfusion-container='PROPERTY(name)']");
         assertThat(names).hasCount(3);
 
-        // what the toolbar counts, the answer the method's
-        assertEquals("{\"result\":3}", callForm("getCount", "{\"group\":\"i\"}"));
-        assertEquals("{\"result\":55}", callForm("getSum", "{\"group\":\"i\",\"property\":\"quantity\"}"));
+        // what the toolbar counts, the answer the method's: the statistics asked, the rest null
+        assertEquals("{\"result\":{\"average\":null,\"checked\":null,\"distinct\":null,\"filled\":null,\"max\":null,\"maxLength\":null,\"median\":null,"
+                + "\"min\":null,\"minLength\":null,\"mostFrequent\":null,\"mostFrequentCount\":null,\"negative\":null,\"range\":null,\"rows\":3,\"sum\":null}}",
+                callForm("getStatistics", COUNT));
+        assertEquals("null,55", call(CLIENT_TOOL, formMethod("getStatistics", "{\"group\":\"i\",\"type\":\"sum\",\"property\":\"quantity\"}"),
+                "answer => [answer.result.rows, answer.result.sum].map(String).join()"));
         assertEquals("{\"result\":{\"average\":null,\"checked\":null,\"distinct\":3,\"filled\":3,\"max\":\"c\",\"maxLength\":1,\"median\":null,"
                 + "\"min\":\"a\",\"minLength\":1,\"mostFrequent\":\"a\",\"mostFrequentCount\":1,\"negative\":null,\"range\":null,\"rows\":3,\"sum\":null}}",
-                callForm("getStatistics", "{\"group\":\"i\",\"property\":\"name\"}"));
+                callForm("getStatistics", "{\"group\":\"i\",\"type\":\"all\",\"property\":\"name\"}"));
 
         // the sortings: all of them, and one of them
         assertEquals("{}", callForm("changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"quantity\",\"desc\":true}]}"));
@@ -488,7 +495,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(names).hasText(new String[] {"b", "c"});
         assertEquals("{}", callForm("changeFilters", "{\"table\":\"i\",\"conditions\":{\"property\":\"date\",\"compare\":\">=\",\"value\":\"2026-03-01\"}}"));
         assertThat(names).hasText(new String[] {"c"});
-        assertEquals("{\"result\":1}", callForm("getCount", "{\"group\":\"i\"}"));
+        assertEquals("1", call(CLIENT_TOOL, formMethod("getStatistics", COUNT), ROWS));
         assertEquals("{}", callForm("changeFilters", "{\"table\":\"i\",\"conditions\":[]}"));
         assertThat(names).hasText(new String[] {"a", "b", "c"});
 
@@ -540,7 +547,7 @@ public class UiWebMCPIT extends UiTest {
         loadWithAgent();
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
-        assertEquals("[\"2026-01-10\",\"2026-03-10\",\"2026-01-10\"]", call(CLIENT_TOOL, formMethod("getStatistics", "{\"group\":\"i\",\"property\":\"date\"}"),
+        assertEquals("[\"2026-01-10\",\"2026-03-10\",\"2026-01-10\"]", call(CLIENT_TOOL, formMethod("getStatistics", "{\"group\":\"i\",\"type\":\"all\",\"property\":\"date\"}"),
                 "answer => JSON.stringify([answer.result.min, answer.result.max, answer.result.mostFrequent])"));
     }
 
@@ -617,25 +624,25 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3); // the user is in the form
         String error = CLIENT_TOOL + " error: ";
         assertEquals(error + "the call must be an object of method, args, batch, form", call(CLIENT_TOOL, "null"));
-        assertEquals(error + "unknown field `group`: the call has method, args, batch, form", call(CLIENT_TOOL, "{\"method\":\"getCount\",\"group\":\"i\"}"));
+        assertEquals(error + "unknown field `group`: the call has method, args, batch, form", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"group\":\"i\"}"));
         // a method that takes an element is not one of the tool's
         String methods = callForm("startEditing", "{}");
         assertTrue(methods, methods.startsWith(error + "`method` must be one of changeObject, changeProperty, getValues, ") && !methods.contains("startEditing"));
         // ... and whose a method is, the form says: a form's method with no form, the navigator's with one
-        assertEquals(error + "`getCount` is a method of a form: it is called with `form` - `{}` for the form the user is in",
-                call(CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"}}"));
+        assertEquals(error + "`getStatistics` is a method of a form: it is called with `form` - `{}` for the form the user is in",
+                call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + "}"));
         // ... a name both have, `activate`, by the argument that is the other's
         assertEquals(error + "`activate` with `element` is a method of the navigator: it is called with no `form`", callForm("activate", "{\"element\":\"UiWebMCP.uiWebMCP\"}"));
         assertEquals(error + "unknown field `group`: `args` of close has no fields", callForm("close", "{\"group\":\"i\"}"));
         assertEquals(error + "`method` must be one of activate - or, with `form`, a method of a form", call(CLIENT_TOOL, "{\"method\":\"startEditing\"}"));
-        assertEquals(error + "unknown field `table`: `args` of getCount has group", callForm("getCount", "{\"table\":\"i\"}"));
-        assertEquals(error + "`args` of getCount must be an object of group", callForm("getCount", "[\"i\"]"));
+        assertEquals(error + "unknown field `table`: `args` of getStatistics has group, type, property", callForm("getStatistics", "{\"table\":\"i\"}"));
+        assertEquals(error + "`args` of getStatistics must be an object of group, type, property", callForm("getStatistics", "[\"i\"]"));
         assertEquals(error + "`form` must be an object of name, label, window, each a string - `{}` for the form the user is in",
-                call(CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"},\"form\":\"UiWebMCP.uiWebMCPItems\"}"));
+                call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":\"UiWebMCP.uiWebMCPItems\"}"));
 
         for (String[] refused : new String[][] {
-                {"getCount", "{\"group\":\"none\"}", "unknown object group or tree 'none'"},
-                {"getCount", "{}", "takes the name of an object group or of a tree, as a string"},
+                {"getStatistics", "{\"group\":\"none\",\"type\":\"count\"}", "unknown object group or tree 'none'"},
+                {"getStatistics", "{}", "takes the name of an object group or of a tree, as a string"},
                 {"changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"none\",\"desc\":true}]}", "order 0: unknown property 'none' of object group 'i'"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"31.12.2026\"}", "\"31.12.2026\" is not a date"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"2026-02-30\"}", "\"2026-02-30\" is not a date"},
@@ -685,11 +692,12 @@ public class UiWebMCPIT extends UiTest {
         // ... none of the four apart from it - a request the form makes of itself, as a page size after a resize, may go
         assertEquals(requests.toString(), 0, requests.stream().filter(body -> !body.contains(signature("ExecuteBatch")) && Stream.of("SetUserFilters",
                 "SetPropertyOrders", "ChangeGroupObject", "ExecuteEventAction").anyMatch(kind -> body.contains(signature(kind)))).count());
-        assertEquals("{\"result\":51}", callForm("getSum", "{\"group\":\"i\",\"property\":\"quantity\"}")); // the one call, as it was
+        assertEquals("51", call(CLIENT_TOOL, formMethod("getStatistics", "{\"group\":\"i\",\"type\":\"sum\",\"property\":\"quantity\"}"),
+                "answer => answer.result.sum")); // the one call, as it was
 
         // a call that is none, or that answers something, is refused before any is made: the sorting is not changed back
-        assertEquals(error + "`batch[1]`: `getCount` is not made in `batch`, which carries changes only: it is called alone, with `method`",
-                callFormMethods("changeOrders", "{\"table\":\"i\",\"orders\":[]}", "getCount", "{\"group\":\"i\"}"));
+        assertEquals(error + "`batch[1]`: `getStatistics` is not made in `batch`, which carries changes only: it is called alone, with `method`",
+                callFormMethods("changeOrders", "{\"table\":\"i\",\"orders\":[]}", "getStatistics", COUNT));
         assertEquals(error + "`batch[1]`: unknown field `table`: `args` of expandAll has group",
                 callFormMethods("changeOrders", "{\"table\":\"i\",\"orders\":[]}", "expandAll", "{\"table\":\"i\"}"));
         assertEquals(error + "`batch[0]`: unknown field `form`: a call has method, args",
@@ -873,7 +881,7 @@ public class UiWebMCPIT extends UiTest {
             call("lsfusion_exec", "{\"action\":\"SystemEvents.formRecreate\"," + address + "}");
             assertThat(action(form, "uiWebMCPReadNote")).isVisible();
             assertThat(header).hasText("Saved name");
-            assertEquals("{\"result\":3}", call(CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"}," + address + "}"));
+            assertEquals("3", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + "," + address + "}", ROWS));
         } finally {
             exec("UiWebMCP.uiWebMCPCustomize");
         }
@@ -891,10 +899,10 @@ public class UiWebMCPIT extends UiTest {
             assertThat(items.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
             Locator other = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPOther"); // the user is in this one now
             assertThat(other.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).isVisible();
-            String count = "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"}";
+            String count = "{\"method\":\"getStatistics\",\"args\":" + COUNT;
             String here = call(CLIENT_TOOL, count + ",\"form\":{}}");
             assertTrue(here, here.startsWith(CLIENT_TOOL + " error: ") && here.contains("unknown object group or tree 'i'"));
-            assertEquals("{\"result\":3}", call(CLIENT_TOOL, count + ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}"));
+            assertEquals("3", call(CLIENT_TOOL, count + ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}", ROWS));
             assertEquals(CLIENT_TOOL + " error: no open form at the address {\"name\":\"UiWebMCP.uiWebMCPNoSuchForm\"}",
                     call(CLIENT_TOOL, count + ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPNoSuchForm\"}}"));
         } finally {
@@ -915,17 +923,17 @@ public class UiWebMCPIT extends UiTest {
             assertThat(items.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
             Locator other = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPOther"); // the user is in this one now
             assertThat(other.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).isVisible();
-            String count = "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"},\"form\":{}}";
+            String count = "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":{}}";
             String here = call(CLIENT_TOOL, count);
             assertTrue(here, here.contains("unknown object group or tree 'i'"));
 
             assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}"));
-            assertEquals("{\"result\":3}", call(CLIENT_TOOL, count)); // at once: the next call is for it
+            assertEquals("3", call(CLIENT_TOOL, count, ROWS)); // at once: the next call is for it
             assertThat(items.locator("td[lsfusion-container='PROPERTY(name)']").first()).isVisible();
 
             assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"close\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPOther\"}}"));
             assertThat(other).hasCount(0);
-            assertEquals("{\"result\":3}", call(CLIENT_TOOL, count)); // the user is still in the first one
+            assertEquals("3", call(CLIENT_TOOL, count, ROWS)); // the user is still in the first one
             // ... with an edit under way in it: the editor is committed first - the form would wait for it to end
             Locator quantity = row(items, "name", "b").locator("td[lsfusion-container='PROPERTY(quantity)']");
             quantity.dblclick();
@@ -1118,7 +1126,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("[{\"caption\":\"WebMCP items\",\"current\":true,\"label\":\"\",\"name\":\"" + items + "\",\"window\":\"System.forms\"}]",
                 call(STATE_TOOL, "{}", "answer => JSON.stringify(window.uiWebMCPShape(answer.forms))"));
         String address = call(STATE_TOOL, "{}", "answer => JSON.stringify((({name, label, window}) => ({name, label, window}))(answer.forms[0]))");
-        assertEquals("{\"result\":3}", call(CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"},\"form\":" + address + "}"));
+        assertEquals("3", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":" + address + "}", ROWS));
 
         // its rows - in the order of their objects, the group having no sorting -, a date as its ISO string, at its
         // address and as the form the user is in
@@ -1424,7 +1432,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(other).isVisible();
         String items = ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
         start("uiWebMCPChange", CLIENT_TOOL, "{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"behind the user\"}" + items);
-        start("uiWebMCPCount", CLIENT_TOOL, "{\"method\":\"getCount\",\"args\":{\"group\":\"i\"}" + items);
+        start("uiWebMCPCount", CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + items);
         String behind = "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}}";
         String[] change = startedInterim(12, "uiWebMCPChange"), count = startedInterim(2, "uiWebMCPCount");
         for (String[] heldUp : Arrays.asList(change, count)) {
@@ -1434,7 +1442,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(OPERATION_TOOL + " error: operation `" + change[1] + "` waits for no answer: it runs", call(OPERATION_TOOL, operation(change[1], "yes")));
         close(other);
         assertEquals("{}", call(OPERATION_TOOL, operation(change[1])));
-        assertEquals("{\"result\":3}", call(OPERATION_TOOL, operation(count[1])));
+        assertEquals("3", call(OPERATION_TOOL, operation(count[1]), ROWS));
         assertEquals("behind the user", formNote());
     }
 

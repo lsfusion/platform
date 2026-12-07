@@ -8,6 +8,7 @@ import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 import lsfusion.interop.form.remote.BatchRequest;
 import lsfusion.interop.form.remote.RemoteFormInterface;
 
@@ -102,24 +103,10 @@ public class RemoteFormProxy extends RemoteRequestObjectProxy<RemoteFormInterfac
         return result;
     }
 
-    public long countRecords(long requestIndex, long lastReceivedRequestIndex, int groupObjectID) throws RemoteException {
-        logRemoteMethodStartCall("countRecords");
-        long result = target.countRecords(requestIndex, lastReceivedRequestIndex, groupObjectID);
-        logRemoteMethodEndCall("countRecords", result);
-        return result;
-    }
-
-    public Object calculateSum(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException {
-        logRemoteMethodStartCall("calculateSum");
-        Object result = target.calculateSum(requestIndex, lastReceivedRequestIndex, propertyID, columnKeys);
-        logRemoteMethodEndCall("calculateSum", result);
-        return result;
-    }
-
-    public ColumnStatistics calculateStatistics(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] columnKeys) throws RemoteException {
-        logRemoteMethodStartCall("calculateStatistics");
-        ColumnStatistics result = target.calculateStatistics(requestIndex, lastReceivedRequestIndex, propertyID, columnKeys);
-        logRemoteMethodEndCall("calculateStatistics", result);
+    public ColumnStatistics getStatistics(long requestIndex, long lastReceivedRequestIndex, int groupObjectID, StatisticsType type, Integer propertyID, byte[] columnKeys) throws RemoteException {
+        logRemoteMethodStartCall("getStatistics");
+        ColumnStatistics result = target.getStatistics(requestIndex, lastReceivedRequestIndex, groupObjectID, type, propertyID, columnKeys);
+        logRemoteMethodEndCall("getStatistics", result);
         return result;
     }
 

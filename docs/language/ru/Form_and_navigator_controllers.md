@@ -199,7 +199,7 @@ FORM order 'Order'
 | `changeFilterControlsVisible(table, shown)` | `filterControlsVisible.change(shown)` [тулбара](React_filters_and_toolbar.md#toolbar) | SID списочной группы или имя дерева |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | имя группы фильтров |
 | `changeViewFilters(group, conditions)` | `<group>.viewFilters.change(conditions)` — [фильтры представления](React_filters_and_toolbar.md#view-filters) строк, которые рисует другой контейнер; там, где их рисует платформа, отклоняется | SID списочной группы вне дерева |
-| `getCount(group)` / `getSum(group, property)` / `getStatistics(group, property)` | `<group>.getCount()` / `.getSum(property)` / `.getStatistics(property)` — `Promise` | SID списочной группы |
+| `getStatistics(group, type[, property])` | `<group>.getStatistics(type[, property])` — `Promise` | SID списочной группы |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | SID списочной группы |
 | `export(table)` | `<table>.export()` | SID списочной группы или имя дерева |
 | `changeProperty(property[, row][, value])` | [классический `changeProperty`](Render_functions.md#controller-methods), аргументы читаются так же: значение задаётся или запускается событие изменения — на текущем объекте или на переданной строке | `'<group>.<property>'`, свойство пустой группы — по его имени |
@@ -327,7 +327,7 @@ controller.form.state();
 | `properties` | Её свойства по имени в порядке формы: у свойства, показанного в её строках, — атрибуты колонки и собственные `readOnly` или `disabled` свойства, какие есть у ячейки, когда её `READONLYIF` ничего не говорит; у свойства панели — его `value` для текущего объекта и его атрибуты |
 | `rows` | Её строки в том порядке, в каком их показывает форма, каждая `{key, cells}`: `key` — то, что метод принимает как строку; `cells` — ячейка каждого свойства, показанного в строках, — её `value` и атрибуты ячейки; собственные `background`, `foreground` и `selected` строки. У строки дерева есть ещё `parent` — `{group, key}` строки, под которой она висит, `null` наверху, — и `hasChildren` и `expanded` |
 | `current` | Текущая строка — тот же объект, что строка, где бы она ни была среди строк; `null`, пока её нет. У текущей строки есть `current: true` |
-| `rowCount` | Сколько строк есть у клиента, — не сколько их оставляют фильтры: это у сервера спрашивает [`getCount`](#across-containers) |
+| `rowCount` | Сколько строк есть у клиента, — не сколько их оставляют фильтры: это у сервера спрашивает [`getStatistics`](#across-containers) с `'count'` |
 | `orders`, `filters` | Её сортировки и пользовательские фильтры в том виде, в каком их обратно принимают `changeOrders` и `changeFilters`; у группы дерева их нет, они есть у дерева |
 | `filterProperties` | На чём может быть условие, как это получает React-представление ([свойства, на которых может быть условие](React_filters_and_toolbar.md#filter-properties)): у каждого свойства `property`, `caption`, `type` значения условия, `compares` и `defaultCompare`; у группы дерева их нет, они есть у дерева |
 | `filtersManual`, `filtersPending` | Ждут ли условия `applyFilters` — режим ручного применения, — и ждёт ли хоть одно; у группы дерева их нет, они есть у дерева |
@@ -387,7 +387,7 @@ controller.form.state({ groups: ['l'], offset: 50, count: 50 });  // втора�
 Пакет включает только изменения. Внутри `fn` отклоняются:
 
 - `getValues` и серверный вызов контроллера формы (`form.exec`, `form.eval`, `form.evalAction`, `form.change`) — их Promise отвергается;
-- вызовы тулбара, которые обращаются к серверу: `getCount`, `getSum`, `getStatistics`, `export` (и у дерева), а также `copy` и `paste` группы — их `Promise` отвергается с причиной отказа;
+- вызовы тулбара, которые обращаются к серверу: `getStatistics`, `export` (и у дерева), а также `copy` и `paste` группы — их `Promise` отвергается с причиной отказа;
 - методы контроллера формы, которые за ними стоят;
 - [`activate` и `close`](#form-tabs) контроллера формы, которые выбрасывают ошибку.
 

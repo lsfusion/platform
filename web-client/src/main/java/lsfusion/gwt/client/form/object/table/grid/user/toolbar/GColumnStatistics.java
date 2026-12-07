@@ -6,8 +6,8 @@ import java.io.Serializable;
 
 // ColumnStatistics, the values of the column as the form's values come to the client
 public class GColumnStatistics implements Result {
-    public long rows;
-    public long filled;
+    public Long rows;
+    public Long filled;
     public Long checked;
     public Long distinct;
     public Serializable mostFrequent;

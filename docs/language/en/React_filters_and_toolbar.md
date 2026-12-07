@@ -523,8 +523,8 @@ DESIGN items {
 
 Every member, and what its button shows, is there whatever the design's flags say — `showFilters`, `showViews`,
 `showCalculateSum`, … are the platform's alone, which draw its own toolbar; a view draws what it wants —, and so is the
-name each takes on the node: where a view draws the toolbar, no property of the group takes `getSum` or `getStatistics`,
-whatever `showCalculateSum` and `showCalculateStatistics` say.
+name each takes on the node: where a view draws the toolbar, no property of the group takes `getStatistics`, whatever
+`showCountQuantity`, `showCalculateSum` and `showCalculateStatistics` say.
 
 `visible` is not one of these flags: a toolbar the design hides (`visible = FALSE`) is no part of any view — nothing of
 it on the node, no members, no names taken.
@@ -535,9 +535,7 @@ it on the node, no members, no names taken.
 | `updatePending` | `update()` | retrieves the changes the server defers while the update is manual | the update |
 | `filterControlsVisible` | `filterControlsVisible.change(shown)` | whether the platform's filter controls are shown — the buttons of its FILTERCONTROLS and the condition editors of its FILTERS panel and of the property filters' rows it draws; shown on a panel with no conditions, with one to fill in | the filter button |
 | `listView`, `listViews` | `listView.change(name)` | the rows of the platform's table shown in another view type, one of `listViews`: `grid`, `pivot`, and `custom`, `map` or `calendar` where the group has one | the view type switch |
-| | `getCount()` | the number of the group's rows — of the marked ones only, where the user has marked any, as the platform counts them —, as a `Promise` of the server's answer, a request as `getValues` is | the count |
-| | `getSum(property)` | the sum of a column — over the marked rows only, where the user has marked any, as the platform sums it —, as a `Promise`: a number property of the group, named as a [sorting](React_trees_sortings_selection.md#orders) names one, not one grouped in columns | the sum, of the current column — a view has none, so the call names it |
-| | `getStatistics(property)` | the [statistics](#column-statistics) of a column over the same rows as the sum, as a `Promise`: a property of the group of any class, named as for `getSum`, not one grouped in columns | the statistics, of the current column |
+| | `getStatistics(type[, property])` | the [statistics](#column-statistics) of the group's rows — of the marked ones only, where the user has marked any, as the platform counts them —, as a `Promise` of the server's answer, a request as `getValues` is: those `type` names — `'count'` the number of the rows, `'sum'` the sum of a column of them, `'all'` all the statistics of the column; the column, `property`, a property of the group named as a [sorting](React_trees_sortings_selection.md#orders) names one, not one grouped in columns — for `'sum'` a number property, for `'all'` one of any class, none for `'count'` | the count, the sum and the statistics — of the current column: a view has none, so the call names it |
 | | `export()` | the group's rows exported to Excel, the server's report of them | the export — which on a pivot exports the pivot |
 
 What the buttons act on is the platform's: `filterControlsVisible` shows and hides the PLATFORM's filter controls — its
@@ -568,7 +566,8 @@ the platform's table are not there — a dialog of the platform's, over the tabl
 
 #### Column statistics {#column-statistics}
 
-`getStatistics` answers an object with these fields. A field the property's class has none of is `null`, and so are
+`getStatistics` answers an object with these fields, those its `type` asks for: `'count'` only `rows`, `'sum'` only
+`sum`, `'all'` all of them. A field not asked, or one the property's class has none of, is `null`, and so are
 `mostFrequent`, `mostFrequentCount`, `min`, `max`, `range`, `average`, `median`, `minLength` and `maxLength` where no row has a
 value:
 
@@ -585,7 +584,8 @@ value:
 | `negative` | numeric classes except `YEAR` | the number of values below zero |
 | `minLength`, `maxLength` | string classes of a limited length | the least and the greatest length of a value, in characters |
 
-`mostFrequent`, `min` and `max` are converted by the property's class, as a property's [value](React_projection.md#values)
+`'sum'` alone gives the sum of a `YEAR` too, as the platform's sum button does. `mostFrequent`, `min` and `max` are
+converted by the property's class, as a property's [value](React_projection.md#values)
 is: a string property whose integration SID is `image` gives its string, and a `SELECT` property its value, not its
 options. The rest are numbers. The form's controller's `getStatistics` gives them as
 [the form's state](Form_and_navigator_controllers.md#state) gives a value: a date as its ISO string.

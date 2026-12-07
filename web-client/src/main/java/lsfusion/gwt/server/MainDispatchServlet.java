@@ -87,8 +87,6 @@ public class MainDispatchServlet extends net.customware.gwt.dispatch.server.stan
         registry.addHandler(new InterruptNavigatorHandler(this));
 
         //form
-        registry.addHandler(new CalculateSumHandler(this));
-        registry.addHandler(new CalculateStatisticsHandler(this));
         registry.addHandler(new ChangeGroupObjectHandler(this));
         registry.addHandler(new ChangePageSizeHandler(this));
         registry.addHandler(new ChangeModeHandler(this));
@@ -96,7 +94,6 @@ public class MainDispatchServlet extends net.customware.gwt.dispatch.server.stan
         registry.addHandler(new CollapseGroupObjectHandler(this));
         registry.addHandler(new CollapseGroupObjectRecursiveHandler(this));
         registry.addHandler(new ContinueInvocationHandler(this));
-        registry.addHandler(new CountRecordsHandler(this));
         registry.addHandler(new ExecuteEventActionHandler(this));
         registry.addHandler(new ControllerExecActionHandler(this));
         registry.addHandler(new ControllerEvalActionHandler(this));
@@ -111,6 +108,7 @@ public class MainDispatchServlet extends net.customware.gwt.dispatch.server.stan
         registry.addHandler(new GetPriorityAsyncValuesHandler(this));
         registry.addHandler(new GetRemoteActionMessageListHandler(this));
         registry.addHandler(new GetRemoteChangesHandler(this));
+        registry.addHandler(new GetStatisticsHandler(this));
         registry.addHandler(new GroupReportHandler(this));
         registry.addHandler(new TreeGroupReportHandler(this));
         registry.addHandler(new InterruptHandler(this));

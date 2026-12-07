@@ -27,15 +27,16 @@ public class UiReactToolbarIT extends UiTest {
     private static final String[] PLATFORM_TOOLBAR = {"Table", "Pivot", "Show filter controls", "Number of Entries", "Calculate Sum", "Column statistics", "Export", "Manual update"};
 
     // a view drawing the toolbar over the platform's grid - TOOLBARSYSTEM moved into it - has its buttons as members of
-    // the group and what they show on its node, and the platform draws no toolbar of its own; the count, a column's sum
-    // and its statistics are the server's, as Promises, a sum of what is not a number property refused - the
-    // statistics are of a property of any class, a value of the property's as a view gets it
+    // the group and what they show on its node, and the platform draws no toolbar of its own; the statistics of the rows
+    // are the server's, as Promises, those of the type named - the count, a column's sum, all its statistics -, the rest
+    // null, a sum of what is not a number property refused - all of them of a property of any class, a value of the
+    // property's as a view gets it
     @Test
     public void aToolbarOverThePlatformsGrid() throws Exception {
         String[] items = seed();
         Locator form = open(FOLDER, "UiReactToolbar.uiRtbHeader");
         view.waitFor("data.i.listView === 'grid'");
-        assertEquals("export,filterControlsVisible,getCount,getStatistics,getSum,listView,manual,update", view.eval("Object.keys(controller.i).sort().join()"));
+        assertEquals("export,filterControlsVisible,getStatistics,listView,manual,update", view.eval("Object.keys(controller.i).sort().join()"));
         assertEquals("false,false,false,grid,grid,pivot",
                 view.eval("[data.i.manual, data.i.updatePending, data.i.filterControlsVisible, data.i.listView, data.i.listViews].join()"));
         assertThat(cell(form, "name", items[0])).isVisible(); // the grid stays the platform's
@@ -43,19 +44,19 @@ public class UiReactToolbarIT extends UiTest {
         for (String button : PLATFORM_TOOLBAR)
             assertThat(button(form, button)).hasCount(0);
 
-        assertEquals("2", view.answer("controller.i.getCount()"));
-        assertEquals("2.25", view.answer("controller.i.getSum('price')"));
-        assertEquals("controller.i.getSum(): unknown property 'nope' of object group 'i'", view.refusal("controller.i.getSum('nope')"));
-        assertEquals("controller.i.getSum(): 'name' is not a number", view.refusal("controller.i.getSum('name')"));
+        assertEquals("2,null,null", view.answer("controller.i.getStatistics('count').then(s => [s.rows, s.filled, s.sum].map(String).join())"));
+        assertEquals("null,null,2.25", view.answer("controller.i.getStatistics('sum', 'price').then(s => [s.rows, s.filled, s.sum].map(String).join())"));
+        assertEquals("controller.i.getStatistics(): takes the name of the statistics to get: count, sum, all", view.refusal("controller.i.getStatistics('average', 'price')"));
+        assertEquals("controller.i.getStatistics(): unknown property 'nope' of object group 'i'", view.refusal("controller.i.getStatistics('sum', 'nope')"));
+        assertEquals("controller.i.getStatistics(): 'name' is not a number", view.refusal("controller.i.getStatistics('sum', 'name')"));
         assertEquals("rows,filled,checked,distinct,mostFrequent,mostFrequentCount,min,max,range,sum,average,median,negative,minLength,maxLength",
-                view.answer("controller.i.getStatistics('price').then(s => Object.keys(s).join())"));
-        assertEquals("2,2,null,2,0.75,1,0.75,1.5,0.75,2.25,1.13,1.125,0,null,null", view.answer("controller.i.getStatistics('price').then(s => [s.rows, s.filled,"
+                view.answer("controller.i.getStatistics('all', 'price').then(s => Object.keys(s).join())"));
+        assertEquals("2,2,null,2,0.75,1,0.75,1.5,0.75,2.25,1.13,1.125,0,null,null", view.answer("controller.i.getStatistics('all', 'price').then(s => [s.rows, s.filled,"
                 + " s.checked, s.distinct, s.mostFrequent, s.mostFrequentCount, s.min, s.max, s.range, s.sum, s.average, s.median, s.negative,"
                 + " s.minLength, s.maxLength].map(String).join())"));
         assertEquals(items[0] + "," + items[1] + "," + items[0].length() + "," + items[1].length() + ",null,null",
-                view.answer("controller.i.getStatistics('name').then(s => [s.min, s.max, s.minLength, s.maxLength, s.range, s.average].map(String).join())"));
-        assertEquals("controller.i.getStatistics(): unknown property 'nope' of object group 'i'", view.refusal("controller.i.getStatistics('nope')"));
-        assertEquals("2", view.answer("controller.form.getStatistics('i', 'price').then(s => s.rows)"));
+                view.answer("controller.i.getStatistics('all', 'name').then(s => [s.min, s.max, s.minLength, s.maxLength, s.range, s.average].map(String).join())"));
+        assertEquals("2", view.answer("controller.form.getStatistics('i', 'all', 'price').then(s => s.rows)"));
 
         // the export: the server's report of the rows, an Excel workbook, which the client opens in a window of its own
         // - the workbook as the server answered it, before the browser gets it
@@ -167,7 +168,7 @@ public class UiReactToolbarIT extends UiTest {
         String[] items = seed();
         Locator form = open(FOLDER, "UiReactToolbar.uiRtbBox");
         view.waitFor("data.i.list.length === 2");
-        assertEquals("true", view.eval("['getCount', 'getSum', 'getStatistics', 'export', 'manual', 'update', 'filterControlsVisible', 'listView'].every(m => m in controller.i)"));
+        assertEquals("true", view.eval("['getStatistics', 'export', 'manual', 'update', 'filterControlsVisible', 'listView'].every(m => m in controller.i)"));
         assertEquals("false,false,false,null,0",
                 view.eval("[data.i.manual, data.i.updatePending, data.i.filterControlsVisible, String(data.i.listView), data.i.listViews.length].join()"));
         for (String button : PLATFORM_TOOLBAR)
@@ -178,7 +179,7 @@ public class UiReactToolbarIT extends UiTest {
                 view.refusal("controller.i.filterControlsVisible.change(true)"));
         assertEquals("controller.i.listView.change(): has no view to switch to: no table of the platform's draws the rows",
                 view.refusal("controller.i.listView.change('pivot')"));
-        assertEquals("2", view.answer("controller.i.getCount()"));
+        assertEquals("2", view.answer("controller.i.getStatistics('count').then(s => s.rows)"));
 
         view.call("controller.i.manual.change(true)");
         view.waitFor("data.i.manual === true");

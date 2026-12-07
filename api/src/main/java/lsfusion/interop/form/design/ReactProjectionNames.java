@@ -33,7 +33,7 @@ public class ReactProjectionNames {
     // their controls' part, where FILTERCONTROLS(g) is drawn
     public static final String FILTER_CONTROLS_PART = "addFilter,applyFilters,resetFilters,filtersPending,filtersManual";
     // the toolbar's part, where TOOLBARSYSTEM(g) is drawn - every button's, whatever the design's flags say, its
-    // show... flags being the platform's alone: the count, the sum, the statistics, the export, the manual update, the
-    // filter button, the view switch
-    public static final String TOOLBAR_PART = "getCount,getSum,getStatistics,export,manual,updatePending,update,filterControlsVisible,listView,listViews";
+    // show... flags being the platform's alone: the statistics, the export, the manual update, the filter button, the
+    // view switch
+    public static final String TOOLBAR_PART = "getStatistics,export,manual,updatePending,update,filterControlsVisible,listView,listViews";
 }

@@ -874,7 +874,7 @@ export function ItemHeader({data, controller}) {
     const items = data.i, buttons = controller.i;
     const [count, setCount] = React.useState(null);
     return <div>
-        <button onClick={async () => setCount(await buttons.getCount())}>Сколько</button>
+        <button onClick={async () => setCount((await buttons.getStatistics('count'))?.rows)}>Сколько</button>
         {count != null && <span>Записей: {count}</span>}
         <button onClick={() => buttons.export()}>В Excel</button>
         <label>

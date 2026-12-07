@@ -229,7 +229,9 @@ public class UiToolbarIT extends UiTest {
         close(form);
     }
 
-    // the statistics of the current column, of each class of the values, and no button where the design hides it
+    // the statistics of the current column, of each class of the values, and no button where the design hides it; the
+    // count and the sum, which are the statistics' own - of INTEGERs past an INTEGER's range too, which the sum once read
+    // as an INTEGER and failed on
     @Test
     public void theStatisticsOfAColumn() throws Exception {
         long id = System.nanoTime();
@@ -253,6 +255,11 @@ public class UiToolbarIT extends UiTest {
                 "Minimum", "1,500,000,000", "Maximum", "1,500,000,000", "Range", "0", "Sum", "3,000,000,000", "Average", "1,500,000,000", "Median", "1,500,000,000");
         statistics(form, "year", "Number of Entries", "5", "Filled", "3 (60%)", "Distinct", "2", "Most frequent", "2031 (2)", "Earliest", "2030", "Latest", "2031",
                 "Range", "1");
+        button(form, "Number of Entries").click();
+        popup("Number of Entries: 5");
+        cells(form, "pieces").first().click();
+        button(form, "Calculate Sum").click();
+        popup("Sum [Pieces]: 3,000,000,000");
         close(form);
 
         // over the changes of the session too: the item the form adds, not applied

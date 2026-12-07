@@ -68,7 +68,9 @@ import lsfusion.interop.form.event.*;
 import lsfusion.interop.form.object.table.grid.user.design.ColumnUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences;
+import lsfusion.interop.form.object.table.grid.user.toolbar.ColumnStatistics;
 import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
+import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 import lsfusion.interop.form.order.Scroll;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.print.ReportGenerationData;
@@ -91,6 +93,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -1702,26 +1705,18 @@ public class ClientFormController implements AsyncListener {
         }
     }
 
-    public Long countRecords(final int groupObjectID) {
+    // the toolbar's, which shows the answer - none where the form is closed or the request came late, not run
+    public void getStatistics(final int groupObjectID, final StatisticsType type, final Integer propertyID, final ClientGroupObjectValue columnKey, Consumer<ColumnStatistics> show) {
         commitOrCancelCurrentEditing();
 
-        return rmiQueue.syncRequest(new RmiCheckNullFormRequest<Long>("countRecords") {
+        ColumnStatistics statistics = rmiQueue.syncRequest(new RmiCheckNullFormRequest<ColumnStatistics>("getStatistics") {
             @Override
-            protected Long doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return remoteForm.countRecords(requestIndex, lastReceivedRequestIndex, groupObjectID);
+            protected ColumnStatistics doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
+                return remoteForm.getStatistics(requestIndex, lastReceivedRequestIndex, groupObjectID, type, propertyID, columnKey.serialize());
             }
         });
-    }
-
-    public Object calculateSum(final int propertyID, final byte[] columnKeys) throws Exception {
-        commitOrCancelCurrentEditing();
-
-        return rmiQueue.syncRequest(new RmiCheckNullFormRequest<Object>("calculateSum") {
-            @Override
-            protected Object doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return remoteForm.calculateSum(requestIndex, lastReceivedRequestIndex, propertyID, columnKeys);
-            }
-        });
+        if (statistics != null)
+            show.accept(statistics);
     }
 
     public void changeMode(final ClientGroupObject groupObject, UpdateMode updateMode) {

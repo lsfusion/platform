@@ -76,6 +76,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.grid.controller.GGridController;
 import lsfusion.gwt.client.form.object.table.grid.controller.GGridSelectionController;
+import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridSelection;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
@@ -257,7 +258,7 @@ public class GReactFormDataTest extends GWTTestCase {
         ArrayList<GPropertyFilter> stated; // ... and the last list of conditions it stated
         final ArrayList<String> toolbarCalls = new ArrayList<>(); // ... and what a toolbar member asked, in order
         final HashMap<GGroupObject, Boolean> manualUpdates = new HashMap<>(); // ... and each group's update mode it set
-        final JavaScriptObject countPromise = JavaScriptObject.createObject(), sumPromise = JavaScriptObject.createObject(), statisticsPromise = JavaScriptObject.createObject();
+        final JavaScriptObject statisticsPromise = JavaScriptObject.createObject();
         final ArrayList<String> lookups = new ArrayList<>(); // ... and what a property member looked up, in order
         final JavaScriptObject lookupPromise = JavaScriptObject.createObject(); // ... and what it answers them with
         // ... and what it answers a change with, and a batch: the Promise of the request
@@ -358,20 +359,10 @@ public class GReactFormDataTest extends GWTTestCase {
                     lookups.add("lookup " + surface + " " + property.integrationSID + "@" + key.toKeyString() + " " + value + " " + actionSID + " " + increaseValuesNeededCount);
                     return lookupPromise;
                 }
-                public JavaScriptObject countRecords(String surface, GGroupObject group) {
+                public JavaScriptObject getStatistics(String surface, GGroupObject group, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
                     if (batching)
                         return GController.rejectedControllerPromise(batchRefusal(surface));
-                    toolbarCalls.add("count " + group.sID); return countPromise;
-                }
-                public JavaScriptObject calculateSum(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) {
-                    if (batching)
-                        return GController.rejectedControllerPromise(batchRefusal(surface));
-                    toolbarCalls.add("sum " + group.sID + " " + property.integrationSID); return sumPromise;
-                }
-                public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
-                    if (batching)
-                        return GController.rejectedControllerPromise(batchRefusal(surface));
-                    toolbarCalls.add("statistics " + group.sID + " " + property.integrationSID); return statisticsPromise;
+                    toolbarCalls.add(type.name().toLowerCase() + " " + group.sID + (property != null ? " " + property.integrationSID : "")); return statisticsPromise;
                 }
                 public JavaScriptObject runTableReport(String surface, GGridProperty table) {
                     if (batching)
@@ -672,9 +663,7 @@ public class GReactFormDataTest extends GWTTestCase {
         }
         public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, PValue value, PValue shownValue) { return null; }
         public JavaScriptObject getPropertyValues(String surface, GPropertyDraw property, GGroupObjectValue key, String value, String actionSID, int increaseValuesNeededCount) { return null; }
-        public JavaScriptObject countRecords(String surface, GGroupObject group) { return null; }
-        public JavaScriptObject calculateSum(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
-        public JavaScriptObject calculateStatistics(String surface, GGroupObject group, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) { return null; }
+        public JavaScriptObject getStatistics(String surface, GGroupObject group, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) { return null; }
         public JavaScriptObject runTableReport(String surface, GGridProperty table) {
             if (batching)
                 return GController.rejectedControllerPromise(batchRefusal(surface));
@@ -5278,9 +5267,9 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(isFalse(node, "updatePending"));
         assertTrue(isFalse(node, "filterControlsVisible"));
         assertTrue(isNullField(node, "listView"));
-        String all = "export,filterControlsVisible,getCount,getStatistics,getSum,listView,manual,update";
+        String all = "export,filterControlsVisible,getStatistics,listView,manual,update";
         assertEquals(all, keysOf(field(f.sc.controller, "items")));
-        assertNull(member(f.sa, "items", "getCount"));
+        assertNull(member(f.sa, "items", "getStatistics"));
 
         Fixture fewer = new Fixture(fixture -> { // ... whatever the design's flags say
             fixture.toolbarIn(fixture.c);
@@ -5300,7 +5289,7 @@ public class GReactFormDataTest extends GWTTestCase {
             fixture.group.grid.toolbar.visible = false;
         });
         assertTrue(hidden.controllers.toolbars.get(hidden.group) instanceof ToolbarDouble);
-        assertNull(member(hidden.sc, "items", "getCount"));
+        assertNull(member(hidden.sc, "items", "getStatistics"));
     }
 
     // its manual update is the group's update mode, as the platform's toggle sets it - on, nothing held back yet -; the
@@ -5455,46 +5444,32 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(6, f.lookups.size()); // no lookup of a call refused
     }
 
-    // the count and a column's sum are asked of the server when called, each the Promise of its answer: a column named
-    // as a state names one - a number, not grouped in columns
-    public void testTheToolbarsCountAndSumArePromisesOfTheAnswer() {
-        Fixture f = new Fixture(fixture -> {
-            fixture.toolbarIn(fixture.c);
-            fixture.property(27, "act", fixture.group, true, fixture.a).valueType = GActionType.instance;
-        });
-        JavaScriptObject member = field(f.sc.controller, "items");
-        assertSame(f.sumPromise, call(member, "getSum", "price"));
-        assertEquals("sum items price", f.toolbarCalls.get(0));
-        assertRefusal("controller.items.getSum(): unknown property 'nope' of object group 'items'", refusedWith(member, "getSum", "nope"));
-        assertRefusal("controller.items.getSum(): takes the name of the property to sum, as a string", refusedWith(member, "getSum", 42.0));
-        assertRefusal("controller.items.getSum(): 'act' is not a number", refusedWith(member, "getSum", "act"));
-        call(member, "export");
-        assertEquals("export 10", f.toolbarCalls.get(1));
-
-        assertSame(f.countPromise, call(member, "getCount"));
-        assertEquals("count items", f.toolbarCalls.get(2));
-    }
-
-    // ... and a column's statistics too, as its sum is: of a property of any class, not grouped in columns - on the
-    // group's member and on the form's controller
+    // the statistics of the rows are asked of the server when called, the Promise of its answer, those of the type
+    // named: the count, of no column; the sum, of a number; all of a property of any class - the column named as a state
+    // names one, not grouped in columns -, on the group's member and on the form's controller
     public void testTheToolbarsStatisticsAreThePromiseOfTheAnswer() {
         Fixture f = new Fixture(fixture -> {
             fixture.toolbarIn(fixture.c);
             fixture.property(27, "act", fixture.group, true, fixture.a).valueType = GActionType.instance;
         });
-        JavaScriptObject member = field(f.sc.controller, "items");
-        assertSame(f.statisticsPromise, call(member, "getStatistics", "act"));
-        assertSame(f.statisticsPromise, call(field(f.sc.controller, "form"), "getStatistics", "items", "price"));
-        assertEquals(Arrays.asList("statistics items act", "statistics items price"), f.toolbarCalls);
-        assertRefusal("controller.items.getStatistics(): unknown property 'nope' of object group 'items'", refusedWith(member, "getStatistics", "nope"));
-        assertRefusal("controller.items.getStatistics(): takes the name of the property, as a string", refusedWith(member, "getStatistics", 42.0));
-        assertRefusal("controller.form.getStatistics('items'): unknown property 'nope' of object group 'items'",
-                refusedWith(field(f.sc.controller, "form"), "getStatistics", "items", "nope"));
+        JavaScriptObject member = field(f.sc.controller, "items"), form = field(f.sc.controller, "form");
+        assertSame(f.statisticsPromise, call(member, "getStatistics", "count"));
+        assertSame(f.statisticsPromise, call(member, "getStatistics", "sum", "price"));
+        assertSame(f.statisticsPromise, call(member, "getStatistics", "all", "act"));
+        assertSame(f.statisticsPromise, call(form, "getStatistics", "items", "all", "price"));
+        assertEquals(Arrays.asList("count items", "sum items price", "all items act", "all items price"), f.toolbarCalls);
+        assertRefusal("controller.items.getStatistics(): takes the name of the statistics to get: count, sum, all", refusedWith(member, "getStatistics", "average", "price"));
+        assertRefusal("controller.items.getStatistics(): unknown property 'nope' of object group 'items'", refusedWith(member, "getStatistics", "sum", "nope"));
+        assertRefusal("controller.items.getStatistics(): takes the name of the property, as a string", refusedWith(member, "getStatistics", "all", 42.0));
+        assertRefusal("controller.items.getStatistics(): 'act' is not a number", refusedWith(member, "getStatistics", "sum", "act"));
+        assertRefusal("controller.form.getStatistics('items'): unknown property 'nope' of object group 'items'", refusedWith(form, "getStatistics", "items", "all", "nope"));
         Fixture columns = Fixture.withPlatformProperties();
         assertRefusal("controller.form.getStatistics('items'): 'columns' is grouped in columns, and statistics name no column",
-                refusedWith(field(columns.sa.controller, "form"), "getStatistics", "items", "columns"));
-        assertEquals(2, f.toolbarCalls.size());
+                refusedWith(field(columns.sa.controller, "form"), "getStatistics", "items", "all", "columns"));
+        assertEquals(4, f.toolbarCalls.size());
         assertTrue(columns.toolbarCalls.isEmpty());
+        call(member, "export");
+        assertEquals("export 10", f.toolbarCalls.get(4));
     }
 
     // the filter button, where the toolbar is a view's: a member, and what the node shows - the
@@ -6163,9 +6138,9 @@ public class GReactFormDataTest extends GWTTestCase {
         GReactFormData.ViewState toolbar = f.ownStates.get(f.group.grid.toolbar);
         assertFalse(f.controllers.toolbars.get(f.group) instanceof ToolbarDouble);
         assertTrue(isFalse(field(f.ownData(f.group.grid.toolbar), "items"), "manual"));
-        assertEquals("export,filterControlsVisible,getCount,getStatistics,getSum,listView,manual,update", keysOf(field(toolbar.controller, "items")));
+        assertEquals("export,filterControlsVisible,getStatistics,listView,manual,update", keysOf(field(toolbar.controller, "items")));
         assertFalse(own(field(f.data(), "items"), "manual")); // a draws the rows, not the toolbar
-        assertNull(member(f.sa, "items", "getCount"));
+        assertNull(member(f.sa, "items", "getStatistics"));
 
         Fixture platform = new Fixture(fixture -> {
             fixture.rowsByThePlatform();
@@ -6173,7 +6148,7 @@ public class GReactFormDataTest extends GWTTestCase {
             fixture.ownView(fixture.group.grid.toolbar);
         });
         assertTrue(platform.controllers.gridRows.get(platform.group) instanceof RecordingTableController);
-        assertNotNull(member(platform.ownStates.get(platform.group.grid.toolbar), "items", "getCount"));
+        assertNotNull(member(platform.ownStates.get(platform.group.grid.toolbar), "items", "getStatistics"));
     }
 
     // FILTERCONTROLS of their own are the controls' part on the group's node in their view
@@ -6510,7 +6485,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(Collections.singletonList(GListViewType.PIVOT), views.changed);
         assertSame(f.requestPromise, call(form, "export", "items"));
         assertEquals("export 10", f.toolbarCalls.get(2));
-        call(form, "getCount", "items");
+        call(form, "getStatistics", "items", "count");
         assertEquals("count items", f.toolbarCalls.get(3));
     }
 
@@ -6773,7 +6748,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.form.changeFilterGroup('stock'): unknown filter group 'stock'", refusedWith(form, "changeFilterGroup", "stock", 0.0));
         assertRefusal("controller.form.expand('items'): 'items' is not a group of a tree", refusedWith(form, "expand", "items", f.row("1")));
         assertRefusal("controller.form.expandCurrent('items'): unknown tree 'items'", refusedWith(form, "expandCurrent", "items"));
-        assertRefusal("controller.form.getSum('items'): unknown property 'nope' of object group 'items'", refusedWith(form, "getSum", "items", "nope"));
+        assertRefusal("controller.form.getStatistics('items'): unknown property 'nope' of object group 'items'", refusedWith(form, "getStatistics", "items", "sum", "nope"));
         assertTrue(f.edits.isEmpty() && f.filtersCalls.isEmpty() && f.toolbarCalls.isEmpty());
     }
 
@@ -6791,7 +6766,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(Arrays.asList("expand cat 1", "collapse cat 2", "expand all item", "collapse all item"), f.verbs.asked);
         assertRefusal("controller.form.changeOrders('cat'): 'cat' is a group of tree 't', whose sortings, user filters and toolbar are the tree's: name the tree",
                 refusedWith(form, "changeOrders", "cat", parse("[]")));
-        assertRefusal("controller.form.getCount('t'): takes the name of a list group, whose toolbar this is: 't' is a tree", refusedWith(form, "getCount", "t"));
+        assertRefusal("controller.form.getStatistics('t'): takes the name of a list group, whose toolbar this is: 't' is a tree", refusedWith(form, "getStatistics", "t", "count"));
 
         TreeFixture platform = new TreeFixture(TreeFixture::treeByThePlatform);
         JavaScriptObject platformForm = field(platform.sa.controller, "form");
