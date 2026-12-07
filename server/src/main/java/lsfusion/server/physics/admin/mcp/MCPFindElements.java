@@ -351,16 +351,14 @@ public class MCPFindElements {
         }
 
         // something of the element is of `modules` - its own statement, or one that extends it -, and with `contains`,
-        // a text of what is has one of them
+        // the text of it has one of them
         private boolean isShown(MCPElement<?> element) {
-            ImList<String> codes = element.getCodes(modules);
-            if (contains.isEmpty())
-                return element.isIn(modules) || !codes.isEmpty();
-            for (String code : codes)
-                for (Predicate<String> filter : contains)
-                    if (filter.test(code))
-                        return true;
-            return false;
+            return element.isIn(modules) && contains(element.getCode()) || element.getExtensions(modules).containsFn(extension -> contains(extension.script));
+        }
+
+        // with no `contains`, any text holds, and none too : an element is shown by its module then
+        private boolean contains(String code) {
+            return contains.isEmpty() || code != null && contains.containsFn(filter -> filter.test(code));
         }
 
         // whether an object of a class of `classes` is one of the element's

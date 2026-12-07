@@ -234,17 +234,6 @@ abstract class MCPElement<T> {
         return getExtensions().filterList(extension -> modules.contains(extension.debugPoint.moduleName));
     }
 
-    // the texts that are shown of it
-    ImList<String> getCodes(FunctionSet<String> modules) {
-        MList<String> mCodes = ListFact.mList();
-        String code = getCode();
-        if (code != null && isIn(modules))
-            mCodes.add(code);
-        for (ScriptedStatement extension : getExtensions(modules))
-            mCodes.add(extension.script);
-        return mCodes.immutableList();
-    }
-
     // what the statements that extend it are made of : the element's uses as what its own statement names is, of
     // whatever module the statement
     ImSet<Object> getExtensionsUses() {
