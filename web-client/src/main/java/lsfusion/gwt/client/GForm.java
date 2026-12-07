@@ -3,9 +3,11 @@ package lsfusion.gwt.client;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
+import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.form.design.*;
 import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.object.GObjectTypes;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.GObject;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferences;
@@ -19,7 +21,7 @@ import java.util.*;
 
 import static lsfusion.gwt.client.base.GwtClientUtils.createTooltipHorizontalSeparator;
 
-public class GForm implements Serializable {
+public class GForm implements Serializable, GObjectTypes {
     public String sessionID;
 
     public String sID;
@@ -114,6 +116,10 @@ public class GForm implements Serializable {
             }
         }
         return null;
+    }
+    @Override
+    public GType getObjectType(int id) {
+        return getObject(id).type;
     }
 
     public GPropertyDraw getProperty(int id) {

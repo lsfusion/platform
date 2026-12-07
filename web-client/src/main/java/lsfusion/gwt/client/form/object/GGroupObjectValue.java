@@ -5,6 +5,8 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
+import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.form.property.PValue;
 
 import java.io.Serializable;
 import java.util.*;
@@ -194,22 +196,22 @@ public class GGroupObjectValue implements Serializable {
     public static final String KEY = "key"; // the public row-key field name (DISPLAY / React-key / diff-equality token;
                                             // resolvable too, but only where the group to look it up in is known)
     // ===== the ONE place that decides what a key IS in JS, so the canonical string below is built from the same
-    // decision - which makes `String(row.key) === toKeyString()` true by construction rather than by argument.
+    // decision - which makes `String(row.key) === toKeyString(types)` true by construction rather than by argument.
     // A feature that writes a key SOMEWHERE ELSE (a field pointing at another row) writes it through here too, or
     // `row.<field> === other.key` would not hold.
-    public static void setKey(JavaScriptObject row, GGroupObjectValue key) {
-        writeKey(row, KEY, key);
+    public static void setKey(JavaScriptObject row, GGroupObjectValue key, GObjectTypes types) {
+        writeKey(row, KEY, key, types);
     }
     // ... and so is a field that POINTS at a row (a tree row's `parent`), or `row.parent === other.key` would not hold
-    public static void writeKey(JavaScriptObject target, String field, GGroupObjectValue key) {
+    public static void writeKey(JavaScriptObject target, String field, GGroupObjectValue key, GObjectTypes types) {
         if (isNumberKey(key))
             writeKeyNum(target, field, numberKey(key));
         else
-            writeKeyStr(target, field, key.toKeyString());
+            writeKeyStr(target, field, key.toKeyString(types));
     }
     // whether a field holds that key as it is written - so a row that says it already is not rewritten
-    public static boolean isKeyAt(JavaScriptObject target, String field, GGroupObjectValue key) {
-        return isNumberKey(key) ? isKeyNumAt(target, field, numberKey(key)) : isKeyStrAt(target, field, key.toKeyString());
+    public static boolean isKeyAt(JavaScriptObject target, String field, GGroupObjectValue key, GObjectTypes types) {
+        return isNumberKey(key) ? isKeyNumAt(target, field, numberKey(key)) : isKeyStrAt(target, field, key.toKeyString(types));
     }
     // a key of ONE object or ONE number is that number in JS; anything else is its canonical string. Asked and
     // answered as two calls rather than as one nullable Double: a key of 0 is a perfectly good key, and a boxed
@@ -229,7 +231,7 @@ public class GGroupObjectValue implements Serializable {
     private static native boolean isKeyStrAt(JavaScriptObject t, String field, String v) /*-{ return t[field] === v; }-*/;
 
     // ===== the canonical string (one-way) =====
-    // ENCODE computes: toKeyString() == String(row.key) — single: digits / the string itself / 'n'; multi: parts
+    // ENCODE computes: toKeyString(types) == String(row.key) — single: digits / the value's text / 'n'; multi: parts
     // joined with '|', each self-delimiting left-to-right (digits, 'n', or "len:value"). There is NO decode (the
     // string omits the object-instance identity), so nothing turns it back into a key: it resolves only by being
     // LOOKED UP among the rows of a known group - a row handle or a raw GGV is what resolves on its own.
@@ -241,17 +243,17 @@ public class GGroupObjectValue implements Serializable {
     // bare id is what every view reads; the alternative is length-prefixing every key to guard a case that needs a
     // string-keyed object, a tree, and a pipe in the value all at once.
     private transient String keyString; // hot: computed per row per list rebuild + diff equality
-    public String toKeyString() {
+    public String toKeyString(GObjectTypes types) {
         if (keyString != null)
             return keyString;
-        return keyString = buildKeyString();
+        return keyString = buildKeyString(types);
     }
-    private String buildKeyString() {
+    private String buildKeyString(GObjectTypes types) {
         if (size == 1) {
             if (isNumberKey(this)) // the SAME decision the JS value is written by, so this is String() of it
                 return jsNumberString(numberKey(this));
             Object value = getValue(0);
-            return value == null ? "n" : String.valueOf(value);
+            return value == null ? "n" : formatValue(types.getObjectType(getKey(0)), getValue(0));
         }
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < size; i++) {
@@ -262,22 +264,27 @@ public class GGroupObjectValue implements Serializable {
             else if (value == null)
                 b.append('n');
             else {
-                String str = value instanceof Number ? jsNumberString(((Number) value).doubleValue()) : String.valueOf(value);
+                String str = formatValue(types.getObjectType(getKey(i)), getValue(i));
                 b.append(str.length()).append(':').append(str);
             }
         }
         return b.toString();
     }
+    // a value as its object's type writes it exactly, in no locale (GDataType.formatISOString): a date or a time not
+    // by its DTO's toString, which is no text of it (assert false)
+    private static String formatValue(GType type, Serializable value) {
+        return type.getDataType().formatISOString(PValue.convertFileValue(value));
+    }
     // the identity of a key held OUTSIDE a group: the canonical string says what the key's values ARE, which tells two
     // rows apart within ONE group - every use that has a group (`byKey`, `keys`, the React key). A list an author
     // builds is scoped to nothing and can hold rows of several groups, and two of those can carry the same value; so
     // this names the objects the values are OF as well. Built ON the canonical string, so the two cannot part.
-    public String toIdentityString() {
+    public String toIdentityString(GObjectTypes types) {
         // how many ids follow, or an id could be read as part of the string
         StringBuilder b = new StringBuilder().append(size).append(':');
         for (int i = 0; i < size; i++)
             b.append(getKey(i)).append(':');
-        return b.append(toKeyString()).toString();
+        return b.append(toKeyString(types)).toString();
     }
 
     // the EXACT JS String(number) — the canonical string must match what a caller-passed native number coerces
@@ -303,12 +310,12 @@ public class GGroupObjectValue implements Serializable {
     // a fabricated row: the template cloned, then keyed by whatever `objects` resolves to - the ONE place a custom
     // surface mints a row, so its public `key` and its `objects` handle cannot end up saying different things
     // (replacing the handle alone leaves the key it was cloned with, pointing at another row entirely)
-    public static JavaScriptObject createRow(JavaScriptObject template, JavaScriptObject objects) {
+    public static JavaScriptObject createRow(JavaScriptObject template, JavaScriptObject objects, GObjectTypes types) {
         // a raw handle or a row of this form; anything else stays unkeyed
         GGroupObjectValue key = resolveObject(objects);
         JavaScriptObject created = GwtClientUtils.copyObject(template);
         if (key != null)
-            registerRow(created, key);
+            registerRow(created, key, types);
         else
             clearRowIdentity(created); // the clone copied the template's key AND handle; a row that resolves to nothing
                                        // must not answer with the template's identity to a diff or to a lookup
@@ -343,8 +350,8 @@ public class GGroupObjectValue implements Serializable {
     // controller). register = stamp the public `key` + the row-carried `objects` handle; resolve = a raw GGV passed
     // directly, OR a platform-built row (its `objects` handle, which a spread {...row} clone preserves). A bare scalar
     // key does NOT resolve — pass the row object or the raw GGV. =====
-    public static void registerRow(JavaScriptObject row, GGroupObjectValue key) {
-        setKey(row, key);
+    public static void registerRow(JavaScriptObject row, GGroupObjectValue key, GObjectTypes types) {
+        setKey(row, key, types);
         setRowObjects(row, key);
     }
     public static GGroupObjectValue resolveObject(JavaScriptObject objectOrRow) {

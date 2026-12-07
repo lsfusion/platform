@@ -81,9 +81,9 @@ public class PropertyPanelRenderer extends PanelRenderer {
         // there is one, so the single-renderer id (which selectors and tests rely on) is unchanged.
         String globalID = form.globalID + "->" + property.propertyFormName;
         if(!GGroupObjectValue.EMPTY.equals(getColumnKey()))
-            globalID += "->" + getColumnKey().toKeyString();
+            globalID += "->" + getColumnKey().toKeyString(form.form);
         if(getRowKeyOrNull() != null) // a per-row component has one renderer per row, and their ids must not collide either
-            globalID += "->" + getRowKeyOrNull().toKeyString();
+            globalID += "->" + getRowKeyOrNull().toKeyString(form.form);
         value.getElement().setId(globalID);
 
         SizedWidget sizedLabel = null;

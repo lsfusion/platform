@@ -80,6 +80,7 @@
                         <exclude>lsfusion/gwt/client/navigator/controller/dispatch/NavigatorDispatchAsyncTest.java</exclude>
                         <exclude>lsfusion/gwt/client/form/property/GPropertyDrawTest.java</exclude>
                         <exclude>lsfusion/gwt/client/classes/data/link/GLinkTypeTest.java</exclude>
+                        <exclude>lsfusion/gwt/client/form/object/GGroupObjectValueTest.java</exclude>
                     </excludes>
                     <additionalClasspathElements>
                         <additionalClasspathElement>${project.build.testSourceDirectory}</additionalClasspathElement>

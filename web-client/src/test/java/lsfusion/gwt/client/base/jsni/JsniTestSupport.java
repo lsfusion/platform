@@ -26,6 +26,15 @@ public final class JsniTestSupport {
             $wnd.pageSetup = {};
     }-*/;
 
+    // the page's dates: static/js/utils.js makes a JS date of a day or of a day and a time (createPlainDate,
+    // createPlainDateTime), which a date type formats
+    public static native void installDates() /*-{
+        if (!$wnd.createPlainDate)
+            $wnd.createPlainDate = function (year, month, date) { return new Date(year, month, date); };
+        if (!$wnd.createPlainDateTime)
+            $wnd.createPlainDateTime = function (year, month, date, hours, minutes, seconds, milliseconds) { return new Date(year, month, date, hours, minutes, seconds, milliseconds); };
+    }-*/;
+
     // HtmlUnit has no ResizeObserver: one that only remembers what it observes, and resize(element) plays the browser
     // telling every observer of the element that its size changed. A fresh one each time, so a test hears its own
     public static native void installResizeObserver() /*-{
@@ -121,7 +130,7 @@ public final class JsniTestSupport {
     // the objects handle a view has of a row it does not draw - a lookup's (getValues)
     public static JavaScriptObject objects(GGroupObjectValue key) {
         JavaScriptObject handle = GwtClientUtils.newObject();
-        GGroupObjectValue.registerRow(handle, key);
+        GGroupObjectValue.setRowObjects(handle, key);
         return field(handle, "objects");
     }
 }

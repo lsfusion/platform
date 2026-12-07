@@ -8,6 +8,7 @@ import lsfusion.gwt.client.classes.data.link.GLinkTypeTest;
 import lsfusion.gwt.client.form.controller.FormsControllerTest;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
 import lsfusion.gwt.client.form.design.view.GReactFormDataTest;
+import lsfusion.gwt.client.form.object.GGroupObjectValueTest;
 import lsfusion.gwt.client.form.object.table.tree.view.GTreeTableTreeTest;
 import lsfusion.gwt.client.form.order.user.GGridSortableHeaderManagerTest;
 import lsfusion.gwt.client.form.property.GPropertyDrawTest;
@@ -39,6 +40,7 @@ public class GClientTestSuite {
         suite.addTestSuite(NavigatorDispatchAsyncTest.class);
         suite.addTestSuite(GPropertyDrawTest.class);
         suite.addTestSuite(GLinkTypeTest.class);
+        suite.addTestSuite(GGroupObjectValueTest.class);
         return suite;
     }
 }

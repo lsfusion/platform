@@ -152,7 +152,7 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
         this.groupController = groupController;
         this.font = font;
 
-        setTableBuilder(new GGridPropertyTableBuilder<T>(this));
+        setTableBuilder(new GGridPropertyTableBuilder<T>(this, form.form));
 
         GFormController.setBindingGroupObject(tableContainer, groupObject);
 

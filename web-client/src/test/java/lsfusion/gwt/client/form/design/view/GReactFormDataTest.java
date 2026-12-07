@@ -61,6 +61,7 @@ import lsfusion.gwt.client.form.filter.user.view.GFiltersHandler;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.GObject;
+import lsfusion.gwt.client.form.object.GObjectTypes;
 import lsfusion.gwt.client.form.object.table.GToolbar;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
 import lsfusion.gwt.client.form.object.table.controller.GComponentController;
@@ -283,6 +284,10 @@ public class GReactFormDataTest extends GWTTestCase {
 
         // the scene, and what a test adds to it before the projection is built: each addition is a method of its own
         Fixture() { this(f -> { }); }
+        // ... whose group's object is of a string class: rows keyed by strings, as `__proto__`, as two of one hash
+        void keyByStrings() {
+            group.objects.get(0).type = new GStringType();
+        }
         Fixture(java.util.function.Consumer<Fixture> addition) {
             form.mainContainer = container(0);
             form.mainContainer.react = false;
@@ -330,10 +335,10 @@ public class GReactFormDataTest extends GWTTestCase {
                 placements++;
                 return component.getReactPlace();
             }, verbs = new GReactFormData.Verbs() { // the form, as far as a member asks it: what it is handed is kept
-                public JavaScriptObject changeCurrentObject(GGroupObject group, GGroupObjectValue key, GChangeSelection selection, NativeHashMap<GGroupObjectValue, PValue> selectionRows) { chosen = key; edits.add("current " + key.toKeyString() + describe(selection) + describeRows(selectionRows)); return batching ? batchPromise : requestPromise; }
+                public JavaScriptObject changeCurrentObject(GGroupObject group, GGroupObjectValue key, GChangeSelection selection, NativeHashMap<GGroupObjectValue, PValue> selectionRows) { chosen = key; edits.add("current " + key.toKeyString(form) + describe(selection) + describeRows(selectionRows, form)); return batching ? batchPromise : requestPromise; }
                 public JavaScriptObject scrollCurrentObject(GGroupObject group, boolean toEnd, GChangeSelection selection) { edits.add((toEnd ? "end" : "home") + describe(selection)); return batching ? batchPromise : requestPromise; }
                 public JavaScriptObject selectAllRows(GGroupObject group, NativeHashMap<GGroupObjectValue, PValue> selectionRows, ArrayList<GGridTable.ColumnSelection> selection) {
-                    edits.add("selectAll" + describeRows(selectionRows) + describeColumns(selection));
+                    edits.add("selectAll" + describeRows(selectionRows, form) + describeColumns(selection));
                     return batching ? batchPromise : requestPromise;
                 }
                 public JavaScriptObject changeActiveProperty(GGroupObject group, GPropertyDraw property, ArrayList<GGridTable.ColumnSelection> selection) {
@@ -349,7 +354,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 public JavaScriptObject changeProperty(GPropertyDraw property, GGroupObjectValue key, PValue value, PValue shownValue) {
                     changed = key;
                     changedTo = value;
-                    edits.add("cell " + property.integrationSID + "@" + key.toKeyString());
+                    edits.add("cell " + property.integrationSID + "@" + key.toKeyString(form));
                     sent.add(value);
                     shownAs.add(shownValue);
                     return batching ? batchPromise : changePromise; // a change made in a batch: the batch's
@@ -357,7 +362,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 public JavaScriptObject getPropertyValues(String surface, GPropertyDraw property, GGroupObjectValue key, String value, String actionSID, int increaseValuesNeededCount) {
                     if (batching)
                         return GController.rejectedControllerPromise(batchRefusal(surface));
-                    lookups.add("lookup " + surface + " " + property.integrationSID + "@" + key.toKeyString() + " " + value + " " + actionSID + " " + increaseValuesNeededCount);
+                    lookups.add("lookup " + surface + " " + property.integrationSID + "@" + key.toKeyString(form) + " " + value + " " + actionSID + " " + increaseValuesNeededCount);
                     return lookupPromise;
                 }
                 public JavaScriptObject getStatistics(String surface, GGroupObject group, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
@@ -433,7 +438,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 }
                 // ... a row by its key, as the form looks one up among the rows its group's controller has
                 public GGroupObjectValue findRow(GGroupObject group, String key) {
-                    return controllers.groups.get(group).findRow(group, key);
+                    return controllers.groups.get(group).findRow(form, group, key);
                 }
                 // ... and a batch: what it is handed while the batch runs comes between the batch and its sending - a
                 // batch begun inside it a part of it, as the form's is
@@ -658,7 +663,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public JavaScriptObject copyText(String surface, String text) { return null; }
         public JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, List<List<String>> table, List<List<String>> patterns, boolean groupChange) { return null; }
         public JavaScriptObject changeCurrentObject(GGroupObject group, GGroupObjectValue key, GChangeSelection selection, NativeHashMap<GGroupObjectValue, PValue> selectionRows) {
-            ask("current " + group.getSID() + " " + key.toKeyString());
+            ask("current " + group.getSID() + " " + key.toKeyString(filters.form));
             controllers.groups.get(group).changeCurrentKey(key);
             return batching ? batchPromise : requestPromise;
         }
@@ -684,11 +689,11 @@ public class GReactFormDataTest extends GWTTestCase {
         public void pressProperty(GPropertyDraw property, Event event) { }
         // as the form does: the request numbered and sent, the group's controller told of it
         public JavaScriptObject expandNode(GGroupObject group, GGroupObjectValue key) {
-            controllers.groups.get(group).changeExpanded(key, true, ask("expand " + group.getSID() + " " + key.toKeyString()));
+            controllers.groups.get(group).changeExpanded(key, true, ask("expand " + group.getSID() + " " + key.toKeyString(filters.form)));
             return batching ? batchPromise : requestPromise;
         }
         public JavaScriptObject collapseNode(GGroupObject group, GGroupObjectValue key) {
-            controllers.groups.get(group).changeExpanded(key, false, ask("collapse " + group.getSID() + " " + key.toKeyString()));
+            controllers.groups.get(group).changeExpanded(key, false, ask("collapse " + group.getSID() + " " + key.toKeyString(filters.form)));
             return batching ? batchPromise : requestPromise;
         }
         public JavaScriptObject expandAll(GGroupObject group) {
@@ -700,7 +705,7 @@ public class GReactFormDataTest extends GWTTestCase {
             return batching ? batchPromise : requestPromise;
         }
         public JavaScriptObject expandCurrent(GGroupObject group, GGroupObjectValue key) {
-            controllers.groups.get(group).changeExpandedUnder(key, ask("expand current " + group.getSID() + " " + key.toKeyString()));
+            controllers.groups.get(group).changeExpandedUnder(key, ask("expand current " + group.getSID() + " " + key.toKeyString(filters.form)));
             return batching ? batchPromise : requestPromise;
         }
         final ArrayList<String> sorted = new ArrayList<>(); // what an orders member handed the form, in order
@@ -745,7 +750,7 @@ public class GReactFormDataTest extends GWTTestCase {
         final JavaScriptObject batchPromise = JavaScriptObject.createObject();
         final JavaScriptObject requestPromise = JavaScriptObject.createObject();
         public GGroupObjectValue findRow(GGroupObject group, String key) {
-            return controllers.groups.get(group).findRow(group, key);
+            return controllers.groups.get(group).findRow(filters.form, group, key);
         }
         public JavaScriptObject batch(Runnable run) {
             if (batching) {
@@ -881,7 +886,7 @@ public class GReactFormDataTest extends GWTTestCase {
             return changes;
         }
         JavaScriptObject row(GGroupObject group, GGroupObjectValue key) {
-            return field(field(field(data, group.getSID()), "byKey"), key.toKeyString());
+            return field(field(field(data, group.getSID()), "byKey"), key.toKeyString(form));
         }
         // a delta, as the form hands it over: a group's rows - and its hierarchy with them - and its current object to
         // the group's controller, a drop and a reader to the controller of the owner
@@ -1343,10 +1348,10 @@ public class GReactFormDataTest extends GWTTestCase {
         return selection != null ? " " + selection : "";
     }
     // ... and of the rows the view has: each by its key, selected (+) or no longer (-)
-    private static String describeRows(NativeHashMap<GGroupObjectValue, PValue> rows) {
+    private static String describeRows(NativeHashMap<GGroupObjectValue, PValue> rows, GObjectTypes types) {
         ArrayList<String> described = new ArrayList<>();
         if (rows != null)
-            rows.foreachEntry((key, value) -> described.add(key.toKeyString() + (PValue.getBooleanValue(value) ? "+" : "-")));
+            rows.foreachEntry((key, value) -> described.add(key.toKeyString(types) + (PValue.getBooleanValue(value) ? "+" : "-")));
         Collections.sort(described);
         return described.isEmpty() ? "" : " rows " + String.join(" ", described);
     }
@@ -1575,7 +1580,7 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     public void testReorderPreservesRowsAndOptimisticAddRemove() {
-        Fixture f = new Fixture();
+        Fixture f = new Fixture(Fixture::keyByStrings);
         JavaScriptObject one = f.row("1"), two = f.row("2");
         JavaScriptObject keys = field(f.node(), "keys");
         GFormChanges order = new GFormChanges(); order.gridObjects.put(f.group, rows(f.two, f.one)); f.apply(order);
@@ -1672,7 +1677,7 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     public void testCollidingKeysKeepTheirOwnListPositions() {
-        Fixture f = new Fixture();
+        Fixture f = new Fixture(Fixture::keyByStrings);
         GGroupObjectValue aa = new GGroupObjectValue(10, "Aa");
         GGroupObjectValue bb = new GGroupObjectValue(10, "BB");
         GGroupObjectValue c = new GGroupObjectValue(10, "C");
@@ -6694,7 +6699,7 @@ public class GReactFormDataTest extends GWTTestCase {
             public int getCurrentRow() { return 0; }
             public boolean hasRowSelection() { return false; }
             public NativeHashMap<GGroupObjectValue, PValue> getRowSelectValues() { return selected; }
-            public void updateRowSelectValues(NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys) { asked.add("shown" + describeRows(values)); }
+            public void updateRowSelectValues(NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys) { asked.add("shown" + describeRows(values, f.form)); }
             public int getColumnCount() { return columns.length; }
             public GPropertyDraw getProperty(int column) { return columns[column]; }
             public int readColumn(String errorPrefix, String name) { return name.equals("price") ? 0 : 1; }
@@ -6708,8 +6713,8 @@ public class GReactFormDataTest extends GWTTestCase {
             public String getPattern(int row, int column) { return "#" + row + column; }
         };
         f.platform.selection = table;
-        String anew = describeRows(GGridSelection.getRowChanges(selected, table::getRowKey, 1, 0, GChangeSelection.MOVE)),
-                runOn = describeRows(GGridSelection.getRowChanges(selected, table::getRowKey, 1, 0, GChangeSelection.MOVEEND));
+        String anew = describeRows(GGridSelection.getRowChanges(selected, table::getRowKey, 1, 0, GChangeSelection.MOVE), f.form),
+                runOn = describeRows(GGridSelection.getRowChanges(selected, table::getRowKey, 1, 0, GChangeSelection.MOVEEND), f.form);
         JavaScriptObject form = field(f.sb.controller, "form");
         assertSame(f.requestPromise, call(form, "changeObject", "items", objects(f.two)));
         assertEquals("current 2" + describe(GChangeSelection.MOVE) + anew, lastOf(f.edits));
@@ -6723,7 +6728,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("column quantity", lastOf(f.edits));
         call(form, "changeColumn", "items", "price", parse("{\"selection\": \"keep\"}"));
         assertSame(f.requestPromise, call(form, "selectAll", "items"));
-        assertEquals("selectAll" + describeRows(GGridSelection.getAllRowChanges(selected, table::getRowKey, 2)), lastOf(f.edits));
+        assertEquals("selectAll" + describeRows(GGridSelection.getAllRowChanges(selected, table::getRowKey, 2), f.form), lastOf(f.edits));
         assertSame(f.requestPromise, call(form, "copy", "items"));
         assertEquals("copy 'price0\tquantity0'", lastOf(f.edits)); // no row selected: the current row's, the table's own text
         assertSame(f.requestPromise, call(form, "paste", "items", "7"));

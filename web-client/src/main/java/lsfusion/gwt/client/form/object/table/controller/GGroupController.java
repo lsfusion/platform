@@ -6,6 +6,7 @@ import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.GObjectTypes;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
 
@@ -29,10 +30,10 @@ public interface GGroupController {
     }
     // ... and the row of a key among them, null for none: what the page's tool and the form's controller name a row by
     // (GFormController.readRow, findRow)
-    default GGroupObjectValue findRow(GGroupObject group, String key) {
+    default GGroupObjectValue findRow(GObjectTypes types, GGroupObject group, String key) {
         Result<GGroupObjectValue> found = new Result<>();
         forEachRow(group, row -> {
-            if (row.toKeyString().equals(key))
+            if (row.toKeyString(types).equals(key))
                 found.set(row);
         });
         return found.result;

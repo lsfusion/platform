@@ -53,9 +53,11 @@ public abstract class GADateType extends GFormatType {
     // a value in ISO, exactly - with its seconds and milliseconds -, as the form's state gives it
     // (JSValueConverter.convertToJSONValue), and read back so, or as an input has it, as a script's call takes it
     // (JSValueConverter.fromJSDate)
+    @Override
     public String formatISOString(PValue value) {
         return formatString(value, getISOFormat());
     }
+    @Override
     public PValue parseISOString(String value) throws ParseException {
         return parseString(value, getISOFormat(), getInputFormat());
     }

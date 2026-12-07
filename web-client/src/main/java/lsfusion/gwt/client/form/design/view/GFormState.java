@@ -306,7 +306,7 @@ public class GFormState {
     // group's columns, and what the group's readers say of it - its colors, whether it is selected
     private JavaScriptObject writeRow(GGroupController controller, ArrayList<RowsProperty> columns, GGroupObjectPropertyReader[] rowReaders, GGroupObjectValue key, boolean current) {
         JavaScriptObject row = newObject();
-        GGroupObjectValue.setKey(row, key);
+        GGroupObjectValue.setKey(row, key, model);
         setFlag(row, "current", current);
         JavaScriptObject cells = newBareObject();
         for (RowsProperty column : columns)
@@ -318,12 +318,12 @@ public class GFormState {
     }
     // ... and of a tree's, where it hangs - the row it hangs under, by its group and its key, null at the top -, whether
     // it has children, and whether it is open
-    private static void writeTreeRow(JavaScriptObject row, GGroupObject parentGroup, GGroupObjectValue parentKey, boolean hasChildren, boolean expanded) {
+    private void writeTreeRow(JavaScriptObject row, GGroupObject parentGroup, GGroupObjectValue parentKey, boolean hasChildren, boolean expanded) {
         JavaScriptObject parent = null;
         if (parentKey != null) {
             parent = newObject();
             setField(parent, "group", parentGroup.getSID());
-            GGroupObjectValue.setKey(parent, parentKey);
+            GGroupObjectValue.setKey(parent, parentKey, model);
         }
         setField(row, "parent", parent);
         setField(row, "hasChildren", hasChildren);

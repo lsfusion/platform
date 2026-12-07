@@ -524,7 +524,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
         return getObjects(object); // a row of this form or a raw GGV handle; null for anything else (no bare-key/clone resolution)
     }
     protected JavaScriptObject createWithObjects(JavaScriptObject object, JavaScriptObject objects) {
-        return GGroupObjectValue.createRow(object, objects); // shared with the cell renderer's controller
+        return GGroupObjectValue.createRow(object, objects, form.form); // shared with the cell renderer's controller
     }
 
     protected JavaScriptObject setDateIntervalViewFilter(String startProperty, String endProperty, int pageSize, JsDate start, JsDate end) {
@@ -569,7 +569,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
                 GwtClientUtils.call(failureCallBack);
             return;
         }
-        form.getAsyncValues(value, column.property, column.columnKey, actionSID, GFormController.getJSCallback(successCallBack, failureCallBack), increaseValuesNeededCount);
+        form.getAsyncValues(value, column.property, column.columnKey, actionSID, form.getJSCallback(successCallBack, failureCallBack), increaseValuesNeededCount);
     }
 
     private static class Change<V extends JavaScriptObject> {
@@ -874,7 +874,7 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
                 // only — null-tolerant: a clone of a since-deleted/fabricated row may no longer resolve to a handle,
                 // but its copied public key is still a perfectly good equality token
                 var k = this.getObjects(object);
-                if (k !== null) return k.@lsfusion.gwt.client.form.object.GGroupObjectValue::toKeyString()();
+                if (k !== null) return k.@lsfusion.gwt.client.form.object.GGroupObjectValue::toKeyString(*)(thisObj.@lsfusion.gwt.client.form.object.table.grid.view.GPagedListView::form.@lsfusion.gwt.client.form.controller.GFormController::form);
                 return (object !== null && typeof object === 'object') ? String(object.key) : String(object);
             },
             createObject: function (object, objects) {

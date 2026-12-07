@@ -7,6 +7,9 @@ import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.form.design.GFont;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.PValue;
+
+import java.text.ParseException;
 
 import static lsfusion.gwt.client.form.filter.user.GCompare.*;
 
@@ -14,6 +17,17 @@ public abstract class GDataType extends GType implements GClass {
     @Override
     public GDataType getDataType() {
         return this;
+    }
+
+    // a value as its exact text, in no locale, as the form's state gives it: a number as JS writes it, a date or a time in
+    // ISO with its seconds and milliseconds (GIntegralType, GADateType), any other value as its own text - what a row's
+    // key writes of an object's value (GGroupObjectValue.toKeyString)
+    public String formatISOString(PValue value) {
+        return String.valueOf(PValue.convertFileValueBack(value));
+    }
+    // ... and back, null where the type does not read such a text: a boolean, a color, an interval
+    public PValue parseISOString(String value) throws ParseException {
+        return null;
     }
 
     @Override

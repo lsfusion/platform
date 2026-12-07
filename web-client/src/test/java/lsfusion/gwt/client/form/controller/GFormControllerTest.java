@@ -120,6 +120,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.GObject;
+import lsfusion.gwt.client.form.object.GObjectTypes;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.GToolbar;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
@@ -2934,7 +2935,7 @@ public class GFormControllerTest extends GWTTestCase {
             call(form, "changeColumn", "r", "a", parse("{\"selection\": \"keep\"}"));
             assertEquals("a", columns.selected());
             assertEquals("b..c", columns.range());
-            assertEquals("", rowsSelected(columns.grid())); // a column's move selects no row
+            assertEquals("", rowsSelected(columns.grid(), columns.controller.form)); // a column's move selects no row
 
             // a row's move draws nothing when it is made - here while the table is being drawn, by a renderer of its
             // own -: the rows it selects are the table's at once, and shown with the row it moves to
@@ -2947,11 +2948,11 @@ public class GFormControllerTest extends GWTTestCase {
             ChangeGroupObject row = (ChangeGroupObject) requests.actions.get(requests.actions.size() - 1);
             assertEquals(two, row.keyValues);
             assertEquals(GChangeSelection.MOVEEND, row.changeSelection);
-            assertEquals("1,2", rowsSelected(columns.grid())); // at once
+            assertEquals("1,2", rowsSelected(columns.grid(), columns.controller.form)); // at once
             assertEquals("b..c", columns.range()); // ... and a row's move leaves the columns
             call(form, "changeObject", "r", objects(one)); // a range anew: no row selected
             assertEquals(GChangeSelection.MOVE, ((ChangeGroupObject) requests.actions.get(requests.actions.size() - 1)).changeSelection);
-            assertEquals("", rowsSelected(columns.grid()));
+            assertEquals("", rowsSelected(columns.grid(), columns.controller.form));
             call(form, "changeObject", "r", objects(two), parse("{\"selection\": \"keep\"}"));
             assertNull(((ChangeGroupObject) requests.actions.get(requests.actions.size() - 1)).changeSelection);
             call(form, "changeObject", "r", field(form, "HOME"));
@@ -3054,11 +3055,11 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
     // the rows a platform grid has as selected, by their keys
-    private static String rowsSelected(GGridTable grid) {
+    private static String rowsSelected(GGridTable grid, GObjectTypes types) {
         ArrayList<String> selected = new ArrayList<>();
         rowSelectValues(grid).foreachEntry((key, value) -> {
             if (GridDataRecord.isRowSelect(value))
-                selected.add(key.toKeyString());
+                selected.add(key.toKeyString(types));
         });
         Collections.sort(selected);
         return String.join(",", selected);

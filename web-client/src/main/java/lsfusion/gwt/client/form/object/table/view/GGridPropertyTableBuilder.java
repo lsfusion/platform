@@ -3,14 +3,17 @@ package lsfusion.gwt.client.form.object.table.view;
 import com.google.gwt.dom.client.TableRowElement;
 import lsfusion.gwt.client.base.view.grid.RowIndexHolder;
 import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.object.GObjectTypes;
 import lsfusion.gwt.client.form.property.table.view.GPropertyTableBuilder;
 
 public class GGridPropertyTableBuilder<T extends GridDataRecord> extends GPropertyTableBuilder<T> {
     private final GGridPropertyTable<T, ?, ?> table;
+    private final GObjectTypes types; // the types a row's key is written by (GGroupObjectValue.toKeyString)
 
-    public GGridPropertyTableBuilder(GGridPropertyTable<T, ?, ?> table) {
+    public GGridPropertyTableBuilder(GGridPropertyTable<T, ?, ?> table, GObjectTypes types) {
         super(table);
         this.table = table;
+        this.types = types;
     }
 
     // A ROW'S ADDRESS on its element, for what reads the page - the browser's agent, which names the row to the page's
@@ -25,7 +28,7 @@ public class GGridPropertyTableBuilder<T extends GridDataRecord> extends GProper
         GGroupObject group = table.getRowGroup(record);
         if (group != null) {
             tr.setAttribute("lsfusion-group", group.getSID());
-            tr.setAttribute("lsfusion-row", record.getKey().toKeyString());
+            tr.setAttribute("lsfusion-row", record.getKey().toKeyString(types));
         } else {
             tr.removeAttribute("lsfusion-group");
             tr.removeAttribute("lsfusion-row");

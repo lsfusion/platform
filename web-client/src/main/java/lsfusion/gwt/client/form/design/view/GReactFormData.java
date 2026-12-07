@@ -1954,11 +1954,12 @@ public class GReactFormData {
                 return null; // values can arrive before their row, or outside the current page
             JavaScriptObject current = node.current();
             JavaScriptObject byKey = getField(current, "byKey");
-            JavaScriptObject row = getField(byKey, key.toKeyString());
+            String keyString = key.toKeyString(form);
+            JavaScriptObject row = getField(byKey, keyString);
             JavaScriptObject original = node.published();
             // Identity tells whether this object still belongs to the published snapshot. A copied or newly
             // inserted row is already writable, including after a reorder within the same batch.
-            if (row == getField(getField(original, "byKey"), key.toKeyString())) {
+            if (row == getField(getField(original, "byKey"), keyString)) {
                 JavaScriptObject list = getField(current, "list");
                 if (list == getField(original, "list")) {
                     list = copyArray(list);
@@ -1967,7 +1968,7 @@ public class GReactFormData {
                     setField(node.edit(), "byKey", byKey);
                 }
                 row = copyKeepingPrototype(row);
-                setField(byKey, key.toKeyString(), row);
+                setField(byKey, keyString, row);
                 setArrayElement(list, position, row);
             }
             return row;
@@ -1980,19 +1981,20 @@ public class GReactFormData {
             positions.clear();
             int position = 0;
             for (GGroupObjectValue key : rows) {
-                JavaScriptObject row = getField(previous, key.toKeyString());
+                String keyString = key.toKeyString(form);
+                JavaScriptObject row = getField(previous, keyString);
                 if (row == null) {
                     row = newObject();
-                    GGroupObjectValue.registerRow(row, key);
+                    GGroupObjectValue.registerRow(row, key, form);
                     fillRowAttributes(row, key);
                     // the node holds panel properties and platform-drawn columns too
                     for (PropertyEntry propertyEntry : node.properties)
                         propertyEntry.fillRow(row, key);
                 }
                 positions.put(key, position++);
-                setField(byKey, key.toKeyString(), row);
+                setField(byKey, keyString, row);
                 push(list, row);
-                push(keys, key.toKeyString());
+                push(keys, keyString);
             }
             setField(node.edit(), "list", list);
             setField(node.edit(), "byKey", byKey);
@@ -2379,8 +2381,8 @@ public class GReactFormData {
                 if (parent == null || parent.isEmpty()) { // a root, or a row whose hierarchy was dropped
                     if (!isNullField(row, "parent"))
                         setField(editRow(key), "parent", (JavaScriptObject) null);
-                } else if (!GGroupObjectValue.isKeyAt(row, "parent", parent)) // written the way a KEY is: === holds
-                    GGroupObjectValue.writeKey(editRow(key), "parent", parent);
+                } else if (!GGroupObjectValue.isKeyAt(row, "parent", parent, form)) // written the way a KEY is: === holds
+                    GGroupObjectValue.writeKey(editRow(key), "parent", parent, form);
                 boolean hasChildren = hasChildren(key);
                 if (!isField(row, "hasChildren", hasChildren))
                     setField(editRow(key), "hasChildren", hasChildren);
@@ -2414,7 +2416,7 @@ public class GReactFormData {
         }
         // the row as it stands now: in the draft, or as published
         JavaScriptObject currentRow(GGroupObjectValue key) {
-            return getField(getField(node.current(), "byKey"), key.toKeyString());
+            return getField(getField(node.current(), "byKey"), key.toKeyString(form));
         }
         // ===== a call through its member: expand(row), collapse(row), toggle(row) - a node of the tree, one of the
         // rows drawn here, named as change(row) names a row of its group (resolveGroupRow): a row of a group BELOW
@@ -2637,8 +2639,8 @@ public class GReactFormData {
             if (key == null) {
                 if (data == null || !isNullField(data, "current"))
                     setField(node.edit(), "current", (JavaScriptObject) null);
-            } else if (data == null || !GGroupObjectValue.isKeyAt(data, "current", key))
-                GGroupObjectValue.writeKey(node.edit(), "current", key);
+            } else if (data == null || !GGroupObjectValue.isKeyAt(data, "current", key, form))
+                GGroupObjectValue.writeKey(node.edit(), "current", key, form);
         }
         // ... the key of that row, none where there is none
         GGroupObjectValue getCurrentRowKey() {

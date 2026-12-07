@@ -426,7 +426,7 @@ public abstract class GStateTableView extends GPagedListView {
             // past the captions) and never reaches the public row
             GGroupObjectValue rowKey = values.length() > columns.length() ? JSValueConverter.<GGroupObjectValue>toObject(values.get(columns.length())) : null;
             if (rowKey != null)
-                GGroupObjectValue.registerRow(object, rowKey); // the public row.key + the same enumerable `objects` handle as react rows
+                GGroupObjectValue.registerRow(object, rowKey, form.form); // the public row.key + the same enumerable `objects` handle as react rows
             convert.push(object);
         }
         return convert;

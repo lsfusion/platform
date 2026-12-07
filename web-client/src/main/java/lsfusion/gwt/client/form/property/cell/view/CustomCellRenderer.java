@@ -7,6 +7,7 @@ import lsfusion.gwt.client.base.FocusUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.form.controller.GFormController;
+import lsfusion.gwt.client.form.object.GObjectTypes;
 import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
@@ -139,7 +140,7 @@ public class CustomCellRenderer extends CellRenderer {
     }
 
     protected static void getAsyncValues(String value, UpdateContext updateContext, JavaScriptObject successCallBack, JavaScriptObject failureCallBack, int increaseValuesNeededCount) {
-        updateContext.getAsyncValues(value, ServerResponse.CHANGE, GFormController.getJSCallback(successCallBack, failureCallBack), increaseValuesNeededCount);
+        updateContext.getAsyncValues(value, ServerResponse.CHANGE, updateContext.getForm().getJSCallback(successCallBack, failureCallBack), increaseValuesNeededCount);
     }
 
     protected static void changeValue(Element element, UpdateContext updateContext, JavaScriptObject value, GPropertyDraw property, JavaScriptObject renderValueSupplier) {
@@ -167,14 +168,14 @@ public class CustomCellRenderer extends CellRenderer {
     }
 
     public static JavaScriptObject getController(GPropertyDraw property, UpdateContext updateContext, Element element) {
-        return getController(property, updateContext, element, updateContext.isPropertyReadOnly(), updateContext.isTabFocusable(), updateContext.getForm().controller);
+        return getController(property, updateContext, element, updateContext.isPropertyReadOnly(), updateContext.isTabFocusable(), updateContext.getForm().controller, updateContext.getForm().form);
     }
 
     protected static boolean previewEvent(Element element, Event event, UpdateContext updateContext) {
         return updateContext.previewEvent(element, event);
     }
 
-    private static native JavaScriptObject getController(GPropertyDraw property, UpdateContext updateContext, Element element, Boolean isReadOnly, boolean isTabFocusable, JavaScriptObject formController)/*-{
+    private static native JavaScriptObject getController(GPropertyDraw property, UpdateContext updateContext, Element element, Boolean isReadOnly, boolean isTabFocusable, JavaScriptObject formController, GObjectTypes types)/*-{
         return {
             change: function (value, renderValueSupplier) {
                 if(value === undefined) // not passed
@@ -243,7 +244,7 @@ public class CustomCellRenderer extends CellRenderer {
             // value diff as one item.
             getObjectsString: function (object) {
                 var k = @lsfusion.gwt.client.form.object.GGroupObjectValue::resolveObject(*)(object);
-                if (k !== null) return k.@lsfusion.gwt.client.form.object.GGroupObjectValue::toIdentityString()();
+                if (k !== null) return k.@lsfusion.gwt.client.form.object.GGroupObjectValue::toIdentityString(*)(types);
                 if (object !== null && typeof object === 'object' && object.key !== undefined) return String(object.key);
                 return @GwtClientUtils::jsonStringify(*)(this.getObjects(object));
             },
@@ -251,7 +252,7 @@ public class CustomCellRenderer extends CellRenderer {
             // and the cloned key left pointing at another row. An author's own handle is kept as it is: it is theirs
             createObject: function (object, objects) {
                 var k = @lsfusion.gwt.client.form.object.GGroupObjectValue::resolveObject(*)(objects);
-                if (k !== null) return @lsfusion.gwt.client.form.object.GGroupObjectValue::createRow(*)(object, objects);
+                if (k !== null) return @lsfusion.gwt.client.form.object.GGroupObjectValue::createRow(*)(object, objects, types);
                 return $wnd.replaceField(object, @lsfusion.gwt.client.form.object.GGroupObjectValue::ROW_OBJECTS, objects);
             },
             isRenderInputKeyEvent: function (event, multiLine) {

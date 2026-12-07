@@ -40,6 +40,11 @@ public abstract class GAStringType extends GTextBasedType {
     public String formatString(PValue value, String pattern) {
         return PValue.getStringValue(value);
     }
+    // ... which is exact already: a string is its own text
+    @Override
+    public PValue parseISOString(String value) {
+        return PValue.getPValue(value);
+    }
 
     @Override
     public int getDefaultCharWidth() {

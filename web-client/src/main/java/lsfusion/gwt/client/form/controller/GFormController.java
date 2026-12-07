@@ -1899,7 +1899,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GGroupObject group = form.getGroupObject(groupSID);
         if (group == null)
             return null;
-        GGroupObjectValue found = getGroupController(group).findRow(group, key);
+        GGroupObjectValue found = findRow(group, key);
         if (found == null)
             throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + groupSID + "': a row is named by"
                     + " the `lsfusion-row` of its element");
@@ -1909,7 +1909,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // controller names a row by too (GReactFormData.Verbs.findRow)
     @Override
     public GGroupObjectValue findRow(GGroupObject group, String key) {
-        return getGroupController(group).findRow(group, key);
+        return getGroupController(group).findRow(form, group, key);
     }
     // ... and a row of a property's group, the property named as the classic changeProperty names one
     // (readClassicProperty): a property of the form level has no rows
@@ -3821,7 +3821,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // single source of truth for the async-value callback: converts a GAsyncResult to the JS shape custom views consume
     // ({data:[{displayString,rawString,objects}], more}). Shared by the grid custom view (GSimpleStateTableView) and
     // the custom cell renderer (CustomCellRenderer); a React member returns a Promise of an answer of its own
-    public static AsyncCallback<GAsyncResult> getJSCallback(JavaScriptObject successCallBack, JavaScriptObject failureCallBack) {
+    public AsyncCallback<GAsyncResult> getJSCallback(JavaScriptObject successCallBack, JavaScriptObject failureCallBack) {
         return new AsyncCallback<GAsyncResult>() {
             @Override
             public void onFailure(Throwable caught) {
@@ -3851,7 +3851,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // has the row's `objects` handle and its `key`, as every row the controllers give has (GGroupObjectValue.registerRow),
     // so it is named by what JSON has too - the form's state's key; a JSON property's change has the objects of its
     // row as JSON, the other modes none
-    private static JavaScriptObject convertToJSObject(GAsyncResult result) {
+    private JavaScriptObject convertToJSObject(GAsyncResult result) {
         JavaScriptObject[] results = new JavaScriptObject[result.asyncs.size()];
         for (int i = 0; i < result.asyncs.size(); i++) {
             JavaScriptObject object = GwtClientUtils.newObject();
@@ -3859,7 +3859,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             GwtClientUtils.setField(object, "displayString", JSValueConverter.fromString(PValue.getStringValue(suggestion.getDisplayValue())));
             GwtClientUtils.setField(object, "rawString", JSValueConverter.fromString(PValue.getStringValue(suggestion.getRawValue())));
             if (suggestion.key instanceof GGroupObjectValue)
-                GGroupObjectValue.registerRow(object, (GGroupObjectValue) suggestion.key);
+                GGroupObjectValue.registerRow(object, (GGroupObjectValue) suggestion.key, form);
             else
                 GwtClientUtils.setField(object, "objects", GwtClientUtils.jsonParse((String) suggestion.key));
             results[i] = object;

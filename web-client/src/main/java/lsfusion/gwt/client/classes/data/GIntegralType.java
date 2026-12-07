@@ -84,14 +84,18 @@ public abstract class GIntegralType extends GFormatType {
         return super.getValueInputType();
     }
 
+    // a number as an input of it has it: finite - NaN and an infinity are no value of a number class
+    @Override
     public PValue parseISOString(String value) {
         try {
-            return value.isEmpty() ? null : fromDoubleValue(Double.parseDouble(value));
+            double number = value.isEmpty() ? Double.NaN : Double.parseDouble(value);
+            return Double.isNaN(number) || Double.isInfinite(number) ? null : fromDoubleValue(number);
         } catch (NumberFormatException e) {
             return null;
         }
     }
 
+    @Override
     public String formatISOString(PValue value) {
         if (value == null)
             return "";

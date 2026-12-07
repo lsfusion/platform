@@ -21,6 +21,7 @@ public class GTreeTableTreeTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
     private final GTreeGroup treeGroup = new GTreeGroup();
+    private final GForm form = new GForm(); // its groups, whose objects' types a key is written by
     private final GGroupObject cat = new GGroupObject(), item = new GGroupObject();
     private final GGroupObjectValue c1 = new GGroupObjectValue(60, 1), c2 = new GGroupObjectValue(60, 2);
     private final GGroupObjectValue i15 = itemKey(1, 5), i16 = itemKey(1, 6), i27 = itemKey(2, 7);
@@ -37,6 +38,7 @@ public class GTreeTableTreeTest extends GWTTestCase {
         group.ID = id; group.nativeSID = "g" + id; group.sID = sid;
         group.parent = treeGroup;
         treeGroup.groups.add(group);
+        form.groupObjects.add(group);
         group.objects.add(new GObject(group, sid, id, sid, GIntegerType.instance));
     }
     private static GGroupObjectValue itemKey(int category, int item) {
@@ -63,17 +65,17 @@ public class GTreeTableTreeTest extends GWTTestCase {
         return tree.getGroupNodes(group).get(key);
     }
     // what a node shows, as its expander glyph does: open while it has children in the model - a placeholder's too
-    private static String children(GTreeContainerTableNode node) {
+    private String children(GTreeContainerTableNode node) {
         StringBuilder result = new StringBuilder();
         for (GTreeChildTableNode child : node.getChildren())
-            result.append(child instanceof GTreeObjectTableNode ? ((GTreeObjectTableNode) child).getKey().toKeyString() : "?").append(' ');
+            result.append(child instanceof GTreeObjectTableNode ? ((GTreeObjectTableNode) child).getKey().toKeyString(form) : "?").append(' ');
         return result.toString().trim();
     }
     // ... as the keys would say it: a placeholder is "?"
-    private static String expected(Object... children) {
+    private String expected(Object... children) {
         StringBuilder result = new StringBuilder();
         for (Object child : children)
-            result.append(child instanceof GGroupObjectValue ? ((GGroupObjectValue) child).toKeyString() : "?").append(' ');
+            result.append(child instanceof GGroupObjectValue ? ((GGroupObjectValue) child).toKeyString(form) : "?").append(' ');
         return result.toString().trim();
     }
     // a node asked to open or close, as GTreeTable.expandNode leaves it in the model: opened, it shows a placeholder for
