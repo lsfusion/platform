@@ -27,7 +27,7 @@ public interface GPropertyReader extends Serializable, HasNativeSID {
     default boolean isColumnAttribute(GPropertyDraw draw) { return false; }
     // ... and whether the property's cells are drawn from it, so that it redraws them: what is read per cell - and, of
     // what is read once for the column, the mark every cell of it shows (GPendingReader)
-    default boolean isDrawnInCells(GPropertyDraw property) { return !isColumnAttribute(property); }
+    default boolean isCellAttribute(GPropertyDraw property) { return !isColumnAttribute(property); }
 
     default String getStaticAttribute(GComponent owner) { return null; }
 

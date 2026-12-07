@@ -351,7 +351,7 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
     public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         attributes.put(property, reader, values);
 
-        if (reader.isDrawnInCells(property))
+        if (reader.isCellAttribute(property))
             dataUpdated = true;
         else {
             captionsUpdated = true;

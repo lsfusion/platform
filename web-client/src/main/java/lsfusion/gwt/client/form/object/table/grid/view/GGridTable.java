@@ -824,7 +824,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         super.updateAttribute(property, reader, values);
 
-        if (reader.isDrawnInCells(property))
+        if (reader.isCellAttribute(property))
             updatedProperties.put(property, TRUE);
     }
 

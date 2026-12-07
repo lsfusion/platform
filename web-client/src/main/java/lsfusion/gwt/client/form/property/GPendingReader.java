@@ -22,5 +22,5 @@ public class GPendingReader extends GExtraAttributeReader {
     @Override
     public boolean isColumnAttribute(GPropertyDraw draw) { return true; }
     @Override
-    public boolean isDrawnInCells(GPropertyDraw property) { return true; }
+    public boolean isCellAttribute(GPropertyDraw property) { return true; }
 }
