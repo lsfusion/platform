@@ -54,8 +54,6 @@ public class MCPFindElements {
 
     static final int DEFAULT_MAX_SYMBOLS = 20_000;
     static final int MAX_MAX_SYMBOLS = 200_000;
-    // of an element's code, where the answer does not hold the whole of each
-    static final int CODE_PREVIEW_SYMBOLS = 200;
 
     private static final String NAMES = "names", CAPTIONS = "captions", CONTAINS = "contains", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
             CLASSES = "classes", RELATED_ELEMENTS = "relatedElements", RELATED_DIRECTION = "relatedDirection", MORE_FILTERS = "moreFilters", MAX_SYMBOLS = "maxSymbols";
@@ -560,16 +558,27 @@ public class MCPFindElements {
         return mUsing.immutable();
     }
 
-    // within maxSymbols : every element with its code where the answer holds that, else with the code's start, else
-    // with none, else the first of them it holds
+    // within maxSymbols : every element with its code where the answer holds that; else every code cut to its start -
+    // the longest with which the answer holds every element, each element saying as much of itself as the others; else,
+    // where it does not hold them with no code at all, the first of them
     private JSONObject getAnswer(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown) {
         JSONObject answer = new JSONObject().put("total", found.size());
-        ImList<JSONObject> items = ListFact.EMPTY();
-        for (int codeSymbols : new int[]{Integer.MAX_VALUE, CODE_PREVIEW_SYMBOLS, 0}) {
-            items = getHeld(found, shown, codeSymbols, answer);
-            if (items.size() == found.size())
-                break;
+        ImList<JSONObject> items = getHeld(found, shown, Integer.MAX_VALUE, answer);
+        if (items.size() < found.size()) {
             answer.put("truncated", true);
+            items = getHeld(found, shown, 0, answer);
+            // the start of a code the answer holds every element with, and the one it does not : a code of maxSymbols
+            // is over the cap by itself
+            int held = 0, over = maxSymbols;
+            while (items.size() == found.size() && over - held > 1) {
+                int codeSymbols = (held + over) >>> 1;
+                ImList<JSONObject> cutItems = getHeld(found, shown, codeSymbols, answer);
+                if (cutItems.size() == found.size()) {
+                    held = codeSymbols;
+                    items = cutItems;
+                } else
+                    over = codeSymbols;
+            }
         }
         return answer.put("items", new JSONArray(items.toJavaList()));
     }

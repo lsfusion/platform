@@ -1193,8 +1193,11 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("canonicalName,declaration,formDeclaration,objects,sid", call(STATE_TOOL, address, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
         assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".touch.debugInfo.declaration)")).startsWith("uiWebMCPTouch 'Touch'"));
         assertEquals("NEW uiWebMCPItems;", declared(code, call(STATE_TOOL, "{}", "answer => " + DECLARED + "(" + element + ".debugInfo.declaration)")));
-        // the search of the logic's elements, the server's tool the page passes on, gives the form the file of its code
-        assertEquals("/ui/UiWebMCP.lsf", call("lsfusion_find_elements", "{\"names\":[\"UiWebMCP.uiWebMCPItems\"],\"elementTypes\":[\"form\"]}", "answer => answer.items.map(item => item.path).join()"));
+        // the search of the logic's elements, the server's tool the page passes on, says the form's module in where the
+        // form is declared, and gives that module the file of its code
+        String location = call("lsfusion_find_elements", "{\"names\":[\"UiWebMCP.uiWebMCPItems\"],\"elementTypes\":[\"form\"]}", "answer => answer.items.map(item => item.location).join()");
+        assertTrue(location, location.startsWith("UiWebMCP("));
+        assertEquals("/ui/UiWebMCP.lsf", call("lsfusion_find_elements", "{\"names\":[\"^UiWebMCP$\"],\"elementTypes\":[\"module\"]}", "answer => answer.items.map(item => item.path).join()"));
 
         try {
             exec("UiWebMCP.uiWebMCPCustomize", "true");

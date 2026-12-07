@@ -87,24 +87,22 @@ abstract class MCPElement<T> {
     final Type type;
     // what the logics keeps of the element : a property's or an action's own object, not the one a name is resolved to
     final T object;
-    // the module that declares the element, and the file of that module's code : each where there is one
+    // the module that declares the element, where there is one
     final String module;
-    final String path;
 
-    protected MCPElement(Type type, T object, String module, String path) {
+    protected MCPElement(Type type, T object, String module) {
         this.type = type;
         this.object = object;
         this.module = module;
-        this.path = path;
     }
 
     protected MCPElement(Type type, T object, LogicsModule module) {
-        this(type, object, module.getName(), ((ScriptingLogicsModule) module).getPath()); // every module is a scripted one
+        this(type, object, module.getName());
     }
 
     // the module is that of the element's statement
     protected MCPElement(Type type, T object, DebugInfo.DebugPoint point) {
-        this(type, object, point != null ? point.moduleName : null, point != null ? point.path : null);
+        this(type, object, point != null ? point.moduleName : null);
     }
 
     // with the namespace; a property's and an action's with the signature too. None of a statement that declares no
@@ -253,12 +251,13 @@ abstract class MCPElement<T> {
 
     // an item of the answer, of what is shown of the element, each text cut to codeSymbols : what the element has not,
     // the item is left without (as JSONObject.put leaves out a null). A position is as the platform writes it in its
-    // messages
+    // messages, the module first : an item that has one does not say the module again, of thousands of items each
+    // would
     JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
         boolean own = isIn(modules);
         DebugInfo.DebugPoint point = own ? getDebugPoint() : null;
-        JSONObject item = new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", module).put("path", path)
-                .put("location", point != null ? point.toString() : null).put("code", own ? cut(getCode(), codeSymbols) : null);
+        JSONObject item = new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption())
+                .put("location", point != null ? point.toString() : null).put("module", point == null ? module : null).put("code", own ? cut(getCode(), codeSymbols) : null);
         ImList<ScriptedStatement> extensions = getExtensions(modules);
         if (!extensions.isEmpty())
             item.put("extends", new JSONArray(extensions.mapListValues((ScriptedStatement extension) ->
@@ -266,10 +265,19 @@ abstract class MCPElement<T> {
         return item;
     }
 
+    // what a cut text ends with, and the symbols it takes in the answer, where JSON writes it as an escape
+    private static final String CUT = "…";
+    private static final int CUT_SYMBOLS = JSONObject.quote(CUT).length() - 2;
+
+    // the start of a text, of codeSymbols; none of a text for none of them. A text that the cut and its mark would not
+    // make shorter stays whole, so a longer start never takes less of the answer than a shorter one - what the search
+    // of the longest start goes by. A character of two symbols is not parted
     private static String cut(String code, int codeSymbols) {
         if (code == null || codeSymbols == 0)
             return null;
-        return code.length() > codeSymbols ? code.substring(0, codeSymbols) + "…" : code;
+        if (code.length() - CUT_SYMBOLS <= codeSymbols) // codeSymbols is the largest number where no cut is asked
+            return code;
+        return code.substring(0, Character.isHighSurrogate(code.charAt(codeSymbols - 1)) ? codeSymbols - 1 : codeSymbols) + CUT;
     }
 
     static class ModuleElement extends MCPElement<LogicsModule> {
@@ -293,8 +301,9 @@ abstract class MCPElement<T> {
             return module;
         }
 
+        // with the file of its code, which is that of what the module declares : every module is a scripted one
         JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
-            JSONObject item = super.toJSON(codeSymbols, modules).put("namespace", object.getNamespace());
+            JSONObject item = super.toJSON(codeSymbols, modules).put("namespace", object.getNamespace()).put("path", ((ScriptingLogicsModule) object).getPath());
             item.remove("module"); // it is the module
             return item;
         }
