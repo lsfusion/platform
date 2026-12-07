@@ -348,7 +348,8 @@ title: 'Rules: actions and data changes'
 ### Where local events actually run
 
 1. A local event handler does not run at the moment the data
-   changes. It runs at a point in the session's life: a form
+   changes. It runs at a point in the
+   [session's life](../paradigm/Change_sessions.md#events): a form
    synchronising, a form opening, an `APPLY` starting, a
    nested session being created, or an explicit
    `System.executeLocalEvents[]`.
@@ -412,7 +413,8 @@ title: 'Rules: actions and data changes'
 ## Change sessions (NEWSESSION, APPLY)
 
 1. Before introducing `NEWSESSION`, the assistant MUST decide
-   which session behavior is required. None of the choices below
+   which [session behavior](../paradigm/Change_sessions.md#new)
+   is required. None of the choices below
    — `NEWSQL` included — applies during an `APPLY` transaction:
    inside a global event handler or an applied action no session
    is created at all, the inner action is deferred and runs in

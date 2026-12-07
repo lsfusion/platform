@@ -46,7 +46,8 @@ title: 'Rules: view logic'
 
    To request values from a button instead, the assistant
    SHOULD either place the input properties on the form
-   itself (data properties, including local ones, in a
+   itself (data properties, including
+   [local](../paradigm/Change_sessions.md#local) ones, in a
    panel) and read them in the action, or open a dialog
    form returning the entered values (`DIALOG` with
    `INPUT`-marked objects).
