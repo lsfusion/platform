@@ -526,7 +526,7 @@ public class MCPFindElements {
         if (objectUses == null) {
             MCPElement<?> element = objectElements.get(object);
             objectUses = element != null ? element.getUses().merge(element.getMetaCodes()) : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object)
-                    : object instanceof ServerIdentityObject ? MCPElement.getUses(Collections.singleton(getPartForm(object))) : SetFact.EMPTY();
+                    : object instanceof ServerIdentityObject && !(object instanceof FormEntity) ? MCPElement.getUses(Collections.singleton(getPartForm(object))) : SetFact.EMPTY();
             uses.exclAdd(object, objectUses);
             checkDeadline(); // after : what an action uses is read through its compile, which is not interrupted
         }
@@ -539,6 +539,7 @@ public class MCPFindElements {
             partForms = MapFact.mAddExclMap();
             for (LogicsModule module : ThreadLocalContext.getBusinessLogics().getLogicModules())
                 for (FormEntity form : module.getNamedForms()) {
+                    checkDeadline();
                     for (GroupObjectEntity group : form.getGroupsIt()) {
                         partForms.exclAdd(group, form);
                         for (ObjectEntity object : group.getObjects())
