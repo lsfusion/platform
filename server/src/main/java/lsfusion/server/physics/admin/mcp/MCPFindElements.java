@@ -1,5 +1,6 @@
 package lsfusion.server.physics.admin.mcp;
 
+import lsfusion.base.BaseUtils;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
@@ -486,18 +487,12 @@ public class MCPFindElements {
         for (Filter filter : filters)
             for (MCPElement<?> element : filter.find(elements)) {
                 FunctionSet<String> modules = shown.get(element);
-                shown.add(element, modules != null ? mergeModules(modules, filter.modules) : filter.modules);
+                shown.add(element, modules != null ? BaseUtils.merge(modules, filter.modules) : filter.modules);
             }
 
         // by type, then by name; the statements that declare none stay as the modules have them
         return getAnswer(elements.filterList(shown::containsKey).getCol().sort(
                 Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
-    }
-
-    // the modules of two filters : all, where a filter gives none, and else a set of them - one set of the two, not a
-    // chain as long as the filters that hold for an element are many
-    private static FunctionSet<String> mergeModules(FunctionSet<String> modules1, FunctionSet<String> modules2) {
-        return modules1.isFull() || modules2.isFull() ? FullFunctionSet.instance() : ((ImSet<String>) modules1).merge((ImSet<String>) modules2);
     }
 
     // what an object uses : an element - as its kind tells, and what the statements that extend it are made of; a
