@@ -1423,7 +1423,6 @@ public class ScriptingLogicsModule extends LogicsModule {
         if (property.property instanceof StoredDataProperty || (ps.isMaterialized && (property.property instanceof AggregateProperty))) {
             property.property.markStored(targetTable);
         }
-        property.property.declaredTable = targetTable;
         property.property.mapDbName = ps.field;
 
         if(ps.indexType != null) {

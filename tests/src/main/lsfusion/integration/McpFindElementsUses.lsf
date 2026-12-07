@@ -138,9 +138,3 @@ mfuTaskChecked = DATA INTEGER (MfuTaskOption);
 mfuTaskAfter = DATA INTEGER (MfuTaskOption);
 CONSTRAINT mfuTaskHours(MfuTask t) < 0 CHECKED BY mfuTaskChecked[MfuTaskOption] MESSAGE 'The hours of a task are negative';
 WHEN AFTER mfuTaskAfter[MfuTaskOption] SET(mfuTaskHours(MfuTask t)) DO mfuTaskDone(t) <- TRUE;
-
-// a property uses the table its statement names for it, not the one the platform chooses for it
-CLASS MfuCell 'Cell';
-TABLE mfuCells (MfuCell);
-mfuCellNamed = DATA INTEGER (MfuCell) TABLE mfuCells;
-mfuCellChosen = DATA INTEGER (MfuCell);
