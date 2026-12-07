@@ -1161,7 +1161,11 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
         gridColumn.setValue(getGridRow(cell), value); // updating inner model
 
-        values.get(gridColumn.property).put(getRowKey(cell), value); // updating outer model - controller
+        values.get(gridColumn.property).put(getFullKey(cell), value); // updating outer model - controller
+    }
+    // the key a cell's value and loading are kept under, as they come: its row's and its column's
+    private GGroupObjectValue getFullKey(Cell cell) {
+        return GGroupObjectValue.getFullKey(getRowKey(cell), getColumnKey(cell));
     }
 
     public Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value) {
@@ -1183,7 +1187,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
             loadingMap = new NativeHashMap<>();
             loadings.put(column.property, loadingMap);
         }
-        loadingMap.put(getRowKey(cell), PValue.getPValue(true));
+        loadingMap.put(getFullKey(cell), PValue.getPValue(true));
     }
 
     public LinkedHashMap<Column, Boolean> getOrders() {

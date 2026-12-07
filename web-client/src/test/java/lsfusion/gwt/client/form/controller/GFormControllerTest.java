@@ -3971,6 +3971,40 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(d1, controller.getGroupController(d).getSelectedKey());
         assertEquals(s2, controller.getGroupController(s).getSelectedKey());
     }
+    // a change of a cell of a property in COLUMNS is kept under the cell's own key - its row's and its column's -,
+    // which the grid draws the cell from: kept under the row's alone, it was lost once the grid drew the property anew
+    // before the answer - here as another cell's loading goes -, the cell back at the value before the change
+    public void testAChangeOfACellInColumnsIsKeptUnderItsKey() {
+        GForm form = form("columnsChange");
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        column(form, 65, "nameD", d);
+        GPropertyDraw qty = column(form, 85, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Arrays.asList(d));
+        qty.cellType = qty.valueType; // as the server gives both: its cells are drawn, the grid not on the page too
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = controllerApart(form);
+        GGroupObjectValue d1 = new GGroupObjectValue(60, 1), d2 = new GGroupObjectValue(60, 2), i1 = new GGroupObjectValue(80, 1);
+        GFormChanges shown = new GFormChanges(); // qty in a column of each d, 1 and 2 in the row i1
+        shown.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d2))); shown.objects.put(d, d1);
+        shown.gridObjects.put(i, new ArrayList<>(Arrays.asList(i1))); shown.objects.put(i, i1);
+        NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+        values.put(GGroupObjectValue.getFullKey(i1, d1), PValue.getPValue(1));
+        values.put(GGroupObjectValue.getFullKey(i1, d2), PValue.getPValue(2));
+        shown.properties.put(qty, values);
+        controller.applyRemoteChanges(shown, 1);
+
+        controller.setLoadingValueAt(qty, GGroupObjectValue.getFullKey(i1, d2), PValue.getPValue(9), 2); // the cell (i1, d2) changed
+        GFormChanges loaded = new GFormChanges(); // ... and the property drawn anew before the answer
+        NativeHashMap<GGroupObjectValue, PValue> loadings = new NativeHashMap<>();
+        loadings.put(GGroupObjectValue.getFullKey(i1, d1), null);
+        loaded.properties.put(qty.loadingReader, loadings);
+        loaded.updateProperties.add(qty.loadingReader);
+        controller.applyRemoteChanges(loaded, 1);
+
+        GGridTable items = platformGridView(controller, i);
+        assertEquals(9, (int) PValue.getIntValue(items.getValueAt(0, items.getGridColumnIndex(qty, d2))));
+    }
+
     // ... a column of a grid chosen, as a click on its cell, a key or activating its property ends: the grid's column
     // changed, its handler told (DataGrid.changeSelectedColumn) - the grid not on the page, nothing focused
     private static native void chooseColumn(GGridTable grid, int column, FocusUtils.Reason reason, NativeEvent event) /*-{

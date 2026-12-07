@@ -271,6 +271,10 @@ public abstract class GStateTableView extends GPagedListView {
     public PValue getValue(GPropertyDraw property, GGroupObjectValue fullKey) {
         return values.get(properties.indexOf(property)).get(fullKey);
     }
+    // ... and a change of the client's own, before the server answers it
+    protected void setValue(GPropertyDraw property, GGroupObjectValue fullKey, PValue value) {
+        values.get(properties.indexOf(property)).put(fullKey, value);
+    }
     public PValue getAttribute(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
         return attributes.get(property, reader, key);
     }
