@@ -1,5 +1,6 @@
 package lsfusion.server.physics.admin.mcp;
 
+import com.google.common.collect.Iterables;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.MapFact;
@@ -26,8 +27,6 @@ import lsfusion.server.logics.classes.user.set.ResolveOrObjectClassSet;
 import lsfusion.server.logics.form.interactive.ServerIdentityObject;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.group.Group;
-import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
-import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
@@ -567,21 +566,11 @@ class MCPFindElements {
     private FormEntity getPartForm(Object part) {
         if (partForms == null) {
             partForms = MapFact.mAddExclMap();
-            for (LogicsModule module : ThreadLocalContext.getBusinessLogics().getLogicModules())
-                for (FormEntity form : module.getNamedForms()) {
-                    checkDeadline();
-                    for (GroupObjectEntity group : form.getGroupsIt()) {
-                        partForms.exclAdd(group, form);
-                        for (ObjectEntity object : group.getObjects())
-                            partForms.exclAdd(object, form);
-                    }
-                    for (Object filterGroup : form.getRegularFilterGroupsList())
-                        partForms.exclAdd(filterGroup, form);
-                    for (Object property : form.getPropertyDrawsIt())
-                        partForms.exclAdd(property, form);
-                    for (Object component : form.getRichDesign().getComponents())
-                        partForms.exclAdd(component, form);
-                }
+            for (FormEntity form : ThreadLocalContext.getBusinessLogics().getFormEntities()) {
+                checkDeadline();
+                for (Object formPart : Iterables.<Object>concat(form.getGroupsIt(), form.getRegularFilterGroupsList(), form.getPropertyDrawsIt(), form.getRichDesign().getComponents()))
+                    partForms.exclAdd(formPart, form);
+            }
         }
         return partForms.get(part);
     }

@@ -253,12 +253,12 @@ abstract class MCPElement<T> {
         return mUses.immutable();
     }
 
-    // the part of a form an action works with : the object or the group of objects it seeks, expands, collapses, sorts
-    // or filters, the group of filters it sets or reads, the property it activates or filters, the tab it activates,
-    // the container it expands or collapses
+    // the part of a form an action works with : the group of objects it seeks - or the one of the object it seeks -,
+    // expands, collapses, sorts or filters, the group of filters it sets or reads, the property it activates or
+    // filters, the tab it activates, the container it expands or collapses
     private static Object getFormPart(Action<?> action) {
         if (action instanceof SeekObjectAction)
-            return ((SeekObjectAction) action).object;
+            return ((SeekObjectAction) action).object.groupTo;
         if (action instanceof SeekGroupObjectAction)
             return ((SeekGroupObjectAction) action).groupObject;
         if (action instanceof ExpandCollapseGroupObjectAction)
