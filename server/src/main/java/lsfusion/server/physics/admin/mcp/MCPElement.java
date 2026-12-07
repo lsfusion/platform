@@ -22,6 +22,7 @@ import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.user.AbstractCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
+import lsfusion.server.logics.form.open.FormAction;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.filter.FilterEntity;
 import lsfusion.server.logics.form.struct.filter.RegularFilterEntity;
@@ -143,8 +144,8 @@ abstract class MCPElement<T> {
         return mUses.immutable();
     }
 
-    // ... a property - what it is computed from; an action - what it reads, changes and calls, itself and what it calls,
-    // which compiles it as its first run does
+    // ... a property - what it is computed from; an action - what it reads, changes, calls and opens, itself and what it
+    // calls, which compiles it as its first run does
     static ImSet<Object> getUses(ActionOrProperty<?> actionOrProperty) {
         MSet<Object> mUses = SetFact.mSet();
         if (actionOrProperty instanceof Property) {
@@ -162,6 +163,10 @@ abstract class MCPElement<T> {
                 mUses.add(aspect.action);
             mUses.addAll(action.getUsedProps());
             mUses.addAll(action.getChangeProps());
+            // the form it opens, the one its code names : a form of a class - of its objects' dialog, of their editing -
+            // is found when the action runs
+            if (action instanceof FormAction)
+                addUse(mUses, ((FormAction<?>) action).form.getNFStaticForm());
         }
         return mUses.immutable();
     }

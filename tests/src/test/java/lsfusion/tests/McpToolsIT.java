@@ -827,6 +827,14 @@ public class McpToolsIT {
                 related("property:McpFindElementsUses.mfuLimit", "used", "property", "constraint"));
     }
 
+    // an action uses the form it opens, and through the form what the form uses
+    @Test
+    public void anActionUsesTheFormItOpens() throws Exception {
+        Assert.assertEquals("form McpFindElementsUses.mfuOrders", related("action:McpFindElementsUses.mfuShow", "uses", "form"));
+        Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("form:McpFindElementsUses.mfuOrders", "used", "action"));
+        Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("property:McpFindElementsUses.mfuTitle", "used", "action"));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does
