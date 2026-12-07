@@ -50,9 +50,9 @@ public class GGroupObjectValueTest extends GWTTestCase {
         };
     }
 
-    // what a key read back gives the object at an index: its value, as the server takes it
-    private static Serializable unread(GGroupObjectValue key, int index) {
-        return ((GUnreadObject) key.getValue(index)).value;
+    // what a key read back gives the object at an index: its value, as its type reads it
+    private static Serializable valueAt(GGroupObjectValue key, int index) {
+        return key.getValue(index);
     }
 
     // a row of objects of every class a key reads back
@@ -88,15 +88,15 @@ public class GGroupObjectValueTest extends GWTTestCase {
     public void testARowsKeyReadsBackToItsValues() {
         GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, everyClassRow().toKeyString(form));
         assertNotNull(read);
-        assertEquals(31228L, unread(read, 0));
-        assertEquals(250, unread(read, 1));
-        assertEquals(5000000000L, unread(read, 2));
-        assertEquals("a|b:c", unread(read, 3));
-        assertEquals(new GDateDTO(2026, 3, 5), unread(read, 4));
-        assertEquals(1.5, unread(read, 5));
-        assertEquals(new GTimeDTO(12, 30, 0, 0), unread(read, 6));
-        assertEquals(new GDateTimeDTO(2026, 3, 5, 12, 30, 0, 250), unread(read, 7));
-        assertEquals(new GNumericDTO(12.25), unread(read, 8));
+        assertEquals(31228L, valueAt(read, 0));
+        assertEquals(250, valueAt(read, 1));
+        assertEquals(5000000000L, valueAt(read, 2));
+        assertEquals("a|b:c", valueAt(read, 3));
+        assertEquals(new GDateDTO(2026, 3, 5), valueAt(read, 4));
+        assertEquals(1.5, valueAt(read, 5));
+        assertEquals(new GTimeDTO(12, 30, 0, 0), valueAt(read, 6));
+        assertEquals(new GDateTimeDTO(2026, 3, 5, 12, 30, 0, 250), valueAt(read, 7));
+        assertEquals(new GNumericDTO(12.25), valueAt(read, 8));
     }
 
     // ... and read as its type reads it, coerced as a paste or an agent's value is: another spelling of a value names
@@ -104,10 +104,10 @@ public class GGroupObjectValueTest extends GWTTestCase {
     public void testAValueIsReadAsItsTypeReadsIt() {
         object(11, GIntegerType.instance);
 
-        assertEquals(250, unread(GGroupObjectValue.fromKeyString(group, "250"), 0));
-        assertEquals(250, unread(GGroupObjectValue.fromKeyString(group, "250.0"), 0));
-        assertEquals(250, unread(GGroupObjectValue.fromKeyString(group, "+250"), 0));
-        assertEquals(1, unread(GGroupObjectValue.fromKeyString(group, "1.25"), 0));
+        assertEquals(250, valueAt(GGroupObjectValue.fromKeyString(group, "250"), 0));
+        assertEquals(250, valueAt(GGroupObjectValue.fromKeyString(group, "250.0"), 0));
+        assertEquals(250, valueAt(GGroupObjectValue.fromKeyString(group, "+250"), 0));
+        assertEquals(1, valueAt(GGroupObjectValue.fromKeyString(group, "1.25"), 0));
         assertNull(GGroupObjectValue.fromKeyString(group, "many"));
     }
 
@@ -130,18 +130,18 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals("a%7Cb%25c|n", row.toKeyString(form));
         GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "a%7Cb%25c|n");
         assertNotNull(read);
-        assertEquals("a|b%c", unread(read, 0));
-        assertEquals("n", unread(read, 1));
+        assertEquals("a|b%c", valueAt(read, 0));
+        assertEquals("n", valueAt(read, 1));
         GGroupObjectValue other = GGroupObjectValue.fromKeyString(group, "a%7cb%25c|%6e"); // escapes spelled otherwise
-        assertEquals("a|b%c", unread(other, 0));
-        assertEquals("n", unread(other, 1));
-        assertEquals("a%b", unread(GGroupObjectValue.fromKeyString(group, "a%b|x"), 0)); // a '%' of no escape, as it is
+        assertEquals("a|b%c", valueAt(other, 0));
+        assertEquals("n", valueAt(other, 1));
+        assertEquals("a%b", valueAt(GGroupObjectValue.fromKeyString(group, "a%b|x"), 0)); // a '%' of no escape, as it is
         assertNull(GGroupObjectValue.fromKeyString(group, "a|%")); // a null
         assertNull(GGroupObjectValue.fromKeyString(group, "a|b|c")); // more parts than objects
         GGroupObjectValue literal = GGroupObjectValue.fromKeyString(group, "%257C|"); // '%' then '7C', an empty text
         assertNotNull(literal);
-        assertEquals("%7C", unread(literal, 0));
-        assertEquals("", unread(literal, 1));
+        assertEquals("%7C", valueAt(literal, 0));
+        assertEquals("", valueAt(literal, 1));
     }
 
     // ... a single key too: no key of one object is then another's of several - a tree's `parent` compares them -, and
@@ -152,10 +152,36 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals("a%7Cb", new GGroupObjectValue(13, "a|b").toKeyString(form));
         assertEquals("n", new GGroupObjectValue(13, "n").toKeyString(form));
         assertEquals("%", new GGroupObjectValue(13, null).toKeyString(form));
-        assertEquals("a|b", unread(GGroupObjectValue.fromKeyString(group, "a%7Cb"), 0));
-        assertEquals("n", unread(GGroupObjectValue.fromKeyString(group, "n"), 0));
+        assertEquals("a|b", valueAt(GGroupObjectValue.fromKeyString(group, "a%7Cb"), 0));
+        assertEquals("n", valueAt(GGroupObjectValue.fromKeyString(group, "n"), 0));
         assertNull(GGroupObjectValue.fromKeyString(group, "a|b")); // two parts, of one object
         assertNull(GGroupObjectValue.fromKeyString(group, "%")); // a null
+    }
+
+    // an object's id read exactly - past 2^53 too, the id the server finds the object by -, another spelling of it as a
+    // number
+    public void testAnIdIsReadExactly() {
+        object(10, GObjectType.instance);
+        object(11, GIntegerType.instance);
+
+        assertEquals(9007199254740993L, valueAt(GGroupObjectValue.fromKeyString(group, "9007199254740993|1"), 0));
+        assertEquals(5L, valueAt(GGroupObjectValue.fromKeyString(group, "5.0|1"), 0));
+    }
+
+    // a key read back spells its values canonically again - another spelling of a row's key, the row's own key, which
+    // names the row the form has (GFormController.readRow) -, and gives them to the server as a row's it has not read
+    // (GUnreadObject)
+    public void testAKeyReadBackIsSpelledCanonically() {
+        object(10, GObjectType.instance);
+        object(11, GIntegerType.instance);
+        object(13, new GStringType());
+
+        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "5.0|+250|a%7cb");
+        assertEquals("5|250|a%7Cb", read.toKeyString(form));
+        GGroupObjectValue unread = read.toUnread();
+        assertTrue(unread.hasUnreadObject());
+        assertEquals(5L, ((GUnreadObject) unread.getValue(0)).value);
+        assertEquals("a|b", ((GUnreadObject) unread.getValue(2)).value);
     }
 
     // a single date is written raw, as its ISO string, and read back
@@ -165,6 +191,6 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals("2026-03-05", new GGroupObjectValue(14, date(2026, 3, 5)).toKeyString(form));
         GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "2026-03-05");
         assertNotNull(read);
-        assertEquals(new GDateDTO(2026, 3, 5), unread(read, 0));
+        assertEquals(new GDateDTO(2026, 3, 5), valueAt(read, 0));
     }
 }

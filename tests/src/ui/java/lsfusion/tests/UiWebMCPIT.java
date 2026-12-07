@@ -991,9 +991,10 @@ public class UiWebMCPIT extends UiTest {
 
     // ... and a row of a group of objects of built-in classes, by its key - an object's value: a number, a date as its ISO
     // string; of several objects their parts joined by '|' -, though the client does not have it, as the page writes the
-    // key of a row it has: a property changed in it, the row made the current one. A value the group's filter leaves out
-    // the server refuses, a key that is no number of a group of numbers the page, as a key in a spelling the page does
-    // not write
+    // key of a row it has: a property changed in it, the row made the current one. A row it has, by its key in another
+    // spelling of its values - 2.0 for 2 -, is that row, made the current one in a batch too. A value the group's filter
+    // leaves out the server refuses, a key that is no number of a group of numbers the page, as a key of a shape the
+    // page does not write
     @Test
     public void aRowOfObjectsOfBuiltInClassesIsNamedByTheirValues() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1007,6 +1008,8 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form.locator("tr[lsfusion-group='n']").first()).hasAttribute("lsfusion-row", "1");
         assertThat(form.locator("tr[lsfusion-group='d']").first()).hasAttribute("lsfusion-row", "2026-01-01");
         assertThat(form.locator("tr[lsfusion-group='m']").first()).hasAttribute("lsfusion-row", "1|" + a);
+        assertEquals("{}", callFormMethods("changeObject", "{\"group\":\"n\",\"row\":\"2.0\"}", "changeProperty", "{\"property\":\"n.note\",\"value\":\"two\"}"));
+        assertEquals("two", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(2)"), VALUES));
 
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"n.note\",\"row\":900,\"value\":\"nine hundred\"}"));
         assertEquals("nine hundred", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(900)"), VALUES));
@@ -1017,8 +1020,8 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"m.mark\",\"row\":\"250|" + a + "\",\"value\":7}"));
         assertEquals("7", call("lsfusion_eval", String.format(eval, "GROUP MAX UiWebMCP.uiWebMCPNumberMark(250, UiWebMCP.UiWebMCPItem i)"), VALUES));
 
-        // a key in a spelling the page does not write: a number with its length, as `<length>:<value>`, and more parts
-        // than the group has objects
+        // a key of a shape the page does not write: a number with its length, as `<length>:<value>`, and more parts than
+        // the group has objects
         for (String shape : new String[] {"3:250|" + a, "250|" + a + "|1"}) {
             String refused = callForm("changeObject", "{\"group\":\"m\",\"row\":\"" + shape + "\"}");
             assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: '" + shape + "' is no row the form has of group 'm'"));

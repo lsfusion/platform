@@ -283,9 +283,9 @@ public class GGroupObjectValue implements Serializable {
     }-*/;
     // DECODE, within a known group, which gives what the string omits: its objects - in the order of their IDs, the
     // parts' order -, the parts cut by '|' and unescaped (unescapePart), each read by its object's type
-    // (GType.parseKeyValue). Each object given by its value (GUnreadObject), for the server to find the row with
-    // (RemoteForm.deserializeRowKeysValues) - whether the group's list has the row only the server knows -; null for a
-    // key of another number of parts, a null part, or a part its type reads no value of
+    // (GType.parseKeyValue): its values as read, which a key spells canonically again (toKeyString) - another spelling
+    // of a row's key, the row's own -; null for a key of another number of parts, a null part, or a part its type reads
+    // no value of
     public static GGroupObjectValue fromKeyString(GGroupObject group, String key) {
         ArrayList<GObject> objects = new ArrayList<>(group.objects);
         Collections.sort(objects, (object1, object2) -> Integer.compare(object1.ID, object2.ID));
@@ -300,11 +300,19 @@ public class GGroupObjectValue implements Serializable {
                 Serializable value = text != null ? object.type.parseKeyValue(text) : null;
                 if (value == null)
                     return null;
-                row.put(object.ID, new GUnreadObject(value));
+                row.put(object.ID, value);
             }
         } catch (ParseException e) {
             return null;
         }
+        return row.toGroupObjectValue();
+    }
+    // ... the row it names, which the client has not read: each object given by its value (GUnreadObject), the server
+    // finding the row by them (RemoteForm.deserializeRowKeysValues) - whether the group's list has it, only it knows
+    public GGroupObjectValue toUnread() {
+        GGroupObjectValueBuilder row = new GGroupObjectValueBuilder();
+        for (int i = 0; i < size; i++)
+            row.put(getKey(i), new GUnreadObject(getValue(i)));
         return row.toGroupObjectValue();
     }
     // the identity of a key held OUTSIDE a group: the canonical string says what the key's values ARE, which tells two

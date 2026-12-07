@@ -1897,10 +1897,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // in its rows (GGroupObjectValue.toKeyString) -: the row of that key among the rows the form has of the group,
     // whoever draws them. A key is not read, it is looked up, as a view's is among its own rows
     // (GReactFormData.RowsPart.resolveRow) - but of a group not in a tree, a key that names no row the form has is read
-    // back (GGroupObjectValue.fromKeyString), its objects given by their values (GUnreadObject), a row the client may
-    // not have read: the server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A
-    // key that names no row is refused; null for what is no group of the form's, which the method the row is given to
-    // says. What the page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one
+    // back (GGroupObjectValue.fromKeyString): another spelling of a row's key - 250.0 for 250 - is that row, spelled
+    // canonically again; else its objects given by their values (GUnreadObject), a row the client may not have read:
+    // the server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A key that names
+    // no row is refused; null for what is no group of the form's, which the method the row is given to says. What the
+    // page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one
     // (changeObject - a tree's nodes, which expand and collapse take, are no objects' ids): one the client has not read
     // not in a batch, whose calls after it would take the current row the page has, the one before
     public GGroupObjectValue readRow(String groupSID, String key) {
@@ -1918,9 +1919,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (found != null)
             return found;
         boolean byKey = !group.isInTree();
-        GGroupObjectValue named = byKey ? GGroupObjectValue.fromKeyString(group, key) : null;
-        if (named != null)
-            return named;
+        GGroupObjectValue read = byKey ? GGroupObjectValue.fromKeyString(group, key) : null;
+        if (read != null) {
+            GGroupObjectValue had = findRow(group, read.toKeyString(form));
+            return had != null ? had : read.toUnread();
+        }
         throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + group.getSID() + "': a row is named"
                 + " by the `lsfusion-row` of its element" + (byKey ? ", or, in a list, by its key: " + (group.objects.size() == 1
                 ? "its object's id - of a number, string, date or time object, its value, a date or a time in ISO" : "its objects'"

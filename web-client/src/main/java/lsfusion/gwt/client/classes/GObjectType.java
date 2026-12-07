@@ -34,16 +34,21 @@ public class GObjectType extends GType {
         return GLongType.instance;
     }
 
-    // an object in a row's key: its id
+    // an object in a row's key: its id - of an object the form has (GCustomObjectValue), or of one a key names, read
+    // back (parseKeyValue)
     @Override
     public String formatKeyValue(Serializable value) {
-        return String.valueOf(((GCustomObjectValue) value).id);
+        return String.valueOf(value instanceof GCustomObjectValue ? ((GCustomObjectValue) value).id : value);
     }
-    // ... and back as its data type reads it, as an agent's value of an object is (JSValueConverter): the id the server
-    // finds the object by (GUnreadObject)
+    // ... and back, the id the server finds the object by (GUnreadObject): its digits exactly, past 2^53 too; another
+    // spelling as its data type reads it, coerced as an agent's value of an object is (JSValueConverter)
     @Override
     public Serializable parseKeyValue(String text) throws ParseException {
-        return getDataType().parseKeyValue(text);
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            return getDataType().parseKeyValue(text);
+        }
     }
 
     @Override
