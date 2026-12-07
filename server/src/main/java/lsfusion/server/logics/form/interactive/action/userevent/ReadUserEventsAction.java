@@ -20,7 +20,7 @@ import java.util.Collections;
 import java.util.List;
 
 public abstract class ReadUserEventsAction extends SystemExplicitAction {
-    protected final GroupObjectEntity groupObject;
+    public final GroupObjectEntity groupObject;
     protected final LP<?> toProperty;
 
     public ReadUserEventsAction(GroupObjectEntity groupObject, LP<?> toProperty) {

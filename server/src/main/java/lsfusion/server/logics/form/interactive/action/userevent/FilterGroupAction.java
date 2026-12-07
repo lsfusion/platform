@@ -17,7 +17,7 @@ import java.util.List;
 import static lsfusion.base.BaseUtils.nvl;
 
 public class FilterGroupAction extends SystemExplicitAction {
-    private final RegularFilterGroupEntity filterGroup;
+    public final RegularFilterGroupEntity filterGroup;
 
     private final ClassPropertyInterface fromInterface;
 

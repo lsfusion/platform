@@ -12,7 +12,7 @@ import java.sql.SQLException;
 
 public class CloseFormAction extends SystemExplicitAction {
 
-    private final FormAddress address;
+    public final FormAddress address;
 
     public CloseFormAction(LocalizedString caption, FormAddress address) {
         super(caption);

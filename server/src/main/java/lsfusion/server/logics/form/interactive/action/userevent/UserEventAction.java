@@ -26,7 +26,7 @@ import static lsfusion.base.BaseUtils.isRedundantString;
 public abstract class UserEventAction extends SystemExplicitAction {
     public static final String PROPERTY_KEY = "property";
     
-    protected final GroupObjectEntity groupObject;
+    public final GroupObjectEntity groupObject;
 
     private final ClassPropertyInterface fromInterface;
 

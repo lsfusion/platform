@@ -15,9 +15,9 @@ import java.sql.SQLException;
 public class ActivateAction extends SystemExplicitAction {
 
     // ACTIVATE TAB: the tab
-    private final ComponentView requestedTab;
+    public final ComponentView requestedTab;
     // ACTIVATE FORM: the address, of which the form is one part and may itself be absent
-    private final FormAddress address;
+    public final FormAddress address;
 
     public ActivateAction(LocalizedString caption, ComponentView requestedTab) {
         super(caption);

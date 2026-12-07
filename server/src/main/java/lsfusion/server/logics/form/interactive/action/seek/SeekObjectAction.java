@@ -18,7 +18,7 @@ import java.sql.SQLException;
 
 public class SeekObjectAction extends SeekAction {
     
-    private final ObjectEntity object;
+    public final ObjectEntity object;
     private final UpdateType type;
 
     public SeekObjectAction(ObjectEntity object, UpdateType type) {

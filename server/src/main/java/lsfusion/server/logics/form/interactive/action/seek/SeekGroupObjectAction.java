@@ -16,7 +16,7 @@ import java.sql.SQLException;
 
 public class SeekGroupObjectAction extends SeekAction {
 
-    private final GroupObjectEntity groupObject;
+    public final GroupObjectEntity groupObject;
     private final ImOrderSet<ObjectEntity> objects;
     private UpdateType type;
 

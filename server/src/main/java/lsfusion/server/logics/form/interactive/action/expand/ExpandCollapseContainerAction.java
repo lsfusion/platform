@@ -12,7 +12,7 @@ import lsfusion.server.physics.dev.i18n.LocalizedString;
 import java.sql.SQLException;
 
 public class ExpandCollapseContainerAction extends SystemExplicitAction {
-    private ComponentView component;
+    public final ComponentView component;
     private boolean collapse;
 
     public ExpandCollapseContainerAction(LocalizedString caption, ComponentView component, boolean collapse) {

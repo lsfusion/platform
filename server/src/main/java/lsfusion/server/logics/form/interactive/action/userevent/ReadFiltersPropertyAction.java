@@ -15,7 +15,7 @@ import java.sql.SQLException;
 import static lsfusion.base.BaseUtils.nvl;
 
 public class ReadFiltersPropertyAction extends SystemExplicitAction {
-    private final PropertyDrawEntity property;
+    public final PropertyDrawEntity property;
     private final LP<?> toProperty;
 
     public ReadFiltersPropertyAction(PropertyDrawEntity property, LP<?> toProperty) {

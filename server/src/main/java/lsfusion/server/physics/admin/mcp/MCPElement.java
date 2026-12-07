@@ -30,7 +30,22 @@ import lsfusion.server.logics.classes.user.AbstractCustomClass;
 import lsfusion.server.logics.classes.user.BaseClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
+import lsfusion.server.logics.form.interactive.action.FormAddress;
 import lsfusion.server.logics.form.interactive.action.change.ActionObjectSelector;
+import lsfusion.server.logics.form.interactive.action.expand.ExpandCollapseContainerAction;
+import lsfusion.server.logics.form.interactive.action.expand.ExpandCollapseGroupObjectAction;
+import lsfusion.server.logics.form.interactive.action.focus.ActivateAction;
+import lsfusion.server.logics.form.interactive.action.focus.FocusAction;
+import lsfusion.server.logics.form.interactive.action.focus.IsActiveFormAction;
+import lsfusion.server.logics.form.interactive.action.lifecycle.CloseFormAction;
+import lsfusion.server.logics.form.interactive.action.seek.SeekGroupObjectAction;
+import lsfusion.server.logics.form.interactive.action.seek.SeekObjectAction;
+import lsfusion.server.logics.form.interactive.action.userevent.FilterGroupAction;
+import lsfusion.server.logics.form.interactive.action.userevent.FilterPropertyAction;
+import lsfusion.server.logics.form.interactive.action.userevent.ReadFilterGroupsAction;
+import lsfusion.server.logics.form.interactive.action.userevent.ReadFiltersPropertyAction;
+import lsfusion.server.logics.form.interactive.action.userevent.ReadUserEventsAction;
+import lsfusion.server.logics.form.interactive.action.userevent.UserEventAction;
 import lsfusion.server.logics.form.open.FormAction;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.action.ActionObjectEntity;
@@ -205,6 +220,15 @@ abstract class MCPElement<T> {
             // is found when the action runs
             if (action instanceof FormAction)
                 addUse(mUses, ((FormAction<?>) action).form.getNFStaticForm());
+            // the form it asks about or takes among the open ones - whether it is the active one, the one to activate,
+            // those to close -, if its code names one
+            if (action instanceof IsActiveFormAction)
+                mUses.add(((IsActiveFormAction) action).requestedForm);
+            FormAddress address = action instanceof ActivateAction ? ((ActivateAction) action).address : action instanceof CloseFormAction ? ((CloseFormAction) action).address : null;
+            if (address != null && address.formCanonicalName != null)
+                mUses.add(ThreadLocalContext.getBusinessLogics().findForm(address.formCanonicalName));
+            // the part of a form its code names : the form of the part is the walk's to tell (MCPFindElements.getPartForm)
+            addUse(mUses, getFormPart(action));
             // ... the class it gives a new object - by itself, or before what it does with the object (NEW with a
             // body is a FOR that adds it) -, or an object whose class it changes
             if (action instanceof AddObjectAction)
@@ -215,6 +239,37 @@ abstract class MCPElement<T> {
                 mUses.add(((ChangeClassAction<?, ?>) action).valueClass);
         }
         return mUses.immutable();
+    }
+
+    // the part of a form an action works with : the object or the group of objects it seeks, expands, collapses, sorts
+    // or filters, the group of filters it sets or reads, the property it activates or filters, the tab it activates,
+    // the container it expands or collapses
+    private static Object getFormPart(Action<?> action) {
+        if (action instanceof SeekObjectAction)
+            return ((SeekObjectAction) action).object;
+        if (action instanceof SeekGroupObjectAction)
+            return ((SeekGroupObjectAction) action).groupObject;
+        if (action instanceof ExpandCollapseGroupObjectAction)
+            return ((ExpandCollapseGroupObjectAction) action).groupObject;
+        if (action instanceof UserEventAction)
+            return ((UserEventAction) action).groupObject;
+        if (action instanceof ReadUserEventsAction)
+            return ((ReadUserEventsAction) action).groupObject;
+        if (action instanceof FilterGroupAction)
+            return ((FilterGroupAction) action).filterGroup;
+        if (action instanceof ReadFilterGroupsAction)
+            return ((ReadFilterGroupsAction) action).filterGroup;
+        if (action instanceof FocusAction)
+            return ((FocusAction) action).property;
+        if (action instanceof FilterPropertyAction)
+            return ((FilterPropertyAction) action).property;
+        if (action instanceof ReadFiltersPropertyAction)
+            return ((ReadFiltersPropertyAction) action).property;
+        if (action instanceof ActivateAction)
+            return ((ActivateAction) action).requestedTab;
+        if (action instanceof ExpandCollapseContainerAction)
+            return ((ExpandCollapseContainerAction) action).component;
+        return null;
     }
 
     // `modules` of a search is what its answer shows : an element by its own statement, and by the statements that

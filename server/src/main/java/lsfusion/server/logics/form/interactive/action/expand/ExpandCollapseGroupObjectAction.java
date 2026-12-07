@@ -22,7 +22,7 @@ import java.util.List;
 
 public class ExpandCollapseGroupObjectAction extends SeekAction {
 
-    private final GroupObjectEntity groupObject;
+    public final GroupObjectEntity groupObject;
     private final List<ObjectEntity> objects;
     private ExpandCollapseType type;
     private boolean expand;

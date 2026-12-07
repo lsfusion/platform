@@ -71,3 +71,38 @@ mfuOwnEdit (MfuOrder o) { mfuOwnFlag(o) <- NULL; }
 mfuOwnMenu 'Own' (MfuOrder o) { mfuOwnFlag(o) <- NULL; }
 mfuOwn (MfuOrder o) = mfuOwnNumber(o) ON CHANGE { mfuOwnChange(o); } ON EDIT { mfuOwnEdit(o); } ON CONTEXTMENU { mfuOwnMenu(o); };
 mfuOwnGroup (MfuOrder o) { mfuOwnFlag(o) <- TRUE; } ASON GROUPCHANGE mfuOwn[MfuOrder];
+
+// an action that works with a part of a form uses the form: with an object, a group of objects, a group of filters, a
+// property, a tab, a container; and one that takes the form among the open ones - not one that names no form
+mfuPartTitle = DATA STRING (MfuOrder);
+mfuPartPaid = DATA BOOLEAN (MfuOrder);
+FORM mfuParts 'Parts'
+    OBJECTS o = MfuOrder
+    PROPERTIES(o) mfuPartTitle
+    FILTERGROUP mfuPartPaidGroup FILTER 'Paid' mfuPartPaid(o)
+;
+DESIGN mfuParts {
+    NEW mfuPartTabs {
+        tabbed = TRUE;
+        NEW mfuPartFirst;
+        NEW mfuPartSecond;
+    }
+}
+mfuPartObject (MfuOrder order) { SEEK mfuParts.o = order; }
+mfuPartGroup () { SEEK LAST mfuParts.o; }
+mfuPartExpand () { EXPAND ALL TOP mfuParts.o; }
+mfuPartOrder () { ORDER mfuParts.o; }
+mfuPartOrders () { ORDERS mfuParts.o; }
+mfuPartFilter () { FILTER mfuParts.o; }
+mfuPartFilters () { FILTERS mfuParts.o; }
+mfuPartFilterGroup () { FILTERGROUP mfuParts.mfuPartPaidGroup; }
+mfuPartFilterGroups () { FILTERGROUPS mfuParts.mfuPartPaidGroup; }
+mfuPartFilterProperty () { FILTER PROPERTY mfuParts.mfuPartTitle(o); }
+mfuPartFiltersProperty () { FILTERS PROPERTY mfuParts.mfuPartTitle(o); }
+mfuPartProperty () { ACTIVATE PROPERTY mfuParts.mfuPartTitle(o); }
+mfuPartTab () { ACTIVATE TAB mfuParts.mfuPartSecond; }
+mfuPartContainer () { COLLAPSE CONTAINER mfuParts.mfuPartSecond; }
+mfuPartActivate () { ACTIVATE FORM mfuParts; }
+mfuPartClose () { CLOSE FORM mfuParts; }
+mfuPartActive () { ACTIVE FORM mfuParts; }
+mfuPartLabel () { ACTIVATE FORM 'mfuLabel'; }

@@ -11,7 +11,7 @@ import java.sql.SQLException;
 
 // сбрасывает объект в null
 public class FocusAction extends SystemExplicitAction {
-    private final PropertyDrawEntity property;
+    public final PropertyDrawEntity property;
 
     public FocusAction(PropertyDrawEntity property) {
         this.property = property;

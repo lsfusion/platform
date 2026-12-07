@@ -940,6 +940,20 @@ public class McpToolsIT {
         Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("property:McpFindElementsUses.mfuTitle", "used", "action"));
     }
 
+    // an action that works with a part of a form - an object, a group of objects, a group of filters, a property, a
+    // tab, a container - uses the form, and so does one that takes the form among the open ones; through the form -
+    // what the form uses. An action that names no form - a label of an open one - uses none
+    @Test
+    public void anActionUsesTheFormItWorksWith() throws Exception {
+        String actions = "action McpFindElementsUses.mfuPart" + String.join("\naction McpFindElementsUses.mfuPart", "Activate[]", "Active[]", "Close[]", "Container[]", "Expand[]",
+                "FilterGroup[]", "FilterGroups[]", "FilterProperty[]", "Filter[]", "FiltersProperty[]", "Filters[]", "Group[]", "Object[McpFindElementsUses.MfuOrder]", "Order[]",
+                "Orders[]", "Property[]", "Tab[]");
+        Assert.assertEquals(actions, related("form:McpFindElementsUses.mfuParts", "used", "action"));
+        Assert.assertEquals(actions, related("property:McpFindElementsUses.mfuPartPaid", "used", "action"));
+        Assert.assertEquals("form McpFindElementsUses.mfuParts", related("action:mfuPartTab", "uses", "form"));
+        Assert.assertEquals("", related("action:mfuPartLabel", "uses", "form"));
+    }
+
     // a form uses the actions it sets for the events of what it shows: of a change, of the context menu, of a key
     @Test
     public void aFormUsesTheActionsOfItsFieldsEvents() throws Exception {

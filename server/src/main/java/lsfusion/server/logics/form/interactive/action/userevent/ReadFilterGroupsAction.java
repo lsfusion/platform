@@ -14,7 +14,7 @@ import java.sql.SQLException;
 import static lsfusion.base.BaseUtils.nvl;
 
 public class ReadFilterGroupsAction extends SystemExplicitAction {
-    private final RegularFilterGroupEntity filterGroup;
+    public final RegularFilterGroupEntity filterGroup;
     private final LP<?> toProperty;
 
     public ReadFilterGroupsAction(RegularFilterGroupEntity filterGroup, LP<?> toProperty) {

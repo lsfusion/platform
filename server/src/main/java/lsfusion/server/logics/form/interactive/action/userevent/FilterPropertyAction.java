@@ -16,7 +16,7 @@ import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import java.sql.SQLException;
 
 public class FilterPropertyAction extends SystemExplicitAction {
-    private final PropertyDrawEntity property;
+    public final PropertyDrawEntity property;
 
     private final ClassPropertyInterface fromInterface;
 

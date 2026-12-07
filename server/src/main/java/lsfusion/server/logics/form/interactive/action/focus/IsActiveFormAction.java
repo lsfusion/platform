@@ -20,7 +20,7 @@ import static lsfusion.base.BaseUtils.nvl;
 public class IsActiveFormAction extends SystemExplicitAction {
 
     private LP<?> isActiveFormProperty;
-    private FormEntity requestedForm;
+    public final FormEntity requestedForm;
 
     public ImMap<Property, Boolean> aspectChangeExtProps(ImSet<Action<?>> recursiveAbstracts) {
         return getChangeProps(isActiveFormProperty.property);

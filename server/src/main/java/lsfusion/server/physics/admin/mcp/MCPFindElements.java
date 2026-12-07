@@ -23,8 +23,11 @@ import lsfusion.server.logics.classes.user.ConcreteCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 import lsfusion.server.logics.classes.user.set.ResolveOrObjectClassSet;
+import lsfusion.server.logics.form.interactive.ServerIdentityObject;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.group.Group;
+import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
+import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
@@ -42,6 +45,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.function.Predicate;
@@ -424,6 +428,9 @@ public class MCPFindElements {
     private final MAddMap<Object, MCPElement<?>> objectElements = MapFact.mAddMap(MapFact.override());
     // what each object met in a walk uses
     private final MAddExclMap<Object, ImSet<Object>> uses = MapFact.mAddExclMap();
+    // the form of each part of a form an action can work with (MCPElement.getFormPart) : a part does not keep its form,
+    // so the forms of the code are asked for theirs, when a walk first meets a part
+    private MAddExclMap<Object, FormEntity> partForms;
 
     private MCPFindElements(BusinessLogics BL, JSONObject args) {
         checkArguments(args, ARGUMENTS);
@@ -509,18 +516,42 @@ public class MCPFindElements {
     }
 
     // what an object uses : an element - as its kind tells; a property or an action that is none - one of no name, or one
-    // the platform makes for an element - what it is made of. What the statements that extend an element are made of
+    // the platform makes for an element - what it is made of; a part of a form - the form, so that an action that works
+    // with the part uses the form. What the statements that extend an element are made of
     // needs no walk of its own : the logics keeps it in the element - an implementation among the cases of the abstract
     // property or action, an aspect with its action, what extends a form in the form
     private ImSet<Object> getUses(Object object) {
         ImSet<Object> objectUses = uses.get(object);
         if (objectUses == null) {
             MCPElement<?> element = objectElements.get(object);
-            objectUses = element != null ? element.getUses() : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object) : SetFact.EMPTY();
+            objectUses = element != null ? element.getUses() : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object)
+                    : object instanceof ServerIdentityObject ? MCPElement.getUses(Collections.singleton(getPartForm(object))) : SetFact.EMPTY();
             uses.exclAdd(object, objectUses);
             checkDeadline(); // after : what an action uses is read through its compile, which is not interrupted
         }
         return objectUses;
+    }
+
+    // the form a part of a form is of; none of a part of a form the code does not declare
+    private FormEntity getPartForm(Object part) {
+        if (partForms == null) {
+            partForms = MapFact.mAddExclMap();
+            for (LogicsModule module : ThreadLocalContext.getBusinessLogics().getLogicModules())
+                for (FormEntity form : module.getNamedForms()) {
+                    for (GroupObjectEntity group : form.getGroupsIt()) {
+                        partForms.exclAdd(group, form);
+                        for (ObjectEntity object : group.getObjects())
+                            partForms.exclAdd(object, form);
+                    }
+                    for (Object filterGroup : form.getRegularFilterGroupsList())
+                        partForms.exclAdd(filterGroup, form);
+                    for (Object property : form.getPropertyDrawsIt())
+                        partForms.exclAdd(property, form);
+                    for (Object component : form.getRichDesign().getComponents())
+                        partForms.exclAdd(component, form);
+                }
+        }
+        return partForms.get(part);
     }
 
     // everything the objects use, themselves and through what they use; the objects are among it
