@@ -251,7 +251,7 @@ abstract class MCPElement<T> {
         return item;
     }
 
-    // what an answer has of a text however it is cut : the head of the statement - its first line, where what it
+    // what an answer has of a text however it is cut : its head - the first line, where as a rule what the statement
     // declares is named, with its caption and its parameters -, up to as many symbols. An element with none of its code
     // tells too little of itself for the room it takes
     private static final int HEAD_SYMBOLS = 120;
@@ -261,8 +261,8 @@ abstract class MCPElement<T> {
     // one - stays whole, so a longer start never takes less of the answer than a shorter one : what the search of the
     // longest start goes by. A character of two symbols is not parted
     private static String cut(String code, int codeSymbols) {
-        if (code == null)
-            return null;
+        if (code == null || code.length() <= codeSymbols) // the whole of it : no head is looked for
+            return code;
         int line = StringUtils.indexOfAny(code, '\r', '\n');
         int symbols = Math.max(codeSymbols, Math.min(line < 0 ? code.length() : line, HEAD_SYMBOLS));
         if (code.length() <= symbols)

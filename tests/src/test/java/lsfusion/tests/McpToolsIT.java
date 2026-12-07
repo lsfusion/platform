@@ -749,6 +749,9 @@ public class McpToolsIT {
         wholeLong.getJSONArray("items").getJSONObject(0).put("code", longCode.substring(0, 120) + "…");
         JSONObject heldLong = find(new JSONObject().put("names", new JSONArray().put("mfuLong")).put("maxSymbols", wholeLong.put("truncated", true).toString().length()));
         Assert.assertTrue(heldLong.toString(), heldLong.similar(wholeLong));
+        // ... and no fewer: a symbol under that - no item
+        JSONObject noneLong = find(new JSONObject().put("names", new JSONArray().put("mfuLong")).put("maxSymbols", wholeLong.toString().length() - 1));
+        Assert.assertTrue(noneLong.toString(), noneLong.getJSONArray("items").length() == 0 && noneLong.getInt("total") == 1 && noneLong.getBoolean("truncated"));
 
         // of many elements every code is cut to one length, or to its first line where that is longer: each element is
         // in the answer, a code the cut would not make shorter - its mark is six symbols of the answer - whole
@@ -770,6 +773,16 @@ public class McpToolsIT {
         Assert.assertTrue(first.toString(), first.toString().length() <= 700 && first.getInt("total") == 24 && first.getBoolean("truncated"));
         Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 24 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
         Assert.assertEquals("CLASS MfeLine 'Line';", first.getJSONArray("items").getJSONObject(1).getString("code"));
+        // ... each with no less than its first line : room for the first four, the fourth - the long description - with
+        // that line, holds the four, and a symbol under it three
+        JSONArray firstFour = new JSONArray();
+        for (int i = 0; i < 4; i++)
+            firstFour.put(new JSONObject(uncut.getJSONArray("items").getJSONObject(i).toString()));
+        firstFour.getJSONObject(3).put("code", code.substring(0, code.indexOf('\n')) + "…");
+        JSONObject headedFour = new JSONObject().put("total", 24).put("truncated", true).put("items", firstFour);
+        JSONObject heldFour = find(module.put("maxSymbols", headedFour.toString().length()));
+        Assert.assertTrue(heldFour.toString(), heldFour.similar(headedFour));
+        Assert.assertEquals(3, find(module.put("maxSymbols", headedFour.toString().length() - 1)).getJSONArray("items").length());
     }
 
     // what the tool does not take is refused, not left out of the search
