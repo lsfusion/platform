@@ -1053,7 +1053,7 @@ public class McpToolsIT {
         Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase",
                 names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElements")).put("relatedDirection", "uses"))));
         Assert.assertEquals("module System", names(find(new JSONObject().put("elementTypes", new JSONArray().put("module")).put("names", new JSONArray().put("^System$"))
-                .put("relatedElements", new JSONArray().put("module:Security")).put("relatedDirection", "uses"))));
+                .put("relatedElements", new JSONArray().put("module:Time")).put("relatedDirection", "uses")))); // it requires that one module
         Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase",
                 names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElementsBase")).put("relatedDirection", "used"))));
     }

@@ -63,7 +63,6 @@ public class ClassFormSelector implements FormSelector<ClassFormSelector.Virtual
         return null;
     }
 
-    // the form the code sets for the class, if it sets one
     public FormEntity getDeclaredForm() {
         return cls.getDeclaredForm(edit);
     }
