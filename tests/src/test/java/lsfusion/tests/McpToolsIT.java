@@ -598,14 +598,13 @@ public class McpToolsIT {
                 names(find(total.put("relatedDirection", "used"))));
 
         // what uses the number: the property computed from it, the action that changes it, the form that shows it, the
-        // navigator's element of that form and the folder it is in, the statements made of it
+        // navigator's element of that form, the statements made of it
         JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
         Assert.assertEquals(String.join("\n",
                 "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
                 "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
                 "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
                 "form McpFindElements.mfeOrders",
-                "navigatorElement McpFindElements.mfeFolder",
                 "navigatorElement McpFindElements.mfeOrders",
                 "event McpFindElements(51:1)",
                 "calculatedEvent McpFindElements(52:1)",
@@ -872,6 +871,20 @@ public class McpToolsIT {
     // everything the element uses
     private static String uses(String element) throws Exception {
         return names(find(new JSONObject().put("relatedElements", new JSONArray().put(element)).put("relatedDirection", "uses")));
+    }
+
+    // an element of the navigator uses the folder it is in, and the folder does not use what is in it: a folder is no
+    // user of what the forms in it show, and what is in a folder is found as what uses it. The root of the navigator,
+    // where an element that names no folder is put, is no use
+    @Test
+    public void aNavigatorElementUsesTheFolderItIsIn() throws Exception {
+        String folderAndForm = "navigatorElement McpFindElementsUses.mfuFolder\nnavigatorElement McpFindElementsUses.mfuOrders";
+        Assert.assertEquals(folderAndForm, related("navigatorElement:McpFindElementsUses.mfuOrders", "uses", "navigatorElement"));
+        Assert.assertEquals(folderAndForm, related("navigatorElement:McpFindElementsUses.mfuFolder", "used", "navigatorElement"));
+        Assert.assertEquals("navigatorElement McpFindElementsUses.mfuOrders", related("form:McpFindElementsUses.mfuOrders", "used", "navigatorElement"));
+        // of the whole logic
+        Assert.assertEquals("navigatorElement McpFindElementsUses.mfuFolder", names(find(new JSONObject().put("relatedElements", new JSONArray().put("navigatorElement:McpFindElementsUses.mfuFolder"))
+                .put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("navigatorElement")))));
     }
 
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the

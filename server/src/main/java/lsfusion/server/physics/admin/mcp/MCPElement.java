@@ -383,10 +383,14 @@ abstract class MCPElement<T> {
             return BaseUtils.nullEmpty(object.getCaption());
         }
 
-        // the elements in it and its window; the properties it is drawn by; the action it runs and the form it opens
+        // the folder it is in - not the root of the navigator, which takes what names no folder - and its window; the
+        // properties it is drawn by; the action it runs and the form it opens. Not the elements in it : it is they that
+        // refer to it
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
-            addUses(mUses, object.getChildren());
+            NavigatorElement folder = object.getParent();
+            if (folder != null && folder.getParent() != null)
+                mUses.add(folder);
             addUse(mUses, object.getWindow());
             addUse(mUses, object.getHeaderProperty());
             addUse(mUses, object.getShowIfProperty());

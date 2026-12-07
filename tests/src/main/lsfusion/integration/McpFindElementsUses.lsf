@@ -34,3 +34,10 @@ FORM mfuEdited 'Edited'
 
 // a class of static objects inherits their class with no word of its code
 CLASS MfuState { mfuNew 'New' }
+
+// an element of the navigator uses the folder it is in
+NAVIGATOR {
+    NEW FOLDER mfuFolder 'Uses' WINDOW toolbar {
+        NEW mfuOrders;
+    }
+}
