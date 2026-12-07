@@ -39,7 +39,7 @@ All code:
 - **C1** Abstract bases for families of kinds; what siblings share lives once.
 - **C2** No type without a meaning of its own.
 - **C3** Siblings are symmetric.
-- **C4** One vocabulary, the platform's: few names, preferably short.
+- **C4** One vocabulary, the platform's: few names, preferably short, related ones styled alike.
 - **C5** Override the step that varies: no override calls `super` with other arguments.
 - **H1** Comments say why.
 
@@ -403,8 +403,12 @@ axis use the same kind words; a platform class with a React counterpart is `GPla
 rename is for meaning, and is made on every sibling at once (otherwise master's names stay: K3). A `GPropertyDraw` is a
 `property`, never a `draw`.
 
-*Why:* one term per concept, as short as it can be: a second term suggests a second concept, and a name that tells
-what the code does has to change whenever the code does.
+Names that go together — kinds of one operation, a getter and its setter — are styled alike: what they share is said
+with the same words in the same form, both with the type word or both without it, and they differ only where their
+meaning does (`wrap` beside `deferWrap`, not `wrapProperty` beside `deferWrap`); twins share one name (C3).
+
+*Why:* one term per concept, as short as it can be: a second term suggests a second concept, names styled apart hide
+that they go together, and a name that tells what the code does has to change whenever the code does.
 
 *Example:* a first version's `NodeState` ← concrete `GroupNode` ← `RowsNode` came in `4ffbac064f` as `Node` ←
 `PropertiesNode` ← abstract `GroupNode` ← final `PanelGroupNode` / `RowsGroupNode` (C1 and C4 at once); a first
