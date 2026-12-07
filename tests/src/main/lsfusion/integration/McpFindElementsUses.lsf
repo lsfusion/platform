@@ -59,3 +59,6 @@ mfuSquare (MfuRound r) { CHANGECLASS r TO MfuSquare; }
 
 // a statement whose first line is longer than what an answer always keeps of a code
 mfuLong 'A caption long enough for the first line of this statement to be longer than the hundred and twenty symbols an answer keeps' = DATA INTEGER ();
+
+// a property given by its signature as the code writes it: a built-in class with its length, a class of this module
+mfuSized = DATA INTEGER (STRING[10], MfuOrder);

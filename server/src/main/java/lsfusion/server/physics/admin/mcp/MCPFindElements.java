@@ -12,6 +12,7 @@ import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.base.col.interfaces.mutable.add.MAddMap;
 import lsfusion.base.lambda.set.FullFunctionSet;
 import lsfusion.base.lambda.set.FunctionSet;
+import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.metacode.MetaCodeFragment;
@@ -32,7 +33,9 @@ import lsfusion.server.physics.admin.files.JsonToolArgs;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import lsfusion.server.physics.dev.id.name.ClassCanonicalNameUtils;
+import lsfusion.server.physics.dev.id.name.CompoundNameUtils;
 import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
+import lsfusion.server.physics.dev.id.name.PropertyCompoundNameParser;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -107,8 +110,8 @@ public class MCPFindElements {
     }
 
     // one of `relatedElements` : an element by its type and name - the canonical one, or the one without the namespace,
-    // for every namespace that has it; of a property or an action with its signature or, for every one of the name,
-    // without -, or by where its statement is
+    // for every namespace that has it; of a property or an action with its signature - as its canonical name has it or
+    // as the code writes one - or, for every one of the name, without -, or by where its statement is
     private static class Seed {
         // Module(line:column), as the answer gives a location
         private static final Pattern LOCATION = Pattern.compile("(.+)\\((\\d{1,9}):(\\d{1,9})\\)");
@@ -146,8 +149,10 @@ public class MCPFindElements {
         // the elements it gives : by a name - those it is; by a location - those of the statement closest to it. A
         // statement of an element is its own or one that extends it, of whatever module
         private ImList<MCPElement<?>> of(ImList<MCPElement<?>> elements) {
-            if (type != null)
-                return elements.filterList(this::is);
+            if (type != null) {
+                ImList<MCPElement<?>> named = elements.filterList(this::is);
+                return named.isEmpty() ? ofSignature(elements) : named;
+            }
 
             long closest = -1;
             MList<MCPElement<?>> mClosest = ListFact.mList();
@@ -163,6 +168,24 @@ public class MCPFindElements {
                 }
             }
             return mClosest.immutableList();
+        }
+
+        // the properties or the actions of a name with a signature no canonical name has - one written as the code
+        // writes it, a class without its namespace, a built-in one with its length : those of the name whose parameters
+        // are of the classes it names. A signature the platform does not read, a class it does not find, gives none
+        private ImList<MCPElement<?>> ofSignature(ImList<MCPElement<?>> elements) {
+            int signature = name.indexOf(PropertyCanonicalNameUtils.signatureLBracket);
+            if (signature < 0 || type != MCPElement.Type.PROPERTY && type != MCPElement.Type.ACTION)
+                return ListFact.EMPTY();
+
+            ImList<ResolveClassSet> classes;
+            try {
+                classes = ListFact.fromJavaList(new PropertyCompoundNameParser(ThreadLocalContext.getBusinessLogics(), name).getSignature());
+            } catch (CompoundNameUtils.ParseException e) {
+                return ListFact.EMPTY();
+            }
+            Seed unsigned = new Seed(type.name + ":" + name.substring(0, signature));
+            return elements.filterList(element -> unsigned.is(element) && element.getClasses().equals(classes));
         }
 
         // how close a statement is to the location : the closest starts there; then the one that has it inside, the

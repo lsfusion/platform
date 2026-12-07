@@ -1018,6 +1018,25 @@ public class McpToolsIT {
                 names(find(new JSONObject().put("elementTypes", new JSONArray().put("Class")).put("modules", new JSONArray().put(MFE)).put("requiredModules", false))));
     }
 
+    // a property or an action of `relatedElements` is given by a signature written as the code writes one too - a class
+    // without its namespace, a built-in class with its length -, which its canonical name has not
+    @Test
+    public void anElementIsGivenByASignatureAsTheCodeWritesIt() throws Exception {
+        String sized = names(find(new JSONObject().put("names", new JSONArray().put("mfuSized"))));
+        Assert.assertTrue(sized, sized.startsWith("property McpFindElementsUses.mfuSized[") && !sized.contains("10"));
+        Assert.assertEquals(sized, related("property:mfuSized[STRING[10], MfuOrder]", "uses", "property"));
+        Assert.assertEquals(sized, related("property:McpFindElementsUses.mfuSized[STRING[10],McpFindElementsUses.MfuOrder]", "uses", "property"));
+        // as the canonical name has it - as before
+        Assert.assertEquals(sized, related(sized.replace("property ", "property:"), "uses", "property"));
+
+        // the classes are those of the parameters, each as it is, a string with its length; a class there is none of
+        // and what is no signature give no element
+        for (String signature : new String[]{"STRING[20], MfuOrder", "MfuOrder", "STRING[10], MfuNoSuch", "STRING[10"}) {
+            String seed = "property:mfuSized[" + signature + "]";
+            Assert.assertTrue(seed, findError(new JSONObject().put("relatedElements", new JSONArray().put(seed))).contains("no element `" + seed + "`"));
+        }
+    }
+
     // a class of `classes` given without its namespace is the class of that name in every namespace; a built-in class
     // is none of the filter's, and the refusal says so
     @Test
