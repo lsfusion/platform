@@ -46,6 +46,7 @@ import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -585,18 +586,24 @@ class MCPFindElements {
         return partForms.get(part);
     }
 
+    // the objects, and all that is reached from them by the links : each object is asked for its links once, so a
+    // cycle of them ends
+    private ImSet<Object> walk(Iterable<Object> objects, Function<Object, Iterable<Object>> links) {
+        MSet<Object> mWalked = SetFact.mSet();
+        Deque<Object> left = new ArrayDeque<>();
+        for (Object object : objects)
+            if (!mWalked.add(object))
+                left.add(object);
+        while (!left.isEmpty())
+            for (Object linked : links.apply(left.remove()))
+                if (!mWalked.add(linked))
+                    left.add(linked);
+        return mWalked.immutable();
+    }
+
     // everything the objects use, themselves and through what they use; the objects are among it
     private ImSet<Object> getAllUses(Iterable<Object> objects) {
-        MSet<Object> mAllUses = SetFact.mSet();
-        Deque<Object> walked = new ArrayDeque<>();
-        for (Object object : objects)
-            if (!mAllUses.add(object))
-                walked.add(object);
-        while (!walked.isEmpty())
-            for (Object use : getUses(walked.remove()))
-                if (!mAllUses.add(use))
-                    walked.add(use);
-        return mAllUses.immutable();
+        return walk(objects, this::getUses);
     }
 
     // those of the objects that use one of the seeds, themselves or through what they use; a seed among the objects is one
@@ -613,21 +620,11 @@ class MCPFindElements {
                 mUsedBy.add(object);
             }
         }
-
-        MSet<Object> mUsing = SetFact.mSet();
-        Deque<Object> walked = new ArrayDeque<>();
-        for (Object seed : seeds)
-            if (!mUsing.add(seed))
-                walked.add(seed);
-        while (!walked.isEmpty()) {
+        return walk(seeds, use -> {
             checkDeadline();
-            MList<Object> mUsedBy = usedBy.get(walked.remove());
-            if (mUsedBy != null)
-                for (int i = 0, size = mUsedBy.size(); i < size; i++)
-                    if (!mUsing.add(mUsedBy.get(i)))
-                        walked.add(mUsedBy.get(i));
-        }
-        return mUsing.immutable();
+            MList<Object> mUsedBy = usedBy.get(use);
+            return mUsedBy != null ? mUsedBy.immutableList() : ListFact.<Object>EMPTY();
+        });
     }
 
     // within maxSymbols : every element with its code where the answer holds that; else every code cut to its start -
