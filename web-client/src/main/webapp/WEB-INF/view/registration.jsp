@@ -21,7 +21,7 @@
                 if (document.getElementById('password').value !==
                     document.getElementById('repeatPassword').value) {
                     document.getElementById('message').style.color = 'red';
-                    document.getElementById('message').innerHTML = '<%= ServerMessages.getString(request, "password.not.match") %>';
+                    document.getElementById('message').innerHTML = <%= ServerMessages.getScriptString(request, "password.not.match") %>;
                     document.getElementById('submit').disabled = true;
                 } else {
                     document.getElementById('submit').disabled = false;

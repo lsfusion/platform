@@ -1,5 +1,6 @@
 package lsfusion.tests;
 
+import com.microsoft.playwright.Page;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -18,6 +19,27 @@ public class UiRegistrationIT extends UiTest {
             open("UiRegistration.uiRegistration", page.locator("[lsfusion-container='UiRegistration.hrDisable']"));
         }
         loginOffersRegistration(false);
+    }
+
+    // the script of the registration page shows a text of the message bundle, which the page writes into it as a
+    // literal
+    @Test
+    public void theRegistrationPageSaysThatThePasswordsDiffer() throws Exception {
+        try {
+            open("UiRegistration.uiRegistration", page.locator("[lsfusion-container='UiRegistration.hrEnable']"));
+            loginOffersRegistration(true);
+
+            Page tab = page.context().newPage();
+            tab.navigate(webClient() + "/registration");
+            tab.locator("#password").fill("one");
+            tab.locator("#repeatPassword").fill("another");
+            tab.locator("#repeatPassword").press("End"); // the script compares the passwords as a key comes up
+            Assert.assertEquals("Password mismatch", tab.locator("#message").innerText()); // the browser asks for English
+            Assert.assertTrue(tab.locator("#submit").isDisabled());
+        } finally {
+            open("UiRegistration.uiRegistration", page.locator("[lsfusion-container='UiRegistration.hrDisable']"));
+            loginOffersRegistration(false); // the test after this one finds registration off
+        }
     }
 
     // the server applies the change a moment after the click, and the settings are dropped with its answer : the login

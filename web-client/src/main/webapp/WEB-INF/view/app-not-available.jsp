@@ -21,7 +21,7 @@
         function invertIntervalState() {
             let button = document.getElementById("timerAction");
             if (interval == null) {
-                button.innerHTML = "<%= ServerMessages.getString(request, "app.server.unavailable.timer.stop") %>";
+                button.innerHTML = <%= ServerMessages.getScriptString(request, "app.server.unavailable.timer.stop") %>;
                 interval = setInterval(() => {
                     if (timeToReconnect > 0) {
                         timeToReconnect = timeToReconnect - 1;
@@ -34,7 +34,7 @@
                     document.getElementById("reconnectTime").innerHTML = timeToReconnect;
                 }, 1000);
             } else {
-                button.innerHTML = "<%= ServerMessages.getString(request, "app.server.unavailable.timer.start") %>";
+                button.innerHTML = <%= ServerMessages.getScriptString(request, "app.server.unavailable.timer.start") %>;
                 clear();
             }
         }

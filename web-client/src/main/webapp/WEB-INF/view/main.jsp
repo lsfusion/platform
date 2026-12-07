@@ -255,13 +255,13 @@
                                 title: "${title}",
                                 options: {
                                     icon: "${logicsIcon}",
-                                    body: "<%= ServerMessages.getString(request, "executed.successfully") %>"
+                                    body: <%= ServerMessages.getScriptString(request, "executed.successfully") %>
                                 }
                             },
                             focusNotification: {
-                                title: "<%= ServerMessages.getString(request, "push.notification.tab.already.opened") %>",
+                                title: <%= ServerMessages.getScriptString(request, "push.notification.tab.already.opened") %>,
                                 options: {
-                                    body: "<%= ServerMessages.getString(request, "push.notification.can.close.tab") %>"
+                                    body: <%= ServerMessages.getScriptString(request, "push.notification.can.close.tab") %>
                                 }
                             }
                         });

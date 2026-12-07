@@ -597,7 +597,7 @@ public class MainController {
     }
 
     // a string literal of a page's script: no "<" in the value ends or escapes the script element
-    private static String getScriptString(String value) {
+    public static String getScriptString(String value) {
         return JSONObject.quote(value).replace("<", "\\u003c");
     }
 

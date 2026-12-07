@@ -16,9 +16,10 @@ import static org.junit.Assert.assertTrue;
 
 // A view writes a value so that the browser takes it as the value whatever it holds: a ${...} goes into the markup
 // through fn:escapeXml, in quotes in an attribute, and into a script only as a literal the controller makes, standing
-// as an expression of its own; a <%= %> writes a text of the message bundle. Not checked are the attributes of the JSP
-// actions that read a value rather than write it, and the client's own page, drawn after a login, which writes the
-// application's settings into its markup and its scripts
+// as an expression of its own; a <%= %> writes a text of the message bundle, into a script likewise as a literal,
+// which the bundle makes of the text. Not checked are the attributes of the JSP actions that read a value rather than
+// write it, and what the client's own page, drawn after a login, writes besides the texts of the bundle: the
+// application's settings, into its markup and its scripts
 public class ViewValuesTest {
 
     private static final String CLIENT_PAGE = "main.jsp";
@@ -33,18 +34,20 @@ public class ViewValuesTest {
     private static final Pattern ESCAPED = Pattern.compile("fn:escapeXml\\([^()?:]*\\)");
     private static final Pattern EXPRESSION = Pattern.compile("<%=(.*?)%>", Pattern.DOTALL);
     private static final Pattern MESSAGE = Pattern.compile("ServerMessages\\.getString\\(request, \"[^\"]*\"\\)");
+    private static final Pattern SCRIPT_MESSAGE = Pattern.compile("ServerMessages\\.getScriptString\\(request, \"[^\"]*\"\\)");
 
     @Test
     public void viewsWriteValuesAsText() throws Exception {
-        File[] views = new File("src/main/webapp/WEB-INF/view").listFiles((dir, name) -> name.endsWith(".jsp") && !name.equals(CLIENT_PAGE));
+        File[] views = new File("src/main/webapp/WEB-INF/view").listFiles((dir, name) -> name.endsWith(".jsp"));
         assertTrue(views != null && views.length > 0);
 
         List<String> unescaped = new ArrayList<>();
         for (File view : views) {
             String page = new String(Files.readAllBytes(view.toPath()), StandardCharsets.UTF_8);
+            boolean clientPage = view.getName().equals(CLIENT_PAGE);
 
             Matcher el = EL.matcher(page);
-            while (el.find()) {
+            while (!clientPage && el.find()) {
                 String value = el.group(1).trim();
                 if (!inReadingAction(page, el.start()) && !(inScript(page, el.start())
                         ? SCRIPT_LITERALS.contains(value) && !inString(page, el.start()) && wholeExpression(page, el.start(), el.end())
@@ -53,9 +56,13 @@ public class ViewValuesTest {
             }
 
             Matcher expression = EXPRESSION.matcher(page);
-            while (expression.find())
-                if (!MESSAGE.matcher(expression.group(1).trim()).matches())
+            while (expression.find()) {
+                String value = expression.group(1).trim();
+                if (!(clientPage && !value.contains("ServerMessages")) && !(inScript(page, expression.start())
+                        ? SCRIPT_MESSAGE.matcher(value).matches() && !inString(page, expression.start()) && wholeExpression(page, expression.start(), expression.end())
+                        : MESSAGE.matcher(value).matches()))
                     unescaped.add(view.getName() + ": " + expression.group());
+            }
         }
         assertEquals(new ArrayList<>(), unescaped);
     }
