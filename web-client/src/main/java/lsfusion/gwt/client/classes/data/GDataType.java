@@ -26,7 +26,7 @@ public abstract class GDataType extends GType implements GClass {
     public String formatISOString(PValue value) {
         return String.valueOf(PValue.convertFileValueBack(value));
     }
-    // ... and back, null where the type does not read such a text - a boolean, a color, an interval -: what a row's key is
+    // ... and back, null where the type does not read such a text - a file, a text search's value -: what a row's key is
     // read back by (GGroupObjectValue.fromKeyString)
     public PValue parseISOString(String value) throws ParseException {
         return null;

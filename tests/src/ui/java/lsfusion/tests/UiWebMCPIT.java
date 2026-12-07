@@ -4,6 +4,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.Test;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -985,16 +986,17 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(CLIENT_TOOL + " error: the key names no row of group 'p' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now",
                 callForm("changeProperty", "{\"property\":\"p.quantity\",\"row\":\"" + b + "|" + far + "\",\"value\":1}"));
         assertEquals(CLIENT_TOOL + " error: '" + far + "' is no row the form has of group 'p': a row is named by the `lsfusion-row` of its element, or, in a"
-                + " list, by its key: its objects' ids, joined by '|' - of a number, string, date or time object, its value; a '|' or a '%' in a value as %7C, %25", callForm("changeObject",
+                + " list, by its key: its objects' ids, joined by '|' - of a number, string, logical, date, time, color or interval object, its value as the state"
+                + " gives it; a '|' or a '%' in a value as %7C, %25", callForm("changeObject",
                 "{\"group\":\"p\",\"row\":" + far + "}"));
     }
 
     // ... and a row of a group of objects of built-in classes, by its key - an object's value: a number, a date as its ISO
-    // string; of several objects their parts joined by '|' -, though the client does not have it, as the page writes the
-    // key of a row it has: a property changed in it, the row made the current one. A row it has, by its key in another
-    // spelling of its values - 2.0 for 2 -, is that row, made the current one in a batch too. A value the group's filter
-    // leaves out the server refuses, a key that is no number of a group of numbers the page, as a key of a shape the
-    // page does not write
+    // string, a logical, a color, an interval as the state gives them; of several objects their parts joined by '|' -,
+    // though the client does not have it, as the page writes the key of a row it has: a property changed in it, the row
+    // made the current one. A row it has, by its key in another spelling of its values - 2.0 for 2 -, is that row, made
+    // the current one in a batch too. A value the group's filter leaves out the server refuses, a key that is no number
+    // of a group of numbers the page, as a key of a shape the page does not write
     @Test
     public void aRowOfObjectsOfBuiltInClassesIsNamedByTheirValues() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1019,6 +1021,15 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("december", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPDayNote(2026_12_01)"), VALUES));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"m.mark\",\"row\":\"250|" + a + "\",\"value\":7}"));
         assertEquals("7", call("lsfusion_eval", String.format(eval, "GROUP MAX UiWebMCP.uiWebMCPNumberMark(250, UiWebMCP.UiWebMCPItem i)"), VALUES));
+        // ... of objects of a logical, a color and an interval class too, by the texts the state gives them - `true`,
+        // `#rrggbb`, `<from>.<to>`, the bounds in milliseconds -, in another spelling too: `TRUE`, `#0000FA`
+        long day = 86_400_000L, firstDay = (LocalDate.of(2026, 1, 1).toEpochDay() + 1) * day, farDay = firstDay + 249 * day;
+        assertThat(form.locator("tr[lsfusion-group='r']").first()).hasAttribute("lsfusion-row", "1|true|#fa0000|" + firstDay + "." + firstDay);
+        String kinds = "250|true|#0000fa|" + farDay + "." + farDay;
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"r.kindNote\",\"row\":\"" + kinds + "\",\"value\":\"kinds\"}"));
+        assertEquals("kinds", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(250)"), VALUES));
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"r\",\"row\":\"250|TRUE|#0000FA|" + farDay + "." + farDay + "\"}"));
+        assertEquals(kinds, call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"r\"],\"count\":0}}", "answer => String(answer.groups.r.current.key)"));
 
         // a key of a shape the page does not write: a number with its length, as `<length>:<value>`, and more parts than
         // the group has objects

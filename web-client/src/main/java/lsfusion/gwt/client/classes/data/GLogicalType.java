@@ -66,6 +66,14 @@ public class GLogicalType extends GDataType {
         return PValue.getBooleanValue(value) ? "true" : "false";
     }
 
+    // a logical's text, as the form's state gives it: true or false, in any case, read as a paste is (parseString) -
+    // false no value of a two-state logical; another text, which a paste takes for false, no value, so no typo names the
+    // false row
+    @Override
+    public PValue parseISOString(String value) throws ParseException {
+        return value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false") ? parseString(value, null) : null;
+    }
+
     @Override
     public String toString() {
         return ClientMessages.Instance.get().typeLogicalCaption();

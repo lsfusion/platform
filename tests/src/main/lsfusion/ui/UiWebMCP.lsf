@@ -194,6 +194,9 @@ uiWebMCPNumberNote 'Note' = DATA STRING[50] (INTEGER);
 uiWebMCPDay 'Day' (DATE d) = d;
 uiWebMCPDayNote 'Note' = DATA STRING[50] (DATE);
 uiWebMCPNumberMark 'Mark' = DATA INTEGER (INTEGER, UiWebMCPItem);
+// a color and a period of a number: what a list of objects of a logical, a color and an interval class has by it
+uiWebMCPColor (INTEGER q) = IF q > 150 THEN RGB(0, 0, 250) ELSE RGB(250, 0, 0);
+uiWebMCPPeriod (INTEGER q) = interval(sum(2026_01_01, q), sum(2026_01_01, q));
 
 FORM uiWebMCPNumbers 'WebMCP numbers'
     OBJECTS n = INTEGER
@@ -210,6 +213,11 @@ FORM uiWebMCPNumbers 'WebMCP numbers'
     PROPERTIES READONLY kNumber = uiWebMCPNumber(k), item = uiWebMCPName(i)
     PROPERTIES mark = uiWebMCPNumberMark(k, i)
     FILTERS iterate(k, 1, 300), uiWebMCPName(i) = 'a'
+
+    OBJECTS r = (q = INTEGER, b = BOOLEAN, c = COLOR, p = INTERVAL[DATE])
+    PROPERTIES READONLY kindNumber = uiWebMCPNumber(q)
+    PROPERTIES kindNote = uiWebMCPNumberNote(q)
+    FILTERS iterate(q, 1, 300), b = TRUE, c = uiWebMCPColor(q), p = uiWebMCPPeriod(q)
 ;
 
 NAVIGATOR {

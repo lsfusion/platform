@@ -5154,7 +5154,7 @@ public class GReactFormDataTest extends GWTTestCase {
         f.apply(shown);
         JavaScriptObject items = field(f.sa.controller, "items");
         assertNull(refusedChange(field(items, "tint"), "#00FF00", f.row("1")));
-        assertEquals(PValue.getPValue(new ColorDTO("00FF00")), f.changedTo);
+        assertEquals(PValue.getPValue(new ColorDTO("00ff00")), f.changedTo); // its digits in lower case, as the server sends them
         assertNull(refusedChange(field(items, "period"), "-5.3000", f.row("1"))); // a bound before 1970
         assertEquals(PValue.getPValue(-5L, 3000L), f.changedTo);
         refused = refusedChange(field(items, "tint"), "#0f0", f.row("1"));

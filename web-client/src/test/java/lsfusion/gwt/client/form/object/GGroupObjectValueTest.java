@@ -5,16 +5,21 @@ import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GColorType;
+import lsfusion.gwt.client.classes.data.GDateIntervalType;
 import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GDoubleType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GNumericType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.classes.data.GTimeType;
+import lsfusion.gwt.client.form.property.cell.classes.ColorDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GDateDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
+import lsfusion.gwt.client.form.property.cell.classes.GIntervalValue;
 import lsfusion.gwt.client.form.property.cell.classes.GNumericDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GTimeDTO;
 
@@ -22,8 +27,8 @@ import java.io.Serializable;
 
 // A row's key as the page writes it (toKeyString) and read back within its group (fromKeyString): each object's value
 // as its type writes it exactly, in no locale, and reads it back - of a custom class its id, a number as JS writes it, a
-// date or a time in ISO with its seconds and milliseconds, a string as it is -, the parts joined by '|', a '|' or a '%'
-// within a part escaped
+// date or a time in ISO with its seconds and milliseconds, a string as it is, a logical, a color and an interval as the
+// state gives them -, the parts joined by '|', a '|' or a '%' within a part escaped
 public class GGroupObjectValueTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
@@ -66,6 +71,9 @@ public class GGroupObjectValueTest extends GWTTestCase {
         object(16, GTimeType.instance);
         object(17, GDateTimeType.instance);
         object(18, new GNumericType());
+        object(19, GLogicalType.instance);
+        object(20, GColorType.instance);
+        object(21, GDateIntervalType.instance);
         return new GGroupObjectValueBuilder()
                 .put(10, new GCustomObjectValue(31228, 5L))
                 .put(11, 250)
@@ -76,11 +84,14 @@ public class GGroupObjectValueTest extends GWTTestCase {
                 .put(16, new GTimeDTO(12, 30, 0, 0))
                 .put(17, new GDateTimeDTO(2026, 3, 5, 12, 30, 0, 250))
                 .put(18, new GNumericDTO(12.25))
+                .put(19, true)
+                .put(20, new ColorDTO("fa0000"))
+                .put(21, new GIntervalValue(1000, 2000))
                 .toGroupObjectValue();
     }
 
     public void testARowsKeyWritesEachValueAsItsTypeWritesItExactly() {
-        assertEquals("31228|250|5000000000|a%7Cb:c|2026-03-05|1.5|12:30:00.000|2026-03-05T12:30:00.250|12.25",
+        assertEquals("31228|250|5000000000|a%7Cb:c|2026-03-05|1.5|12:30:00.000|2026-03-05T12:30:00.250|12.25|true|#fa0000|1000.2000",
                 everyClassRow().toKeyString(form));
     }
 
@@ -97,6 +108,9 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals(new GTimeDTO(12, 30, 0, 0), valueAt(read, 6));
         assertEquals(new GDateTimeDTO(2026, 3, 5, 12, 30, 0, 250), valueAt(read, 7));
         assertEquals(new GNumericDTO(12.25), valueAt(read, 8));
+        assertEquals(true, valueAt(read, 9));
+        assertEquals(new ColorDTO("fa0000"), valueAt(read, 10));
+        assertEquals(new GIntervalValue(1000, 2000), valueAt(read, 11));
     }
 
     // ... and read as its type reads it, coerced as a paste or an agent's value is: another spelling of a value names
@@ -109,6 +123,35 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals(250, valueAt(GGroupObjectValue.fromKeyString(group, "+250"), 0));
         assertEquals(1, valueAt(GGroupObjectValue.fromKeyString(group, "1.25"), 0));
         assertNull(GGroupObjectValue.fromKeyString(group, "many"));
+    }
+
+    // ... a logical, a color and an interval by their texts - `true`, `#rrggbb`, `<from>.<to>` -, read as their types
+    // read them: a logical's true in any case, a color's digits in lower case, as the server sends them; a text of no
+    // value names no row, an interval's end bound below zero none either
+    public void testALogicalAColorAndAnIntervalAreReadByTheirTexts() {
+        object(19, GLogicalType.instance);
+        object(20, GColorType.instance);
+        object(21, GDateIntervalType.instance);
+
+        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "TRUE|#FA0000|-5.3000"); // a bound before 1970
+        assertNotNull(read);
+        assertEquals(true, valueAt(read, 0));
+        assertEquals(new ColorDTO("fa0000"), valueAt(read, 1));
+        assertEquals(new GIntervalValue(-5, 3000), valueAt(read, 2));
+        assertEquals("true|#fa0000|-5.3000", read.toKeyString(form));
+        assertNull(GGroupObjectValue.fromKeyString(group, "false|#fa0000|-5.3000")); // no value of a two-state logical
+        assertNull(GGroupObjectValue.fromKeyString(group, "true|red|-5.3000"));
+        assertNull(GGroupObjectValue.fromKeyString(group, "true|#fa0000|1000-2000"));
+        assertNull(GGroupObjectValue.fromKeyString(group, "true|#fa0000|5.-2")); // an end bound no decimal's digits are
+    }
+
+    // ... a three-state logical's false too, and no other text: no typo names the false row, as a paste would take it
+    public void testAThreeStateLogicalReadsFalseAndNoOtherText() {
+        object(19, GLogicalType.threeStateInstance);
+
+        assertEquals(false, valueAt(GGroupObjectValue.fromKeyString(group, "false"), 0));
+        assertEquals(false, valueAt(GGroupObjectValue.fromKeyString(group, "FALSE"), 0));
+        assertNull(GGroupObjectValue.fromKeyString(group, "flase"));
     }
 
     // ... and a number only finite: NaN and an infinity are no value of a number class

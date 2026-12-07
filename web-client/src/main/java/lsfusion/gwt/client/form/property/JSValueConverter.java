@@ -7,6 +7,7 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GADateType;
 import lsfusion.gwt.client.classes.data.GColorType;
+import lsfusion.gwt.client.classes.data.GDataType;
 import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GFileType;
 import lsfusion.gwt.client.classes.data.GIntegralType;
@@ -15,7 +16,6 @@ import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GTimeType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
-import lsfusion.gwt.client.form.property.cell.classes.ColorDTO;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 
 import java.io.Serializable;
@@ -60,23 +60,10 @@ public class JSValueConverter {
             return fromJSDate((GADateType) type, value);
         // a color and an interval go out as strings of their own (convertToJSValue: the value's toString), and come
         // back as what they are - a string the server is handed for one is no color and no interval to it
-        if (type instanceof GColorType) {
-            String color = GwtClientUtils.isJSString(value) ? toString(value) : null; // "#rrggbb" (ColorDTO)
-            if (color == null || !color.matches("#[0-9a-fA-F]{6}"))
-                throw GwtClientUtils.refusal(notTakenBack(value, "a color", "'#rrggbb'"));
-            return PValue.getPValue(new ColorDTO(color.substring(1)));
-        }
-        if (type instanceof GIntervalType) {
-            String interval = GwtClientUtils.isJSString(value) ? toString(value) : null; // "<from>.<to>" (GIntervalValue)
-            int dot = interval != null ? interval.indexOf('.') : -1;
-            try {
-                if (dot > 0)
-                    return PValue.getPValue(Long.parseLong(interval.substring(0, dot)), Long.parseLong(interval.substring(dot + 1)));
-            } catch (NumberFormatException e) {
-                // said below, as a string with no dot is
-            }
-            throw GwtClientUtils.refusal(notTakenBack(value, "an interval", "'<from>.<to>', its bounds in milliseconds"));
-        }
+        if (type instanceof GColorType)
+            return fromOwnString((GDataType) type, value, "a color", "'#rrggbb'");
+        if (type instanceof GIntervalType)
+            return fromOwnString((GDataType) type, value, "an interval", "'<from>.<to>', its bounds in milliseconds");
 
         return PValue.getPValue(toString(value));
     }
@@ -94,6 +81,17 @@ public class JSValueConverter {
         } catch (ParseException ignored) {
         }
         throw GwtClientUtils.refusal(GwtClientUtils.jsonStringify(value) + " is not a date: a date is given as a Date, or as its ISO string");
+    }
+    // ... and a value of a string of its own - a color, an interval -, as its type reads that string (parseISOString), as
+    // a row's key is read
+    private static PValue fromOwnString(GDataType type, JavaScriptObject value, String what, String shape) {
+        try {
+            PValue read = GwtClientUtils.isJSString(value) ? type.parseISOString(toString(value)) : null;
+            if (read != null)
+                return read;
+        } catch (ParseException ignored) {
+        }
+        throw GwtClientUtils.refusal(notTakenBack(value, what, shape));
     }
     private static String notTakenBack(JavaScriptObject value, String what, String shape) {
         return GwtClientUtils.jsonStringify(value) + " is not " + what + ": " + what + " is given in the shape it is projected in, " + shape;

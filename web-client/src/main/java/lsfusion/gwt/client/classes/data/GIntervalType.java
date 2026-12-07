@@ -87,6 +87,20 @@ public abstract class GIntervalType extends GFormatType {
         return GwtClientUtils.formatInterval(value, epoch -> format(epoch, pattern));
     }
 
+    // an interval's text, as the form's state gives it (GIntervalValue.toString): "<from>.<to>", its bounds in
+    // milliseconds, the end one no negative - the server writes the two as one decimal, the end bound its digits after
+    // the point (IntervalValue.toBigDecimal) -: what a row's key and an agent's interval are read by
+    @Override
+    public PValue parseISOString(String value) {
+        int dot = value.indexOf('.');
+        try {
+            long to = dot > 0 ? Long.parseLong(value.substring(dot + 1)) : -1;
+            return to >= 0 ? PValue.getPValue(Long.parseLong(value.substring(0, dot)), to) : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public abstract String getIntervalType();
 
     public JsDate toJsDate(PValue value, boolean from) {
