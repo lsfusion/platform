@@ -30,12 +30,16 @@ public class ScriptedStatement {
     // the properties and actions the statement is made of : none of one that works on a form, a class, a window or the
     // navigator - the element has what it uses
     public final ImList<ActionOrProperty<?>> uses;
+    // the properties and actions its options name beside those : what an event or a constraint comes AFTER, what a
+    // constraint is CHECKED BY
+    public final ImList<ActionOrProperty<?>> optionUses;
 
-    public ScriptedStatement(Type type, DebugInfo.DebugPoint debugPoint, String script, ScriptedElement element, ImList<ActionOrProperty<?>> uses) {
+    public ScriptedStatement(Type type, DebugInfo.DebugPoint debugPoint, String script, ScriptedElement element, ImList<ActionOrProperty<?>> uses, ImList<ActionOrProperty<?>> optionUses) {
         this.type = type;
         this.debugPoint = debugPoint;
         this.script = script;
         this.element = element;
         this.uses = uses;
+        this.optionUses = optionUses;
     }
 }

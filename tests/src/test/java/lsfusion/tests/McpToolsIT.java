@@ -940,6 +940,20 @@ public class McpToolsIT {
         Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("property:McpFindElementsUses.mfuTitle", "used", "action"));
     }
 
+    // a constraint uses the properties it is checked by, an event - what it is executed after: an option of the
+    // statement names them. They are none of what the statement is made of, so a class of theirs is none of the
+    // statement's
+    @Test
+    public void aStatementUsesWhatItsOptionsName() throws Exception {
+        Assert.assertEquals("property McpFindElementsUses.mfuTaskChecked[McpFindElementsUses.MfuTaskOption]\nconstraint McpFindElementsUses(139:1)",
+                related("property:mfuTaskChecked", "used", "property", "constraint", "event"));
+        Assert.assertEquals("property McpFindElementsUses.mfuTaskAfter[McpFindElementsUses.MfuTaskOption]\nevent McpFindElementsUses(140:1)",
+                related("property:mfuTaskAfter", "used", "property", "constraint", "event"));
+        JSONObject statements = new JSONObject().put("modules", new JSONArray().put(MFU)).put("requiredModules", false).put("elementTypes", new JSONArray().put("constraint").put("event"));
+        Assert.assertEquals("event McpFindElementsUses(140:1)\nconstraint McpFindElementsUses(139:1)", names(find(new JSONObject(statements.toString()).put("classes", new JSONArray().put("MfuTask")))));
+        Assert.assertEquals("", names(find(new JSONObject(statements.toString()).put("classes", new JSONArray().put("MfuTaskOption")))));
+    }
+
     // an action that opens the list or the edit form of a class uses the form the code sets for that class; a class
     // the code sets no form for gets a default one when the action runs, which is no element
     @Test

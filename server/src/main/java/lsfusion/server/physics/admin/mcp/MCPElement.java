@@ -700,9 +700,10 @@ abstract class MCPElement<T> {
             return mClasses.immutableList();
         }
 
-        // what it is made of
+        // what it is made of, and what its options name : the options are none of the statement's parameters, so none of
+        // its classes
         ImSet<Object> getUses() {
-            return getUses(object.uses);
+            return getUses(object.uses.addList(object.optionUses));
         }
     }
 }

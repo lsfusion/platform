@@ -127,3 +127,14 @@ FORM mfuItem 'Item'
 mfuItemList () { DIALOG LIST MfuItem INPUT i DO MESSAGE mfuItemName(i); }
 mfuItemEdit (MfuItem item) { SHOW EDIT MfuItem = item; }
 mfuItemNoForm (MfuOrder order) { SHOW EDIT MfuOrder = order; }
+
+// a constraint uses the properties it is checked by, an event - what it is executed after: an option of the statement
+// names them, and they are none of what the statement is made of - their class is none of the statement's
+CLASS MfuTask 'Task';
+CLASS MfuTaskOption 'Task option';
+mfuTaskHours = DATA INTEGER (MfuTask);
+mfuTaskDone = DATA BOOLEAN (MfuTask);
+mfuTaskChecked = DATA INTEGER (MfuTaskOption);
+mfuTaskAfter = DATA INTEGER (MfuTaskOption);
+CONSTRAINT mfuTaskHours(MfuTask t) < 0 CHECKED BY mfuTaskChecked[MfuTaskOption] MESSAGE 'The hours of a task are negative';
+WHEN AFTER mfuTaskAfter[MfuTaskOption] SET(mfuTaskHours(MfuTask t)) DO mfuTaskDone(t) <- TRUE;

@@ -5523,13 +5523,6 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     <T extends PropertyInterface> void addScriptedConstraint(LP<T> property, List<TypedParameter> context, Event event, boolean checked, List<NamedPropertyUsage> propUsages, LP<?> messageProperty, List<LPWithParams> properties, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
-        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, debugPoint, script, properties, property, messageProperty);
-
-        property = patchExtendParams(property, context, debugPoint);
-
-        if (!property.property.checkAlwaysNull(true)) {
-            errLog.emitConstraintPropertyAlwaysNullError(parser);
-        }
         ImSet<Property<?>> checkedProps = null;
         Property.CheckType type = (checked ? Property.CheckType.CHECK_ALL : Property.CheckType.CHECK_NO);
         if (checked && propUsages != null) {
@@ -5540,6 +5533,13 @@ public class ScriptingLogicsModule extends LogicsModule {
             }
             type = Property.CheckType.CHECK_SOME;
             checkedProps = mCheckedProps.immutable();
+        }
+        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, debugPoint, script, event, checkedProps, properties, property, messageProperty);
+
+        property = patchExtendParams(property, context, debugPoint);
+
+        if (!property.property.checkAlwaysNull(true)) {
+            errLog.emitConstraintPropertyAlwaysNullError(parser);
         }
 
         properties = checkSingleParams(properties);
@@ -5626,7 +5626,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     // debugPoint - where the right side starts, statementPoint - where the statement does
     public void addScriptedFollows(NamedPropertyUsage mainPropUsage, List<TypedParameter> namedParams, List<PropertyFollowsDebug> resolveOptions, LPWithParams rightProp, Event event, DebugInfo.DebugPoint debugPoint, DebugInfo.DebugPoint statementPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
         LP mainProp = findLPByPropertyUsage(mainPropUsage, namedParams);
-        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, statementPoint, script, Collections.singletonList(rightProp), mainProp);
+        addScriptedStatement(ScriptedStatement.Type.CONSTRAINT, statementPoint, script, event, null, Collections.singletonList(rightProp), mainProp);
 
         checks.checkParamCount(mainProp, namedParams.size());
         checks.checkDistinctParameters(getParamNamesFromTypedParams(namedParams));
@@ -5684,7 +5684,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public void addScriptedWhen(LPWithParams whenProp, List<TypedParameter> newContext, LAWithParams event, List<LPWithParams> orders, boolean descending, Event baseEvent, List<LPWithParams> noInline, boolean forceInline, DebugInfo.DebugPoint debugPoint, LocalizedString debugCaption, String script) throws ScriptingErrorLog.SemanticErrorException {
-        addScriptedStatement(ScriptedStatement.Type.EVENT, debugPoint, script, orders, whenProp.getLP(), event.getLP());
+        addScriptedStatement(ScriptedStatement.Type.EVENT, debugPoint, script, baseEvent, null, orders, whenProp.getLP(), event.getLP());
 
         whenProp = patchExtendParams(whenProp, newContext, 0, debugPoint);
 
@@ -5698,7 +5698,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public void addScriptedGlobalEvent(LAWithParams event, Event baseEvent, boolean single, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {
-        addScriptedStatement(ScriptedStatement.Type.EVENT, debugPoint, script, Collections.singletonList(event));
+        addScriptedStatement(ScriptedStatement.Type.EVENT, debugPoint, script, baseEvent, null, Collections.singletonList(event));
 
         checks.checkEventNoParameters(event.getLP());
         addBaseEvent((Action) event.getLP().action, baseEvent, single);
@@ -5768,6 +5768,18 @@ public class ScriptingLogicsModule extends LogicsModule {
         addScriptedStatement(type, debugPoint, script, null, uses, moreUses);
     }
 
+    // a statement with an event - an event, a constraint : with what its options name, resolved by then - what the event
+    // comes AFTER, and, of a constraint that names them, the properties it is CHECKED BY
+    private void addScriptedStatement(ScriptedStatement.Type type, DebugInfo.DebugPoint debugPoint, String script, Event event, ImSet<Property<?>> checkedProps, List<? extends LAPWithParams> uses, LAP<?, ?>... moreUses) {
+        MList<ActionOrProperty<?>> mOptionUses = ListFact.mList();
+        if (event.after != null)
+            for (ActionOrProperty<?> after : event.after)
+                mOptionUses.add(after);
+        if (checkedProps != null)
+            mOptionUses.addAll(checkedProps.toList());
+        addScriptedStatement(type, debugPoint, script, null, mOptionUses.immutableList(), uses, moreUses);
+    }
+
     public void addScriptedNavigator(DebugInfo.DebugPoint debugPoint, String script) {
         addScriptedStatement(ScriptedStatement.Type.NAVIGATOR, debugPoint, script, Collections.emptyList());
     }
@@ -5779,6 +5791,10 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     // element - what the statement extends, of an EXTEND one
     private void addScriptedStatement(ScriptedStatement.Type type, DebugInfo.DebugPoint debugPoint, String script, ScriptedElement element, List<? extends LAPWithParams> uses, LAP<?, ?>... moreUses) {
+        addScriptedStatement(type, debugPoint, script, element, ListFact.EMPTY(), uses, moreUses);
+    }
+
+    private void addScriptedStatement(ScriptedStatement.Type type, DebugInfo.DebugPoint debugPoint, String script, ScriptedElement element, ImList<ActionOrProperty<?>> optionUses, List<? extends LAPWithParams> uses, LAP<?, ?>... moreUses) {
         MList<ActionOrProperty<?>> mUses = ListFact.mList();
         for (LAPWithParams use : uses) {
             LAP<?, ?> lap = use.getLP();
@@ -5788,7 +5804,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         for (LAP<?, ?> use : moreUses)
             if (use != null)
                 mUses.add(use.getActionOrProperty());
-        mStatements.add(new ScriptedStatement(type, debugPoint, script, element, mUses.immutableList()));
+        mStatements.add(new ScriptedStatement(type, debugPoint, script, element, mUses.immutableList(), optionUses));
     }
     
     private static class TemporaryTableInfo {
