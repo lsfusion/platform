@@ -190,7 +190,7 @@ public class GGroupObjectValue implements Serializable {
     private transient String toString;
     // ===== the PUBLIC row-key contract, shared by CUSTOM REACT and the classic CUSTOM views =====
     // one public `key`: a JS PRIMITIVE wherever identity works out of the box (===, Map keys, property-name
-    // coercion, React key=), otherwise the canonical injective string. NULL is 'n', not JS null (React key= /
+    // coercion, React key=), otherwise the canonical injective string. NULL is '%', not JS null (React key= /
     // byKey coercion footguns).
     public static final String KEY = "key"; // the public row-key field name (DISPLAY / React-key / diff-equality token;
                                             // resolvable too, but only where the group to look it up in is known)
@@ -238,12 +238,12 @@ public class GGroupObjectValue implements Serializable {
 
     // ===== the canonical string =====
     // ENCODE computes: toKeyString(types) == String(row.key) — of one number or one object its digits; else its parts,
-    // one per object, joined with '|', each its value's text with '%' and '|' escaped (escapePart), or 'n' for a null.
+    // one per object, joined with '|', each its value's text with '%' and '|' escaped (escapePart), or '%' for a null.
     // The string omits the object-instance identity, so a key resolves only within a known group: LOOKED UP among its
     // rows, or DECODED by its objects (fromKeyString) - a row handle or a raw GGV is what resolves on its own. No part
     // holds a '|', so no key is misread for another, of another size either - a tree's `parent` compares keys of
-    // several groups. A text changes only where a value holds a '|' or a '%' or is 'n': an id, a number, a date stay
-    // bare, as every view reads `row.key`.
+    // several groups. A text changes only where a value holds a '|' or a '%': an id, a number, a date stay bare, as
+    // every view reads `row.key`.
     private transient String keyString; // hot: computed per row per list rebuild + diff equality
     public String toKeyString(GObjectTypes types) {
         if (keyString != null)
@@ -257,18 +257,18 @@ public class GGroupObjectValue implements Serializable {
         for (int i = 0; i < size; i++) {
             if (i > 0) b.append('|');
             Serializable value = getValue(i);
-            b.append(value == null ? "n" : escapePart(types.getObjectType(getKey(i)).formatKeyValue(value)));
+            b.append(value == null ? "%" : escapePart(types.getObjectType(getKey(i)).formatKeyValue(value)));
         }
         return b.toString();
     }
-    // a part of a key: its value's text with '%' and '|' escaped (%25, %7C), so the key is cut by '|' alone, and a text
-    // 'n' as %6E, 'n' being a null
+    // a part of a key: its value's text with '%' and '|' escaped (%25, %7C), so the key is cut by '|' alone; a lone
+    // '%', which no text so escaped is, a null
     private static String escapePart(String text) {
-        return text.equals("n") ? "%6E" : text.replace("%", "%25").replace("|", "%7C");
+        return text.replace("%", "%25").replace("|", "%7C");
     }
-    // ... and back, as a URL's part is decoded, a value encodeURIComponent encodes too; null for a null ('n')
+    // ... and back, as a URL's part is decoded, a value encodeURIComponent encodes too; null for a null ('%')
     private static String unescapePart(String part) {
-        return part.equals("n") ? null : decodePart(part);
+        return part.equals("%") ? null : decodePart(part);
     }
     // each run of %XX as decodeURIComponent decodes it, a run it does not decode - no UTF-8 - and a '%' of no escape as
     // they are

@@ -985,7 +985,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(CLIENT_TOOL + " error: the key names no row of group 'p' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now",
                 callForm("changeProperty", "{\"property\":\"p.quantity\",\"row\":\"" + b + "|" + far + "\",\"value\":1}"));
         assertEquals(CLIENT_TOOL + " error: '" + far + "' is no row the form has of group 'p': a row is named by the `lsfusion-row` of its element, or, in a"
-                + " list, by its key: its objects' ids, joined by '|' - of a number, string, date or time object, its value; a '|' or a '%' in a value as %7C, %25, a value 'n' as %6E", callForm("changeObject",
+                + " list, by its key: its objects' ids, joined by '|' - of a number, string, date or time object, its value; a '|' or a '%' in a value as %7C, %25", callForm("changeObject",
                 "{\"group\":\"p\",\"row\":" + far + "}"));
     }
 

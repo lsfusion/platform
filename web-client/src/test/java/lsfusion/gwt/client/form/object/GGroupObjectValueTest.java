@@ -120,15 +120,15 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertNull(GGroupObjectValue.fromKeyString(group, "Infinity"));
     }
 
-    // a part's '|' and '%' escaped, a text 'n' too, 'n' being a null: the key is cut by '|' alone, and a part decoded
-    // as a URL's part is, part for object
+    // a part's '|' and '%' escaped, a lone '%' being a null: the key is cut by '|' alone, and a part decoded as a URL's
+    // part is, part for object
     public void testAPartIsEscapedSoTheKeyIsCutByABar() {
         object(13, new GStringType());
         object(20, new GStringType());
         GGroupObjectValue row = new GGroupObjectValueBuilder().put(13, "a|b%c").put(20, "n").toGroupObjectValue();
 
-        assertEquals("a%7Cb%25c|%6E", row.toKeyString(form));
-        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "a%7Cb%25c|%6E");
+        assertEquals("a%7Cb%25c|n", row.toKeyString(form));
+        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "a%7Cb%25c|n");
         assertNotNull(read);
         assertEquals("a|b%c", unread(read, 0));
         assertEquals("n", unread(read, 1));
@@ -136,7 +136,7 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals("a|b%c", unread(other, 0));
         assertEquals("n", unread(other, 1));
         assertEquals("a%b", unread(GGroupObjectValue.fromKeyString(group, "a%b|x"), 0)); // a '%' of no escape, as it is
-        assertNull(GGroupObjectValue.fromKeyString(group, "a|n")); // a null
+        assertNull(GGroupObjectValue.fromKeyString(group, "a|%")); // a null
         assertNull(GGroupObjectValue.fromKeyString(group, "a|b|c")); // more parts than objects
         GGroupObjectValue literal = GGroupObjectValue.fromKeyString(group, "%257C|"); // '%' then '7C', an empty text
         assertNotNull(literal);
@@ -145,16 +145,17 @@ public class GGroupObjectValueTest extends GWTTestCase {
     }
 
     // ... a single key too: no key of one object is then another's of several - a tree's `parent` compares them -, and
-    // 'n' is a null only
+    // a lone '%' is a null only
     public void testASingleKeyIsEscapedToo() {
         object(13, new GStringType());
 
         assertEquals("a%7Cb", new GGroupObjectValue(13, "a|b").toKeyString(form));
-        assertEquals("%6E", new GGroupObjectValue(13, "n").toKeyString(form));
+        assertEquals("n", new GGroupObjectValue(13, "n").toKeyString(form));
+        assertEquals("%", new GGroupObjectValue(13, null).toKeyString(form));
         assertEquals("a|b", unread(GGroupObjectValue.fromKeyString(group, "a%7Cb"), 0));
-        assertEquals("n", unread(GGroupObjectValue.fromKeyString(group, "%6E"), 0));
+        assertEquals("n", unread(GGroupObjectValue.fromKeyString(group, "n"), 0));
         assertNull(GGroupObjectValue.fromKeyString(group, "a|b")); // two parts, of one object
-        assertNull(GGroupObjectValue.fromKeyString(group, "n")); // a null
+        assertNull(GGroupObjectValue.fromKeyString(group, "%")); // a null
     }
 
     // a single date is written raw, as its ISO string, and read back
