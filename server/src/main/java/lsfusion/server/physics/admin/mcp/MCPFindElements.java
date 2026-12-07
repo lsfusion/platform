@@ -485,13 +485,15 @@ public class MCPFindElements {
                 Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
     }
 
-    // what an object uses : an element - as its kind tells, and what the statements that extend it are made of; a
-    // property or an action that is none - one of no name, or one the platform makes for an element - what it is made of
+    // what an object uses : an element - as its kind tells; a property or an action that is none - one of no name, or one
+    // the platform makes for an element - what it is made of. What the statements that extend an element are made of
+    // needs no walk of its own : the logics keeps it in the element - an implementation among the cases of the abstract
+    // property or action, an aspect with its action, what extends a form in the form
     private ImSet<Object> getUses(Object object) {
         ImSet<Object> objectUses = uses.get(object);
         if (objectUses == null) {
             MCPElement<?> element = objectElements.get(object);
-            objectUses = element != null ? element.getUses().merge(element.getExtensionsUses()) : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object) : SetFact.EMPTY();
+            objectUses = element != null ? element.getUses() : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object) : SetFact.EMPTY();
             uses.exclAdd(object, objectUses);
             checkDeadline(); // after : what an action uses is read through its compile, which is not interrupted
         }

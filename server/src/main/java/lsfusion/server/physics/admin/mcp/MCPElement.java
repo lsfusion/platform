@@ -234,15 +234,6 @@ abstract class MCPElement<T> {
         return getExtensions().filterList(extension -> modules.contains(extension.debugPoint.moduleName));
     }
 
-    // what the statements that extend it are made of : the element's uses as what its own statement names is, of
-    // whatever module the statement
-    ImSet<Object> getExtensionsUses() {
-        MSet<Object> mUses = SetFact.mSet();
-        for (ScriptedStatement extension : getExtensions())
-            addUses(mUses, extension.uses);
-        return mUses.immutable();
-    }
-
     // an item of the answer, of what is shown of the element, each text cut to codeSymbols : what the element has not,
     // the item is left without (as JSONObject.put leaves out a null). A position is as the platform writes it in its
     // messages, the module first : an item that has one does not say the module again, of thousands of items each
