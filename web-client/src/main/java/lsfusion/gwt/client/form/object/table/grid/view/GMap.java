@@ -149,17 +149,22 @@ public class GMap extends GSimpleStateTableView<JavaScriptObject> implements Req
             groupMarker.isReadOnly = getReadOnly(key, groupMarker);
 
             GroupMarker oldGroupMarker = groupMarkers.put(key, groupMarker);
+            boolean isPoly = groupMarker.polygon != null;
 
             JavaScriptObject marker = oldMarkers.remove(key);
+            // a marker is a polygon or a point for good: one whose polygon came or went is made anew, as a new row's is
+            if(marker != null && (oldGroupMarker.polygon != null) != isPoly) {
+                removeMarker(marker, markerClusters);
+                marker = null;
+                oldGroupMarker = null;
+            }
             if(marker == null) {
-                marker = createMarker(map, groupMarker.polygon != null, markerClusters, object);
+                marker = createMarker(map, isPoly, markerClusters, object);
                 markers.put(key, marker);
                 if(!hasZoomOption)
                     fitBounds = true;
             }
             setGroupMarker(marker, groupMarker); // we need to update model in the coordinates change
-
-            boolean isPoly = groupMarker.polygon != null;
 
             if(oldGroupMarker != null && oldGroupMarker.isEditing())
                 disableEditing(marker, isPoly);
