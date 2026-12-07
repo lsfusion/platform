@@ -17,7 +17,7 @@ It is also possible to create a new *nested* session. In this case, all changes 
 
 By default a new session uses the same SQL connection as the current one. When needed, a new session can be opened on a separate SQL connection — independent of the current session's connection. Actions inside it (`APPLY`, reads) can then proceed independently of the current session's transaction. This is useful when:
 
-- an action dispatched from an event handler or a [thread](New_threads_NEWTHREAD_NEWEXECUTOR.md) must [apply](Apply_changes_APPLY.md) its changes independently of whether the current session is later applied or canceled;
+- an action dispatched from a [thread](New_threads_NEWTHREAD_NEWEXECUTOR.md) must [apply](Apply_changes_APPLY.md) its changes independently of whether the current session is later applied or canceled;
 - the latest committed database data must be read in parallel with a long-running transaction of the current session — on a separate connection the reader sees the committed state rather than the snapshot of the open transaction.
 
 On a separate SQL connection, the new session inherits neither local properties nor class changes from the current one.
