@@ -4057,8 +4057,16 @@ public class GFormControllerTest extends GWTTestCase {
         controller.applyRemoteChanges(loaded, 1);
 
         GGridTable items = platformGridView(controller, i);
-        assertEquals(9, (int) PValue.getIntValue(items.getValueAt(0, items.getGridColumnIndex(qty, d2))));
+        int changed = items.getGridColumnIndex(qty, d2);
+        assertEquals(9, (int) PValue.getIntValue(items.getValueAt(0, changed)));
+        assertTrue(loading(items, 0, changed)); // ... and its loading with it, until its own answer
     }
+    // whether a platform grid shows a cell as loading: read where its rows keep it
+    private static native boolean loading(GGridTable grid, int row, int column) /*-{
+        var record = grid.@lsfusion.gwt.client.base.view.grid.DataGrid::getRowValue(I)(row);
+        var sid = grid.@lsfusion.gwt.client.form.object.table.grid.view.GGridTable::getGridColumn(I)(column).@lsfusion.gwt.client.form.object.table.grid.view.GGridTable.GridColumn::columnSID;
+        return record.@lsfusion.gwt.client.form.object.table.view.GridDataRecord::isLoading(Ljava/lang/String;)(sid);
+    }-*/;
 
     // ... a column of a grid chosen, as a click on its cell, a key or activating its property ends: the grid's column
     // changed, its handler told (DataGrid.changeSelectedColumn) - the grid not on the page, nothing focused
