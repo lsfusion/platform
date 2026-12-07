@@ -835,6 +835,16 @@ public class McpToolsIT {
         Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("property:McpFindElementsUses.mfuTitle", "used", "action"));
     }
 
+    // a form uses the actions it sets for the events of what it shows: of a change, of the context menu, of a key
+    @Test
+    public void aFormUsesTheActionsOfItsFieldsEvents() throws Exception {
+        Assert.assertEquals("action McpFindElementsUses.mfuChange[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuKey[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuMenu[McpFindElementsUses.MfuOrder]",
+                related("form:McpFindElementsUses.mfuEdited", "uses", "action"));
+        Assert.assertEquals("form McpFindElementsUses.mfuEdited", related("action:McpFindElementsUses.mfuChange", "used", "form"));
+        // and through the action what the action uses
+        Assert.assertEquals("form McpFindElementsUses.mfuEdited", related("property:McpFindElementsUses.mfuChanged", "used", "form"));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does

@@ -22,8 +22,10 @@ import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.user.AbstractCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
+import lsfusion.server.logics.form.interactive.action.change.ActionObjectSelector;
 import lsfusion.server.logics.form.open.FormAction;
 import lsfusion.server.logics.form.struct.FormEntity;
+import lsfusion.server.logics.form.struct.action.ActionObjectEntity;
 import lsfusion.server.logics.form.struct.filter.FilterEntity;
 import lsfusion.server.logics.form.struct.filter.RegularFilterEntity;
 import lsfusion.server.logics.form.struct.filter.RegularFilterGroupEntity;
@@ -306,7 +308,8 @@ abstract class MCPElement<T> {
 
         // the classes of its objects, the properties and the actions it shows - each as the form has it and as it is
         // declared -, the properties their options and those of its groups of objects name (a header, a condition of
-        // showing, a background ...), those of its filters and its events. Not what the other components of its design name
+        // showing, a background ...), the actions it sets for their events, the properties of its filters and the actions
+        // of its own events. Not what the other components of its design name
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
             for (ObjectEntity objectEntity : object.getObjects())
@@ -323,6 +326,10 @@ abstract class MCPElement<T> {
                     addOption(mUses, option);
                 for (PropertyObjectEntity<?> option : propertyDraw.getLastAggrColumns())
                     addOption(mUses, option);
+                // one made when the form is opened - a selector's - is none the code names
+                for (ActionObjectSelector<?> eventAction : propertyDraw.getExplicitEventActions())
+                    if (eventAction instanceof ActionObjectEntity)
+                        addUse(mUses, ((ActionObjectEntity<?>) eventAction).property);
             }
             for (FilterEntity filter : object.getFixedFilters())
                 addUse(mUses, filter.getProperty().property);

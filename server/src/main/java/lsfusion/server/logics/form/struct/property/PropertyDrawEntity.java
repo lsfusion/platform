@@ -531,6 +531,11 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
         return eventActions.getMap().get(actionId);
     }
 
+    // all of them : of the change of the property, of its context menu, of a key
+    public Iterable<ActionObjectSelector> getExplicitEventActions() {
+        return eventActions.getMap().valueIt();
+    }
+
     public static class SelectorAction implements ActionObjectSelector<SelectorAction> {
 
         private final Function<FormInstanceContext, ActionObjectEntity<?>> getAction;

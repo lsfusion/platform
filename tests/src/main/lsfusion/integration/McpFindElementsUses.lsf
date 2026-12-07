@@ -20,3 +20,14 @@ FORM mfuOrders 'Orders'
 ;
 mfuShow () { SHOW mfuOrders; }
 mfuPrint () { PRINT mfuOrders; }
+
+// a form uses the actions it sets for the events of what it shows
+mfuNote = DATA STRING (MfuOrder);
+mfuChanged = DATA BOOLEAN (MfuOrder);
+mfuChange (MfuOrder o) { mfuChanged(o) <- TRUE; }
+mfuMenu 'Clear' (MfuOrder o) { mfuNote(o) <- NULL; }
+mfuKey (MfuOrder o) { mfuNote(o) <- 'key'; }
+FORM mfuEdited 'Edited'
+    OBJECTS o = MfuOrder
+    PROPERTIES(o) mfuNote ON CHANGE mfuChange(o) ON CONTEXTMENU mfuMenu(o) ON KEYPRESS 'F6' mfuKey(o)
+;
