@@ -1240,6 +1240,9 @@ public abstract class Property<T extends PropertyInterface> extends ActionOrProp
     }
 
     public MapKeysTable<T> mapTable; // именно здесь потому как не обязательно persistent
+    // the table the property's statement names for it (TABLE) : mapTable is also the one the platform chooses for a
+    // property whose statement names none
+    public ImplementTable declaredTable;
     public PropertyField field;
     public ClassWhere<Field> fieldClassWhere;
 

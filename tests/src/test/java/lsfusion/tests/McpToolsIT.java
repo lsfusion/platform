@@ -940,6 +940,15 @@ public class McpToolsIT {
         Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("property:McpFindElementsUses.mfuTitle", "used", "action"));
     }
 
+    // a property uses the table its statement names for it; one the platform puts into the same table by its keys
+    // names none
+    @Test
+    public void aPropertyUsesTheTableItsStatementNames() throws Exception {
+        Assert.assertEquals("table McpFindElementsUses.mfuCells", related("property:mfuCellNamed", "uses", "table"));
+        Assert.assertEquals("", related("property:mfuCellChosen", "uses", "table"));
+        Assert.assertEquals("property McpFindElementsUses.mfuCellNamed[McpFindElementsUses.MfuCell]", related("table:McpFindElementsUses.mfuCells", "used", "property"));
+    }
+
     // a constraint uses the properties it is checked by, an event - what it is executed after: an option of the
     // statement names them. They are none of what the statement is made of, so a class of theirs is none of the
     // statement's

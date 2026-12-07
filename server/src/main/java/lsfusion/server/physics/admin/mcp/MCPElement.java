@@ -466,13 +466,17 @@ abstract class MCPElement<T> {
             return ListFact.fromJavaList(logicsModule.getParamClasses(lap));
         }
 
-        // ... and the classes of its signature and of its value, the group it is in, and the actions of its own events
+        // ... and the classes of its signature and of its value, the table its statement names for it - not the one the
+        // platform chooses for a stored property, which no code of it names -, the group it is in, and the actions of
+        // its own events
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
             mUses.addAll(getUses(object));
             addUses(mUses, object.getInterfaceClasses(ClassType.signaturePolicy).valueIt());
-            if (object instanceof Property)
+            if (object instanceof Property) {
                 addUse(mUses, ((Property<?>) object).getValueClass(ClassType.signaturePolicy));
+                addUse(mUses, ((Property<?>) object).declaredTable);
+            }
             addGroup(mUses, object);
             // the actions set for its events - of a change, of a change of a group, of the editing of its object - by its
             // own statement (ON) or by an action's (ASON), wherever it is shown. Those of the context menu and of a key
