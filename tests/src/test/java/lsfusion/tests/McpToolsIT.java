@@ -887,6 +887,17 @@ public class McpToolsIT {
                 .put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("navigatorElement")))));
     }
 
+    // a module uses the modules it requires - the System one where its code requires none -, and is used by those that
+    // require it
+    @Test
+    public void aModuleUsesTheModulesItRequires() throws Exception {
+        JSONObject modules = new JSONObject().put("elementTypes", new JSONArray().put("module")).put("names", new JSONArray().put("McpFindElements").put("System"));
+        Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase\nmodule System",
+                names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElements")).put("relatedDirection", "uses"))));
+        Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase",
+                names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElementsBase")).put("relatedDirection", "used"))));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does

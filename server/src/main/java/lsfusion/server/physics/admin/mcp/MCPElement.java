@@ -195,9 +195,16 @@ abstract class MCPElement<T> {
     }
 
     static class ModuleElement extends MCPElement<LogicsModule> {
+        // the modules its REQUIRE names - the System one, of a module that has none
+        private final ImList<LogicsModule> required;
 
-        ModuleElement(LogicsModule module) {
+        ModuleElement(LogicsModule module, ImList<LogicsModule> required) {
             super(Type.MODULE, module, module);
+            this.required = required;
+        }
+
+        ImSet<Object> getUses() {
+            return getUses(required);
         }
 
         String getCanonicalName() {

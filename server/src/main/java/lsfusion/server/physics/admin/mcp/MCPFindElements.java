@@ -351,7 +351,10 @@ public class MCPFindElements {
     private ImList<MCPElement<?>> getElements(BusinessLogics BL) {
         MList<MCPElement<?>> mElements = ListFact.mList();
         for (LogicsModule module : BL.getLogicModules()) {
-            mElements.add(new MCPElement.ModuleElement(module));
+            MList<LogicsModule> mRequired = ListFact.mList();
+            for (String requiredName : module.getRequiredNames())
+                mRequired.add(BL.getSysModule(requiredName));
+            mElements.add(new MCPElement.ModuleElement(module, mRequired.immutableList()));
 
             for (CustomClass cls : module.getClasses())
                 mElements.add(new MCPElement.ClassElement(cls, module));
