@@ -6645,24 +6645,6 @@ public class ScriptingLogicsModule extends LogicsModule {
         property.getActionOrProperty().setScriptInfo(script, point);
     }
 
-    // a statement of what the platform's code declares - CLASS NATIVE, GROUP NATIVE, = NATIVE : that code has made the
-    // element before the properties of the module are read, and the element gets the text and the position of its
-    // statement, as one a statement makes does. Its name and the classes of its parameters stay those the code gave it
-    public void setScriptedNativeClass(String name, DebugInfo.DebugPoint point, String script) {
-        getClass(name).setScriptInfo(script, point);
-    }
-
-    public void setScriptedNativeGroup(String name, DebugInfo.DebugPoint point, String script) {
-        getGroup(name).setScriptInfo(script, point);
-    }
-
-    // ... the property of the module with that name and that many parameters
-    public void setScriptedNativeProperty(String name, int paramCount, DebugInfo.DebugPoint point, String script) {
-        for (LP<?> property : getNamedProperties(name))
-            if (property.listInterfaces.size() == paramCount)
-                setScriptInfo(property, script, point);
-    }
-
     private void parseStep(ScriptParser.State state) throws RecognitionException {
         parser.initParseStep(this, createStream(), state);
     }

@@ -432,8 +432,6 @@ classStatement
 	    if (!isNative)
 		    self.addScriptedClass($nameCaption.name, $nameCaption.caption, $image.image, isAbstract, $classData.names, $classData.captions, $classData.images, $classData.parents, isComplex, point, $text);
 	}
-	if (inMainParseState() && isNative)
-		self.setScriptedNativeClass($nameCaption.name, point, $text);
 }
 	:	'CLASS'
 		('ABSTRACT' {isAbstract = true;} | 'NATIVE' {isNative = true;})?
@@ -495,8 +493,6 @@ groupStatement
 	if (inMainParseState() && !isNative) {
 		self.addScriptedGroup($groupNameCaption.name, $groupNameCaption.caption, $extID.val, parent, point, $text);
 	}
-	if (inMainParseState() && isNative)
-		self.setScriptedNativeGroup($groupNameCaption.name, point, $text);
 }
 	:	'GROUP' ('NATIVE' { isNative = true; })?
 		groupNameCaption=simpleNameWithCaption
@@ -1802,8 +1798,6 @@ scope {
 		property = self.addSettingsToProperty(property, propertyName, caption, context, signature, ps, point);
 		self.setScriptInfo(property, $text, point);
 	}
-	if (inMainParseState() && property == null)
-		self.setScriptedNativeProperty(propertyName, signature.size(), point, $text);
 }
 	:	declaration=actionOrPropertyDeclaration { if ($declaration.params != null) { context = $declaration.params; dynamic = false; } }
 		{
