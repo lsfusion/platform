@@ -985,15 +985,15 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(CLIENT_TOOL + " error: the key names no row of group 'p' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now",
                 callForm("changeProperty", "{\"property\":\"p.quantity\",\"row\":\"" + b + "|" + far + "\",\"value\":1}"));
         assertEquals(CLIENT_TOOL + " error: '" + far + "' is no row the form has of group 'p': a row is named by the `lsfusion-row` of its element, or, in a"
-                + " list, by its key: its objects' ids, joined by '|' - of a number, string, date or time object, its value as `<length>:<value>`", callForm("changeObject",
+                + " list, by its key: its objects' ids, joined by '|' - of a number, string, date or time object, its value; a '|' or a '%' in a value as %7C, %25, a value 'n' as %6E", callForm("changeObject",
                 "{\"group\":\"p\",\"row\":" + far + "}"));
     }
 
     // ... and a row of a group of objects of built-in classes, by its key - an object's value: a number, a date as its ISO
-    // string; of several objects such a value as `<length>:<value>` -, though the client does not have it, as the page
-    // writes the key of a row it has: a property changed in it, the row made the current one. A value the group's filter
-    // leaves out the server refuses, a key that is no number of a group of numbers the page, as a part of another shape
-    // than its object's class gives it
+    // string; of several objects their parts joined by '|' -, though the client does not have it, as the page writes the
+    // key of a row it has: a property changed in it, the row made the current one. A value the group's filter leaves out
+    // the server refuses, a key that is no number of a group of numbers the page, as a key in a spelling the page does
+    // not write
     @Test
     public void aRowOfObjectsOfBuiltInClassesIsNamedByTheirValues() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1006,7 +1006,7 @@ public class UiWebMCPIT extends UiTest {
         // the keys the page writes of the rows it has, the first of each list
         assertThat(form.locator("tr[lsfusion-group='n']").first()).hasAttribute("lsfusion-row", "1");
         assertThat(form.locator("tr[lsfusion-group='d']").first()).hasAttribute("lsfusion-row", "2026-01-01");
-        assertThat(form.locator("tr[lsfusion-group='m']").first()).hasAttribute("lsfusion-row", "1:1|" + a);
+        assertThat(form.locator("tr[lsfusion-group='m']").first()).hasAttribute("lsfusion-row", "1|" + a);
 
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"n.note\",\"row\":900,\"value\":\"nine hundred\"}"));
         assertEquals("nine hundred", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(900)"), VALUES));
@@ -1014,12 +1014,12 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("900", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"n\"],\"count\":0}}", "answer => String(answer.groups.n.current.key)"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"d.dayNote\",\"row\":\"2026-12-01\",\"value\":\"december\"}"));
         assertEquals("december", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPDayNote(2026_12_01)"), VALUES));
-        assertEquals("{}", callForm("changeProperty", "{\"property\":\"m.mark\",\"row\":\"3:250|" + a + "\",\"value\":7}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"m.mark\",\"row\":\"250|" + a + "\",\"value\":7}"));
         assertEquals("7", call("lsfusion_eval", String.format(eval, "GROUP MAX UiWebMCP.uiWebMCPNumberMark(250, UiWebMCP.UiWebMCPItem i)"), VALUES));
 
-        // a part in a shape its object's class does not give it: a number among several objects bare, not as
-        // `<length>:<value>`, an object of a custom class as `<length>:<value>`, not as its id
-        for (String shape : new String[] {"250|" + a, "3:250|" + a.length() + ":" + a}) {
+        // a key in a spelling the page does not write: a number with its length, as `<length>:<value>`, and more parts
+        // than the group has objects
+        for (String shape : new String[] {"3:250|" + a, "250|" + a + "|1"}) {
             String refused = callForm("changeObject", "{\"group\":\"m\",\"row\":\"" + shape + "\"}");
             assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: '" + shape + "' is no row the form has of group 'm'"));
         }

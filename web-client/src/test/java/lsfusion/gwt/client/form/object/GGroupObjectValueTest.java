@@ -22,8 +22,8 @@ import java.io.Serializable;
 
 // A row's key as the page writes it (toKeyString) and read back within its group (fromKeyString): each object's value
 // as its type writes it exactly, in no locale, and reads it back - of a custom class its id, a number as JS writes it, a
-// date or a time in ISO with its seconds and milliseconds, a string as it is -, a single value raw, several joined by
-// '|', a built-in one among them as `<length>:<value>`
+// date or a time in ISO with its seconds and milliseconds, a string as it is -, the parts joined by '|', a '|' or a '%'
+// within a part escaped
 public class GGroupObjectValueTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
@@ -80,7 +80,7 @@ public class GGroupObjectValueTest extends GWTTestCase {
     }
 
     public void testARowsKeyWritesEachValueAsItsTypeWritesItExactly() {
-        assertEquals("31228|3:250|10:5000000000|5:a|b:c|10:2026-03-05|3:1.5|12:12:30:00.000|23:2026-03-05T12:30:00.250|5:12.25",
+        assertEquals("31228|250|5000000000|a%7Cb:c|2026-03-05|1.5|12:30:00.000|2026-03-05T12:30:00.250|12.25",
                 everyClassRow().toKeyString(form));
     }
 
@@ -115,6 +115,41 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertNotNull(GGroupObjectValue.fromKeyString(group, "1.5"));
         assertNull(GGroupObjectValue.fromKeyString(group, "NaN"));
         assertNull(GGroupObjectValue.fromKeyString(group, "Infinity"));
+    }
+
+    // a part's '|' and '%' escaped, a text 'n' too, 'n' being a null: the key is cut by '|' alone, and read back only
+    // in that spelling, part for object
+    public void testAPartIsEscapedSoTheKeyIsCutByABar() {
+        object(13, new GStringType());
+        object(20, new GStringType());
+        GGroupObjectValue row = new GGroupObjectValueBuilder().put(13, "a|b%c").put(20, "n").toGroupObjectValue();
+
+        assertEquals("a%7Cb%25c|%6E", row.toKeyString(form));
+        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "a%7Cb%25c|%6E");
+        assertNotNull(read);
+        assertEquals("a|b%c", unread(read, 0));
+        assertEquals("n", unread(read, 1));
+        assertNull(GGroupObjectValue.fromKeyString(group, "a%7cb%25c|%6E")); // an escape spelled otherwise
+        assertNull(GGroupObjectValue.fromKeyString(group, "a%b|x")); // a '%' of no escape
+        assertNull(GGroupObjectValue.fromKeyString(group, "a|n")); // a null
+        assertNull(GGroupObjectValue.fromKeyString(group, "a|b|c")); // more parts than objects
+        GGroupObjectValue literal = GGroupObjectValue.fromKeyString(group, "%257C|"); // '%' then '7C', an empty text
+        assertNotNull(literal);
+        assertEquals("%7C", unread(literal, 0));
+        assertEquals("", unread(literal, 1));
+    }
+
+    // ... a single key too: no key of one object is then another's of several - a tree's `parent` compares them -, and
+    // 'n' is a null only
+    public void testASingleKeyIsEscapedToo() {
+        object(13, new GStringType());
+
+        assertEquals("a%7Cb", new GGroupObjectValue(13, "a|b").toKeyString(form));
+        assertEquals("%6E", new GGroupObjectValue(13, "n").toKeyString(form));
+        assertEquals("a|b", unread(GGroupObjectValue.fromKeyString(group, "a%7Cb"), 0));
+        assertEquals("n", unread(GGroupObjectValue.fromKeyString(group, "%6E"), 0));
+        assertNull(GGroupObjectValue.fromKeyString(group, "a|b")); // two parts, of one object
+        assertNull(GGroupObjectValue.fromKeyString(group, "n")); // a null
     }
 
     // a single date is written raw, as its ISO string, and read back

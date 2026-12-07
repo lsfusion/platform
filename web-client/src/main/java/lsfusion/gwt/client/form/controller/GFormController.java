@@ -1924,7 +1924,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + group.getSID() + "': a row is named"
                 + " by the `lsfusion-row` of its element" + (byKey ? ", or, in a list, by its key: " + (group.objects.size() == 1
                 ? "its object's id - of a number, string, date or time object, its value, a date or a time in ISO" : "its objects'"
-                + " ids, joined by '|' - of a number, string, date or time object, its value as `<length>:<value>`") : ""));
+                + " ids, joined by '|' - of a number, string, date or time object, its value") + "; a '|' or a '%' in a value as %7C,"
+                + " %25, a value 'n' as %6E" : ""));
     }
     // ... the row of a key among the rows the form has of a group, whoever draws them, null for none: what the form's
     // controller names a row by too (GReactFormData.Verbs.findRow)

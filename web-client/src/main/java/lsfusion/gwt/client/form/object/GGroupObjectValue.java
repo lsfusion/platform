@@ -5,8 +5,6 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
-import lsfusion.gwt.client.classes.GObjectType;
-import lsfusion.gwt.client.classes.GType;
 
 import java.io.Serializable;
 import java.text.ParseException;
@@ -239,17 +237,13 @@ public class GGroupObjectValue implements Serializable {
     private static native boolean isKeyStrAt(JavaScriptObject t, String field, String v) /*-{ return t[field] === v; }-*/;
 
     // ===== the canonical string =====
-    // ENCODE computes: toKeyString(types) == String(row.key) — single: digits / the value's text / 'n'; multi: parts
-    // joined with '|', each self-delimiting left-to-right (digits, 'n', or "len:value"). The string omits the
-    // object-instance identity, so a key resolves only within a known group: LOOKED UP among its rows, or DECODED by its
-    // objects (fromKeyString) - a row handle or a raw GGV is what resolves on its own.
-    // The parts of a MULTI-value key cannot be misread for one another; a SINGLE value is written raw, so it is only
-    // unambiguous against keys OF THE SAME SIZE - which is every row of one group, and hence every use that matters
-    // (`byKey`, `keys`, the React key, row equality). Comparing across sizes is a tree's `parent`, and there
-    // a single STRING-valued object key containing '|' could equal a composite of the same digits: an `OBJECTS s =
-    // STRING` group above another group of a tree, with a '|' in the data. Raw stays raw because `row.key` being the
-    // bare id is what every view reads; the alternative is length-prefixing every key to guard a case that needs a
-    // string-keyed object, a tree, and a pipe in the value all at once.
+    // ENCODE computes: toKeyString(types) == String(row.key) — of one number or one object its digits; else its parts,
+    // one per object, joined with '|', each its value's text with '%' and '|' escaped (escapePart), or 'n' for a null.
+    // The string omits the object-instance identity, so a key resolves only within a known group: LOOKED UP among its
+    // rows, or DECODED by its objects (fromKeyString) - a row handle or a raw GGV is what resolves on its own. No part
+    // holds a '|', so no key is misread for another, of another size either - a tree's `parent` compares keys of
+    // several groups. A text changes only where a value holds a '|' or a '%' or is 'n': an id, a number, a date stay
+    // bare, as every view reads `row.key`.
     private transient String keyString; // hot: computed per row per list rebuild + diff equality
     public String toKeyString(GObjectTypes types) {
         if (keyString != null)
@@ -257,74 +251,51 @@ public class GGroupObjectValue implements Serializable {
         return keyString = buildKeyString(types);
     }
     private String buildKeyString(GObjectTypes types) {
-        if (size == 1) {
-            if (isNumberKey(this)) // the SAME decision the JS value is written by, so this is String() of it
-                return jsNumberString(numberKey(this));
-            Object value = getValue(0);
-            return value == null ? "n" : types.getObjectType(getKey(0)).formatKeyValue(getValue(0));
-        }
+        if (isNumberKey(this)) // the SAME decision the JS value is written by, so this is String() of it
+            return jsNumberString(numberKey(this));
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < size; i++) {
             if (i > 0) b.append('|');
-            Object value = getValue(i);
-            GType type = types.getObjectType(getKey(i));
-            if (value == null)
-                b.append('n');
-            else if (type instanceof GObjectType) // its shape by its object's type too, as the key is read back (fromKeyString)
-                b.append(type.formatKeyValue(getValue(i)));
-            else {
-                String str = type.formatKeyValue(getValue(i));
-                b.append(str.length()).append(':').append(str);
-            }
+            Serializable value = getValue(i);
+            b.append(value == null ? "n" : escapePart(types.getObjectType(getKey(i)).formatKeyValue(value)));
         }
         return b.toString();
     }
+    // a part of a key: its value's text with '%' and '|' escaped (%25, %7C), so the key is cut by '|' alone, and a text
+    // 'n' as %6E, 'n' being a null
+    private static String escapePart(String text) {
+        return text.equals("n") ? "%6E" : text.replace("%", "%25").replace("|", "%7C");
+    }
+    // ... and back: null for a null ('n') and for a spelling escapePart does not give a text - a '%' of no escape
+    private static String unescapePart(String part) {
+        String text = part.equals("%6E") ? "n" : part.replace("%7C", "|").replace("%25", "%");
+        return escapePart(text).equals(part) ? text : null;
+    }
     // DECODE, within a known group, which gives what the string omits: its objects - in the order of their IDs, the
-    // parts' order - and their classes, which say what shape a part has: of an object of a custom class (GObjectType) its
-    // id, digits; of a built-in class its value, of several objects as `<length>:<value>`. Each object given by its value
-    // (GUnreadObject), for the server to find the row with (RemoteForm.deserializeRowKeysValues) - whether the group's
-    // list has the row only the server knows -; null for a string of another shape, or a key of a value its text does
-    // not give back (GType.parseKeyValue)
+    // parts' order -, the parts cut by '|' and unescaped (unescapePart), each read by its object's type
+    // (GType.parseKeyValue). Each object given by its value (GUnreadObject), for the server to find the row with
+    // (RemoteForm.deserializeRowKeysValues) - whether the group's list has the row only the server knows -; null for a
+    // key of another number of parts, a null part, or a part its type does not write so
     public static GGroupObjectValue fromKeyString(GGroupObject group, String key) {
         ArrayList<GObject> objects = new ArrayList<>(group.objects);
         Collections.sort(objects, (object1, object2) -> Integer.compare(object1.ID, object2.ID));
+        String[] parts = key.split("\\|", -1);
+        if (parts.length != objects.size())
+            return null;
         GGroupObjectValueBuilder row = new GGroupObjectValueBuilder();
-        int at = 0;
         try {
-            for (int i = 0; i < objects.size(); i++) {
-                if (i > 0 && (at == key.length() || key.charAt(at++) != '|'))
-                    return null;
+            for (int i = 0; i < parts.length; i++) {
                 GObject object = objects.get(i);
-                int from = at, to;
-                if (object.type instanceof GObjectType) // an id, digits - of a single object too
-                    to = digitsEnd(key, at);
-                else if (objects.size() == 1) // a single value is written raw
-                    to = key.length();
-                else { // a built-in value among several, `<length>:<value>`
-                    int colon = digitsEnd(key, at);
-                    if (colon == key.length() || key.charAt(colon) != ':')
-                        return null;
-                    int length = Integer.parseInt(key.substring(at, colon));
-                    from = colon + 1;
-                    if (length > key.length() - from)
-                        return null;
-                    to = from + length;
-                }
-                Serializable value = object.type.parseKeyValue(key.substring(from, to));
+                String text = unescapePart(parts[i]);
+                Serializable value = text != null ? object.type.parseKeyValue(text) : null;
                 if (value == null)
                     return null;
                 row.put(object.ID, new GUnreadObject(value));
-                at = to;
             }
-        } catch (NumberFormatException | ParseException e) {
+        } catch (ParseException e) {
             return null;
         }
-        return at == key.length() ? row.toGroupObjectValue() : null;
-    }
-    private static int digitsEnd(String key, int at) {
-        while (at < key.length() && Character.isDigit(key.charAt(at)))
-            at++;
-        return at;
+        return row.toGroupObjectValue();
     }
     // the identity of a key held OUTSIDE a group: the canonical string says what the key's values ARE, which tells two
     // rows apart within ONE group - every use that has a group (`byKey`, `keys`, the React key). A list an author
