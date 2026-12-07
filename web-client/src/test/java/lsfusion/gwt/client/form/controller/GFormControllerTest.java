@@ -42,6 +42,7 @@ import lsfusion.gwt.client.base.view.FlexPanel;
 import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.base.view.SizedWidget;
 import lsfusion.gwt.client.base.view.grid.DataGrid;
+import lsfusion.gwt.client.base.view.grid.cell.Cell;
 import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
@@ -4048,7 +4049,11 @@ public class GFormControllerTest extends GWTTestCase {
         shown.properties.put(qty, values);
         controller.applyRemoteChanges(shown, 1);
 
-        controller.setLoadingValueAt(qty, GGroupObjectValue.getFullKey(i1, d2), PValue.getPValue(9), 2); // the cell (i1, d2) changed
+        GGridTable items = platformGridView(controller, i);
+        int changed = items.getGridColumnIndex(qty, d2);
+        Cell cell = new Cell(0, changed, items.getGridColumn(changed), items.getRowValue(0)); // the cell (i1, d2) changed, as its editor changes it
+        items.setLoadingAt(cell);
+        items.setValueAt(cell, PValue.getPValue(9));
         GFormChanges loaded = new GFormChanges(); // ... and the property drawn anew before the answer
         NativeHashMap<GGroupObjectValue, PValue> loadings = new NativeHashMap<>();
         loadings.put(GGroupObjectValue.getFullKey(i1, d1), null);
@@ -4056,8 +4061,6 @@ public class GFormControllerTest extends GWTTestCase {
         loaded.updateProperties.add(qty.loadingReader);
         controller.applyRemoteChanges(loaded, 1);
 
-        GGridTable items = platformGridView(controller, i);
-        int changed = items.getGridColumnIndex(qty, d2);
         assertEquals(9, (int) PValue.getIntValue(items.getValueAt(0, changed)));
         assertTrue(loading(items, 0, changed)); // ... and its loading with it, until its own answer
     }
