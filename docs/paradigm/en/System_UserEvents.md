@@ -7,13 +7,13 @@ title: 'UserEvents'
 
 ### Local staging
 
-The module declares local buffers that hold a copy of a group object's orders and filters while an action edits them, together with the two forms that move that copy between the buffers and the running form.
+A copy of a group object's orders and filters is held in local properties while an action edits them. `orders[]`, `filters[]`, `filterGroups[]` and `filtersProperty[]` belong to the [`System`](System_System.md#ordersFilters) module: the form filter and order operators use them by default, so a module refers to them without `REQUIRE UserEvents`. `UserEvents` declares the per-row properties and the two forms that move that copy between `orders[]` / `filters[]` and the rows.
 
 | Property                                  | What it holds                                                                 |
 |-------------------------------------------|--------------------------------------------------------------------------------|
 | `orders[]`                                | the orders of a group object as `JSON`                                          |
 | `filters[]`                               | the filters of a group object as `JSON`                                         |
-| `filterGroups[]`                          | the filter-group count as `INTEGER`                                             |
+| `filterGroups[]`                          | the number of the active filter of a filter group, counting from 1, or 0 when none is active, as `INTEGER` |
 | `filtersProperty[]`                       | the filter value read back for a property, as `STRING`                          |
 | `property[INTEGER]` / `desc[INTEGER]`     | per-row order: the property name and the descending flag, keyed by row number   |
 | `property[INTEGER]` / `compare[INTEGER]` / `negation[INTEGER]` / `or[INTEGER]` / `value[INTEGER]` | per-row filter: the property name, the comparison, the negation flag, the OR flag, and the filtered value, keyed by row number |

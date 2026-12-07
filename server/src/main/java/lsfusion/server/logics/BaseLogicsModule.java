@@ -250,6 +250,11 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
     public LP importFile;
     public LP readFile;
     public LP readDialogPath;
+    // what ORDER, FILTER, FILTERGROUP and FILTER PROPERTY apply with no FROM, and their readers write with no TO
+    public LP orders;
+    public LP filters;
+    public LP filterGroups;
+    public LP filtersProperty;
 
     public LP showResult;
     public LP eventSource;
@@ -656,6 +661,10 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
         importFile = findProperty("importFile[]");
         readFile = findProperty("readFile[]");
         readDialogPath = findProperty("readDialogPath[]");
+        orders = findProperty("orders[]");
+        filters = findProperty("filters[]");
+        filterGroups = findProperty("filterGroups[]");
+        filtersProperty = findProperty("filtersProperty[]");
 
         eventSource = findProperty("eventSource[]");
         showResult = findProperty("showResult[]");

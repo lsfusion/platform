@@ -1,0 +1,117 @@
+MODULE UserEventDefaults;
+
+REQUIRE TestUtils;
+
+// ORDER, FILTER, FILTERGROUP and FILTER PROPERTY without FROM apply the value of a property the platform declares -
+// orders, filters, filterGroups, filtersProperty, the one their readers without TO write. The properties were the
+// module UserEvents', and the parser took them while it parsed the operator: a module that does not require
+// UserEvents - as this one - is parsed whether or not that one has its properties yet, and when it had not, the parse
+// failed with an IndexOutOfBoundsException and the server did not start. They are the module System's now, which
+// every module requires
+
+CLASS UedItem 'Item';
+uedQty 'Qty' = DATA INTEGER (UedItem);
+
+FORM uedItems 'Items'
+    OBJECTS i = UedItem
+    PROPERTIES(i) READONLY qty = uedQty
+    FILTERGROUP uedQtyGroup
+        FILTER 'Qty > 2' uedQty(i) > 2
+        FILTER 'Qty > 5' uedQty(i) > 5
+;
+
+// which module is parsed first is the threads' timing - this module started the server whenever UserEvents came first
+// -, so the test puts UserEvents back to where it has initialized nothing and parses each operator in a module that
+// requires this one alone; those that failed, each with its failure
+uedParseBeforeUserEvents INTERNAL 'lsfusion.tests.ParseBeforeUserEventsAction' (STRING, TEXT);
+uedFailed = DATA LOCAL STRING ();
+uedParse (STRING operator) {
+    TRY { uedParseBeforeUserEvents('UserEventDefaults', 'run() \{ ' + operator + '; \}'); }
+    CATCH { uedFailed() <- CONCAT '; ', uedFailed(), operator + ': ' + messageCaughtException(); }
+}
+
+testWithoutFromParsedBeforeUserEvents 'The operators without FROM are parsed before UserEvents is initialized' () {
+    uedParse('ORDER uedItems.i');
+    uedParse('FILTER uedItems.i');
+    uedParse('FILTERGROUP uedItems.uedQtyGroup');
+    uedParse('FILTER PROPERTY uedItems.qty');
+    uedParse('ORDERS uedItems.i');
+    uedParse('FILTERS uedItems.i');
+    uedParse('FILTERGROUPS uedItems.uedQtyGroup');
+    uedParse('FILTERS PROPERTY uedItems.qty');
+    assertNull(uedFailed(), uedFailed());
+}
+
+uedOrders = DATA LOCAL JSON ();
+uedFilters = DATA LOCAL JSON ();
+uedFilterGroup = DATA LOCAL INTEGER ();
+uedFilterValue = DATA LOCAL STRING ();
+
+// each test sets a value, reads it without TO, sets another, applies without FROM and reads what the element has then
+
+testOrderWithoutFrom 'ORDER without FROM applies the orders ORDERS without TO read' () {
+    SHOW uedItems NOWAIT {
+        ORDER uedItems.i FROM JSON(r'[{"property": "qty", "desc": true}]');
+        ORDERS uedItems.i;
+        ORDER uedItems.i FROM JSON(r'[{"property": "qty", "desc": false}]');
+        ORDER uedItems.i;
+        ORDERS uedItems.i TO uedOrders;
+    };
+    assertEquals(STRING(uedOrders()), STRING(JSON(r'[{"property": "qty", "desc": true}]')), 'ORDERS read ' + STRING(uedOrders()));
+}
+
+testFilterWithoutFrom 'FILTER without FROM applies the filters FILTERS without TO read' () {
+    SHOW uedItems NOWAIT {
+        FILTER uedItems.i FROM JSON(r'[{"property": "qty", "compare": ">", "value": "2"}]');
+        FILTERS uedItems.i;
+        FILTER uedItems.i FROM JSON(r'[{"property": "qty", "compare": "<", "value": "7"}]');
+        FILTER uedItems.i;
+        FILTERS uedItems.i TO uedFilters;
+    };
+    assertEquals(STRING(uedFilters()), STRING(JSON(r'[{"property": "qty", "compare": ">", "negation": false, "value": "2"}]')),
+                 'FILTERS read ' + STRING(uedFilters()));
+}
+
+testFilterGroupWithoutFrom 'FILTERGROUP without FROM selects the filter FILTERGROUPS without TO read' () {
+    SHOW uedItems NOWAIT {
+        FILTERGROUP uedItems.uedQtyGroup FROM 2;
+        FILTERGROUPS uedItems.uedQtyGroup;
+        FILTERGROUP uedItems.uedQtyGroup FROM 1;
+        FILTERGROUP uedItems.uedQtyGroup;
+        FILTERGROUPS uedItems.uedQtyGroup TO uedFilterGroup;
+    };
+    assertEquals(uedFilterGroup(), 2, 'FILTERGROUPS read ' + uedFilterGroup());
+}
+
+testFilterPropertyWithoutFrom 'FILTER PROPERTY without FROM applies the value FILTERS PROPERTY without TO read' () {
+    SHOW uedItems NOWAIT {
+        FILTER PROPERTY uedItems.qty FROM '2';
+        FILTERS PROPERTY uedItems.qty;
+        FILTER PROPERTY uedItems.qty FROM '7';
+        FILTER PROPERTY uedItems.qty;
+        FILTERS PROPERTY uedItems.qty TO uedFilterValue;
+    };
+    assertEquals(uedFilterValue(), '2', 'FILTERS PROPERTY read ' + uedFilterValue());
+}
+
+// ... and a module names them without requiring anything: what a reader without TO wrote, and what an operator without
+// FROM applies
+testDefaultsNamed 'The properties the operators take by default are named in a module that requires nothing for them' () {
+    SHOW uedItems NOWAIT {
+        ORDER uedItems.i FROM JSON(r'[{"property": "qty", "desc": true}]');
+        ORDERS uedItems.i;
+        FILTER uedItems.i FROM JSON(r'[{"property": "qty", "compare": ">", "value": "2"}]');
+        FILTERS uedItems.i;
+        FILTERGROUPS uedItems.uedQtyGroup;
+        FILTERS PROPERTY uedItems.qty;
+
+        filterGroups() <- 2;
+        FILTERGROUP uedItems.uedQtyGroup;
+        FILTERGROUPS uedItems.uedQtyGroup TO uedFilterGroup;
+    };
+    assertEquals(STRING(orders()), STRING(JSON(r'[{"property": "qty", "desc": true}]')), 'ORDERS wrote ' + STRING(orders()));
+    assertEquals(STRING(filters()), STRING(JSON(r'[{"property": "qty", "compare": ">", "negation": false, "value": "2"}]')),
+                 'FILTERS wrote ' + STRING(filters()));
+    assertEquals(filtersProperty(), '2', 'FILTERS PROPERTY wrote ' + filtersProperty());
+    assertEquals(uedFilterGroup(), 2, 'FILTERGROUP applied ' + uedFilterGroup());
+}

@@ -92,6 +92,10 @@ The actions of the current form have no effect when there is no form in the acti
 
 `isActiveForm[]`, `isDocked[]`, `isEditing[]`, `isAdd[]`, `isManageSession[]`, `isExternal[]`, `showOk[]`, `showDrop[]`, `isDataChanged[]` reflect the state of the current form and its interaction with the session. `isEditable[]` / `isReadonly[]` track whether the form is editable.
 
+### Form orders and filters {#ordersFilters}
+
+`orders[]`, `filters[]`, `filterGroups[]` and `filtersProperty[]` are the local properties the [form filter and order operators](../language/FILTER_ORDER_operators.md) use by default: `ORDERS`, `FILTERS`, `FILTERGROUPS` and `FILTERS PROPERTY` without the `TO` block write the value they read to them, and `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without the `FROM` block apply their value. `orders[]` and `filters[]` hold `JSON`, `filterGroups[]` — `INTEGER`, `filtersProperty[]` — `STRING`. The forms and actions of the [`UserEvents`](System_UserEvents.md) module work with these values.
+
 ### Polymorphic edit and delete
 
 `edit[Object]` and `delete[Object]` are declared as abstract actions with default implementations (`SHOW EDIT` and `DELETE`) and are available for extension by specific user classes. `formEdit[Object]` is a direct pass-through to `edit[Object]`. `formEditObject[Object]` wraps `formEdit[Object]` in `NEWSESSION` only when the object already exists in the database (`PREV(o IS Object)`), and calls `formEdit[Object]` directly otherwise. `formDelete[Object]` calls `delete[Object]` directly when `sessionOwners[]` is set. Otherwise it shows a confirmation prompt and on confirmation runs `delete[Object]` followed by `APPLY`.
@@ -150,6 +154,7 @@ The navigator gets a system folder `Administration` with subfolders `Application
 - [`CANCEL` operator](../language/CANCEL_operator.md) — cancels session changes.
 - [`EXPORT` operator](../language/EXPORT_operator.md) — writes into the `export…` local buffers.
 - [`IMPORT` operator](../language/IMPORT_operator.md) — fills `imported`, `importedString`, and related local properties.
+- [`ORDER`, `FILTER`, `FILTERGROUP`, `FILTER PROPERTY` operators](../language/FILTER_ORDER_operators.md) — apply and read `orders`, `filters`, `filterGroups` and `filtersProperty` by default.
 - [`+=` statement](../language/plus_equals_statement.md) — adds a project's implementation of a window-class property.
 - [`WINDOW` statement](../language/WINDOW_statement.md) — declares a window of the project's own, with its CSS class.
 - The [CSS reference](../language/CSS_view_styles.md#system-window-and-navigator-classes) lists the default classes on system windows and the elements they style.

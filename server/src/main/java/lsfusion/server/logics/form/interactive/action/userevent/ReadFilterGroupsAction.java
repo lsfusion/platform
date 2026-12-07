@@ -31,6 +31,6 @@ public class ReadFilterGroupsAction extends SystemExplicitAction {
         if (regularFilterGroup != null)
             index = regularFilterGroup.filters.indexOf(formInstance.regularFilterValues.get(regularFilterGroup)) + 1;
 
-        nvl(toProperty, context.getBL().userEventsLM.filterGroups).change(index, context.getSession());
+        nvl(toProperty, context.getBL().LM.filterGroups).change(index, context.getSession());
     }
 }

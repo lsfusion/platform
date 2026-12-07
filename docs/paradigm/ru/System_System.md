@@ -92,6 +92,10 @@ title: 'System'
 
 `isActiveForm[]`, `isDocked[]`, `isEditing[]`, `isAdd[]`, `isManageSession[]`, `isExternal[]`, `showOk[]`, `showDrop[]`, `isDataChanged[]` — состояния текущей формы и её взаимодействия с сессией. `isEditable[]` / `isReadonly[]` — признак редактируемости формы.
 
+### Порядки и фильтры формы {#ordersFilters}
+
+`orders[]`, `filters[]`, `filterGroups[]` и `filtersProperty[]` — локальные свойства, которые [операторы фильтров и порядков формы](../language/FILTER_ORDER_operators.md) используют по умолчанию: `ORDERS`, `FILTERS`, `FILTERGROUPS` и `FILTERS PROPERTY` без блока `TO` записывают в них прочитанное значение, а `ORDER`, `FILTER`, `FILTERGROUP` и `FILTER PROPERTY` без блока `FROM` применяют их значение. `orders[]` и `filters[]` хранят `JSON`, `filterGroups[]` — `INTEGER`, `filtersProperty[]` — `STRING`. С этими значениями работают формы и действия модуля [`UserEvents`](System_UserEvents.md).
+
 ### Полиморфные edit и delete
 
 `edit[Object]` и `delete[Object]` объявлены как абстрактные действия с реализацией по умолчанию (`SHOW EDIT` и `DELETE`) и доступны для расширения под конкретные пользовательские классы. `formEdit[Object]` — прямой проброс к `edit[Object]`. `formEditObject[Object]` оборачивает `formEdit[Object]` в `NEWSESSION` только если объект уже существует в БД (`PREV(o IS Object)`), и вызывает `formEdit[Object]` напрямую в противном случае. `formDelete[Object]` вызывает `delete[Object]` напрямую, когда `sessionOwners[]` непустой. Иначе показывает подтверждение и при согласии выполняет `delete[Object]` с последующим `APPLY`.
@@ -150,6 +154,7 @@ title: 'System'
 - [Оператор `CANCEL`](../language/CANCEL_operator.md) — отмена изменений сессии.
 - [Оператор `EXPORT`](../language/EXPORT_operator.md) — пишет в локальные буферы `export…`.
 - [Оператор `IMPORT`](../language/IMPORT_operator.md) — наполняет `imported`, `importedString` и связанные локальные свойства.
+- [Операторы `ORDER`, `FILTER`, `FILTERGROUP`, `FILTER PROPERTY`](../language/FILTER_ORDER_operators.md) — по умолчанию применяют и читают `orders`, `filters`, `filterGroups` и `filtersProperty`.
 - [Инструкция `+=`](../language/plus_equals_statement.md) — добавляет реализацию проекта для оконного свойства-класса.
 - [Инструкция `WINDOW`](../language/WINDOW_statement.md) — объявляет собственное окно проекта с его CSS-классом.
 - [Справочник по CSS](../language/CSS_view_styles.md#system-window-and-navigator-classes) описывает классы по умолчанию для системных окон и элементы, на которые они действуют.

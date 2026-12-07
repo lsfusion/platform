@@ -47,7 +47,7 @@ An item's `property`, when specified, must name a property of the form. Otherwis
 
 A filter condition's `compare` takes one of the comparison signs `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains) or `@` (full-text search). An unknown comparison fails the action. A filter condition with no comparison gets the default comparison of the property.
 
-If the `FROM` or `TO` block is omitted, the corresponding property of the [`UserEvents`](../paradigm/System_UserEvents.md) system module is used by default (`orders`, `filters`, `filterGroups`, `filtersProperty`), through which these operators are usually invoked.
+If the `FROM` or `TO` block is omitted, the corresponding property of the [`System`](../paradigm/System_System.md#ordersFilters) module is used by default (`orders`, `filters`, `filterGroups`, `filtersProperty`). The [`UserEvents`](../paradigm/System_UserEvents.md) system module, through which these operators are usually invoked, works with these properties.
 
 ### Parameters
 

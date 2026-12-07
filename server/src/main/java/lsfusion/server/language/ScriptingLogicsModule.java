@@ -2798,7 +2798,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public LAWithParams addScriptedOrderProp(String goName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity go = findGroupObjectEntity(goName);
-        return addScriptedUserEventProp(from, BL.userEventsLM.orders, context, fromType -> baseLM.addOrderAProp(go, fromType));
+        return addScriptedUserEventProp(from, baseLM.orders, context, fromType -> baseLM.addOrderAProp(go, fromType));
     }
 
     public LAWithParams addScriptedReadOrdersProp(String goName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
@@ -2808,7 +2808,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public LAWithParams addScriptedFilterProp(String goName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
         GroupObjectEntity go = findGroupObjectEntity(goName);
-        return addScriptedUserEventProp(from, BL.userEventsLM.filters, context, fromType -> baseLM.addFilterAProp(go, fromType));
+        return addScriptedUserEventProp(from, baseLM.filters, context, fromType -> baseLM.addFilterAProp(go, fromType));
     }
 
     public LAWithParams addScriptedReadFiltersProp(String goName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
@@ -2818,7 +2818,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public LAWithParams addScriptedFilterGroupProp(String fgName, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
         RegularFilterGroupEntity filterGroup = findFilterGroupEntity(fgName);
-        return addScriptedUserEventProp(from, BL.userEventsLM.filterGroups, context, fromType -> baseLM.addFilterGroupAProp(filterGroup, fromType));
+        return addScriptedUserEventProp(from, baseLM.filterGroups, context, fromType -> baseLM.addFilterGroupAProp(filterGroup, fromType));
     }
 
     public LAWithParams addScriptedReadFilterGroupsProp(String fgName, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {
@@ -2827,7 +2827,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public LAWithParams addScriptedFilterPropertyProp(PropertyDrawEntity property, LPWithParams from, List<TypedParameter> context)  throws ScriptingErrorLog.SemanticErrorException {
-        return addScriptedUserEventProp(from, BL.userEventsLM.filtersProperty, context, fromType -> baseLM.addFilterPropertyAProp(property, fromType));
+        return addScriptedUserEventProp(from, baseLM.filtersProperty, context, fromType -> baseLM.addFilterPropertyAProp(property, fromType));
     }
 
     public LAWithParams addScriptedReadFiltersPropertyProp(PropertyDrawEntity property, NamedPropertyUsage propertyUsage)  throws ScriptingErrorLog.SemanticErrorException {

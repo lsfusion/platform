@@ -112,6 +112,13 @@ navigatorRefresh INTERNAL 'lsfusion.server.logics.navigator.NavigatorRefreshActi
 
 forceUpdate INTERNAL 'lsfusion.server.logics.action.flow.ForceUpdateGroupObjectAction' (STRING);
 
+// what ORDER, FILTER, FILTERGROUP and FILTER PROPERTY apply with no FROM, and ORDERS, FILTERS, FILTERGROUPS and
+// FILTERS PROPERTY write with no TO; the forms and the actions that work with them are the module UserEvents'
+orders = DATA LOCAL JSON();
+filters = DATA LOCAL JSON();
+filterGroups = DATA LOCAL INTEGER();
+filtersProperty = DATA LOCAL STRING();
+
 formApplied ABSTRACT LIST FIRST (); 
 formApplied() + {
     MESSAGE '{form.instance.changes.saved}' NOWAIT LOG;

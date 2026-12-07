@@ -33,8 +33,8 @@ public class ReadFiltersPropertyAction extends SystemExplicitAction {
             context.getBL().userEventsLM.filtersPropertyAction.execute(context, new DataObject(groupObject), new DataObject(propertyEntity.getSID()));
 
             if (toProperty != null)
-                toProperty.change((String) context.getBL().userEventsLM.filtersProperty.read(context), context);
+                toProperty.change((String) context.getBL().LM.filtersProperty.read(context), context);
         } else // a property of another form, or of no form, has no filter here: NULL, the value of no filter
-            nvl(toProperty, context.getBL().userEventsLM.filtersProperty).change((String) null, context);
+            nvl(toProperty, context.getBL().LM.filtersProperty).change((String) null, context);
     }
 }

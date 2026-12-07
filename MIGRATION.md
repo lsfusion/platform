@@ -2,6 +2,59 @@
 
 ## 7.0
 
+### `orders`, `filters`, `filterGroups` and `filtersProperty` are properties of `System`
+
+`ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without `FROM` apply the value of a local
+property, and `ORDERS`, `FILTERS`, `FILTERGROUPS` and `FILTERS PROPERTY` without `TO` write it:
+`orders[]`, `filters[]`, `filterGroups[]` and `filtersProperty[]`. The `UserEvents` module declared
+the four. The `System` module declares them now, as it does the default properties of the other
+operators (`exportFile[]`, `importFile[]`, ...). The forms `orders` and `filters`, the properties of
+their rows and the actions `filterProperty` and `filtersProperty` stay in `UserEvents`.
+
+A module that used one of the four operators without `FROM` and did not require `UserEvents` could
+stop the server's start with an `IndexOutOfBoundsException`: the modules are parsed in parallel, and
+it failed whenever it was parsed before `UserEvents`. It starts in any order now.
+
+What an upgrading application can notice:
+
+- A reference with the namespace - `UserEvents.orders()`, `UserEvents.filters()`,
+  `UserEvents.filterGroups()`, `UserEvents.filtersProperty()` - is rejected at startup:
+  `property or action 'UserEvents.orders[]' is not found`, or `property 'UserEvents.orders' is not
+  found` where only a property can stand. Code that finds one of the four by its canonical name -
+  `findProperty("UserEvents.orders[]")` in an `INTERNAL` action, say - no longer finds it. The fix is
+  to write `System` in place of `UserEvents`. A reference without a namespace is found as before,
+  and now in a module that does not require `UserEvents` too.
+- An application's own property without parameters that has one of the four names, declared in the
+  namespace `System` itself, fails with `property 'filters' was already defined`. The property has
+  to be renamed or dropped.
+- Such a property of another namespace, referred to without a namespace from a module of a third
+  one, is now ambiguous with the property of `System`: `ambiguous name 'filters'`, the message
+  listing both. The fix is to name the namespace in the reference.
+- A reference by the name alone, where the language takes a property without its arguments -
+  `[REFLECTION CANONICALNAME filters]`, say - is ambiguous with an application's property of that
+  name whatever its parameters. The fix is to give the classes, `filters[]`, or the namespace.
+- What is kept by the canonical name of a property - a role's permission for one of the four in the
+  security policy - does not follow the property to its new name by itself. To keep it, add to
+  `migration.script`, in the block of a new version:
+
+  ```
+  PROPERTY UserEvents.orders[] -> System.orders[]
+  PROPERTY UserEvents.filters[] -> System.filters[]
+  PROPERTY UserEvents.filterGroups[] -> System.filterGroups[]
+  PROPERTY UserEvents.filtersProperty[] -> System.filtersProperty[]
+  ```
+
+The search for a name without a namespace takes the namespace of the referring module first, then
+the namespaces of its `PRIORITY` list in order, and stops at the first that has such a property. So
+a module of the namespace that declares the application's property keeps taking that one, and so
+does a module whose `PRIORITY` reaches that namespace first. Two lists change what the name takes,
+with no error: where `UserEvents` stands before the application's namespace, the name took the
+platform's property and takes the application's from now on; where `System` stands before it, the
+name took the application's property and takes the platform's from now on. Name the namespace
+there.
+
+There is no setting to go back.
+
 ### `toDateTime`, `toZDateTime`, `currentDateTime` and `currentDate` of `Time` have overloads by a time zone
 
 The `Time` module converts by the name of a time zone: `toDateTime[ZDATETIME, STRING]`,

@@ -41,6 +41,6 @@ public class ReadFiltersAction extends ReadUserEventsAction {
 
     @Override
     public LP<?> getDefaultToProperty(BusinessLogics BL) {
-        return BL.userEventsLM.filters;
+        return BL.LM.filters;
     }
 }

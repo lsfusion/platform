@@ -38,6 +38,6 @@ public class ReadOrdersAction extends ReadUserEventsAction {
 
     @Override
     public LP<?> getDefaultToProperty(BusinessLogics BL) {
-        return BL.userEventsLM.orders;
+        return BL.LM.orders;
     }
 }
