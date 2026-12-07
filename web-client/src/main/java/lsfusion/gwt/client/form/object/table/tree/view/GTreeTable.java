@@ -103,6 +103,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
 
         values.remove(property);
         loadings.remove(property);
+        attributes.remove(property);
         int index = tree.removeProperty(property);
         if(index > -1) // we need only last group, just like everywhere
             removeColumn(index);

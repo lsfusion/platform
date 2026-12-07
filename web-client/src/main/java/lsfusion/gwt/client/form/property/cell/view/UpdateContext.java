@@ -38,6 +38,10 @@ public interface UpdateContext {
 
     default boolean isLoading() { return false; }
 
+    // whether the server holds the values of the cell's property back (GPendingReader): the cell shows the value the
+    // client has, which may not be current
+    default boolean isPendingRead() { return false; }
+
     default AppBaseImage getImage() { return null; }
 
     boolean isSelectedRow();

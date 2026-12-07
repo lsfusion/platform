@@ -175,6 +175,19 @@ input.prop-text-vert-center {
     font-weight: var(--custom-font-weight);
 }
 
+/* a cell of a property whose values the server holds back - not read while what draws them is hidden, or until its
+   group's update -: the value shown is the one the client has, and may not be current. A button keeps its colors */
+.pending-cell,
+.pending-cell.btn,
+.pending-cell.form-control {
+    font-style: italic;
+}
+.pending-cell:not(.btn),
+.pending-cell.form-control:focus {
+    color: var(--disabled-text-color);
+    --bs-table-color-state: var(--disabled-text-color);
+}
+
 /* the problem is that some custom (for example bootstrap) classes can use position:absolute, and we don't want it to go outside the value, because it may lead to some really odd behaviour if somewhere between the element and position:relative element will be overflowed element (the base size of the position:relative element will be really large) */
 .panel-renderer-value,
 .data-grid-cell {

@@ -25,6 +25,9 @@ public interface GPropertyReader extends Serializable, HasNativeSID {
     // ONCE into node.<prop> (read at the column key), not per row; the rest (readOnly/colors/...) are per-cell (row.<prop>).
     // getStaticAttribute is the static design fallback the owner draw supplies for this column field (else null).
     default boolean isColumnAttribute(GPropertyDraw draw) { return false; }
+    // ... and whether the property's cells are drawn from it, so that it redraws them: what is read per cell - and, of
+    // what is read once for the column, the mark every cell of it shows (GPendingReader)
+    default boolean isDrawnInCells(GPropertyDraw property) { return !isColumnAttribute(property); }
 
     default String getStaticAttribute(GComponent owner) { return null; }
 

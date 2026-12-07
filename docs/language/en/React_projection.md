@@ -227,6 +227,7 @@ A property the form hides when it opens is `hidden` until it is first sent. Read
 | `askConfirmMessage` | The question to ask: the design's `askConfirmMessage`, or the platform's own | string; only where `askConfirm` is `true` |
 | `hidden` | Whether the form hides the property now — by its `SHOWIF`, or by the `SHOWIF` of a container above it. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent while the form shows it |
 | `loading` | Whether a change of the cell still waits for the server's answer, whoever sent it — this view, through the property's member (`change` or `exec`, in a batch or outside one), or another part of the form | `true`; absent otherwise |
+| `pending` | Whether the server holds the property's values back: it does not read them while the form does not show what draws them, or while the group's manual update defers its changes. The values the view has — none before the first reading, a change of its own included — stay until the server reads them, and may not be current. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent otherwise |
 | `caption` | The property's caption | string |
 | `image` | The property's image | string with the image HTML |
 | `footer` | The column's footer value | converted like a cell value of its own type |
@@ -246,7 +247,7 @@ A property the form hides when it opens is `hidden` until it is first sent. Read
 
 `loading` is on the cell of a table property, and on the entry itself of a panel or empty-group one. An action's cell says `loading` while the action runs, and the entry of the form's Refresh button while the [form waits for the server](React_form_behavior.md#form-loading).
 
-Of these options, `caption`, `image`, `footer`, `comment`, `tooltip` and `defaultValue` are the column's own attributes, on the column node `data.<g>.<prop>` — one per column, beside `type`. The rest (`background`, `foreground`, `readOnly`, `disabled`, `placeholder`, `pattern`, `regexp`, `regexpMessage`, `valueTooltip`, `options`, `select`, `loading`) are cell attributes, on each row's cell `data.<g>.list[i].<prop>` next to its `value`. The row itself contains `background` and `foreground` — the colors of the row as a whole — and `selected`, which is `true` while the row belongs to the selected range and absent otherwise — directly, not inside any property entry.
+Of these options, `caption`, `image`, `footer`, `comment`, `tooltip`, `defaultValue` and `pending` are the column's own attributes, on the column node `data.<g>.<prop>` — one per column, beside `type`. The rest (`background`, `foreground`, `readOnly`, `disabled`, `placeholder`, `pattern`, `regexp`, `regexpMessage`, `valueTooltip`, `options`, `select`, `loading`) are cell attributes, on each row's cell `data.<g>.list[i].<prop>` next to its `value`. The row itself contains `background` and `foreground` — the colors of the row as a whole — and `selected`, which is `true` while the row belongs to the selected range and absent otherwise — directly, not inside any property entry.
 
 ```jsx
 function Row(props) {

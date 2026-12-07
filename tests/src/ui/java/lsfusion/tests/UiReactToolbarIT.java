@@ -184,10 +184,10 @@ public class UiReactToolbarIT extends UiTest {
         view.call("controller.i.manual.change(true)");
         view.waitFor("data.i.manual === true");
         rename(form);
-        // the server holds the new names back: the rows keep the ones the view has
-        view.waitFor("data.i.updatePending === true && names() === '" + items[0] + "," + items[1] + "'");
+        // the server holds the new names back: the column says so, its rows keeping the ones the view has
+        view.waitFor("data.i.updatePending === true && data.i.name.pending === true && names() === '" + items[0] + "," + items[1] + "'");
         view.call("controller.i.update()");
-        view.waitFor("data.i.updatePending === false && names() === '" + items[0] + "!," + items[1] + "'");
+        view.waitFor("data.i.updatePending === false && !('pending' in data.i.name) && names() === '" + items[0] + "!," + items[1] + "'");
         close(form);
     }
 

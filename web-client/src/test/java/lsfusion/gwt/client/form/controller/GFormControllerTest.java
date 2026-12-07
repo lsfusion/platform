@@ -2705,6 +2705,24 @@ public class GFormControllerTest extends GWTTestCase {
     }
     private static native String value(JavaScriptObject data, String name) /*-{ return data[name].value == null ? null : '' + data[name].value; }-*/;
 
+    // ... and the property keeps the values it has meanwhile, and says `pending` on its entry where React draws it: from
+    // the delta that says so, which brings no values, to the one that reads them
+    public void testAPropertyReactDrawsSaysPendingWhileItsValuesAreHeldBack() {
+        ChangeServer changes = changes();
+        GFormController controller = changes.controller;
+        GPropertyDraw note = changes.note;
+        Object view = controller.getFormLayout().getContainerView(note.container);
+        controller.applyRemoteChanges(read(note, 1, new GFormChanges()), -1);
+        assertNull(pending(published(view), "note"));
+        controller.applyRemoteChanges(pending(note, true), -1);
+        assertEquals("1", value(published(view), "note"));
+        assertEquals(Boolean.TRUE, pending(published(view), "note"));
+        controller.applyRemoteChanges(read(note, 2, pending(note, false)), -1);
+        assertEquals("2", value(published(view), "note"));
+        assertNull(pending(published(view), "note"));
+    }
+    private static native Boolean pending(JavaScriptObject data, String name) /*-{ return data[name].pending; }-*/;
+
     // an input asks for its value in the cell the change asking for it was made in; one asked for by no such change - a
     // view's call, a key of what a React view draws, a form's event - finds no cell: it is cancelled, as a user cancels
     // one, the action asking for it going on as it then would, and the console says why. The client used to open its

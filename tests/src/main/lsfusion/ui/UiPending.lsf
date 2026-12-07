@@ -1,0 +1,142 @@
+MODULE UiPending;
+
+REQUIRE System, SystemEvents;
+
+// the forms UiPendingIT works on in the browser - the values the server holds back, which the web client keeps as it
+// has them and draws as not current, each cell of their property with the class `pending-cell`: a note and the items'
+// quantities in a tab the form does not open on, changed by an action on its first tab; the items of a group in manual
+// update, whose quantities the same action and an edit of one change; their quantities by month, a column for each
+// month shown, in a group in manual update, where an action shows one month more; and the items drawn by a render
+// function of the group's own (uiPendingCards, UiPending.js), in manual update, which changes a quantity itself
+
+CLASS UiPendingItem 'Item';
+uiPendingName 'Name' = DATA STRING[50] (UiPendingItem);
+uiPendingQty 'Qty' = DATA INTEGER (UiPendingItem);
+uiPendingShown = DATA BOOLEAN (UiPendingItem); // the items of the test that seeded last: the forms show only them
+uiPendingNote 'Note' = DATA STRING[20] ();
+
+// what the forms show changed, the items' names left as they are - each by its value before, so the client, which
+// shows a constant an action assigns before the answer, predicts none of it; and not saved: after a save the server
+// reads everything anew, the names too
+uiPendingBump 'Bump' () {
+    uiPendingNote() <- uiPendingNote() + '!';
+    uiPendingQty(UiPendingItem i) <- uiPendingQty(i) + 10 WHERE uiPendingShown(i);
+}
+
+FORM uiPendingTabs 'Pending in a tab'
+    PROPERTIES() uiPendingBump, note = uiPendingNote
+    OBJECTS i = UiPendingItem
+    PROPERTIES(i) READONLY name = uiPendingName, qty = uiPendingQty
+    FILTERS uiPendingShown(i)
+    ORDERS name
+;
+
+DESIGN uiPendingTabs {
+    NEW uiPendingPages FIRST {
+        tabbed = TRUE;
+        NEW uiPendingFirst {
+            caption = 'First';
+            MOVE PROPERTY(uiPendingBump());
+        }
+        NEW uiPendingSecond {
+            caption = 'Second';
+            MOVE PROPERTY(note);
+            MOVE BOX(i);
+        }
+    }
+}
+
+// the months of the test that seeded last, the one shown from the start and the one the action shows
+CLASS UiPendingMonth 'Month';
+uiPendingMonthName 'Month' = DATA STRING[20] (UiPendingMonth);
+uiPendingMonthSeeded = DATA BOOLEAN (UiPendingMonth);
+uiPendingMonthShown = DATA BOOLEAN (UiPendingMonth);
+uiPendingMonthQty 'Month qty' = DATA INTEGER (UiPendingItem, UiPendingMonth);
+
+uiPendingShowMonths 'Show months' () {
+    uiPendingMonthShown(UiPendingMonth m) <- TRUE WHERE uiPendingMonthSeeded(m);
+}
+
+FORM uiPendingColumns 'Pending in columns'
+    PROPERTIES() uiPendingShowMonths
+    OBJECTS m = UiPendingMonth
+    PROPERTIES(m) READONLY month = uiPendingMonthName
+    FILTERS uiPendingMonthShown(m)
+    ORDERS month
+    OBJECTS i = UiPendingItem
+    PROPERTIES(i) READONLY name = uiPendingName
+    PROPERTIES(i, m) READONLY monthQty = uiPendingMonthQty COLUMNS (m) HEADER uiPendingMonthName(m)
+    FILTERS uiPendingShown(i)
+    ORDERS name
+;
+
+DESIGN uiPendingColumns {
+    GRID(i) { enableManualUpdate = TRUE; }
+}
+
+FORM uiPendingManual 'Pending in a manual update'
+    PROPERTIES() uiPendingBump
+    OBJECTS i = UiPendingItem
+    PROPERTIES(i) name = uiPendingName READONLY, qty = uiPendingQty
+    FILTERS uiPendingShown(i)
+    ORDERS name
+;
+
+DESIGN uiPendingManual {
+    GRID(i) { enableManualUpdate = TRUE; }
+}
+
+FORM uiPendingCustom 'Pending in a custom view'
+    OBJECTS i = UiPendingItem CUSTOM 'uiPendingCards'
+    PROPERTIES(i) name = uiPendingName READONLY, qty = uiPendingQty
+    FILTERS uiPendingShown(i)
+    ORDERS name
+;
+
+DESIGN uiPendingCustom {
+    GRID(i) { enableManualUpdate = TRUE; }
+}
+
+onWebClientInit() + {
+    onWebClientInit('UiPending.js') <- 1;
+}
+
+NAVIGATOR {
+    NEW FOLDER uiPending 'UI pending' WINDOW toolbar {
+        NEW uiPendingTabs;
+        NEW uiPendingManual;
+        NEW uiPendingColumns;
+        NEW uiPendingCustom;
+    }
+}
+
+// two items shown from now on, under names no other attempt has, of quantities 1 and 2, and the note 'old'; and two
+// months, 'A' shown and 'B' not, the first item's quantities in them 1 and 3
+uiPendingSeed (STRING[50] first, STRING[50] second) {
+    uiPendingShown(UiPendingItem i) <- NULL;
+    uiPendingMonthSeeded(UiPendingMonth m) <- NULL;
+    uiPendingMonthShown(UiPendingMonth m) <- NULL;
+    uiPendingNote() <- 'old';
+    NEW a = UiPendingItem {
+        uiPendingName(a) <- first;
+        uiPendingQty(a) <- 1;
+        uiPendingShown(a) <- TRUE;
+        NEW m = UiPendingMonth {
+            uiPendingMonthName(m) <- 'A';
+            uiPendingMonthSeeded(m) <- TRUE;
+            uiPendingMonthShown(m) <- TRUE;
+            uiPendingMonthQty(a, m) <- 1;
+        }
+        NEW m = UiPendingMonth {
+            uiPendingMonthName(m) <- 'B';
+            uiPendingMonthSeeded(m) <- TRUE;
+            uiPendingMonthQty(a, m) <- 3;
+        }
+    }
+    NEW b = UiPendingItem {
+        uiPendingName(b) <- second;
+        uiPendingQty(b) <- 2;
+        uiPendingShown(b) <- TRUE;
+    }
+    APPLY;
+}

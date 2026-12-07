@@ -351,11 +351,12 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
     public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         attributes.put(property, reader, values);
 
-        if (reader.isColumnAttribute(property)) {
+        if (reader.isDrawnInCells(property))
+            dataUpdated = true;
+        else {
             captionsUpdated = true;
             footersUpdated = true;
-        } else
-            dataUpdated = true;
+        }
     }
 
     public void updateRowBackgroundValues(NativeHashMap<GGroupObjectValue, PValue> values) {
@@ -1141,6 +1142,11 @@ protected Double getUserFlex(int i) {
             @Override
             public boolean isLoading() {
                 return column.isLoading(property, (T) cell.getRow());
+            }
+
+            @Override
+            public boolean isPendingRead() {
+                return PValue.getBooleanValue(getAttribute(property, property.pendingReader, GGroupObjectValue.EMPTY));
             }
 
             @Override

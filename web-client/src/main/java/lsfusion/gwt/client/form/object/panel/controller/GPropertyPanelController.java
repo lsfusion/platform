@@ -173,6 +173,13 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         return reader == null ? null : attributeValues.get(reader);
     }
 
+    // of the property, read once for all its renderers
+    @Override
+    public boolean isPendingRead() {
+        NativeHashMap<GGroupObjectValue, PValue> pending = attribute(property.pendingReader);
+        return pending != null && PValue.getBooleanValue(pending.get(GGroupObjectValue.EMPTY));
+    }
+
     // one attribute of one renderer. WHICH KEY finds it is the reader's own answer: the server reads a column attribute
     // over the column axis, so it arrives once per column even for a property drawn per row, while the rest arrive per
     // renderer. Asking the reader is what keeps this half in step with the projection (GReactFormData splits a list

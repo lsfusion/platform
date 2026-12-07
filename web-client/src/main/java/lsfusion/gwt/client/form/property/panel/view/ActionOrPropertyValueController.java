@@ -11,4 +11,10 @@ public interface ActionOrPropertyValueController {
 
     void startEditing(GGroupObjectValue columnKey);
     void stopEditing(GGroupObjectValue columnKey);
+
+    // whether the server holds the values of the property back (GPendingReader) - of a property's cell: a value that
+    // is none, a filter's, has none held back
+    default boolean isPendingRead() {
+        return false;
+    }
 }

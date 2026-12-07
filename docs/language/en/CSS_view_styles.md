@@ -26,6 +26,8 @@ Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass
 
 A non-`NULL` value for `valueClass` or `CLASS` in `PROPERTIES` replaces the platform's default value classes, such as `form-control`. The classes go on the input element if the value is rendered with one. For a typical text cell in a table, they go on the cell itself (`td`). A button group or dropdown for a property with a small number of options is drawn inside the value element and keeps its own classes.
 
+While the server [does not read](../paradigm/Form_design.md) a property's changed values — the property is hidden by a tab, a collapsed container or a React component, or its object group's manual update mode holds its updates back —, the web client adds the `pending-cell` class to the same element of each of the property's values in a table or a panel: the value shown is the one the client has, and may not be current. By default such a value is drawn in italics, in the color of disabled text; a button keeps its colors.
+
 ### Property value elements {#property-value-elements}
 
 The table lists the default HTML tags for property and action values. The [`tag` design option](DESIGN_statement.md#properties-of-actions-and-properties-on-the-form) overrides this choice.

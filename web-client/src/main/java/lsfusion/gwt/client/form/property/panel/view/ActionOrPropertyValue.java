@@ -64,6 +64,11 @@ public abstract class ActionOrPropertyValue extends Widget implements EditContex
     }
 
     @Override
+    public boolean isPendingRead() {
+        return controller.isPendingRead();
+    }
+
+    @Override
     public boolean isSelectedRow() {
         return true;
     }

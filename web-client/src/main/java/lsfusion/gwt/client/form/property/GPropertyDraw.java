@@ -436,7 +436,8 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return new GPropertyReader[] {
                 captionReader, readOnlyReader, backgroundReader, foregroundReader, imageReader, footerReader,
                 commentReader, placeholderReader, patternReader, regexpReader,
-                regexpMessageReader, tooltipReader, valueTooltipReader, propertyCustomOptionsReader, defaultValueReader
+                regexpMessageReader, tooltipReader, valueTooltipReader, propertyCustomOptionsReader, defaultValueReader,
+                pendingReader
         };
     }
 

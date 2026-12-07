@@ -741,6 +741,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
         values.remove(property);
         loadings.remove(property);
+        attributes.remove(property);
         columnKeys.remove(property);
 
         columnsUpdated = true;
@@ -823,7 +824,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         super.updateAttribute(property, reader, values);
 
-        if (!reader.isColumnAttribute(property))
+        if (reader.isDrawnInCells(property))
             updatedProperties.put(property, TRUE);
     }
 

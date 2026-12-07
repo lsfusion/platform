@@ -18,6 +18,7 @@ public class UiToolbarIT extends UiTest {
 
     private static final String FOLDER = "UiToolbar.uiTbr";
     private static final Pattern PRESSED = Pattern.compile("\\bactive\\b");
+    private static final Pattern PENDING = Pattern.compile("(^|\\s)pending-cell(\\s|$)");
 
     // the toolbar's buttons in their order - the views, the filter button, the count, the statistics, the export, the
     // manual update -, and the view buttons switching the table to a pivot and back
@@ -158,8 +159,8 @@ public class UiToolbarIT extends UiTest {
     }
 
     // a group started in manual update (enableManualUpdate) shows no rows until the update brings them; a change held
-    // back lights the update button and leaves the cells as they are - the server holds their values back -, and the
-    // update brings it, nothing held back then
+    // back lights the update button and leaves the cells as they are, drawn as not current (`pending-cell`) - the
+    // server holds their values back -, and the update brings it, nothing held back then
     @Test
     public void aGroupStartedInManualUpdate() throws Exception {
         String[] items = seed();
@@ -178,8 +179,10 @@ public class UiToolbarIT extends UiTest {
         assertThat(update).isEnabled();
         assertThat(grid(form)).hasCSS("filter", "opacity(0.5)");
         assertThat(names(form)).hasText(items);
+        assertThat(names(form)).hasClass(new Pattern[] {PENDING, PENDING});
         update.click();
         assertThat(names(form)).hasText(new String[] {items[0] + "!", items[1]});
+        assertThat(form.locator(".pending-cell")).hasCount(0);
         assertThat(update).isDisabled();
         assertThat(grid(form)).hasCSS("filter", "none");
         close(form);

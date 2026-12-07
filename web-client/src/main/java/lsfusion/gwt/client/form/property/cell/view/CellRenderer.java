@@ -216,6 +216,9 @@ public abstract class CellRenderer {
     }
 
     public void clearRender(Element element, RenderContext renderContext) {
+        // on the cell itself where it has no input: a cell reused for what has no property to draw keeps its classes
+        BaseImage.updateClasses(InputBasedCellRenderer.getMainElement(element), null, "pending");
+
         GwtClientUtils.removeAllChildren(element);
 
         boolean renderedAlignment = clearRenderContent(element, renderContext);
@@ -428,6 +431,13 @@ public abstract class CellRenderer {
             BaseImage.updateClasses(InputBasedCellRenderer.getMainElement(element), highlightDuplicateValue ? "duplicate-cell" : null, "duplicate");
         }
 
+        boolean pendingRead = updateContext.isPendingRead();
+        if(isNew || renderedState.pendingRead != pendingRead) {
+            renderedState.pendingRead = pendingRead;
+
+            BaseImage.updateClasses(InputBasedCellRenderer.getMainElement(element), pendingRead ? "pending-cell" : null, "pending");
+        }
+
         if(needToRenderToolbarContent())
             renderToolbarContent(element, updateContext, renderedState, cleared);
     }
@@ -463,6 +473,8 @@ public abstract class CellRenderer {
         public String valueElementClass;
 
         public boolean highlightDuplicateValue;
+
+        public boolean pendingRead;
 
         public String valueTooltip;
 
