@@ -61,7 +61,7 @@ public class StringClass extends AStringClass implements DBType {
     }
 
     protected StringClass(boolean blankPadded, ExtInt length, boolean caseInsensitive) {
-        this(LocalizedString.create(caseInsensitive ? "{classes.insensitive.string}" : "{classes.string}" + (blankPadded ? " (bp)" : "")), blankPadded, length, caseInsensitive);
+        this(LocalizedString.create((caseInsensitive ? "{classes.insensitive.string}" : "{classes.string}") + (blankPadded ? " (bp)" : "")), blankPadded, length, caseInsensitive);
     }
 
     protected StringClass(LocalizedString caption, boolean blankPadded, ExtInt length, boolean caseInsensitive) {
