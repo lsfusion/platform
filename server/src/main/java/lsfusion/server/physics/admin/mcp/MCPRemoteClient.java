@@ -11,6 +11,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Server-side proxy to the public lsFusion AI MCP endpoint at https://ai.lsfusion.org/mcp.
@@ -35,6 +36,9 @@ public class MCPRemoteClient {
 
     private static final Object LOCK = new Object();
     private static volatile String sessionId;
+    // the center routes a session's answers by the request's id, so two calls in flight at once (two agents behind one
+    // server) must not share one: each request takes the next value
+    private static final AtomicLong REQUEST_ID = new AtomicLong();
 
     /**
      * Calls a remote tool and returns the text from its first content item. An error result
@@ -43,7 +47,7 @@ public class MCPRemoteClient {
     public static String callRemoteTool(String toolName, JSONObject arguments, MCPAccessPath path) {
         JSONObject body = new JSONObject()
                 .put("jsonrpc", "2.0")
-                .put("id", 1)
+                .put("id", REQUEST_ID.incrementAndGet())
                 .put("method", "tools/call")
                 .put("params", new JSONObject()
                         .put("name", toolName)
@@ -132,7 +136,7 @@ public class MCPRemoteClient {
     private static Initialized initialize(MCPAccessPath path, int timeoutSeconds) {
         JSONObject body = new JSONObject()
                 .put("jsonrpc", "2.0")
-                .put("id", 1)
+                .put("id", REQUEST_ID.incrementAndGet())
                 .put("method", "initialize")
                 .put("params", new JSONObject()
                         .put("protocolVersion", "2024-11-05")
