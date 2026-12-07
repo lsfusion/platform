@@ -43,7 +43,7 @@ import static lsfusion.server.base.controller.thread.ThreadLocalContext.localize
 
 public class AddObjectAction<T extends PropertyInterface, I extends PropertyInterface> extends ExtendContextAction<I> {
 
-    protected final CustomClass valueClass; // обозначает класс объекта, который нужно добавить
+    public final CustomClass valueClass; // обозначает класс объекта, который нужно добавить
     private final boolean autoSet;
 
     protected PropertyMapImplement<T, I> where;

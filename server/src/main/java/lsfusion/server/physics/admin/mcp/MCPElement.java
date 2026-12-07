@@ -17,6 +17,9 @@ import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.action.Action;
+import lsfusion.server.logics.action.change.AddObjectAction;
+import lsfusion.server.logics.action.change.ChangeClassAction;
+import lsfusion.server.logics.action.flow.ForAction;
 import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.action.session.changed.OldProperty;
 import lsfusion.server.logics.classes.ValueClass;
@@ -41,8 +44,10 @@ import lsfusion.server.logics.navigator.NavigatorAction;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.property.Property;
+import lsfusion.server.logics.property.classes.IsClassProperty;
 import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
+import lsfusion.server.logics.property.value.ValueProperty;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
@@ -174,6 +179,12 @@ abstract class MCPElement<T> {
             // it is the property's
             if (actionOrProperty instanceof OldProperty)
                 mUses.add(((OldProperty<?>) actionOrProperty).property);
+            // a class its code names, beside those of its signature : the class an object is checked to be of, the
+            // class of a static object
+            if (actionOrProperty instanceof IsClassProperty)
+                mUses.add(((IsClassProperty) actionOrProperty).getInterfaceClass());
+            if (actionOrProperty instanceof ValueProperty)
+                mUses.add(((ValueProperty) actionOrProperty).staticClass);
         } else {
             Action<?> action = (Action<?>) actionOrProperty;
             mUses.addAll(action.getDependActions());
@@ -182,11 +193,24 @@ abstract class MCPElement<T> {
             for (ActionMapImplement<?, ?> aspect : action.getAfterAspects())
                 mUses.add(aspect.action);
             mUses.addAll(action.getUsedProps());
-            mUses.addAll(action.getChangeProps());
+            // an action that changes the class of objects - NEW, DELETE, CHANGECLASS - changes the properties that tell
+            // their class, of every class an object of it can be of : the class it names is counted below, the others
+            // are none of its code
+            for (Property<?> changed : action.getChangeProps())
+                if (!(changed instanceof IsClassProperty))
+                    mUses.add(changed);
             // the form it opens, the one its code names : a form of a class - of its objects' dialog, of their editing -
             // is found when the action runs
             if (action instanceof FormAction)
                 addUse(mUses, ((FormAction<?>) action).form.getNFStaticForm());
+            // ... the class it gives a new object - by itself, or before what it does with the object (NEW with a
+            // body is a FOR that adds it) -, or an object whose class it changes
+            if (action instanceof AddObjectAction)
+                mUses.add(((AddObjectAction<?, ?>) action).valueClass);
+            if (action instanceof ForAction)
+                addUse(mUses, ((ForAction<?>) action).addClass);
+            if (action instanceof ChangeClassAction)
+                mUses.add(((ChangeClassAction<?, ?>) action).valueClass);
         }
         return mUses.immutable();
     }

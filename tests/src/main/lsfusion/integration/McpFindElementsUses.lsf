@@ -45,3 +45,14 @@ NAVIGATOR {
 // a class of a name another namespace has too: McpFindElementsTwin's
 CLASS MfuTwin 'Twin';
 mfuTwinNumber = DATA INTEGER (MfuTwin);
+
+// a class the code of a property or an action names is used by it
+CLASS ABSTRACT MfuShape 'Shape';
+CLASS MfuRound 'Round' : MfuShape;
+CLASS MfuSquare 'Square' : MfuShape;
+CLASS MfuKind { mfuPlain 'Plain' }
+mfuIsRound (Object o) = o IS MfuRound;
+mfuPlainName () = caption(MfuKind.mfuPlain);
+mfuNewRound () { NEW r = MfuRound { } }
+mfuAddRound () { NEW MfuRound; }
+mfuSquare (MfuRound r) { CHANGECLASS r TO MfuSquare; }

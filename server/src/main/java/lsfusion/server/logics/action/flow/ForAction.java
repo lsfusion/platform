@@ -70,7 +70,7 @@ public class ForAction<I extends PropertyInterface> extends ExtendContextAction<
     private final boolean recursive;
 
     private final I addObject;
-    private final CustomClass addClass;
+    public final CustomClass addClass;
     private final boolean autoSet;
 
     private final ImSet<I> noInline; // из extend interfaces

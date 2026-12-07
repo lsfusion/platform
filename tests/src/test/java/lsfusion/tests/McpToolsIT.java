@@ -938,6 +938,24 @@ public class McpToolsIT {
         Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("STRING[99999999999]"))).contains("no class `STRING[99999999999]`"));
     }
 
+    // a class the code of a property or an action names is used by it, as the classes of its signature are: the class
+    // an object is checked to be of, the class of a static object, the class given to a new object and to one that
+    // changes its class
+    @Test
+    public void aClassNamedInACodeIsUsed() throws Exception {
+        // ... and through the class its parent
+        String round = "class McpFindElementsUses.MfuRound\nclass McpFindElementsUses.MfuShape";
+        Assert.assertEquals(round, related("property:McpFindElementsUses.mfuIsRound", "uses", "class"));
+        Assert.assertEquals("class McpFindElementsUses.MfuKind", related("property:McpFindElementsUses.mfuPlainName", "uses", "class"));
+        // NEW with what to do with the object, and without
+        Assert.assertEquals(round, related("action:McpFindElementsUses.mfuNewRound", "uses", "class"));
+        Assert.assertEquals(round, related("action:McpFindElementsUses.mfuAddRound", "uses", "class"));
+        // the round one of its parameter, the square one it makes of it
+        Assert.assertEquals("class McpFindElementsUses.MfuRound\nclass McpFindElementsUses.MfuShape\nclass McpFindElementsUses.MfuSquare", related("action:McpFindElementsUses.mfuSquare", "uses", "class"));
+        Assert.assertEquals("property McpFindElementsUses.mfuIsRound[System.Object]\naction McpFindElementsUses.mfuAddRound[]\naction McpFindElementsUses.mfuNewRound[]\naction McpFindElementsUses.mfuSquare[McpFindElementsUses.MfuRound]",
+                related("class:McpFindElementsUses.MfuRound", "used", "property", "action"));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does
