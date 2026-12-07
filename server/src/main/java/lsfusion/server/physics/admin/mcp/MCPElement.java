@@ -7,6 +7,8 @@ import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
+import lsfusion.base.lambda.set.FullFunctionSet;
+import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStatement;
@@ -52,6 +54,7 @@ import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -64,8 +67,7 @@ abstract class MCPElement<T> {
     enum Type {
         MODULE("module"), CLASS("class"), PROPERTY("property"), ACTION("action"), FORM("form"),
         NAVIGATOR_ELEMENT("navigatorElement"), WINDOW("window"), GROUP("group"), TABLE("table"), METACODE("metacode"),
-        EVENT("event"), CALCULATED_EVENT("calculatedEvent"), CONSTRAINT("constraint"), INDEX("index"),
-        EXTENSION("extension"), NAVIGATOR("navigator");
+        EVENT("event"), CALCULATED_EVENT("calculatedEvent"), CONSTRAINT("constraint"), INDEX("index"), NAVIGATOR("navigator");
 
         final String name;
 
@@ -215,15 +217,59 @@ abstract class MCPElement<T> {
         return mUses.immutable();
     }
 
-    // an item of the answer, with the code cut to codeSymbols : what the element has not, it is left without (as
-    // JSONObject.put leaves out a null)
-    JSONObject toJSON(int codeSymbols) {
-        String code = codeSymbols > 0 ? getCode() : null;
-        if (code != null && code.length() > codeSymbols)
-            code = code.substring(0, codeSymbols) + "…";
-        DebugInfo.DebugPoint point = getDebugPoint();
-        return new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", module).put("path", path)
-                .put("location", point != null ? point.toString() : null).put("code", code); // a position as the platform writes it in its messages
+    // `modules` of a search is what its answer shows : an element by its own statement, and by the statements that
+    // extend it - each where its module is one of them
+
+    // whether its own statement is shown
+    boolean isIn(FunctionSet<String> modules) {
+        return modules.isFull() || module != null && modules.contains(module);
+    }
+
+    // the statements that extend it and are shown, in the order of the modules and of a module's code : one a statement
+    // declares has them
+    ImList<ScriptedStatement> getExtensions(FunctionSet<String> modules) {
+        return ListFact.EMPTY();
+    }
+
+    // the texts that are shown of it
+    ImList<String> getCodes(FunctionSet<String> modules) {
+        MList<String> mCodes = ListFact.mList();
+        String code = getCode();
+        if (code != null && isIn(modules))
+            mCodes.add(code);
+        for (ScriptedStatement extension : getExtensions(modules))
+            mCodes.add(extension.script);
+        return mCodes.immutableList();
+    }
+
+    // what the statements that extend it are made of : the element's uses as what its own statement names is, of
+    // whatever module the statement
+    ImSet<Object> getExtensionsUses() {
+        MSet<Object> mUses = SetFact.mSet();
+        for (ScriptedStatement extension : getExtensions(FullFunctionSet.instance()))
+            addUses(mUses, extension.uses);
+        return mUses.immutable();
+    }
+
+    // an item of the answer, of what is shown of the element, each text cut to codeSymbols : what the element has not,
+    // the item is left without (as JSONObject.put leaves out a null). A position is as the platform writes it in its
+    // messages
+    JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
+        boolean own = isIn(modules);
+        DebugInfo.DebugPoint point = own ? getDebugPoint() : null;
+        JSONObject item = new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", module).put("path", path)
+                .put("location", point != null ? point.toString() : null).put("code", own ? cut(getCode(), codeSymbols) : null);
+        ImList<ScriptedStatement> extensions = getExtensions(modules);
+        if (!extensions.isEmpty())
+            item.put("extends", new JSONArray(extensions.mapListValues((ScriptedStatement extension) ->
+                    new JSONObject().put("location", extension.debugPoint.toString()).put("code", cut(extension.script, codeSymbols))).toJavaList()));
+        return item;
+    }
+
+    private static String cut(String code, int codeSymbols) {
+        if (code == null || codeSymbols == 0)
+            return null;
+        return code.length() > codeSymbols ? code.substring(0, codeSymbols) + "…" : code;
     }
 
     static class ModuleElement extends MCPElement<LogicsModule> {
@@ -247,8 +293,8 @@ abstract class MCPElement<T> {
             return module;
         }
 
-        JSONObject toJSON(int codeSymbols) {
-            JSONObject item = super.toJSON(codeSymbols).put("namespace", object.getNamespace());
+        JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
+            JSONObject item = super.toJSON(codeSymbols, modules).put("namespace", object.getNamespace());
             item.remove("module"); // it is the module
             return item;
         }
@@ -257,6 +303,21 @@ abstract class MCPElement<T> {
     // an element a statement declares by a name : the logics keeps that statement with it. One the platform's own code
     // makes has none
     abstract static class DeclaredElement<T extends ScriptedElement> extends MCPElement<T> {
+        // the statements that extend the element - an implementation of an abstract property or action, an aspect of an
+        // action, EXTEND FORM, DESIGN, EXTEND CLASS, EXTEND WINDOW, HIDE WINDOW -, added as the modules are gone through
+        private final MList<ScriptedStatement> mExtensions = ListFact.mList();
+
+        void addExtension(ScriptedStatement extension) {
+            mExtensions.add(extension);
+        }
+
+        ImList<ScriptedStatement> getExtensions(FunctionSet<String> modules) {
+            MList<ScriptedStatement> mShown = ListFact.mList();
+            for (int i = 0, size = mExtensions.size(); i < size; i++)
+                if (modules.contains(mExtensions.get(i).debugPoint.moduleName))
+                    mShown.add(mExtensions.get(i));
+            return mShown.immutableList();
+        }
 
         protected DeclaredElement(Type type, T object, LogicsModule module) {
             super(type, object, module);
@@ -305,8 +366,8 @@ abstract class MCPElement<T> {
             return mUses.immutable();
         }
 
-        JSONObject toJSON(int codeSymbols) {
-            JSONObject item = super.toJSON(codeSymbols).put("parents", ListFact.toList(object.getParentsListIt()).mapListValues(CustomClass::getCanonicalName).toJavaList());
+        JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
+            JSONObject item = super.toJSON(codeSymbols, modules).put("parents", ListFact.toList(object.getParentsListIt()).mapListValues(CustomClass::getCanonicalName).toJavaList());
             if (object instanceof AbstractCustomClass)
                 item.put("abstract", true);
             return item;
@@ -502,20 +563,17 @@ abstract class MCPElement<T> {
             super(Type.METACODE, metaCode, module);
         }
 
-        JSONObject toJSON(int codeSymbols) {
-            return super.toJSON(codeSymbols).put("params", object.getParameters());
+        JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
+            return super.toJSON(codeSymbols, modules).put("params", object.getParameters());
         }
     }
 
-    // a statement that declares no element by a name : an event, a calculated event, a constraint, an index, one that
-    // extends an element another statement declares, a NAVIGATOR one
+    // a statement that declares no element by a name and extends none : an event, a calculated event, a constraint, an
+    // index, a NAVIGATOR one. One that extends an element is that element's (DeclaredElement.addExtension)
     static class StatementElement extends MCPElement<ScriptedStatement> {
-        // what an extension extends : none of the other kinds, nor of an extension of what the search does not find
-        private final MCPElement<?> extendedElement;
 
-        StatementElement(ScriptedStatement statement, LogicsModule module, MCPElement<?> extendedElement) {
+        StatementElement(ScriptedStatement statement, LogicsModule module) {
             super(getType(statement.type), statement, module);
-            this.extendedElement = extendedElement;
         }
 
         private static Type getType(ScriptedStatement.Type type) {
@@ -528,8 +586,6 @@ abstract class MCPElement<T> {
                     return Type.CONSTRAINT;
                 case INDEX:
                     return Type.INDEX;
-                case EXTEND:
-                    return Type.EXTENSION;
                 case NAVIGATOR:
                     return Type.NAVIGATOR;
             }
@@ -552,28 +608,18 @@ abstract class MCPElement<T> {
             return object.script;
         }
 
-        // of the parameters of the properties and the actions it is made of, and those of what it extends
+        // of the parameters of the properties and the actions it is made of
         ImList<ResolveClassSet> getClasses() {
             MList<ResolveClassSet> mClasses = ListFact.mList();
             for (ActionOrProperty<?> use : object.uses)
                 for (ValueClass paramClass : use.getInterfaceClasses(ClassType.signaturePolicy).valueIt())
                     mClasses.add(paramClass != null ? paramClass.getResolveSet() : null);
-            if (extendedElement != null)
-                mClasses.addAll(extendedElement.getClasses());
             return mClasses.immutableList();
         }
 
-        // what it is made of, and what it extends
+        // what it is made of
         ImSet<Object> getUses() {
-            MSet<Object> mUses = SetFact.mSet();
-            addUses(mUses, object.uses);
-            addUse(mUses, object.element);
-            return mUses.immutable();
-        }
-
-        // the element it extends as `relatedElements` takes one
-        JSONObject toJSON(int codeSymbols) {
-            return super.toJSON(codeSymbols).put("extends", extendedElement != null ? extendedElement.type.name + ":" + extendedElement.getCanonicalName() : null);
+            return getUses(object.uses);
         }
     }
 }

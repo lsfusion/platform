@@ -9,6 +9,8 @@ import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.base.col.interfaces.mutable.add.MAddMap;
+import lsfusion.base.lambda.set.FullFunctionSet;
+import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.metacode.MetaCodeFragment;
@@ -125,13 +127,21 @@ public class MCPFindElements {
 
         private boolean is(MCPElement<?> element) {
             if (type == null) {
-                DebugInfo.DebugPoint point = element.getDebugPoint();
-                return point != null && seed.equals(point.toString());
+                if (isAt(element.getDebugPoint()))
+                    return true;
+                for (ScriptedStatement extension : element.getExtensions(FullFunctionSet.instance()))
+                    if (isAt(extension.debugPoint))
+                        return true;
+                return false;
             }
             if (element.type != type)
                 return false;
             String canonicalName = element.getCanonicalName();
             return canonicalName != null && (isName(canonicalName) || isName(canonicalName.substring(canonicalName.indexOf('.') + 1)));
+        }
+
+        private boolean isAt(DebugInfo.DebugPoint point) {
+            return point != null && seed.equals(point.toString());
         }
 
         // the name is the whole of it, or all of it but the signature
@@ -140,33 +150,42 @@ public class MCPFindElements {
         }
 
         // the elements it gives : those it is; by a location no statement starts at - those of the statement that has the
-        // location inside, the innermost of such. Not in the code a metacode generates and the file has not : its lines
-        // are counted with the metacodes expanded, so a location of it is the one the answer gives
+        // location inside, the innermost of such. A statement of an element is its own or one that extends it, of
+        // whatever module
         private ImList<MCPElement<?>> of(ImList<MCPElement<?>> elements) {
             ImList<MCPElement<?>> exact = elements.filterList(this::is);
             Matcher location;
             if (!exact.isEmpty() || type != null || !(location = LOCATION.matcher(seed)).matches())
                 return exact;
 
+            String module = location.group(1);
             long position = getPosition(Integer.parseInt(location.group(2)) - 1, Integer.parseInt(location.group(3)) - 1); // a point counts from 0
             long innermost = -1;
             MList<MCPElement<?>> mInside = ListFact.mList();
             for (MCPElement<?> element : elements) {
-                DebugInfo.DebugPoint point = element.getDebugPoint();
-                String code = element.getCode();
-                if (point != null && code != null && !point.isInsideNonEnabledMeta && point.moduleName.equals(location.group(1))) {
-                    int lines = StringUtils.countMatches(code, '\n');
-                    long start = getPosition(point.line, point.offset);
-                    long end = getPosition(point.line + lines, lines == 0 ? point.offset + code.length() : code.length() - code.lastIndexOf('\n') - 1);
-                    if (start <= position && position < end && start >= innermost) {
-                        if (start > innermost)
-                            mInside = ListFact.mList();
-                        innermost = start;
-                        mInside.add(element);
-                    }
+                long start = getStart(element.getDebugPoint(), element.getCode(), module, position);
+                for (ScriptedStatement extension : element.getExtensions(FullFunctionSet.instance()))
+                    start = Math.max(start, getStart(extension.debugPoint, extension.script, module, position));
+                if (start >= 0 && start >= innermost) {
+                    if (start > innermost)
+                        mInside = ListFact.mList();
+                    innermost = start;
+                    mInside.add(element);
                 }
             }
             return mInside.immutableList();
+        }
+
+        // where the statement starts, if the position is inside it, or -1. A statement ends where the lines of its text
+        // end; in the code a metacode generates and the file has not the lines are counted with the metacodes expanded,
+        // so a location there is taken only as an answer gives it
+        private static long getStart(DebugInfo.DebugPoint point, String code, String module, long position) {
+            if (point == null || code == null || point.isInsideNonEnabledMeta || !point.moduleName.equals(module))
+                return -1;
+            int lines = StringUtils.countMatches(code, '\n');
+            long start = getPosition(point.line, point.offset);
+            long end = getPosition(point.line + lines, lines == 0 ? point.offset + code.length() : code.length() - code.lastIndexOf('\n') - 1);
+            return start <= position && position < end ? start : -1;
         }
 
         // a line and a place in it as one number, to compare the positions of a module's code
@@ -181,7 +200,7 @@ public class MCPFindElements {
         private final ImList<String> captions;
         private final ImList<Predicate<String>> contains;
         private final ImSet<MCPElement.Type> types;
-        private final ImSet<String> modules; // null - any
+        private final FunctionSet<String> modules; // of what the answer shows; all, if none is given
         private final ImList<CustomClass> classes;
         private final ImList<Seed> related;
         private final Direction relatedDirection;
@@ -202,7 +221,7 @@ public class MCPFindElements {
             ImList<String> moduleNames = JsonToolArgs.getStrings(args, MODULES);
             boolean requiredModules = JsonToolArgs.getBoolean(args, REQUIRED_MODULES, true);
             if (moduleNames.isEmpty())
-                modules = null;
+                modules = FullFunctionSet.instance();
             else {
                 ImList<LogicsModule> given = moduleNames.mapListValues(moduleName -> {
                     LogicsModule module = BL.getSysModule(moduleName);
@@ -304,8 +323,7 @@ public class MCPFindElements {
         }
 
         private boolean matches(MCPElement<?> element) {
-            return types.contains(element.type) && (modules == null || element.module != null && modules.contains(element.module))
-                    && isNamed(element) && isCaptioned(element) && contains(element) && takes(element);
+            return types.contains(element.type) && isNamed(element) && isCaptioned(element) && takes(element) && isShown(element);
         }
 
         private boolean isNamed(MCPElement<?> element) {
@@ -333,12 +351,13 @@ public class MCPFindElements {
             return false;
         }
 
-        // an element that has no code has none of `contains`
-        private boolean contains(MCPElement<?> element) {
+        // something of the element is of `modules` - its own statement, or one that extends it -, and with `contains`,
+        // a text of what is has one of them
+        private boolean isShown(MCPElement<?> element) {
+            ImList<String> codes = element.getCodes(modules);
             if (contains.isEmpty())
-                return true;
-            String code = element.getCode();
-            if (code != null)
+                return element.isIn(modules) || !codes.isEmpty();
+            for (String code : codes)
                 for (Predicate<String> filter : contains)
                     if (filter.test(code))
                         return true;
@@ -440,15 +459,23 @@ public class MCPFindElements {
         for (AbstractWindow window : BL.LM.navigator.getWindows())
             mElements.add(new MCPElement.WindowElement(window));
 
-        // the statements that declare no element by a name, after the elements : one that extends an element is told it
+        // the statements that declare no element by a name, after the elements : one that extends an element is that
+        // element's, the others are elements themselves
         for (int i = 0, size = mElements.size(); i < size; i++)
             objectElements.add(mElements.get(i).object, mElements.get(i));
         for (LogicsModule module : BL.getLogicModules())
-            for (ScriptedStatement statement : ((ScriptingLogicsModule) module).getStatements()) { // every module is a scripted one
-                MCPElement<?> element = new MCPElement.StatementElement(statement, module, statement.element != null ? objectElements.get(statement.element) : null);
-                mElements.add(element);
-                objectElements.add(statement, element);
-            }
+            for (ScriptedStatement statement : ((ScriptingLogicsModule) module).getStatements()) // every module is a scripted one
+                if (statement.type == ScriptedStatement.Type.EXTEND) {
+                    // what a statement extends is an element a statement declares; one the search has no element of -
+                    // a property or an action the platform makes - has no item to show the statement in
+                    MCPElement<?> extended = objectElements.get(statement.element);
+                    if (extended != null)
+                        ((MCPElement.DeclaredElement<?>) extended).addExtension(statement);
+                } else {
+                    MCPElement<?> element = new MCPElement.StatementElement(statement, module);
+                    mElements.add(element);
+                    objectElements.add(statement, element);
+                }
 
         return mElements.immutableList();
     }
@@ -456,24 +483,32 @@ public class MCPFindElements {
     private JSONObject find(BusinessLogics BL) {
         ImList<MCPElement<?>> elements = getElements(BL);
 
-        MSet<MCPElement<?>> mFound = SetFact.mSet();
+        // a found element with the modules of what is shown of it : those of the filters that hold for it
+        MAddMap<MCPElement<?>, FunctionSet<String>> shown = MapFact.mAddMap(MapFact.override());
         for (Filter filter : filters)
-            for (MCPElement<?> element : filter.find(elements))
-                mFound.add(element);
-        ImSet<MCPElement<?>> found = mFound.immutable();
+            for (MCPElement<?> element : filter.find(elements)) {
+                FunctionSet<String> modules = shown.get(element);
+                shown.add(element, modules != null ? mergeModules(modules, filter.modules) : filter.modules);
+            }
 
         // by type, then by name; the statements that declare none stay as the modules have them
-        return getAnswer(elements.filterList(found::contains).getCol().sort(
-                Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))));
+        return getAnswer(elements.filterList(shown::containsKey).getCol().sort(
+                Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
     }
 
-    // what an object uses : an element - as its kind tells; a property or an action that is none - one of no name, or one
-    // the platform makes for an element - what it is made of
+    // the modules of two filters : all, where a filter gives none, and else a set of them - one set of the two, not a
+    // chain as long as the filters that hold for an element are many
+    private static FunctionSet<String> mergeModules(FunctionSet<String> modules1, FunctionSet<String> modules2) {
+        return modules1.isFull() || modules2.isFull() ? FullFunctionSet.instance() : ((ImSet<String>) modules1).merge((ImSet<String>) modules2);
+    }
+
+    // what an object uses : an element - as its kind tells, and what the statements that extend it are made of; a
+    // property or an action that is none - one of no name, or one the platform makes for an element - what it is made of
     private ImSet<Object> getUses(Object object) {
         ImSet<Object> objectUses = uses.get(object);
         if (objectUses == null) {
             MCPElement<?> element = objectElements.get(object);
-            objectUses = element != null ? element.getUses() : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object) : SetFact.EMPTY();
+            objectUses = element != null ? element.getUses().merge(element.getExtensionsUses()) : object instanceof ActionOrProperty ? MCPElement.getUses((ActionOrProperty<?>) object) : SetFact.EMPTY();
             uses.exclAdd(object, objectUses);
             checkDeadline(); // after : what an action uses is read through its compile, which is not interrupted
         }
@@ -527,11 +562,11 @@ public class MCPFindElements {
 
     // within maxSymbols : every element with its code where the answer holds that, else with the code's start, else
     // with none, else the first of them it holds
-    private JSONObject getAnswer(ImList<MCPElement<?>> found) {
+    private JSONObject getAnswer(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown) {
         JSONObject answer = new JSONObject().put("total", found.size());
         ImList<JSONObject> items = ListFact.EMPTY();
         for (int codeSymbols : new int[]{Integer.MAX_VALUE, CODE_PREVIEW_SYMBOLS, 0}) {
-            items = getHeld(found, codeSymbols, answer);
+            items = getHeld(found, shown, codeSymbols, answer);
             if (items.size() == found.size())
                 break;
             answer.put("truncated", true);
@@ -541,11 +576,11 @@ public class MCPFindElements {
 
     // the items of the elements, from the first, that the answer holds : no item is made past them, a search of
     // everything being cut to its first elements
-    private ImList<JSONObject> getHeld(ImList<MCPElement<?>> found, int codeSymbols, JSONObject answer) {
+    private ImList<JSONObject> getHeld(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown, int codeSymbols, JSONObject answer) {
         int symbols = answer.put("items", new JSONArray()).toString().length();
         MList<JSONObject> mHeld = ListFact.mList();
         for (MCPElement<?> element : found) {
-            JSONObject item = element.toJSON(codeSymbols);
+            JSONObject item = element.toJSON(codeSymbols, shown.get(element));
             symbols += item.toString().length() + (mHeld.size() > 0 ? 1 : 0);
             if (symbols > maxSymbols)
                 break;

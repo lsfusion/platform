@@ -1,0 +1,11 @@
+MODULE McpFindElementsScope;
+
+REQUIRE McpFindElementsExtend;
+
+// for McpToolsIT: statements that extend elements of another module, McpFindElementsExtend - what lsfusion_find_elements
+// shows of an element is of the `modules` of the search: its own statement, the statements that extend it. The names
+// all have `mfs`; the test expects the lines of this file in a statement's `location`
+
+mfsExtra = DATA INTEGER (MfxOrder);
+EXTEND FORM mfxOrders PROPERTIES(o) mfsExtra;
+EXTEND CLASS MfxState { mfsLate 'Late' }

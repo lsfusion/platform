@@ -463,7 +463,6 @@ public class McpToolsIT {
                 "constraint McpFindElements(53:1)",
                 "constraint McpFindElements(54:1)",
                 "index McpFindElements(55:1)",
-                "extension McpFindElements(59:1)",
                 "navigator McpFindElements(36:1)"), names(find(module)));
 
         Assert.assertEquals("action McpFindElements.mfePost[McpFindElements.MfeOrder]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]\ntable McpFindElements.mfeOrder",
@@ -736,8 +735,8 @@ public class McpToolsIT {
 
         // the first of the elements, as many as the cap holds
         JSONObject first = find(new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false).put("maxSymbols", 700));
-        Assert.assertTrue(first.toString(), first.toString().length() <= 700 && first.getInt("total") == 25 && first.getBoolean("truncated"));
-        Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 25 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
+        Assert.assertTrue(first.toString(), first.toString().length() <= 700 && first.getInt("total") == 24 && first.getBoolean("truncated"));
+        Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 24 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
     }
 
     // what the tool does not take is refused, not left out of the search
@@ -753,56 +752,107 @@ public class McpToolsIT {
         Assert.assertTrue(findError(new JSONObject().put("moreFilters", new JSONArray().put(new JSONObject().put("maxSymbols", 100)))).contains("no argument `maxSymbols`"));
     }
 
-    // the statements that extend an element another statement declares - an implementation of an abstract property or
-    // action, an aspect of an action, EXTEND FORM, DESIGN, EXTEND CLASS, HIDE WINDOW - and a NAVIGATOR statement
-    // declare no element by a name either: an `extension` says what it extends, as `relatedElements` takes an element,
-    // and is found by it
+    // a statement that extends an element another statement declares - an implementation of an abstract property or
+    // action, an aspect of an action, EXTEND FORM, DESIGN, EXTEND CLASS, HIDE WINDOW - is no element of its own: it is in
+    // the `extends` of the element it extends, and the element is found by it as by its own statement. A NAVIGATOR
+    // statement extends no one element, and is found by itself
     @Test
-    public void theStatementsThatExtendAnElementAreFound() throws Exception {
+    public void theStatementsThatExtendAnElementAreInIt() throws Exception {
         JSONObject module = new JSONObject().put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false);
-        JSONObject found = find(module.put("elementTypes", new JSONArray().put("extension").put("navigator")));
-        // in the order the module keeps them: the statements of the step of the classes first
+        JSONObject found = find(module);
         Assert.assertEquals(String.join("\n",
-                "extension McpFindElementsExtend(20:1)",
-                "extension McpFindElementsExtend(15:1)",
-                "extension McpFindElementsExtend(16:1)",
-                "extension McpFindElementsExtend(17:1)",
-                "extension McpFindElementsExtend(18:1)",
-                "extension McpFindElementsExtend(19:1)",
+                "module McpFindElementsExtend",
+                "class McpFindElementsExtend.MfxOrder",
+                "class McpFindElementsExtend.MfxState",
+                "property McpFindElementsExtend.mfxNumber[McpFindElementsExtend.MfxOrder]",
+                "property McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]",
+                "action McpFindElementsExtend.mfxLog[McpFindElementsExtend.MfxOrder]",
+                "action McpFindElementsExtend.mfxPost[McpFindElementsExtend.MfxOrder]",
+                "form McpFindElementsExtend.mfxOrders",
+                "navigatorElement McpFindElementsExtend.mfxFolder",
+                "navigatorElement McpFindElementsExtend.mfxOrders",
                 "navigator McpFindElementsExtend(21:1)"), names(found));
 
-        JSONArray items = found.getJSONArray("items");
-        Assert.assertEquals("class:McpFindElementsExtend.MfxState", items.getJSONObject(0).getString("extends"));
-        Assert.assertEquals("EXTEND CLASS MfxState { mfxClosed 'Closed' }", items.getJSONObject(0).getString("code"));
-        Assert.assertEquals("property:McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]", items.getJSONObject(1).getString("extends"));
-        Assert.assertEquals("mfxTotal(MfxOrder o) += mfxNumber(o);", items.getJSONObject(1).getString("code"));
-        Assert.assertEquals("action:McpFindElementsExtend.mfxPost[McpFindElementsExtend.MfxOrder]", items.getJSONObject(2).getString("extends"));
-        Assert.assertEquals("action:McpFindElementsExtend.mfxLog[McpFindElementsExtend.MfxOrder]", items.getJSONObject(3).getString("extends"));
-        Assert.assertEquals("form:McpFindElementsExtend.mfxOrders", items.getJSONObject(4).getString("extends"));
-        Assert.assertEquals("form:McpFindElementsExtend.mfxOrders", items.getJSONObject(5).getString("extends"));
-        Assert.assertEquals("DESIGN mfxOrders { OBJECTS { caption = 'Orders'; } }", items.getJSONObject(5).getString("code"));
+        Assert.assertEquals("McpFindElementsExtend(20:1) EXTEND CLASS MfxState { mfxClosed 'Closed' }", extensions(item(found, "class", "McpFindElementsExtend.MfxState")));
+        Assert.assertEquals("McpFindElementsExtend(15:1) mfxTotal(MfxOrder o) += mfxNumber(o);", extensions(item(found, "property", "McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]")));
+        Assert.assertEquals("McpFindElementsExtend(16:1) mfxPost(MfxOrder o) + { mfxNumber(o) <- 1; }", extensions(item(found, "action", "McpFindElementsExtend.mfxPost[McpFindElementsExtend.MfxOrder]")));
+        Assert.assertEquals("McpFindElementsExtend(17:1) BEFORE mfxLog(MfxOrder o) DO mfxPost(o);", extensions(item(found, "action", "McpFindElementsExtend.mfxLog[McpFindElementsExtend.MfxOrder]")));
+        // the form's own code is its FORM statement, in the order of the code after it are the statements that extend it
+        JSONObject form = item(found, "form", "McpFindElementsExtend.mfxOrders");
+        Assert.assertEquals("FORM mfxOrders 'Orders' OBJECTS o = MfxOrder;", form.getString("code"));
+        Assert.assertEquals("McpFindElementsExtend(18:1) EXTEND FORM mfxOrders PROPERTIES(o) mfxNumber;\nMcpFindElementsExtend(19:1) DESIGN mfxOrders { OBJECTS { caption = 'Orders'; } }", extensions(form));
+        // what no statement extends has none
+        Assert.assertFalse(item(found, "class", "McpFindElementsExtend.MfxOrder").has("extends"));
         // a NAVIGATOR statement extends no one element: the elements it makes are found as navigator elements
-        Assert.assertFalse(items.getJSONObject(6).toString(), items.getJSONObject(6).has("extends"));
-        Assert.assertEquals("NAVIGATOR {\n    NEW FOLDER mfxFolder 'Extend' WINDOW toolbar {\n        NEW mfxOrders;\n    }\n}", items.getJSONObject(6).getString("code"));
+        JSONObject navigator = found.getJSONArray("items").getJSONObject(10);
+        Assert.assertEquals("NAVIGATOR {\n    NEW FOLDER mfxFolder 'Extend' WINDOW toolbar {\n        NEW mfxOrders;\n    }\n}", navigator.getString("code"));
+        Assert.assertFalse(navigator.toString(), navigator.has("extends"));
 
-        // a HIDE WINDOW extends its window
-        JSONObject hidden = find(new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false).put("elementTypes", new JSONArray().put("extension"))).getJSONArray("items").getJSONObject(0);
-        Assert.assertEquals("window:McpFindElements.mfeWindow HIDE WINDOW mfeWindow;", hidden.getString("extends") + " " + hidden.getString("code"));
+        // a HIDE WINDOW is its window's
+        Assert.assertEquals("McpFindElements(59:1) HIDE WINDOW mfeWindow;", extensions(item(find(new JSONObject().put("names", new JSONArray().put("mfeWindow"))), "window", "McpFindElements.mfeWindow")));
 
-        // the form's own code is its FORM statement; what extends it is what uses it among the extensions
-        Assert.assertEquals("FORM mfxOrders 'Orders' OBJECTS o = MfxOrder;", item(find(new JSONObject().put("names", new JSONArray().put("McpFindElementsExtend.mfxOrders")).put("elementTypes", new JSONArray().put("form"))), "form", "McpFindElementsExtend.mfxOrders").getString("code"));
-        Assert.assertEquals("extension McpFindElementsExtend(18:1)\nextension McpFindElementsExtend(19:1)",
-                names(find(new JSONObject().put("relatedElements", new JSONArray().put("form:McpFindElementsExtend.mfxOrders")).put("relatedDirection", "used").put("elementTypes", new JSONArray().put("extension")))));
-        Assert.assertEquals("extension McpFindElementsExtend(20:1)",
-                names(find(new JSONObject().put("relatedElements", new JSONArray().put("class:McpFindElementsExtend.MfxState")).put("relatedDirection", "used").put("elementTypes", new JSONArray().put("extension")))));
-        // an extension takes what the element it extends takes, and what its statement is made of; of the module's - an
-        // extension of what takes any object, in the platform's modules, takes one of the class too
-        Assert.assertEquals("extension McpFindElementsExtend(20:1)", names(find(module.put("classes", new JSONArray().put("MfxState")).put("elementTypes", new JSONArray().put("extension")))));
-        Assert.assertEquals("extension McpFindElementsExtend(15:1)\nextension McpFindElementsExtend(16:1)\nextension McpFindElementsExtend(17:1)\nextension McpFindElementsExtend(18:1)\nextension McpFindElementsExtend(19:1)",
-                names(find(module.put("classes", new JSONArray().put("MfxOrder")))));
-        // by its code, as every statement
-        Assert.assertEquals("extension McpFindElementsExtend(17:1)",
-                names(find(new JSONObject().put("contains", new JSONArray().put("^BEFORE")).put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false))));
+        // an element is found by the text of a statement that extends it, as by that of its own
+        Assert.assertEquals("action McpFindElementsExtend.mfxLog[McpFindElementsExtend.MfxOrder]", names(find(new JSONObject(module.toString()).put("contains", new JSONArray().put("^BEFORE")))));
+        Assert.assertEquals("class McpFindElementsExtend.MfxState", names(find(new JSONObject(module.toString()).put("contains", new JSONArray().put("mfxClosed")))));
+        // ... and given by where such a statement is, or by a place inside it
+        JSONObject forms = new JSONObject().put("elementTypes", new JSONArray().put("form")).put("relatedDirection", "uses");
+        Assert.assertEquals("form McpFindElementsExtend.mfxOrders", names(find(forms.put("relatedElements", new JSONArray().put("McpFindElementsExtend(19:1)")))));
+        Assert.assertEquals("form McpFindElementsExtend.mfxOrders", names(find(forms.put("relatedElements", new JSONArray().put("McpFindElementsExtend(18:20)")))));
+        // what such a statement is made of, the element uses: the action its BEFORE calls
+        Assert.assertEquals("action McpFindElementsExtend.mfxLog[McpFindElementsExtend.MfxOrder]\naction McpFindElementsExtend.mfxPost[McpFindElementsExtend.MfxOrder]",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("action:McpFindElementsExtend.mfxLog")).put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("action")))));
+        // there is no type of such statements
+        Assert.assertTrue(findError(new JSONObject().put("elementTypes", new JSONArray().put("extension"))).contains("no type `extension`"));
+    }
+
+    // `modules` is what an answer shows: an element is found by its own statement or by a statement that extends it -
+    // by one that is of the modules -, and the answer has of it only what is of them. integration/McpFindElementsScope.lsf
+    // extends a form and a class of McpFindElementsExtend, which it requires
+    @Test
+    public void theModulesAreWhatAnAnswerShowsOfAnElement() throws Exception {
+        String formName = "McpFindElementsExtend.mfxOrders", scope = "McpFindElementsScope";
+        String own = "McpFindElementsExtend(18:1) EXTEND FORM mfxOrders PROPERTIES(o) mfxNumber;\nMcpFindElementsExtend(19:1) DESIGN mfxOrders { OBJECTS { caption = 'Orders'; } }";
+        String other = "McpFindElementsScope(10:1) EXTEND FORM mfxOrders PROPERTIES(o) mfsExtra;";
+        JSONObject forms = new JSONObject().put("names", new JSONArray().put(formName)).put("elementTypes", new JSONArray().put("form"));
+
+        // with no modules - all of it, in the order of the modules
+        JSONObject whole = item(find(forms), "form", formName);
+        Assert.assertEquals("McpFindElementsExtend(13:1) " + own + "\n" + other, whole.getString("location") + " " + extensions(whole));
+        // of the module that extends it alone - that statement, and neither the form's own nor where it is
+        JSONObject extended = item(find(forms.put("modules", new JSONArray().put(scope)).put("requiredModules", false)), "form", formName);
+        Assert.assertEquals(other, extensions(extended));
+        Assert.assertFalse(extended.toString(), extended.has("location") || extended.has("code"));
+        // ... with the modules it requires - all again
+        Assert.assertEquals(own + "\n" + other, extensions(item(find(forms.put("requiredModules", true)), "form", formName)));
+        // of the module that declares it alone - without what the other module adds
+        JSONObject declared = item(find(forms.put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false)), "form", formName);
+        Assert.assertEquals("McpFindElementsExtend(13:1) " + own, declared.getString("location") + " " + extensions(declared));
+
+        // of several filters - what is of the modules of the filters that hold for the element: here all of it again
+        JSONObject either = item(find(new JSONObject(forms.toString()).put("moreFilters", new JSONArray().put(new JSONObject(forms.toString()).put("modules", new JSONArray().put(scope))))), "form", formName);
+        Assert.assertEquals("McpFindElementsExtend(13:1) " + own + "\n" + other, either.getString("location") + " " + extensions(either));
+
+        // everything the extending module has: what it declares, and what it extends
+        Assert.assertEquals("module McpFindElementsScope\nclass McpFindElementsExtend.MfxState\nproperty McpFindElementsScope.mfsExtra[McpFindElementsExtend.MfxOrder]\nform McpFindElementsExtend.mfxOrders",
+                names(find(new JSONObject().put("modules", new JSONArray().put(scope)).put("requiredModules", false))));
+
+        // `contains` is of what is shown
+        JSONObject extra = new JSONObject().put("contains", new JSONArray().put("mfsExtra")).put("elementTypes", new JSONArray().put("form"));
+        Assert.assertEquals("form " + formName, names(find(extra)));
+        Assert.assertEquals("", names(find(extra.put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false))));
+        // what an element uses is of the whole logic, whatever is shown: the form uses the property the other module
+        // adds to it
+        Assert.assertEquals("form " + formName, names(find(new JSONObject().put("relatedElements", new JSONArray().put("property:McpFindElementsScope.mfsExtra")).put("relatedDirection", "used")
+                .put("elementTypes", new JSONArray().put("form")).put("modules", new JSONArray().put("McpFindElementsExtend")).put("requiredModules", false))));
+    }
+
+    // the statements that extend the element, as its item has them: each as where it starts and its text
+    private static String extensions(JSONObject item) {
+        List<String> extensions = new ArrayList<>();
+        JSONArray array = item.getJSONArray("extends");
+        for (int i = 0; i < array.length(); i++)
+            extensions.add(array.getJSONObject(i).getString("location") + " " + array.getJSONObject(i).getString("code"));
+        return String.join("\n", extensions);
     }
 
     // integration/McpFindElementsUses.lsf, whose names all have `mfu`: what is a use of an element, a case to a section
