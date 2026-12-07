@@ -920,6 +920,24 @@ public class McpToolsIT {
                 names(find(new JSONObject().put("elementTypes", new JSONArray().put("Class")).put("modules", new JSONArray().put(MFE)).put("requiredModules", false))));
     }
 
+    // a class of `classes` given without its namespace is the class of that name in every namespace; a built-in class
+    // is none of the filter's, and the refusal says so
+    @Test
+    public void aClassIsGivenByItsOwnNameForEveryNamespace() throws Exception {
+        // of the properties named so: what takes any object - a property of an Object parameter - takes one of the class too
+        JSONObject properties = new JSONObject().put("elementTypes", new JSONArray().put("property")).put("names", new JSONArray().put("mfuTwin"));
+        Assert.assertEquals("property McpFindElementsTwin.mfuTwinNote[McpFindElementsTwin.MfuTwin]\nproperty McpFindElementsUses.mfuTwinNumber[McpFindElementsUses.MfuTwin]",
+                names(find(properties.put("classes", new JSONArray().put("MfuTwin")))));
+        Assert.assertEquals("property McpFindElementsUses.mfuTwinNumber[McpFindElementsUses.MfuTwin]", names(find(properties.put("classes", new JSONArray().put("McpFindElementsUses.MfuTwin")))));
+
+        Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("DATE"))).contains("`DATE` is a built-in class"));
+        Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("STRING[10]"))).contains("`STRING[10]` is a built-in class"));
+        Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("INTERVAL[DATE]"))).contains("`INTERVAL[DATE]` is a built-in class"));
+        // what only looks like one is no class at all
+        Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("DATE[10]"))).contains("no class `DATE[10]`"));
+        Assert.assertTrue(findError(new JSONObject().put("classes", new JSONArray().put("STRING[99999999999]"))).contains("no class `STRING[99999999999]`"));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does

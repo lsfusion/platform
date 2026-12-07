@@ -28,8 +28,8 @@ import lsfusion.server.physics.admin.files.ClasspathFileTools;
 import lsfusion.server.physics.admin.files.JsonToolArgs;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
+import lsfusion.server.physics.dev.id.name.ClassCanonicalNameUtils;
 import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
-import lsfusion.server.physics.dev.id.resolve.BusinessLogicsResolvingUtils;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -80,6 +80,19 @@ public class MCPFindElements {
     // ClassCanonicalNameUtils. It is told by its form, not read by the platform's parser of canonical names, which is
     // made for the names the platform writes and fails on other strings in more ways than a refusal
     private static final Pattern SIGNATURE = Pattern.compile("\\[[a-zA-Z0-9_.,?(){}]*]");
+
+    // a name of a built-in class, with its parameters too (STRING[10], INTERVAL[DATE]). The platform's reader of such
+    // names is made for what its parser has read : it asserts that a name has no blank, and a length no number holds
+    // fails in it
+    private static boolean isBuiltInClass(String className) {
+        if (className.contains(" "))
+            return false;
+        try {
+            return ClassCanonicalNameUtils.getScriptedDataClass(className) != null;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
 
     // whose usages `relatedElements` asks for
     enum Direction {
@@ -205,17 +218,20 @@ public class MCPFindElements {
                 modules = mModules.immutable();
             }
 
-            classes = JsonToolArgs.getStrings(args, CLASSES).mapListValues(className -> {
-                CustomClass cls;
-                try {
-                    cls = BL.findClassByCompoundName(className);
-                } catch (BusinessLogicsResolvingUtils.AmbiguousElementException e) {
-                    throw new IllegalArgumentException("`" + CLASSES + "`: " + e.getMessage());
-                }
-                if (cls == null)
-                    throw new IllegalArgumentException("`" + CLASSES + "`: no class `" + className + "`");
-                return cls;
-            });
+            // a class by its canonical name, or by its own, for every namespace that has it
+            MList<CustomClass> mClasses = ListFact.mList();
+            for (String className : JsonToolArgs.getStrings(args, CLASSES)) {
+                int before = mClasses.size();
+                for (LogicsModule module : BL.getLogicModules())
+                    for (CustomClass cls : module.getClasses())
+                        if (cls.getCanonicalName().equals(className) || CanonicalNameUtils.getName(cls.getCanonicalName()).equals(className))
+                            mClasses.add(cls);
+                if (mClasses.size() == before)
+                    throw new IllegalArgumentException("`" + CLASSES + "`: " + (isBuiltInClass(className)
+                            ? "`" + className + "` is a built-in class, and the filter is by the classes declared with `CLASS`: an object of them is what an element takes"
+                            : "no class `" + className + "`"));
+            }
+            classes = mClasses.immutableList();
 
             related = JsonToolArgs.getStrings(args, RELATED_ELEMENTS).mapListValues(Seed::new);
             String directionName = JsonToolArgs.getString(args, RELATED_DIRECTION);

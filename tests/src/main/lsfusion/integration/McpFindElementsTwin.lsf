@@ -1,0 +1,7 @@
+MODULE McpFindElementsTwin;
+
+// for McpToolsIT: a class of the name McpFindElementsUses has a class of - `classes` of lsfusion_find_elements takes
+// both by that name
+
+CLASS MfuTwin 'Twin';
+mfuTwinNote = DATA STRING (MfuTwin);

@@ -41,3 +41,7 @@ NAVIGATOR {
         NEW mfuOrders;
     }
 }
+
+// a class of a name another namespace has too: McpFindElementsTwin's
+CLASS MfuTwin 'Twin';
+mfuTwinNumber = DATA INTEGER (MfuTwin);
