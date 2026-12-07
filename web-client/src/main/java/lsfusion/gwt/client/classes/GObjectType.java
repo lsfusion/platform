@@ -39,15 +39,11 @@ public class GObjectType extends GType {
     public String formatKeyValue(Serializable value) {
         return String.valueOf(((GCustomObjectValue) value).id);
     }
-    // ... and back, in those digits only: the id the server finds the object by (GUnreadObject)
+    // ... and back as its data type reads it, as an agent's value of an object is (JSValueConverter): the id the server
+    // finds the object by (GUnreadObject)
     @Override
-    public Serializable parseKeyValue(String text) {
-        try {
-            long id = Long.parseLong(text);
-            return String.valueOf(id).equals(text) ? id : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+    public Serializable parseKeyValue(String text) throws ParseException {
+        return getDataType().parseKeyValue(text);
     }
 
     @Override

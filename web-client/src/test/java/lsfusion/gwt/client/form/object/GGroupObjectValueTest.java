@@ -99,13 +99,16 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals(new GNumericDTO(12.25), unread(read, 8));
     }
 
-    // ... and only in that text: another of the same value names no row
-    public void testAValueIsReadOnlyInTheTextItsTypeWrites() {
+    // ... and read as its type reads it, coerced as a paste or an agent's value is: another spelling of a value names
+    // its row, an integer's 1.25 the row of 1; a text of no value names none
+    public void testAValueIsReadAsItsTypeReadsIt() {
         object(11, GIntegerType.instance);
 
-        assertNotNull(GGroupObjectValue.fromKeyString(group, "250"));
-        assertNull(GGroupObjectValue.fromKeyString(group, "250.0"));
-        assertNull(GGroupObjectValue.fromKeyString(group, "+250"));
+        assertEquals(250, unread(GGroupObjectValue.fromKeyString(group, "250"), 0));
+        assertEquals(250, unread(GGroupObjectValue.fromKeyString(group, "250.0"), 0));
+        assertEquals(250, unread(GGroupObjectValue.fromKeyString(group, "+250"), 0));
+        assertEquals(1, unread(GGroupObjectValue.fromKeyString(group, "1.25"), 0));
+        assertNull(GGroupObjectValue.fromKeyString(group, "many"));
     }
 
     // ... and a number only finite: NaN and an infinity are no value of a number class
@@ -117,8 +120,8 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertNull(GGroupObjectValue.fromKeyString(group, "Infinity"));
     }
 
-    // a part's '|' and '%' escaped, a text 'n' too, 'n' being a null: the key is cut by '|' alone, and read back only
-    // in that spelling, part for object
+    // a part's '|' and '%' escaped, a text 'n' too, 'n' being a null: the key is cut by '|' alone, and a part decoded
+    // as a URL's part is, part for object
     public void testAPartIsEscapedSoTheKeyIsCutByABar() {
         object(13, new GStringType());
         object(20, new GStringType());
@@ -129,8 +132,10 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertNotNull(read);
         assertEquals("a|b%c", unread(read, 0));
         assertEquals("n", unread(read, 1));
-        assertNull(GGroupObjectValue.fromKeyString(group, "a%7cb%25c|%6E")); // an escape spelled otherwise
-        assertNull(GGroupObjectValue.fromKeyString(group, "a%b|x")); // a '%' of no escape
+        GGroupObjectValue other = GGroupObjectValue.fromKeyString(group, "a%7cb%25c|%6e"); // escapes spelled otherwise
+        assertEquals("a|b%c", unread(other, 0));
+        assertEquals("n", unread(other, 1));
+        assertEquals("a%b", unread(GGroupObjectValue.fromKeyString(group, "a%b|x"), 0)); // a '%' of no escape, as it is
         assertNull(GGroupObjectValue.fromKeyString(group, "a|n")); // a null
         assertNull(GGroupObjectValue.fromKeyString(group, "a|b|c")); // more parts than objects
         GGroupObjectValue literal = GGroupObjectValue.fromKeyString(group, "%257C|"); // '%' then '7C', an empty text

@@ -100,8 +100,9 @@ public abstract class GType implements Serializable {
 
     // a value of an object of this type as a row's key writes it, exactly, in no locale (GGroupObjectValue.toKeyString)
     public abstract String formatKeyValue(Serializable value);
-    // ... and back, only in that text - the key does not say its values' types, its group's objects do
-    // (GGroupObjectValue.fromKeyString) -, null for any other
+    // ... and back, as the type reads such a text - coerced, as a paste or an agent's value is: an integer's 1.25 as 1 -,
+    // null for a text it reads no value of; the key does not say its values' types, its group's objects do
+    // (GGroupObjectValue.fromKeyString)
     public abstract Serializable parseKeyValue(String text) throws ParseException;
 
     public GType getFilterMatchType() {

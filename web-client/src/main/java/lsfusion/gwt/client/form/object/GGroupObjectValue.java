@@ -266,16 +266,26 @@ public class GGroupObjectValue implements Serializable {
     private static String escapePart(String text) {
         return text.equals("n") ? "%6E" : text.replace("%", "%25").replace("|", "%7C");
     }
-    // ... and back: null for a null ('n') and for a spelling escapePart does not give a text - a '%' of no escape
+    // ... and back, as a URL's part is decoded, a value encodeURIComponent encodes too; null for a null ('n')
     private static String unescapePart(String part) {
-        String text = part.equals("%6E") ? "n" : part.replace("%7C", "|").replace("%25", "%");
-        return escapePart(text).equals(part) ? text : null;
+        return part.equals("n") ? null : decodePart(part);
     }
+    // each run of %XX as decodeURIComponent decodes it, a run it does not decode - no UTF-8 - and a '%' of no escape as
+    // they are
+    private static native String decodePart(String part) /*-{
+        return part.replace(/(?:%[0-9A-Fa-f]{2})+/g, function (run) {
+            try {
+                return decodeURIComponent(run);
+            } catch (e) {
+                return run;
+            }
+        });
+    }-*/;
     // DECODE, within a known group, which gives what the string omits: its objects - in the order of their IDs, the
     // parts' order -, the parts cut by '|' and unescaped (unescapePart), each read by its object's type
     // (GType.parseKeyValue). Each object given by its value (GUnreadObject), for the server to find the row with
     // (RemoteForm.deserializeRowKeysValues) - whether the group's list has the row only the server knows -; null for a
-    // key of another number of parts, a null part, or a part its type does not write so
+    // key of another number of parts, a null part, or a part its type reads no value of
     public static GGroupObjectValue fromKeyString(GGroupObject group, String key) {
         ArrayList<GObject> objects = new ArrayList<>(group.objects);
         Collections.sort(objects, (object1, object2) -> Integer.compare(object1.ID, object2.ID));

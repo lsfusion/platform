@@ -32,16 +32,14 @@ public abstract class GDataType extends GType implements GClass {
         return null;
     }
     // a row's key writes a value as this exact text - a date or a time not by its DTO's toString, which is no text of
-    // it (assert false) -, and reads it back only in it: one text per value, as exact as the client's value - a number
-    // as a double, a time to its milliseconds
+    // it (assert false) -, and reads such a text back as parseISOString reads it
     @Override
     public String formatKeyValue(Serializable value) {
         return formatISOString(PValue.convertFileValue(value));
     }
     @Override
     public Serializable parseKeyValue(String text) throws ParseException {
-        Serializable read = PValue.convertFileValueBack(parseISOString(text));
-        return read != null && formatKeyValue(read).equals(text) ? read : null;
+        return PValue.convertFileValueBack(parseISOString(text));
     }
 
     @Override
