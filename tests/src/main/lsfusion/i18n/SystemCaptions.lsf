@@ -1,0 +1,34 @@
+MODULE SystemCaptions;
+
+REQUIRE TestUtils, Utils, SystemEvents, Service, Reflection;
+
+// The caption of an element of a system module says what the element is. The copying of a file was captioned as its
+// moving and the servlet path of a connection as its context path, each with the caption of the element next to it; the
+// host of a database replica, with the name of a key no bundle has, which is then shown as it is (#2045). A caption is
+// read as the server keeps it of every action and property, in the language it runs in - the language of a test's call
+// too
+
+// the caption is the text of the key: of a key no bundle has, the text is the key's own name, here and there
+scCaptioned (STRING name, STRING caption, STRING text, STRING key) {
+    assertTrue(caption = text AND NOT text = key, name + ' is captioned ' + (OVERRIDE caption, 'with nothing') + ', not ' + text);
+}
+scAction (STRING name, STRING text, STRING key) {
+    scCaptioned(name, caption(actionCanonicalName(name)), text, key);
+}
+scProperty (STRING name, STRING text, STRING key) {
+    scCaptioned(name, caption(propertyCanonicalName(name)), text, key);
+}
+
+testCopyIsCaptionedAsCopying 'The actions that copy a file are captioned as copying it' () {
+    scAction('Utils.copy[STRING,STRING,BOOLEAN]', '{utils.copy}', 'utils.copy');
+    scAction('Utils.copy[STRING,STRING]', '{utils.copy}', 'utils.copy');
+    scAction('Utils.copyClient[STRING,STRING]', '{utils.copy.client}', 'utils.copy.client');
+}
+
+testServletPathIsCaptionedAsItself 'The servlet path of a connection is captioned as the servlet path' () {
+    scProperty('SystemEvents.servletPath[SystemEvents.Connection]', '{system.events.servlet.path.connection}', 'system.events.servlet.path.connection');
+}
+
+testReplicaHostIsCaptionedAsHost 'The host of a database replica is captioned as the host of a server' () {
+    scProperty('Service.slaveHost[Service.DBSlave]', '{service.scaling.db.server.host}', 'service.scaling.db.server.host');
+}

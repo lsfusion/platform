@@ -504,7 +504,7 @@ scheme '{system.events.context.path.scheme}' = DATA STRING (Connection);
 webHost '{system.events.web.host.connection}' = DATA STRING (Connection);
 webPort '{system.events.web.port.connection}' = DATA INTEGER (Connection);
 contextPath '{system.events.context.path.connection}' = DATA STRING (Connection);
-servletPath '{system.events.context.path.connection}' = DATA STRING (Connection);
+servletPath '{system.events.servlet.path.connection}' = DATA STRING (Connection);
 pathInfo '{system.events.path.info.connection}' = DATA STRING (Connection);
 query '{system.events.query.connection}' = DATA STRING (Connection);
 

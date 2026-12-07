@@ -1012,7 +1012,7 @@ heuristicSize() += CASE
 
 CLASS ABSTRACT DBServer '{service.scaling.db.server}';
 host '{service.scaling.db.server.host}' = ABSTRACT STRING (DBServer);
-slaveHost '{service.scaling.db.server.name}' = DATA STRING (DBSlave);
+slaveHost '{service.scaling.db.server.host}' = DATA STRING (DBSlave);
 snmpPort '{service.scaling.db.server.snmp.port}' = DATA INTEGER (DBServer);
 host(DBMaster server) += dbServer() IF server IS DBMaster;
 host(DBSlave server) += slaveHost(server);
