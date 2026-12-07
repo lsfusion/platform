@@ -272,16 +272,26 @@ abstract class MCPElement<T> {
         return JSONObject.quote(start).length() < JSONObject.quote(code).length() ? start : code;
     }
 
-    static class ModuleElement extends MCPElement<LogicsModule> {
-        ModuleElement(LogicsModule module) {
+    // its statement is its header : MODULE with the REQUIRE, PRIORITY and NAMESPACE after it
+    static class ModuleElement extends MCPElement<ScriptingLogicsModule> {
+        ModuleElement(ScriptingLogicsModule module) {
             super(Type.MODULE, module, module);
         }
 
-        // the modules its REQUIRE names - the System one, of a module that has none
+        DebugInfo.DebugPoint getDebugPoint() {
+            return object.getHeaderDebugPoint();
+        }
+
+        String getCode() {
+            return object.getHeaderScript();
+        }
+
+        // the modules its REQUIRE names, and no other it is made to require : not System, of a module that names none,
+        // nor every module, of the one that is over them all
         ImSet<Object> getUses() {
             BusinessLogics BL = ThreadLocalContext.getBusinessLogics();
             MSet<Object> mUses = SetFact.mSet();
-            for (String requiredName : object.getRequiredNames())
+            for (String requiredName : object.getHeaderRequiredNames())
                 mUses.add(BL.getSysModule(requiredName));
             return mUses.immutable();
         }
@@ -294,11 +304,9 @@ abstract class MCPElement<T> {
             return module;
         }
 
-        // with the file of its code, which is that of what the module declares : every module is a scripted one
+        // with the file of its code, which is that of what the module declares
         JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
-            JSONObject item = super.toJSON(codeSymbols, modules).put("namespace", object.getNamespace()).put("path", ((ScriptingLogicsModule) object).getPath());
-            item.remove("module"); // it is the module
-            return item;
+            return super.toJSON(codeSymbols, modules).put("namespace", object.getNamespace()).put("path", object.getPath());
         }
     }
 

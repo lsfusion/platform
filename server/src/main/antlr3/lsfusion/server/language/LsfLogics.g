@@ -346,7 +346,7 @@ moduleHeader
 }
 @after {
 	if (inPreParseState()) {
-		self.initScriptingModule($name.text, namespaceName, requiredModules, namespacePriority);
+		self.initScriptingModule($name.text, namespaceName, requiredModules, namespacePriority, $text, $start.getLine() - 1, $start.getCharPositionInLine());
 	} else if (isFirstFullParse()) {
 		self.initModulesAndNamespaces(requiredModules, namespacePriority);
 	}

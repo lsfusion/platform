@@ -474,6 +474,9 @@ public class McpToolsIT {
         JSONObject found = find(new JSONObject().put("names", new JSONArray().put("mfe").put(MFE)).put("modules", new JSONArray().put(MFE)));
         Assert.assertEquals("McpFindElements", item(found, "module", MFE).getString("namespace"));
         Assert.assertEquals("/integration/McpFindElements.lsf", item(found, "module", MFE).getString("path"));
+        // a module's statement is its header
+        Assert.assertEquals("McpFindElements(1:1)", item(found, "module", MFE).getString("location"));
+        Assert.assertEquals("MODULE McpFindElements;\n\nREQUIRE McpFindElementsBase;", item(found, "module", MFE).getString("code"));
 
         JSONObject order = item(found, "class", "McpFindElements.MfeOrder");
         Assert.assertEquals("[\"McpFindElementsBase.MfeDocument\"]", order.getJSONArray("parents").toString());
@@ -675,8 +678,8 @@ public class McpToolsIT {
         // with a name: both hold
         Assert.assertEquals("form McpFindElements.mfeOrders",
                 names(find(new JSONObject().put("contains", new JSONArray().put("mfePost")).put("names", new JSONArray().put("orders")))));
-        // a module has no code
-        Assert.assertEquals("", names(find(new JSONObject().put("contains", new JSONArray().put("Mfe")).put("elementTypes", new JSONArray().put("module")))));
+        // a module's code is its header: what it requires is found in it
+        Assert.assertEquals("module McpFindElements", names(find(new JSONObject().put("contains", new JSONArray().put("REQUIRE McpFindElementsBase")).put("elementTypes", new JSONArray().put("module")))));
     }
 
     // `classes`: what takes an object of the class - by a parameter, an object of a form, a key of a table, of the class
@@ -760,8 +763,8 @@ public class McpToolsIT {
         // of many elements every code is cut to one length, or to its first line where that is longer: each element is
         // in the answer, a code the cut would not make shorter - its mark is six symbols of the answer - whole
         JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
-        JSONObject all = find(module.put("maxSymbols", 4000));
-        Assert.assertTrue(all.toString(), all.toString().length() <= 4000 && all.getInt("total") == 24 && all.getJSONArray("items").length() == 24 && all.getBoolean("truncated"));
+        JSONObject all = find(module.put("maxSymbols", 4300));
+        Assert.assertTrue(all.toString(), all.toString().length() <= 4300 && all.getInt("total") == 24 && all.getJSONArray("items").length() == 24 && all.getBoolean("truncated"));
         Assert.assertEquals("CLASS MfeLine 'Line';", item(all, "class", "McpFindElements.MfeLine").getString("code"));
         String cut = item(all, "property", "McpFindElements.mfeDescription[McpFindElements.MfeOrder]").getString("code");
         Assert.assertTrue(cut, cut.endsWith("…") && cut.startsWith(code.substring(0, code.indexOf('\n'))));
@@ -777,11 +780,12 @@ public class McpToolsIT {
         Assert.assertTrue(first.toString(), first.toString().length() <= 700 && first.getInt("total") == 24 && first.getBoolean("truncated"));
         Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 24 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
         Assert.assertEquals("CLASS MfeLine 'Line';", first.getJSONArray("items").getJSONObject(1).getString("code"));
-        // ... each with no less than its first line : room for the first four, the fourth - the long description - with
-        // that line, holds the four, and a symbol under it three
+        // ... each with no less than its first line : room for the first four, the module's header and the fourth - the
+        // long description - with that line, holds the four, and a symbol under it three
         JSONArray firstFour = new JSONArray();
         for (int i = 0; i < 4; i++)
             firstFour.put(new JSONObject(uncut.getJSONArray("items").getJSONObject(i).toString()));
+        firstFour.getJSONObject(0).put("code", "MODULE McpFindElements;…");
         firstFour.getJSONObject(3).put("code", code.substring(0, code.indexOf('\n')) + "…");
         JSONObject headedFour = new JSONObject().put("total", 24).put("truncated", true).put("items", firstFour);
         JSONObject heldFour = find(module.put("maxSymbols", headedFour.toString().length()));
@@ -1003,13 +1007,15 @@ public class McpToolsIT {
                 .put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("navigatorElement")))));
     }
 
-    // a module uses the modules it requires - the System one where its code requires none -, and is used by those that
-    // require it
+    // a module uses the modules its REQUIRE names, and is used by those that name it. The System module, which one with
+    // no REQUIRE is given, is no word of that module's code: used where it is named
     @Test
     public void aModuleUsesTheModulesItRequires() throws Exception {
         JSONObject modules = new JSONObject().put("elementTypes", new JSONArray().put("module")).put("names", new JSONArray().put("McpFindElements").put("System"));
-        Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase\nmodule System",
+        Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase",
                 names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElements")).put("relatedDirection", "uses"))));
+        Assert.assertEquals("module System", names(find(new JSONObject().put("elementTypes", new JSONArray().put("module")).put("names", new JSONArray().put("^System$"))
+                .put("relatedElements", new JSONArray().put("module:Security")).put("relatedDirection", "uses"))));
         Assert.assertEquals("module McpFindElements\nmodule McpFindElementsBase",
                 names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElementsBase")).put("relatedDirection", "used"))));
     }

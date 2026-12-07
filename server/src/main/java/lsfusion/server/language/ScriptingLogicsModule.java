@@ -340,10 +340,32 @@ public class ScriptingLogicsModule extends LogicsModule {
         }
     }
 
-    public void initScriptingModule(String name, String namespace, List<String> requiredModules, List<String> namespacePriority) {
+    // the header of the module as its code has it - MODULE, REQUIRE, PRIORITY, NAMESPACE : its text, where it starts, and
+    // the modules it names to require - without what a module is given beside them : System, where it names none
+    // (below), and every other module, of the one that is over them all (ModuleList.addOver)
+    private String headerScript;
+    private DebugInfo.DebugPoint headerDebugPoint;
+    private ImList<String> headerRequiredNames;
+
+    public String getHeaderScript() {
+        return headerScript;
+    }
+
+    public DebugInfo.DebugPoint getHeaderDebugPoint() {
+        return headerDebugPoint;
+    }
+
+    public ImList<String> getHeaderRequiredNames() {
+        return headerRequiredNames;
+    }
+
+    public void initScriptingModule(String name, String namespace, List<String> requiredModules, List<String> namespacePriority, String headerScript, int headerLine, int headerOffset) {
         setModuleName(name);
         setNamespace(namespace == null ? name : namespace);
         setDefaultNamespace(namespace == null);
+        this.headerScript = headerScript;
+        headerDebugPoint = new DebugInfo.DebugPoint(name, path, headerLine, headerOffset, false, headerLine, null, null);
+        headerRequiredNames = ListFact.toList(requiredModules);
         if (requiredModules.isEmpty() && !getName().equals("System")) {
             requiredModules.add("System");
         }
