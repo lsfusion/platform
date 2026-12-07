@@ -845,6 +845,18 @@ public class McpToolsIT {
         Assert.assertEquals("form McpFindElementsUses.mfuEdited", related("property:McpFindElementsUses.mfuChanged", "used", "form"));
     }
 
+    // a form does not use what every form has with no word of its code: its own buttons - to apply, to close and the
+    // like -, the number of the rows of a group of its objects, the actions it runs when it is applied and closed
+    @Test
+    public void aFormDoesNotUseWhatEveryFormHas() throws Exception {
+        Assert.assertEquals("property McpFindElementsUses.mfuTitle[McpFindElementsUses.MfuOrder]\nform McpFindElementsUses.mfuOrders",
+                names(find(new JSONObject().put("relatedElements", new JSONArray().put("form:McpFindElementsUses.mfuOrders")).put("relatedDirection", "uses")
+                        .put("elementTypes", new JSONArray().put("property").put("action").put("form")))));
+        Assert.assertEquals("", related("action:System.formApply", "used", "form"));
+        Assert.assertEquals("", related("action:System.formClose", "used", "form"));
+        Assert.assertEquals("", related("property:System.count", "used", "form"));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does

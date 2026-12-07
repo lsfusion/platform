@@ -14,6 +14,7 @@ import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
+import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.implement.ActionMapImplement;
@@ -309,7 +310,8 @@ abstract class MCPElement<T> {
         // the classes of its objects, the properties and the actions it shows - each as the form has it and as it is
         // declared -, the properties their options and those of its groups of objects name (a header, a condition of
         // showing, a background ...), the actions it sets for their events, the properties of its filters and the actions
-        // of its own events. Not what the other components of its design name
+        // of its own events. Not what the other components of its design name, nor what every form has with no word of
+        // its code : its own buttons - to apply, to close and the like -, the number of the rows of a group of its objects
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
             for (ObjectEntity objectEntity : object.getObjects())
@@ -320,13 +322,16 @@ abstract class MCPElement<T> {
                 addOption(mUses, group.getPropertyCustomOptions());
             }
             for (PropertyDrawEntity<?, ?> propertyDraw : object.getPropertyDrawsList()) {
-                addUse(mUses, propertyDraw.actionOrProperty.property);
-                addUse(mUses, propertyDraw.getInheritedProperty());
-                for (PropertyObjectEntity<?> option : propertyDraw.getPropertyExtras().valueIt())
-                    addOption(mUses, option);
-                for (PropertyObjectEntity<?> option : propertyDraw.getLastAggrColumns())
-                    addOption(mUses, option);
-                // one made when the form is opened - a selector's - is none the code names
+                if (propertyDraw.addParent == null) { // not what the form, or a group of its objects, adds by itself
+                    addUse(mUses, propertyDraw.actionOrProperty.property);
+                    addUse(mUses, propertyDraw.getInheritedProperty());
+                    for (PropertyObjectEntity<?> option : propertyDraw.getPropertyExtras().valueIt())
+                        addOption(mUses, option);
+                    for (PropertyObjectEntity<?> option : propertyDraw.getLastAggrColumns())
+                        addOption(mUses, option);
+                }
+                // of such a one too : the form's code sets it. One made when the form is opened - a selector's - is none
+                // the code names
                 for (ActionObjectSelector<?> eventAction : propertyDraw.getExplicitEventActions())
                     if (eventAction instanceof ActionObjectEntity)
                         addUse(mUses, ((ActionObjectEntity<?>) eventAction).property);
@@ -336,8 +341,12 @@ abstract class MCPElement<T> {
             for (RegularFilterGroupEntity filterGroup : object.getRegularFilterGroupsList())
                 for (RegularFilterEntity filter : filterGroup.getFiltersList())
                     addUse(mUses, filter.filter.getProperty().property);
+            // ... nor the actions of the platform it runs by itself when it is applied and closed (FormEntity.initDefaultEvents)
+            BaseLogicsModule baseLM = ThreadLocalContext.getBaseLM();
+            ImSet<ActionOrProperty<?>> ownEventActions = SetFact.toSet(baseLM.getFormApplied().getActionOrProperty(), baseLM.getFormOk().getActionOrProperty(), baseLM.getFormClose().getActionOrProperty());
             for (FormEntity.EventAction eventAction : object.getEventActionsIt())
-                addUse(mUses, eventAction.action.property);
+                if (!ownEventActions.contains(eventAction.action.property))
+                    addUse(mUses, eventAction.action.property);
             return mUses.immutable();
         }
 
