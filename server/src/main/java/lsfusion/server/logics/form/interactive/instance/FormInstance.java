@@ -3002,30 +3002,22 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         boolean read = refresh || renewed || propertyUpdated(propertyReader, toDraw, drawProperty, columnGroupGrids, changedDrawProps, changedProps, !needed, context);
 
-        // a property's values held back are said to be (pendingReader): the client keeps the ones it has. An action has
-        // no value, so nothing is said of it; what its reader brings - whether it can be run - is kept the same way
-        boolean isProperty = propertyReader instanceof PropertyDrawInstance && ((PropertyDrawInstance<?>) propertyReader).isProperty(context);
-
         if(needed) {
             if(pendingRead.remove(propertyReader)) {
-                if(isProperty) // its values are read now
-                    result.properties.exclAdd(((PropertyDrawInstance<?>)propertyReader).pendingReader, getPendingValues(false));
+                fillPendingRead(propertyReader, result, false, context);
                 read = true;
             }
         } else {
             if(read) {
                 pendingRead.add(propertyReader);
+                fillPendingRead(propertyReader, result, true, context);
 
-                if(propertyReader instanceof PropertyDrawInstance) {
-                    PropertyDrawInstance<?> property = (PropertyDrawInstance<?>) propertyReader;
-                    if(isProperty)
-                        result.properties.exclAdd(property.pendingReader, getPendingValues(true));
-                    // nulls go in the values' place - the property shown, with the keys it has now - only where the
-                    // client has nothing to keep them in (the tab needs to know whether to show the property), or the
-                    // keys of a group in its columns are read anew, which a client takes with the property's values alone
-                    if(renewed || groupUpdated(property.getColumnGroupObjectsInGrid(), UPDATED_KEYS))
-                        readProperties.exclAdd(property.hiddenReader, columnGroupGrids);
-                }
+                // nulls go in the place of the values held back - the property shown, with the keys it has now - only
+                // where the client cannot keep the ones it has: it has nothing of the property (the tab needs to know
+                // whether to show it), or the keys they go by are read anew - a client takes a property's columns with
+                // its values alone
+                if(propertyReader instanceof PropertyDrawInstance && (renewed || groupUpdated(columnGroupGrids, UPDATED_KEYS)))
+                    readProperties.exclAdd(((PropertyDrawInstance<?>)propertyReader).hiddenReader, columnGroupGrids);
 
                 read = false;
             }
@@ -3044,8 +3036,12 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             readProperties.exclAdd(propertyReader, columnGroupGrids);
     }
 
-    private static ImMap<ImMap<ObjectInstance, DataObject>, ObjectValue> getPendingValues(boolean pending) {
-        return MapFact.singleton(MapFact.EMPTY(), pending ? new DataObject(true) : NullValue.instance);
+    // a property's values held back are said to be, by a reader of the property of its own (pendingReader): the client
+    // keeps the ones it has. Nothing is said of an action, which has no value; what its reader brings - whether it can
+    // be run - is kept the same way
+    private void fillPendingRead(PropertyReaderInstance propertyReader, MFormChanges result, boolean pending, FormInstanceContext context) {
+        if(propertyReader instanceof PropertyDrawInstance && ((PropertyDrawInstance<?>) propertyReader).isProperty(context))
+            result.properties.exclAdd(((PropertyDrawInstance<?>) propertyReader).pendingReader, MapFact.singleton(MapFact.EMPTY(), pending ? new DataObject(true) : NullValue.instance));
     }
 
     public ImSet<PropertyDrawInstance<?>> getProperties() {
