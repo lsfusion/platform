@@ -56,3 +56,6 @@ mfuPlainName () = caption(MfuKind.mfuPlain);
 mfuNewRound () { NEW r = MfuRound { } }
 mfuAddRound () { NEW MfuRound; }
 mfuSquare (MfuRound r) { CHANGECLASS r TO MfuSquare; }
+
+// a statement whose first line is longer than what an answer always keeps of a code
+mfuLong 'A caption long enough for the first line of this statement to be longer than the hundred and twenty symbols an answer keeps' = DATA INTEGER ();

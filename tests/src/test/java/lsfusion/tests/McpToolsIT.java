@@ -709,7 +709,8 @@ public class McpToolsIT {
     }
 
     // an answer longer than maxSymbols is cut, and says so: every code to its start - the longest with which the answer
-    // holds every element -, and where it does not hold them with no code, the elements from the end
+    // holds every element, and no less than the first line of the statement -, and where it does not hold them even so,
+    // the elements from the end
     @Test
     public void anAnswerOverTheCapIsCut() throws Exception {
         JSONObject description = new JSONObject().put("names", new JSONArray().put("mfeDescription"));
@@ -725,38 +726,50 @@ public class McpToolsIT {
         String start = started.getJSONArray("items").getJSONObject(0).getString("code");
         Assert.assertTrue(start, start.endsWith("…") && start.length() > 300 && code.startsWith(start.substring(0, start.length() - 1)));
         Assert.assertTrue(started.toString(), started.getBoolean("truncated") && started.getInt("total") == 1 && cap - started.toString().length() <= 1);
-        // half of that: half of the code
-        JSONObject half = find(description.put("maxSymbols", cap / 2));
+        // two thirds of that: less of the code
+        JSONObject half = find(description.put("maxSymbols", cap * 2 / 3));
         String halfStart = half.getJSONArray("items").getJSONObject(0).getString("code");
         Assert.assertTrue(halfStart, halfStart.endsWith("…") && halfStart.length() < start.length() && code.startsWith(halfStart.substring(0, halfStart.length() - 1)));
 
-        // room for the element and none of its code: the item without it, and a symbol under that - no item
-        JSONObject bare = new JSONObject(started.toString());
-        bare.getJSONArray("items").getJSONObject(0).remove("code");
-        JSONObject held = find(description.put("maxSymbols", bare.toString().length()));
-        Assert.assertTrue(held.toString(), held.similar(bare));
-        JSONObject none = find(description.put("maxSymbols", bare.toString().length() - 1));
+        // room for the element with the first line of its code and no more: the item with that line, and a symbol under
+        // that - no item, an element with none of its code is not given
+        Assert.assertTrue(code, code.indexOf('\n') < 120);
+        JSONObject headed = new JSONObject(started.toString());
+        headed.getJSONArray("items").getJSONObject(0).put("code", code.substring(0, code.indexOf('\n')) + "…");
+        JSONObject held = find(description.put("maxSymbols", headed.toString().length()));
+        Assert.assertTrue(held.toString(), held.similar(headed));
+        JSONObject none = find(description.put("maxSymbols", headed.toString().length() - 1));
         Assert.assertEquals(none.toString(), 0, none.getJSONArray("items").length());
         Assert.assertTrue(none.toString(), none.getBoolean("truncated") && none.getInt("total") == 1);
 
-        // of many elements every code is cut to one length: each element is in the answer, a code the cut would not make
-        // shorter - its mark is six symbols of the answer - whole
+        // of a first line longer than that, its first 120 symbols
+        JSONObject wholeLong = find(new JSONObject().put("names", new JSONArray().put("mfuLong")));
+        String longCode = wholeLong.getJSONArray("items").getJSONObject(0).getString("code");
+        Assert.assertTrue(longCode, longCode.indexOf('\n') < 0 && longCode.length() > 120);
+        wholeLong.getJSONArray("items").getJSONObject(0).put("code", longCode.substring(0, 120) + "…");
+        JSONObject heldLong = find(new JSONObject().put("names", new JSONArray().put("mfuLong")).put("maxSymbols", wholeLong.put("truncated", true).toString().length()));
+        Assert.assertTrue(heldLong.toString(), heldLong.similar(wholeLong));
+
+        // of many elements every code is cut to one length, or to its first line where that is longer: each element is
+        // in the answer, a code the cut would not make shorter - its mark is six symbols of the answer - whole
         JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
         JSONObject all = find(module.put("maxSymbols", 4000));
         Assert.assertTrue(all.toString(), all.toString().length() <= 4000 && all.getInt("total") == 24 && all.getJSONArray("items").length() == 24 && all.getBoolean("truncated"));
         Assert.assertEquals("CLASS MfeLine 'Line';", item(all, "class", "McpFindElements.MfeLine").getString("code"));
         String cut = item(all, "property", "McpFindElements.mfeDescription[McpFindElements.MfeOrder]").getString("code");
-        Assert.assertTrue(cut, cut.endsWith("…") && cut.startsWith("mfeDescription 'Description'"));
+        Assert.assertTrue(cut, cut.endsWith("…") && cut.startsWith(code.substring(0, code.indexOf('\n'))));
+        JSONObject uncut = find(new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false).put("maxSymbols", 200000));
         for (int i = 0; i < 24; i++) {
-            String itemCode = all.getJSONArray("items").getJSONObject(i).optString("code");
-            Assert.assertTrue(itemCode, itemCode.endsWith("…") ? itemCode.length() == cut.length() : itemCode.length() < cut.length() + 6);
+            String itemCode = all.getJSONArray("items").getJSONObject(i).optString("code"), wholeCode = uncut.getJSONArray("items").getJSONObject(i).optString("code");
+            String firstLine = wholeCode.split("\n")[0];
+            Assert.assertTrue(itemCode, itemCode.endsWith("…") ? wholeCode.startsWith(itemCode.substring(0, itemCode.length() - 1)) && itemCode.length() > firstLine.length() : itemCode.equals(wholeCode));
         }
 
         // the first of the elements, as many as the cap holds, where it does not hold them all
         JSONObject first = find(module.put("maxSymbols", 700));
         Assert.assertTrue(first.toString(), first.toString().length() <= 700 && first.getInt("total") == 24 && first.getBoolean("truncated"));
         Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 24 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
-        Assert.assertFalse(first.toString(), first.getJSONArray("items").getJSONObject(1).has("code"));
+        Assert.assertEquals("CLASS MfeLine 'Line';", first.getJSONArray("items").getJSONObject(1).getString("code"));
     }
 
     // what the tool does not take is refused, not left out of the search

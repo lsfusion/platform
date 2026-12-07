@@ -546,8 +546,9 @@ public class MCPFindElements {
     }
 
     // within maxSymbols : every element with its code where the answer holds that; else every code cut to its start -
-    // the longest with which the answer holds every element, each element saying as much of itself as the others; else,
-    // where it does not hold them with no code at all, the first of them
+    // the longest with which the answer holds every element, each element saying as much of itself as the others, and
+    // no less than the head of its statement (MCPElement.cut); else, where it does not hold them even so, the first of
+    // them, each with the heads : fewer elements that say what they are, not all of them by their names alone
     private JSONObject getAnswer(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown) {
         JSONObject answer = new JSONObject().put("total", found.size());
         ImList<JSONObject> items = getHeld(found, shown, Integer.MAX_VALUE, answer);

@@ -54,6 +54,7 @@ import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.CanonicalNameUtils;
 import lsfusion.server.physics.exec.db.table.ImplementTable;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -250,16 +251,23 @@ abstract class MCPElement<T> {
         return item;
     }
 
-    // the start of a text, of codeSymbols, with the mark of a cut after; none of a text for none of them. A text the cut
+    // what an answer has of a text however it is cut : the head of the statement - its first line, where what it
+    // declares is named, with its caption and its parameters -, up to as many symbols. An element with none of its code
+    // tells too little of itself for the room it takes
+    private static final int HEAD_SYMBOLS = 120;
+
+    // the start of a text, of codeSymbols and of no less than its head, with the mark of a cut after. A text the cut
     // would not make shorter in the answer - JSON writes the mark, as it writes the end of a line, in more symbols than
     // one - stays whole, so a longer start never takes less of the answer than a shorter one : what the search of the
     // longest start goes by. A character of two symbols is not parted
     private static String cut(String code, int codeSymbols) {
-        if (code == null || codeSymbols == 0)
+        if (code == null)
             return null;
-        if (code.length() <= codeSymbols)
+        int line = StringUtils.indexOfAny(code, '\r', '\n');
+        int symbols = Math.max(codeSymbols, Math.min(line < 0 ? code.length() : line, HEAD_SYMBOLS));
+        if (code.length() <= symbols)
             return code;
-        String start = code.substring(0, Character.isHighSurrogate(code.charAt(codeSymbols - 1)) ? codeSymbols - 1 : codeSymbols) + "…";
+        String start = code.substring(0, Character.isHighSurrogate(code.charAt(symbols - 1)) ? symbols - 1 : symbols) + "…";
         return JSONObject.quote(start).length() < JSONObject.quote(code).length() ? start : code;
     }
 
