@@ -480,7 +480,7 @@ public class WebMCP {
 
         // THE PAGE'S READ, lsfusion_client_state: what the client has, as the controllers' state gives it - with `form`,
         // the form's (GFormController.getState), its filter given as it is; with none, the navigator's
-        // (GNavigatorActionDispatcher.getState), the open forms and the windows' elements. A snapshot read at once: no
+        // (GNavigatorState), the open forms and the windows' elements. A snapshot read at once: no
         // operation. What it gives lsfusion_client takes back - its names, a row's key, a value -, and lsfusion_files_read a
         // form's `path`
         function readClientState(args) {

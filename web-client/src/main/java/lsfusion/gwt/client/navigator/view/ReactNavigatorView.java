@@ -43,7 +43,7 @@ public class ReactNavigatorView extends ParkedNavigatorView {
 
     // the projection is built from the BUCKET, not from the element tree: a child that crossed into another window, or
     // one gated out because its parent is not selected, is not this window's to draw and must not leak into it. What the
-    // navigator's state gives of the window (GNavigatorController.getWindowsState)
+    // navigator's state gives of the window (GNavigatorState)
     public static JavaScriptObject buildData(LinkedHashSet<GNavigatorElement> elements, GNavigatorElement selected) {
         JavaScriptObject data = createData();
         for (GNavigatorElement element : elements) {

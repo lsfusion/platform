@@ -5,7 +5,6 @@ import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.GNavigatorScheduler;
-import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
 import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorSchedulerAction;
@@ -13,7 +12,6 @@ import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.view.GAbstractNavigatorView;
-import lsfusion.gwt.client.navigator.view.ReactNavigatorView;
 import lsfusion.gwt.client.navigator.window.GAbstractWindow;
 import lsfusion.gwt.client.navigator.window.GNavigatorWindow;
 import lsfusion.gwt.client.view.MainFrame;
@@ -25,12 +23,12 @@ public abstract class GNavigatorController implements GINavigatorController {
     private final FormsController formsController;
 
     private GNavigatorElement root;
-    private LinkedHashMap<GNavigatorWindow, GAbstractNavigatorView> views = new LinkedHashMap<>();
+    LinkedHashMap<GNavigatorWindow, GAbstractNavigatorView> views = new LinkedHashMap<>();
     // hack, but it's easier to do it this way
     private NativeSIDMap<GNavigatorWindow, Widget> mobileViews = new NativeSIDMap<>();
     // kept here and not in the views, since a window's contents are the subtree of the selected element of ANOTHER
     // window - a view owning it would let one renderer empty every window hanging off it
-    private NativeSIDMap<GNavigatorWindow, GNavigatorElement> selected = new NativeSIDMap<>();
+    NativeSIDMap<GNavigatorWindow, GNavigatorElement> selected = new NativeSIDMap<>();
 
     public GNavigatorController(FormsController formsController) {
         this.formsController = formsController;
@@ -157,8 +155,8 @@ public abstract class GNavigatorController implements GINavigatorController {
 
     // the elements each window is given - what it draws, the subtree of the element selected in another window it
     // hangs off included, hidden ones too, which its view skips -: what update hands the views, and what the navigator's
-    // state lists (getWindowsState)
-    private Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> getWindowElements() {
+    // state lists (GNavigatorState)
+    Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> getWindowElements() {
         Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> selectedElements = new HashMap<>();
 
         for (GNavigatorWindow wind : views.keySet()) {
@@ -171,35 +169,6 @@ public abstract class GNavigatorController implements GINavigatorController {
                 fillSelectedElements(element, root.window, drawWindow -> false, selectedElements);
         }
         return selectedElements;
-    }
-
-    // THE NAVIGATOR'S WINDOWS as its state gives them (GNavigatorActionDispatcher.getState): each window that is given
-    // elements, by its name, as a React view of the window is given them (ReactNavigatorView.buildData); none in the
-    // mobile layout, where the navigator is a menu of all its elements, which update draws no window of (getMenuState)
-    public JavaScriptObject getWindowsState() {
-        JavaScriptObject windows = GwtClientUtils.newBareObject();
-        if (MainFrame.mobile)
-            return windows;
-        Map<GNavigatorWindow, LinkedHashSet<GNavigatorElement>> windowElements = getWindowElements();
-        for (GNavigatorWindow window : views.keySet()) { // in the windows' order
-            LinkedHashSet<GNavigatorElement> elements = windowElements.get(window);
-            if (!elements.isEmpty())
-                GwtClientUtils.setField(windows, window.canonicalName, ReactNavigatorView.buildData(elements, selected.get(window)));
-        }
-        return windows;
-    }
-    // ... and that menu (MobileNavigatorView), as a window's elements are given: every element under the root, a
-    // folder's opening in place, none selected
-    public JavaScriptObject getMenuState() {
-        LinkedHashSet<GNavigatorElement> elements = new LinkedHashSet<>();
-        addMenuElements(root, elements);
-        return ReactNavigatorView.buildData(elements, null);
-    }
-    private static void addMenuElements(GNavigatorElement folder, LinkedHashSet<GNavigatorElement> elements) {
-        for (GNavigatorElement element : folder.children) {
-            elements.add(element);
-            addMenuElements(element, elements);
-        }
     }
 
     // deliberately not skipping hidden elements: the folder is picked before the view's hide check, so a hidden

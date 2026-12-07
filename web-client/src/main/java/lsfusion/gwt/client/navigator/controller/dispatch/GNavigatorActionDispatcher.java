@@ -121,25 +121,12 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
                 var error = thisObj.@GNavigatorActionDispatcher::activate(Ljava/lang/String;Lcom/google/gwt/dom/client/NativeEvent;)(canonicalName, browserEvent);
                 if (error) throw new Error(error);
             },
-            // state() - what the navigator has open and shows, read (getState)
+            // state() - what the navigator has open and shows, read
             state: function () {
-                return thisObj.@GNavigatorActionDispatcher::getState()();
+                return @lsfusion.gwt.client.navigator.controller.GNavigatorState::read(*)(thisObj.@GNavigatorActionDispatcher::navigatorController, thisObj.@GNavigatorActionDispatcher::formsController);
             }
         });
     }-*/;
-
-    // THE NAVIGATOR'S STATE, what its controller's state() gives - a snapshot, plain data, as a form's is (GFormState):
-    // the open forms, by the address a call of a form takes (FormsController.getFormsState), and the navigator's
-    // windows, with the elements `activate` takes (GNavigatorController.getWindowsState) - in the mobile layout, which
-    // has none, its menu of all of them (getMenuState)
-    private JavaScriptObject getState() {
-        JavaScriptObject state = GwtClientUtils.newObject();
-        GwtClientUtils.setField(state, "forms", formsController.getFormsState());
-        GwtClientUtils.setField(state, "windows", navigatorController.getWindowsState());
-        if (MainFrame.mobile)
-            GwtClientUtils.setField(state, "menu", navigatorController.getMenuState());
-        return state;
-    }
 
     private String activate(String canonicalName, NativeEvent event) {
         GNavigatorElement element = navigatorController.getElement(canonicalName);

@@ -30,7 +30,6 @@ import lsfusion.gwt.client.controller.remote.action.navigator.VoidNavigatorActio
 import lsfusion.gwt.client.form.ContainerForm;
 import lsfusion.gwt.client.form.EmbeddedForm;
 import lsfusion.gwt.client.form.PopupForm;
-import lsfusion.gwt.client.form.design.view.GFormState;
 import lsfusion.gwt.client.form.event.*;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
 import lsfusion.gwt.client.form.object.table.view.GToolbarView;
@@ -67,7 +66,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import static lsfusion.gwt.client.base.GwtClientUtils.*;
 import static lsfusion.gwt.client.form.event.GKeyStroke.isAltEvent;
 import static lsfusion.gwt.client.form.event.GKeyStroke.isTabEvent;
 
@@ -788,30 +786,6 @@ public abstract class FormsController {
         return found;
     }
 
-    // THE OPEN FORMS as the navigator's state lists them (GNavigatorActionDispatcher.getState), in the order an address
-    // finds them in (findForms): each form by its address (GFormState.writeAddress) - whether it is the current one, and
-    // whether a form opened from it blocks it, among it -; a form that has not arrived by the caption the request that
-    // opened it carried, and its name where its window knows it (a docked one), `loading` - no session to call yet -,
-    // whether it is the current one too: it has opened none to block it
-    public JavaScriptObject getFormsState() {
-        FormContainer currentForm = MainFrame.getCurrentForm();
-        JavaScriptObject forms = emptyArray();
-        for (FormContainer formContainer : findForms(null, null, null)) {
-            JavaScriptObject entry = newObject();
-            GFormController form = formContainer.getForm();
-            if (form != null)
-                GFormState.writeAddress(entry, form);
-            else {
-                setField(entry, "name", getCanonicalName(formContainer));
-                setField(entry, "caption", formContainer.requestedCaption);
-                setField(entry, "loading", true);
-                setFlag(entry, "current", formContainer == currentForm);
-            }
-            push(forms, entry);
-        }
-        return forms;
-    }
-
     // the ONE open form an address names, for a script an agent of the browser runs in it (WebMCP). ACTIVATE FORM takes
     // the first of several, but a script that may change a form's data is not run in a form picked by order. The window
     // is compared by the name the form carries: findForms takes a window it does not know for the main one, which suits
@@ -853,7 +827,7 @@ public abstract class FormsController {
         // is the one to ask, since the container can be reused for another form
         return formCanonicalName.equals(getCanonicalName(formContainer));
     }
-    private static String getCanonicalName(FormContainer formContainer) {
+    public static String getCanonicalName(FormContainer formContainer) {
         GFormController form = formContainer.getForm();
         return form != null ? form.getForm().canonicalName
                 : (formContainer instanceof FormDockable ? ((FormDockable) formContainer).getCanonicalName() : null);
