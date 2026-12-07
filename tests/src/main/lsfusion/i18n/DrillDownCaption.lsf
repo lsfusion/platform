@@ -1,0 +1,25 @@
+MODULE DrillDownCaption;
+
+REQUIRE TestUtils, Utils;
+
+// The drill-down form of a property that concatenates the values of a group is captioned by its kind of grouping, as
+// the forms of the other kinds are. Its caption was looked up by a key no bundle had - the bundles held the text under
+// the name of the SQL function -, so the form was captioned with the name of the key (#2045)
+
+// a class of its own: of a property that aggregates over a built-in class the drill-down form is not made at all (#2047)
+CLASS DdcItem;
+ddcName = DATA LOCAL STRING (DdcItem);
+ddcNames = GROUP CONCAT ddcName(DdcItem i), ', ' ORDER i;
+
+ddcCaption = DATA LOCAL STRING ();
+// the caption of the drill-down form of ddcNames, in the language of the call. The form is made and no more: the
+// drill-down action also adds the form it makes to the logics, where the test would leave it
+ddcRead INTERNAL <{
+    findProperty("ddcCaption[]").change(lsfusion.server.base.controller.thread.ThreadLocalContext.localize(findProperty("ddcNames[]").property.createDrillDownForm(context.getBL().LM).getCaption()), context);
+}>;
+
+testConcatenationDrillDownIsCaptioned 'The drill-down form of a GROUP CONCAT property has the caption of a concatenation' () {
+    ddcRead();
+    assertTrue(ddcCaption() = '{logics.property.drilldown.form.group.concat}' AND NOT isSubstring(ddcCaption(), 'logics.property'),
+        'The drill-down form of a GROUP CONCAT property is captioned ' + (OVERRIDE ddcCaption(), 'with nothing'));
+}
