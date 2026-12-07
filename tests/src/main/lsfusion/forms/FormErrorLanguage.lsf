@@ -1,0 +1,144 @@
+MODULE FormErrorLanguage;
+
+REQUIRE TestUtils, Authentication, Security, Utils;
+
+// What a form answers its user with when it cannot do what the user's client asks of it - save a grouping or a column of
+// a group by a name the form has not, add an object of an abstract class - it says in the language of the user. These
+// errors were read in the language the server runs in, and the ones with names in them through a format that a lone
+// apostrophe breaks: the Ukrainian text of an object not found came without the names (#2044)
+
+CLASS ABSTRACT FelAbstract;
+
+FORM felForm 'Error language'
+    OBJECTS a = FelAbstract
+    PROPERTIES(a) NEW
+;
+
+felGroup = DATA LOCAL STRING ();
+felProperty = DATA LOCAL STRING ();
+// what the form the action runs in answers a client that asks it, with the error kept in felError :
+felError = DATA LOCAL STRING ();
+// to save a grouping of the group felGroup, by the property felProperty if there is one (RemoteForm.saveGrouping)
+felSaveGrouping INTERNAL <{
+    lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping grouping = new lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping("fel", (String) findProperty("felGroup[]").read(context), null, new java.util.ArrayList());
+    String property = (String) findProperty("felProperty[]").read(context);
+    if (property != null)
+        grouping.propertyGroupings.add(grouping.new PropertyGrouping(property, 1, null, null, null));
+    try {
+        context.getFormInstance(false, true).saveGrouping(grouping, context.stack);
+    } catch (RuntimeException e) {
+        findProperty("felError[]").change(com.google.common.base.Throwables.getRootCause(e).getMessage(), context);
+    }
+}>;
+// to save the settings of the column felProperty of the group felGroup (RemoteForm.saveUserPreferences)
+felSaveColumn INTERNAL <{
+    java.util.Map columns = new java.util.HashMap();
+    columns.put(findProperty("felProperty[]").read(context), new lsfusion.interop.form.object.table.grid.user.design.ColumnUserPreferences(null, null, null, null, null, null, null, null, null));
+    try {
+        context.getFormInstance(false, true).saveUserPreferences(context.stack, new lsfusion.interop.form.object.table.grid.user.design.GroupObjectUserPreferences(columns, (String) findProperty("felGroup[]").read(context), null, null, null, true), false, false);
+    } catch (RuntimeException e) {
+        findProperty("felError[]").change(com.google.common.base.Throwables.getRootCause(e).getMessage(), context);
+    }
+}>;
+// to add an object of the group a, by the form's own NEW
+felAdd INTERNAL <{
+    lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
+    try {
+        form.BL.LM.getAddObjectAction(form.entity, form.entity.getObject("a"), null).execute(context);
+    } catch (RuntimeException e) {
+        findProperty("felError[]").change(com.google.common.base.Throwables.getRootCause(e).getMessage(), context);
+    }
+}>;
+
+// what a user is answered, called over http by the user
+felNoGroup () {
+    felError() <- NULL;
+    SHOW felForm NOWAIT {
+        felGroup() <- 'felNone';
+        felProperty() <- NULL;
+        felSaveGrouping();
+    };
+    RETURN felError();
+}
+felNoGroupingProperty () {
+    felError() <- NULL;
+    SHOW felForm NOWAIT {
+        felGroup() <- 'a';
+        felProperty() <- 'felNone';
+        felSaveGrouping();
+    };
+    RETURN felError();
+}
+felNoColumn () {
+    felError() <- NULL;
+    SHOW felForm NOWAIT {
+        felGroup() <- 'a';
+        felProperty() <- 'felNone';
+        felSaveColumn();
+    };
+    RETURN felError();
+}
+felNoClass () {
+    felError() <- NULL;
+    SHOW felForm NOWAIT {
+        felAdd();
+    };
+    RETURN felError();
+}
+
+felKey = DATA LOCAL STRING ();
+felLanguage = DATA LOCAL STRING ();
+felWritten = DATA LOCAL STRING ();
+// the text of the key felKey as the bundle of the language felLanguage has it, whatever the language of the call
+felReadWritten INTERNAL <{
+    findProperty("felWritten[]").change(lsfusion.server.base.controller.thread.ThreadLocalContext.localize(
+        lsfusion.server.physics.dev.i18n.LocalizedString.create("{" + findProperty("felKey[]").read(context) + "}"),
+        java.util.Locale.forLanguageTag((String) findProperty("felLanguage[]").read(context))), context);
+}>;
+
+felHeaders (STRING name) = 'Bearer ' + resultAuthToken() IF name = 'Authorization';
+felResponse = DATA LOCAL STRING ();
+// a call of the user the token is of is answered with the text of the key in the user's language, the names in the
+// places it has for them
+felAnswered (STRING language, STRING action, STRING key, STRING name, STRING asked) {
+    felResponse() <- NULL;
+    statusHttp() <- NULL;
+    TRY {
+        EXTERNAL HTTP GET origin() + '/exec?action=FormErrorLanguage.' + action HEADERS felHeaders TO felResponse;
+    } CATCH {
+    }
+    felKey() <- key;
+    felLanguage() <- language;
+    felReadWritten();
+    assertTrue(felResponse() = replace(replace(felWritten(), '\{0\}', name), '\{1\}', 'FormErrorLanguage.felForm') AND NOT felWritten() = key,
+        asked + ', by a user in ' + language + ', is answered ' + (OVERRIDE felResponse(), STRING(statusHttp()), 'nothing'));
+}
+
+felUser (STRING language) {
+    NEWSESSION {
+        NEW u = CustomUser {
+            login(u) <- 'fel' + language;
+            userLanguage(u) <- language;
+            mainRole(u) <- userRoleSID('admin');
+        }
+        APPLY;
+    }
+    TRY {
+        generateAuthToken('fel' + language);
+        felAnswered(language, 'felNoGroup', 'logics.error.object.not.found', 'felNone', 'A grouping of a group the form has not, saved');
+        felAnswered(language, 'felNoGroupingProperty', 'logics.error.property.not.found', 'felNone', 'A grouping by a property the form has not, saved');
+        felAnswered(language, 'felNoColumn', 'logics.error.object.not.found', 'felNone', 'A column the form has not, saved');
+        felAnswered(language, 'felNoClass', 'logics.error.unable.create.object.of.abstract.class', '', 'An object of an abstract class, added');
+    } FINALLY {
+        NEWSESSION {
+            DELETE CustomUser u WHERE login(u) = 'fel' + language;
+            APPLY;
+        }
+    }
+}
+
+testFormErrorsInTheUsersLanguage 'A form answers its user with an error in the language of the user' () {
+    // two languages : the server itself runs in one of them at most
+    felUser('de');
+    felUser('uk');
+}

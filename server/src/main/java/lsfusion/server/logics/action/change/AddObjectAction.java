@@ -39,7 +39,7 @@ import lsfusion.server.physics.dev.i18n.LocalizedString;
 
 import java.sql.SQLException;
 
-import static lsfusion.server.logics.ServerResourceBundle.getString;
+import static lsfusion.server.base.controller.thread.ThreadLocalContext.localize;
 
 public class AddObjectAction<T extends PropertyInterface, I extends PropertyInterface> extends ExtendContextAction<I> {
 
@@ -137,7 +137,7 @@ public class AddObjectAction<T extends PropertyInterface, I extends PropertyInte
     private ObjectClass getConcreteClass(ExecutionContext<PropertyInterface> context) throws SQLException, SQLHandledException {
         ObjectClass readClass;
         if (needDialog()) {
-            throw new UnsupportedOperationException(getString("logics.error.unable.create.object.of.abstract.class"));
+            throw new UnsupportedOperationException(localize("{logics.error.unable.create.object.of.abstract.class}"));
             //disabled class dialog, throw error as in ForAction
             //ObjectValue objectValue = context.requestUserClass(valueClass, valueClass, true);
             //if (!(objectValue instanceof DataObject)) // cancel
