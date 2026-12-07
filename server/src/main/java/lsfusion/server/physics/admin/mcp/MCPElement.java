@@ -477,9 +477,8 @@ abstract class MCPElement<T> {
         // refer to it
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
-            NavigatorElement folder = object.getParent();
-            if (folder != null && folder.getParent() != null)
-                mUses.add(folder);
+            if (!object.isParentRoot())
+                mUses.add(object.getParent());
             addUse(mUses, object.getWindow());
             addUse(mUses, object.getHeaderProperty());
             addUse(mUses, object.getShowIfProperty());
