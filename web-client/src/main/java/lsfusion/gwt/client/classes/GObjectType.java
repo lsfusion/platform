@@ -4,6 +4,7 @@ import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.classes.data.GDataType;
 import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.form.filter.user.GCompare;
+import lsfusion.gwt.client.form.object.GCustomObjectValue;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.async.GInputList;
@@ -15,6 +16,7 @@ import lsfusion.gwt.client.form.property.cell.controller.EditContext;
 import lsfusion.gwt.client.form.property.cell.controller.EditManager;
 import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
 
+import java.io.Serializable;
 import java.text.ParseException;
 
 import static lsfusion.gwt.client.form.filter.user.GCompare.*;
@@ -30,6 +32,22 @@ public class GObjectType extends GType {
     @Override
     public GDataType getDataType() {
         return GLongType.instance;
+    }
+
+    // an object in a row's key: its id
+    @Override
+    public String formatKeyValue(Serializable value) {
+        return String.valueOf(((GCustomObjectValue) value).id);
+    }
+    // ... and back, in those digits only: the id the server finds the object by (GUnreadObject)
+    @Override
+    public Serializable parseKeyValue(String text) {
+        try {
+            long id = Long.parseLong(text);
+            return String.valueOf(id).equals(text) ? id : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     @Override

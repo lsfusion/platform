@@ -98,6 +98,12 @@ public abstract class GType implements Serializable {
     // an object's value is its long id (GObjectType)
     public abstract GDataType getDataType();
 
+    // a value of an object of this type as a row's key writes it, exactly, in no locale (GGroupObjectValue.toKeyString)
+    public abstract String formatKeyValue(Serializable value);
+    // ... and back, only in that text - the key does not say its values' types, its group's objects do
+    // (GGroupObjectValue.fromKeyString) -, null for any other
+    public abstract Serializable parseKeyValue(String text) throws ParseException;
+
     public GType getFilterMatchType() {
         return this;
     }

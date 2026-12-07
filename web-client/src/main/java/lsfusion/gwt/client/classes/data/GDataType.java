@@ -9,6 +9,7 @@ import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
 
+import java.io.Serializable;
 import java.text.ParseException;
 
 import static lsfusion.gwt.client.form.filter.user.GCompare.*;
@@ -29,6 +30,18 @@ public abstract class GDataType extends GType implements GClass {
     // read back by (GGroupObjectValue.fromKeyString)
     public PValue parseISOString(String value) throws ParseException {
         return null;
+    }
+    // a row's key writes a value as this exact text - a date or a time not by its DTO's toString, which is no text of
+    // it (assert false) -, and reads it back only in it: one text per value, as exact as the client's value - a number
+    // as a double, a time to its milliseconds
+    @Override
+    public String formatKeyValue(Serializable value) {
+        return formatISOString(PValue.convertFileValue(value));
+    }
+    @Override
+    public Serializable parseKeyValue(String text) throws ParseException {
+        Serializable read = PValue.convertFileValueBack(parseISOString(text));
+        return read != null && formatKeyValue(read).equals(text) ? read : null;
     }
 
     @Override

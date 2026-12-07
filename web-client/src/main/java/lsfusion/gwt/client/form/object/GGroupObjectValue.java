@@ -7,7 +7,6 @@ import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
 import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
-import lsfusion.gwt.client.form.property.PValue;
 
 import java.io.Serializable;
 import java.text.ParseException;
@@ -262,7 +261,7 @@ public class GGroupObjectValue implements Serializable {
             if (isNumberKey(this)) // the SAME decision the JS value is written by, so this is String() of it
                 return jsNumberString(numberKey(this));
             Object value = getValue(0);
-            return value == null ? "n" : formatValue(types.getObjectType(getKey(0)), getValue(0));
+            return value == null ? "n" : types.getObjectType(getKey(0)).formatKeyValue(getValue(0));
         }
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < size; i++) {
@@ -272,33 +271,20 @@ public class GGroupObjectValue implements Serializable {
             if (value == null)
                 b.append('n');
             else if (type instanceof GObjectType) // its shape by its object's type too, as the key is read back (fromKeyString)
-                b.append(((GCustomObjectValue) value).id);
+                b.append(type.formatKeyValue(getValue(i)));
             else {
-                String str = formatValue(type, getValue(i));
+                String str = type.formatKeyValue(getValue(i));
                 b.append(str.length()).append(':').append(str);
             }
         }
         return b.toString();
-    }
-    // a value as its object's type writes it exactly, in no locale (GDataType.formatISOString): a date or a time not
-    // by its DTO's toString, which is no text of it (assert false)
-    private static String formatValue(GType type, Serializable value) {
-        return type.getDataType().formatISOString(PValue.convertFileValue(value));
-    }
-    // ... and back (GDataType.parseISOString - the key does not say its values' types, its group's objects do),
-    // taken only where formatValue writes the value so again: one text per value, as exact as the client's value - a
-    // number as a double, a time to its milliseconds. Null where the type reads no such text: a boolean, a color, an
-    // interval
-    private static Serializable parseValue(GType type, String text) throws ParseException {
-        Serializable read = PValue.convertFileValueBack(type.getDataType().parseISOString(text));
-        return read != null && formatValue(type, read).equals(text) ? read : null;
     }
     // DECODE, within a known group, which gives what the string omits: its objects - in the order of their IDs, the
     // parts' order - and their classes, which say what shape a part has: of an object of a custom class (GObjectType) its
     // id, digits; of a built-in class its value, of several objects as `<length>:<value>`. Each object given by its value
     // (GUnreadObject), for the server to find the row with (RemoteForm.deserializeRowKeysValues) - whether the group's
     // list has the row only the server knows -; null for a string of another shape, or a key of a value its text does
-    // not give back (parseValue)
+    // not give back (GType.parseKeyValue)
     public static GGroupObjectValue fromKeyString(GGroupObject group, String key) {
         ArrayList<GObject> objects = new ArrayList<>(group.objects);
         Collections.sort(objects, (object1, object2) -> Integer.compare(object1.ID, object2.ID));
@@ -324,7 +310,7 @@ public class GGroupObjectValue implements Serializable {
                         return null;
                     to = from + length;
                 }
-                Serializable value = parseValue(object.type, key.substring(from, to));
+                Serializable value = object.type.parseKeyValue(key.substring(from, to));
                 if (value == null)
                     return null;
                 row.put(object.ID, new GUnreadObject(value));
