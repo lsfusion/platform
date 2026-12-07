@@ -106,3 +106,21 @@ mfuPartActivate () { ACTIVATE FORM mfuParts; }
 mfuPartClose () { CLOSE FORM mfuParts; }
 mfuPartActive () { ACTIVE FORM mfuParts; }
 mfuPartLabel () { ACTIVATE FORM 'mfuLabel'; }
+
+// an action that opens the list or the edit form of a class uses the form the code sets for the class; of a class the
+// code sets none for - none
+CLASS MfuItem 'Item';
+mfuItemName = DATA STRING (MfuItem);
+FORM mfuItems 'Items'
+    OBJECTS i = MfuItem
+    PROPERTIES(i) mfuItemName
+    LIST MfuItem OBJECT i
+;
+FORM mfuItem 'Item'
+    OBJECTS i = MfuItem PANEL
+    PROPERTIES(i) mfuItemName
+    EDIT MfuItem OBJECT i
+;
+mfuItemList () { DIALOG LIST MfuItem INPUT i DO MESSAGE mfuItemName(i); }
+mfuItemEdit (MfuItem item) { SHOW EDIT MfuItem = item; }
+mfuItemNoForm (MfuOrder order) { SHOW EDIT MfuOrder = order; }

@@ -587,6 +587,13 @@ public abstract class CustomClass extends ImmutableObject implements ObjectClass
         editFormHolder.setForm(new ClassFormEntity(form, object), version);
     }
 
+    // the form the code sets for the dialog or for the editing of the class's objects, if it sets one : getDialogForm
+    // and getEditForm make a default one for a class that has none
+    public FormEntity getDeclaredForm(boolean edit) {
+        ClassFormEntity form = (edit ? editFormHolder : dialogFormHolder).form.get();
+        return form != null ? form.form : null;
+    }
+
     public static IsClassProperty getProperty(ValueClass valueClass) {
         return new IsClassProperty(LocalizedString.concat(valueClass.getCaption(), LocalizedString.create("{logics.pr}")), valueClass);
     }

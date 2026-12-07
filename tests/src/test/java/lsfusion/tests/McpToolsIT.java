@@ -940,6 +940,16 @@ public class McpToolsIT {
         Assert.assertEquals("action McpFindElementsUses.mfuPrint[]\naction McpFindElementsUses.mfuShow[]", related("property:McpFindElementsUses.mfuTitle", "used", "action"));
     }
 
+    // an action that opens the list or the edit form of a class uses the form the code sets for that class; a class
+    // the code sets no form for gets a default one when the action runs, which is no element
+    @Test
+    public void anActionUsesTheFormSetForTheClassItOpens() throws Exception {
+        Assert.assertEquals("form McpFindElementsUses.mfuItems", related("action:mfuItemList", "uses", "form"));
+        Assert.assertEquals("form McpFindElementsUses.mfuItem", related("action:mfuItemEdit", "uses", "form"));
+        Assert.assertEquals("action McpFindElementsUses.mfuItemEdit[McpFindElementsUses.MfuItem]", related("form:McpFindElementsUses.mfuItem", "used", "action"));
+        Assert.assertEquals("", related("action:mfuItemNoForm", "uses", "form"));
+    }
+
     // an action that works with a part of a form - an object, a group of objects, a group of filters, a property, a
     // tab, a container - uses the form, and so does one that takes the form among the open ones; through the form -
     // what the form uses. An action that names no form - a label of an open one - uses none

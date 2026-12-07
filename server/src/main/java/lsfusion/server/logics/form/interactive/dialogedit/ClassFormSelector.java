@@ -63,6 +63,11 @@ public class ClassFormSelector implements FormSelector<ClassFormSelector.Virtual
         return null;
     }
 
+    // the form the code sets for the class, if it sets one
+    public FormEntity getDeclaredForm() {
+        return cls.getDeclaredForm(edit);
+    }
+
     @Override
     public Pair<FormEntity, ImRevMap<ObjectEntity, VirtualObject>> getForm(BusinessLogics BL, DataSession session, ImMap<VirtualObject, ? extends ObjectValue> mapObjectValues, EvalScriptingLogicsModule openerLM) throws SQLException, SQLHandledException {
         assert mapObjectValues.isEmpty() || mapObjectValues.singleKey() == virtualObject;

@@ -46,7 +46,9 @@ import lsfusion.server.logics.form.interactive.action.userevent.ReadFilterGroups
 import lsfusion.server.logics.form.interactive.action.userevent.ReadFiltersPropertyAction;
 import lsfusion.server.logics.form.interactive.action.userevent.ReadUserEventsAction;
 import lsfusion.server.logics.form.interactive.action.userevent.UserEventAction;
+import lsfusion.server.logics.form.interactive.dialogedit.ClassFormSelector;
 import lsfusion.server.logics.form.open.FormAction;
+import lsfusion.server.logics.form.open.FormSelector;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.action.ActionObjectEntity;
 import lsfusion.server.logics.form.struct.filter.FilterEntity;
@@ -216,10 +218,12 @@ abstract class MCPElement<T> {
             for (Property<?> changed : action.getChangeProps())
                 if (!(changed instanceof IsClassProperty))
                     mUses.add(changed);
-            // the form it opens, the one its code names : a form of a class - of its objects' dialog, of their editing -
-            // is found when the action runs
-            if (action instanceof FormAction)
-                addUse(mUses, ((FormAction<?>) action).form.getNFStaticForm());
+            // the form it opens, the one its code names; of a class - of its objects' dialog, of their editing - the one
+            // the code sets for the class : the form of the class an object is of is found when the action runs
+            if (action instanceof FormAction) {
+                FormSelector<?> form = ((FormAction<?>) action).form;
+                addUse(mUses, form instanceof ClassFormSelector ? ((ClassFormSelector) form).getDeclaredForm() : form.getNFStaticForm());
+            }
             // the form it asks about or takes among the open ones - whether it is the active one, the one to activate,
             // those to close -, if its code names one
             if (action instanceof IsActiveFormAction)
