@@ -41,6 +41,7 @@ import lsfusion.server.language.converters.KeyStrokeConverter;
 import lsfusion.server.language.form.FormPropertyOptions;
 import lsfusion.server.language.form.ScriptingFormEntity;
 import lsfusion.server.language.form.design.ScriptingFormView;
+import lsfusion.server.language.metacode.MetaCodeCall;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.navigator.window.BorderPosition;
 import lsfusion.server.language.navigator.window.DockPosition;
@@ -364,7 +365,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         setNamespace(namespace == null ? name : namespace);
         setDefaultNamespace(namespace == null);
         this.headerScript = headerScript;
-        headerDebugPoint = new DebugInfo.DebugPoint(name, path, headerLine, headerOffset, false, headerLine, null, null);
+        headerDebugPoint = new DebugInfo.DebugPoint(name, path, headerLine, headerOffset, false, headerLine, null, null, null);
         headerRequiredNames = ListFact.toList(requiredModules);
         if (requiredModules.isEmpty() && !getName().equals("System")) {
             requiredModules.add("System");
@@ -4873,13 +4874,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         addMetaCodeFragment(fragment);
     }
 
-    public void runMetaCode(String name, List<String> params, int lineNumberBefore, int lineNumberAfter, boolean enabledMeta) throws RecognitionException {
+    // script - the call as the code writes it
+    public void runMetaCode(String name, List<String> params, String script, int lineNumberBefore, int lineNumberAfter, boolean enabledMeta) throws RecognitionException {
         MetaCodeFragment metaCode = findMetaCodeFragment(name, params.size());
         checks.checkMetaCodeParamCount(metaCode, params.size());
 
         String code = metaCode.getCode(params, BL.getIdFromReversedI18NDictionaryMethod(), BL::appendEntryToBundle);
         parser.runMetaCode(this, code, metaCode.getLineNumber(), metaCode.getModuleName(), 
-                MetaCodeFragment.metaCodeCallString(name, metaCode, params), lineNumberBefore, lineNumberAfter, enabledMeta);
+                MetaCodeFragment.metaCodeCallString(name, metaCode, params), new MetaCodeCall(metaCode, script, parser.getCurrentParserInfo().getMetaCodeCall()), lineNumberBefore, lineNumberAfter, enabledMeta);
     }
 
     private Pair<LPWithParams, LPNotExpr> addStaticClassConst(String name) throws ScriptingErrorLog.SemanticErrorException {

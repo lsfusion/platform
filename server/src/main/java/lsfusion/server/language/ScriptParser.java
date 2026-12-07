@@ -5,6 +5,7 @@ import lsfusion.base.ExceptionUtils;
 import lsfusion.base.Pair;
 import lsfusion.base.Result;
 import lsfusion.server.base.controller.stack.ExecutionStackAspect;
+import lsfusion.server.language.metacode.MetaCodeCall;
 import lsfusion.server.logics.event.PrevScope;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
@@ -116,7 +117,7 @@ public class ScriptParser {
         globalExpandedLines = 0;
         currentExpandedLines = 0;
         currentState = state;
-        parsers.push(new ParserInfo(parser, null, null,null, 0));
+        parsers.push(new ParserInfo(parser, null, null,null, 0, null));
         try {
             if (state == State.PRE) {
                 parser.moduleHeader();
@@ -136,9 +137,9 @@ public class ScriptParser {
         return getCurrentScriptPath(moduleId, line, lineShift, "\n\t\t\t") + ":" + position;
     }
 
-    public void runMetaCode(ScriptingLogicsModule LM, String code, int metaLineNumber, String metaModuleName, String callString, 
+    public void runMetaCode(ScriptingLogicsModule LM, String code, int metaLineNumber, String metaModuleName, String callString, MetaCodeCall metaCodeCall,
                             int lineNumberBefore, int lineNumberAfter, boolean enabledMeta) throws RecognitionException {
-        runCode(LM, code, metaLineNumber, metaModuleName, callString, lineNumberBefore, parser -> {
+        runCode(LM, code, metaLineNumber, metaModuleName, callString, metaCodeCall, lineNumberBefore, parser -> {
             try {
                 assert !insideMetaDecl;
 
@@ -184,7 +185,7 @@ public class ScriptParser {
     public ScriptingLogicsModule.LPWithParams runStringInterpolateCode(ScriptingLogicsModule LM, String code, String moduleName, int lineNumber, List<ScriptingLogicsModule.TypedParameter> context, ScriptingLogicsModule.ActionStatementContext actions, boolean dynamic) {
         Result<ScriptingLogicsModule.LPWithParams> result = new Result();
 
-        runCode(LM, code, 0, moduleName, "", lineNumber, parser -> {
+        runCode(LM, code, 0, moduleName, "", getCurrentParserInfo().getMetaCodeCall(), lineNumber, parser -> {
             try {
                 result.set(parser.propertyExpression(context, actions, dynamic));
             } catch (RecognitionException e) {
@@ -195,7 +196,7 @@ public class ScriptParser {
         return result.result;
     }
 
-    public void runCode(ScriptingLogicsModule LM ,String code, int metaLineNumber, String metaModuleName, String callString,
+    public void runCode(ScriptingLogicsModule LM ,String code, int metaLineNumber, String metaModuleName, String callString, MetaCodeCall metaCodeCall,
                             int lineNumberBefore, Consumer<LsfLogicsParser> consumer) {
         LsfLogicsLexer lexer = new LsfLogicsLexer(new ANTLRStringStream(code));
         LsfLogicsParser parser = new LsfLogicsParser(new CommonTokenStream(lexer));
@@ -206,7 +207,7 @@ public class ScriptParser {
         parser.self = LM;
         parser.parseState = currentState;
 
-        ParserInfo lastParser = new ParserInfo(parser, metaLineNumber, metaModuleName, callString, lineNumberBefore);
+        ParserInfo lastParser = new ParserInfo(parser, metaLineNumber, metaModuleName, callString, lineNumberBefore, metaCodeCall);
 
         parsers.push(lastParser);
         try {
@@ -340,7 +341,7 @@ public class ScriptParser {
 
         int globalExpandedCurrentLineNumber = globalExpandedLines + currentExpansionLine + token.getLine() - 1;
 
-        return new DebugInfo.DebugPoint(moduleName, path, globalCurrentLineNumber, globalPositionInLine, insideNonEnabledMeta, globalExpandedCurrentLineNumber, topName, topCaption);
+        return new DebugInfo.DebugPoint(moduleName, path, globalCurrentLineNumber, globalPositionInLine, insideNonEnabledMeta, globalExpandedCurrentLineNumber, topName, topCaption, getCurrentParserInfo().getMetaCodeCall());
     }
 
     public int getCurrentParserLineNumber() {

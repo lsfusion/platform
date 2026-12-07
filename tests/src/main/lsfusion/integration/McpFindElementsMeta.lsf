@@ -15,3 +15,12 @@ END
 
 @mfmDefineProperty(first);
 @mfmDefineClass(second);
+
+// what a metacode generates says the calls that generate it, the nearest first, and uses their metacodes: a call the
+// code of the module has, and a call the code of a metacode has
+META mfmDefineBoth(name)
+    @mfmDefineProperty(name##Inner);
+    mfm###name##Outer = DATA INTEGER ();
+END
+
+@mfmDefineBoth(third);

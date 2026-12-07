@@ -14,6 +14,7 @@ import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.language.action.LA;
+import lsfusion.server.language.metacode.MetaCodeCall;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.BaseLogicsModule;
@@ -303,12 +304,34 @@ abstract class MCPElement<T> {
         boolean own = isIn(modules);
         DebugInfo.DebugPoint point = own ? getDebugPoint() : null;
         JSONObject item = new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption())
-                .put("location", point != null ? point.toString() : null).put("module", point == null ? module : null).put("code", own ? cut(getCode(), codeSymbols) : null);
+                .put("location", point != null ? point.toString() : null).put("metacodeStack", getMetaCodeStack(point)).put("module", point == null ? module : null).put("code", own ? cut(getCode(), codeSymbols) : null);
         ImList<ScriptedStatement> extensions = getExtensions(modules);
         if (!extensions.isEmpty())
             item.put("extends", new JSONArray(extensions.mapListValues((ScriptedStatement extension) ->
-                    new JSONObject().put("location", extension.debugPoint.toString()).put("code", cut(extension.script, codeSymbols))).toJavaList()));
+                    new JSONObject().put("location", extension.debugPoint.toString()).put("metacodeStack", getMetaCodeStack(extension.debugPoint)).put("code", cut(extension.script, codeSymbols))).toJavaList()));
         return item;
+    }
+
+    // the calls of metacodes that generate the statement at a point, the nearest first - the call whose code has the
+    // statement, then the call whose code has that call; none of a statement the code of a module has itself, nor of what
+    // has no statement
+    private static ImList<MetaCodeCall> getMetaCodeCalls(DebugInfo.DebugPoint point) {
+        MList<MetaCodeCall> mCalls = ListFact.mList();
+        if (point != null)
+            for (MetaCodeCall call = point.metaCodeCall; call != null; call = call.parent)
+                mCalls.add(call);
+        return mCalls.immutableList();
+    }
+
+    // ... each as the code writes it; no key in an item for none
+    private static JSONArray getMetaCodeStack(DebugInfo.DebugPoint point) {
+        ImList<MetaCodeCall> calls = getMetaCodeCalls(point);
+        return calls.isEmpty() ? null : new JSONArray(calls.mapListValues((MetaCodeCall call) -> call.script).toJavaList());
+    }
+
+    // ... their metacodes : what a metacode generates uses the metacode
+    ImSet<Object> getMetaCodes() {
+        return getUses(getMetaCodeCalls(getDebugPoint()).mapListValues((MetaCodeCall call) -> call.metaCode));
     }
 
     // what an answer has of a text however it is cut : its head - the first line, where as a rule what the statement

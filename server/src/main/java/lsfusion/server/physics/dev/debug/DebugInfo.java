@@ -1,6 +1,7 @@
 package lsfusion.server.physics.dev.debug;
 
 import lsfusion.base.Pair;
+import lsfusion.server.language.metacode.MetaCodeCall;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 
 public abstract class DebugInfo {
@@ -17,11 +18,14 @@ public abstract class DebugInfo {
         public String topName;
         public LocalizedString topCaption;
 
+        // the call of a metacode that generates the code the point is in; none of a point in the code of a module itself
+        public final MetaCodeCall metaCodeCall;
+
         public int getScriptLine() {
             return globalLine;
         }
         
-        public DebugPoint(String moduleName, String path, int line, int offset, boolean isInsideNonEnabledMeta, int globalLine, String topName, LocalizedString topCaption) {
+        public DebugPoint(String moduleName, String path, int line, int offset, boolean isInsideNonEnabledMeta, int globalLine, String topName, LocalizedString topCaption, MetaCodeCall metaCodeCall) {
             this.moduleName = moduleName;
             this.path = path;
             this.line = line;
@@ -32,6 +36,8 @@ public abstract class DebugInfo {
             
             this.topName = topName;
             this.topCaption = topCaption;
+
+            this.metaCodeCall = metaCodeCall;
         }
         
         public boolean needToCreateDelegate() {
