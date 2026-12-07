@@ -23,7 +23,8 @@ All code:
 - **P3** Fix where every path passes, not at one site.
 - **P4** What lsFusion can express is written in lsFusion.
 - **P5** The platform's own collections: `lsfusion.base.col` outside the GWT client, native maps in it.
-- **G1** Keep the call graph small: one call, one loop where the order allows, one place for what goes together.
+- **G1** Keep the call graph small, above all in calls whose meaning is not obvious, however short the method: one call,
+  one loop where the order allows, one place for what goes together.
 - **G2** Hand a method the finished thing, made once at its source.
 - **G3** Put code where its concept lives.
 - **S1** The element says what it is: kinds and marks, not flags, forks or lists of names.
@@ -153,6 +154,10 @@ them in an `ArrayList` and prepended to it (`actions.add(0, first)`). `83481467f
 
 ### G1. Keep the call graph small
 
+Fewer calls, above all of methods whose meaning is not obvious at the call — not primitive in their logic, whatever
+their length: a one-line method that makes a property counts in full; a getter, a collection's operation or a format,
+plain where it is called, hardly counts.
+
 - Branches that call the same method compute its arguments and make one call after them. Loops over the same items, or
   that together walk the items of one job, are one loop — where the order of their effects allows.
 - Statements that always go together live in one method. A step every caller or overload repeats goes into the callee;
@@ -163,11 +168,10 @@ them in an `ArrayList` and prepended to it (`actions.add(0, first)`). `83481467f
 - A value used twice is computed once, into a local (`Version version = getVersion();`).
 
 Merge or extract only where the code reads better for it. Widely reused utilities (collections, formatting,
-infrastructure) stay, even where one only forwards, and calls into them do not count against the call graph: coupling
-to them is cheap.
+infrastructure) stay, even where one only forwards: coupling to them is cheap.
 
 *Why:* fewer call sites are fewer places to read, keep in step and break, and what varies shows apart from what does
-not.
+not; a reader stops at each call whose meaning is not obvious, however short the method behind it.
 
 *Example:* `d66136d621` — two `LinkedHashMap` registries walked by two loops at each step
 (`for (… : gridControllers.values()) …; for (… : treeControllers.values()) …`) became one registry walked once
