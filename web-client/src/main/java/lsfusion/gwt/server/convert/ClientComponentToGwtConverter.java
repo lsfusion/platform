@@ -28,8 +28,8 @@ import lsfusion.gwt.client.GFormScheduler;
 import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
+import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
-import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.design.GFont;
@@ -672,7 +672,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
     @Cached
     @Converter(from = ClientObject.class)
     public GObject convertObject(ClientObject clientObject) {
-        GType type = clientObject.baseClass instanceof ClientObjectClass ? GLongType.instance : typeConverter.convertOrCast((ClientDataClass) clientObject.baseClass);
+        GType type = clientObject.baseClass instanceof ClientObjectClass ? GObjectType.instance : typeConverter.convertOrCast((ClientDataClass) clientObject.baseClass);
         return new GObject(convertOrCast(clientObject.groupObject), clientObject.getCaption(), clientObject.ID, clientObject.getSID(), type);
     }
 

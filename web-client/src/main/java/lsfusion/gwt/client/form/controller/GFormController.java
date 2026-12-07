@@ -921,7 +921,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             if (!controller.isPropertyShown(property))
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection the form does not show now, so its"
                         + " options are not on the page");
-            if (key.hasObjectId()) // a row the client has not read (GObjectId): no view has its options
+            if (key.hasUnreadObject()) // a row the client has not read (GUnreadObject): no view has its options
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, whose options the page has in the"
                         + " rows the form has only");
             if (!property.isList && !key.isEmpty()) { // a row named, the group's own key of it - a tree's path down to it
@@ -1897,10 +1897,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // in its rows (GGroupObjectValue.toKeyString) -: the row of that key among the rows the form has of the group,
     // whoever draws them. A key is not read, it is looked up, as a view's is among its own rows
     // (GReactFormData.RowsPart.resolveRow) - but of a group not in a tree, a key that names no row the form has is read
-    // back (GGroupObjectValue.fromKeyString), its objects given by their ids (GObjectId), a row the client may not have
-    // read: the server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A key that
-    // names no row is refused; null for what is no group of the form's, which the method the row is given to says. What
-    // the page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one
+    // back (GGroupObjectValue.fromKeyString), its objects given by their values (GUnreadObject), a row the client may
+    // not have read: the server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A
+    // key that names no row is refused; null for what is no group of the form's, which the method the row is given to
+    // says. What the page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one
     // (changeObject - a tree's nodes, which expand and collapse take, are no objects' ids): one the client has not read
     // not in a batch, whose calls after it would take the current row the page has, the one before
     public GGroupObjectValue readRow(String groupSID, String key) {
@@ -1908,7 +1908,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (group == null)
             return null;
         GGroupObjectValue row = readRow(group, key);
-        if (row.hasObjectId() && dispatcher.isBatching())
+        if (row.hasUnreadObject() && dispatcher.isBatching())
             throw GwtClientUtils.refusal("'" + key + "' names a row of group '" + groupSID + "' the client has not read, which"
                     + " becomes the current one when the server answers: a call beside a group takes it alone, not in `batch`");
         return row;
@@ -1922,8 +1922,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (named != null)
             return named;
         throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + group.getSID() + "': a row is named"
-                + " by the `lsfusion-row` of its element" + (byKey ? ", or, in a list of objects of custom classes, by its key: "
-                + (group.objects.size() == 1 ? "its object's id" : "its objects' ids, joined by '|'") : ""));
+                + " by the `lsfusion-row` of its element" + (byKey ? ", or, in a list, by its key: " + (group.objects.size() == 1
+                ? "its object's id - of a number, string, date or time object, its value, a date or a time in ISO" : "its objects'"
+                + " ids, joined by '|' - of a number, string, date or time object, its value as `<length>:<value>`") : ""));
     }
     // ... the row of a key among the rows the form has of a group, whoever draws them, null for none: what the form's
     // controller names a row by too (GReactFormData.Verbs.findRow)
@@ -2009,9 +2010,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             delayedChangeSelectionRows.computeIfAbsent(group, g -> new NativeHashMap<>()).putAll(changeSelectionRows);
         delayedChangeSelections.put(group, changeSelection); // put last: the last one made, of the moves waiting
         // ... and told at once to whoever draws the rows, as it is chosen (reconciled later by fc.objects): told when
-        // sent, it would take the place of a choice made since - but a row given by its object's id (GObjectId), which the
+        // sent, it would take the place of a choice made since - but a row named by its key (GUnreadObject), which the
         // client has not read: no view has it, so the row comes as the current one with the answer
-        if (!key.hasObjectId())
+        if (!key.hasUnreadObject())
             getGroupController(group).changeCurrentKey(key);
 
         DeferredRunner.get().scheduleGroupObjectChange(group, new DeferredRunner.AbstractCommand() {
@@ -2285,8 +2286,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         String actionSID = GEditBindingMap.changeOrGroupChange(!property.isList || pushAsyncResult != null);
         // an action / event run goes as the click it is - in a batch as its plain request, which the batch's request
         // carries: a click's predictions are keyed by its request's index, which all the parts of a batch share; and so in
-        // a row given by its object's id (GObjectId), which the client has not read: no row to predict anything of
-        if(pushAsyncResult == null && !dispatcher.isBatching() && !fullKey.hasObjectId()) // execute action / event
+        // a row named by its key (GUnreadObject), which the client has not read: no row to predict anything of
+        if(pushAsyncResult == null && !dispatcher.isBatching() && !fullKey.hasUnreadObject()) // execute action / event
             executePropertyEventAction(property, fullKey, actionSID, GEventSource.CUSTOM, onRequest);
         else // change the property with the value
             onRequest.onSuccess(asyncExecutePropertyEventAction(actionSID, null, null, property, GEventSource.CUSTOM, fullKey, pushAsyncResult));
@@ -2874,10 +2875,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         getPropertyController(propertyDraw).focusProperty(propertyDraw);
     }
 
-    // a cell's change, shown at once, loading until the answer comes - none in a row given by its object's id
-    // (GObjectId), which the client has not read: no view has a cell of it
+    // a cell's change, shown at once, loading until the answer comes - none in a row named by its key
+    // (GUnreadObject), which the client has not read: no view has a cell of it
     public void setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullKey, PValue value, long requestIndex) {
-        if (fullKey.hasObjectId())
+        if (fullKey.hasUnreadObject())
             return;
         GGroupObjectValue fullCurrentKey = getFullCurrentKey(property, fullKey);
         Pair<GGroupObjectValue, PValue> propertyCell = getPropertyController(property).setLoadingValueAt(property, fullCurrentKey, value);
@@ -3821,9 +3822,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GGroupObjectValue currentKey = getFullCurrentKey(property, columnKey);
 
         Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
-        // a row given by its object's id (GObjectId) the server finds among its group's rows under the form's lock, which
+        // a row named by its key (GUnreadObject) the server finds among its group's rows under the form's lock, which
         // the optimistic request goes around (RemoteForm.getAsyncValues): such a lookup is queued at once
-        if (!editAsyncUsePessimistic && !currentKey.hasObjectId())
+        if (!editAsyncUsePessimistic && !currentKey.hasUnreadObject())
             dispatcher.executePriority(new GetPriorityAsyncValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
                 @Override
                 public void onFailure(Throwable caught) {

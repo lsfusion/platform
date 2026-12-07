@@ -5,10 +5,12 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
+import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.form.property.PValue;
 
 import java.io.Serializable;
+import java.text.ParseException;
 import java.util.*;
 
 public class GGroupObjectValue implements Serializable {
@@ -225,10 +227,10 @@ public class GGroupObjectValue implements Serializable {
         Object single = key.getValue(0);
         return single instanceof GCustomObjectValue ? ((GCustomObjectValue) single).id : ((Number) single).doubleValue();
     }
-    // whether an object of it is given by its id alone (GObjectId): a row the client has not read, which no view has
-    public boolean hasObjectId() {
+    // whether an object of it is one of a row the client has not read, named by its key (GUnreadObject), which no view has
+    public boolean hasUnreadObject() {
         for (int i = 0; i < size; i++)
-            if (getValue(i) instanceof GObjectId)
+            if (getValue(i) instanceof GUnreadObject)
                 return true;
         return false;
     }
@@ -266,12 +268,13 @@ public class GGroupObjectValue implements Serializable {
         for (int i = 0; i < size; i++) {
             if (i > 0) b.append('|');
             Object value = getValue(i);
-            if (value instanceof GCustomObjectValue)
-                b.append(((GCustomObjectValue) value).id);
-            else if (value == null)
+            GType type = types.getObjectType(getKey(i));
+            if (value == null)
                 b.append('n');
+            else if (type instanceof GObjectType) // its shape by its object's type too, as the key is read back (fromKeyString)
+                b.append(((GCustomObjectValue) value).id);
             else {
-                String str = formatValue(types.getObjectType(getKey(i)), getValue(i));
+                String str = formatValue(type, getValue(i));
                 b.append(str.length()).append(':').append(str);
             }
         }
@@ -282,24 +285,60 @@ public class GGroupObjectValue implements Serializable {
     private static String formatValue(GType type, Serializable value) {
         return type.getDataType().formatISOString(PValue.convertFileValue(value));
     }
-    // DECODE, within a known group: the group gives what the string omits - its objects, in the order of their IDs the
-    // parts are written in: of a group of objects of custom classes their ids, joined by '|'. Each object given by its id
-    // (GObjectId), a row the client may not have read, which the server finds (RemoteForm.deserializeRowKeysValues); null
-    // for what is no such key
+    // ... and back (GDataType.parseISOString - the key does not say its values' types, its group's objects do),
+    // taken only where formatValue writes the value so again: one text per value, as exact as the client's value - a
+    // number as a double, a time to its milliseconds. Null where the type reads no such text: a boolean, a color, an
+    // interval
+    private static Serializable parseValue(GType type, String text) throws ParseException {
+        Serializable read = PValue.convertFileValueBack(type.getDataType().parseISOString(text));
+        return read != null && formatValue(type, read).equals(text) ? read : null;
+    }
+    // DECODE, within a known group, which gives what the string omits: its objects - in the order of their IDs, the
+    // parts' order - and their classes, which say what shape a part has: of an object of a custom class (GObjectType) its
+    // id, digits; of a built-in class its value, of several objects as `<length>:<value>`. Each object given by its value
+    // (GUnreadObject), for the server to find the row with (RemoteForm.deserializeRowKeysValues) - whether the group's
+    // list has the row only the server knows -; null for a string of another shape, or a key of a value its text does
+    // not give back (parseValue)
     public static GGroupObjectValue fromKeyString(GGroupObject group, String key) {
-        String[] ids = key.split("\\|", -1);
-        if (ids.length != group.objects.size())
-            return null;
         ArrayList<GObject> objects = new ArrayList<>(group.objects);
         Collections.sort(objects, (object1, object2) -> Integer.compare(object1.ID, object2.ID));
         GGroupObjectValueBuilder row = new GGroupObjectValueBuilder();
+        int at = 0;
         try {
-            for (int i = 0; i < ids.length; i++)
-                row.put(objects.get(i).ID, new GObjectId(Long.parseLong(ids[i])));
-        } catch (NumberFormatException e) {
+            for (int i = 0; i < objects.size(); i++) {
+                if (i > 0 && (at == key.length() || key.charAt(at++) != '|'))
+                    return null;
+                GObject object = objects.get(i);
+                int from = at, to;
+                if (object.type instanceof GObjectType) // an id, digits - of a single object too
+                    to = digitsEnd(key, at);
+                else if (objects.size() == 1) // a single value is written raw
+                    to = key.length();
+                else { // a built-in value among several, `<length>:<value>`
+                    int colon = digitsEnd(key, at);
+                    if (colon == key.length() || key.charAt(colon) != ':')
+                        return null;
+                    int length = Integer.parseInt(key.substring(at, colon));
+                    from = colon + 1;
+                    if (length > key.length() - from)
+                        return null;
+                    to = from + length;
+                }
+                Serializable value = parseValue(object.type, key.substring(from, to));
+                if (value == null)
+                    return null;
+                row.put(object.ID, new GUnreadObject(value));
+                at = to;
+            }
+        } catch (NumberFormatException | ParseException e) {
             return null;
         }
-        return row.toGroupObjectValue();
+        return at == key.length() ? row.toGroupObjectValue() : null;
+    }
+    private static int digitsEnd(String key, int at) {
+        while (at < key.length() && Character.isDigit(key.charAt(at)))
+            at++;
+        return at;
     }
     // the identity of a key held OUTSIDE a group: the canonical string says what the key's values ARE, which tells two
     // rows apart within ONE group - every use that has a group (`byKey`, `keys`, the React key). A list an author
@@ -364,8 +403,9 @@ public class GGroupObjectValue implements Serializable {
     }-*/;
 
     // ===== the open-world handle: a JS value whose IDENTITY already IS a platform GGroupObjectValue (async OBJECTS
-    // suggestions, getObjects round-trip handles) — the only way to name an object NOT in the current list. A plain
-    // row/value JS object is not a Java GGV instance, so this returns null for them. =====
+    // suggestions, getObjects round-trip handles) — a way to name an object NOT in the current list, as a key of a list
+    // group read back by its objects is (fromKeyString). A plain row/value JS object is not a Java GGV instance, so this
+    // returns null for them. =====
     public static GGroupObjectValue fromHandle(JavaScriptObject handle) {
         Object object = asObject(handle);
         return object instanceof GGroupObjectValue ? (GGroupObjectValue) object : null;

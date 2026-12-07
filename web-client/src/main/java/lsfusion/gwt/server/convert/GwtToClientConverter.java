@@ -1,6 +1,7 @@
 package lsfusion.gwt.server.convert;
 
 import com.google.common.base.Throwables;
+import lsfusion.base.BaseUtils;
 import lsfusion.base.file.FileData;
 import lsfusion.base.file.NamedFileData;
 import lsfusion.base.file.RawFileData;
@@ -23,7 +24,7 @@ import lsfusion.gwt.client.form.design.GFont;
 import lsfusion.gwt.client.form.event.GChangeSelection;
 import lsfusion.gwt.client.form.object.GCustomObjectValue;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
-import lsfusion.gwt.client.form.object.GObjectId;
+import lsfusion.gwt.client.form.object.GUnreadObject;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GColumnUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
@@ -236,9 +237,9 @@ public class GwtToClientConverter extends ObjectConverter {
             for (int i = 0; i < size; ++i) {
                 dataStream.writeInt(groupObjectValue.getKey(i));
                 Object value = groupObjectValue.getValue(i);
-                if (value instanceof GObjectId) { // an object given by its id alone, which the server finds (RemoteForm.deserializeRowKeysValues)
+                if (value instanceof GUnreadObject) { // an object of a row the client has not read, by its value - of a custom class its id -, which the server finds (RemoteForm.deserializeRowKeysValues)
                     dataStream.writeByte(88);
-                    dataStream.writeLong(((GObjectId) value).id);
+                    BaseUtils.serializeObject(dataStream, convertOrCast(((GUnreadObject) value).value));
                 } else
                     ClientGroupObjectValue.serializeObjectValue(dataStream, convertOrCast(value));
             }

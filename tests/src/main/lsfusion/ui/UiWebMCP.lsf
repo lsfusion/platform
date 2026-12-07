@@ -187,6 +187,31 @@ FORM uiWebMCPPairs 'WebMCP pairs'
     FILTERS uiWebMCPName(a) = 'a', NOT uiWebMCPHidden(b)
 ;
 
+// lists of objects of built-in classes - numbers, days, and a number paired with an item: a row named by its key, its
+// objects' values, though the client has not read it
+uiWebMCPNumber 'Number' (INTEGER n) = n;
+uiWebMCPNumberNote 'Note' = DATA STRING[50] (INTEGER);
+uiWebMCPDay 'Day' (DATE d) = d;
+uiWebMCPDayNote 'Note' = DATA STRING[50] (DATE);
+uiWebMCPNumberMark 'Mark' = DATA INTEGER (INTEGER, UiWebMCPItem);
+
+FORM uiWebMCPNumbers 'WebMCP numbers'
+    OBJECTS n = INTEGER
+    PROPERTIES(n) READONLY number = uiWebMCPNumber
+    PROPERTIES(n) note = uiWebMCPNumberNote
+    FILTERS iterate(n, 1, 1000)
+
+    OBJECTS d = DATE
+    PROPERTIES(d) READONLY day = uiWebMCPDay
+    PROPERTIES(d) dayNote = uiWebMCPDayNote
+    FILTERS iterate(d, 2026_01_01, 2026_12_31)
+
+    OBJECTS m = (k = INTEGER, i = UiWebMCPItem)
+    PROPERTIES READONLY kNumber = uiWebMCPNumber(k), item = uiWebMCPName(i)
+    PROPERTIES mark = uiWebMCPNumberMark(k, i)
+    FILTERS iterate(k, 1, 300), uiWebMCPName(i) = 'a'
+;
+
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {
         NEW uiWebMCP;
@@ -194,6 +219,7 @@ NAVIGATOR {
         NEW uiWebMCPLabelled;
         NEW uiWebMCPItems;
         NEW uiWebMCPPairs;
+        NEW uiWebMCPNumbers;
         NEW uiWebMCPClosing;
         NEW uiWebMCPItem;
         NEW uiWebMCPChrome;

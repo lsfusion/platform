@@ -307,25 +307,26 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)), form);
     }
     // ... the key of a ROW a call names - the current object it changes, the row of a property's change, of a lookup -:
-    // where it gives a row's objects by their ids alone (88, GObjectId) - a row the client has not read
-    // (GFormController.readRow) -, the objects of those ids its group's list has now (FormInstance.readGroupObjectRow),
-    // read in the request that takes it, under the form's lock; where the list has none, the call refused, with what says so
+    // where it gives a row's objects by their values alone (88, GUnreadObject) - a row the client has not read
+    // (GFormController.readRow): an object of a custom class by its id, of a built-in class by the value itself -, the
+    // objects its group's list has now (FormInstance.readGroupObjectRow), read in the request that takes it, under the
+    // form's lock; where the list has none, the call refused, with what says so
     private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValues(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
         DataInputStream inStream = new DataInputStream(new ByteArrayInputStream(keysArray));
         MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
-        MExclMap<ObjectInstance, Long> mIds = MapFact.mExclMap();
+        MExclMap<ObjectInstance, Object> mValues = MapFact.mExclMap();
         int cnt = inStream.readInt();
         for (int i = 0 ; i < cnt; ++i) {
             ObjectInstance object = form.getObjectInstance(inStream.readInt());
             byte type = inStream.readByte();
             if (type == 88)
-                mIds.exclAdd(object, inStream.readLong());
+                mValues.exclAdd(object, BaseUtils.deserializeObject(inStream));
             else
                 mMapValues.exclAdd(object, FormChanges.deserializeObjectValue(type, inStream, object.getBaseClass()));
         }
-        ImMap<ObjectInstance, Long> ids = mIds.immutable();
-        for (GroupObjectInstance group : ids.keys().group(object -> object.groupTo).keyIt()) {
-            ImMap<ObjectInstance, DataObject> row = form.readGroupObjectRow(group, ids);
+        ImMap<ObjectInstance, Object> values = mValues.immutable();
+        for (GroupObjectInstance group : values.keys().group(object -> object.groupTo).keyIt()) {
+            ImMap<ObjectInstance, DataObject> row = form.readGroupObjectRow(group, values);
             if (row == null)
                 throw new RemoteMessageException("the key names no row of group '" + group.getSID() + "' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now");
             mMapValues.exclAddAll(row);
@@ -959,7 +960,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             if(result == null)
                 return null;
             return serializeAsyncs(context, result);
-        } catch (RemoteMessageException e) { // a row named by its object's id the group's list has not (deserializeRowKeysValues): the lookup's refusal
+        } catch (RemoteMessageException e) { // a row named by its key the group's list has not (deserializeRowKeysValues): the lookup's refusal
             throw e;
         } catch (Throwable t) { // interrupted for example
 //            if(ExceptionUtils.getRootCause(t) instanceof InterruptedException)
@@ -1002,8 +1003,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             return new Async[] {Async.CANCELED};
 
         PropertyDrawInstance propertyDraw = form.getPropertyDraw(propertyID);
-        // a row named by its object's id comes in the queued lookup only, under the form's lock (GFormController.
-        // getAsyncValues): refused with what says so, which the lookup's catch lets through to the client
+        // a row named by its objects' values - a custom class's by its id - comes in the queued lookup only, under the
+        // form's lock (GFormController.getAsyncValues): refused with what says so, which the lookup's catch lets through to
+        // the client
         ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValues(fullKey);
 
         int neededCount = Settings.get().getAsyncValuesNeededCount();

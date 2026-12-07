@@ -26,13 +26,21 @@ public final class JsniTestSupport {
             $wnd.pageSetup = {};
     }-*/;
 
-    // the page's dates: static/js/utils.js makes a JS date of a day or of a day and a time (createPlainDate,
-    // createPlainDateTime), which a date type formats
+    // the page's dates: static/js/utils.js makes a JS date of a day, of a day and a time or of a moment
+    // (createPlainDate, createPlainDateTime, createPlainDateMillis), and a date is parsed by the page's moment library
+    // first - none here: one that parses nothing, so the date type parses by the GWT format it falls back to
+    // (GDateType.parseDate)
     public static native void installDates() /*-{
         if (!$wnd.createPlainDate)
             $wnd.createPlainDate = function (year, month, date) { return new Date(year, month, date); };
         if (!$wnd.createPlainDateTime)
             $wnd.createPlainDateTime = function (year, month, date, hours, minutes, seconds, milliseconds) { return new Date(year, month, date, hours, minutes, seconds, milliseconds); };
+        if (!$wnd.createPlainDateMillis)
+            $wnd.createPlainDateMillis = function (millis) { return new Date(millis); };
+        if (!$wnd.moment) {
+            var invalid = { isValid: function () { return false; }, toMomentFormatString: function (pattern) { return pattern; } };
+            $wnd.moment = function () { return invalid; };
+        }
     }-*/;
 
     // HtmlUnit has no ResizeObserver: one that only remembers what it observes, and resize(element) plays the browser
