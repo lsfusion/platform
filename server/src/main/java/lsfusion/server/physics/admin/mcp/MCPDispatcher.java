@@ -6,6 +6,7 @@ import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ConnectionInfo;
 import lsfusion.interop.logics.remote.MCPResult;
 import lsfusion.interop.session.ExternalRequest;
+import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.logics.controller.remote.RemoteLogics;
 import lsfusion.server.physics.admin.authentication.controller.remote.RemoteConnection;
 import lsfusion.server.physics.admin.files.ClasspathFileTools;
@@ -85,6 +86,14 @@ public class MCPDispatcher {
 
     public MCPDispatcher(RemoteLogics remoteLogics) {
         this.remoteLogics = remoteLogics;
+    }
+
+    // the elements of the logics for the find elements tool : made at its first call and kept while the calls come, as
+    // what the platform computes of the logics is - the search of a call only reads them. An instance with what is
+    // made of it later, not a value another making of it would equal
+    @IdentityInstanceLazy
+    private MCPElements getElements() {
+        return new MCPElements();
     }
 
     /**
@@ -263,7 +272,7 @@ public class MCPDispatcher {
                     // it tells the structure of the code the files tools give, so it is behind their gate. The names
                     // its arguments give are looked up after the gate, which a refused caller learns nothing by
                     remoteLogics.access(token, connectionInfo, request);
-                    return rpcResult(jsonrpc, id, structuredResult(MCPFindElements.find(args)));
+                    return rpcResult(jsonrpc, id, structuredResult(MCPFindElements.find(getElements(), args)));
                 case TOOL_EVAL:
                 case TOOL_EXEC: {
                     // MCPEvalTool decides binary inline-vs-URL itself (it sees raw bytes BEFORE

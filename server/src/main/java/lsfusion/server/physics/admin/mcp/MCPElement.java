@@ -242,7 +242,7 @@ abstract class MCPElement<T> {
             FormAddress address = action instanceof ActivateAction ? ((ActivateAction) action).address : action instanceof CloseFormAction ? ((CloseFormAction) action).address : null;
             if (address != null && address.formCanonicalName != null)
                 mUses.add(ThreadLocalContext.getBusinessLogics().findForm(address.formCanonicalName));
-            // the part of a form its code names : the form of the part is the walk's to tell (MCPFindElements.getPartForm)
+            // the part of a form its code names : the form of the part is the walk's to tell (MCPElements.getPartForms)
             addUse(mUses, getFormPart(action));
             // ... the class it gives a new object - by itself, or before what it does with the object (NEW with a
             // body is a FOR that adds it) -, or an object whose class it changes
