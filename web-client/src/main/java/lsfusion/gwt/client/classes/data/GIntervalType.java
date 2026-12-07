@@ -7,6 +7,7 @@ import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.async.GInputList;
 import lsfusion.gwt.client.form.property.async.GInputListAction;
+import lsfusion.gwt.client.form.property.cell.classes.GIntervalValue;
 import lsfusion.gwt.client.form.property.cell.classes.controller.IntervalCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.controller.RequestValueCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.view.IntervalCellRenderer;
@@ -87,9 +88,15 @@ public abstract class GIntervalType extends GFormatType {
         return GwtClientUtils.formatInterval(value, epoch -> format(epoch, pattern));
     }
 
-    // an interval's text, as the form's state gives it (GIntervalValue.toString): "<from>.<to>", its bounds in
-    // milliseconds, the end one no negative - the server writes the two as one decimal, the end bound its digits after
-    // the point (IntervalValue.toBigDecimal) -: what a row's key and an agent's interval are read by
+    // an interval's text: "<from>.<to>", its bounds in milliseconds - what the form's state gives
+    // (JSValueConverter.convertToJSValue) and a row's key writes
+    @Override
+    public String formatISOString(PValue value) {
+        GIntervalValue interval = PValue.getIntervalValue(value);
+        return interval.from + "." + interval.to;
+    }
+    // ... and back, the end bound no negative - the server writes the two as one decimal, the end bound its digits
+    // after the point (IntervalValue.toBigDecimal) -: what a row's key and an agent's interval are read by
     @Override
     public PValue parseISOString(String value) {
         int dot = value.indexOf('.');

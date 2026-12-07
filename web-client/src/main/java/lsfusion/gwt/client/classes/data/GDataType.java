@@ -21,8 +21,9 @@ public abstract class GDataType extends GType implements GClass {
     }
 
     // a value as its exact text, in no locale, as the form's state gives it: a number as JS writes it, a date or a time in
-    // ISO with its seconds and milliseconds (GIntegralType, GADateType), any other value as its own text - what a row's
-    // key writes of an object's value (GGroupObjectValue.toKeyString)
+    // ISO with its seconds and milliseconds, a color or an interval in a shape of its own (GIntegralType, GADateType,
+    // GColorType, GIntervalType), any other value as its own text - what a row's key writes of an object's value
+    // (GGroupObjectValue.toKeyString)
     public String formatISOString(PValue value) {
         return String.valueOf(PValue.convertFileValueBack(value));
     }

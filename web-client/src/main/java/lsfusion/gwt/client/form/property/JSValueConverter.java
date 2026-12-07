@@ -58,8 +58,8 @@ public class JSValueConverter {
             return PValue.getPValue(GwtClientUtils.jsonStringify(value));
         if (type instanceof GADateType)
             return fromJSDate((GADateType) type, value);
-        // a color and an interval go out as strings of their own (convertToJSValue: the value's toString), and come
-        // back as what they are - a string the server is handed for one is no color and no interval to it
+        // a color and an interval go out as strings of their own (convertToJSValue: their type's formatISOString), and
+        // come back as what they are - a string the server is handed for one is no color and no interval to it
         if (type instanceof GColorType)
             return fromOwnString((GDataType) type, value, "a color", "'#rrggbb'");
         if (type instanceof GIntervalType)
@@ -171,6 +171,11 @@ public class JSValueConverter {
             return GwtClientUtils.jsonParse(PValue.getCustomStringValue(value));
         if (type instanceof GADateType)
             return ((GADateType) type).toJsDate(value);
+        // a color and an interval as strings of their own, as their types write them (formatISOString) - and read them
+        // back (convertFromJSValue). Sacrificed: a custom editor of one, given the old value of a cell of another type
+        // as it is (GFormController.edit), no longer gets that value's text - as one of a number or a date never did
+        if (type instanceof GColorType || type instanceof GIntervalType)
+            return fromString(((GDataType) type).formatISOString(value));
 
         return fromString(PValue.getCustomStringValue(value));
     }

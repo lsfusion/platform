@@ -57,8 +57,14 @@ public class GColorType extends GDataType {
         return color != null ? "#" + color.value : null;
     }
 
-    // a color's text, as the form's state gives it (ColorDTO.toString): "#rrggbb", read with its digits in lower case, as
-    // the server sends them (StaticConverters) - what a row's key and an agent's color are read by
+    // a color's text, as it is shown: "#rrggbb" - what the form's state gives (JSValueConverter.convertToJSValue) and a
+    // row's key writes
+    @Override
+    public String formatISOString(PValue value) {
+        return formatString(value, null);
+    }
+    // ... and back, its digits in lower case, as the server sends them (StaticConverters): what a row's key and an
+    // agent's color are read by
     @Override
     public PValue parseISOString(String value) {
         return value.matches("#[0-9a-fA-F]{6}") ? PValue.getPValue(new ColorDTO(value.substring(1).toLowerCase())) : null;
