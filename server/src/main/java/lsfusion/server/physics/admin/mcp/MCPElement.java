@@ -67,6 +67,14 @@ abstract class MCPElement<T> {
         Type(String name) {
             this.name = name;
         }
+
+        // of the name, written in any case; null - of none
+        static Type get(String name) {
+            for (Type type : values())
+                if (type.name.equalsIgnoreCase(name))
+                    return type;
+            return null;
+        }
     }
 
     final Type type;

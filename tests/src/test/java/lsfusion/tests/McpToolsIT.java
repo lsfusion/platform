@@ -898,6 +898,28 @@ public class McpToolsIT {
                 names(find(modules.put("relatedElements", new JSONArray().put("module:McpFindElementsBase")).put("relatedDirection", "used"))));
     }
 
+    // an element of `relatedElements` is given also by its name without the namespace - for every namespace that has
+    // it -, and by any place inside its statement: the innermost statement that has the place. A type is written in any
+    // case, there and in `elementTypes`
+    @Test
+    public void anElementIsGivenByItsOwnNameAndByAPlaceInItsStatement() throws Exception {
+        String total = "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeTotal[McpFindElements.MfeOrder]";
+        JSONObject used = new JSONObject().put("relatedDirection", "used").put("names", new JSONArray().put("mfe"));
+        Assert.assertEquals(total, names(find(used.put("relatedElements", new JSONArray().put("property:mfeTotal")))));
+        Assert.assertEquals(total, names(find(used.put("relatedElements", new JSONArray().put("Property:mfeTotal[McpFindElements.MfeOrder]")))));
+        // the second line of the statement of the total, which starts at 18:1
+        Assert.assertEquals(total, names(find(used.put("relatedElements", new JSONArray().put("McpFindElements(19:8)")))));
+        // inside a NEW of a NAVIGATOR statement: the element of the navigator, not the statement around it
+        Assert.assertEquals("navigatorElement McpFindElements.mfeFolder", names(find(new JSONObject().put("relatedElements", new JSONArray().put("McpFindElements(37:20)")).put("relatedDirection", "uses")
+                .put("elementTypes", new JSONArray().put("NavigatorElement").put("NAVIGATOR")))));
+        // between statements there is none
+        Assert.assertTrue(findError(new JSONObject().put("relatedElements", new JSONArray().put("McpFindElements(30:1)"))).contains("no element `McpFindElements(30:1)`"));
+        Assert.assertTrue(findError(new JSONObject().put("relatedElements", new JSONArray().put("class:MfeNoSuch"))).contains("no element `class:MfeNoSuch`"));
+
+        Assert.assertEquals("class McpFindElements.MfeLine\nclass McpFindElements.MfeOrder",
+                names(find(new JSONObject().put("elementTypes", new JSONArray().put("Class")).put("modules", new JSONArray().put(MFE)).put("requiredModules", false))));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does

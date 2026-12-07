@@ -39,6 +39,7 @@ import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -91,9 +92,13 @@ public class MCPFindElements {
         }
     }
 
-    // one of `relatedElements` : an element by its type and canonical name - a property or an action with its signature
-    // or, for every one of the name, without -, or by where its statement is
+    // one of `relatedElements` : an element by its type and name - the canonical one, or the one without the namespace,
+    // for every namespace that has it; of a property or an action with its signature or, for every one of the name,
+    // without -, or by where its statement is
     private static class Seed {
+        // Module(line:column), as the answer gives a location
+        private static final Pattern LOCATION = Pattern.compile("(.+)\\((\\d{1,9}):(\\d{1,9})\\)");
+
         private final String seed;
         private final MCPElement.Type type; // null - by the location
         private final String name;
@@ -101,13 +106,8 @@ public class MCPFindElements {
         private Seed(String seed) {
             this.seed = seed;
             int colon = seed.indexOf(':');
-            String typeName = colon >= 0 ? seed.substring(0, colon) : null;
-            MCPElement.Type type = null;
-            for (MCPElement.Type elementType : MCPElement.Type.values())
-                if (elementType.name.equals(typeName))
-                    type = elementType;
-            this.type = type;
-            this.name = type != null ? seed.substring(colon + 1) : null;
+            type = colon >= 0 ? MCPElement.Type.get(seed.substring(0, colon)) : null;
+            name = type != null ? seed.substring(colon + 1) : null;
         }
 
         private boolean is(MCPElement<?> element) {
@@ -118,7 +118,47 @@ public class MCPFindElements {
             if (element.type != type)
                 return false;
             String canonicalName = element.getCanonicalName();
-            return canonicalName != null && (canonicalName.equals(name) || canonicalName.startsWith(name + PropertyCanonicalNameUtils.signatureLBracket));
+            return canonicalName != null && (isName(canonicalName) || isName(canonicalName.substring(canonicalName.indexOf('.') + 1)));
+        }
+
+        // the name is the whole of it, or all of it but the signature
+        private boolean isName(String elementName) {
+            return elementName.equals(name) || elementName.startsWith(name + PropertyCanonicalNameUtils.signatureLBracket);
+        }
+
+        // the elements it gives : those it is; by a location no statement starts at - those of the statement that has the
+        // location inside, the innermost of such. Not in the code a metacode generates and the file has not : its lines
+        // are counted with the metacodes expanded, so a location of it is the one the answer gives
+        private ImList<MCPElement<?>> of(ImList<MCPElement<?>> elements) {
+            ImList<MCPElement<?>> exact = elements.filterList(this::is);
+            Matcher location;
+            if (!exact.isEmpty() || type != null || !(location = LOCATION.matcher(seed)).matches())
+                return exact;
+
+            long position = getPosition(Integer.parseInt(location.group(2)) - 1, Integer.parseInt(location.group(3)) - 1); // a point counts from 0
+            long innermost = -1;
+            MList<MCPElement<?>> mInside = ListFact.mList();
+            for (MCPElement<?> element : elements) {
+                DebugInfo.DebugPoint point = element.getDebugPoint();
+                String code = element.getCode();
+                if (point != null && code != null && !point.isInsideNonEnabledMeta && point.moduleName.equals(location.group(1))) {
+                    int lines = StringUtils.countMatches(code, '\n');
+                    long start = getPosition(point.line, point.offset);
+                    long end = getPosition(point.line + lines, lines == 0 ? point.offset + code.length() : code.length() - code.lastIndexOf('\n') - 1);
+                    if (start <= position && position < end && start >= innermost) {
+                        if (start > innermost)
+                            mInside = ListFact.mList();
+                        innermost = start;
+                        mInside.add(element);
+                    }
+                }
+            }
+            return mInside.immutableList();
+        }
+
+        // a line and a place in it as one number, to compare the positions of a module's code
+        private static long getPosition(int line, int offset) {
+            return ((long) line << 32) + offset;
         }
     }
 
@@ -140,9 +180,9 @@ public class MCPFindElements {
 
             ImList<String> typeNames = JsonToolArgs.getStrings(args, ELEMENT_TYPES);
             types = typeNames.isEmpty() ? SetFact.toSet(MCPElement.Type.values()) : typeNames.mapListValues(typeName -> {
-                for (MCPElement.Type type : MCPElement.Type.values())
-                    if (type.name.equals(typeName))
-                        return type;
+                MCPElement.Type elementType = MCPElement.Type.get(typeName);
+                if (elementType != null)
+                    return elementType;
                 throw new IllegalArgumentException("`" + ELEMENT_TYPES + "`: no type `" + typeName + "`, the types are " + ListFact.toList(MCPElement.Type.values()).toString(type -> "`" + type.name + "`", ", "));
             }).getCol().toSet();
 
@@ -230,7 +270,7 @@ public class MCPFindElements {
 
             MSet<Object> mSeeds = SetFact.mSet();
             for (Seed seed : related) {
-                ImList<MCPElement<?>> seedElements = elements.filterList(seed::is);
+                ImList<MCPElement<?>> seedElements = seed.of(elements);
                 if (seedElements.isEmpty())
                     throw new IllegalArgumentException("`" + RELATED_ELEMENTS + "`: no element `" + seed.seed + "`");
                 for (MCPElement<?> seedElement : seedElements)
