@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.navigator.controller;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import lsfusion.gwt.client.base.GDebugPoint;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.GFormState;
@@ -28,7 +29,7 @@ public class GNavigatorState {
         if (MainFrame.mobile) {
             LinkedHashSet<GNavigatorElement> elements = new LinkedHashSet<>();
             addMenuElements(navigator.getRoot(), elements);
-            setField(state, "menu", ReactNavigatorView.buildData(elements, null));
+            setField(state, "menu", writeElements(elements, null));
         }
         return state;
     }
@@ -63,9 +64,8 @@ public class GNavigatorState {
         return entries;
     }
 
-    // THE NAVIGATOR'S WINDOWS: each window that is given elements (GNavigatorController.getWindowElements), by its name,
-    // as a React view of the window is given them (ReactNavigatorView.buildData); none in the mobile layout, where the
-    // navigator is a menu of all its elements, which update draws no window of
+    // THE NAVIGATOR'S WINDOWS: each window that is given elements (GNavigatorController.getWindowElements), by its name;
+    // none in the mobile layout, where the navigator is a menu of all its elements, which update draws no window of
     private static JavaScriptObject writeWindows(GNavigatorController navigator) {
         JavaScriptObject windows = newBareObject();
         if (MainFrame.mobile)
@@ -74,8 +74,20 @@ public class GNavigatorState {
         for (GNavigatorWindow window : navigator.views.keySet()) { // in the windows' order
             LinkedHashSet<GNavigatorElement> elements = windowElements.get(window);
             if (!elements.isEmpty())
-                setField(windows, window.canonicalName, ReactNavigatorView.buildData(elements, navigator.selected.get(window)));
+                setField(windows, window.canonicalName, writeElements(elements, navigator.selected.get(window)));
         }
         return windows;
+    }
+
+    // ... a window's elements, as a React view of the window is given them (ReactNavigatorView.buildData), and each
+    // element's debug info, which a React view is not given: what its detailed tooltip shows
+    // (GNavigatorElement.getTooltipText), its name and where it is declared
+    private static JavaScriptObject writeElements(LinkedHashSet<GNavigatorElement> elements, GNavigatorElement selected) {
+        JavaScriptObject data = ReactNavigatorView.buildData(elements, selected);
+        JavaScriptObject byName = getField(data, "byName");
+        for (GNavigatorElement element : elements)
+            setField(getField(byName, element.canonicalName), "debugInfo",
+                    GDebugPoint.writeDebugInfo(element.canonicalName, element.creationPath, element.path));
+        return data;
     }
 }

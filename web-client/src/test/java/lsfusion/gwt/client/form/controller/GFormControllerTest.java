@@ -43,6 +43,7 @@ import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.base.view.SizedWidget;
 import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.classes.GActionType;
+import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
@@ -6212,6 +6213,7 @@ public class GFormControllerTest extends GWTTestCase {
         property.valueType = GIntegerType.instance; property.valueWidth = 80; property.valueHeight = 20;
         property.valueAlignmentHorz = GFlexAlignment.END; property.valueAlignmentVert = GFlexAlignment.CENTER;
         property.loadingReader = new GLoadingReader(id, group != null ? group.ID : -1); // as the server gives every one
+        property.interfacesCaptions = new String[0]; property.interfacesTypes = new GClass[0]; // and its objects, none here
         form.propertyDraws.add(property);
         return property;
     }

@@ -1160,27 +1160,54 @@ public class UiWebMCPIT extends UiTest {
         return "answer => Object.keys(answer.windows).some(name => !!answer.windows[name].byName['" + element + "'])";
     }
 
-    // where the form's code is: the state's `path`, the module that declares the form, which lsfusion_files_read reads
-    // as it is. A form opened with its customization code is the copy that code declares: no file, no path
+    // the state gives what the detailed tooltips show, as data, whatever the user's roles show the user - the browser's
+    // user, anonymous, is shown none -: where the form, a property, an action and an element of the navigator are
+    // declared - the line of the file lsfusion_files_read reads as the state gives it -, their names, and the property's
+    // objects, signature and code; the form's file is there only. A form opened with its customization code is the copy
+    // that code declares: no file
     @Test
-    public void theStateSaysWhereTheFormsCodeIs() throws Exception {
+    public void theStateGivesWhatTheDetailedTooltipsShow() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
-        String address = "\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}";
+        String address = "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
         loadWithAgent();
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
-        String path = call(STATE_TOOL, "{" + address + "}", "answer => answer.path");
-        assertEquals("/ui/UiWebMCP.lsf", path); // as lsfusion_files_list names the file
-        String code = call("lsfusion_files_read", "{\"path\":\"" + path + "\"}", "answer => answer.content");
-        assertTrue(code, code.lines().anyMatch("FORM uiWebMCPItems 'WebMCP items'"::equals));
+        List<String> code = Arrays.asList(call("lsfusion_files_read", "{\"path\":\"/ui/UiWebMCP.lsf\"}", "answer => answer.content").split("\\R", -1));
+        String item = "answer.groups.i.properties";
+        String element = "Object.values(answer.windows).map(window => window.byName['UiWebMCP.uiWebMCPItems']).find(entry => entry)";
+
+        assertEquals("FORM uiWebMCPItems 'WebMCP items'", declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(answer.debugInfo.declaration)")));
+        assertEquals("UiWebMCP.uiWebMCPItems false", call(STATE_TOOL, address, "answer => answer.debugInfo.canonicalName + ' ' + ('path' in answer)"));
+        assertEquals("UiWebMCP.uiWebMCPItems", call(STATE_TOOL, "{}", "answer => " + element + ".debugInfo.canonicalName"));
+        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(answer.properties.uiWebMCPNote.debugInfo.declaration)")).startsWith("uiWebMCPNote 'Note'"));
+        // the form property's declaration names no module: the tooltip shows its file's name
+        assertEquals("[\"UiWebMCP.uiWebMCPName[UiWebMCP.UiWebMCPItem]\",[\"Item\"],\"name\",\"String(50)\",[\"Item\"],true,\"UiWebMCP\",false]",
+                call(STATE_TOOL, address, "answer => (info => JSON.stringify([info.canonicalName, info.objects, info.sid, info.class, info.params, !!info.table,"
+                        + " info.declaration.module, 'module' in info.formDeclaration]))(" + item + ".name.debugInfo)"));
+        String script = call(STATE_TOOL, address, "answer => " + item + ".name.debugInfo.script");
+        assertTrue(script, script.startsWith("uiWebMCPName 'Name' = DATA STRING[50] (UiWebMCPItem)"));
+        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".name.debugInfo.declaration)")).startsWith("uiWebMCPName 'Name' = DATA"));
+        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".name.debugInfo.formDeclaration)")).contains("name = uiWebMCPName"));
+        // an action's tooltip shows no table, signature or code
+        assertEquals("canonicalName,declaration,formDeclaration,objects,sid", call(STATE_TOOL, address, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
+        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".touch.debugInfo.declaration)")).startsWith("uiWebMCPTouch 'Touch'"));
+        assertEquals("NEW uiWebMCPItems;", declared(code, call(STATE_TOOL, "{}", "answer => " + DECLARED + "(" + element + ".debugInfo.declaration)")));
+
         try {
             exec("UiWebMCP.uiWebMCPCustomize", "true");
-            call("lsfusion_exec", "{\"action\":\"SystemEvents.formRecreate\"," + address + "}");
+            call("lsfusion_exec", "{\"action\":\"SystemEvents.formRecreate\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}");
             assertThat(action(form, "uiWebMCPReadNote")).isVisible(); // the copy
-            assertEquals("false", call(STATE_TOOL, "{" + address + "}", "answer => 'path' in answer"));
+            assertEquals("false", call(STATE_TOOL, address, "answer => 'path' in answer.debugInfo.declaration"));
         } finally {
             exec("UiWebMCP.uiWebMCPCustomize");
         }
+    }
+    // a declaration of the state's debug info - in UiWebMCP.lsf -, as `path line`, and that line of the file, trimmed
+    private static final String DECLARED = "(declaration => declaration.path + ' ' + declaration.line)";
+    private static String declared(List<String> code, String declaration) {
+        String[] parts = declaration.split(" ");
+        assertEquals(declaration, "/ui/UiWebMCP.lsf", parts[0]);
+        return code.get(Integer.parseInt(parts[1]) - 1).trim();
     }
 
     // the methods the tool calls are the controllers': every function of the form's controller, and of the

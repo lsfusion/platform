@@ -2,7 +2,9 @@ package lsfusion.gwt.client.form.design.view;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.GForm;
+import lsfusion.gwt.client.base.GDebugPoint;
 import lsfusion.gwt.client.base.Result;
+import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.filter.GFilterGroupController;
 import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
@@ -81,12 +83,12 @@ public class GFormState {
     private JavaScriptObject write() {
         JavaScriptObject state = newObject();
         writeAddress(state, form);
-        // the module of its code, where a file has it: the resource path of the module of its FORM statement - of the @
-        // statement of the module's own code that generates it, where a metacode makes the form - (FormEntity.getPath),
-        // as lsfusion_files_read takes it. None for a form the platform makes or a customization's code declares - a
-        // form opened with its own code is the copy that code declares (FormEntity.getCustomizedForm). Not in its
-        // address: the calls take a form by its name, label and window
-        emitPresent(state, "path", model.path);
+        // what its detailed tooltip shows (GForm.getTooltip), whatever the user's roles show the user
+        // (MainFrame.showDetailedInfo) - an agent reads the code by it: its name and where it is declared - its FORM
+        // statement, the one a metacode generates where a metacode makes the form -, with no file where a customization's
+        // code declares it - a form opened with its own code is the copy that code declares (FormEntity.getCustomizedForm)
+        // -, nowhere for a form the platform makes. Not in its address: the calls take a form by its name, label and window
+        setField(state, "debugInfo", GDebugPoint.writeDebugInfo(model.canonicalName, model.creationPath, model.path));
 
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)
@@ -149,7 +151,7 @@ public class GFormState {
     // ... what the property is - and the kind of the value a change of it takes, where it is not the kind of its own
     // value: the input its change asks for (getExternalChangeType), as a call's value is read (convertFromJSUndefValue),
     // of a property shown by one value and changed by another, an object's name changed by its id - none of a
-    // selection, whose change takes its options as its value has them (GReactFormData.changeCell)
+    // selection, whose change takes its options as its value has them (GReactFormData.changeCell) -, and its debug info
     private void writeFacts(JavaScriptObject entry, GPropertyDraw property) {
         emitPropertyFacts(entry, property, GValueFormat.JSON);
         String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
@@ -158,6 +160,31 @@ public class GFormState {
         if (property.isAction())
             setField(entry, "action", true);
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
+        setField(entry, "debugInfo", writeDebugInfo(property));
+    }
+    // ... what its detailed tooltip shows (GPropertyDraw.getTooltip), each field that it has - an action's shows no table,
+    // signature or code
+    private static JavaScriptObject writeDebugInfo(GPropertyDraw property) {
+        JavaScriptObject info = GDebugPoint.writeDebugInfo(property.canonicalName, property.creationPath, property.path);
+        JavaScriptObject objects = emptyArray();
+        for (String object : property.interfacesCaptions)
+            push(objects, object);
+        setField(info, "objects", objects);
+        emitPresent(info, "sid", property.propertyFormName);
+        GDebugPoint.emit(info, "formDeclaration", GDebugPoint.readFull(property.formPath));
+        if (!property.isAction()) {
+            emitPresent(info, "table", property.tableName);
+            emitPresent(info, "class", toCaption(property.returnClass));
+            JavaScriptObject params = emptyArray();
+            for (GClass param : property.interfacesTypes)
+                push(params, toCaption(param));
+            setField(info, "params", params);
+            emitPresent(info, "script", property.script);
+        }
+        return info;
+    }
+    private static String toCaption(GClass valueClass) {
+        return valueClass != null ? valueClass.toString() : null;
     }
     // ... a cell: its value while the form shows the property, what these readers say of it, and whether it can be
     // changed, by READONLYIF where that says nothing

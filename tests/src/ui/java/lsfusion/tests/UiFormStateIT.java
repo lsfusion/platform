@@ -179,11 +179,11 @@ public class UiFormStateIT extends UiTest {
     }
 
     // ... and its state as JSON - its properties, its groups but the views a platform's table may switch to, and its
-    // trees -, and the form closed again
+    // trees, but where each is declared (debugInfo), in a form of its own -, and the form closed again
     private String state(String name, String[] items) {
         Locator form = keep(name, items);
         String state = (String) kept.value("JSON.stringify({properties: s.properties, groups: s.groups, trees: s.trees},"
-                + " (field, value) => field === 'listView' || field === 'listViews' ? undefined : value)");
+                + " (field, value) => field === 'listView' || field === 'listViews' || field === 'debugInfo' ? undefined : value)");
         close(form);
         return state;
     }

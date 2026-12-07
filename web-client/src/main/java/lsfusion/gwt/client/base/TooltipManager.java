@@ -67,9 +67,9 @@ public class TooltipManager {
                 Element childElement = Element.as(child);
                 String elementClass = childElement.getAttribute("class");
                 if (elementClass.equals("lsf-tooltip-path"))
-                    setLink(childElement, tooltipHelper.getCreationPath(), tooltipHelper.getPath());
+                    setLink(childElement, GDebugPoint.read(tooltipHelper.getCreationPath(), tooltipHelper.getPath()));
                 else if (elementClass.equals("lsf-form-property-declaration"))
-                    setLink(childElement, tooltipHelper.getFormDeclaration(), tooltipHelper.getFormRelativePath());
+                    setLink(childElement, GDebugPoint.readFull(tooltipHelper.getFormPath()));
                 else if ((elementClass.equals("lsf-tooltip-help") && tooltipHelper.getCreationPath() != null ) ||
                         (elementClass.equals("lsf-tooltip-form-decl-help") && tooltipHelper.getFormPath() != null))
                     fillLinkElement(childElement, "https://github.com/lsfusion/platform/issues/649", "_blank", " ? ");
@@ -77,22 +77,16 @@ public class TooltipManager {
         }
     }
 
-    // declaration is "Module(line:column)" (1-based, column may carry a trailing meta marker), relativePath is the
-    // module file relative to the source root
-    private static void setLink(Element element, String declaration, String relativePath) {
+    private static void setLink(Element element, GDebugPoint point) {
         element.getPreviousSibling().setNodeValue(" ");
 
-        if (declaration != null) {
-            String position = declaration.substring(declaration.lastIndexOf("(") + 1, declaration.lastIndexOf(")"));
-            int line = Integer.parseInt(position.substring(0, position.indexOf(":")));
-            int column = Integer.parseInt(position.substring(position.indexOf(":") + 1).replaceAll("[^0-9]", ""));
-
-            fillLinkElement(element, "#", null, declaration);
+        if (point != null) {
+            fillLinkElement(element, "#", null, point.text);
             DOM.sinkEvents(element, Event.ONCLICK);
             DOM.setEventListener(element, event -> {
                 if (DOM.eventGetType(event) == Event.ONCLICK) {
                     event.preventDefault();
-                    openInIDE(relativePath, line, column);
+                    openInIDE(point.path, point.line, point.column);
                 }
             });
         }
@@ -139,16 +133,6 @@ public class TooltipManager {
 
         public String getFormPath() {
             return null;
-        }
-
-        public String getFormDeclaration() {
-            String formPath = getFormPath();
-            return formPath != null ? formPath.substring(formPath.lastIndexOf("/") + 1).replace(".lsf", "") : null;
-        }
-
-        public String getFormRelativePath() {
-            String formPath = getFormPath();
-            return formPath != null ? formPath.substring(0, formPath.indexOf(".lsf") + 4) : null;
         }
     }
 }
