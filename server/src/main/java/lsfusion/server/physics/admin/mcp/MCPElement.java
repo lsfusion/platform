@@ -303,13 +303,17 @@ abstract class MCPElement<T> {
     JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
         boolean own = isIn(modules);
         DebugInfo.DebugPoint point = own ? getDebugPoint() : null;
-        JSONObject item = new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption())
-                .put("location", point != null ? point.toString() : null).put("metacodeStack", getMetaCodeStack(point)).put("module", point == null ? module : null).put("code", own ? cut(getCode(), codeSymbols) : null);
+        JSONObject item = putStatement(new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", point == null ? module : null),
+                point, own ? getCode() : null, codeSymbols);
         ImList<ScriptedStatement> extensions = getExtensions(modules);
         if (!extensions.isEmpty())
             item.put("extends", new JSONArray(extensions.mapListValues((ScriptedStatement extension) ->
-                    new JSONObject().put("location", extension.debugPoint.toString()).put("metacodeStack", getMetaCodeStack(extension.debugPoint)).put("code", cut(extension.script, codeSymbols))).toJavaList()));
+                    putStatement(new JSONObject(), extension.debugPoint, extension.script, codeSymbols)).toJavaList()));
         return item;
+    }
+
+    private static JSONObject putStatement(JSONObject json, DebugInfo.DebugPoint point, String code, int codeSymbols) {
+        return json.put("location", point != null ? point.toString() : null).put("metacodeStack", getMetaCodeStack(point)).put("code", cut(code, codeSymbols));
     }
 
     // the calls of metacodes that generate the statement at a point, the nearest first - the call whose code has the
