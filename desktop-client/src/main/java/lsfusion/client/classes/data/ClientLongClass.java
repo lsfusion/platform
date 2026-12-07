@@ -38,7 +38,7 @@ public class ClientLongClass extends ClientIntegralClass implements ClientTypeCl
             Number n = parseWithDefaultFormat(s);
             return n.longValue();
         } catch (NumberFormatException nfe) {
-            throw new ParseException(s + ClientResourceBundle.getString("logics.classes.can.not.be.converted.to.double"), 0);
+            throw new ParseException(s + ClientResourceBundle.getString("logics.classes.can.not.be.converted.to.long"), 0);
         }
     }
 

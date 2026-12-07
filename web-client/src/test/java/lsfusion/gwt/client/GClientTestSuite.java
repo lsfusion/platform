@@ -4,6 +4,7 @@ import com.google.gwt.junit.tools.GWTTestSuite;
 import junit.framework.Test;
 import lsfusion.gwt.client.base.jsni.NativeLinkedSIDMapTest;
 import lsfusion.gwt.client.base.view.ReactRootTest;
+import lsfusion.gwt.client.classes.data.link.GLinkTypeTest;
 import lsfusion.gwt.client.form.controller.FormsControllerTest;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
 import lsfusion.gwt.client.form.design.view.GReactFormDataTest;
@@ -37,6 +38,7 @@ public class GClientTestSuite {
         suite.addTestSuite(FormsControllerTest.class);
         suite.addTestSuite(NavigatorDispatchAsyncTest.class);
         suite.addTestSuite(GPropertyDrawTest.class);
+        suite.addTestSuite(GLinkTypeTest.class);
         return suite;
     }
 }

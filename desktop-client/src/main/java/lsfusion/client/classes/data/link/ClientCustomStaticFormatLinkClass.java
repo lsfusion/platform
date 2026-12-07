@@ -32,7 +32,7 @@ public class ClientCustomStaticFormatLinkClass extends ClientStaticFormatLinkCla
 
     @Override
     public String toString() {
-        return ClientResourceBundle.getString("logics.classes.static.format.file", BaseUtils.toString(",", filterExtensions));
+        return ClientResourceBundle.getString("logics.classes.static.format.link", BaseUtils.toString(",", filterExtensions));
     }
 
     public static ClientCustomStaticFormatLinkClass deserialize(DataInputStream inStream) throws IOException {

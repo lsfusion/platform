@@ -10,6 +10,6 @@ public class GXMLLinkType extends GLinkType {
 
     @Override
     public String toString() {
-        return ClientMessages.Instance.get().typeTableFileLinkCaption();
+        return ClientMessages.Instance.get().typeXMLFileLinkCaption();
     }
 }
