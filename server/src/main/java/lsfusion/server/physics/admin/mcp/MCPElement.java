@@ -21,6 +21,7 @@ import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.action.session.changed.OldProperty;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.user.AbstractCustomClass;
+import lsfusion.server.logics.classes.user.BaseClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 import lsfusion.server.logics.form.interactive.action.change.ActionObjectSelector;
@@ -30,6 +31,7 @@ import lsfusion.server.logics.form.struct.action.ActionObjectEntity;
 import lsfusion.server.logics.form.struct.filter.FilterEntity;
 import lsfusion.server.logics.form.struct.filter.RegularFilterEntity;
 import lsfusion.server.logics.form.struct.filter.RegularFilterGroupEntity;
+import lsfusion.server.logics.form.struct.group.AbstractNode;
 import lsfusion.server.logics.form.struct.group.Group;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
@@ -134,6 +136,13 @@ abstract class MCPElement<T> {
     protected static void addUse(MSet<Object> mUses, Object use) {
         if (use != null)
             mUses.add(use);
+    }
+
+    // the group a property, an action or a group is in, but for the one that takes what names no group
+    protected static void addGroup(MSet<Object> mUses, AbstractNode node) {
+        Group group = node.getParent();
+        if (group != ThreadLocalContext.getBaseLM().privateGroup)
+            addUse(mUses, group);
     }
 
     protected static void addUses(MSet<Object> mUses, Iterable<?> uses) {
@@ -246,8 +255,15 @@ abstract class MCPElement<T> {
             return ListFact.singleton(object.getResolveSet());
         }
 
+        // its parents, but for the ones a class has with no word of its code : the class of every object, of a class
+        // that names no parent, and the class of the static objects, of a class that has them
         ImSet<Object> getUses() {
-            return getUses(object.getParentsListIt());
+            BaseClass baseClass = object.getBaseClass();
+            MSet<Object> mUses = SetFact.mSet();
+            for (CustomClass parent : object.getParentsListIt())
+                if (parent != baseClass && parent != baseClass.staticObjectClass)
+                    mUses.add(parent);
+            return mUses.immutable();
         }
 
         JSONObject toJSON(int codeSymbols) {
@@ -288,7 +304,7 @@ abstract class MCPElement<T> {
             addUses(mUses, object.getInterfaceClasses(ClassType.signaturePolicy).valueIt());
             if (object instanceof Property)
                 addUse(mUses, ((Property<?>) object).getValueClass(ClassType.signaturePolicy));
-            addUse(mUses, object.getParent());
+            addGroup(mUses, object);
             return mUses.immutable();
         }
     }
@@ -416,7 +432,7 @@ abstract class MCPElement<T> {
         // the group it is in
         ImSet<Object> getUses() {
             MSet<Object> mUses = SetFact.mSet();
-            addUse(mUses, object.getParent());
+            addGroup(mUses, object);
             return mUses.immutable();
         }
     }

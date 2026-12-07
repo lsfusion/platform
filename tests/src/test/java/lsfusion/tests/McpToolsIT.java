@@ -857,6 +857,23 @@ public class McpToolsIT {
         Assert.assertEquals("", related("property:System.count", "used", "form"));
     }
 
+    // what an element has with no word of its code is no use of it: the class of every object as the parent of a class
+    // that names none, the class of the static objects as a parent of a class that has them, the group that takes what
+    // names no group. A parent and a group the code names are
+    @Test
+    public void whatAnElementHasByDefaultIsNotUsed() throws Exception {
+        Assert.assertEquals("class McpFindElementsUses.MfuOrder\nproperty McpFindElementsUses.mfuNumber[McpFindElementsUses.MfuOrder]", uses("property:McpFindElementsUses.mfuNumber"));
+        Assert.assertEquals("class McpFindElementsUses.MfuState", uses("class:McpFindElementsUses.MfuState"));
+        Assert.assertEquals("group McpFindElements.mfeGroup", uses("group:McpFindElements.mfeGroup"));
+        Assert.assertEquals("class McpFindElements.MfeOrder\nclass McpFindElementsBase.MfeDocument\nproperty McpFindElements.mfeNumber[McpFindElements.MfeOrder]\ngroup McpFindElements.mfeGroup",
+                uses("property:McpFindElements.mfeNumber"));
+    }
+
+    // everything the element uses
+    private static String uses(String element) throws Exception {
+        return names(find(new JSONObject().put("relatedElements", new JSONArray().put(element)).put("relatedDirection", "uses")));
+    }
+
     // a class and a table of what a metacode generates are where the code has them: on the lines before the property the
     // same metacode generates after them, the lines being those of the module with the metacodes expanded - the ones
     // above too, here the first, which the step that reads the classes counts as the step that reads the properties does

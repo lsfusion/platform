@@ -31,3 +31,6 @@ FORM mfuEdited 'Edited'
     OBJECTS o = MfuOrder
     PROPERTIES(o) mfuNote ON CHANGE mfuChange(o) ON CONTEXTMENU mfuMenu(o) ON KEYPRESS 'F6' mfuKey(o)
 ;
+
+// a class of static objects inherits their class with no word of its code
+CLASS MfuState { mfuNew 'New' }
