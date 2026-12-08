@@ -2,7 +2,8 @@
 // card it clicks (uiGridRecordCards), and a React view around a grid (UiGridRecordBoard) that places a card of the
 // record the platform draws, draws another container of it, which it shows or not with useShown, and places a nested
 // React view of it (UiGridRecordNested). It writes out what its entries say - the captions, whether the placed card is
-// hidden, the code the drawn container holds, the bumps counted outside it -, and its buttons place, show and bump
+// hidden, the code the drawn container holds and whether it is pending, the bumps counted outside it -, and its buttons
+// place, show and bump
 function uiGridRecordCards() {
     return {
         render: function (element) {
@@ -42,6 +43,7 @@ window.UiGridRecordBoard = function (props) {
         e('div', {className: 'ui-grid-record-placed-hidden'}, String(!!data.recordPlaced.hidden)),
         e('div', {className: 'ui-grid-record-drawn-caption'}, data.recordDrawn.caption),
         e('div', {className: 'ui-grid-record-code'}, String(data.j.drawnCode.value)),
+        e('div', {className: 'ui-grid-record-code-pending'}, String(!!data.j.drawnCode.pending)),
         e('div', {className: 'ui-grid-record-bumps'}, String(data.uiGridRecordBumps.value)),
         button('Unplace', function () { setShown({placed: false, drawn: shown.drawn}); }),
         button('Place', function () { setShown({placed: true, drawn: shown.drawn}); }),

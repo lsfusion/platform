@@ -149,22 +149,26 @@ public class UiReactProjectionIT extends UiTest {
     }
 
     // a container a view draws itself is read only while the view says it shows it (useShown): a property on a page
-    // of the view's strip it does not show reads as null once it changes, as on a tab the platform does not show, while
-    // one beside the pages is read; shown, the page is read again, and not again once it is not shown again
+    // of the view's strip it does not show keeps the value the view has once it changes, pending, as on a tab the
+    // platform does not show, while one beside the pages is read; shown, the page is read again, and not again once it
+    // is not shown again
     @Test
     public void aPageTheViewDoesNotShowIsNotRead() throws Exception {
         Locator[] form = new Locator[1];
         // the view says it does not show the second page once it has drawn
         page.waitForRequest(request -> carries(request.postData(), "SetUserHidden"),
                 () -> form[0] = open("UiReactProjection.uiRpj", "UiReactProjection.uiRpjPages"));
-        Locator witness = form[0].locator(".ui-rpj-witness"), count = form[0].locator(".ui-rpj-count");
+        Locator witness = form[0].locator(".ui-rpj-witness"), count = form[0].locator(".ui-rpj-count"),
+                pending = form[0].locator(".ui-rpj-count-pending");
         Locator bump = action(form[0], "uiRpjBump");
 
         bump.click();
         assertThat(witness).hasText("1");
         assertThat(count).hasText("null");
+        assertThat(pending).hasText("true");
         page.waitForRequest(request -> carries(request.postData(), "SetUserHidden"), () -> text(form[0], "page B").click());
         assertThat(count).hasText("1");
+        assertThat(pending).hasText("false");
         bump.click();
         assertThat(witness).hasText("2");
         assertThat(count).hasText("2");
@@ -172,9 +176,11 @@ public class UiReactProjectionIT extends UiTest {
         page.waitForRequest(request -> carries(request.postData(), "SetUserHidden"), () -> text(form[0], "page A").click());
         bump.click();
         assertThat(witness).hasText("3");
-        assertThat(count).hasText("null");
+        assertThat(count).hasText("2");
+        assertThat(pending).hasText("true");
         page.waitForRequest(request -> carries(request.postData(), "SetUserHidden"), () -> text(form[0], "page B").click());
         assertThat(count).hasText("3");
+        assertThat(pending).hasText("false");
         close(form[0]);
     }
 

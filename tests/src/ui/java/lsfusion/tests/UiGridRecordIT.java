@@ -78,15 +78,16 @@ public class UiGridRecordIT extends UiTest {
     // current item has no note, the placed card's entry says hidden by its SHOWIF, the host the view places it in is
     // hidden, and so is a nested React view of the record under the same SHOWIF. The view's taking the card out runs
     // the card's ON COLLAPSE, and its no longer showing the container it draws (useShown) runs that one's: what the
-    // hidden container holds is no longer read - its code, changed meanwhile, reads null once the change is answered,
-    // as the bumps counted outside it say -, until it is shown again
+    // hidden container holds is no longer read - its code, changed meanwhile, keeps the value the view has, pending,
+    // once the change is answered, as the bumps counted outside it say -, until it is shown again
     @Test
     public void aReactViewDrawsAndPlacesWhatTheRecordHolds() throws Exception {
         String[] items = seed();
         Locator form = open("UiGridRecord.uiGridRecord", "UiGridRecord.uiGridRecordBoard");
         Locator current = form.locator(".ui-grid-record-current"), hidden = form.locator(".ui-grid-record-placed-hidden"),
                 host = form.locator("[data-lsf-sid='recordPlaced']"), nested = form.locator(".ui-grid-record-nested"),
-                code = form.locator(".ui-grid-record-code"), bumps = form.locator(".ui-grid-record-bumps");
+                code = form.locator(".ui-grid-record-code"), pending = form.locator(".ui-grid-record-code-pending"),
+                bumps = form.locator(".ui-grid-record-bumps");
         assertThat(current).hasText(items[0]);
         assertThat(form.locator(".ui-grid-record-placed-caption")).hasText("Card of " + items[0]);
         assertThat(form.locator(".ui-grid-record-drawn-caption")).hasText("Card of " + items[0]);
@@ -123,9 +124,11 @@ public class UiGridRecordIT extends UiTest {
         log("placed of " + items[0] + " collapsed", "drawn of " + items[0] + " collapsed");
         text(form, "Bump").click();
         assertThat(bumps).hasText("1"); // the bump answered
-        assertThat(code).hasText("null");
+        assertThat(code).hasText("A1");
+        assertThat(pending).hasText("true");
         text(form, "Show drawn").click();
         assertThat(code).hasText("A1+");
+        assertThat(pending).hasText("false");
         assertNoErrorDialog();
         // saved, the form closes asking nothing
         form.locator("button[lsfusion-container='PROPERTY(formApply())']").click();

@@ -88,7 +88,7 @@ function UiRpjTab(props) {
 }
 
 // the view of uiRpjPages: a strip of two pages it shows one of; the value it is given of the property on the second
-// page and of the one beside the pages
+// page and of the one beside the pages, and whether the first is pending
 window.UiRpjPages = function (props) {
     var e = React.createElement, data = props.data;
     var shown = React.useState('A'), active = shown[0], setActive = shown[1];
@@ -96,7 +96,8 @@ window.UiRpjPages = function (props) {
         e(UiRpjTab, {name: 'uiRpjPageA', caption: 'page A', active: active === 'A', onClick: function () { setActive('A'); }}),
         e(UiRpjTab, {name: 'uiRpjPageB', caption: 'page B', active: active === 'B', onClick: function () { setActive('B'); }}),
         e('span', {className: 'ui-rpj-witness'}, String(data.uiRpjWitness.value)),
-        e('span', {className: 'ui-rpj-count'}, String(data.uiRpjCount.value)));
+        e('span', {className: 'ui-rpj-count'}, String(data.uiRpjCount.value)),
+        e('span', {className: 'ui-rpj-count-pending'}, String(!!data.uiRpjCount.pending)));
 };
 
 // the view of uiRpjColors: each row's own background; a row's button runs the action of the row that flags it
