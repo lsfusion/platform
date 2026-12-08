@@ -96,19 +96,19 @@ public abstract class GNavigatorController implements GINavigatorController {
         this.root = root;
     }
 
-    // the root itself is skipped: it is the synthetic top of the tree, not something addressable by name
+    // the element of a name, the root too - a change of its SHOWIF, caption, image or class names it
+    // (GElementNavigator.update) -, as the desktop client finds one (ClientNavigatorElement.findElementByCanonicalName)
     public GNavigatorElement getElement(String canonicalName) {
         return getElement(root, canonicalName);
     }
 
-    private GNavigatorElement getElement(GNavigatorElement parent, String canonicalName) {
-        for (GNavigatorElement child : parent.children) {
-            if (child.canonicalName.equals(canonicalName))
-                return child;
-
-            GNavigatorElement element = getElement(child, canonicalName);
-            if (element != null)
-                return element;
+    private GNavigatorElement getElement(GNavigatorElement element, String canonicalName) {
+        if (element.canonicalName.equals(canonicalName))
+            return element;
+        for (GNavigatorElement child : element.children) {
+            GNavigatorElement found = getElement(child, canonicalName);
+            if (found != null)
+                return found;
         }
         return null;
     }

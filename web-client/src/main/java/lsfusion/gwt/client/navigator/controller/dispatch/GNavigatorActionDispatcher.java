@@ -130,7 +130,8 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
 
     private String activate(String canonicalName, NativeEvent event) {
         GNavigatorElement element = navigatorController.getElement(canonicalName);
-        if (element == null)
+        // the root is found too, but activating a folder selects it in the window that draws it, and none draws the root
+        if (element == null || element == navigatorController.getRoot())
             return "Navigator element '" + canonicalName + "' not found";
         // SHOWIF is not a security boundary, but activating by name must not reach past what the navigator shows - and it
         // shows no element that is hidden, or that is in a hidden folder (GAbstractNavigatorView.forEachDrawn)

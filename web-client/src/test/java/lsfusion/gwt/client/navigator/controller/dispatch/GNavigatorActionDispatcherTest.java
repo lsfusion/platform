@@ -108,4 +108,14 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         navigator.update(); // the first one, which opens the folder
         assertEquals(Collections.singletonList(other), activated);
     }
+    // a SHOWIF of the root - the navigator's own folder - reaches it by its name, as any element's change does, and
+    // hides everything under it, as any folder's does; the root is no element to activate
+    public void testTheRootsShowIfHidesWhatIsUnderIt() {
+        assertEquals("Navigator element 'System.root' not found", activate(navigator.getController(), "System.root"));
+        new GShowIfElementNavigator("System.root").update(navigator, null, null); // its SHOWIF false
+        assertEquals("Navigator element 'Test.users' is hidden, as its folder 'System.root' is",
+                activate(navigator.getController(), "Test.users"));
+        assertEquals("Navigator element 'System.root' not found", activate(navigator.getController(), "System.root"));
+        assertTrue(activated.isEmpty());
+    }
 }
