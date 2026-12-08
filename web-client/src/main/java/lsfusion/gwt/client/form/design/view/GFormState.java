@@ -51,6 +51,9 @@ public class GFormState {
     // the filter: the groups taken, null - all of them -, and the window of their rows
     private final ArrayList<GGroupObject> groups;
     private final int offset, count;
+    // the tabs and the containers that collapse the state gives (writeComponents): where a property and each of them is
+    // names one of them (getPlace)
+    private final HashSet<GComponent> given = new HashSet<>();
 
     private GFormState(GFormController form, ArrayList<GGroupObject> groups, int offset, int count) {
         this.form = form;
@@ -95,7 +98,7 @@ public class GFormState {
         // -, nowhere for a form the platform makes. Not in its address: the calls take a form by its name, label and window
         setField(state, "debugInfo", GDebugPoint.writeDebugInfo(model.canonicalName, model.creationPath, model.path));
 
-        JavaScriptObject components = newBareObject();
+        JavaScriptObject components = newBareObject(); // first: a property's entry names the nearest of them it is in (getPlace)
         writeComponents(components, model.mainContainer, new HashSet<>(Collections.singletonList(model.mainContainer.sID)));
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)
@@ -142,7 +145,8 @@ public class GFormState {
     // whether its container shows it selected, and `hidden` while its container does not show it - activateTab refuses
     // it then -; a collapsible container's `collapsed`; and a container's debugInfo, as its detailed tooltip shows it
     // (GContainer.getTooltip): where the design creates it, its NEW statement - no canonical name: its name is its key
-    // here. A property's or a table's tab has neither caption nor debugInfo: a property's are in its entry
+    // here -; and `parent`, where it is (getPlace), none at the form's top. A property's or a table's tab has neither
+    // caption nor debugInfo: a property's are in its entry
     private void writeComponents(JavaScriptObject components, GComponent parent, HashSet<String> named) {
         for (GComponent component : parent.getChildren()) {
             if (component.sID != null && named.add(component.sID) && component.getReactPlace() == null) {
@@ -162,7 +166,9 @@ public class GFormState {
                         emitHidden(entry, tabbedView.isTabVisible(component));
                     } else
                         setField(entry, "collapsed", notShown);
+                    emitPresent(entry, "parent", getPlace(component.getHiddenContainer()));
                     setField(components, component.sID, entry);
+                    given.add(component);
                 }
             }
             writeComponents(components, component, named);
@@ -184,21 +190,23 @@ public class GFormState {
     // has no value: a change of it with none runs it
     private JavaScriptObject writePanelEntry(GPropertyDraw property) {
         JavaScriptObject entry = writeCell(property, GGroupObjectValue.EMPTY, present(property.getPresentationReaders()));
-        writeFacts(entry, property);
+        writeFacts(entry, property, getPlace(property.getDrawComponent()));
         return entry;
     }
-    private JavaScriptObject writeColumn(GPropertyDraw property) {
+    private JavaScriptObject writeColumn(RowsProperty column) {
         JavaScriptObject entry = newObject();
+        GPropertyDraw property = column.property;
         GPropertyController controller = form.getPropertyController(property);
         emitCellAttributes(entry, property, getReaders(property, true), reader -> controller.getAttributeAt(property, reader, GGroupObjectValue.EMPTY), GValueFormat.JSON);
-        writeFacts(entry, property);
+        writeFacts(entry, property, column.place);
         return entry;
     }
     // ... what the property is - and the kind of the value a change of it takes, where it is not the kind of its own
     // value: the input its change asks for (getExternalChangeType), as a call's value is read (convertFromJSUndefValue),
     // of a property shown by one value and changed by another, an object's name changed by its id - none of a
-    // selection, whose change takes its options as its value has them (GReactFormData.changeCell) -, and its debug info
-    private void writeFacts(JavaScriptObject entry, GPropertyDraw property) {
+    // selection, whose change takes its options as its value has them (GReactFormData.changeCell) -, where it is
+    // (`component`, getPlace), and its debug info
+    private void writeFacts(JavaScriptObject entry, GPropertyDraw property, String place) {
         emitPropertyFacts(entry, property, GValueFormat.JSON);
         String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
         if (property.select == null && changeType != null && !changeType.equals(getTypeName(property, GValueFormat.JSON)))
@@ -206,6 +214,7 @@ public class GFormState {
         if (property.isAction())
             setField(entry, "action", true);
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
+        emitPresent(entry, "component", place);
         setField(entry, "debugInfo", writeDebugInfo(property));
     }
     // ... what its detailed tooltip shows (GPropertyDraw.getTooltip), each field that it has - an action's shows no table,
@@ -232,6 +241,17 @@ public class GFormState {
     private static String toCaption(GClass valueClass) {
         return valueClass != null ? valueClass.toString() : null;
     }
+    // ... where a component is - what draws a property (GPropertyDraw.getDrawComponent), an entry of `components` -:
+    // the name of the nearest entry of `components` it is or is in (given), up from it, null where it is in none. What
+    // hides it from the user, and so a property's values the server holds back (pending,
+    // FormInstance.fillChangedReader), is up from there, as `active` and `collapsed` say: what the agent shows, the outer
+    // first. A container `components` does not give - one with no name, not the first of its name - is passed by
+    private String getPlace(GComponent component) {
+        for (; component != null; component = component.getHiddenContainer())
+            if (given.contains(component))
+                return component.sID;
+        return null;
+    }
     // ... a cell: its value while the form shows the property, what these readers say of it, and whether it can be
     // changed, by READONLYIF where that says nothing
     private JavaScriptObject writeCell(GPropertyDraw property, GGroupObjectValue key, GPropertyReader[] readers) {
@@ -242,14 +262,16 @@ public class GFormState {
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
         return cell;
     }
-    // ... a property of a group's rows, with the readers of its cells, taken once for all the rows
+    // ... a property of a group's rows, with the readers of its cells and where it is, taken once for all the rows
     private static final class RowsProperty {
         final GPropertyDraw property;
         final GPropertyReader[] cellReaders;
+        final String place;
 
-        RowsProperty(GPropertyDraw property) {
+        RowsProperty(GPropertyDraw property, String place) {
             this.property = property;
             cellReaders = getReaders(property, false);
+            this.place = place;
         }
     }
 
@@ -259,12 +281,20 @@ public class GFormState {
     private JavaScriptObject writeGroup(GGroupObject group) {
         JavaScriptObject node = newObject();
         ArrayList<RowsProperty> columns = new ArrayList<>();
+        String rowsPlace = null;
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)
             if (property.groupObject == group && isNamed(property)) {
-                if (property.isList)
-                    columns.add(new RowsProperty(property));
-                setField(properties, property.integrationSID, property.isList ? writeColumn(property) : writePanelEntry(property));
+                JavaScriptObject entry;
+                if (property.isList) {
+                    if (columns.isEmpty()) // the columns are all drawn where the group's rows are: worked out once
+                        rowsPlace = getPlace(property.getDrawComponent());
+                    RowsProperty column = new RowsProperty(property, rowsPlace);
+                    columns.add(column);
+                    entry = writeColumn(column);
+                } else
+                    entry = writePanelEntry(property);
+                setField(properties, property.integrationSID, entry);
             }
         setField(node, "properties", properties);
 

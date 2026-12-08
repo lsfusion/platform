@@ -122,6 +122,8 @@ NAVIGATOR {
 // the second of qty 20 under the first in the tree, the third of qty 7
 uiFsSeed (STRING[50] first, STRING[50] second, STRING[50] third) {
     uiFsShown(UiFsItem i) <- NULL;
+    uiFsNoteLast() <- NULL;
+    uiFsNoteGoneShown() <- NULL;
     NEW a = UiFsItem {
         uiFsName(a) <- first;
         uiFsQty(a) <- 5;
@@ -141,6 +143,9 @@ uiFsSeed (STRING[50] first, STRING[50] second, STRING[50] third) {
     }
     APPLY;
 }
+
+// the last note, which the platform form reads once its tab is shown; the items' seed takes it away
+uiFsNoteLastSeed (STRING[20] note) { uiFsNoteLast() <- note; APPLY; }
 
 // the time zone of the forms the client opens from its next start, the default of users with none of their own, and
 // back to none - the server's

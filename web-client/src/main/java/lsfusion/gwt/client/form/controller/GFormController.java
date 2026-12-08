@@ -1596,7 +1596,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
     // ... and whether its own tab or caption hides a component from the user: a tab its tabbed container does not show
     // selected, a container collapsed - what the form's state says of what it gives (GFormState: `components`' active
-    // and collapsed)
+    // and collapsed, and so what hides a property, up from its `component`)
     public boolean isNotShown(GComponent component) {
         TabbedContainerView tabbedView = getTabbedView(component);
         if (tabbedView != null)

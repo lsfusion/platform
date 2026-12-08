@@ -150,6 +150,12 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return columnGroupObjects != null && !columnGroupObjects.isEmpty();
     }
 
+    // the component that draws its values: the one that draws its group's rows (GGroupObject.getDrawComponent) where it
+    // is shown in them, else itself (mirrors FormEntity.getDrawComponent)
+    public GComponent getDrawComponent() {
+        return isList ? groupObject.getDrawComponent() : this;
+    }
+
     public GType getFilterBaseType() {
         GType filterType = getRenderType(RendererType.FILTER);
         return getDefaultCompare().escapeSeparator() ? filterType.getFilterMatchType() : filterType;

@@ -31,8 +31,8 @@ public class UiFormStateIT extends UiTest {
     // a form drawn by the platform and the same form with its rows and its tree drawn by a React view have one state:
     // their groups - their columns, rows, cells, current rows, sortings, filters and filter groups -, their tree and
     // their properties of the form level; only the views the platform's table may switch to are the platform's alone,
-    // and what the server holds back: the platform's design puts notes into a tab not selected and a collapsed
-    // container, the React form shows them in neither
+    // and what the server holds back and where a property is: the platform's design puts notes into a tab not selected
+    // and a collapsed container, the React form shows them in neither
     @Test
     public void theStateIsTheSameWhoeverDrawsTheForm() throws Exception {
         String[] items = seed();
@@ -106,13 +106,14 @@ public class UiFormStateIT extends UiTest {
 
     // a property or a table a tabbed container has as a tab of its own is a tab as a container is: in `components` by
     // its name in the design, PROPERTY(...) or GRID(...), active while it is selected, selected by activateTab - a name
-    // no component has refused -
+    // no component has refused -, and where what it is is, the property itself, the table's columns
     @Test
     public void aPropertyOrATableIsATabAsAContainerIs() throws Exception {
         String[] items = seed();
         Locator form = keep("UiFormState.uiFsTabs", items);
         String tabs = "(c => JSON.stringify(['GRID(r)', 'PROPERTY(tabNote)', 'uiFsTabLast'].map(tab => c[tab].active)))(s.components)";
         assertEquals("[true,false,false]", kept.value(tabs));
+        assertEquals("[\"PROPERTY(tabNote)\",\"GRID(r)\"]", kept.value("JSON.stringify([s.properties.tabNote.component, s.groups.r.properties.name.component])"));
         assertEquals(false, kept.value("'caption' in s.components['PROPERTY(tabNote)']"));
         assertEquals(false, kept.value("'debugInfo' in s.components['GRID(r)']"));
         kept.answer("form.activateTab('PROPERTY(tabNote)')");
@@ -152,6 +153,45 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
+    // where a property is - the nearest entry of `components` it is in, a column by its grid: the group's box, which
+    // collapses -, and each entry where it is, the same way: what hides the property from the user is up from there, as
+    // `active` and `collapsed` say, and the server reads what it holds back of it (pending) once that is shown. Its
+    // value is the one the client has: none of the note never read, read once its tab is shown; a name the user changed
+    // while its grid is not shown, kept, read once the grid is
+    @Test
+    public void theStateSaysWhereAPropertyIs() throws Exception {
+        String[] items = seed();
+        exec("UiFormState.uiFsNoteLastSeed", "Last note");
+        Locator form = keep("UiFormState.uiFsPlatform", items);
+        assertEquals("[\"uiFsGone\",\"uiFsLast\",\"uiFsDetails\",\"BOX(i)\",\"uiFsMain\",\"uiFsLast\",false]", kept.value("(p => JSON.stringify(["
+                + "p.noteGone.component, p.noteLast.component, p.noteDetails.component, i.properties.name.component,"
+                + " s.components['BOX(i)'].parent, s.components.uiFsDetails.parent, 'parent' in s.components.uiFsLast]))(s.properties)"));
+        // in the tab not selected, and collapsed by the design there
+        assertEquals(true, kept.value("s.components.uiFsLast.active === false && s.components.uiFsDetails.collapsed === true"));
+        assertEquals(true, kept.value("s.properties.noteLast.value == null && s.properties.noteLast.pending === true"));
+        kept.answer("form.activateTab('uiFsLast')");
+        assertEquals(true, kept.value("s.properties.noteLast.value === 'Last note' && !('pending' in s.properties.noteLast)"));
+        // the grid not shown now: its rows keep the values the client has
+        assertEquals(true, kept.value("s.components.uiFsMain.active === false && i.rows.length === 3"
+                + " && i.rows.every(row => typeof row.cells.name.value === 'string')"));
+        kept.answer("form.expandContainer('uiFsDetails')");
+        assertEquals(false, kept.value("s.components.uiFsDetails.collapsed"));
+        // a name changed while its grid is not shown: held back, the change kept
+        String name = items[0] + " x";
+        kept.answer("form.changeProperty('i.name', i.rows[0].key, '" + name + "')");
+        assertEquals(true, kept.value("i.properties.name.pending === true && i.rows.some(row => row.cells.name.value === '" + name + "')"));
+        kept.answer("form.activateTab('uiFsMain')");
+        assertEquals(true, kept.value("!('pending' in i.properties.name) && i.rows.some(row => row.cells.name.value === '" + name + "')"));
+        // the gone note shown in its tab not selected, and hidden again by its SHOWIF, where it is all along
+        kept.answer("form.changeProperty('goneShown', true)");
+        assertEquals(true, kept.value("s.components.uiFsGone.active === false && !('hidden' in s.components.uiFsGone)"
+                + " && !('hidden' in s.properties.noteGone)"));
+        kept.answer("form.changeProperty('goneShown', null)");
+        assertEquals(true, kept.value("s.properties.noteGone.hidden === true && s.properties.noteGone.component === 'uiFsGone'"));
+        action(form, "formApply").click(); // a form with changes would ask before it closes
+        close(form);
+    }
+
     // of two containers of one name - a form of two forms (FORMS) has them, the second collapsed here - the calls take
     // the first, and so does the state
     @Test
@@ -161,6 +201,8 @@ public class UiFormStateIT extends UiTest {
         action(form, "uiFsKeep").click();
         kept.drawn();
         assertEquals(false, kept.value("s.components.uiFsPart.collapsed"));
+        // a note in the second of the name is not placed by the first's entry, which is the name's
+        assertEquals("[\"uiFsPart\",true]", kept.value("JSON.stringify([s.properties.noteA.component, s.properties.noteB.component !== 'uiFsPart'])"));
         close(form);
     }
 
@@ -247,12 +289,13 @@ public class UiFormStateIT extends UiTest {
 
     // ... and its state as JSON - its properties, its groups but the views a platform's table may switch to, and its
     // trees, but where each is declared (debugInfo), in a form of its own, and whether the server holds its values back
-    // (pending), which goes by its design -, and the form closed again
+    // (pending) and where it is (component), which go by its design -, and the form closed again
     private String state(String name, String[] items) {
         Locator form = keep(name, items);
         String state = (String) kept.value("JSON.stringify({properties: s.properties, groups: s.groups, trees: s.trees},"
                 + " (field, value) => field === 'listView' || field === 'listViews' || field === 'debugInfo'"
                 + " || field === 'pending'"
+                + " || field === 'component'"
                 + " ? undefined : value)");
         close(form);
         return state;

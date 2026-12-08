@@ -17,6 +17,8 @@ For example, posting the current invoice with the form's action, where it has on
 
 2. The assistant SHOULD perform with the page's tools every operation they perform, rather than with clicks, typing or scripts on the page: a click depends on the current layout. It SHOULD read what the client has — the open forms, a form's rows and values, the names and keys the calls take — with `lsfusion_client_state`, rather than from the page: the page has only what it draws, as the user sees it.
 
+3. The assistant MUST NOT take the value of a property the state marks `pending` for a current one: the server holds its values back, and the value given is the one the client has. It SHOULD show what hides it — from the entry of `components` its `component` names up through each `parent`, a tab whose `active` is `false` and a container whose `collapsed` is `true` — with `activateTab` and `expandContainer`, the outer first, reading the state again after each call; where the property stays `pending` and nothing up from it is hidden, it SHOULD say that the state gives no current value of it.
+
 ## Customization
 
 1. To write a customization code through `lsfusion_eval`, the assistant SHOULD call it without `form`, or write the code in `NEWSESSION`: an `APPLY` in a form's session saves the user's unsaved edits along with the code.
