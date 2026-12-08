@@ -60,11 +60,11 @@ public class TabbedContainerView extends GAbstractContainerView {
         }
     }
 
-    // a tab the server has made active (ACTIVATE TAB): selected with nothing sent, now if it is shown, else when the
-    // panel selects a tab (ensureTabSelection) or after the layout (activateServerTab)
+    // a tab the server has made active (ACTIVATE TAB), before the layout: selected with nothing sent, by the layout
+    // where the panel selects a tab (ensureTabSelection), else after it (activateServerTab) - not before it, which a
+    // tab the same answer hides would leave with no tab selected, the panel then selecting its first one
     public void setActiveTab(GComponent component) {
         currentChild = component;
-        activateTab(component);
     }
 
     // a tab the server has made active, selected after the layout once it is shown: only while it is the server's tab -

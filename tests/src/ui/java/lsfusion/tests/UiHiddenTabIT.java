@@ -4,6 +4,7 @@ import com.microsoft.playwright.Locator;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
@@ -53,5 +54,38 @@ public class UiHiddenTabIT extends UiTest {
         assertThat(note).isVisible();
         settled();
         assertEquals(0, sent.size());
+    }
+
+    // a request that hides a tab shown and selects it leaves the panel on the tab it showed, which the server is told:
+    // the tab was selected before the layout, and, the layout taking it away, the panel went to its first tab
+    @Test
+    public void anActivateTabOfATabTheSameRequestHidesLeavesTheTabShownRead() {
+        trackRequests();
+        Locator form = open("UiHiddenTab.uiHiddenTabFolder", "UiHiddenTab.uiHiddenTab");
+        Locator first = tab(form, "uiHiddenTabFirst"), second = tab(form, "uiHiddenTabSecond"), fourth = tab(form, "uiHiddenTabFourth");
+        assertThat(first).isVisible();
+        settled();
+        action(form, "uiHiddenTabShowSecond").click();
+        assertActive(second, first);
+        fourth.click();
+        assertActive(fourth, first);
+        settled();
+
+        List<String> sent = requests("SetTabActive");
+        action(form, "uiHiddenTabHideSecond").click();
+        assertThat(second).hasCount(0);
+        settled();
+        assertActive(fourth, first);
+        assertEquals(1, sent.size());
+    }
+
+    private static Locator tab(Locator form, String container) {
+        return form.locator("[lsfusion-tab='" + container + "']");
+    }
+
+    // the tab shown, and one not
+    private static void assertActive(Locator shown, Locator hidden) {
+        assertThat(shown).hasClass(Pattern.compile("\\bactive\\b"));
+        assertThat(hidden).not().hasClass(Pattern.compile("\\bactive\\b"));
     }
 }

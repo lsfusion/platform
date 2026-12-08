@@ -1456,6 +1456,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         setActiveTabs(fc);
 
         formLayout.update(requestIndex);
+
+        activateTabs(fc);
     }
 
     public void applyKeyChanges(GFormChanges fc, int requestIndex) {
@@ -1541,13 +1543,16 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         }
     }
 
+    // ... and selected once the layout has shown or hidden them
+    private void activateTabs(GFormChanges fc) {
+        for(GComponent component : fc.activateTabs)
+            activateTab(component);
+        if (!fc.activateTabs.isEmpty())
+            formLayout.updatePanels(); // as a user's selection of a tab does (setTabActive)
+    }
+
     private void activateElements(GFormChanges fc) {
         Scheduler.get().scheduleDeferred(() -> {
-            for(GComponent component : fc.activateTabs)
-                activateTab(component);
-            if (!fc.activateTabs.isEmpty())
-                formLayout.updatePanels(); // as a user's selection of a tab does (setTabActive)
-
             for(GPropertyDraw propertyDraw : fc.activateProps)
                 focusProperty(propertyDraw);
         });
