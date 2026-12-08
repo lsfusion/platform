@@ -1107,8 +1107,14 @@ public class GwtClientUtils {
             setOwnedHandler(tippy, ownerWidget.addAttachHandler(attachEvent -> {
                 if(!attachEvent.isAttached()) {
                     Scheduler.get().scheduleDeferred(() -> {
+                        // hidden, with a show waiting for its delay dropped, but not destroyed: an owner taken off the
+                        // page may come back - a tab SHOWIF hides and shows again puts back the same widgets -, and a
+                        // popup its owner opens, a popup container's button, a tooltip, has to open there again. A popup
+                        // that ends as it hides, one built from a widget, ends all the same; any other is let go by
+                        // whoever made it, or with its owner
                         if (!ownerWidget.isAttached()){
-                            GwtClientUtils.hideAndDestroyTippyPopup(tippy, true);
+                            clearTippyDelay(tippy);
+                            hideTippy(tippy, true, false);
                         }
                     });
                 }

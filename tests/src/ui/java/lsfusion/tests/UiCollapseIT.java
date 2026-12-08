@@ -9,7 +9,8 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 // COLLAPSE CONTAINER and EXPAND CONTAINER as the browser shows them (UiCollapse.lsf): the server sends the containers
 // an action collapsed and expanded with the answer to the request it ran in, and the client folds and unfolds them. And
-// the other way round, a popup container opened and closed: the client sends the server the popup collapsed and expanded
+// the other way round, a popup container opened and closed: the client sends the server the popup collapsed and expanded,
+// a popup in a tab that SHOWIF hides and shows too
 public class UiCollapseIT extends UiTest {
 
     // in a form a code customizes - a copy of the form, with containers of its own - a COLLAPSE of the form's container
@@ -58,6 +59,24 @@ public class UiCollapseIT extends UiTest {
         closePopup();
         action(form, "uiCollapseChange").click();
         assertThat(value(form, "uiCollapseBeside")).hasText("Changed");
+        close(form);
+    }
+
+    // a popup container in a tab that SHOWIF hides and then shows again opens, and is read, as it did before: the tab
+    // took the popup's button off the page, and the popup that button opens was let go with it, so the same button, back
+    // on the page, opened nothing
+    @Test
+    public void aPopupInATabShownAgainOpens() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        Locator tab = form.locator("[lsfusion-tab='uiCollapseTabFirst']");
+        assertThat(tab).isVisible();
+        action(form, "uiCollapseHideTab").click();
+        assertThat(tab).hasCount(0);
+        action(form, "uiCollapseShowTab").click();
+        tab.click();
+        openPopup(form);
+        assertThat(value(page.locator("[data-tippy-root]"), "uiCollapseTabInside")).hasText("Read");
+        closePopup();
         close(form);
     }
 
