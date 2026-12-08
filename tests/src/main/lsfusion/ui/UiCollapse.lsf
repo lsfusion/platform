@@ -5,7 +5,8 @@ REQUIRE System, SystemEvents;
 // the form UiCollapseIT works on in the browser - a captioned container, collapsible, that the form's action collapses
 // with COLLAPSE CONTAINER -, the code that customizes the form, another form the action runs in, a form with a popup
 // container in a collapsible one, a form whose actions collapse and expand its container while the user does, and a
-// form with a popup container in a tab that SHOWIF hides, whose button an action in it hides
+// form with a popup container in a tab that SHOWIF hides, whose actions close and open popup containers and hide one's
+// button
 
 uiCollapseNote 'Note' = DATA LOCAL STRING[50] ();
 uiCollapseExtra 'Extra' = DATA LOCAL STRING[50] ();
@@ -156,6 +157,56 @@ EXTEND FORM uiCollapseTab
 DESIGN uiCollapseTab {
     uiCollapseTabPop {
         MOVE PROPERTY(uiCollapseTabToSecond());
+    }
+}
+
+// ... with an action in the popup container collapsing it, another popup container in the other tab, and actions that
+// expand the first popup container - one activating the property in it too, one selecting its tab too - and the other
+uiCollapseTabFar 'Tab far' = DATA LOCAL STRING[50] ();
+
+EXTEND FORM uiCollapseTab
+    PROPERTIES() READONLY uiCollapseTabFar
+;
+
+DESIGN uiCollapseTab {
+    uiCollapseTabSecond {
+        NEW uiCollapseTabAway {
+            caption = 'Away';
+            popup = TRUE;
+            MOVE PROPERTY(uiCollapseTabFar());
+        }
+    }
+}
+
+uiCollapseTabFold 'Fold' () {
+    COLLAPSE CONTAINER uiCollapseTab.uiCollapseTabPop;
+}
+
+uiCollapseTabOpen 'Open' () {
+    EXPAND CONTAINER uiCollapseTab.uiCollapseTabPop;
+}
+
+uiCollapseTabOpenAt 'Open at' () {
+    EXPAND CONTAINER uiCollapseTab.uiCollapseTabPop;
+    ACTIVATE PROPERTY uiCollapseTab.uiCollapseTabNote();
+}
+
+uiCollapseTabOpenFirst 'Open first' () {
+    ACTIVATE TAB uiCollapseTab.uiCollapseTabFirst;
+    EXPAND CONTAINER uiCollapseTab.uiCollapseTabPop;
+}
+
+uiCollapseTabOpenAway 'Open away' () {
+    EXPAND CONTAINER uiCollapseTab.uiCollapseTabAway;
+}
+
+EXTEND FORM uiCollapseTab
+    PROPERTIES() uiCollapseTabFold, uiCollapseTabOpen, uiCollapseTabOpenAt, uiCollapseTabOpenFirst, uiCollapseTabOpenAway
+;
+
+DESIGN uiCollapseTab {
+    uiCollapseTabPop {
+        MOVE PROPERTY(uiCollapseTabFold());
     }
 }
 

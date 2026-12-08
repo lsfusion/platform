@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.form.design.view;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.ui.Widget;
@@ -21,6 +22,9 @@ public class PopupButton extends FormButton implements Collapsible {
     // the popup container, and the popup it opens and closes, given with its content (setContent)
     private GContainer container;
     private JavaScriptObject popup;
+    // the server's open waiting for the layout, if any (setExtCollapsed): the last one, as each answer that expands it
+    // queues one of its own
+    private Object opening;
     public PopupButton(GFormController formController) {
         super(Document.get().createPushButtonElement());
         this.formController = formController;
@@ -31,9 +35,7 @@ public class PopupButton extends FormButton implements Collapsible {
     public void setContent(GContainer container, Widget widget) {
         this.container = container;
         popup = GwtClientUtils.initTippyPopup(new PopupOwner(this), widget.getElement(), "click",
-                () -> formController.setContainerCollapsed(container, true),
-                () -> formController.setContainerCollapsed(container, false),
-                null);
+                () -> changeCollapsed(true), () -> changeCollapsed(false), null);
         observeShown(getElement());
     }
 
@@ -53,18 +55,46 @@ public class PopupButton extends FormButton implements Collapsible {
             GwtClientUtils.hideTippy(popup, false, true);
     }
 
+    // the user opened or closed it - a click, a click away, its button gone -: the form sends it, and the server's open
+    // waiting, if any, is done with
+    private void changeCollapsed(boolean collapsed) {
+        opening = null;
+        formController.setContainerCollapsed(container, collapsed);
+    }
+
     @Override
     public boolean isCollapsed() {
-        return !GwtClientUtils.isTippyVisible(popup);
+        return opening == null && !GwtClientUtils.isTippyVisible(popup);
     }
 
     @Override
     public void setCollapsed(boolean collapsed) {
+        opening = null;
         if (collapsed) // as a click away does: the focus, inside the popup once it is shown, is not taken back to the
             // button - that would blur the popup while it hides, and hide it a second time
             GwtClientUtils.hideTippy(popup, true, true);
         else
             GwtClientUtils.showTippy(popup, true);
+    }
+
+    // ... and opened over the layout, so once the answer that expands it is laid out - it may select the tab its button
+    // is in, show it, move it -, deferred as a property the server activates is focused (activateElements), and only if
+    // the user can expand it then: else it stays closed, the server keeping it expanded. Expanded till then, it is
+    // opened at once by a call or the user, no open after it, and collapsed by any collapse
+    @Override
+    public void setExtCollapsed(boolean collapsed) {
+        if (collapsed)
+            setCollapsed(true);
+        else {
+            Object open = opening = new Object();
+            Scheduler.get().scheduleDeferred(() -> {
+                if (opening == open) {
+                    opening = null;
+                    if (canExpand())
+                        GwtClientUtils.showTippy(popup, true);
+                }
+            });
+        }
     }
 
     // from its button, which the user sees - open, it would show over what is shown instead: the page shows the button

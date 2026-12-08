@@ -114,6 +114,8 @@ DESIGN uiFsTabs {
 EXTEND FORM uiFsTabs
     EVENTS ON COLLAPSE uiFsTabPop { uiFsPopCollapses() <- (OVERRIDE uiFsPopCollapses(), 0) + 1; }
 ;
+// ... and an action, run by the form's calls, that expands the first
+uiFsOpenPop 'Open pop' () { EXPAND CONTAINER uiFsTabs.uiFsTabPop; }
 
 // the navigator's controller, kept by the JS function of this navigator element
 uiFsKeepNavigator 'Keep navigator' () { INTERNAL CLIENT 'uiFsKeepNavigator'; }

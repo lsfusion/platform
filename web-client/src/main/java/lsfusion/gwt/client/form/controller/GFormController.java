@@ -1589,9 +1589,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private void setContainerExtCollapsed(GContainer container, boolean collapsed) {
-        CollapsiblePanel panel = getCollapsiblePanel(container);
-        if (panel != null)
-            panel.setCollapsed(collapsed);
+        Collapsible collapsible = getCollapsible(container);
+        if (collapsible != null)
+            collapsible.setExtCollapsed(collapsed);
     }
 
     // what collapses a container, null where it has none - its caption, its popup's button: a container React draws has
@@ -1600,12 +1600,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public Collapsible getCollapsible(GContainer container) {
         Widget childWidget = getChildWidget(container);
         return childWidget instanceof Collapsible ? (Collapsible) childWidget : null;
-    }
-    // ... and the caption a container is collapsed by, null where it has none: what the server collapses and expands
-    // (setContainerExtCollapsed)
-    public CollapsiblePanel getCollapsiblePanel(GContainer container) {
-        Widget childWidget = getChildWidget(container);
-        return childWidget instanceof CollapsiblePanel ? (CollapsiblePanel) childWidget : null;
     }
     // ... and whether its own tab or collapse hides a component from the user: a tab its tabbed container does not show
     // selected, a container collapsed - a popup container closed -: what the form's state says of what it gives
@@ -1923,12 +1917,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (!collapsed && !collapsible.canExpand())
             throw refusal(errorPrefix + "container '" + name + "' is not shown, so it cannot be expanded");
         return requestPromise(call -> {
-            if (collapsible.isCollapsed() == collapsed)
-                call.onCancel();
-            else { // as a click on its caption or its button does, which sends it itself
-                collapsible.setCollapsed(collapsed);
+            // shown as asked at once - a popup's open the server's answer is waiting with too -, as a click on its caption
+            // or its button shows it, and sent, as the click sends it, unless it is so already
+            boolean changed = collapsible.isCollapsed() != collapsed;
+            collapsible.setCollapsed(collapsed);
+            if (changed)
                 call.onSuccess(setContainerCollapsed(container, collapsed));
-            }
+            else
+                call.onCancel();
         });
     }
     // a ROW of a group named by its KEY as the page shows it - on the row's element (lsfusion-row), and a React view

@@ -158,6 +158,34 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
+    // calls in one turn act in turn, as clicks one after another do: a popup the first call opens is open for the next,
+    // and one opened and closed again is closed, its collapse sent each time
+    @Test
+    public void popupCallsInOneTurnActInTurn() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsTabs", items);
+        kept.call("form.expandContainer('uiFsTabPop'); form.expandContainer('uiFsTabInner')");
+        kept.waitFor("s.components.uiFsTabPop.collapsed === false && s.components.uiFsTabInner.collapsed === false");
+        kept.call("form.collapseContainer('uiFsTabPop'); form.expandContainer('uiFsTabPop'); form.collapseContainer('uiFsTabPop')");
+        kept.waitFor("s.components.uiFsTabPop.collapsed === true && s.properties.popCollapses.value === 2");
+        close(form);
+    }
+
+    // ... and calls as the answer of one that expands a popup goes on, before the popup opens over the laid out form: the
+    // popup opened at once, as a call asks, so the popup in it opens too, and no expand of it sent again
+    @Test
+    public void popupCallsAsAnAnswerThatExpandsGoesOnActAtOnce() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsTabs", items);
+        trackRequests();
+        List<String> sent = requests("SetUserHidden");
+        kept.call("form.exec('UiFormState.uiFsOpenPop').then(() => { form.expandContainer('uiFsTabPop'); form.expandContainer('uiFsTabInner'); })");
+        kept.waitFor("s.components.uiFsTabPop.collapsed === false && s.components.uiFsTabInner.collapsed === false");
+        settled();
+        assertEquals(1, sent.size());
+        close(form);
+    }
+
     // the tabs and the containers that collapse, as the form's calls take them: each by its name - not the tabbed
     // container, which no call takes -, as a React view's entry of a component is, and whether a tab is active or a
     // container collapsed - a tab with nothing shown hidden, which activateTab refuses -; and as the calls change them.

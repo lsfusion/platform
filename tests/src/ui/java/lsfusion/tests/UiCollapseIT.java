@@ -10,8 +10,8 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 // COLLAPSE CONTAINER and EXPAND CONTAINER as the browser shows them (UiCollapse.lsf): the server sends the containers
 // an action collapsed and expanded with the answer to the request it ran in, and the client folds and unfolds them. And
 // the other way round, a popup container opened and closed: the client sends the server the popup collapsed and expanded,
-// a popup in a tab that SHOWIF hides and shows too, a click into a popup as it fades in, and a popup whose button is
-// not shown
+// a popup in a tab that SHOWIF hides and shows too, a click into a popup as it fades in, a popup whose button is not
+// shown; and a popup the server collapses and expands
 public class UiCollapseIT extends UiTest {
 
     // in a form a code customizes - a copy of the form, with containers of its own - a COLLAPSE of the form's container
@@ -103,6 +103,60 @@ public class UiCollapseIT extends UiTest {
         action(page.locator("[data-tippy-root]"), "uiCollapseTabToSecond").click();
         assertThat(page.locator("[data-tippy-root]")).hasCount(0);
         assertThat(value(form, "uiCollapseTabCollapses")).hasText("1");
+        close(form);
+    }
+
+    // a popup container the server collapses is closed - here an action in it collapses it: it stayed open
+    @Test
+    public void aPopupTheServerCollapsesCloses() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        openPopup(form);
+        action(page.locator("[data-tippy-root]"), "uiCollapseTabFold").click();
+        assertThat(page.locator("[data-tippy-root]")).hasCount(0);
+        close(form);
+    }
+
+    // a popup container the server expands is opened, and read: it stayed closed
+    @Test
+    public void aPopupTheServerExpandsOpens() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        action(form, "uiCollapseTabOpen").click();
+        assertThat(value(page.locator("[data-tippy-root]"), "uiCollapseTabInside")).hasText("Read");
+        closePopup();
+        close(form);
+    }
+
+    // ... the property in it the server activates keeping the focus, which the popup took once it was shown
+    @Test
+    public void aPopupTheServerExpandsLeavesThePropertyItActivatesFocused() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        action(form, "uiCollapseTabOpenAt").click();
+        page.waitForFunction("() => { const root = document.querySelector('[data-tippy-root]'); return !!root && root._tippy.state.isShown; }");
+        assertThat(page.locator("[data-tippy-root] [lsfusion-container='PROPERTY(uiCollapseTabNote())']:focus-within")).hasCount(1);
+        closePopup();
+        close(form);
+    }
+
+    // ... in a tab the same answer selects, once it is selected
+    @Test
+    public void aPopupTheServerExpandsInATabItSelectsOpens() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        form.locator("[lsfusion-tab='uiCollapseTabSecond']").click();
+        assertThat(form.locator("[lsfusion-container='PROPERTY(uiCollapseTabOther())']")).isVisible();
+        action(form, "uiCollapseTabOpenFirst").click();
+        assertThat(value(page.locator("[data-tippy-root]"), "uiCollapseTabInside")).hasText("Read");
+        closePopup();
+        close(form);
+    }
+
+    // ... but not one whose button is not shown - here in a tab not selected -, which would be shown with no button
+    @Test
+    public void aPopupTheServerExpandsWithItsButtonNotShownStaysClosed() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        trackRequests();
+        action(form, "uiCollapseTabOpenAway").click();
+        settled();
+        assertThat(page.locator("[data-tippy-root]")).hasCount(0);
         close(form);
     }
 
