@@ -1,5 +1,6 @@
 package lsfusion.server.physics.admin.authentication;
 
+import com.ibm.icu.text.UnicodeSet;
 import lsfusion.base.BaseUtils;
 
 import javax.naming.*;
@@ -286,7 +287,7 @@ public class LDAPAuthenticationService implements LoginModule {
                 for (Attribute attribute : Collections.list(searchResult.getAttributes().getAll())) {
                     Object attributeValue = attribute.get();
                     String value = attributeValue != null ? attributeValue.toString() : null;
-                    if (BaseUtils.isVisiblyValid(value))
+                    if (isVisiblyValid(value))
                         principals.add(new UserAttributePrincipal(attribute.getID(), value));
                 }
             }
@@ -305,6 +306,18 @@ public class LDAPAuthenticationService implements LoginModule {
             if (personResults != null)
                 personResults.close();
         }
+    }
+
+    // letters, digits, punctuation and spaces of any script: binary attributes JNDI returns as strings, such as objectSid and objectGUID, fail this
+    private static final UnicodeSet ALLOWED_CHARACTERS = new UnicodeSet("[[:L:][:N:][:P:][:Zs:]]").freeze();
+    private static boolean isVisiblyValid(String s) {
+        if (s != null) {
+            for (int i = 0; i < s.length(); i++) {
+                if (!ALLOWED_CHARACTERS.contains(s.codePointAt(i)))
+                    return false;
+            }
+        }
+        return true;
     }
 
     @Override
