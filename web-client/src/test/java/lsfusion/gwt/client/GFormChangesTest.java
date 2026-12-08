@@ -173,6 +173,25 @@ public class GFormChangesTest extends GWTTestCase {
         assertEquals(Collections.singletonList(card), changes.collapseContainers);
     }
 
+    // ... and by its name in the design, as the form's calls take a tab or a container (GComponent.findComponentBySID):
+    // a grid's record walked too, the grid itself found by its name
+    public void testWhatAGridsRecordHoldsIsFoundByName() {
+        GContainer main = new GContainer();
+        main.ID = 1; main.main = true; main.sID = "main";
+        GGrid grid = new GGrid();
+        grid.ID = 2; grid.container = main; grid.sID = "GRID(g)";
+        main.children.add(grid);
+        GContainer record = new GContainer();
+        record.ID = 3; record.recordContainer = grid;
+        grid.record = record;
+        GContainer pages = container(4, record), page = container(5, pages);
+        page.sID = "page";
+        assertSame(page, main.findComponentBySID("page"));
+        assertSame(page, main.findContainerBySID("page"));
+        assertSame(grid, main.findComponentBySID("GRID(g)"));
+        assertNull(main.findContainerBySID("GRID(g)"));
+    }
+
     // the last values of two orders of one property - a pivot's LAST aggregation over two orders - are two readers'
     public void testTheLastValuesOfTwoOrdersOfAPropertyAreKeptApart() {
         setUpForm();

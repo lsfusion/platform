@@ -1841,24 +1841,31 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // THE FORM'S CHROME as the user changes it (controller.form.activateTab, collapseContainer, expandContainer): what a
     // click on a tab's header, or on a container's caption, does, its request sent as the click sends it (setTabActive,
     // setContainerCollapsed) - the server goes by it: ACTIVE TAB, ON TAB, ON COLLAPSE / EXPAND, a tab's data. What the
-    // server decides the client only shows (setActiveTabs, setContainerExtCollapsed), telling it nothing. A container
-    // is named by its name in the design; what a CUSTOM REACT component draws or places that component shows, and is
-    // refused, as the server refuses its ACTIVATE TAB and COLLAPSE / EXPAND there
-    private GContainer readContainer(String errorPrefix, String name) {
+    // server decides the client only shows (setActiveTabs, setContainerExtCollapsed), telling it nothing. A component
+    // is named by its name in the design - a tab may be a property, PROPERTY(...), or a table, GRID(...), a tabbed
+    // container has as a tab of its own, as the server's ACTIVATE TAB takes them -; what a CUSTOM REACT component draws
+    // or places that component shows, and is refused, as the server refuses its ACTIVATE TAB and COLLAPSE / EXPAND there
+    private GComponent readComponent(String errorPrefix, String name, String kind) {
         if (name == null)
-            throw refusal(errorPrefix + "takes the name of a container, as a string");
-        GContainer container = form.mainContainer.findContainerBySID(name);
-        if (container == null)
-            throw refusal(errorPrefix + "unknown container '" + name + "'");
-        if (container.getReactPlace() != null)
+            throw refusal(errorPrefix + "takes the name of a " + kind + ", as a string");
+        GComponent component = form.mainContainer.findComponentBySID(name);
+        if (component == null)
+            throw refusal(errorPrefix + "unknown " + kind + " '" + name + "'");
+        if (component.getReactPlace() != null)
             throw refusal(errorPrefix + "'" + name + "' is drawn or placed by a CUSTOM REACT component, which shows it itself");
-        return container;
+        return component;
+    }
+    private GContainer readContainer(String errorPrefix, String name) {
+        GComponent component = readComponent(errorPrefix, name, "container");
+        if (!(component instanceof GContainer))
+            throw refusal(errorPrefix + "'" + name + "' is no container");
+        return (GContainer) component;
     }
     // ... a tab selected: one shown in its tabbed container - the user selects no other -, and only in that container:
     // a tab inside a tab not selected is selected there all the same, shown once the outer one is
     public JavaScriptObject activateUserTab(String surface, String name) {
         String errorPrefix = controllerPrefix(surface);
-        GContainer tab = readContainer(errorPrefix, name);
+        GComponent tab = readComponent(errorPrefix, name, "tab");
         TabbedContainerView tabbedView = getTabbedView(tab);
         if (tabbedView == null)
             throw refusal(errorPrefix + "'" + name + "' is no tab: the container it is in is not tabbed");

@@ -175,6 +175,16 @@ public class GComponent implements Serializable, HasNativeSID {
     public List<GComponent> getChildren() {
         return Collections.emptyList();
     }
+    // ... and the component with this name in the design there, this one included - a container's, a property's
+    // PROPERTY(...), a table's GRID(...) -: the first of the name, a grid's record walked too
+    public GComponent findComponentBySID(String sID) {
+        if (sID.equals(this.sID)) return this;
+        for (GComponent child : getChildren()) {
+            GComponent result = child.findComponentBySID(sID);
+            if (result != null) return result;
+        }
+        return null;
+    }
     // ... and the container or the component with this id there, this one included - what the server names by its id
     public GContainer findContainerByID(int id) {
         for (GComponent child : getChildren()) {

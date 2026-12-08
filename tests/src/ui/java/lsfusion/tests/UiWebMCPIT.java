@@ -1214,7 +1214,7 @@ public class UiWebMCPIT extends UiTest {
         for (String[] refused : new String[][] {
                 {"activateTab", "{\"tab\":\"chromeThird\"}", "tab 'chromeThird' is not shown, so it cannot be selected"},
                 {"activateTab", "{\"tab\":\"chromePane\"}", "'chromePane' is no tab: the container it is in is not tabbed"},
-                {"activateTab", "{\"tab\":\"chromeNone\"}", "unknown container 'chromeNone'"},
+                {"activateTab", "{\"tab\":\"chromeNone\"}", "unknown tab 'chromeNone'"},
                 {"activateTab", "{\"tab\":\"chromeDrawnSecond\"}", "'chromeDrawnSecond' is drawn or placed by a CUSTOM REACT component"},
                 {"collapseContainer", "{\"container\":\"chromeTabs\"}", "container 'chromeTabs' is not collapsible"}}) {
             String refusal = callForm(refused[0], refused[1]);

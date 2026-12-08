@@ -133,14 +133,8 @@ public class GContainer extends GComponent {
     }
 
     public GContainer findContainerBySID(String sID) {
-        if (sID.equals(this.sID)) return this;
-        for (GComponent comp : children) {
-            if (comp instanceof GContainer) {
-                GContainer result = ((GContainer) comp).findContainerBySID(sID);
-                if (result != null) return result;
-            }
-        }
-        return null;
+        GComponent component = findComponentBySID(sID);
+        return component instanceof GContainer ? (GContainer) component : null;
     }
 
     public String getContainerType() {
