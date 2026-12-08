@@ -3,17 +3,23 @@ package lsfusion.gwt.client.navigator.controller.dispatch;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
+import com.google.gwt.user.client.ui.SimplePanel;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.GNavigatorFolder;
+import lsfusion.gwt.client.navigator.GShowIfElementNavigator;
+import lsfusion.gwt.client.navigator.controller.GINavigatorController;
 import lsfusion.gwt.client.navigator.controller.GNavigatorController;
+import lsfusion.gwt.client.navigator.view.GAbstractNavigatorView;
 import lsfusion.gwt.client.navigator.window.GAbstractWindow;
 import lsfusion.gwt.client.navigator.window.GCustomWindowNavigator;
 import lsfusion.gwt.client.navigator.window.GNavigatorWindow;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -80,5 +86,26 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         GNavigatorWindow window = new GNavigatorWindow();
         new GCustomWindowNavigator().updateWindow(window, navigator, null, PValue.getPValue("<div></div>"));
         assertEquals("<div></div>", window.custom);
+    }
+    // at start the navigator opens the first folder of the root window that is shown: what is in a hidden one no window
+    // draws (GAbstractNavigatorView.forEachDrawn), so it would open to nothing. The navigator is drawn once the changes
+    // the start brings are all written, as MainFrame.applyNavigatorChanges writes them - a window's CUSTOM before the
+    // folder's SHOWIF here
+    public void testTheFolderOpenedAtStartIsTheFirstOneShown() {
+        GNavigatorWindow rootWindow = new GNavigatorWindow() {
+            @Override public GAbstractNavigatorView createView(GINavigatorController controller) {
+                return new GAbstractNavigatorView(this, new SimplePanel()) {
+                    @Override public void refresh(LinkedHashSet<GNavigatorElement> elements, GNavigatorElement selected) { }
+                };
+            }
+        };
+        rootWindow.canonicalName = "System.root";
+        navigator.getRoot().window = rootWindow;
+        GNavigatorElement other = element(new GNavigatorFolder(), "Test.other", navigator.getRoot());
+        navigator.initializeNavigatorViews(Collections.singletonList(rootWindow));
+        new GCustomWindowNavigator().updateWindow(new GNavigatorWindow(), navigator, null, PValue.getPValue("<div></div>"));
+        new GShowIfElementNavigator("Test.admin").update(navigator, null, null); // its SHOWIF false
+        navigator.update(); // the first one, which opens the folder
+        assertEquals(Collections.singletonList(other), activated);
     }
 }

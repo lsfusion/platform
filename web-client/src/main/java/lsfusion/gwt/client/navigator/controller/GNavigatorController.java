@@ -136,7 +136,8 @@ public abstract class GNavigatorController implements GINavigatorController {
                 // the root strip stays even when empty: unlike logo/system it is not auto-sized along the navbar, so
                 // it always keeps its declared flex share and is the one that keeps the logo at the start and the
                 // system icons at the end
-                visibleElements.put(window, window.visible && (window.isCustom() || window.isRoot() || !entry.getValue().isEmpty()));
+                visibleElements.put(window, window.visible && (window.isCustom() || window.isRoot()
+                        || entry.getValue().stream().anyMatch(element -> element.getHiddenBy() == null)));
             }
         }
         updateVisibility(visibleElements);
@@ -171,11 +172,10 @@ public abstract class GNavigatorController implements GINavigatorController {
         return selectedElements;
     }
 
-    // deliberately not skipping hidden elements: the folder is picked before the view's hide check, so a hidden
-    // first folder is opened at start as well
+    // the first folder the root window draws: a hidden one would open to nothing (GAbstractNavigatorView.forEachDrawn)
     private GNavigatorElement getFirstFolder(LinkedHashSet<GNavigatorElement> elements) {
         for (GNavigatorElement element : elements)
-            if (element.isFolder() && !elements.contains(element.parent)) // only root elements, children are drawn recursively
+            if (element.isFolder() && !elements.contains(element.parent) && element.getHiddenBy() == null) // only root elements, children are drawn recursively
                 return element;
         return null;
     }

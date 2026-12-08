@@ -8,6 +8,7 @@ import com.google.gwt.dom.client.NodeList;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.ui.RootPanel;
 import com.google.gwt.user.client.ui.Widget;
+import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
@@ -79,6 +80,23 @@ public class NavigatorButtonsTest extends GWTTestCase {
     @Override
     protected void gwtTearDown() {
         places.removeFromParent();
+    }
+
+    // a window draws nothing under a hidden folder - its own SHOWIF, or a folder's above it -, wherever the folder is
+    // drawn: here a folder above the window's elements, in no bucket of the window, as when another window draws it.
+    // A React view of the window is told the elements are hidden, as the navigator's state says them (buildData)
+    public void testNothingUnderAHiddenFolderIsDrawnInAnotherWindow() {
+        LinkedHashSet<GNavigatorElement> bucket = new LinkedHashSet<>(levels.subList(2, 4)); // what level1 holds
+        assertEquals("[Buttons.level2, Buttons.level3]", drawn(bucket).toString());
+        levels.get(1).hide = true;
+        assertEquals("[]", drawn(bucket).toString());
+        JavaScriptObject byName = GwtClientUtils.getField(ReactNavigatorView.buildData(bucket, null), "byName");
+        assertTrue(GwtClientUtils.isField(GwtClientUtils.getField(byName, "Buttons.level3"), "hidden", true));
+    }
+    private ArrayList<String> drawn(LinkedHashSet<GNavigatorElement> bucket) {
+        ArrayList<String> drawn = new ArrayList<>();
+        GAbstractNavigatorView.forEachDrawn(window, bucket, (element, level) -> drawn.add(element.canonicalName));
+        return drawn;
     }
 
     // both the constructor and change() used to give a flat row the depth classes of the standard toolbar

@@ -447,6 +447,12 @@ public abstract class UiTest {
                 + " } return false; }")));
     }
 
+    // whether the layout shows a window: it hides one with display none - an unpinned toolbar, slid out of the viewport,
+    // is still shown
+    protected static boolean shown(Locator window) {
+        return !"none".equals(window.evaluate("element => element.style.display"));
+    }
+
     // until the grids have asked for their page sizes and got the answers: a grid measured asks the server for the rows its
     // place has room for a second later, and every answer to its form measures the form again (GFormLayout.update) - so
     // what a test changes after this is measured only by what the change itself sets off

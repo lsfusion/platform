@@ -49,7 +49,7 @@ public class ReactNavigatorView extends ParkedNavigatorView {
         for (GNavigatorElement element : elements) {
             String image = element.image != null ? element.image.createImageHTML() : null;
             JavaScriptObject entry = createEntry(data, element.canonicalName, element.caption, image,
-                    element.platformDrawn, element.elementClass, element.hide, element.isFolder(),
+                    element.platformDrawn, element.elementClass, element.getHiddenBy() != null, element.isFolder(),
                     element.equals(selected));
             for (GNavigatorElement child : element.children)
                 if (elements.contains(child))

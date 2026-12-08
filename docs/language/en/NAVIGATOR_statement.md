@@ -177,7 +177,7 @@ The `CUSTOM` option gives the [windows](../paradigm/Navigator_design.md) a [Reac
         
 - `SHOWIF showIfExpr`
 
-    Specifying a property that determines visibility of the navigator element. If the return value of this navigator element is `NULL`, then navigator element will not be displayed.
+    Specifying a property that determines visibility of the navigator element. If the return value of this navigator element is `NULL`, then navigator element will not be displayed. The `SHOWIF` of a folder also hides what is in it, in whichever window that is displayed.
 
     - `showIfExpr`
 

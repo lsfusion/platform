@@ -1,0 +1,25 @@
+MODULE UiNavigatorShowIf;
+
+REQUIRE SystemEvents;
+
+// UiNavigatorShowIfIT: a folder of the root window SHOWIF shows while a flag is on, whose element the toolbar window
+// draws - the toggle that turns the flag off, hiding the folder
+
+uiNsOn = DATA BOOLEAN ();
+
+uiNsHide 'Hide the folder' () {
+    uiNsOn() <- NULL;
+    APPLY;
+}
+
+// on at a test's start, whatever an attempt before it left
+uiNsShow () {
+    uiNsOn() <- TRUE;
+    APPLY;
+}
+
+NAVIGATOR {
+    NEW FOLDER uiNs 'UI navigator SHOWIF' WINDOW toolbar SHOWIF uiNsOn() {
+        NEW uiNsHide;
+    }
+}

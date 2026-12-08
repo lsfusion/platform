@@ -50,7 +50,8 @@ public abstract class GAbstractNavigatorView {
 
     // which elements of the bucket this window draws, in which order, and at what depth - asked once here, because a
     // custom window hands out the standard buttons, and a template places them at the level the standard panel gives them.
-    // A hidden element is skipped and not descended into either, so a child of a hidden folder is not drawn on its own
+    // A hidden element - by its own SHOWIF or a folder's above it, in this window or another - is skipped and not
+    // descended into either
     static void forEachDrawn(GNavigatorWindow window, LinkedHashSet<GNavigatorElement> elements, BiConsumer<GNavigatorElement, Integer> drawn) {
         for (GNavigatorElement element : elements)
             if (!elements.contains(element.parent)) // only root elements, the rest are reached from them
@@ -58,7 +59,7 @@ public abstract class GAbstractNavigatorView {
     }
 
     private static void drawElement(GNavigatorWindow window, GNavigatorElement element, LinkedHashSet<GNavigatorElement> elements, int level, BiConsumer<GNavigatorElement, Integer> drawn) {
-        if (element.hide)
+        if (element.getHiddenBy() != null)
             return;
 
         drawn.accept(element, level);

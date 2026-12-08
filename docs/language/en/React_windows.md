@@ -43,7 +43,7 @@ and each element contains:
 | `caption`, `elementClass` | Its caption and CSS class, the current ones — a `HEADER` or `CLASS` expression is applied as it changes. The caption is drawn with [`<Caption value={e.caption}/>`](React_rendering.md#caption) |
 | `image` | Its icon, drawn with `<Image value={e.image}/>` — see [Image rendering](React_rendering.md#image) — or `null` |
 | `folder` | Whether it is a folder rather than an action |
-| `hidden` | Whether `SHOWIF` currently hides it. Unlike the standard toolbar, which simply omits such an element, the projection keeps it, so the component decides how to treat it |
+| `hidden` | Whether `SHOWIF` currently hides it — its own, or that of a folder above it, whichever window the folder is in. Unlike the standard toolbar, which simply omits such an element, the projection keeps it, so the component decides how to treat it |
 | `selected` | Whether it is the selected element **of this window** |
 | `children` | The canonical names of its children that this window draws |
 
@@ -253,7 +253,7 @@ Each entry in `byName` has:
 | --- | --- |
 | `name` | Its own canonical name, so a component that was handed the entry alone can still place the window |
 | `caption` | Its caption - the one the standard layout writes on the tab of windows that share a place. A window declared without a caption, as the system windows are, has its name |
-| `hidden` | Whether the standard layout would not show the window now: `HIDE WINDOW` hides it, or it is a navigator window with nothing to draw - the selected folder has no elements for it -, other than `System.root` and a window with a `CUSTOM`. While `hidden` is set in the entry, `<Platform>` hides the place. The component reads it to collapse its own markup around the place |
+| `hidden` | Whether the standard layout would not show the window now: `HIDE WINDOW` hides it, or it is a navigator window with nothing to draw - the selected folder has no elements for it, or `SHOWIF` hides them all -, other than `System.root` and a window with a `CUSTOM`. While `hidden` is set in the entry, `<Platform>` hides the place. The component reads it to collapse its own markup around the place |
 | `vertical` | Whether the window draws its buttons in a column. The "Navbar: Vertical" design setting turns `System.logo`, `System.root` and `System.system` so, whoever lays them out |
 
 `props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods — `exec`, `eval`, `evalAction`, `change`, `activate` — for calls in the navigator's session. The windows are drawn and changed by the platform, and nothing about their arrangement is the platform's.

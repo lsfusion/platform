@@ -214,12 +214,6 @@ public class UiWindowsLayoutIT extends UiTest {
         assertEquals(false, shown(toolbar));
     }
 
-    // whether the layout shows a window: it hides one with display none - an unpinned toolbar, slid out of the viewport,
-    // is still shown
-    private static boolean shown(Locator window) {
-        return !"none".equals(window.evaluate("element => element.style.display"));
-    }
-
     private static int width(Locator element) {
         return ((Number) element.evaluate("element => element.offsetWidth")).intValue();
     }
