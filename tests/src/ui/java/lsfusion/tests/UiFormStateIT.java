@@ -124,6 +124,25 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
+    // a popup container is a container that collapses: in `components`, collapsed while it is closed, opened by
+    // expandContainer and closed by collapseContainer as a click on its button does - its ON COLLAPSE run once, the
+    // focus inside it as it closes -, and where what is in it is; one whose button is not shown is not opened
+    @Test
+    public void aPopupOpensAndClosesAsAContainerThatCollapses() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsTabs", items);
+        assertEquals("[true,\"uiFsTabPop\"]", kept.value("JSON.stringify([s.components.uiFsTabPop.collapsed, s.properties.popNote.component])"));
+        kept.answer("form.expandContainer('uiFsTabPop')");
+        kept.waitFor("s.components.uiFsTabPop.collapsed === false"
+                + " && !!document.activeElement && !!document.activeElement.closest('[data-tippy-root]')");
+        kept.answer("form.collapseContainer('uiFsTabPop')");
+        kept.waitFor("s.components.uiFsTabPop.collapsed === true");
+        assertEquals(true, kept.value("s.properties.popCollapses.value === 1"));
+        assertEquals("[\"uiFsTabLastPop\",\"uiFsTabLast\"]", kept.value("JSON.stringify([s.properties.moreNote.component, s.components.uiFsTabLastPop.parent])"));
+        assertTrue(kept.refusal("form.expandContainer('uiFsTabLastPop')").contains("is not shown"));
+        close(form);
+    }
+
     // the tabs and the containers that collapse, as the form's calls take them: each by its name - not the tabbed
     // container, which no call takes -, as a React view's entry of a component is, and whether a tab is active or a
     // container collapsed - a tab with nothing shown hidden, which activateTab refuses -; and as the calls change them.

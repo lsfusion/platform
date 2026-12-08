@@ -135,24 +135,25 @@ public class GFormState {
     }
 
     // ===== THE COMPONENTS the form's controller's calls take - a tab (activateTab): a container, or a property or a
-    // table a tabbed container has as a tab of its own, PROPERTY(...), GRID(...); a container its caption collapses
-    // (collapseContainer, expandContainer) -, by their names in the design, as those calls find them
+    // table a tabbed container has as a tab of its own, PROPERTY(...), GRID(...); a container its caption collapses, a
+    // popup container (collapseContainer, expandContainer) -, by their names in the design, as those calls find them
     // (GFormController.readComponent): the first component of a name (GComponent.findComponentBySID), a grid's record
     // walked too - FORMS gives two containers one name (FormView.getComponentBySID) -, none with no name, as a
     // drill-down form's are, none a CUSTOM REACT component draws or places, which they refuse.
     // Each as a React view's entry of a component is - a container's caption and image, read with no value of the
     // platform's, which keeps them on the container (setContainerCaption, setContainerImage) -; a tab's `active`,
     // whether its container shows it selected, and `hidden` while its container does not show it - activateTab refuses
-    // it then -; a collapsible container's `collapsed`; and a container's debugInfo, as its detailed tooltip shows it
-    // (GContainer.getTooltip): where the design creates it, its NEW statement - no canonical name: its name is its key
-    // here -; and `parent`, where it is (getPlace), none at the form's top. A property's or a table's tab has neither
-    // caption nor debugInfo: a property's are in its entry
+    // it then -; a collapsible container's `collapsed`, a popup container's while it is closed; and a container's
+    // debugInfo, as its detailed tooltip shows it (GContainer.getTooltip): where the design creates it, its NEW
+    // statement - no canonical name: its name is its key here -; and `parent`, where it is (getPlace), none at the
+    // form's top. A property's or a table's tab has neither caption nor debugInfo: a property's are in its entry
     private void writeComponents(JavaScriptObject components, GComponent parent, HashSet<String> named) {
         for (GComponent component : parent.getChildren()) {
             if (component.sID != null && named.add(component.sID) && component.getReactPlace() == null) {
                 TabbedContainerView tabbedView = form.getTabbedView(component);
                 CollapsiblePanel panel = tabbedView == null && component instanceof GContainer ? form.getCollapsiblePanel((GContainer) component) : null;
-                if (tabbedView != null || panel != null) {
+                PopupButton popup = tabbedView == null && panel == null && component instanceof GContainer ? form.getPopupButton((GContainer) component) : null;
+                if (tabbedView != null || panel != null || popup != null) {
                     JavaScriptObject entry = newObject();
                     if (component instanceof GContainer) {
                         GContainer box = (GContainer) component;

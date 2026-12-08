@@ -1593,13 +1593,18 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // platform-drawn one React places no caption - what collapseContainer and expandContainer take, and the form's
     // state says (GFormState)
     public CollapsiblePanel getCollapsiblePanel(GContainer container) {
-        GAbstractContainerView parentContainerView = container.container != null ? formLayout.getContainerView(container.container) : null;
-        Widget childWidget = parentContainerView != null ? parentContainerView.getChildWidget(container) : null;
+        Widget childWidget = getChildWidget(container);
         return childWidget instanceof CollapsiblePanel ? (CollapsiblePanel) childWidget : null;
     }
-    // ... and whether its own tab or caption hides a component from the user: a tab its tabbed container does not show
-    // selected, a container collapsed - what the form's state says of what it gives (GFormState: `components`' active
-    // and collapsed, and so what hides a property, up from its `component`)
+    // ... and the button a popup container is opened by, null where it has none - what they open and close
+    public PopupButton getPopupButton(GContainer container) {
+        Widget childWidget = getChildWidget(container);
+        return childWidget instanceof PopupButton ? (PopupButton) childWidget : null;
+    }
+    // ... and whether its own tab, caption or popup hides a component from the user: a tab its tabbed container does
+    // not show selected, a container collapsed, a popup container closed - what the form's state says of what it gives
+    // (GFormState: `components`' active and collapsed, and so what hides a property, up from its `component`), and what
+    // no popup is opened under (changeUserCollapsed)
     public boolean isNotShown(GComponent component) {
         TabbedContainerView tabbedView = getTabbedView(component);
         if (tabbedView != null)
@@ -1607,7 +1612,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (!(component instanceof GContainer))
             return false;
         CollapsiblePanel panel = getCollapsiblePanel((GContainer) component);
-        return panel != null && panel.collapsed;
+        if (panel != null)
+            return panel.collapsed;
+        PopupButton popup = getPopupButton((GContainer) component);
+        return popup != null && !popup.isOpen();
+    }
+    private Widget getChildWidget(GContainer container) {
+        GAbstractContainerView parentContainerView = container.container != null ? formLayout.getContainerView(container.container) : null;
+        return parentContainerView != null ? parentContainerView.getChildWidget(container) : null;
     }
 
     private void modifyFormChangesWithModifyObjectAsyncs(final int currentDispatchingRequestIndex, GFormChanges fc) {
@@ -1899,19 +1911,33 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 call.onCancel();
         });
     }
-    // ... and a container collapsed or expanded: one with a caption that collapses it - the user has nothing else to
-    // click
+    // ... and a container collapsed or expanded: one with a caption that collapses it, or a popup container, closed or
+    // opened - the user has nothing else to click
     public JavaScriptObject changeUserCollapsed(String surface, String name, boolean collapsed) {
         String errorPrefix = controllerPrefix(surface);
         GContainer container = readContainer(errorPrefix, name);
         CollapsiblePanel panel = getCollapsiblePanel(container);
-        if (panel == null)
-            throw refusal(errorPrefix + "container '" + name + "' is not collapsible: it has no caption that collapses it");
+        PopupButton popup = panel == null ? getPopupButton(container) : null;
+        if (panel == null && popup == null)
+            throw refusal(errorPrefix + "container '" + name + "' is not collapsible: it has no caption that collapses it, nor is it a popup");
+        // a popup is opened from its button, which the user sees - open, it would show over what is shown instead: the
+        // page shows the button (what SHOWIF, React hide), and nothing it is in hides it - a tab, a caption, a popup,
+        // closed at once, though a popup stays on the page for its animation
+        if (popup != null && !collapsed) {
+            boolean shown = GwtClientUtils.isShowing(popup);
+            for (GComponent parent = container.getHiddenContainer(); shown && parent != null; parent = parent.getHiddenContainer())
+                shown = !isNotShown(parent);
+            if (!shown)
+                throw refusal(errorPrefix + "popup container '" + name + "' is not shown, so it cannot be opened");
+        }
         return requestPromise(call -> {
-            if (panel.collapsed == collapsed)
+            if (isNotShown(container) == collapsed)
                 call.onCancel();
             else {
-                panel.setCollapsed(collapsed); // as the click does (CollapsiblePanel.toggleCollapsed)
+                if (panel != null) // as a click does, on the caption (CollapsiblePanel.toggleCollapsed), on the button
+                    panel.setCollapsed(collapsed);
+                else
+                    popup.setOpen(!collapsed);
                 call.onSuccess(setContainerCollapsed(container, collapsed));
             }
         });

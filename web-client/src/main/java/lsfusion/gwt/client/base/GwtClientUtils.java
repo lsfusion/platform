@@ -1134,6 +1134,16 @@ public class GwtClientUtils {
             blurredTippy = prevBlurredTippy;
         }
     };
+    // ... and shown, silently as well: with no show action run
+    public static void showTippy(JavaScriptObject popup, boolean silent) {
+        boolean prevSilentTippy = silentTippy;
+        silentTippy = silent;
+        try {
+            showTippy(popup);
+        } finally {
+            silentTippy = prevSilentTippy;
+        }
+    }
 
     public static native void enableTippy(JavaScriptObject tippy)/*-{
         tippy.enable();
@@ -1159,6 +1169,10 @@ public class GwtClientUtils {
 
     public static native void showTippy(JavaScriptObject tippy)/*-{
         tippy.show();
+    }-*/;
+    // whether a tippy is shown, from its show() on till its hide()
+    public static native boolean isTippyVisible(JavaScriptObject tippy)/*-{
+        return tippy.state.isVisible;
     }-*/;
     public static void hideAndDestroyTippyPopup(JavaScriptObject popup, boolean silent) {
         hideTippy(popup, silent, false);

@@ -100,6 +100,18 @@ DESIGN uiFsTabs {
         NEW uiFsTabLast { caption = 'Last'; MOVE PROPERTY(lastNote); }
     }
 }
+// ... with a popup container beside its tabs and another in its last tab, and how many times the first was collapsed
+uiFsPopNote 'Pop note' = DATA STRING[20] ();
+uiFsMoreNote 'More note' = DATA STRING[20] ();
+uiFsPopCollapses 'Pop collapses' = DATA LOCAL INTEGER ();
+EXTEND FORM uiFsTabs PROPERTIES() popNote = uiFsPopNote, moreNote = uiFsMoreNote, popCollapses = uiFsPopCollapses;
+DESIGN uiFsTabs {
+    NEW uiFsTabPop { caption = 'Pop'; popup = TRUE; MOVE PROPERTY(popNote); }
+    uiFsTabLast { NEW uiFsTabLastPop { caption = 'More'; popup = TRUE; MOVE PROPERTY(moreNote); } }
+}
+EXTEND FORM uiFsTabs
+    EVENTS ON COLLAPSE uiFsTabPop { uiFsPopCollapses() <- (OVERRIDE uiFsPopCollapses(), 0) + 1; }
+;
 
 // the navigator's controller, kept by the JS function of this navigator element
 uiFsKeepNavigator 'Keep navigator' () { INTERNAL CLIENT 'uiFsKeepNavigator'; }
