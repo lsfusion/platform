@@ -10,7 +10,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 // COLLAPSE CONTAINER and EXPAND CONTAINER as the browser shows them (UiCollapse.lsf): the server sends the containers
 // an action collapsed and expanded with the answer to the request it ran in, and the client folds and unfolds them. And
 // the other way round, a popup container opened and closed: the client sends the server the popup collapsed and expanded,
-// a popup in a tab that SHOWIF hides and shows too
+// a popup in a tab that SHOWIF hides and shows too, and a click into a popup as it fades in
 public class UiCollapseIT extends UiTest {
 
     // in a form a code customizes - a copy of the form, with containers of its own - a COLLAPSE of the form's container
@@ -76,6 +76,19 @@ public class UiCollapseIT extends UiTest {
         tab.click();
         openPopup(form);
         assertThat(value(page.locator("[data-tippy-root]"), "uiCollapseTabInside")).hasText("Read");
+        closePopup();
+        close(form);
+    }
+
+    // a click into a popup as it fades in keeps the focus where the click put it, which the popup took back to itself once
+    // its fade-in was over
+    @Test
+    public void aClickIntoAPopupAsItFadesInKeepsTheFocus() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        openPopup(form);
+        page.locator("[data-tippy-root] [lsfusion-container='PROPERTY(uiCollapseTabNote())']").click();
+        page.waitForFunction("() => { const root = document.querySelector('[data-tippy-root]'); return !!root && root._tippy.state.isShown; }");
+        assertThat(page.locator("[data-tippy-root] [lsfusion-container='PROPERTY(uiCollapseTabNote())']:focus-within")).hasCount(1);
         closePopup();
         close(form);
     }

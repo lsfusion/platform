@@ -1249,7 +1249,10 @@ public class GwtClientUtils {
                 @GwtClientUtils::setHideOnBlur(*)(instance);
             },
             onShown: function(instance) {
-                instance.popper.firstChild.focus(); // we need to set focus inside to make focusOut work
+                // we need to set focus inside to make focusOut work - unless it is there already, or in a popup opened
+                // from it: a click into the popup as it fades in, a property the form focuses in it
+                if (@lsfusion.gwt.client.base.FocusUtils::getFocusedChild(*)(instance.popper) == null)
+                    instance.popper.firstChild.focus();
             },
 
             onShow: function(instance) {

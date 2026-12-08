@@ -97,10 +97,11 @@ EXTEND FORM uiCollapseLate
     PROPERTIES() uiCollapseLateFold NOWAIT, uiCollapseLateUnfold NOWAIT
 ;
 
-// a form with a popup container in a tab that SHOWIF hides - shown as the form opens -, another tab, and two actions
-// that hide the tab and show it again
+// a form with a popup container in a tab that SHOWIF hides - shown as the form opens, with a property to edit in it -,
+// another tab, and two actions that hide the tab and show it again
 uiCollapseTabGone 'Tab gone' = DATA LOCAL BOOLEAN ();
 uiCollapseTabInside 'Tab inside' = DATA LOCAL STRING[50] ();
+uiCollapseTabNote 'Tab note' = DATA LOCAL STRING[50] ();
 uiCollapseTabOther 'Tab other' = DATA LOCAL STRING[50] ();
 
 uiCollapseHideTab 'Hide the tab' () {
@@ -113,7 +114,7 @@ uiCollapseShowTab 'Show the tab' () {
 
 FORM uiCollapseTab 'Collapse tab'
     PROPERTIES() READONLY uiCollapseTabInside, uiCollapseTabOther
-    PROPERTIES() uiCollapseHideTab, uiCollapseShowTab
+    PROPERTIES() uiCollapseTabNote, uiCollapseHideTab, uiCollapseShowTab
     EVENTS ON INIT {
         uiCollapseTabInside() <- 'Read';
     }
@@ -129,6 +130,7 @@ DESIGN uiCollapseTab {
                 caption = 'Tab pop';
                 popup = TRUE;
                 MOVE PROPERTY(uiCollapseTabInside());
+                MOVE PROPERTY(uiCollapseTabNote());
             }
         }
         NEW uiCollapseTabSecond {
