@@ -4,8 +4,11 @@ import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.base.GDebugPoint;
 import lsfusion.gwt.client.base.Result;
+import lsfusion.gwt.client.base.view.CollapsiblePanel;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.form.controller.GFormController;
+import lsfusion.gwt.client.form.design.GComponent;
+import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.filter.GFilterGroupController;
 import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.filter.user.GFilter;
@@ -25,6 +28,8 @@ import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -90,12 +95,15 @@ public class GFormState {
         // -, nowhere for a form the platform makes. Not in its address: the calls take a form by its name, label and window
         setField(state, "debugInfo", GDebugPoint.writeDebugInfo(model.canonicalName, model.creationPath, model.path));
 
+        JavaScriptObject components = newBareObject();
+        writeComponents(components, model.mainContainer, new HashSet<>(Collections.singletonList(model.mainContainer.sID)));
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)
             if (property.groupObject == null && isNamed(property))
                 setField(properties, property.integrationSID, writePanelEntry(property));
         setField(state, "properties", properties);
         setField(state, "filterGroups", writeFilterGroups(null));
+        setField(state, "components", components);
 
         JavaScriptObject groupNodes = newBareObject(), treeNodes = newBareObject();
         for (GGroupObject group : model.groupObjects)
@@ -121,6 +129,42 @@ public class GFormState {
         emitPresent(target, "caption", model.mainContainer.caption);
         setFlag(target, "current", form.isCurrent());
         setFlag(target, "blocked", form.isBlocked());
+    }
+
+    // ===== THE COMPONENTS the form's controller's calls take - a tab (activateTab): a container, or a property or a
+    // table a tabbed container has as a tab of its own, PROPERTY(...), GRID(...); a container its caption collapses
+    // (collapseContainer, expandContainer) -, by their names in the design, as those calls find them
+    // (GFormController.readComponent): the first component of a name (GComponent.findComponentBySID), a grid's record
+    // walked too - FORMS gives two containers one name (FormView.getComponentBySID) -, none with no name, as a
+    // drill-down form's are, none a CUSTOM REACT component draws or places, which they refuse.
+    // Each as a React view's entry of a component is - a container's caption and image, read with no value of the
+    // platform's, which keeps them on the container (setContainerCaption, setContainerImage) -; a tab's `active`,
+    // whether its container shows it selected, and `hidden` while its container does not show it - activateTab refuses
+    // it then -; a collapsible container's `collapsed`. A property's or a table's tab has no caption: a property's is
+    // in its entry
+    private void writeComponents(JavaScriptObject components, GComponent parent, HashSet<String> named) {
+        for (GComponent component : parent.getChildren()) {
+            if (component.sID != null && named.add(component.sID) && component.getReactPlace() == null) {
+                TabbedContainerView tabbedView = form.getTabbedView(component);
+                CollapsiblePanel panel = tabbedView == null && component instanceof GContainer ? form.getCollapsiblePanel((GContainer) component) : null;
+                if (tabbedView != null || panel != null) {
+                    JavaScriptObject entry = newObject();
+                    if (component instanceof GContainer) {
+                        GContainer box = (GContainer) component;
+                        for (GPropertyReader reader : present(box.getLabelReaders()))
+                            emitAttribute(entry, reader, null, box, GValueFormat.JSON);
+                    }
+                    boolean notShown = form.isNotShown(component);
+                    if (tabbedView != null) {
+                        setField(entry, "active", !notShown);
+                        emitHidden(entry, tabbedView.isTabVisible(component));
+                    } else
+                        setField(entry, "collapsed", notShown);
+                    setField(components, component.sID, entry);
+                }
+            }
+            writeComponents(components, component, named);
+        }
     }
 
     // a property the form's controller names - by its name in its group, as readClassicProperty reads one: it has

@@ -25,7 +25,9 @@ public class UiFormStateIT extends UiTest {
 
     // a form drawn by the platform and the same form with its rows and its tree drawn by a React view have one state:
     // their groups - their columns, rows, cells, current rows, sortings, filters and filter groups -, their tree and
-    // their properties of the form level; only the views the platform's table may switch to are the platform's alone
+    // their properties of the form level; only the views the platform's table may switch to are the platform's alone,
+    // and what the server holds back: the platform's design puts notes into a tab not selected and a collapsed
+    // container, the React form shows them in neither
     @Test
     public void theStateIsTheSameWhoeverDrawsTheForm() throws Exception {
         String[] items = seed();
@@ -95,6 +97,62 @@ public class UiFormStateIT extends UiTest {
             action(form, "formApply").click(); // a form with changes would ask before it closes
             close(form);
         }
+    }
+
+    // a property or a table a tabbed container has as a tab of its own is a tab as a container is: in `components` by
+    // its name in the design, PROPERTY(...) or GRID(...), active while it is selected, selected by activateTab - a name
+    // no component has refused -
+    @Test
+    public void aPropertyOrATableIsATabAsAContainerIs() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsTabs", items);
+        String tabs = "(c => JSON.stringify(['GRID(r)', 'PROPERTY(tabNote)', 'uiFsTabLast'].map(tab => c[tab].active)))(s.components)";
+        assertEquals("[true,false,false]", kept.value(tabs));
+        assertEquals(false, kept.value("'caption' in s.components['PROPERTY(tabNote)']"));
+        kept.answer("form.activateTab('PROPERTY(tabNote)')");
+        kept.waitFor("s.components['PROPERTY(tabNote)'].active === true && s.components['GRID(r)'].active === false");
+        kept.answer("form.activateTab('GRID(r)')");
+        kept.waitFor("s.components['GRID(r)'].active === true");
+        assertTrue(kept.refusal("form.activateTab('PROPERTY(nothing)')").contains("unknown tab 'PROPERTY(nothing)'"));
+        close(form);
+    }
+
+    // the tabs and the containers that collapse, as the form's calls take them: each by its name - not the tabbed
+    // container, which no call takes -, as a React view's entry of a component is, and whether a tab is active or a
+    // container collapsed - a tab with nothing shown hidden, which activateTab refuses -; and as the calls change them.
+    // None a CUSTOM REACT component draws or places, which the calls refuse
+    @Test
+    public void theStateGivesTheTabsAndTheContainersThatCollapse() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsPlatform", items);
+        assertEquals("[\"Main\",true,false,false,true,false,\"Details\",true,false]", kept.value("(c => JSON.stringify([c.uiFsMain.caption,"
+                + " c.uiFsMain.active, 'hidden' in c.uiFsMain, c.uiFsGone.active, c.uiFsGone.hidden, c.uiFsLast.active,"
+                + " c.uiFsDetails.caption, c.uiFsDetails.collapsed, 'uiFsPages' in c]))(s.components)"));
+        assertTrue(kept.refusal("form.activateTab('uiFsGone')").contains("is not shown"));
+        kept.answer("form.activateTab('uiFsLast')");
+        kept.waitFor("s.components.uiFsLast.active === true && s.components.uiFsMain.active === false");
+        kept.answer("form.expandContainer('uiFsDetails')"); // collapsed by the design
+        kept.waitFor("s.components.uiFsDetails.collapsed === false");
+        kept.answer("form.collapseContainer('uiFsDetails')");
+        kept.waitFor("s.components.uiFsDetails.collapsed === true");
+        close(form);
+
+        form = keep("UiFormState.uiFsReact", items);
+        assertEquals(false, kept.value("'uiFsRowsDetails' in s.components"));
+        assertTrue(kept.refusal("form.collapseContainer('uiFsRowsDetails')").contains("CUSTOM REACT"));
+        close(form);
+    }
+
+    // of two containers of one name - a form of two forms (FORMS) has them, the second collapsed here - the calls take
+    // the first, and so does the state
+    @Test
+    public void theStateGivesTheFirstContainerOfAName() throws Exception {
+        Locator form = open(FOLDER, "UiFormState.uiFsParts");
+        page.evaluate("() => { delete window.uiFsForm; }");
+        action(form, "uiFsKeep").click();
+        kept.drawn();
+        assertEquals(false, kept.value("s.components.uiFsPart.collapsed"));
+        close(form);
     }
 
     // the navigator's state lists the open forms by the address a call of a form takes - the current one said so - and
@@ -179,11 +237,14 @@ public class UiFormStateIT extends UiTest {
     }
 
     // ... and its state as JSON - its properties, its groups but the views a platform's table may switch to, and its
-    // trees, but where each is declared (debugInfo), in a form of its own -, and the form closed again
+    // trees, but where each is declared (debugInfo), in a form of its own, and whether the server holds its values back
+    // (pending), which goes by its design -, and the form closed again
     private String state(String name, String[] items) {
         Locator form = keep(name, items);
         String state = (String) kept.value("JSON.stringify({properties: s.properties, groups: s.groups, trees: s.trees},"
-                + " (field, value) => field === 'listView' || field === 'listViews' || field === 'debugInfo' ? undefined : value)");
+                + " (field, value) => field === 'listView' || field === 'listViews' || field === 'debugInfo'"
+                + " || field === 'pending'"
+                + " ? undefined : value)");
         close(form);
         return state;
     }

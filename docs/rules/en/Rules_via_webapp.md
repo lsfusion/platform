@@ -15,7 +15,7 @@ title: 'Rules: browser WebMCP tools'
 
 For example, posting the current invoice with the form's action, where it has one, is done with `lsfusion_client`; posting the invoices of a month with an action of the application that no form offers, with `lsfusion_exec`.
 
-2. The assistant SHOULD perform with the page's tools every operation they perform, rather than with clicks, typing or scripts on the page: a click depends on the current layout. It SHOULD read what the client has — the open forms, a form's rows and values, the names and keys the calls take, but a tab's and a container's, which only the page shows — with `lsfusion_client_state`, rather than from the page: the page has only what it draws, as the user sees it.
+2. The assistant SHOULD perform with the page's tools every operation they perform, rather than with clicks, typing or scripts on the page: a click depends on the current layout. It SHOULD read what the client has — the open forms, a form's rows and values, the names and keys the calls take — with `lsfusion_client_state`, rather than from the page: the page has only what it draws, as the user sees it.
 
 ## Customization
 

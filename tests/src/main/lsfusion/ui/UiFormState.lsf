@@ -14,6 +14,13 @@ uiFsMoment 'Moment' = DATA DATETIME (UiFsItem);
 uiFsZMoment 'Zoned moment' = DATA ZDATETIME (UiFsItem);
 uiFsParent = DATA UiFsItem (UiFsItem);
 uiFsShown = DATA BOOLEAN (UiFsItem); // the items of the test that seeded last: the forms show only them
+// notes of the form level in the platform form's design, the items' grid in the first of its three tabs: the second
+// shown only while its note is - not as the form opens: a tab with nothing shown -, and in the third a container its
+// caption collapses, collapsed as the form opens
+uiFsNoteGone 'Gone note' = DATA STRING[20] ();
+uiFsNoteGoneShown = DATA BOOLEAN ();
+uiFsNoteDetails 'Details note' = DATA STRING[20] ();
+uiFsNoteLast 'Last note' = DATA STRING[20] ();
 
 // the form's controller, kept by the JS function of this action (INTERNAL CLIENT), which the action is given it
 uiFsKeep 'Keep' () { INTERNAL CLIENT 'uiFsKeep'; }
@@ -21,6 +28,7 @@ uiFsKeep 'Keep' () { INTERNAL CLIENT 'uiFsKeep'; }
 META uiFsForm(form, caption)
     FORM form caption
         PROPERTIES() uiFsKeep
+        PROPERTIES() noteGone = uiFsNoteGone SHOWIF uiFsNoteGoneShown(), noteDetails = uiFsNoteDetails, noteLast = uiFsNoteLast, goneShown = uiFsNoteGoneShown
         OBJECTS i = UiFsItem PAGESIZE 0
         PROPERTIES(i) name = uiFsName FILTER, qty = uiFsQty, moment = uiFsMoment
         PROPERTIES(i) zmoment = uiFsZMoment
@@ -39,11 +47,57 @@ END
 @uiFsForm(uiFsPlatform, 'State platform');
 @uiFsForm(uiFsReact, 'State React');
 
+DESIGN uiFsPlatform {
+    NEW uiFsPages {
+        tabbed = TRUE;
+        NEW uiFsMain { caption = 'Main'; MOVE BOX(i); }
+        NEW uiFsGone { caption = 'Gone'; MOVE PROPERTY(noteGone); }
+        NEW uiFsLast {
+            caption = 'Last';
+            MOVE PROPERTY(noteLast);
+            NEW uiFsDetails {
+                caption = 'Details';
+                collapsible = TRUE;
+                collapsed = TRUE;
+                MOVE PROPERTY(noteDetails);
+            }
+        }
+    }
+}
+
 DESIGN uiFsReact {
     NEW uiFsRows FIRST {
         custom = r'UiFsRows';
         MOVE BOX(i);
         MOVE BOX(TREE t);
+        NEW uiFsRowsDetails { caption = 'Rows details'; collapsible = TRUE; } // the view's: no call takes it
+    }
+}
+
+// two forms with a container of one name, collapsed in the second, and a form of both (FORMS): two containers of that
+// name in its design
+uiFsNoteA 'Note A' = DATA STRING[20] ();
+uiFsNoteB 'Note B' = DATA STRING[20] ();
+FORM uiFsPartA 'Part A' PROPERTIES() noteA = uiFsNoteA;
+DESIGN uiFsPartA { NEW uiFsPart { caption = 'Part'; collapsible = TRUE; MOVE PROPERTY(noteA); } }
+FORM uiFsPartB 'Part B' PROPERTIES() noteB = uiFsNoteB;
+DESIGN uiFsPartB { NEW uiFsPart { caption = 'Part'; collapsible = TRUE; collapsed = TRUE; MOVE PROPERTY(noteB); } }
+FORM uiFsParts 'Parts' FORMS uiFsPartA, uiFsPartB PROPERTIES() uiFsKeep;
+
+// a form whose tabbed container has a table, a property and a container as its tabs, the table's first
+uiFsTabNote 'Tab note' = DATA STRING[20] ();
+FORM uiFsTabs 'Tabs'
+    PROPERTIES() uiFsKeep, tabNote = uiFsTabNote, lastNote = uiFsNoteLast
+    OBJECTS r = UiFsItem PAGESIZE 0
+    PROPERTIES(r) READONLY name = uiFsName
+    FILTERS uiFsShown(r)
+;
+DESIGN uiFsTabs {
+    NEW uiFsTabPages FIRST {
+        tabbed = TRUE;
+        MOVE GRID(r);
+        MOVE PROPERTY(tabNote);
+        NEW uiFsTabLast { caption = 'Last'; MOVE PROPERTY(lastNote); }
     }
 }
 
@@ -58,6 +112,8 @@ NAVIGATOR {
     NEW FOLDER uiFs 'UI form state' WINDOW toolbar {
         NEW uiFsPlatform;
         NEW uiFsReact;
+        NEW uiFsParts;
+        NEW uiFsTabs;
         NEW uiFsKeepNavigator;
     }
 }

@@ -236,7 +236,7 @@ What the user does with the form itself, and with the tabs and the collapsible c
 
 `activate` and `close` act on a form docked into a [forms window](React_windows.md#forms-window), and throw for any other form — a floating one, a popup, a form in a container of another. `activate` throws if the form has not become the current one: its window is not shown, a form opened from it blocks it, or a modal window is open. `close` commits an edit under way in the form first, and throws for a form blocked by a form opened from it. Closing is a request: a form with unsaved changes asks the user first, and stays open if the answer is no. `activate` returns nothing. `close` returns a `Promise`, resolved when the server has answered the close or, if the user answers no, at the answer.
 
-`activateTab` selects only a tab shown in its tabbed container, and throws for a tab hidden by `SHOWIF`. It selects the tab in that container only: a tab inside another tab that is not selected is selected there and shown once the outer tab is selected, by a call of its own. `collapseContainer` and `expandContainer` take a container whose caption collapses it, and throw for any other.
+`activateTab` selects only a tab shown in its tabbed container, and throws for one the container does not show — hidden by `SHOWIF`, or with nothing in it shown —, as the [form's state](#state) says of it. It selects the tab in that container only: a tab inside another tab that is not selected is selected there and shown once the outer tab is selected, by a call of its own. `collapseContainer` and `expandContainer` take a container whose caption collapses it, and throw for any other.
 
 Their `Promise` is resolved when the server has answered the request the call sent. When nothing changes — the tab is already selected, the container is already collapsed or expanded —, nothing is sent, and outside a batch the `Promise` is resolved at once, whatever earlier request is still under way.
 
@@ -288,13 +288,14 @@ Pass `item.objects` from an `'objects'` result straight back as a row, to act on
 
 ### The form's state {#state}
 
-`form.state([filter])` reads what the form has now — its groups, their rows and properties, its sortings and filters — as plain data, whoever draws the form: React views, the platform, or both. It is what a [React view](React_projection.md) is given of the parts it draws, for the whole form and as JSON: a script, or an AI agent of the browser, reads it instead of the page, and acts through the form's controller by the same names. The form's tabs and containers are not in it: [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs) take them by the names the page shows.
+`form.state([filter])` reads what the form has now — its groups, their rows and properties, its sortings and filters — as plain data, whoever draws the form: React views, the platform, or both. It is what a [React view](React_projection.md) is given of the parts it draws, for the whole form and as JSON: a script, or an AI agent of the browser, reads it instead of the page, and acts through the form's controller by the same names. Its tabs and the containers that collapse are in it too, by the names [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs) take.
 
 ```js
 controller.form.state();
 // {
 //   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Invoice', current: true,
 //   properties: { total: { value: 120, readOnly: true, caption: 'Total', type: 'number', askConfirm: false } },
+//   components: { main: { caption: 'Main', active: true }, lines: { caption: 'Lines', active: false }, details: { caption: 'Details', collapsed: false } },
 //   groups: {
 //     l: {
 //       properties: { name: { caption: 'Item', type: 'string', askConfirm: false, noSort: false }, ... },
@@ -318,6 +319,7 @@ controller.form.state();
 | `debugInfo` | What the form's detailed tooltip shows: `canonicalName`, its name, and `declaration`, where the form is declared, as a property's `debugInfo` gives it — its `FORM` statement; of a form a metacode makes, the one the metacode generates, by the [`@` statement](commat_statement.md) that uses it. A form declared in a [customization code](../paradigm/System_SystemEvents.md), which the database stores, has no `path` there, and a form opened with its own customization code neither: what opens is a copy that code declares. A form the platform makes has no `declaration` |
 | `properties` | The properties of the empty group, by name: each its `value` and its attributes |
 | `filterGroups` | The filter groups of the form level — of filters on no object —, as a group's |
+| `components` | The [tabs and the containers that collapse](#form-tabs) the form's calls take, by their names in the design — none a `CUSTOM REACT` component draws or places —, a container its `caption` and its `image`, an HTML string, where it has them, as a React view is given a [component](React_projection.md#option-locations): a tab's `active`, whether its tabbed container shows it selected, and `hidden` while the container does not show it, which `activateTab` refuses; a collapsible container's `collapsed`. A property or a table a tabbed container has as a tab of its own is in it too, by `PROPERTY(name)` or `GRID(group)`, with its `active` and `hidden` alone: a property's caption is in the property's entry |
 | `groups` | Each object group, by its name |
 | `trees` | Each tree, by its name: `groups`, the names of its groups, top down, and the tree's `orders`, `filters`, `filterProperties`, `filtersManual` and `filtersPending` |
 

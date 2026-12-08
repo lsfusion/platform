@@ -1587,11 +1587,24 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     // the caption a container is collapsed by, null where it has none: a container React draws has no view, a
-    // platform-drawn one React places no caption
-    private CollapsiblePanel getCollapsiblePanel(GContainer container) {
+    // platform-drawn one React places no caption - what collapseContainer and expandContainer take, and the form's
+    // state says (GFormState)
+    public CollapsiblePanel getCollapsiblePanel(GContainer container) {
         GAbstractContainerView parentContainerView = container.container != null ? formLayout.getContainerView(container.container) : null;
         Widget childWidget = parentContainerView != null ? parentContainerView.getChildWidget(container) : null;
         return childWidget instanceof CollapsiblePanel ? (CollapsiblePanel) childWidget : null;
+    }
+    // ... and whether its own tab or caption hides a component from the user: a tab its tabbed container does not show
+    // selected, a container collapsed - what the form's state says of what it gives (GFormState: `components`' active
+    // and collapsed)
+    public boolean isNotShown(GComponent component) {
+        TabbedContainerView tabbedView = getTabbedView(component);
+        if (tabbedView != null)
+            return tabbedView.getSelectedTab() != component;
+        if (!(component instanceof GContainer))
+            return false;
+        CollapsiblePanel panel = getCollapsiblePanel((GContainer) component);
+        return panel != null && panel.collapsed;
     }
 
     private void modifyFormChangesWithModifyObjectAsyncs(final int currentDispatchingRequestIndex, GFormChanges fc) {
@@ -2933,8 +2946,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             tabbedView.activateServerTab(component);
     }
 
-    // a container React draws has no view: nothing to switch
-    private TabbedContainerView getTabbedView(GComponent component) {
+    // the tabbed container a tab is in, null where it has none - a container React draws has no view, nothing to
+    // switch -: what activateTab selects the tab in, and the form's state reads (GFormState)
+    public TabbedContainerView getTabbedView(GComponent component) {
         GAbstractContainerView parentView = component.container != null ? formLayout.getContainerView(component.container) : null;
         return component.isTab() && parentView instanceof TabbedContainerView ? (TabbedContainerView) parentView : null;
     }

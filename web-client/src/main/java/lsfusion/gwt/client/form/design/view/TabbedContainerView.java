@@ -162,4 +162,11 @@ public class TabbedContainerView extends GAbstractContainerView {
     public boolean isTabVisible(GComponent component) {
         return visibleChildren.contains(component);
     }
+
+    // the tab selected, as the panel shows it - none while it shows no tab -, whoever selected it: the user, a call
+    // (activateTab), the server (setActiveTab) - not currentChild, the server's tab, which may be one not shown
+    public GComponent getSelectedTab() {
+        int index = panel.getSelectedTab();
+        return index >= 0 ? visibleChildren.get(index) : null;
+    }
 }
