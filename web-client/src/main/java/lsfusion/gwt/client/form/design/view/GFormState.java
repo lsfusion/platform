@@ -4,7 +4,7 @@ import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.base.GDebugPoint;
 import lsfusion.gwt.client.base.Result;
-import lsfusion.gwt.client.base.view.CollapsiblePanel;
+import lsfusion.gwt.client.base.view.Collapsible;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.GComponent;
@@ -151,9 +151,8 @@ public class GFormState {
         for (GComponent component : parent.getChildren()) {
             if (component.sID != null && named.add(component.sID) && component.getReactPlace() == null) {
                 TabbedContainerView tabbedView = form.getTabbedView(component);
-                CollapsiblePanel panel = tabbedView == null && component instanceof GContainer ? form.getCollapsiblePanel((GContainer) component) : null;
-                PopupButton popup = tabbedView == null && panel == null && component instanceof GContainer ? form.getPopupButton((GContainer) component) : null;
-                if (tabbedView != null || panel != null || popup != null) {
+                Collapsible collapsible = tabbedView == null && component instanceof GContainer ? form.getCollapsible((GContainer) component) : null;
+                if (tabbedView != null || collapsible != null) {
                     JavaScriptObject entry = newObject();
                     if (component instanceof GContainer) {
                         GContainer box = (GContainer) component;

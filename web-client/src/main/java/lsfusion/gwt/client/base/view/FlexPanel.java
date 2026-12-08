@@ -1201,7 +1201,7 @@ public class FlexPanel extends ComplexPanel implements RequiresResize, ProvidesR
                     lines.get(i).setGridLines(i);
             }
 
-            boolean collapsed = flexPanel instanceof CollapsiblePanel && ((CollapsiblePanel) flexPanel).collapsed;
+            boolean collapsed = flexPanel instanceof CollapsiblePanel && ((CollapsiblePanel) flexPanel).isCollapsed();
             Border top = null;
             Border rest = null;
             if ((widget instanceof FlexWindowElement.Panel || widget instanceof TabbedWindowElement.Panel)) {

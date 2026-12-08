@@ -6,11 +6,11 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 
 import java.util.function.Consumer;
 
-public class CollapsiblePanel extends CaptionPanel {
+public class CollapsiblePanel extends CaptionPanel implements Collapsible {
 
     protected Widget header;
 
-    public boolean collapsed = false;
+    private boolean collapsed = false;
 
     private boolean last;
 
@@ -30,6 +30,12 @@ public class CollapsiblePanel extends CaptionPanel {
         this.header = header;
     }
 
+    @Override
+    public boolean isCollapsed() {
+        return collapsed;
+    }
+
+    @Override
     public void setCollapsed(boolean collapsed) {
         this.collapsed = collapsed;
 
