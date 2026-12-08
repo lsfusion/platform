@@ -4,7 +4,9 @@ import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.navigator.controller.GNavigatorController;
 import lsfusion.gwt.client.navigator.window.view.WindowsController;
 
-// CUSTOM <property>: the window's HTML template changed, so the window is drawn again from the new markup
+// CUSTOM <property>: the window's HTML template changed, so the window is drawn again from the new markup - by the
+// update the navigator's changes end with (MainFrame.applyNavigatorChanges), once all of them are written; the mobile
+// layout draws no window from a template
 public class GCustomWindowNavigator extends GWindowNavigator {
 
     public GCustomWindowNavigator() {
@@ -21,7 +23,5 @@ public class GCustomWindowNavigator extends GWindowNavigator {
             return;         // literal that was written beside the property, or the placeholder standing in for one
 
         window.custom = custom;
-
-        navigatorController.update(); // the view re-renders the template, keeping the buttons it already built
     }
 }

@@ -4,11 +4,14 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
+import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.GNavigatorFolder;
 import lsfusion.gwt.client.navigator.controller.GNavigatorController;
 import lsfusion.gwt.client.navigator.window.GAbstractWindow;
+import lsfusion.gwt.client.navigator.window.GCustomWindowNavigator;
+import lsfusion.gwt.client.navigator.window.GNavigatorWindow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,5 +72,13 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         assertEquals("Navigator element 'Test.users' is hidden, as its folder 'Test.admin' is",
                 activate(navigator.getController(), "Test.users"));
         assertTrue(activated.isEmpty());
+    }
+    // a window's CUSTOM is written as every change of the navigator is, and draws nothing itself: the navigator is drawn
+    // once all of them are (MainFrame.applyNavigatorChanges) - and the mobile layout, which a computed CUSTOM of its
+    // logo, toolbar or system window reaches, has no windows' views to draw, so a draw of its own failed there
+    public void testAWindowsCustomIsWrittenAndDrawsNothingItself() {
+        GNavigatorWindow window = new GNavigatorWindow();
+        new GCustomWindowNavigator().updateWindow(window, navigator, null, PValue.getPValue("<div></div>"));
+        assertEquals("<div></div>", window.custom);
     }
 }
