@@ -3,15 +3,16 @@ MODULE UiMap;
 REQUIRE System;
 
 // the form UiMapIT works on in the browser: a map (MAP) of zones - a zone drawn as a polygon while it has one, and as a
-// point by its latitude and longitude otherwise -, the actions taking the zone's polygon away and giving it back, and the
-// zone the test seeds
+// point by its latitude and longitude otherwise, the zones of one line joined by it -, the actions taking the zone's
+// polygon away and giving it back, and the zones the tests seed
 
 CLASS UiMapZone 'Zone';
 uiMapName 'Name' = DATA STRING[50] (UiMapZone);
 uiMapLatitude 'Latitude' = DATA DOUBLE (UiMapZone);
 uiMapLongitude 'Longitude' = DATA DOUBLE (UiMapZone);
 uiMapPolygon 'Polygon' = DATA STRING (UiMapZone);
-uiMapShown = DATA BOOLEAN (UiMapZone); // the zone of the test that seeded last: the form shows only it
+uiMapLine 'Line' = DATA STRING[50] (UiMapZone);
+uiMapShown = DATA BOOLEAN (UiMapZone); // the zones of the test that seeded last: the form shows only them
 
 uiMapSeed (STRING[50] name) {
     uiMapShown(UiMapZone z) <- NULL;
@@ -20,6 +21,25 @@ uiMapSeed (STRING[50] name) {
         uiMapLatitude(z) <- 53.9;
         uiMapLongitude(z) <- 27.56;
         uiMapPolygon(z) <- '53.9 27.5,53.95 27.6,53.85 27.6';
+        uiMapShown(z) <- TRUE;
+    }
+    APPLY;
+}
+
+// a zone drawn as a polygon, with no point of its own, and a zone drawn as a point, on one line
+uiMapSeedLine (STRING[50] name) {
+    uiMapShown(UiMapZone z) <- NULL;
+    NEW z = UiMapZone {
+        uiMapName(z) <- name;
+        uiMapPolygon(z) <- '53.9 27.5,53.95 27.6,53.85 27.6';
+        uiMapLine(z) <- name;
+        uiMapShown(z) <- TRUE;
+    }
+    NEW z = UiMapZone {
+        uiMapName(z) <- name;
+        uiMapLatitude(z) <- 53.8;
+        uiMapLongitude(z) <- 27.4;
+        uiMapLine(z) <- name;
         uiMapShown(z) <- TRUE;
     }
     APPLY;
@@ -35,7 +55,7 @@ uiMapGivePolygon 'Give polygon' () {
 // read only: the current zone's marker is then not edited, a polygon's vertices drawn as markers of their own
 FORM uiMapZones 'Zones'
     OBJECTS z = UiMapZone MAP
-    PROPERTIES(z) READONLY name = uiMapName, latitude = uiMapLatitude, longitude = uiMapLongitude, polygon = uiMapPolygon
+    PROPERTIES(z) READONLY name = uiMapName, latitude = uiMapLatitude, longitude = uiMapLongitude, polygon = uiMapPolygon, line = uiMapLine
     FILTERS uiMapShown(z)
     PROPERTIES() uiMapDropPolygon, uiMapGivePolygon
 ;

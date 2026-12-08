@@ -542,7 +542,8 @@ public class GMap extends GSimpleStateTableView<JavaScriptObject> implements Req
 
         var points = [];
         markers.forEach(function (marker) {
-            var latlng = marker.getLatLng();
+            // a polygon, with no point of its own, is joined at its centre, where leaflet puts its name and its popup too
+            var latlng = marker.getCenter ? marker.getCenter() : marker.getLatLng();
             points.push([latlng.lat, latlng.lng]);
         });
         var line = L.polyline(points).addTo(map);
