@@ -164,7 +164,7 @@ To access design components, you can use their names or address property compone
 |`valueClass`|[CSS classes](CSS_view_styles.md#classes) of the container content|Expression (string value)|`NULL`|`'some-value-class'`|
 |`image`|Image shown in the container caption. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), an HTTP(S) URL, a keyword looked up in the `Icon.lsf` module, `'auto'` for explicit automatic selection, or `'null'` to disable the icon (including an automatically assigned one)|Expression (string value)|`NULL`|`'image.png'`<br/>`'bi bi-box'`<br/>`'null'`|
 |`collapsible`|Lets the user collapse and expand the container; when collapsed, only its caption is shown|Logical literal|depends on the caption|`TRUE`<br/>`FALSE`|
-|`popup`|Shows the container's content in a popup opened from its caption instead of inline (the container starts collapsed)|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
+|`popup`|Shows the container's content in a popup opened from its caption instead of inline (the container starts collapsed). The popup closes once its button is no longer shown|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`border`|Draws a border around the container|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`collapsed`|Makes a collapsible container start collapsed|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`horizontal`|Container is horizontal|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|

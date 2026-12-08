@@ -100,13 +100,15 @@ DESIGN uiFsTabs {
         NEW uiFsTabLast { caption = 'Last'; MOVE PROPERTY(lastNote); }
     }
 }
-// ... with a popup container beside its tabs and another in its last tab, and how many times the first was collapsed
+// ... with a popup container beside its tabs - another one in it - and another in its last tab, and how many times
+// the first was collapsed
 uiFsPopNote 'Pop note' = DATA STRING[20] ();
+uiFsInnerNote 'Inner note' = DATA STRING[20] ();
 uiFsMoreNote 'More note' = DATA STRING[20] ();
 uiFsPopCollapses 'Pop collapses' = DATA LOCAL INTEGER ();
-EXTEND FORM uiFsTabs PROPERTIES() popNote = uiFsPopNote, moreNote = uiFsMoreNote, popCollapses = uiFsPopCollapses;
+EXTEND FORM uiFsTabs PROPERTIES() popNote = uiFsPopNote, innerNote = uiFsInnerNote, moreNote = uiFsMoreNote, popCollapses = uiFsPopCollapses;
 DESIGN uiFsTabs {
-    NEW uiFsTabPop { caption = 'Pop'; popup = TRUE; MOVE PROPERTY(popNote); }
+    NEW uiFsTabPop { caption = 'Pop'; popup = TRUE; MOVE PROPERTY(popNote); NEW uiFsTabInner { caption = 'Inner'; popup = TRUE; MOVE PROPERTY(innerNote); } }
     uiFsTabLast { NEW uiFsTabLastPop { caption = 'More'; popup = TRUE; MOVE PROPERTY(moreNote); } }
 }
 EXTEND FORM uiFsTabs

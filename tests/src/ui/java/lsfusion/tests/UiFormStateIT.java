@@ -143,6 +143,21 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
+    // ... and a popup open in a popup container a call closes closes with it, its button gone - as a click away closes
+    // both: it stayed open, with no button, the state saying it open
+    @Test
+    public void aPopupInAPopupACallClosesClosesWithIt() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsTabs", items);
+        kept.answer("form.expandContainer('uiFsTabPop')");
+        kept.waitFor("!!document.activeElement && !!document.activeElement.closest('[data-tippy-root]')");
+        kept.answer("form.expandContainer('uiFsTabInner')");
+        kept.waitFor("s.components.uiFsTabInner.collapsed === false");
+        kept.answer("form.collapseContainer('uiFsTabPop')");
+        kept.waitFor("s.components.uiFsTabInner.collapsed === true && document.querySelectorAll('[data-tippy-root]').length === 0");
+        close(form);
+    }
+
     // the tabs and the containers that collapse, as the form's calls take them: each by its name - not the tabbed
     // container, which no call takes -, as a React view's entry of a component is, and whether a tab is active or a
     // container collapsed - a tab with nothing shown hidden, which activateTab refuses -; and as the calls change them.

@@ -10,7 +10,8 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 // COLLAPSE CONTAINER and EXPAND CONTAINER as the browser shows them (UiCollapse.lsf): the server sends the containers
 // an action collapsed and expanded with the answer to the request it ran in, and the client folds and unfolds them. And
 // the other way round, a popup container opened and closed: the client sends the server the popup collapsed and expanded,
-// a popup in a tab that SHOWIF hides and shows too, and a click into a popup as it fades in
+// a popup in a tab that SHOWIF hides and shows too, a click into a popup as it fades in, and a popup whose button is
+// not shown
 public class UiCollapseIT extends UiTest {
 
     // in a form a code customizes - a copy of the form, with containers of its own - a COLLAPSE of the form's container
@@ -90,6 +91,18 @@ public class UiCollapseIT extends UiTest {
         page.waitForFunction("() => { const root = document.querySelector('[data-tippy-root]'); return !!root && root._tippy.state.isShown; }");
         assertThat(page.locator("[data-tippy-root] [lsfusion-container='PROPERTY(uiCollapseTabNote())']:focus-within")).hasCount(1);
         closePopup();
+        close(form);
+    }
+
+    // a popup container closes once its button is not shown - here an action in it selects another tab -, as a click
+    // away closes it: the server is told, and its ON COLLAPSE runs. It stayed open over the other tab, with no button
+    @Test
+    public void aPopupClosesOnceItsButtonIsNotShown() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        openPopup(form);
+        action(page.locator("[data-tippy-root]"), "uiCollapseTabToSecond").click();
+        assertThat(page.locator("[data-tippy-root]")).hasCount(0);
+        assertThat(value(form, "uiCollapseTabCollapses")).hasText("1");
         close(form);
     }
 

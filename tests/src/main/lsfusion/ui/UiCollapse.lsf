@@ -5,7 +5,7 @@ REQUIRE System, SystemEvents;
 // the form UiCollapseIT works on in the browser - a captioned container, collapsible, that the form's action collapses
 // with COLLAPSE CONTAINER -, the code that customizes the form, another form the action runs in, a form with a popup
 // container in a collapsible one, a form whose actions collapse and expand its container while the user does, and a
-// form with a popup container in a tab that SHOWIF hides
+// form with a popup container in a tab that SHOWIF hides, whose button an action in it hides
 
 uiCollapseNote 'Note' = DATA LOCAL STRING[50] ();
 uiCollapseExtra 'Extra' = DATA LOCAL STRING[50] ();
@@ -98,11 +98,13 @@ EXTEND FORM uiCollapseLate
 ;
 
 // a form with a popup container in a tab that SHOWIF hides - shown as the form opens, with a property to edit in it -,
-// another tab, and two actions that hide the tab and show it again
+// another tab, two actions that hide the tab and show it again, an action in the popup container that selects the other
+// tab, and how many times the popup container was collapsed
 uiCollapseTabGone 'Tab gone' = DATA LOCAL BOOLEAN ();
 uiCollapseTabInside 'Tab inside' = DATA LOCAL STRING[50] ();
 uiCollapseTabNote 'Tab note' = DATA LOCAL STRING[50] ();
 uiCollapseTabOther 'Tab other' = DATA LOCAL STRING[50] ();
+uiCollapseTabCollapses 'Tab collapses' = DATA LOCAL INTEGER ();
 
 uiCollapseHideTab 'Hide the tab' () {
     uiCollapseTabGone() <- TRUE;
@@ -113,7 +115,7 @@ uiCollapseShowTab 'Show the tab' () {
 }
 
 FORM uiCollapseTab 'Collapse tab'
-    PROPERTIES() READONLY uiCollapseTabInside, uiCollapseTabOther
+    PROPERTIES() READONLY uiCollapseTabInside, uiCollapseTabOther, uiCollapseTabCollapses
     PROPERTIES() uiCollapseTabNote, uiCollapseHideTab, uiCollapseShowTab
     EVENTS ON INIT {
         uiCollapseTabInside() <- 'Read';
@@ -137,6 +139,23 @@ DESIGN uiCollapseTab {
             caption = 'Second';
             MOVE PROPERTY(uiCollapseTabOther());
         }
+    }
+}
+
+uiCollapseTabToSecond 'To second' () {
+    ACTIVATE TAB uiCollapseTab.uiCollapseTabSecond;
+}
+
+EXTEND FORM uiCollapseTab
+    PROPERTIES() uiCollapseTabToSecond
+    EVENTS ON COLLAPSE uiCollapseTabPop {
+        uiCollapseTabCollapses() <- (OVERRIDE uiCollapseTabCollapses(), 0) + 1;
+    }
+;
+
+DESIGN uiCollapseTab {
+    uiCollapseTabPop {
+        MOVE PROPERTY(uiCollapseTabToSecond());
     }
 }
 

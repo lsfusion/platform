@@ -2,6 +2,7 @@ package lsfusion.gwt.client.form.design.view;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.Document;
+import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.Collapsible;
@@ -12,7 +13,8 @@ import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.design.GContainer;
 
 // what collapses a popup container, as a caption collapses a container (Collapsible): its popup, with the container's
-// content, opens on a click on it and closes once the user leaves it - a click away, the focus going
+// content, opens on a click on it and closes once the user leaves it - a click away, the focus going -, or once the
+// button is not shown (observeShown)
 public class PopupButton extends FormButton implements Collapsible {
 
     private GFormController formController;
@@ -32,6 +34,23 @@ public class PopupButton extends FormButton implements Collapsible {
                 () -> formController.setContainerCollapsed(container, true),
                 () -> formController.setContainerCollapsed(container, false),
                 null);
+        observeShown(getElement());
+    }
+
+    // an open popup whose button is not shown - another tab selected, a caption above collapsed, the popup it is in
+    // closed, by a call or by the server - would show with no button, nothing the user does closing it: it is closed
+    // as a click away closes it, the server told, its ON COLLAPSE run. The browser reports the button's size as it
+    // changes, to none then. A button taken off the page - a tab SHOWIF hides, its form closed - is its owner's to hide
+    // (initTippy), silently, as any popup's: the form may be gone
+    private native void observeShown(Element button)/*-{
+        var popupButton = this;
+        new $wnd.ResizeObserver(function () {
+            popupButton.@lsfusion.gwt.client.form.design.view.PopupButton::resized()();
+        }).observe(button);
+    }-*/;
+    private void resized() {
+        if (isAttached() && !isCollapsed() && !canExpand())
+            GwtClientUtils.hideTippy(popup, false, true);
     }
 
     @Override
