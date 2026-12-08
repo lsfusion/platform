@@ -4,6 +4,11 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -109,6 +114,7 @@ public class UiFormStateIT extends UiTest {
         String tabs = "(c => JSON.stringify(['GRID(r)', 'PROPERTY(tabNote)', 'uiFsTabLast'].map(tab => c[tab].active)))(s.components)";
         assertEquals("[true,false,false]", kept.value(tabs));
         assertEquals(false, kept.value("'caption' in s.components['PROPERTY(tabNote)']"));
+        assertEquals(false, kept.value("'debugInfo' in s.components['GRID(r)']"));
         kept.answer("form.activateTab('PROPERTY(tabNote)')");
         kept.waitFor("s.components['PROPERTY(tabNote)'].active === true && s.components['GRID(r)'].active === false");
         kept.answer("form.activateTab('GRID(r)')");
@@ -128,6 +134,9 @@ public class UiFormStateIT extends UiTest {
         assertEquals("[\"Main\",true,false,false,true,false,\"Details\",true,false]", kept.value("(c => JSON.stringify([c.uiFsMain.caption,"
                 + " c.uiFsMain.active, 'hidden' in c.uiFsMain, c.uiFsGone.active, c.uiFsGone.hidden, c.uiFsLast.active,"
                 + " c.uiFsDetails.caption, c.uiFsDetails.collapsed, 'uiFsPages' in c]))(s.components)"));
+        // where the design creates each, as its detailed tooltip shows it: its NEW statement, and no name - its key is
+        assertEquals("[\"UiFormState\",\"/ui/UiFormState.lsf\"," + line("NEW uiFsLast") + ",false]", kept.value("(d => JSON.stringify(["
+                + "d.declaration.module, d.declaration.path, d.declaration.line, 'canonicalName' in d]))(s.components.uiFsLast.debugInfo)"));
         assertTrue(kept.refusal("form.activateTab('uiFsGone')").contains("is not shown"));
         kept.answer("form.activateTab('uiFsLast')");
         kept.waitFor("s.components.uiFsLast.active === true && s.components.uiFsMain.active === false");
@@ -247,6 +256,15 @@ public class UiFormStateIT extends UiTest {
                 + " ? undefined : value)");
         close(form);
         return state;
+    }
+
+    // the line of the fixture's code with this text, from 1, as a declaration counts it
+    private static int line(String text) throws IOException {
+        List<String> code = Files.readAllLines(Paths.get("src/main/lsfusion/ui/UiFormState.lsf"));
+        for (int i = 0; i < code.size(); i++)
+            if (code.get(i).contains(text))
+                return i + 1;
+        throw new AssertionError("no '" + text + "' in UiFormState.lsf");
     }
 
     // three items shown from now on, under names no other attempt has - what a failed attempt saved stays in the

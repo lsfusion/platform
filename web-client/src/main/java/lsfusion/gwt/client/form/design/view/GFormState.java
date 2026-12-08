@@ -140,8 +140,9 @@ public class GFormState {
     // Each as a React view's entry of a component is - a container's caption and image, read with no value of the
     // platform's, which keeps them on the container (setContainerCaption, setContainerImage) -; a tab's `active`,
     // whether its container shows it selected, and `hidden` while its container does not show it - activateTab refuses
-    // it then -; a collapsible container's `collapsed`. A property's or a table's tab has no caption: a property's is
-    // in its entry
+    // it then -; a collapsible container's `collapsed`; and a container's debugInfo, as its detailed tooltip shows it
+    // (GContainer.getTooltip): where the design creates it, its NEW statement - no canonical name: its name is its key
+    // here. A property's or a table's tab has neither caption nor debugInfo: a property's are in its entry
     private void writeComponents(JavaScriptObject components, GComponent parent, HashSet<String> named) {
         for (GComponent component : parent.getChildren()) {
             if (component.sID != null && named.add(component.sID) && component.getReactPlace() == null) {
@@ -153,6 +154,7 @@ public class GFormState {
                         GContainer box = (GContainer) component;
                         for (GPropertyReader reader : present(box.getLabelReaders()))
                             emitAttribute(entry, reader, null, box, GValueFormat.JSON);
+                        setField(entry, "debugInfo", GDebugPoint.writeDebugInfo(null, box.creationPath, box.path));
                     }
                     boolean notShown = form.isNotShown(component);
                     if (tabbedView != null) {
