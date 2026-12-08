@@ -1131,6 +1131,14 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
         RemoteConnection.checkAnonymous(true, token, enableUI);
     }
 
+    // the navigator is the UI's, so an action of the API is let in to whom the UI lets in : the UI's guest (anonymous at
+    // enableUI = 2) runs it - the clients' own calls, its start first - as a logged-in user does; the rest as the API lets it
+    @Override
+    protected void controllerGate(boolean apiAnnotation) {
+        if(!(apiAnnotation && token.isAnonymous() && Settings.get().getEnableUI() == 2))
+            super.controllerGate(apiAnnotation);
+    }
+
     @Override
     protected void onDeactivate() {
         super.onDeactivate(); // сначала очищаем свои процессы, потом процессы форм (так как свои процессы могут создавать формы)

@@ -498,7 +498,7 @@ A single key the view needs regardless of the editing state — a shortcut of it
 
 An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action placed in [`NAVIGATOR`](NAVIGATOR_statement.md) receives a controller as well, but a navigator one: there is no form, so it has none of the form methods above.
 
-It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `options` for the first three — which run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. And it has `activate` and `state`:
+It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `options` for the first three — which run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. The calls are let in as the [external API](../paradigm/Access_from_an_external_system.md) lets them, and an action or property marked `@@api` also for the UI's guest (anonymous access at [`enableUI`](../paradigm/Working_parameters.md) = 2). And it has `activate` and `state`:
 
 - `activate(canonicalName[, event])` — does what clicking that navigator element does: selects the folder, or runs the action, opening its form the same optimistic way. `canonicalName` is the element's [canonical name](IDs.md). `event` is the event of the click, React's own or the browser's, and can be omitted when activating from code that has none.
 - `state()` — what the navigator has open and shows, as plain data, as [a form's state](#state) is:

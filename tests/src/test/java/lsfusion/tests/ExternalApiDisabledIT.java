@@ -208,6 +208,32 @@ public class ExternalApiDisabledIT {
         }
     }
 
+    // the UI's guest - a client with no login, once the UI is open to anonymous access - starts as a logged-in user does : its
+    // navigator runs the clients' own calls, of the API, and refuses another action, while a call with no login over HTTP
+    // is still refused them
+    @Test
+    public void theUIGuestRunsTheClientsOwnCalls() throws Exception {
+        noauth("HttpClientSettings.hcsEnableUI&p=2", "");
+        try {
+            RemoteNavigatorInterface navigator = navigator(AuthenticationToken.ANONYMOUS);
+            try {
+                Assert.assertNull(exec(navigator, 0, "SystemEvents.onClientStartedApply[]"));
+                Assert.assertNull(exec(navigator, 1, "SystemEvents.toggleLogsPinMode[]"));
+                Assert.assertNull(exec(navigator, 2, "SystemEvents.toggleLogsPinMode[]"));
+
+                String runs = noauth("HttpNavigatorAction.hnaReadRuns", "");
+                Assert.assertNotNull(exec(navigator, 3, "HttpNavigatorAction.hnaRun[]"));
+                Assert.assertEquals(runs, noauth("HttpNavigatorAction.hnaReadRuns", ""));
+            } finally {
+                navigator.close();
+            }
+            HttpResponse<String> anonymous = post("SystemEvents.onClientStartedApply[]", "");
+            Assert.assertEquals(anonymous.body(), 401, anonymous.statusCode());
+        } finally {
+            noauth("HttpClientSettings.hcsEnableUI", "");
+        }
+    }
+
     // a call of an action by its name through a navigator's controller, as the clients make their own : the message it is
     // refused with, null if the action ran
     private static String exec(RemoteNavigatorInterface navigator, long requestIndex, String name) throws Exception {
