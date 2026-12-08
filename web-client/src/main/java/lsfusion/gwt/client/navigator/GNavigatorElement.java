@@ -52,6 +52,14 @@ public abstract class GNavigatorElement implements Serializable, HasNativeSID {
         return null;
     }
 
+    // what SHOWIF hides it by - itself, or a folder above it -, none while neither is hidden
+    public GNavigatorElement getHiddenBy() {
+        for (GNavigatorElement up = this; up != null; up = up.parent)
+            if (up.hide)
+                return up;
+        return null;
+    }
+
     public GNavigatorElement findChild(GNavigatorElement element) {
         if (element == null) {
             return null;

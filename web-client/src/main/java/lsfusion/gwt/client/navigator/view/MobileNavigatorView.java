@@ -99,19 +99,19 @@ public abstract class MobileNavigatorView {
     // the navigator's changes reach the menu as they reach the navigator's views (GNavigatorController.update): once
     // they are all written into the elements, every button reads its element anew, and an element is shown only while
     // neither it nor a folder above it is hidden, as a view draws a window's elements (GAbstractNavigatorView.forEachDrawn)
-    // - carried down, since a view may keep a folder's elements beside its item rather than inside it
+    // - each element asked (GNavigatorElement.getHiddenBy), since a view may keep a folder's elements beside its item
+    // rather than inside it
     public void refresh() {
-        refresh(navigatorController.getRoot(), 0, true);
+        refresh(navigatorController.getRoot(), 0);
     }
 
-    private void refresh(GNavigatorElement parent, int level, boolean parentDrawn) {
+    private void refresh(GNavigatorElement parent, int level) {
         for (GNavigatorElement element : parent.children) {
             NavigatorImageButton button = navigatorItems.get(element);
             button.change(element, level, false);
 
-            boolean drawn = parentDrawn && !element.hide;
-            getMenuItem(button).setVisible(drawn);
-            refresh(element, level + 1, drawn);
+            getMenuItem(button).setVisible(element.getHiddenBy() == null);
+            refresh(element, level + 1);
         }
     }
 

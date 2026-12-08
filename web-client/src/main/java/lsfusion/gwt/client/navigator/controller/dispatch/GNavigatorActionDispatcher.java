@@ -134,10 +134,10 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
             return "Navigator element '" + canonicalName + "' not found";
         // SHOWIF is not a security boundary, but activating by name must not reach past what the navigator shows - and it
         // shows no element that is hidden, or that is in a hidden folder (GAbstractNavigatorView.forEachDrawn)
-        for (GNavigatorElement up = element; up != null; up = up.parent)
-            if (up.hide)
-                return "Navigator element '" + canonicalName + "' is hidden"
-                        + (up != element ? ", as its folder '" + up.canonicalName + "' is" : "");
+        GNavigatorElement hiddenBy = element.getHiddenBy();
+        if (hiddenBy != null)
+            return "Navigator element '" + canonicalName + "' is hidden"
+                    + (hiddenBy != element ? ", as its folder '" + hiddenBy.canonicalName + "' is" : "");
         // the mobile layout has no windows to show a folder's elements in (MainFrame builds a menu of every element
         // instead of the navigator's views), so there a folder is not activated, only an action in it
         if (MainFrame.mobile && element.isFolder())
