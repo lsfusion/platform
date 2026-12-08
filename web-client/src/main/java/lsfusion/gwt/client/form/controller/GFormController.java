@@ -2728,8 +2728,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return requestIndex;
     }
 
-    public void setTabActive(GContainer tabbedPane, GComponent visibleComponent) {
-        long requestIndex = asyncResponseDispatch(new SetTabActive(visibleComponent.ID));
+    public void setTabActive(GContainer tabbedPane, GComponent visibleComponent, boolean event) {
+        long requestIndex = asyncResponseDispatch(new SetTabActive(visibleComponent.ID, event));
         pendingChangeTabRequests.put(tabbedPane, requestIndex);
 
         formLayout.updatePanels(); // maybe it's not needed, but we want to make it symmetrical to the container collapsed call

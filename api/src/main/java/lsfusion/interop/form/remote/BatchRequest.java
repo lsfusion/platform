@@ -342,12 +342,16 @@ public abstract class BatchRequest implements Serializable {
         }
     }
 
-    // a tab the user has selected in its tabbed container
+    // a tab the client shows in its tabbed container, the active one from now on: one the user selected, or the client
+    // where none was selected, firing its TAB event, or the one it keeps shown in place of a tab ACTIVATE TAB named
+    // that it does not show, firing none - the user chose nothing
     public static final class SetTabActive extends BatchRequest {
         public final int tabID;
+        public final boolean event;
 
-        public SetTabActive(int tabID) {
+        public SetTabActive(int tabID, boolean event) {
             this.tabID = tabID;
+            this.event = event;
         }
 
         public <S> void make(Requests<S> requests, S stack) throws Exception {

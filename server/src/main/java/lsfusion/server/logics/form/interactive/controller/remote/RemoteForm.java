@@ -802,7 +802,8 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
         ComponentView tab = richDesign.findById(request.tabID);
         form.setTabActive(tab.getContainer(), tab);
-        form.fireContainerEvent(stack, tab, false);
+        if (request.event)
+            form.fireContainerEvent(stack, tab, false);
     }
 
     @Override

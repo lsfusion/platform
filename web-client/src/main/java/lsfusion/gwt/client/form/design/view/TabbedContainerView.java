@@ -32,7 +32,7 @@ public class TabbedContainerView extends GAbstractContainerView {
 
         panel = new FlexTabbedPanel(null, vertical, false);
 
-        panel.setSelectionHandler(this::onTabSelected);
+        panel.setSelectionHandler(index -> onTabSelected(index, true));
     }
 
     @Override
@@ -70,15 +70,16 @@ public class TabbedContainerView extends GAbstractContainerView {
     // a tab the server has made active, selected after the layout once it is shown: only while it is the server's tab -
     // a later one of the container, reported or the user's, takes its place, and selecting this one would send it. One
     // the layout does not show - SHOWIF hides it, or nothing in it is shown - leaves the panel on the tab it shows, which
-    // is sent as the client's choice, as the layout's own one is (ensureTabSelection): the server reads the data of its
-    // active tab only, so that of the tab shown would stay as it was, and selecting the tab shown sends nothing
+    // is sent with no TAB event, the user having chosen nothing: the server reads the data of its active tab only, so
+    // that of the tab shown would stay as it was, and selecting the tab shown sends nothing; with the event, an ON TAB
+    // of the tab shown that activates the tab not shown would have it sent again, and so on
     public void activateServerTab(GComponent component) {
         if (component.equals(currentChild)) {
             int index = getTabIndex(component);
             if (index >= 0)
                 panel.selectTab(index);
             else
-                onTabSelected(panel.getSelectedTab());
+                onTabSelected(panel.getSelectedTab(), false);
         }
     }
 
@@ -90,12 +91,14 @@ public class TabbedContainerView extends GAbstractContainerView {
             panel.selectTab(index);
     }
 
-    protected void onTabSelected(int selectedIndex) {
+    // the tab selected, the server's from now on, sent unless it is the server's already: with its TAB event, but where
+    // the client keeps it shown in place of the server's tab (activateServerTab)
+    protected void onTabSelected(int selectedIndex, boolean event) {
         if (selectedIndex >= 0) {
             GComponent selectedChild = visibleChildren.get(selectedIndex);
             if (currentChild != selectedChild && !(selectedChild instanceof GFormComponent)) {
                 currentChild = selectedChild;
-                formController.setTabActive(container, selectedChild);
+                formController.setTabActive(container, selectedChild, event);
             }
         }
     }

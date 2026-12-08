@@ -12,6 +12,6 @@ public class SetTabActiveHandler extends BatchRequestHandler<SetTabActive> {
 
     @Override
     public BatchRequest getBatchRequest(SetTabActive action) {
-        return new BatchRequest.SetTabActive(action.tabID);
+        return new BatchRequest.SetTabActive(action.tabID, action.event);
     }
 }

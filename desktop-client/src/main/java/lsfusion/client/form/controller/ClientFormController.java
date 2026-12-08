@@ -1325,7 +1325,7 @@ public class ClientFormController implements AsyncListener {
         }
     }
 
-    public void setTabActive(final ClientContainer container, final ClientComponent component) {
+    public void setTabActive(final ClientContainer container, final ClientComponent component, final boolean event) {
         rmiQueue.adaptiveSyncRequest(new ProcessServerResponseRmiRequest("setTabActive") {
             @Override
             protected void onAsyncRequest(long requestIndex) {
@@ -1334,7 +1334,7 @@ public class ClientFormController implements AsyncListener {
 
             @Override
             protected ServerResponse doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetTabActive(component.getID()));
+                return executeBatch(remoteForm, requestIndex, lastReceivedRequestIndex, new BatchRequest.SetTabActive(component.getID(), event));
             }
         });
     }

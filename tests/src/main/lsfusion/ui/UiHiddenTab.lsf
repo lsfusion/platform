@@ -5,16 +5,19 @@ REQUIRE System;
 // the form UiHiddenTabIT works on in the browser - a tabbed container whose second tab SHOWIF hides and whose third shows
 // nothing, its only property hidden by SHOWIF, its fourth always shown -: the form's actions count on the first tab and,
 // in the same request, select the second tab or the third with ACTIVATE TAB; another one shows them and selects the
-// second, and another hides the second and selects it
+// second, and another hides the second and selects it. The first tab's TAB event is counted, and, once an action asks
+// for it, selects the second tab
 
 uiHiddenTabCount 'Count' = DATA LOCAL INTEGER ();
 uiHiddenTabShown 'Shown' = DATA LOCAL BOOLEAN ();
 uiHiddenTabNote 'Note' = DATA LOCAL STRING[50] ();
 uiHiddenTabOther 'Other' = DATA LOCAL STRING[50] ();
+uiHiddenTabEvents 'Events' = DATA LOCAL INTEGER ();
+uiHiddenTabRedirect = DATA LOCAL BOOLEAN ();
 
 FORM uiHiddenTab 'Hidden tab'
     PROPERTIES() uiHiddenTabCount, uiHiddenTabNote, uiHiddenTabExtra = uiHiddenTabNote SHOWIF uiHiddenTabShown(),
-                 uiHiddenTabOther
+                 uiHiddenTabOther, uiHiddenTabEvents READONLY
 ;
 
 DESIGN uiHiddenTab {
@@ -60,8 +63,15 @@ uiHiddenTabHideSecond 'Hide second' () {
     ACTIVATE TAB uiHiddenTab.uiHiddenTabSecond;
 }
 
+uiHiddenTabRedirectOn 'Redirect' () { uiHiddenTabRedirect() <- TRUE; }
+
 EXTEND FORM uiHiddenTab
-    PROPERTIES() uiHiddenTabToSecond, uiHiddenTabToThird, uiHiddenTabShowSecond, uiHiddenTabHideSecond
+    PROPERTIES() uiHiddenTabToSecond, uiHiddenTabToThird, uiHiddenTabShowSecond, uiHiddenTabHideSecond, uiHiddenTabRedirectOn
+    EVENTS ON TAB uiHiddenTabFirst {
+        uiHiddenTabEvents() <- (OVERRIDE uiHiddenTabEvents(), 0) + 1;
+        IF uiHiddenTabRedirect() THEN
+            ACTIVATE TAB uiHiddenTab.uiHiddenTabSecond;
+    }
 ;
 
 NAVIGATOR {
