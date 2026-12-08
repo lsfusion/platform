@@ -36,6 +36,13 @@ public class SumFormulaImpl extends ArithmeticFormulaImpl {
         return "sum";
     }
 
+    @Override
+    public Type getStaticType(ExprType source) {
+        if(isUnknownWithIntegral(source))
+            return null;
+        return getType(source);
+    }
+
     public static class IntegralConversionSource extends AbstractConversionSource {
         public final static IntegralConversionSource instance = new IntegralConversionSource();
 

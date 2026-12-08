@@ -1,0 +1,8 @@
+MODULE DateArithmeticCompare;
+
+REQUIRE System;
+
+// a date compared with a date plus a number compiles: the class of d + 1 is DATE when d is a DATE, not INTEGER (#1902)
+nextDay (DATE d, DATE e) = e = d + 1;
+dayBefore (DATE d, DATE e) = e = d - 1;
+nextSecond (DATETIME x, DATETIME y) = y = x + 1;

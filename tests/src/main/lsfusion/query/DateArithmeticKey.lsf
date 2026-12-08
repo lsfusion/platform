@@ -1,0 +1,74 @@
+MODULE DateArithmeticKey;
+
+REQUIRE TestUtils;
+
+// a date / time plus or minus a number, used as a key of a property, finds the row of the result (#1902):
+// the class of d + 1 was taken as INTEGER, so the row of a DATE key was never found and the result was empty
+
+dakDate = DATA LOCAL STRING (DATE);
+dakNext = DATA LOCAL STRING (DATE);
+dakDateTime = DATA LOCAL STRING (DATETIME);
+dakTime = DATA LOCAL STRING (TIME);
+dakInt = DATA LOCAL STRING (INTEGER);
+dakLeaf = DATA LOCAL INTEGER (INTEGER);
+
+dakFillDates () {
+    dakDate(2026_10_01) <- 'a';
+    dakDate(2026_10_02) <- 'b';
+    dakDate(2026_10_03) <- 'c';
+}
+
+testDakDatePlusAsKey 'a date plus a number as a key' () {
+    dakFillDates();
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate(d + 1)), 2, 'd + 1');
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate(1 + d)), 2, '1 + d');
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate(d - 1)), 2, 'd - 1');
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate(d + 1 + 1)), 1, 'd + 1 + 1');
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate((d + 1) - 1)), 3, '(d + 1) - 1');
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate(d + 0)), 3, 'd + 0');
+}
+
+testDakDatePlusAsKeyValue 'the value of a property at a date plus a number' () {
+    dakFillDates();
+    dakNext(DATE d) <- dakDate(d + 1) WHERE dakDate(d);
+    assertEquals(dakNext(2026_10_01), 'b', 'the next day of the first one');
+    assertEquals(dakNext(2026_10_02), 'c', 'the next day of the second one');
+    assertNull(dakNext(2026_10_03), 'no next day of the last one');
+}
+
+testDakDatePlusCompared 'a date compared with a date plus a number' () {
+    dakFillDates();
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND dakDate(DATE e) AND e = d + 1), 2, 'e = d + 1');
+    LOCAL last = DATE ();
+    FOR dakDate(DATE d) AND DATE e = d + 1 ORDER d DO
+        last() <- e;
+    assertEquals(last(), 2026_10_04, 'FOR DATE e = d + 1');
+}
+
+testDakTimePlusAsKey 'a datetime and a time plus seconds as a key' () {
+    dakDateTime(2026_10_01_10:00) <- 'a';
+    dakDateTime(2026_10_01_10:01) <- 'b';
+    assertEquals((GROUP SUM 1 IF dakDateTime(DATETIME x) AND dakDateTime(x + 60)), 1, 'DATETIME + 60');
+    dakTime(10:00) <- 'a';
+    dakTime(10:01) <- 'b';
+    assertEquals((GROUP SUM 1 IF dakTime(TIME y) AND dakTime(y + 60)), 1, 'TIME + 60');
+}
+
+testDakIntegerPlusAsKey 'an integer plus a number or a parameter as a key, as before' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(i + 1)), 1, 'i + 1');
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(i + i)), 1, 'i + i');
+    assertEquals((GROUP SUM INTEGER i + 1 IF dakInt(i)), 5, 'the sum of i + 1');
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(INTEGER k) AND k = i + 1), 1, 'k = i + 1');
+}
+
+// the class of a long chain is found in a time linear in its length: a nested operand of a known type was typed twice at every level
+testDakLongChainAsKey 'a long chain of sums and subtracts as a key' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    dakLeaf(1) <- 1;
+    dakLeaf(2) <- 2;
+    assertEquals((GROUP SUM 1 IF dakLeaf(INTEGER i) AND dakInt(dakLeaf(i) + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1
+                                                         + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1)), 2, '32 operations');
+}

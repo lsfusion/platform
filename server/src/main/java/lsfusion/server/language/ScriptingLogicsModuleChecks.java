@@ -9,6 +9,8 @@ import lsfusion.server.base.Custom;
 import lsfusion.server.base.version.ComplexLocation;
 import lsfusion.server.base.version.NeighbourComplexLocation;
 import lsfusion.server.base.version.Version;
+import lsfusion.base.col.MapFact;
+import lsfusion.base.col.interfaces.mutable.MExclMap;
 import lsfusion.server.data.expr.formula.SQLSyntaxType;
 import lsfusion.server.data.expr.query.PartitionType;
 import lsfusion.server.data.type.ConcatenateType;
@@ -46,7 +48,11 @@ import lsfusion.server.logics.navigator.window.NavigatorWindow;
 import lsfusion.server.logics.property.JoinProperty;
 import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.cases.CaseUnionProperty;
+import lsfusion.server.logics.property.classes.infer.AlgType;
 import lsfusion.server.logics.property.classes.infer.ClassType;
+import lsfusion.server.logics.property.classes.infer.ExClassSet;
+import lsfusion.server.logics.property.classes.infer.InferType;
+import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.logics.property.data.DataProperty;
 import lsfusion.server.logics.property.data.SessionDataProperty;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
@@ -761,8 +767,32 @@ public class ScriptingLogicsModuleChecks {
         if (prop.getLP() == null) {
             return context.get(prop.usedParams.get(0)).cls;
         } else {
-            return prop.getLP().property.getValueClass(ClassType.valuePolicy);
+            ValueClass valueClass = prop.getLP().property.getValueClass(ClassType.valuePolicy);
+            // without the classes of the context parameters the value class is only a guess: d + 1 is INTEGER then, and DATE with a DATE d
+            // only an integral guess can be wrong so (an unknown operand with an integral one), and it gives way only when it does not even
+            // match the class with them, so a comparison is checked as strictly as before otherwise
+            if (valueClass instanceof IntegralClass) {
+                ValueClass contextClass = inferValueClass(prop.getLP(), prop.usedParams, context);
+                if (contextClass != null && !isClassesSoftCompatible(valueClass.getResolveSet(), contextClass.getResolveSet()))
+                    return contextClass;
+            }
+            return valueClass;
         }
+    }
+
+    // the value class with the classes of the used parameters from the context, e.g. DATE for d + 1 when d is DATE
+    private static <T extends PropertyInterface> ValueClass inferValueClass(LP<T> lp, List<Integer> usedParams, List<TypedParameter> context) {
+        AlgType algType = ClassType.valuePolicy.getAlg();
+        if (!(algType instanceof InferType) || usedParams.size() != lp.listInterfaces.size())
+            return null;
+
+        MExclMap<T, ExClassSet> mInferred = MapFact.mExclMap();
+        for (int i = 0; i < usedParams.size(); i++) {
+            ValueClass paramClass = context.get(usedParams.get(i)).cls;
+            if (paramClass != null)
+                mInferred.exclAdd(lp.listInterfaces.get(i), ExClassSet.toExValue(paramClass));
+        }
+        return ExClassSet.fromResolveValue(ExClassSet.fromEx(lp.property.inferValueClass(mInferred.immutable(), (InferType) algType)));
     }
 
     public void checkBooleanUsage(boolean value) throws ScriptingErrorLog.SemanticErrorException {

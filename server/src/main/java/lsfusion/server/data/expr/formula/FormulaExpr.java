@@ -121,8 +121,29 @@ public class FormulaExpr extends StaticClassExpr implements FormulaExprInterface
         FormulaClass result = getStaticValueClass(expr);
         if(result != null)
             return result;
-        Type type = keyType == null ? ((Expr) expr).getSelfType() : ((Expr) expr).getType(keyType);
+        Type type = keyType == null ? getStaticType(expr, ((Expr) expr).getWhere()) : ((Expr) expr).getType(keyType);
         return (DataClass) type;
+    }
+
+    // the params are typed as getSelfType typed them, with the where of the whole expression,
+    // but through getStaticType: an operand still of unknown type can change the result type (unknown + 1 can be INTEGER or DATE),
+    // and a nested formula goes the same way, so d + 1 + 1 stays unknown as d + 1 does
+    private static Type getStaticType(FormulaExprInterface expr, KeyType keyType) {
+        // the types of the params are computed once, since getStaticType can read one several times, and a + b + c + ... is nested that deep
+        ImList<BaseExpr> params = expr.getFParams();
+        Type[] types = new Type[params.size()];
+        for(int i = 0; i < types.length; i++) {
+            BaseExpr param = params.get(i);
+            if(param instanceof FormulaExprInterface && getStaticValueClass((FormulaExprInterface) param) == null)
+                types[i] = getStaticType((FormulaExprInterface) param, keyType);
+            else
+                types[i] = param.getType(keyType);
+        }
+        return expr.getFormula().getStaticType(new ListExprType(params) { // a ListExprType, since round reads its scale from the exprs
+            public Type getType(int i) {
+                return types[i];
+            }
+        });
     }
 
     private static FormulaClass getStaticValueClass(FormulaExprInterface expr) {

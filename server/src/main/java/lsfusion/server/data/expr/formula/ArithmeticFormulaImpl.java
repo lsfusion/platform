@@ -7,6 +7,7 @@ import lsfusion.server.data.expr.formula.conversion.TypeConversion;
 import lsfusion.server.data.type.ObjectType;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.classes.data.DataClass;
+import lsfusion.server.logics.classes.data.integral.IntegralClass;
 
 public abstract class ArithmeticFormulaImpl extends AbstractFormulaImpl implements FormulaJoinImpl {
     protected final ConversionSource conversionSource;
@@ -16,7 +17,15 @@ public abstract class ArithmeticFormulaImpl extends AbstractFormulaImpl implemen
         this.conversionSource = conversionSource;
     }
 
-    
+    // an operand of unknown type with an integral one: the unknown one can also be a date / time (unknown + 1), then the result is not integral
+    protected static boolean isUnknownWithIntegral(ExprType source) {
+        if(source.getExprCount() != 2)
+            return false;
+        Type type1 = source.getType(0);
+        Type type2 = source.getType(1);
+        return (type1 == null && type2 instanceof IntegralClass) || (type2 == null && type1 instanceof IntegralClass);
+    }
+
     private DataClass safeDataCast(Type type) {
         if(type instanceof ObjectType)
             return ObjectType.idClass;

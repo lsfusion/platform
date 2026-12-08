@@ -35,6 +35,13 @@ public class SubtractFormulaImpl extends ArithmeticFormulaImpl {
         return "subtract";
     }
 
+    @Override
+    public Type getStaticType(ExprType source) {
+        if(isUnknownWithIntegral(source))
+            return null;
+        return getType(source);
+    }
+
     private static class IntegralSubtractConversionSource extends AbstractConversionSource {
         public final static IntegralSubtractConversionSource instance = new IntegralSubtractConversionSource();
 
