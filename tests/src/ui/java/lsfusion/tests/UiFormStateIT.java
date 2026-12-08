@@ -53,8 +53,8 @@ public class UiFormStateIT extends UiTest {
             String[] items = seed();
             Locator form = keep(name, items);
 
-            assertEquals(name, "[\"datetime\",\"zdatetime\",false,false,\"t\"]", kept.value("JSON.stringify([i.properties.moment.type,"
-                    + " i.properties.zmoment.type, i.filtersManual, i.filtersPending, n.tree])"));
+            assertEquals(name, "[\"datetime\",\"zdatetime\",false,false,false,\"t\"]", kept.value("JSON.stringify([i.properties.moment.type,"
+                    + " i.properties.zmoment.type, i.filtersManual, i.filtersPending, i.updatePending, n.tree])"));
             assertEquals(name, "[true,null]", kept.value("JSON.stringify([s.current, s.blocked])")); // the form the user is in
             assertEquals(name, true, kept.value("i.filterProperties.some(p => p.property === 'qty' && p.type === 'number' && p.compares.length > 0)"));
             kept.answer("form.changeFilter('i.name', '" + items[0] + "')");
@@ -157,7 +157,8 @@ public class UiFormStateIT extends UiTest {
     // collapses -, and each entry where it is, the same way: what hides the property from the user is up from there, as
     // `active` and `collapsed` say, and the server reads what it holds back of it (pending) once that is shown. Its
     // value is the one the client has: none of the note never read, read once its tab is shown; a name the user changed
-    // while its grid is not shown, kept, read once the grid is
+    // while its grid is not shown, kept, read once the grid is. The manual update holds a change of what the user sees
+    // back until the group's update
     @Test
     public void theStateSaysWhereAPropertyIs() throws Exception {
         String[] items = seed();
@@ -188,6 +189,13 @@ public class UiFormStateIT extends UiTest {
                 + " && !('hidden' in s.properties.noteGone)"));
         kept.answer("form.changeProperty('goneShown', null)");
         assertEquals(true, kept.value("s.properties.noteGone.hidden === true && s.properties.noteGone.component === 'uiFsGone'"));
+        // the manual update holds a change back until the group's update
+        kept.answer("form.changeManual('i', true)");
+        kept.answer("form.changeProperty('i.qty', i.rows[0].key, 77)");
+        assertEquals(true, kept.value("i.manual === true && i.updatePending === true"));
+        kept.answer("form.update('i')");
+        assertEquals(true, kept.value("i.rows[0].cells.qty.value === 77 && i.updatePending === false"));
+        kept.answer("form.changeManual('i', false)");
         action(form, "formApply").click(); // a form with changes would ask before it closes
         close(form);
     }

@@ -1263,7 +1263,8 @@ public class UiWebMCPIT extends UiTest {
     // a tab selected has its data read, but for the changes the server defers for a group whose update is manual: a
     // list on a tab not selected, a row of it renamed meanwhile, shows the new name once the tab is selected; its update
     // made manual, the tab selected after another rename keeps showing the names it has - the server holds the new
-    // ones back -, the form's session renamed, until the group's update brings the rows
+    // ones back, as the state says of the group and of the column -, the form's session renamed, until the group's
+    // update brings the rows
     @Test
     public void aTabSelectedReadsItsDataButWhatAManualUpdateDefers() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1289,8 +1290,37 @@ public class UiWebMCPIT extends UiTest {
                 + " ORDER UiWebMCP.uiWebMCPName(i); }\",\"form\":{}}", VALUES));
         assertThat(names.first()).isVisible();
         assertThat(names).hasText(new String[] {"a", "b!", "c"});
+        // ... as the state says: the group's changes held back, the column's values among them
+        String heldBack = "answer => JSON.stringify([answer.groups.l.updatePending, 'pending' in answer.groups.l.properties.name])";
+        assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
         assertEquals("{}", callForm("update", "{\"group\":\"l\"}"));
         assertThat(names).hasText(new String[] {"a", "b!!", "c"});
+        assertEquals("[false,false]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+    }
+
+    // a manual group's update made automatic while the user does not see the group: the server reads none of it, and
+    // holds back what it held back - the state says so - until the user sees the group
+    @Test
+    public void aGroupMadeAutomaticWhileNotSeenStaysBehindTillItIsSeen() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPTabList");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(rename)']")).isVisible(); // the form open, the user in it
+        Locator names = form.locator("td[lsfusion-container='PROPERTY(name)']");
+        String heldBack = "answer => JSON.stringify([answer.groups.l.updatePending, 'pending' in answer.groups.l.properties.name])";
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
+        assertEquals("{}", callForm("changeManual", "{\"group\":\"l\",\"manual\":true}"));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listFirst\"}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"rename\"}"));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
+        assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        // ... made automatic while its tab is not selected
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listFirst\"}"));
+        assertEquals("{}", callForm("changeManual", "{\"group\":\"l\",\"manual\":false}"));
+        assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
+        assertThat(names).hasText(new String[] {"a", "b!", "c"});
+        assertEquals("[false,false]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
     }
 
     // with no form the method is the navigator's: an element of the navigator activated by its name, which the page

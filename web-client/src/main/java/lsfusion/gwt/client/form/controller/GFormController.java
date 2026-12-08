@@ -1177,6 +1177,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private Pair<GTableController, GToolbarController<?>> initializeGrid(GGrid grid) {
         GGroupObject group = grid.groupObject;
         manualUpdates.put(group, group.enableManualUpdate);
+        pendingUpdates.put(group, false);
         GGridToolbarController toolbar = reactData.createGridToolbarController(grid, () -> new GPlatformGridToolbarController(this, grid));
         gridToolbarControllers.put(group, toolbar);
         GGridController rows = reactData.createGridController(grid, toolbar, () -> platformTable(grid, new GPlatformGridController(this, group, form.userPreferences != null ? extractUserPreferences(form.userPreferences, group) : null, toolbar)));
@@ -1516,10 +1517,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
     }
     public void update(GFormChanges fc, int requestIndex) {
-        fc.updateStateObjects.foreachEntry((group, updateState) -> {
+        fc.updateStateObjects.foreachEntry((group, pending) -> {
             GGridToolbarController toolbar = gridToolbarControllers.get(group);
-            if (toolbar != null)
-                toolbar.updateState(updateState);
+            if (toolbar != null && pending != isUpdatePending(group)) {
+                pendingUpdates.put(group, pending);
+                toolbar.updateState(pending);
+            }
         });
 
         tableControllers.foreachValue(table -> table.update(requestIndex, fc));
@@ -3023,9 +3026,20 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public boolean isManualUpdate(GGroupObject group) {
         return manualUpdates.get(group);
     }
+    // ... and whether the server holds a grid's changes back while its update is manual - its rows behind the data till
+    // an update brings them (changeUpdateMode, FORCE) -, as the server says with the delta that changes it (update) -
+    // a change of the mode changes it only where the server then reads the group: one the user does not see stays
+    // behind -: kept here, as the mode is, not by a toolbar - the platform's shows it as
+    // its update button only, and only where the design shows the button -, so that the form's state (GFormState) and a
+    // toolbar a view draws (GReactFormData.GridToolbarPart) read one value
+    private final NativeSIDMap<GGroupObject, Boolean> pendingUpdates = new NativeSIDMap<>();
+    @Override
+    public boolean isUpdatePending(GGroupObject group) {
+        return pendingUpdates.get(group);
+    }
     // the update mode of a group, as its toolbar's manual update sets it: manual, automatic - which the form keeps, and
-    // tells what shows the group's toolbar, nothing held back yet; the mode the group has changes nothing -, or the
-    // changes the server holds back brought now
+    // tells what shows the group's toolbar; the mode the group has changes nothing -, or the changes the server holds
+    // back brought now
     @Override
     public JavaScriptObject changeUpdateMode(GGroupObject groupObject, GUpdateMode updateMode) {
         return requestPromise(call -> {

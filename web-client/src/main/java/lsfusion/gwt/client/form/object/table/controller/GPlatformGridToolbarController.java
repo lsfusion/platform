@@ -133,22 +133,20 @@ public final class GPlatformGridToolbarController extends GPlatformToolbarContro
         add(updateButtonGroup);
 
         showUpdateMode(form.isManualUpdate(table.groupObject));
+        updateState(form.isUpdatePending(table.groupObject));
     }
 
     // ... none where the design shows no manual update
     public void showUpdateMode(boolean manual) {
         if (manualUpdateTableButton == null)
             return;
-        if (manual) {
-            forceUpdateTableButton.setVisible(true);
-            forceUpdateTableButton.setEnabled(false);
-        } else
-            forceUpdateTableButton.setVisible(false);
+        // enabled while the server holds changes back, as it says (updateState) - a change of the mode included
+        forceUpdateTableButton.setVisible(manual);
         manualUpdateTableButton.showBackground(manual);
     }
 
-    public void updateState(Boolean updateState) {
-        if (updateState != null && forceUpdateTableButton != null)
-            forceUpdateTableButton.setEnabled(updateState);
+    public void updateState(boolean pending) {
+        if (forceUpdateTableButton != null)
+            forceUpdateTableButton.setEnabled(pending);
     }
 }
