@@ -158,6 +158,11 @@
                     <groupId>org.apache.ant</groupId>
                     <artifactId>ant</artifactId>
                 </exclusion>
+                <!-- jackson-dataformat-xml's StAX implementation: the client only reads jasperreports' data adapter files with it, which the JDK's StAX reads as well -->
+                <exclusion>
+                    <groupId>com.fasterxml.woodstox</groupId>
+                    <artifactId>woodstox-core</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
 
