@@ -247,8 +247,8 @@ public class GReactFormData {
         // platform's takes its own
         Widget getViewWidget(GComponent scope);
         // ===== what a binding of a property a view draws does (ReactPropertyEntry): its change event, as the platform's
-        // binding of a cell runs it, for the current objects
-        void pressProperty(GPropertyDraw property, Event event);
+        // binding of a cell runs it, for the current objects - in this column, of a property grouped in COLUMNS
+        void pressProperty(GPropertyDraw property, GGroupObjectValue columnKey, Event event);
         // ... and what shows the form's asynchronous requests (GFormController.showAsync): the entry of the property
         // that shows them, drawAsync - the Refresh button -, where React draws it (ReactPanelPropertyEntry), as the
         // platform's button of it gives itself (ActionPanelRenderer)
@@ -3131,17 +3131,19 @@ public class GReactFormData {
         // not READONLY on the form, and only with a cell to press them on - its cell for the current objects, a
         // column's in the current row - the form does not show read only now (READONLYIF); with none, an event is left
         // to the other bindings. Pressed, it runs the change event as the platform's binding of a cell does
-        // (pressProperty)
+        // (pressProperty). Of a property grouped in COLUMNS the cell is in the first column the form shows of it, as
+        // the platform's grid takes a property's bindings on its first column (GGridTable.getBindingWidget)
         public Widget getBindingWidget(GPropertyDraw property) {
             if (!shown || !property.hasUserChangeAction || property.isReadOnly() != null || asksValue())
                 return null;
-            GGroupObjectValue cell = getCellKey(GGroupObjectValue.EMPTY);
+            GGroupObjectValue columnKey = getFirstColumnKey();
+            GGroupObjectValue cell = columnKey != null ? getCellKey(columnKey) : null;
             if (cell == null || (property.readOnlyReader != null && values.get(property.readOnlyReader, cell) != null))
                 return null;
             return bindings.getViewWidget(node.state.scope);
         }
         public void onBinding(GPropertyDraw property, Event event) {
-            bindings.pressProperty(property, event);
+            bindings.pressProperty(property, getFirstColumnKey(), event);
         }
         public Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value) {
             // no cell while the form does not show it, as the platform's view of it has none then: the answer takes

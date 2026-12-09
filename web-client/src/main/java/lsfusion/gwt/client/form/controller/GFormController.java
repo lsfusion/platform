@@ -2249,10 +2249,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // event, asked first where the property asks (CONFIRM), for the current objects, the cell loading as a member's
     // change leaves it
     @Override
-    public void pressProperty(GPropertyDraw property, Event event) {
+    public void pressProperty(GPropertyDraw property, GGroupObjectValue columnKey, Event event) {
         String actionSID = property.getEventSID(event, true, null, null);
-        confirmPropertyEventAction(property, actionSID, getPopupOwner(), () -> executePropertyEventAction(property, GGroupObjectValue.EMPTY, actionSID,
-                GEventSource.BINDING, requestIndex -> setLoadingValueAt(property, GGroupObjectValue.EMPTY, PValue.UNDEFINED, requestIndex)));
+        confirmPropertyEventAction(property, actionSID, getPopupOwner(), () -> executePropertyEventAction(property, columnKey, actionSID,
+                GEventSource.BINDING, requestIndex -> setLoadingValueAt(property, columnKey, PValue.UNDEFINED, requestIndex)));
     }
 
     public void executePropertyEventAction(EventHandler handler, ExecuteEditContext editContext) {

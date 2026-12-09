@@ -3664,6 +3664,25 @@ public class GFormControllerTest extends GWTTestCase {
             RootPanel.get().remove(hostOneEight); RootPanel.get().remove(hostTwoSeven); RootPanel.get().remove(late);
         }
     }
+    // ... and its bindings, and focus, go to the current row's renderer in its first column the form shows: where a
+    // SHOWIF hides its first column, which has no renderer then, to the next one, not to nobody
+    public void testAPlatformPropertyInColumnsIsBoundInItsFirstShownColumn() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        rows.deliver();
+        GFormController controller = rows.controller();
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7), eight = new GGroupObjectValue(90, 8);
+        controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
+        GFormChanges hidden = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> showIfs = new NativeHashMap<>();
+        showIfs.put(eight, PValue.getPValue(true)); // the column of 7 hidden
+        hidden.properties.put(rows.qty.showIfReader, showIfs);
+        controller.applyRemoteChanges(hidden, 1);
+        assertNull(rowRenderer(panel, rows.qty, GGroupObjectValue.getFullKey(rows.one, seven)));
+        PanelRenderer oneEight = rowRenderer(panel, rows.qty, GGroupObjectValue.getFullKey(rows.one, eight));
+        assertSame(oneEight.getComponentViewWidget().getShowingWidget(), panel.getBindingWidget(rows.qty));
+    }
     // React gives up the old <Platform> after the form has removed its column, and a new host takes the renderer
     // when the column comes back
     public void testAPlatformHostTakesTheRendererOfAReturningColumn() {

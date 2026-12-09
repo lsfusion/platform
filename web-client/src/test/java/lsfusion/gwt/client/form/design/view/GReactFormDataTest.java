@@ -478,7 +478,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 }
             }, bindings = new GReactFormData.Bindings() {
                 public Widget getViewWidget(GComponent scope) { return viewWidget(scope); }
-                public void pressProperty(GPropertyDraw property, Event event) { edits.add("press " + property.integrationSID); }
+                public void pressProperty(GPropertyDraw property, GGroupObjectValue columnKey, Event event) { edits.add("press " + property.integrationSID + (columnKey.isEmpty() ? "" : "@" + columnKey.toKeyString(form))); }
                 public void setAsyncView(java.util.function.Consumer<Boolean> view) { asyncView = view; }
                 public void published() { }
             });
@@ -745,7 +745,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public JavaScriptObject changeRegularFilter(GRegularFilterGroup filterGroup, GRegularFilter filter) { return batching ? batchPromise : requestPromise; }
         public JavaScriptObject changeViewFilters(GGroupObject group, List<GPropertyFilter> conditions, Integer pageSize) { return null; }
         public Widget getViewWidget(GComponent scope) { return null; }
-        public void pressProperty(GPropertyDraw property, Event event) { }
+        public void pressProperty(GPropertyDraw property, GGroupObjectValue columnKey, Event event) { }
         // as the form does: the request numbered and sent, the group's controller told of it
         public JavaScriptObject expandNode(GGroupObject group, GGroupObjectValue key) {
             controllers.groups.get(group).changeExpanded(key, true, ask("expand " + group.getSID() + " " + key.toKeyString(filters.form)));
@@ -2765,7 +2765,7 @@ public class GReactFormDataTest extends GWTTestCase {
         ArrayList<String> calls = new ArrayList<>();
         GReactFormData projection = new GReactFormData(f.form, GComponent::getReactPlace, f.verbs, new GReactFormData.Bindings() {
             public Widget getViewWidget(GComponent scope) { return null; }
-            public void pressProperty(GPropertyDraw property, Event event) { }
+            public void pressProperty(GPropertyDraw property, GGroupObjectValue columnKey, Event event) { }
             public void setAsyncView(java.util.function.Consumer<Boolean> asyncView) { }
             public void published() { calls.add("published"); }
         });
@@ -7676,6 +7676,23 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(flag(at(field(field(f.node(), "kindLimit"), "columns"), 0), "loading"));
     }
     private static native JavaScriptObject columnOptions(JavaScriptObject row, JavaScriptObject column) /*-{ return {row: row, column: column}; }-*/;
+
+    // the keys of a property grouped in COLUMNS are pressed in the first column the form shows of it, in the current
+    // row, as the platform's grid takes a property's keys on its first column - none while it shows no column
+    public void testTheKeysOfAPropertyInColumnsArePressedInItsFirstShownColumn() {
+        Fixture f = Fixture.withColumns();
+        GPropertyController controller = f.controllers.properties.get(f.perKind);
+        assertNull(controller.getBindingWidget(f.perKind)); // not shown yet
+        f.apply(f.kindsDelta(7, 8));
+        assertSame(f.viewWidget(f.a), controller.getBindingWidget(f.perKind));
+        controller.onBinding(f.perKind, null);
+        assertEquals("press perKind@7", lastOf(f.edits));
+        GFormChanges delta = new GFormChanges();
+        put(delta, f.perKind.showIfReader, Fixture.kind(7), null); put(delta, f.perKind.showIfReader, Fixture.kind(8), true);
+        f.apply(delta);
+        controller.onBinding(f.perKind, null);
+        assertEquals("press perKind@8", lastOf(f.edits));
+    }
 
     // wherever a property is named, a property grouped in COLUMNS is named with its column: a sorting and a condition
     // - listed with the column's key, so what a view reads it hands back -, a view filter, a sum

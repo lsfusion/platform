@@ -251,8 +251,8 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     // the property's bindings (GPlatformPanelController.getBindingWidget) are taken with the renderer focus goes to,
     // and pressed on it, as its own binding: the current row's where it is drawn in every row a React view draws, as a
     // grid column's is its selected row's. Sacrificed for one binding per property: one with column keys takes its key
-    // and its mouse binding on the first column's renderer - none while that one is hidden -, where each column's
-    // renderer bound them, the last one made winning
+    // and its mouse binding on the renderer of its first column shown, where each column's renderer bound them, the
+    // last one made winning
     public Widget getBindingWidget() {
         PanelRenderer renderer = getFocusRenderer();
         return renderer != null ? renderer.getComponentViewWidget().getShowingWidget() : null;
@@ -261,13 +261,18 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         getFocusRenderer().onBinding(event);
     }
     // the renderer focus goes to, and the property's keys with it: the one there is, or the one of the key the panel
-    // says - the first column, or the CURRENT row -; null where there is none
+    // says among those drawn - the first column, or the CURRENT row's -: a column its SHOWIF hides has no renderer;
+    // null where there is none
     private PanelRenderer getFocusRenderer() {
         if (renderers == null || renderers.isEmpty())
             return null;
         if (rendererKeys == null)
             return renderers.firstValue();
-        GGroupObjectValue focusKey = panelController.getFocusKey(rendererKeys);
+        ArrayList<GGroupObjectValue> drawnKeys = new ArrayList<>();
+        for (GGroupObjectValue rendererKey : rendererKeys)
+            if (renderers.containsKey(rendererKey))
+                drawnKeys.add(rendererKey);
+        GGroupObjectValue focusKey = panelController.getFocusKey(drawnKeys);
         return focusKey != null ? renderers.get(focusKey) : null;
     }
 
