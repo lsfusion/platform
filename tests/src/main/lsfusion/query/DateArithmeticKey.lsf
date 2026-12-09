@@ -11,6 +11,7 @@ dakDateTime = DATA LOCAL STRING (DATETIME);
 dakTime = DATA LOCAL STRING (TIME);
 dakInt = DATA LOCAL STRING (INTEGER);
 dakLeaf = DATA LOCAL INTEGER (INTEGER);
+dakStr = DATA LOCAL STRING (STRING);
 
 dakFillDates () {
     dakDate(2026_10_01) <- 'a';
@@ -63,6 +64,18 @@ testDakIntegerPlusAsKey 'an integer plus a number or a parameter as a key, as be
     assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(INTEGER k) AND k = i + 1), 1, 'k = i + 1');
 }
 
+// an expression of parameters only has no static class, and as a key it failed with an NPE in StaticClassExpr.getClassWhere
+testDakParamsAsKey 'an expression of parameters only as a key' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(INTEGER k) AND dakInt(i + k)), 1, 'i + k');
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(INTEGER k) AND dakInt(i * k)), 3, 'i * k');
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER i) AND dakInt(INTEGER k) AND dakInt(k - i)), 1, 'k - i');
+    dakStr('a') <- 'x';
+    dakStr('aa') <- 'y';
+    assertEquals((GROUP SUM 1 IF dakStr(STRING a) AND dakStr(STRING b) AND dakStr(a + b)), 1, 'a + b');
+}
+
 // the class of a long chain is found in a time linear in its length: a nested operand of a known type was typed twice at every level
 testDakLongChainAsKey 'a long chain of sums and subtracts as a key' () {
     dakInt(1) <- 'a';
@@ -71,4 +84,139 @@ testDakLongChainAsKey 'a long chain of sums and subtracts as a key' () {
     dakLeaf(2) <- 2;
     assertEquals((GROUP SUM 1 IF dakLeaf(INTEGER i) AND dakInt(dakLeaf(i) + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1
                                                          + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1 + 1 - 1)), 2, '32 operations');
+}
+
+// a key compared with a formula with no static class (e = d + 1, e = d + k) and used nowhere else gets its class from that formula,
+// typed with the classes of the other keys: FOR reads the classes of its keys and failed with "mix of types", as e got no class
+testDakForUnusedInt 'FOR INTEGER e = d + 1, e unused' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND INTEGER e = d + 1 DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR INTEGER e = d + 1');
+}
+
+testDakForUnusedDate 'FOR DATE e = d + 1, e unused' () {
+    dakFillDates();
+    LOCAL count = INTEGER ();
+    FOR dakDate(DATE d) AND DATE e = d + 1 DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 3, 'FOR DATE e = d + 1');
+}
+
+testDakForUnusedNumeric 'FOR NUMERIC e = (d + 1) + 2.5, e unused' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND NUMERIC[10,2] e = (d + 1) + 2.5 DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR NUMERIC e = (d + 1) + 2.5');
+}
+
+testDakForUnusedParams 'FOR INTEGER e = d + k, e unused' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND dakInt(INTEGER k) AND INTEGER e = d + k DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 4, 'FOR INTEGER e = d + k');
+}
+
+testDakForUnusedDateChain 'FOR DATE e = d + 1 AND DATE f = e + 1, e and f unused' () {
+    dakFillDates();
+    LOCAL count = INTEGER ();
+    FOR dakDate(DATE d) AND DATE e = d + 1 AND DATE f = e + 1 DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 3, 'FOR DATE f = e + 1');
+}
+
+testDakForDateChainRead 'FOR DATE e = d + 1 AND DATE f = e + 1, f read' () {
+    dakFillDates();
+    LOCAL last = DATE ();
+    LOCAL count = INTEGER ();
+    FOR dakDate(DATE d) AND DATE e = d + 1 AND DATE f = e + 1 ORDER d DO {
+        last() <- f;
+        count() <- count() (+) 1;
+    }
+    assertEquals(last(), 2026_10_05, 'FOR DATE f = e + 1, the last f');
+    assertEquals(count(), 3, 'FOR DATE f = e + 1, the count');
+}
+
+testDakForUnusedOr 'FOR e = d + 1 OR e = d + 2, e unused' () {
+    dakFillDates();
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND (INTEGER e = d + 1 OR e = d + 2) DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 4, 'FOR INTEGER e = d + 1 OR e = d + 2');
+    count() <- NULL;
+    FOR dakDate(DATE d) AND (DATE e = d + 1 OR e = d + 2) DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 6, 'FOR DATE e = d + 1 OR e = d + 2');
+}
+
+testDakForUnusedIf 'FOR e = d + (IF ... THEN 1 ELSE 2), e unused' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND INTEGER e = d + (IF d == 1 THEN 1 ELSE 2) DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR INTEGER e = d + (IF ...)');
+}
+
+testDakForUnusedCycle 'FOR e = d + 1 AND d = e - 1, e unused' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND INTEGER e = d + 1 AND d = e - 1 DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR e = d + 1 AND d = e - 1');
+}
+
+testDakForUnusedEqualKeys 'FOR f = e AND e = d + 1, and e = d + 1 AND e = k + 1, e and f unused' () {
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    LOCAL count = INTEGER ();
+    FOR dakInt(INTEGER d) AND INTEGER e = d + 1 AND INTEGER f = e DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR f = e AND e = d + 1');
+    count() <- NULL;
+    FOR dakInt(INTEGER d) AND dakInt(INTEGER k) AND INTEGER e = d + 1 AND e = k + 1 DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR e = d + 1 AND e = k + 1');
+}
+
+// the step of a recursion gives the new key its class only as $i + 1: with no class the recursion failed to start
+dakRec (INTEGER i) = RECURSION 1 IF i == 1 STEP 1 IF i == $i + 1 AND $i < 5;
+testDakRecursionStep 'a recursion step i == $i + 1' () {
+    assertEquals((GROUP SUM 1 IF dakRec(INTEGER i)), 5, 'RECURSION i == $i + 1');
+}
+
+// the same keys in other places, which passed without the class from the formula as well
+testDakForUnusedParamSum 'FOR INTEGER e = i + f(i), e unused' () {
+    dakLeaf(1) <- 1;
+    dakLeaf(2) <- 2;
+    LOCAL count = INTEGER ();
+    FOR dakLeaf(INTEGER i) AND INTEGER e = i + dakLeaf(i) DO
+        count() <- count() (+) 1;
+    assertEquals(count(), 2, 'FOR INTEGER e = i + dakLeaf(i)');
+}
+
+testDakGroupKeyEqual 'GROUP over a key equal to a date plus a number or to a sum of keys' () {
+    dakFillDates();
+    dakInt(1) <- 'a';
+    dakInt(2) <- 'b';
+    assertEquals((GROUP SUM 1 IF dakDate(DATE d) AND DATE e = d + 1), 3, 'GROUP DATE e = d + 1');
+    assertEquals((GROUP SUM 1 IF dakInt(INTEGER d) AND dakInt(INTEGER k) AND INTEGER e = d + k), 4, 'GROUP INTEGER e = d + k');
+}
+
+testDakChangeKeyEqual 'a change at a key equal to a date plus a number' () {
+    dakFillDates();
+    FOR dakDate(DATE d) AND DATE e = d + 1 DO
+        dakNext(e) <- 'x';
+    assertNull(dakNext(2026_10_01), 'no change at the first day');
+    assertEquals(dakNext(2026_10_02), 'x', 'the change at the second day');
+    assertEquals(dakNext(2026_10_04), 'x', 'the change at the day after the last one');
 }

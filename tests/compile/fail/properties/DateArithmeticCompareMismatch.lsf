@@ -1,0 +1,6 @@
+MODULE DateArithmeticCompareMismatch;
+
+REQUIRE System;
+
+// d + 1 with a DATE d is a DATE, so it is not comparable with an INTEGER: the inline d + 1 was taken as INTEGER and it compiled (#1902)
+sameAsNextDay (INTEGER x, DATE d) = x = d + 1;

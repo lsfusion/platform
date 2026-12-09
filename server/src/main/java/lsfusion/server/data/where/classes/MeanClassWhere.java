@@ -25,6 +25,8 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
     private final ClassExprWhere classNotWhere;
     private final ImSet<ImSet<VariableClassExpr>> equals;
     private final ImSet<ImSet<VariableClassExpr>> greaters; // нужны для выведения классов для случаев a<5
+    // keys compared with expressions with no static class (e = d + 1), typed by those expressions when the classes are known, see ClassExprWhere.andKeyTypes
+    private final ImSet<KeyTypeExpr> keyTypes;
 
     public ClassExprWhere getClassWhere(BaseExpr operator1, BaseExpr operator2, boolean isEquals) {
         assert classNotWhere.isFalse();
@@ -32,10 +34,10 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
             assert equals.size() + greaters.size() == 1 && ((equals.size()==1)==isEquals);
             EqualMap equalMap = new EqualMap(2);
             equalMap.add(operator1,operator2);
-            return classWhere.andEquals(equalMap, !isEquals);
+            return classWhere.andEquals(equalMap, !isEquals); // keyTypes is empty here, both operands are VariableClassExpr
         } else {
             assert equals.size() + greaters.size() == 0;
-            return classWhere;
+            return classWhere.andKeyTypes(keyTypes);
         }
     }
 
@@ -55,21 +57,30 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
         }
     }
 
-    public ClassExprWhere getClassWhere() {
+    private ClassExprWhere andComps(ClassExprWhere where) {
         EqualMap equalMap = new EqualMap((getCompSize(equals) + getCompSize(greaters)) *2);
 
-        ClassExprWhere eqClassWhere = classWhere;
-        ClassExprWhere eqClassNotWhere = classNotWhere;
-
         fillEqualMap(equals, equalMap); // сливаем equals
-        eqClassWhere = eqClassWhere.andEquals(equalMap);
-        eqClassNotWhere = eqClassNotWhere.andEquals(equalMap);
+        where = where.andEquals(equalMap);
 
         fillEqualMap(greaters, equalMap); // тут могла быть проблема с staticExpr'ами, но здесь она изначально решена, так как и equals и greaters работают с VariableClassExpr
-        eqClassWhere = eqClassWhere.andEquals(equalMap, true);
-        eqClassNotWhere = eqClassNotWhere.andEquals(equalMap, true);
+        return where.andEquals(equalMap, true);
+    }
 
-        return eqClassWhere.andNot(eqClassNotWhere);
+    public ClassExprWhere getClassWhere() {
+        ClassExprWhere eqClassNotWhere = andComps(classNotWhere);
+        ClassExprWhere result = andComps(classWhere).andNot(eqClassNotWhere);
+
+        // a key typed by an expression gives its class to the keys compared with it (f = e AND e = d + 1), so the comps are merged again
+        // each round types at least one more key, so it stops
+        ClassExprWhere typed;
+        while((typed = result.andKeyTypes(keyTypes)) != result)
+            result = andComps(typed).andNot(eqClassNotWhere);
+        return result;
+    }
+
+    public ImSet<KeyTypeExpr> getKeyTypes() {
+        return keyTypes;
     }
 
     public MeanClassWhere(ClassExprWhere classWhere) {
@@ -82,19 +93,28 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
     }
 
     public MeanClassWhere(ClassExprWhere classWhere, ImSet<ImSet<VariableClassExpr>> comps, boolean isEquals) {
-        this(classWhere, ClassExprWhere.FALSE, isEquals ? comps : SetFact.EMPTY(), isEquals ? SetFact.EMPTY() : comps);
+        this(classWhere, comps, isEquals, SetFact.EMPTY());
+    }
+
+    public MeanClassWhere(ClassExprWhere classWhere, ImSet<ImSet<VariableClassExpr>> comps, boolean isEquals, ImSet<KeyTypeExpr> keyTypes) {
+        this(classWhere, ClassExprWhere.FALSE, isEquals ? comps : SetFact.EMPTY(), isEquals ? SetFact.EMPTY() : comps, keyTypes);
     }
 
     public MeanClassWhere(ClassExprWhere classWhere, ClassExprWhere classNotWhere, ImSet<ImSet<VariableClassExpr>> equals, ImSet<ImSet<VariableClassExpr>> greaters) {
+        this(classWhere, classNotWhere, equals, greaters, SetFact.EMPTY());
+    }
+
+    public MeanClassWhere(ClassExprWhere classWhere, ClassExprWhere classNotWhere, ImSet<ImSet<VariableClassExpr>> equals, ImSet<ImSet<VariableClassExpr>> greaters, ImSet<KeyTypeExpr> keyTypes) {
         this.classWhere = classWhere;
         this.classNotWhere = classNotWhere;
         this.equals = equals;
         this.greaters = greaters;
+        this.keyTypes = keyTypes;
     }
 
     // пока так потом компоненты надо образовывать будет
     public MeanClassWhere and(MeanClassWhere where) {
-        return new MeanClassWhere(classWhere.and(where.classWhere), classNotWhere.or(where.classNotWhere), andComps(equals, where.equals), andComps(greaters, where.greaters));
+        return new MeanClassWhere(classWhere.and(where.classWhere), classNotWhere.or(where.classNotWhere), andComps(equals, where.equals), andComps(greaters, where.greaters), keyTypes.merge(where.keyTypes));
     }
 
     private static ImSet<ImSet<VariableClassExpr>> andComps(ImSet<ImSet<VariableClassExpr>> comps, ImSet<ImSet<VariableClassExpr>> whereComps) {
@@ -112,7 +132,7 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
     }
 
     public MeanClassWhere translate(final MapTranslate translator) {
-        return new MeanClassWhere(classWhere.translateOuter(translator), classNotWhere.translateOuter(translator), translateComps(translator, equals), translateComps(translator, greaters));
+        return new MeanClassWhere(classWhere.translateOuter(translator), classNotWhere.translateOuter(translator), translateComps(translator, equals), translateComps(translator, greaters), keyTypes.mapSetValues(keyType -> keyType.translateOuter(translator)));
     }
 
     private ImSet<ImSet<VariableClassExpr>> translateComps(final MapTranslate translator, ImSet<ImSet<VariableClassExpr>> comps) {
@@ -120,7 +140,7 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
     }
 
     public int hash(HashContext hash) {
-        return 31 * (31 * (classWhere.hashOuter(hash) * 31 + classNotWhere.hashOuter(hash)) + hashComps(hash, equals)) + hashComps(hash, greaters);
+        return 31 * (31 * (31 * (classWhere.hashOuter(hash) * 31 + classNotWhere.hashOuter(hash)) + hashComps(hash, equals)) + hashComps(hash, greaters)) + AbstractOuterContext.hashOuter(keyTypes, hash);
     }
 
     private static int hashComps(HashContext hash, ImSet<ImSet<VariableClassExpr>> comps) {
@@ -135,7 +155,7 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
     }
 
     public ImSet<OuterContext> calculateOuterDepends() {
-        return classWhere.getOuterDepends().merge(classNotWhere.getOuterDepends()).merge(getOuterDepends(equals)).merge(getOuterDepends(greaters));
+        return classWhere.getOuterDepends().merge(classNotWhere.getOuterDepends()).merge(getOuterDepends(equals)).merge(getOuterDepends(greaters)).merge(BaseUtils.<ImSet<OuterContext>>immutableCast(keyTypes));
     }
 
     private static ImSet<OuterContext> getOuterDepends(ImSet<ImSet<VariableClassExpr>> comps) {
@@ -146,10 +166,10 @@ public class MeanClassWhere extends AbstractOuterContext<MeanClassWhere> impleme
     }
 
     public boolean calcTwins(TwinImmutableObject o) {
-        return classWhere.equals(((MeanClassWhere) o).classWhere) && classNotWhere.equals(((MeanClassWhere) o).classNotWhere) && equals.equals(((MeanClassWhere) o).equals) && greaters.equals(((MeanClassWhere) o).greaters);
+        return classWhere.equals(((MeanClassWhere) o).classWhere) && classNotWhere.equals(((MeanClassWhere) o).classNotWhere) && equals.equals(((MeanClassWhere) o).equals) && greaters.equals(((MeanClassWhere) o).greaters) && keyTypes.equals(((MeanClassWhere) o).keyTypes);
     }
 
     public String toString() {
-        return classWhere.toString() + " N " + classNotWhere.toString() + " " + equals.toString() + " " + greaters.toString();
+        return classWhere.toString() + " N " + classNotWhere.toString() + " " + equals.toString() + " " + greaters.toString() + " " + keyTypes;
     }
 }

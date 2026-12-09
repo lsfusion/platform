@@ -16,6 +16,7 @@ import lsfusion.server.data.query.compile.CompileSource;
 import lsfusion.server.data.stat.KeyStat;
 import lsfusion.server.data.stat.StatType;
 import lsfusion.server.data.where.classes.ClassExprWhere;
+import lsfusion.server.data.where.classes.KeyTypeExpr;
 import lsfusion.server.data.where.classes.MeanClassWhere;
 import lsfusion.server.data.where.classes.MeanClassWheres;
 import lsfusion.server.physics.admin.Settings;
@@ -160,7 +161,13 @@ public abstract class FormulaWhere<WhereType extends Where> extends AbstractWher
     }
 
     protected static MeanClassWheres compactHeuristic(MeanClassWheres result, Where where) {
-        return new MeanClassWheres(new MeanClassWhere(result.getClassWhere()), where);
+        // the keys typed by expressions in every branch are typed so after the compaction as well (see MeanClassWhere.keyTypes)
+        ImSet<KeyTypeExpr> keyTypes = null;
+        for(int i = 0, size = result.size(); i < size; i++) {
+            ImSet<KeyTypeExpr> branchKeyTypes = result.getKey(i).getKeyTypes();
+            keyTypes = keyTypes == null ? branchKeyTypes : keyTypes.filter(branchKeyTypes);
+        }
+        return new MeanClassWheres(new MeanClassWhere(result.getClassWhere(), SetFact.EMPTY(), true, keyTypes != null ? keyTypes : SetFact.EMPTY()), where);
     }
 
     protected abstract MeanClassWheres calculateGroupMeanClassWheres(boolean useNots);

@@ -68,6 +68,42 @@ public class ClassExprWhere extends AbstractClassWhere<VariableSingleClassExpr, 
         return result;
     }
 
+    // a key with no class, compared with an expression with no static class (e = d + 1, e = d + k, see CompareWhere.getMeanClassWhere),
+    // gets the type of that expression, typed with the classes of the same conjunct: INTEGER for an INTEGER d, DATE for a DATE d
+    // only when every key of the expression has a class there, otherwise the type would be a guess again (unknown + 1 is INTEGER)
+    // a key with a class keeps it, even when the expression has another type, the class where is not made FALSE by that
+    // returns this when no key is typed
+    public ClassExprWhere andKeyTypes(ImSet<KeyTypeExpr> keyTypes) {
+        if(keyTypes.isEmpty())
+            return this;
+
+        boolean typed = false;
+        ClassExprWhere result = FALSE;
+        for(And<VariableSingleClassExpr> where : wheres) {
+            And<VariableSingleClassExpr> typedWhere = andKeyTypes(where, keyTypes);
+            typed |= typedWhere != where;
+            result = result.or(new ClassExprWhere(typedWhere));
+        }
+        return typed ? result : this;
+    }
+
+    private static And<VariableSingleClassExpr> andKeyTypes(And<VariableSingleClassExpr> where, ImSet<KeyTypeExpr> keyTypes) {
+        boolean typed = true;
+        while(typed) { // a chain, e = d + 1 AND f = e + 1, types e first
+            typed = false;
+            for(KeyTypeExpr keyType : keyTypes)
+                if(where.get(keyType.key) == null && where.keys().containsAll(keyType.expr.getOuterKeys())) { // a key compared with several expressions gets the type of the first one typed
+                    final And<VariableSingleClassExpr> exprWhere = where;
+                    Type type = keyType.expr.getType(param -> exprWhere.get(param).getType());
+                    if(type instanceof DataClass) {
+                        where = new And<>(MapFact.addExcl(where, keyType.key, (DataClass) type));
+                        typed = true;
+                    }
+                }
+        }
+        return where;
+    }
+
     public Stat getKeyStat(ParamExpr keyExpr, boolean forJoin) {
         AndClassSet classSet = wheres[0].get(keyExpr);
         if(classSet==null) {

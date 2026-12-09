@@ -4,6 +4,7 @@ import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.interop.form.property.Compare;
 import lsfusion.server.base.caches.ManualLazy;
 import lsfusion.server.data.expr.BaseExpr;
@@ -12,11 +13,13 @@ import lsfusion.server.data.expr.classes.StaticClassExprInterface;
 import lsfusion.server.data.expr.classes.VariableClassExpr;
 import lsfusion.server.data.expr.classes.VariableSingleClassExpr;
 import lsfusion.server.data.expr.key.KeyExpr;
+import lsfusion.server.data.expr.key.ParamExpr;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.data.where.OrObjectWhere;
 import lsfusion.server.data.where.OrWhere;
 import lsfusion.server.data.where.Where;
 import lsfusion.server.data.where.classes.ClassExprWhere;
+import lsfusion.server.data.where.classes.KeyTypeExpr;
 import lsfusion.server.data.where.classes.MeanClassWhere;
 import lsfusion.server.logics.classes.ConcreteClass;
 import lsfusion.server.logics.classes.data.DataClass;
@@ -97,21 +100,29 @@ public abstract class CompareWhere<This extends CompareWhere<This>> extends Bina
         ClassExprWhere classWhere = getOperandClassWhere();
 
         boolean isEquals = isEquals();
-        classWhere = getMeanClassWhere(operator2, operator1, isEquals, classWhere);
-        classWhere = getMeanClassWhere(operator1, operator2, isEquals, classWhere);
+        MSet<KeyTypeExpr> mKeyTypes = SetFact.mSet();
+        classWhere = getMeanClassWhere(operator2, operator1, isEquals, classWhere, mKeyTypes);
+        classWhere = getMeanClassWhere(operator1, operator2, isEquals, classWhere, mKeyTypes);
 
         if(operator2 instanceof VariableClassExpr && operator1 instanceof VariableClassExpr)
             comps = SetFact.singleton(SetFact.toSet((VariableClassExpr) operator1, (VariableClassExpr) operator2));
 
-        return new MeanClassWhere(classWhere, comps, isEquals);
+        return new MeanClassWhere(classWhere, comps, isEquals, mKeyTypes.immutable());
     }
 
-    private ClassExprWhere getMeanClassWhere(BaseExpr operator1, BaseExpr operator2, boolean isEquals, ClassExprWhere classWhere) {
-        ConcreteClass staticClass;
-        if (operator1 instanceof VariableSingleClassExpr && operator2 instanceof StaticClassExprInterface &&
-                (staticClass = ((StaticClassExprInterface) operator2).getStaticClass()) != null &&
-                (isEquals || (staticClass instanceof DataClass && ((DataClass) staticClass).fixedSize()) || BinaryWhere.needKeyCompareJoin(operator1, getCompare(), operator2)))
-            classWhere = classWhere.and(new ClassExprWhere((VariableSingleClassExpr) operator1, staticClass));
+    // operator1 gets the class of operator2 when operator2 has a static class (e = 5, e = d + 1 for a DATE d);
+    // with no static class (d + 1 for d with no class yet: INTEGER or DATE) a key gets the type of operator2 later,
+    // from the classes of the other keys of the same branch (see ClassExprWhere.andKeyTypes)
+    private ClassExprWhere getMeanClassWhere(BaseExpr operator1, BaseExpr operator2, boolean isEquals, ClassExprWhere classWhere, MSet<KeyTypeExpr> mKeyTypes) {
+        if (operator1 instanceof VariableSingleClassExpr && operator2 instanceof StaticClassExprInterface) {
+            ConcreteClass staticClass = ((StaticClassExprInterface) operator2).getStaticClass();
+            if (isEquals || (staticClass instanceof DataClass && ((DataClass) staticClass).fixedSize()) || BinaryWhere.needKeyCompareJoin(operator1, getCompare(), operator2)) {
+                if (staticClass != null)
+                    classWhere = classWhere.and(new ClassExprWhere((VariableSingleClassExpr) operator1, staticClass));
+                else if (operator1 instanceof ParamExpr && !(operator2 instanceof VariableClassExpr)) // two VariableClassExpr are merged by the comps
+                    mKeyTypes.add(new KeyTypeExpr((ParamExpr) operator1, operator2));
+            }
+        }
         return classWhere;
     }
 
