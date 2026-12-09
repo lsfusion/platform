@@ -1,6 +1,6 @@
 ---
 slug: "/CSS_view_styles"
-title: 'Styles of platform views'
+title: 'CSS styles of platform views'
 ---
 
 An application's CSS styles the HTML elements that the web client draws for forms, navigator elements, and windows. Selectors can use classes supplied by the application or attributes set by the web client.
@@ -13,11 +13,11 @@ Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass
 
 | Option | HTML element |
 |---|---|
-| [`class`](DESIGN_statement.md#component-properties) | The element of a form component placed in a container. For a property or action in a panel, it is the component around the value and caption; for a property laid out inline (`inline`), whose caption, value and comment are placed apart, it is the element around its value, without the caption and the comment. For a property in a table, it is the render element, either the cell itself or an element inside it. `class` has no effect on the form's main (root) container. Select it with [`lsfusion-form`](#selector-attributes). |
-| [`captionClass`](DESIGN_statement.md#containerprops) | The container's caption element, the caption of a property or action in a panel, or the column header of a property in a table. |
-| [`valueClass`](DESIGN_statement.md#containerprops) | The container's content element or the [value element of a property or action](#property-value-classes). |
-| [`footerClass`](DESIGN_statement.md) | The footer cell of the property's column. |
-| [`commentClass`](DESIGN_statement.md) | The comment element of the property or action in a panel. |
+| [`class`](DESIGN_statement.md#component-properties) | The element of a form component placed in a container. For a property or action in a panel, it is normally the component around the value and caption. With aligned captions, it is the element around the value and its comment, or the caption element when the caption comes last (a logical property's caption always comes first, even with `captionLast`). For a property laid out inline (`inline`), with separate places for its caption, value and comment, it is the element around the value alone. For a property in a table, it is the render element, either the cell itself or an element inside it. `class` has no effect on the form's main (root) container. Select it with [`lsfusion-form`](#selector-attributes). |
+| [`captionClass`](DESIGN_statement.md#propertyprops) | The [container's caption element](DESIGN_statement.md#containerprops), the caption of a property in a panel, the aligned caption of an action in a panel, or the column header of a property in a table. |
+| [`valueClass`](DESIGN_statement.md#propertyprops) | The [container's content element](DESIGN_statement.md#containerprops) or the [value element of a property or action](#property-value-classes). |
+| [`footerClass`](DESIGN_statement.md#propertyprops) | The footer cell of the property's column. |
+| [`commentClass`](DESIGN_statement.md#propertyprops) | The comment element of a property in a panel or of a panel action with an aligned caption. |
 | [`CLASS` in `NAVIGATOR`](NAVIGATOR_statement.md) | The navigator element's button in the standard view. |
 | [`CLASS` in `WINDOW`](WINDOW_statement.md) | The window's view element. |
 | [`CLASS` in `PROPERTIES`](Properties_and_actions_block.md#options) | The same [value element](#property-value-classes) as `valueClass` for a property or action. |
@@ -26,11 +26,11 @@ Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass
 
 A non-`NULL` value for `valueClass` or `CLASS` in `PROPERTIES` replaces the platform's default value classes, such as `form-control`. The classes go on the input element if the value is rendered with one. For a typical text cell in a table, they go on the cell itself (`td`). A button group or dropdown for a property with a small number of options is drawn inside the value element and keeps its own classes.
 
-While the server [does not read](../paradigm/Form_design.md) a property's changed values — the property is hidden by a tab, a collapsed container or a React component, or its object group's manual update mode holds its updates back —, the web client adds the `pending-cell` class to the same element of each of the property's values in a table or a panel: the value shown is the one the client has, and may not be current. By default such a value is drawn in italics, in the color of disabled text; a button keeps its colors.
+While the server [does not read](../paradigm/Form_design.md#hidden) a property's changed values — the property is hidden by a tab, a collapsed container or a React component, or its object group's manual update mode holds its updates back —, the web client adds the `pending-cell` class to the same element of each of the property's values in a table or a panel: the value shown is the one the client has, and may not be current. By default such a value is drawn in italics, in the color of disabled text; a button keeps its colors.
 
 ### Property value elements {#property-value-elements}
 
-The table lists the default HTML tags for property and action values. The [`tag` design option](DESIGN_statement.md#properties-of-actions-and-properties-on-the-form) overrides this choice.
+The table lists the default HTML tags for property and action values. The [`tag` design option](DESIGN_statement.md#propertyprops) overrides this choice.
 
 | HTML tag | When the platform chooses it |
 |---|---|
@@ -51,6 +51,7 @@ The web client sets these attributes on the elements it draws. A CSS attribute s
 |---|---|---|
 | `lsfusion-form` | Root element of the form | [Canonical name](../paradigm/Naming.md#canonicalname) of the form, when it has one. |
 | `lsfusion-container` | Form component's element | [Component identifier](DESIGN_statement.md#selector), such as `PROPERTY(name(i))` or the name of a container. |
+| `lsfusion-container` | Navigator window or a navigator element's button | [Canonical name](../paradigm/Naming.md#canonicalname) of the window or navigator element. |
 
 [WebMCP addresses](../paradigm/MCP_server.md#webmcp) use additional attributes, including `lsfusion-form-label`, `lsfusion-form-window`, `lsfusion-property`, `lsfusion-group`, and `lsfusion-row`. React's `<Platform>` and `usePlatform` have their own [attributes for custom placement](React_platform_components.md#custom-placement).
 

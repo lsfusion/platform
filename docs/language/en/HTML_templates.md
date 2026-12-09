@@ -11,13 +11,13 @@ The platform inserts the application's HTML as supplied, with special handling f
 
 The template runs without React and receives no data. It can place views by name. Any other markup is supplied by the application.
 
-A literal template can contain at most 65,535 bytes in modified UTF-8. The platform rejects a longer literal at its declaration. Use a template computed by a property for larger markup.
+A literal template can contain at most 65,535 bytes in modified UTF-8. The platform rejects a longer literal when it builds the form for a container template or when it processes `WINDOW` or `EXTEND WINDOW` for a window template. Use a template computed by a property for larger markup.
 
 ### HTML template places {#template-places}
 
 `<Platform:name>` marks where the platform puts the view with that name. The platform replaces the tag with the view itself, without a wrapper for each view. A child component or navigator element with no place in the template is omitted.
 
-Write each place as a single opening tag with a name. Closing and self-closing tags for places are errors. The `Platform:` prefix can use any letter case. Write the name after it in its exact case. Give each name at most one place.
+Write each place as a single opening tag with a name. Closing and self-closing tags for places are errors. The `Platform:` prefix can use any letter case. The server matches the name after the prefix exactly in a literal, while the client finds places regardless of letter case in a template computed by a property. Give each name at most one place.
 
 #### Form container places {#form-container-places}
 
@@ -25,7 +25,7 @@ Use the design's [component identifier](DESIGN_statement.md#selector) as the nam
 
 A condition the user adds to the [user filters](../paradigm/Interactive_view.md#userfilters) has no name, so a `FILTERS` container with a template has no place for it. The form then offers no way to add one, as with no `FILTERS` container in the design. The property filters (`FILTER(...)`) the container holds take their places like other children.
 
-The template has no access to child or container captions and images as data. The platform draws an inline property's caption and comment in their own places, for example `<Platform:PROPERTY(qty).caption>` and `<Platform:PROPERTY(qty).comment>`. The template can put these places in its own markup, such as a section heading. With `inline = FALSE`, the caption and comment are part of the property view. Other child views include their own captions. The platform draws the container's own caption and image next to the container, outside the template.
+The template has no access to child or container captions and images as data. The platform lays out a child property inline by default, drawing its caption and comment in their own places, for example `<Platform:PROPERTY(qty).caption>` and `<Platform:PROPERTY(qty).comment>`. The template can put these places in its own markup, such as a section heading. With `inline = FALSE` or groups-in-columns, the caption and comment are part of the property view. Other child views include their own captions. The platform draws the container's own caption and image next to the container, outside the template.
 
 Adding a child to a template requires editing its string. A template string belongs to the module that declared it and can only be replaced whole.
 
@@ -44,6 +44,6 @@ EXTEND WINDOW System.toolbar CUSTOM
 
 ### Place errors {#place-errors}
 
-The platform checks the places in literal templates when it builds the form or processes `WINDOW` or `EXTEND WINDOW`. It rejects places with a missing name, a repeated name or a closing or self-closing tag. It also rejects a name that identifies no component on the form or resolves to no navigator element, respectively.
+The platform checks the places in literal templates when it builds the form or processes `WINDOW` or `EXTEND WINDOW`. It rejects places with a missing name, a repeated name or a closing or self-closing tag. It also rejects a name that identifies no component on the form or resolves to no navigator element, respectively. After all modules have run, the platform also rejects a literal window template with a place for a navigator element that another window draws.
 
 The web client checks a template computed by a property as it draws it. It reports a missing name, a repeated name or an unknown name both at the place and in the browser console. It reports closing and self-closing tags only in the console, because the browser has already processed those tags. A place for a navigator element assigned to a different window is also reported at the place and in the console.
