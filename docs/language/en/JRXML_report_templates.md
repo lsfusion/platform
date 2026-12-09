@@ -57,7 +57,7 @@ Declare three parameters in the parent template for each subreport. The `<subrep
 
 ### Properties in columns {#columns}
 
-In a text field for a property with the [`COLUMNS` option](Properties_and_actions_block.md#options), write the field reference without an index. The platform appends the zero-based column index in the copied expressions. For example, it converts `$F{price}` to `$F{price[0]}`, `$F{price[1]}`, and so on.
+In a text field for a property with the [`COLUMNS` option](Properties_and_actions_block.md#options), write the field reference without an index. The platform appends the zero-based column index in the expressions of the [field copies](../paradigm/Report_design.md#columns). For example, it converts `$F{price}` to `$F{price[0]}`, `$F{price[1]}`, and so on.
 
 To lay out several text fields as a block, set the same `key` on their `reportElement` elements. For example, set `key="prices"` on text fields that show `$F{price.header}` and `$F{price}` in the same band.
 
@@ -77,7 +77,7 @@ Each of these form options supplies the value of its property in an additional f
 
 The automatic design declares the `<field name>.showif` field for a property with the `SHOWIF` option. In a custom template, declare that field to use the option and choose its Java class from the [class table](#fields) using the visibility property's class.
 
-For the removal rule to match a text field, write its text field expression as exactly `$F{<field name>}`.
+For the [visibility rule for removing text fields](../paradigm/Report_design.md#showif) to match a text field, write its text field expression as exactly `$F{<field name>}`.
 
 ### XLS and XLSX {#xls}
 
