@@ -288,7 +288,7 @@ public interface SQLSyntax {
     boolean useFailedTimeInDeadlockPriority();
 
     String getAnalyzeSessionTable(String table);
-    String getVacuumSessionTable(String table, int serverMajorVersion);
+    String getVacuumSessionTable(String table, int serverMajorVersion, boolean keepPages);
     
     String getAnalyze();    
     String getVacuumDB();

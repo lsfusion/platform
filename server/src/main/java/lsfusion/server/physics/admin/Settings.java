@@ -1228,6 +1228,12 @@ public class Settings implements Cloneable {
     // outside a transaction a table emptied with DELETE is vacuumed only once the rows the emptyings left dead since its storage was last reset reach this number ; 0 vacuums it every time.
     // Those rows do not count towards deleteFromInsteadOfTruncateForTempTablesThreshold there : it compares the rows of the emptying alone
     private int vacuumTempTablesDeadRowsThreshold = 200;
+    // that VACUUM keeps the empty pages at the end of the table's file rather than cutting them off (TRUNCATE false, PostgreSQL 12+), unless it reclaims at least
+    // deleteFromInsteadOfTruncateForTempTablesThreshold rows (the ones emptyings inside a transaction left, say) : the cut takes an exclusive lock, which it tries to take for up to five
+    // seconds without queueing, and at wal_level replica or above the try alone gives the VACUUM a transaction id - a catalog change a logical decoder tracks. The pages kept are reused
+    // by the next fills, so the file stays the size of the table's largest fill below that threshold plus its dead rows ; a table of the node's pool keeps as well what it grew to while
+    // a long report held its dead rows
+    private boolean vacuumTempTablesKeepPages = true;
     // a temporary table filled again is analyzed only when the statistics of its row count (see statDegree) differ from the ones at its last ANALYZE since its storage was reset, or the
     // fill is the copy SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, after every fill. What it saves is the ANALYZE of a table emptied
     // with DELETE - outside a transaction where deleteFromInsteadOfTruncateForTempTablesThreshold is raised, each a transaction of its own and a catalog change for a logical decoder,
@@ -1303,6 +1309,14 @@ public class Settings implements Cloneable {
 
     public void setVacuumTempTablesDeadRowsThreshold(int vacuumTempTablesDeadRowsThreshold) {
         this.vacuumTempTablesDeadRowsThreshold = vacuumTempTablesDeadRowsThreshold;
+    }
+
+    public boolean isVacuumTempTablesKeepPages() {
+        return vacuumTempTablesKeepPages;
+    }
+
+    public void setVacuumTempTablesKeepPages(boolean vacuumTempTablesKeepPages) {
+        this.vacuumTempTablesKeepPages = vacuumTempTablesKeepPages;
     }
 
     public boolean isAnalyzeTempTablesOnStatChange() {

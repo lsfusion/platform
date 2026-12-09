@@ -3,10 +3,13 @@ MODULE TempTableEmptying;
 REQUIRE TestUtils, Service;
 
 // What the emptyings of a temporary table cost the catalog. Outside a transaction a table emptied with DELETE used to be
-// vacuumed after every emptying, and a VACUUM of the table it empties truncates its file and writes relpages 0 into
-// pg_class; a table of the node's pool was emptied with TRUNCATE, which does the same. Now both wait until the dead rows
-// the emptyings left add up to vacuumTempTablesDeadRowsThreshold, and those rows no longer count towards
-// deleteFromInsteadOfTruncateForTempTablesThreshold, which turned such a run into a TRUNCATE. Each check runs with temporary tables and with the
+// vacuumed after every emptying, and a VACUUM of the table it empties cut its file down; a table of the node's pool was
+// emptied with TRUNCATE. Now both wait until the dead rows the emptyings left add up to vacuumTempTablesDeadRowsThreshold,
+// those rows no longer count towards deleteFromInsteadOfTruncateForTempTablesThreshold, which turned such a run into a
+// TRUNCATE, and the VACUUM keeps the table's pages (vacuumTempTablesKeepPages) unless it reclaims as many rows as a
+// TRUNCATE is chosen for. What pg_class shows : the ANALYZE of a fill writes its rows, a DELETE leaves them, a VACUUM
+// writes 0 rows - and 0 pages unless it keeps them - and a TRUNCATE -1 rows (0 before PostgreSQL 14) and 0 pages. Each
+// check runs with temporary tables and with the
 // node's pool. The values come from data, so that the tables have a shape of their own - a column of STRING[41], a length no other of these tests uses - which
 // is what the catalog is read by; the data is STRING[30], so that the tables its own changes are written to are not of
 // that shape. A temporary table is read on the session's own connection, which a table the session keeps holds for it
@@ -18,14 +21,19 @@ tteHold = DATA LOCAL INTEGER (TteItem);
 tteKept = DATA LOCAL STRING[41] (TteItem);
 
 tteFile = DATA LOCAL FILE ();
-tteCount = DATA LOCAL INTEGER (INTEGER);
+tteReset = DATA LOCAL INTEGER (INTEGER);
+tteNoPages = DATA LOCAL INTEGER (INTEGER);
+tteKeeps = DATA LOCAL INTEGER (INTEGER); // the server can keep the pages : TRUNCATE false, PostgreSQL 12+
+tteResetBefore = DATA LOCAL INTEGER ();
+tteResetAfter = DATA LOCAL INTEGER ();
 tteNoPagesBefore = DATA LOCAL INTEGER ();
 tteNoPagesAfter = DATA LOCAL INTEGER ();
 
-// the tables of that shape with no pages in pg_class : the temporary ones of the connection, or the node pool's - a session that holds only slots of the pool holds no connection of its own
-tteReadNoPages (STRING pool) {
-    INTERNAL DB 'SELECT COUNT(*) AS n FROM pg_class c WHERE c.relnamespace IN (SELECT oid FROM pg_namespace WHERE CASE WHEN $1 = \'true\' THEN nspname = \'lsfpool\' ELSE oid = pg_my_temp_schema() END) AND c.relkind = \'r\' AND c.relpages = 0 AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND a.atttypmod = 45)' PARAMS pool TO tteFile;
-    IMPORT FROM tteFile() TO tteCount = n;
+// the tables of that shape reset since the ANALYZE of their fill (no rows in pg_class), and the ones with no pages : the temporary ones of the connection, or the node pool's - a session
+// that holds only slots of the pool holds no connection of its own
+tteRead (STRING pool) {
+    INTERNAL DB 'SELECT COUNT(*) FILTER (WHERE c.reltuples <= 0) AS reset, COUNT(*) FILTER (WHERE c.relpages = 0) AS nopages, CASE WHEN current_setting(\'server_version_num\')::int >= 120000 THEN 1 END AS keeps FROM pg_class c WHERE c.relnamespace IN (SELECT oid FROM pg_namespace WHERE CASE WHEN $1 = \'true\' THEN nspname = \'lsfpool\' ELSE oid = pg_my_temp_schema() END) AND c.relkind = \'r\' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND a.atttypmod = 45)' PARAMS pool TO tteFile;
+    IMPORT FROM tteFile() TO tteReset = reset, tteNoPages = nopages, tteKeeps = keeps;
 }
 
 tteItems () {
@@ -37,17 +45,19 @@ tteItems () {
     }
 }
 
-// the emptying of a table of two rows with DELETE outside a transaction under the given threshold : the tables of that shape without pages before it and after it
+// the emptying of a table of two rows with DELETE outside a transaction under the given threshold : the tables of that shape reset and without pages before it and after it
 tteEmptying (STRING pool, STRING vacuumThreshold) {
     pushSetting('vacuumTempTablesDeadRowsThreshold', vacuumThreshold);
     TRY {
         tteKept(TteItem i) <- tteName(i) WHERE tteName(i);
-        tteReadNoPages(pool);
-        tteNoPagesBefore() <- OVERRIDE (GROUP SUM tteCount(INTEGER r)), 0; // a sum of nothing is NULL
+        tteRead(pool);
+        tteResetBefore() <- OVERRIDE (GROUP SUM tteReset(INTEGER r)), 0; // a sum of nothing is NULL
+        tteNoPagesBefore() <- OVERRIDE (GROUP SUM tteNoPages(INTEGER r)), 0;
 
         tteKept(TteItem i) <- NULL; // the table goes back, emptied with DELETE
-        tteReadNoPages(pool);
-        tteNoPagesAfter() <- OVERRIDE (GROUP SUM tteCount(INTEGER r)), 0;
+        tteRead(pool);
+        tteResetAfter() <- OVERRIDE (GROUP SUM tteReset(INTEGER r)), 0;
+        tteNoPagesAfter() <- OVERRIDE (GROUP SUM tteNoPages(INTEGER r)), 0;
     } FINALLY {
         popSetting('vacuumTempTablesDeadRowsThreshold');
     }
@@ -56,16 +66,19 @@ tteEmptying (STRING pool, STRING vacuumThreshold) {
 tteCheck (STRING pool) {
     pushSetting('useGlobalTempTablePool', pool);
     pushSetting('deleteFromInsteadOfTruncateForTempTablesThreshold', '100000');
+    pushSetting('analyzeTempTablesOnStatChange', 'false'); // every fill analyzed, whatever the default : its rows in pg_class are what a reset is read against
     TRY {
         NEWSESSION {
             tteHold(TteItem i) <- 1 WHERE tteName(i);
 
             tteEmptying(pool, '200');
-            assertEquals(tteNoPagesAfter(), tteNoPagesBefore(), 'pool ' + pool + ' : two dead rows of 200 vacuumed the table : ' + tteNoPagesBefore() + ' tables without pages before the emptying, ' + tteNoPagesAfter() + ' after');
+            assertEquals(tteResetAfter(), tteResetBefore(), 'pool ' + pool + ' : two dead rows of 200 vacuumed the table : ' + tteResetBefore() + ' tables reset before the emptying, ' + tteResetAfter() + ' after');
 
-            // the same table again, with the two dead rows of the emptying above : two more reach 3 only together with them
+            // the same table again, with the two dead rows of the emptying above : two more reach 3 only together with them, and the VACUUM keeps the table's page
             tteEmptying(pool, '3');
-            assertEquals(tteNoPagesAfter(), tteNoPagesBefore() + 1, 'pool ' + pool + ' : two dead rows on top of the earlier ones, of 3, did not reset the table : ' + tteNoPagesBefore() + ' tables without pages before the emptying, ' + tteNoPagesAfter() + ' after');
+            assertEquals(tteResetAfter(), tteResetBefore() + 1, 'pool ' + pool + ' : two dead rows on top of the earlier ones, of 3, did not reset the table : ' + tteResetBefore() + ' tables reset before the emptying, ' + tteResetAfter() + ' after');
+            IF (GROUP MAX tteKeeps(INTEGER r)) THEN
+                assertEquals(tteNoPagesAfter(), tteNoPagesBefore(), 'pool ' + pool + ' : the VACUUM cut the table\'s pages off : ' + tteNoPagesBefore() + ' tables without pages before the emptying, ' + tteNoPagesAfter() + ' after');
 
             // the same table, its debt reset by that VACUUM, emptied twice under the DELETE threshold 3 : the second time it carries the two dead rows of the first, which outside a
             // transaction do not count towards that threshold - both are emptied with DELETE, rather than the second with TRUNCATE
@@ -73,18 +86,24 @@ tteCheck (STRING pool) {
             TRY {
                 tteEmptying(pool, '200');
                 tteEmptying(pool, '200');
+                assertEquals(tteResetAfter(), tteResetBefore(), 'pool ' + pool + ' : two rows of a table carrying two dead rows, under the DELETE threshold 3, reset the table : ' + tteResetBefore() + ' tables reset before the emptying, ' + tteResetAfter() + ' after');
+
+                // a third time under the VACUUM threshold 3 : the VACUUM reclaims the four dead rows and two more, at least the DELETE threshold 3, and cuts the file down
+                tteEmptying(pool, '3');
+                assertEquals(tteResetAfter(), tteResetBefore() + 1, 'pool ' + pool + ' : six dead rows of 3 did not reset the table : ' + tteResetBefore() + ' tables reset before the emptying, ' + tteResetAfter() + ' after');
+                assertEquals(tteNoPagesAfter(), tteNoPagesBefore() + 1, 'pool ' + pool + ' : a VACUUM reclaiming six rows, at least the DELETE threshold 3, kept the table\'s pages : ' + tteNoPagesBefore() + ' tables without pages before the emptying, ' + tteNoPagesAfter() + ' after');
             } FINALLY {
                 popSetting('deleteFromInsteadOfTruncateForTempTablesThreshold');
             }
-            assertEquals(tteNoPagesAfter(), tteNoPagesBefore(), 'pool ' + pool + ' : two rows of a table carrying two dead rows, under the DELETE threshold 3, reset the table : ' + tteNoPagesBefore() + ' tables without pages before the emptying, ' + tteNoPagesAfter() + ' after');
         }
     } FINALLY {
+        popSetting('analyzeTempTablesOnStatChange');
         popSetting('deleteFromInsteadOfTruncateForTempTablesThreshold');
         popSetting('useGlobalTempTablePool');
     }
 }
 
-testTteVacuumPutOff 'Outside a transaction a table emptied with DELETE is vacuumed only once its dead rows add up, which do not count towards the DELETE threshold, a table of the node pool as well' () {
+testTteVacuumPutOff 'Outside a transaction a table emptied with DELETE is vacuumed only once its dead rows add up, which do not count towards the DELETE threshold, keeping its pages unless it reclaims as many rows, a table of the node pool as well' () {
     tteItems();
     tteCheck('false');
     tteCheck('true');

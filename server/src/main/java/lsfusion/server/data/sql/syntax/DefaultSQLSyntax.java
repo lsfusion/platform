@@ -613,7 +613,7 @@ public abstract class DefaultSQLSyntax implements SQLSyntax {
     public String getAnalyzeSessionTable(String table) {
         return "ANALYZE " + table;
     }
-    public String getVacuumSessionTable(String table, int serverMajorVersion) {
+    public String getVacuumSessionTable(String table, int serverMajorVersion, boolean keepPages) {
         return "VACUUM " + table;
     }
 

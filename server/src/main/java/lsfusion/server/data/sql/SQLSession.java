@@ -3260,14 +3260,18 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
                 // a rollback can leave this count stale in either direction - a rolled back DELETE did not really leave those rows dead, a rolled back TRUNCATE did not really reset the
                 // storage. Both errors are bounded and correct themselves at the next crossing of the threshold, which is why the count is not made transaction aware for it.
                 // Inside a transaction the VACUUM below can not run, so what this emptying leaves dead stays dead until the storage is reset. Outside one it is put off too, until the
-                // debt is worth it : the emptyings are mostly of a row or two, and a VACUUM of the table it empties truncates its file - an exclusive lock and a cache invalidation
-                // every backend reads - and writes the table's statistics into pg_class. A table of the node's pool is vacuumed all the same : what a TRUNCATE would cost instead is
-                // just what this is put off for. Being a permanent relation, the rows that died after the oldest snapshot on its server began (a long report, say) are not removed -
-                // the debt starts anew all the same, so they go at the first VACUUM after that snapshot ends
-                if(isInTransaction() || getDeadRows(table) + deleted < Settings.get().getVacuumTempTablesDeadRowsThreshold())
+                // debt is worth it : the emptyings are mostly of a row or two, and a VACUUM writes the table's statistics into pg_class - a cache invalidation every backend reads -
+                // and, unless it keeps the file's pages (see vacuumTempTablesKeepPages), cuts the emptied file down under an exclusive lock. A table of the node's pool is vacuumed
+                // all the same : what a TRUNCATE would cost instead is just what this is put off for. Being a permanent relation, the rows that died after the oldest snapshot on its
+                // server began (a long report, say) are not removed - the debt starts anew all the same, so they go at the first VACUUM after that snapshot ends
+                long dead = getDeadRows(table) + deleted;
+                if(isInTransaction() || dead < Settings.get().getVacuumTempTablesDeadRowsThreshold())
                     addDeadRows(table, deleted);
                 else {
-                    executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion(table)), owner, tableOwner, registerChange);
+                    // the pages are kept, unless the VACUUM reclaims as many rows as a TRUNCATE is chosen for : the ones emptyings inside a transaction left, say, which outside one
+                    // nothing else would ever cut down
+                    boolean keepPages = Settings.get().isVacuumTempTablesKeepPages() && dead < Settings.get().getDeleteFromInsteadOfTruncateForTempTablesThreshold();
+                    executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion(table), keepPages), owner, tableOwner, registerChange);
                     logTempTable(TempTableOperation.VACUUM, table, null);
                     resetStorage(table);
                 }

@@ -319,9 +319,20 @@ outside a transaction it compares the rows of the emptying alone, so a table tha
 dead inside a transaction is emptied with `DELETE` rather than truncated while its own rows are below
 that threshold, and vacuumed once its dead rows reach `vacuumTempTablesDeadRowsThreshold`.
 
-What an upgrading application can notice: such a table holds up to that many dead rows, so its size
-on disk can exceed its row count. Set `vacuumTempTablesDeadRowsThreshold` to `0` to vacuum after
-every emptying, as before.
+That `VACUUM` keeps the empty pages at the end of the table's file (`vacuumTempTablesKeepPages`,
+PostgreSQL 12+), unless the dead rows it is run for reach
+`deleteFromInsteadOfTruncateForTempTablesThreshold` (the ones emptyings inside a transaction left,
+say): cutting them off takes an exclusive lock, which
+it tries to take for up to five seconds without queueing, and with `wal_level` at `replica` or above
+the try alone gives the `VACUUM` a transaction id - a catalog change a logical decoder tracks. The
+pages kept are reused by the next fills.
+
+What an upgrading application can notice: such a table holds up to that many dead rows, and its file
+keeps the size of its largest fill below `deleteFromInsteadOfTruncateForTempTablesThreshold`, so its
+size on disk can exceed its row count and a sequential scan of it reads those pages. Set
+`vacuumTempTablesDeadRowsThreshold` to `0` and `vacuumTempTablesKeepPages` to `false` to vacuum after
+every emptying and cut the file down, as before; a table below that threshold carrying rows left
+dead inside a transaction is still emptied with `DELETE` rather than truncated.
 
 ### A table of the node's pool is emptied and vacuumed the way a temporary table is
 
@@ -339,7 +350,8 @@ the threshold `0` keeps `TRUNCATE`. With the pool on, autovacuum no longer proce
 (they are created anew after every start of the node); the vacuum against transaction id wraparound
 still runs. With the threshold raised, a pool table is a permanent one: the rows that died after the
 oldest snapshot on its server began (a long report) are not removed by its `VACUUM`, and it holds
-them until the first `VACUUM` after that snapshot ends.
+them until the first `VACUUM` after that snapshot ends; with `vacuumTempTablesKeepPages` its file
+keeps the size it grew to meanwhile.
 
 ### Seconds returned by the time formulas are whole, and `LONG`
 

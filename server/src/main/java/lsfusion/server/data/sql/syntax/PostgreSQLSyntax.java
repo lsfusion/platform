@@ -26,6 +26,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.StringJoiner;
 
 public class PostgreSQLSyntax extends DefaultSQLSyntax {
     
@@ -173,10 +174,17 @@ public class PostgreSQLSyntax extends DefaultSQLSyntax {
 
     // every ordinary VACUUM finishes by recomputing the database-wide frozen xid, and that step reads all of pg_class. On an installation whose pg_class is bloated by exactly the temporary
     // table churn this vacuum is part of, that scan - not the table - is what the command costs, and it serializes. SKIP_DATABASE_STATS drops that step and nothing else (PostgreSQL 16+)
-    // the version is the one of the server this statement runs on, not a global : a master and its slaves are separate connections, and an option a 16 accepts is a syntax error on a 15
+    // TRUNCATE false keeps the empty pages at the end of the file (PostgreSQL 12+, see vacuumTempTablesKeepPages) : cutting them off takes an exclusive lock, and at wal_level replica or
+    // above trying it alone gives the VACUUM a transaction id. The version is the one of the server this statement runs on, not a global : a master and its slaves are separate
+    // connections, and an option a 16 accepts is a syntax error on a 15
     @Override
-    public String getVacuumSessionTable(String table, int serverMajorVersion) {
-        return serverMajorVersion >= 16 ? "VACUUM (SKIP_DATABASE_STATS) " + table : super.getVacuumSessionTable(table, serverMajorVersion);
+    public String getVacuumSessionTable(String table, int serverMajorVersion, boolean keepPages) {
+        StringJoiner options = new StringJoiner(", ", "(", ") ").setEmptyValue("");
+        if(keepPages && serverMajorVersion >= 12)
+            options.add("TRUNCATE false");
+        if(serverMajorVersion >= 16)
+            options.add("SKIP_DATABASE_STATS");
+        return options.length() == 0 ? super.getVacuumSessionTable(table, serverMajorVersion, keepPages) : "VACUUM " + options + table;
     }
 
     @Override
