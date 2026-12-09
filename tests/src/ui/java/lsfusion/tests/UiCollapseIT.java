@@ -149,6 +149,21 @@ public class UiCollapseIT extends UiTest {
         close(form);
     }
 
+    // ... one with no caption too, collapsible as one with a caption is: the server neither expanded it nor stopped
+    // reading it. Expanded from an action in another popup, not one it is in, it closes that one, as a popup the user
+    // opens does, the server told of the other's collapse
+    @Test
+    public void aPopupWithNoCaptionTheServerExpandsOpens() {
+        Locator form = open("UiCollapse.uiCollapseFolder", "UiCollapse.uiCollapseTab");
+        openPopup(form);
+        action(page.locator("[data-tippy-root]"), "uiCollapseTabOpenBare").click();
+        assertThat(value(page.locator("[data-tippy-root]"), "uiCollapseTabBare")).hasText("Bare");
+        assertThat(page.locator("[data-tippy-root]")).hasCount(1);
+        assertThat(value(form, "uiCollapseTabCollapses")).hasText("1");
+        closePopup();
+        close(form);
+    }
+
     // ... but not one whose button is not shown - here in a tab not selected -, which would be shown with no button
     @Test
     public void aPopupTheServerExpandsWithItsButtonNotShownStaysClosed() {

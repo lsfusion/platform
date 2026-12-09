@@ -114,8 +114,11 @@ DESIGN uiFsTabs {
 EXTEND FORM uiFsTabs
     EVENTS ON COLLAPSE uiFsTabPop { uiFsPopCollapses() <- (OVERRIDE uiFsPopCollapses(), 0) + 1; }
 ;
-// ... and an action, run by the form's calls, that expands the first
+// ... and an action, run by the form's calls, that expands the first; and a popup container with no caption
 uiFsOpenPop 'Open pop' () { EXPAND CONTAINER uiFsTabs.uiFsTabPop; }
+uiFsBareNote 'Bare note' = DATA STRING[20] ();
+EXTEND FORM uiFsTabs PROPERTIES() bareNote = uiFsBareNote;
+DESIGN uiFsTabs { NEW uiFsTabBare { popup = TRUE; MOVE PROPERTY(bareNote); } }
 
 // the navigator's controller, kept by the JS function of this navigator element
 uiFsKeepNavigator 'Keep navigator' () { INTERNAL CLIENT 'uiFsKeepNavigator'; }

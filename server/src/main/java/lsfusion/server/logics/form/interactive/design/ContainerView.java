@@ -532,11 +532,12 @@ public class ContainerView<AddParent extends IdentityView<AddParent, ?>> extends
 
         return isNFDefaultCollapsible(version);
     }
+    // a container with a caption, collapsed by a click on it, and a popup container, collapsed while it is closed
     protected boolean isDefaultCollapsible() {
-        return hasCaption();
+        return hasCaption() || isPopup();
     }
     protected boolean isNFDefaultCollapsible(Version version) {
-        return hasNFCaption(version);
+        return hasNFCaption(version) || nvl(popup.getNF(version), false);
     }
     public void setCollapsible(Boolean value, Version version) {
         collapsible.set(value, version);

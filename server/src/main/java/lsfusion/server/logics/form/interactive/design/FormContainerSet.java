@@ -100,7 +100,6 @@ public class FormContainerSet {
         set.popupContainer = createContainer(contFactory);
         set.popupContainer.setSID(DefaultFormView.getPopupContainerSID());
         set.popupContainer.setPopup(true, version);
-        set.popupContainer.setCollapsed(true, version);
         set.popupContainer.setImage("bi bi-three-dots-vertical", null, version);
         set.popupContainer.setValueClass("remove-btn-all-mb", version);
 

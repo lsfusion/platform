@@ -5,8 +5,8 @@ REQUIRE System, SystemEvents;
 // the form UiCollapseIT works on in the browser - a captioned container, collapsible, that the form's action collapses
 // with COLLAPSE CONTAINER -, the code that customizes the form, another form the action runs in, a form with a popup
 // container in a collapsible one, a form whose actions collapse and expand its container while the user does, and a
-// form with a popup container in a tab that SHOWIF hides, whose actions close and open popup containers and hide one's
-// button
+// form with a popup container in a tab that SHOWIF hides, whose actions close and open popup containers - one with no
+// caption - and hide one's button
 
 uiCollapseNote 'Note' = DATA LOCAL STRING[50] ();
 uiCollapseExtra 'Extra' = DATA LOCAL STRING[50] ();
@@ -207,6 +207,38 @@ EXTEND FORM uiCollapseTab
 DESIGN uiCollapseTab {
     uiCollapseTabPop {
         MOVE PROPERTY(uiCollapseTabFold());
+    }
+}
+
+// ... and a popup container with no caption in the first tab, with an action in the first popup container that changes
+// what it holds and expands it
+uiCollapseTabBare 'Tab bare' = DATA LOCAL STRING[50] ();
+
+EXTEND FORM uiCollapseTab
+    PROPERTIES() READONLY uiCollapseTabBare
+;
+
+DESIGN uiCollapseTab {
+    uiCollapseTabFirst {
+        NEW uiCollapseTabBarePop {
+            popup = TRUE;
+            MOVE PROPERTY(uiCollapseTabBare());
+        }
+    }
+}
+
+uiCollapseTabOpenBare 'Open bare' () {
+    uiCollapseTabBare() <- 'Bare';
+    EXPAND CONTAINER uiCollapseTab.uiCollapseTabBarePop;
+}
+
+EXTEND FORM uiCollapseTab
+    PROPERTIES() uiCollapseTabOpenBare
+;
+
+DESIGN uiCollapseTab {
+    uiCollapseTabPop {
+        MOVE PROPERTY(uiCollapseTabOpenBare());
     }
 }
 

@@ -26,7 +26,7 @@ A container that has a caption is *collapsible* by default: a toggle next to the
 
 #### Hidden components {#hidden}
 
-The server does not read the contents of an unselected tab or a collapsed container. Closing a popup container stops reading its contents only if the container is collapsible. The server also does not read components hidden by their own display condition or that of a container above them, or components a React component reports as not shown.
+The server does not read the contents of an unselected tab or a collapsed container, a closed popup container included: a popup container is collapsible by default, as a container with a caption is. The server also does not read components hidden by their own display condition or that of a container above them, or components a React component reports as not shown.
 
 The server stops reading an object group's rows only when all the places on the form that need it are hidden. Until reading resumes, the table keeps the rows last sent.
 

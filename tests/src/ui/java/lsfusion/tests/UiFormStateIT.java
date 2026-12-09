@@ -186,6 +186,18 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
+    // a popup container with no caption is collapsible as one with a caption is: what it holds is not read while it is
+    // closed, only once it is opened - it was read all the while
+    @Test
+    public void aPopupWithNoCaptionIsNotReadWhileClosed() throws Exception {
+        String[] items = seed();
+        Locator form = keep("UiFormState.uiFsTabs", items);
+        kept.waitFor("s.components.uiFsTabBare.collapsed === true && s.properties.bareNote.pending === true");
+        kept.answer("form.expandContainer('uiFsTabBare')");
+        kept.waitFor("s.components.uiFsTabBare.collapsed === false && !s.properties.bareNote.pending");
+        close(form);
+    }
+
     // the tabs and the containers that collapse, as the form's calls take them: each by its name - not the tabbed
     // container, which no call takes -, as a React view's entry of a component is, and whether a tab is active or a
     // container collapsed - a tab with nothing shown hidden, which activateTab refuses -; and as the calls change them.

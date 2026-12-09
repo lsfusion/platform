@@ -159,11 +159,11 @@ To access design components, you can use their names or address property compone
 
 |Property name|Description|Value type|Default value|Examples|
 |---|---|---|---|---|
-|`caption`|Container header. For the main container `BOX` — the caption of the form itself (of its window or tab) in the interactive view; an expression whose value depends on data updates it when the data changes, the form caption in the [navigator](../paradigm/Navigator.md) does not change. An empty string is equivalent to `NULL`: no header is created (and the container stops being `collapsible` by default)|Expression (string value)|`NULL`|`'Caption'`<br/>`'Order ' + number(o)`|
+|`caption`|Container header. For the main container `BOX` — the caption of the form itself (of its window or tab) in the interactive view; an expression whose value depends on data updates it when the data changes, the form caption in the [navigator](../paradigm/Navigator.md) does not change. An empty string is equivalent to `NULL`: no header is created (and the container, unless a popup one, stops being `collapsible` by default)|Expression (string value)|`NULL`|`'Caption'`<br/>`'Order ' + number(o)`|
 |`captionClass`|[CSS classes](CSS_view_styles.md#classes) of the container caption|Expression (string value)|`NULL`|`'some-caption-class'`|
 |`valueClass`|[CSS classes](CSS_view_styles.md#classes) of the container content|Expression (string value)|`NULL`|`'some-value-class'`|
 |`image`|Image shown in the container caption. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), an HTTP(S) URL, a keyword looked up in the `Icon.lsf` module, `'auto'` for explicit automatic selection, or `'null'` to disable the icon (including an automatically assigned one)|Expression (string value)|`NULL`|`'image.png'`<br/>`'bi bi-box'`<br/>`'null'`|
-|`collapsible`|Lets the user collapse and expand the container; when collapsed, only its caption is shown|Logical literal|depends on the caption|`TRUE`<br/>`FALSE`|
+|`collapsible`|Lets the user collapse and expand the container; when collapsed, only its caption is shown, and a popup container is closed|Logical literal|`TRUE` for a container with a caption and a popup container|`TRUE`<br/>`FALSE`|
 |`popup`|Shows the container's content in a popup opened from its caption instead of inline (the container starts collapsed). The popup closes once its button is no longer shown|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`border`|Draws a border around the container|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`collapsed`|Makes a collapsible container start collapsed|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|

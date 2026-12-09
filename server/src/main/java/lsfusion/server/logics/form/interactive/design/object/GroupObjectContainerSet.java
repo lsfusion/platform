@@ -120,7 +120,6 @@ public class GroupObjectContainerSet {
         set.popupContainer = createContainer(factory);
         set.popupContainer.setSID(DefaultFormView.getPopupContainerSID(sid));
         set.popupContainer.setPopup(true, version);
-        set.popupContainer.setCollapsed(true, version);
         set.popupContainer.setImage("bi bi-three-dots-vertical", null, version);
 
         set.filterGroupsContainer = createContainer(factory); // контейнер фильтров
