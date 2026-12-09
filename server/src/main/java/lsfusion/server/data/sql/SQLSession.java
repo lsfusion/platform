@@ -1444,11 +1444,11 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
         else
             privateConnection.temporary.addDeadRows(table, rows);
     }
-    private void resetDeadRows(String table) {
+    private void resetStorage(String table) {
         if(GlobalTempTablePool.isPoolName(table))
             adapter.tempTablePool.resetDeadRows(table);
         else
-            privateConnection.temporary.resetDeadRows(table);
+            privateConnection.temporary.resetStorage(table);
     }
     // what makes a table interchangeable with another, from whichever pool the name came : null for a name its pool no longer owns, which is what a migration reads as nothing to move
     private TemporaryTableStruct getStruct(String table) {
@@ -3244,12 +3244,12 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
                 else {
                     executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion()), owner, tableOwner, registerChange);
                     logTempTable(TempTableOperation.VACUUM, table, null);
-                    resetDeadRows(table);
+                    resetStorage(table);
                 }
             } else {
                 executeDDL("TRUNCATE TABLE " + tableName, StaticExecuteEnvironmentImpl.NOREADONLY, owner, registerChange); // нельзя использовать из-за : в транзакции в режиме "только чтение" нельзя выполнить TRUNCATE TABLE
                 logTempTable(TempTableOperation.TRUNCATE, table, null);
-                resetDeadRows(table);
+                resetStorage(table);
             }
         }
     }
@@ -4143,7 +4143,7 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
                     // Both are dealt with below, once the session is actually there - where a temporary table has nothing to say, its own inventory having come along with the ExConnection
                     movedPoolTables.add(table);
                 else
-                    privateConnection.temporary.resetDeadRows(table); // it is a brand new relation on the new connection
+                    privateConnection.temporary.resetStorage(table); // it is a brand new relation on the new connection
             }
             // on the new connection while the session is still on the old one : it is the last thing here that can fail, and nothing is switched over until it has not
             privateConnection.updateContext(true, contextProvider, syntax, newConnection);

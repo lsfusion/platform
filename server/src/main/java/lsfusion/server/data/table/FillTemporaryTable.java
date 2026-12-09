@@ -11,4 +11,10 @@ public abstract class FillTemporaryTable {
     public boolean canBeNotEmptyIfFailed() {
         return false;
     }
+
+    // a fill made to give a table new statistics (see SessionTable.updateStatistics) : it is analyzed even where the statistics of its row count would not ask for it (see
+    // SQLTemporaryPool.analyzedRows)
+    public boolean refreshesStatistics() {
+        return false;
+    }
 }

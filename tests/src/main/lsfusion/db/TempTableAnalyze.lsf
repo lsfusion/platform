@@ -1,0 +1,81 @@
+MODULE TempTableAnalyze;
+
+REQUIRE TestUtils, Service;
+
+// A temporary table was analyzed after every fill, and on postgres ANALYZE rewrites the table's rows of pg_statistic :
+// outside a transaction a catalog change of its own that a logical decoder has to track, for fills that are nearly all
+// of a row or two. With analyzeTempTablesOnStatChange on a fill is analyzed only when it needs new statistics : the statistics
+// of its row count differ from the ones at the table's last ANALYZE since its storage was reset. What the test holds,
+// with the default statDegree 5 : a table emptied with DELETE and filled again with two rows instead of one (the same
+// statistics) is not analyzed again, one filled with three (the next ones) is. It reads the rows of pg_statistic of the temporary tables of the session's
+// own connection, which a table the session keeps holds for it, and its values have a class of their own, so that the
+// fills go to one table of that shape. The rows are picked by flags : a comparison in a WHERE would have the change
+// written into a table of its own first
+
+CLASS TtaItem;
+ttaInOne = DATA BOOLEAN (TtaItem);
+ttaInTwo = DATA BOOLEAN (TtaItem);
+ttaInThree = DATA BOOLEAN (TtaItem);
+ttaHold = DATA LOCAL INTEGER (TtaItem);
+ttaZero = DATA LOCAL STRING[37] (TtaItem);
+ttaOne = DATA LOCAL STRING[37] (TtaItem);
+ttaTwo = DATA LOCAL STRING[37] (TtaItem);
+ttaThree = DATA LOCAL STRING[37] (TtaItem);
+
+ttaFile = DATA LOCAL FILE ();
+ttaRead = DATA LOCAL STRING (INTEGER);
+ttaStatistics = DATA LOCAL STRING ();
+
+// where the rows of pg_statistic of the connection's temporary tables are : an ANALYZE writes them anew
+ttaReadStatistics () {
+    INTERNAL DB 'SELECT string_agg(s.starelid || \':\' || s.ctid, \',\' ORDER BY s.starelid, s.ctid) AS n FROM pg_statistic s JOIN pg_class c ON c.oid = s.starelid WHERE c.relnamespace = pg_my_temp_schema()' TO ttaFile;
+    IMPORT FROM ttaFile() TO ttaRead = n;
+    ttaStatistics() <- GROUP MAX ttaRead(INTEGER r);
+}
+
+testTtaRefillNotAnalyzed 'A small temporary table filled again with a row count of the same statistics is not analyzed again, one of other statistics is' () {
+    NEWSESSION {
+        DELETE TtaItem i WHERE i IS TtaItem;
+        NEW i = TtaItem { ttaInOne(i) <- TRUE; ttaInTwo(i) <- TRUE; ttaInThree(i) <- TRUE; }
+        NEW i = TtaItem { ttaInTwo(i) <- TRUE; ttaInThree(i) <- TRUE; }
+        NEW i = TtaItem { ttaInThree(i) <- TRUE; }
+        APPLY;
+    }
+    pushSetting('useGlobalTempTablePool', 'false'); // a table of the node's pool is emptied with TRUNCATE outside a transaction, which resets its storage
+    pushSetting('deleteFromInsteadOfTruncateForTempTablesThreshold', '100000');
+    pushSetting('vacuumTempTablesDeadRowsThreshold', '200'); // a VACUUM would reset the storage, and with it the record
+    pushSetting('analyzeTempTablesOnStatChange', 'true');
+    TRY {
+        NEWSESSION {
+            ttaHold(TtaItem i) <- 1 WHERE ttaInThree(i);
+
+            // the table the fills go to keeps the dead rows of the earlier runs on its connection, and a VACUUM in the middle would reset its storage : it is given back once
+            // with a VACUUM first, which leaves it with no dead rows and nothing recorded
+            pushSetting('vacuumTempTablesDeadRowsThreshold', '0');
+            TRY {
+                ttaZero(TtaItem i) <- 'zero' WHERE ttaInOne(i);
+            } FINALLY {
+                popSetting('vacuumTempTablesDeadRowsThreshold'); // the settings are a stack : a frame left here would be popped for another one below
+            }
+
+            ttaOne(TtaItem i) <- 'one' WHERE ttaInOne(i); // one row : read back, the table given back emptied with DELETE
+            ttaReadStatistics();
+            LOCAL before = STRING ();
+            before() <- ttaStatistics();
+
+            ttaTwo(TtaItem i) <- 'two' WHERE ttaInTwo(i); // the same table, two rows : kept
+            ttaReadStatistics();
+            assertTrue(ttaStatistics() == before(), 'a table filled again with two rows instead of one, the same statistics, was analyzed again');
+
+            ttaTwo(TtaItem i) <- NULL; // given back emptied with DELETE
+            ttaThree(TtaItem i) <- 'three' WHERE ttaInThree(i); // the same table, three rows : the next statistics
+            ttaReadStatistics();
+            assertFalse(ttaStatistics() == before(), 'a table filled again with three rows, other statistics, was not analyzed again');
+        }
+    } FINALLY {
+        popSetting('analyzeTempTablesOnStatChange');
+        popSetting('vacuumTempTablesDeadRowsThreshold');
+        popSetting('deleteFromInsteadOfTruncateForTempTablesThreshold');
+        popSetting('useGlobalTempTablePool');
+    }
+}

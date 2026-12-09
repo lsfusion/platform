@@ -1228,6 +1228,13 @@ public class Settings implements Cloneable {
     // outside a transaction a table emptied with DELETE is vacuumed only once the rows the emptyings left dead since its storage was last reset reach this number ; 0 vacuums it every time.
     // Those rows do not count towards deleteFromInsteadOfTruncateForTempTablesThreshold there : it compares the rows of the emptying alone
     private int vacuumTempTablesDeadRowsThreshold = 200;
+    // a temporary table filled again is analyzed only when the statistics of its row count (see statDegree) differ from the ones at its last ANALYZE since its storage was reset, or the
+    // fill is the copy SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, after every fill. What it saves is the ANALYZE of a table emptied
+    // with DELETE - outside a transaction where deleteFromInsteadOfTruncateForTempTablesThreshold is raised, each a transaction of its own and a catalog change for a logical decoder,
+    // and inside one ; a TRUNCATE resets the storage, so a fill after one is analyzed all the same. Off by default : the tables are shared by shape, so a skipped ANALYZE leaves the
+    // distribution of the values of whichever owner had the table at the last one - its share of NULLs, say, which can take a join's estimate down to a row - and inside a transaction,
+    // where a table is emptied with DELETE by default, that would reach every installation
+    private boolean analyzeTempTablesOnStatChange = false;
 
     // hand out a table from a pool the whole node shares, instead of creating a temporary one : creating a table takes a lock that suppresses the fast path of the lock manager for the whole
     // cluster until the transaction ends, and a pooled table is created once for the node rather than once for every connection that needs that shape.
@@ -1296,6 +1303,14 @@ public class Settings implements Cloneable {
 
     public void setVacuumTempTablesDeadRowsThreshold(int vacuumTempTablesDeadRowsThreshold) {
         this.vacuumTempTablesDeadRowsThreshold = vacuumTempTablesDeadRowsThreshold;
+    }
+
+    public boolean isAnalyzeTempTablesOnStatChange() {
+        return analyzeTempTablesOnStatChange;
+    }
+
+    public void setAnalyzeTempTablesOnStatChange(boolean analyzeTempTablesOnStatChange) {
+        this.analyzeTempTablesOnStatChange = analyzeTempTablesOnStatChange;
     }
 
     public boolean isDeleteFromInsteadOfTruncateForTempTablesUnknown() {

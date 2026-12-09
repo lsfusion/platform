@@ -576,6 +576,11 @@ public class SessionTable extends StoredTable implements ValuesContext<SessionTa
                     session.returnTemporaryTable(SessionTable.this, owner, opOwner, count);
                     return null;
                 }
+
+                @Override
+                public boolean refreshesStatistics() { // the copy is made for nothing else
+                    return true;
+                }
             }, new Pair<>(classes, propertyClasses), owner, opOwner);
         }
         return this;
