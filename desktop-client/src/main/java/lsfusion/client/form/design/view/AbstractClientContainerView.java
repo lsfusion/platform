@@ -76,8 +76,8 @@ public abstract class AbstractClientContainerView implements ClientContainerView
                 // now since we have auto size we'll use the option without shrink
                 ((FlexPanel) wrapPanel).addFillFlex(view, isAutoSized ? null : 0); // we need zero basis, because overflow:auto is set for a view (not for this panel), and with auto size view will overflow this captionpanel
                 // wrapPanel.addFillStretch could also be used in theory
-            } else {
-                ((PopupButton) wrapPanel).setClickHandler(container, view);
+            } else { // the popup container is what opens and closes - the child, as a collapsible one is (CollapsiblePanel)
+                ((PopupButton) wrapPanel).setClickHandler((ClientContainer) child, view);
             }
             view = wrapPanel;
         }

@@ -26,17 +26,16 @@ public class PopupButton extends ButtonWidget {
         popup.addPopupMenuListener(new PopupMenuListener() {
             @Override
             public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
-                formController.setContainerCollapsed(container, true);
-            }
-
-            @Override
-            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
                 formController.setContainerCollapsed(container, false);
             }
 
             @Override
-            public void popupMenuCanceled(PopupMenuEvent e) {
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
                 formController.setContainerCollapsed(container, true);
+            }
+
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent e) { // followed by popupMenuWillBecomeInvisible
             }
         });
 
