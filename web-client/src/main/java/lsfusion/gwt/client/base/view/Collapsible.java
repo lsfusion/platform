@@ -10,10 +10,15 @@ public interface Collapsible {
     // (GFormController.changeUserCollapsed)
     void setCollapsed(boolean collapsed);
 
-    // ... as the server decided it, in the answer the form lays out next (GFormController.setContainerExtCollapsed): a
-    // caption at once, before the layout it changes
+    // shown collapsed or expanded as the server decided it, before its answer is laid out
+    // (GFormController.expandCollapseContainers): a caption at once, for the layout to lay it out
     default void setExtCollapsed(boolean collapsed) {
         setCollapsed(collapsed);
+    }
+
+    // shown expanded, as the server decided it, once its answer is laid out (GFormController.expandContainers): what is
+    // shown over the layout opens only then
+    default void expand() {
     }
 
     // whether it can be expanded now, as the user can: a caption is, wherever it is - what it shows is shown with

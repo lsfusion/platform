@@ -7,7 +7,7 @@ Container *expansion* and *collapse* operators control whether the contents of a
 
 As input, these operators take a single container of a form. The container must be collapsible. The resulting [action](Actions.md) expands or collapses that container for the user working with the form, and expects a form context.
 
-A popup container is closed when it is collapsed and opened when it is expanded — only if its button is shown to the user: otherwise it stays closed.
+A popup container is closed when it is collapsed and opened when it is expanded — only if its button is shown to the user: otherwise, including while the form is still opening, it stays closed, while its contents are read as an expanded container's.
 
 ### Language
 

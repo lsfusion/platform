@@ -1458,6 +1458,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         formLayout.update(requestIndex);
 
         activateTabs(fc);
+
+        expandContainers(fc);
     }
 
     public void applyKeyChanges(GFormChanges fc, int requestIndex) {
@@ -1592,6 +1594,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         Collapsible collapsible = getCollapsible(container);
         if (collapsible != null)
             collapsible.setExtCollapsed(collapsed);
+    }
+
+    private void expandContainers(GFormChanges fc) {
+        for (GContainer container : fc.expandContainers) {
+            Collapsible collapsible = getCollapsible(container);
+            if (collapsible != null)
+                collapsible.expand();
+        }
     }
 
     // what collapses a container, null where it has none - its caption, its popup's button: a container React draws has
@@ -1917,14 +1927,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (!collapsed && !collapsible.canExpand())
             throw refusal(errorPrefix + "container '" + name + "' is not shown, so it cannot be expanded");
         return requestPromise(call -> {
-            // shown as asked at once - a popup's open the server's answer is waiting with too -, as a click on its caption
-            // or its button shows it, and sent, as the click sends it, unless it is so already
-            boolean changed = collapsible.isCollapsed() != collapsed;
-            collapsible.setCollapsed(collapsed);
-            if (changed)
-                call.onSuccess(setContainerCollapsed(container, collapsed));
-            else
+            if (collapsible.isCollapsed() == collapsed)
                 call.onCancel();
+            else { // shown and sent, as a click on its caption or its button shows and sends it
+                collapsible.setCollapsed(collapsed);
+                call.onSuccess(setContainerCollapsed(container, collapsed));
+            }
         });
     }
     // a ROW of a group named by its KEY as the page shows it - on the row's element (lsfusion-row), and a React view

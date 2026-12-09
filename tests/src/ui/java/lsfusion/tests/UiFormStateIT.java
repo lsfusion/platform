@@ -171,8 +171,8 @@ public class UiFormStateIT extends UiTest {
         close(form);
     }
 
-    // ... and calls as the answer of one that expands a popup goes on, before the popup opens over the laid out form: the
-    // popup opened at once, as a call asks, so the popup in it opens too, and no expand of it sent again
+    // ... and calls made as soon as the answer of one that expands a popup is applied: the popup is open already, opened
+    // in the answer over the laid out form, so the popup in it opens too, and no expand of it is sent again
     @Test
     public void popupCallsAsAnAnswerThatExpandsGoesOnActAtOnce() throws Exception {
         String[] items = seed();
