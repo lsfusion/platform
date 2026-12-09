@@ -323,6 +323,24 @@ What an upgrading application can notice: such a table holds up to that many dea
 on disk can exceed its row count. Set `vacuumTempTablesDeadRowsThreshold` to `0` to vacuum after
 every emptying, as before.
 
+### A table of the node's pool is emptied and vacuumed the way a temporary table is
+
+With `useGlobalTempTablePool` on, a pool table given back outside a transaction used to be emptied
+with `TRUNCATE` whatever its size - on postgres a new file under a new transaction id, a catalog
+change a logical decoder tracks. It now follows the settings of temporary tables: below
+`deleteFromInsteadOfTruncateForTempTablesThreshold` rows it is emptied with `DELETE` and vacuumed
+once the rows left dead reach `vacuumTempTablesDeadRowsThreshold`, and with
+`analyzeTempTablesOnStatChange` on it is analyzed by the same rule. Inside a transaction it is emptied with `DELETE`, as before.
+The pool's tables are created with autovacuum off: the platform empties, vacuums and analyzes them
+itself, and every autoanalyze of one would rewrite `pg_statistic`, another catalog change.
+
+What an upgrading application can notice: nothing with the default settings - the pool is off, and
+the threshold `0` keeps `TRUNCATE`. With the pool on, autovacuum no longer processes its tables
+(they are created anew after every start of the node); the vacuum against transaction id wraparound
+still runs. With the threshold raised, a pool table is a permanent one: the rows that died after the
+oldest snapshot on its server began (a long report) are not removed by its `VACUUM`, and it holds
+them until the first `VACUUM` after that snapshot ends.
+
 ### Seconds returned by the time formulas are whole, and `LONG`
 
 `subtractSeconds`, `secondsBetweenDates` and `toSeconds` were declared `INTEGER`, but the expression

@@ -52,6 +52,7 @@ public abstract class DataAdapter extends AbstractConnectionPool implements Type
     public static abstract class Server {
         public final String host;
         public Connection ensureConnection;
+        public int majorVersion; // of the database server, as the driver read it when the ensure connection was opened : what a statement written for this server's version goes by
         private double load;
 
         public Server(String host) {
@@ -238,6 +239,7 @@ public abstract class DataAdapter extends AbstractConnectionPool implements Type
         Connection connection = startConnection(server);
         connection.setAutoCommit(true);
         server.ensureConnection = connection;
+        server.majorVersion = connection.getMetaData().getDatabaseMajorVersion();
     }
     public void closeEnsureConnection(Server server) throws SQLException {
         closeConnection(server.ensureConnection, cn -> {});

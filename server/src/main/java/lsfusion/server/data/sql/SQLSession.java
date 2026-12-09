@@ -1444,11 +1444,23 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
         else
             privateConnection.temporary.addDeadRows(table, rows);
     }
+    private long getDeadRows(String table) {
+        return GlobalTempTablePool.isPoolName(table) ? adapter.tempTablePool.getDeadRows(table) : privateConnection.temporary.getDeadRows(table);
+    }
     private void resetStorage(String table) {
         if(GlobalTempTablePool.isPoolName(table))
-            adapter.tempTablePool.resetDeadRows(table);
+            adapter.tempTablePool.resetStorage(table);
         else
             privateConnection.temporary.resetStorage(table);
+    }
+    private long getAnalyzedRows(String table) {
+        return GlobalTempTablePool.isPoolName(table) ? adapter.tempTablePool.getAnalyzedRows(table) : privateConnection.temporary.getAnalyzedRows(table);
+    }
+    private void setAnalyzedRows(String table, long rows) {
+        if(GlobalTempTablePool.isPoolName(table))
+            adapter.tempTablePool.setAnalyzedRows(table, rows);
+        else
+            privateConnection.temporary.setAnalyzedRows(table, rows);
     }
     // what makes a table interchangeable with another, from whichever pool the name came : null for a name its pool no longer owns, which is what a migration reads as nothing to move
     private TemporaryTableStruct getStruct(String table) {
@@ -1850,8 +1862,10 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
                         poolTables.park(table);
                 } else
                     transactionParked.add(table);
-            } else if(GlobalTempTablePool.isPoolName(table)) // outside one the emptying is committed as it runs, so the slot goes back at once
+            } else if(GlobalTempTablePool.isPoolName(table)) { // outside one the emptying is committed as it runs, so the slot goes back at once
+                sessionTablesCount.remove(table); // and the entry an emptying with DELETE leaves behind goes with it, as at a commit (see forgetPoolTableCount) - there is no transaction to forget
                 adapter.tempTablePool.release(table);
+            }
 
             runSuppressed(() -> tryCommon(opOwner, true), firstException);
 
@@ -1978,6 +1992,19 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
     // syntax could not tell the difference - on a syntax whose getSessionTableName is not the identity, the analysis after every fill named a table that does not exist
     private static Pair<String, StaticExecuteEnvironment> getAnalyzeSessionTableDDL(String table, SQLSyntax syntax) {
         return new Pair<>(syntax.getAnalyzeSessionTable(syntax.getSessionTableName(table)), StaticExecuteEnvironmentImpl.NOREADONLY);
+    }
+
+    // see SQLTemporaryPool.analyzedRows. Nothing recorded and an empty table analyzed are the same thing to a filled one : the planner has no row count of a filled table to go by. With
+    // nothing recorded an empty fill is analyzed too : after a TRUNCATE the planner would take the table for ten pages (PostgreSQL 14+ trusts an ANALYZE of no rows instead), and an
+    // ANALYZE of no rows writes no pg_statistic, so it takes no transaction id of its own - outside a transaction no catalog change for a logical decoder
+    public void analyzeFilledSessionTable(String table, FillTemporaryTable fill, long rows, OperationOwner owner) throws SQLException, SQLHandledException {
+        long last = getAnalyzedRows(table);
+        if(Settings.get().isAnalyzeTempTablesOnStatChange() && last > 0 && (rows == 0 || !fill.refreshesStatistics()
+                && TemporaryTableStruct.getDBStatistics(rows).equals(TemporaryTableStruct.getDBStatistics(last))))
+            return;
+
+        analyzeSessionTable(table, owner);
+        setAnalyzedRows(table, rows);
     }
 
     public void analyzeSessionTable(String table, OperationOwner owner) throws SQLException, SQLHandledException {
@@ -3213,16 +3240,12 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
         // nothing reclaims them there until the storage is reset (see SQLTemporaryPool.deadRows). Outside one the VACUUM that follows a DELETE reclaims them once they add up (see
         // vacuumTempTablesDeadRowsThreshold), so there only the rows of this emptying count : counted as well, they would turn a run of small emptyings into a TRUNCATE before that VACUUM
         int threshold = isInTransaction() ? Settings.get().getDeleteFromInsteadOfTruncateForTempTablesInTransactionThreshold() : Settings.get().getDeleteFromInsteadOfTruncateForTempTablesThreshold();
-        // a pooled table is emptied by WHERE it is emptied rather than by its size, so its debt is not read here at all. Inside a transaction only DELETE : the whole point of the pool is that
-        // nothing there takes a lock held until the commit. Outside one only TRUNCATE : it resets the storage and the debt at once
-        boolean useDeleteForm;
-        if(GlobalTempTablePool.isPoolName(table))
-            useDeleteForm = isInTransaction();
-        else {
-            long dead = isInTransaction() ? privateConnection.temporary.getDeadRows(table) : 0;
-            useDeleteForm = dead < threshold // the debt alone rules the DELETE form out, whether or not this count is known
+        // a table of the node's pool is emptied inside a transaction only with DELETE, whatever its size : the whole point of the pool is that nothing there takes a lock held until the
+        // commit (its debt is settled on its release, see GlobalTempTablePool.release). Outside one it is emptied as a temporary table is, by the same settings - its debt is the node's
+        long dead = isInTransaction() ? getDeadRows(table) : 0;
+        boolean useDeleteForm = GlobalTempTablePool.isPoolName(table) && isInTransaction()
+                || dead < threshold // the debt alone rules the DELETE form out, whether or not this count is known
                     && (count == null ? Settings.get().isDeleteFromInsteadOfTruncateForTempTablesUnknown() : count < threshold - dead);
-        }
         truncateSession(table, owner, tableOwner, useDeleteForm, registerSession(table, tableOwner,  useDeleteForm ? TableChange.DELETE : TableChange.REMOVE));
     }
 
@@ -3238,11 +3261,13 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
                 // storage. Both errors are bounded and correct themselves at the next crossing of the threshold, which is why the count is not made transaction aware for it.
                 // Inside a transaction the VACUUM below can not run, so what this emptying leaves dead stays dead until the storage is reset. Outside one it is put off too, until the
                 // debt is worth it : the emptyings are mostly of a row or two, and a VACUUM of the table it empties truncates its file - an exclusive lock and a cache invalidation
-                // every backend reads - and writes the table's statistics into pg_class
-                if(isInTransaction() || privateConnection.temporary.getDeadRows(table) + deleted < Settings.get().getVacuumTempTablesDeadRowsThreshold())
+                // every backend reads - and writes the table's statistics into pg_class. A table of the node's pool is vacuumed all the same : what a TRUNCATE would cost instead is
+                // just what this is put off for. Being a permanent relation, the rows that died after the oldest snapshot on its server began (a long report, say) are not removed -
+                // the debt starts anew all the same, so they go at the first VACUUM after that snapshot ends
+                if(isInTransaction() || getDeadRows(table) + deleted < Settings.get().getVacuumTempTablesDeadRowsThreshold())
                     addDeadRows(table, deleted);
                 else {
-                    executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion()), owner, tableOwner, registerChange);
+                    executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion(table)), owner, tableOwner, registerChange);
                     logTempTable(TempTableOperation.VACUUM, table, null);
                     resetStorage(table);
                 }
@@ -3255,9 +3280,13 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
     }
 
     // the driver parses it out of the startup packet, so this is a field read rather than a round trip - and it is the version of the server this session is actually on, which a global
-    // would not be : a master and its slaves can differ
-    private int getServerMajorVersion() throws SQLException {
-        return privateConnection != null ? privateConnection.sql.getMetaData().getDatabaseMajorVersion() : 0;
+    // would not be : a master and its slaves can differ. A session that holds only tables of the node's pool has no connection of its own : its statements go to the server of the table
+    // (see poolNeedServer), which knows its own version
+    private int getServerMajorVersion(String table) throws SQLException {
+        if(privateConnection != null)
+            return privateConnection.sql.getMetaData().getDatabaseMajorVersion();
+        DataAdapter.Server server = GlobalTempTablePool.isPoolName(table) ? adapter.tempTablePool.getServer(table) : null;
+        return server != null ? server.majorVersion : 0;
     }
 
     public int getSessionCount(String table, OperationOwner opOwner) throws SQLException {
@@ -4167,7 +4196,7 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
         privateConnection.sql = newConnection;
         for(String table : movedPoolTables) {
             adapter.tempTablePool.moved(table, newServer);
-            adapter.tempTablePool.resetDeadRows(table); // it is a brand new relation on the new server
+            adapter.tempTablePool.resetStorage(table); // it is a brand new relation on the new server
         }
 
         // the copy the session is leaving behind, dropped right here on the connection being left rather than by its cleaner : the pool runs a cleaner only for a connection it keeps, and a

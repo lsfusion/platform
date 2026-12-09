@@ -333,10 +333,13 @@ public class PostgreSQLSyntax extends DefaultSQLSyntax {
 
     // UNLOGGED : the contents are not written to the WAL, take part in no ordinary checkpoint and are not decoded logically - a pool table holds nothing worth surviving a crash, and a
     // permanent one would flood the replication of an installation that publishes all tables. It is emptied on startup anyway, so losing it to a crash is the state we want
+    // autovacuum off : the platform empties, vacuums and analyzes a pool table itself, the way it does a temporary one, which autovacuum does not reach (see SQLSession.truncateSession,
+    // analyzeFilledSessionTable). Left on, it would reset the row count in pg_class the platform keeps track of, and every autoanalyze would rewrite pg_statistic - a catalog change of
+    // its own for a logical decoder, the very thing the platform's ANALYZEs are kept rare for. The vacuum against wraparound runs regardless
     public String getCreateGlobalSessionTable(String tableName, String declareString, String tablespace) {
         // a temporary table is placed by temp_tablespaces and an ordinary one by default_tablespace, so a table kept this way does NOT land where this installation puts its temporary ones
         // unless it is told to. Quoted, because the name comes from a setting - and empty means say nothing, which is the database default
-        return "CREATE UNLOGGED TABLE " + tableName + " (" + declareString + ")" +
+        return "CREATE UNLOGGED TABLE " + tableName + " (" + declareString + ") WITH (autovacuum_enabled = false)" +
                 (tablespace.isEmpty() ? "" : " TABLESPACE \"" + tablespace.replace("\"", "\"\"") + "\"");
     }
 
