@@ -7,19 +7,19 @@ The web client runs a JavaScript function named in an [`INTERNAL CLIENT`](INTERN
 
 ### Arguments and result {#arguments-and-result}
 
-The web client passes the call parameters first, followed by the controller. An action running in a form supplies the [form controller](Form_and_navigator_controllers.md#the-form-controller). An action running in the navigator supplies the [navigator controller](Form_and_navigator_controllers.md#navigator-controller).
+The web client passes the call parameters first, followed by the controller. Parameters of the scalar classes — numbers, strings, logical values, dates and times — arrive as JavaScript values the way [the values in a React view's rows](React_projection.md#values) do. Every `NULL` argument arrives as JavaScript `null`, including a `BOOLEAN` argument (represented as `false` in React rows). An action running in a form supplies the [form controller](Form_and_navigator_controllers.md#the-form-controller). An action running in the navigator supplies the [navigator controller](Form_and_navigator_controllers.md#navigator-controller).
 
 The client counts the function's declared parameters using its `length` property. Counting stops before the first parameter with a default value or a rest parameter (`...args`). If the count includes a parameter after the controller, the client passes a success callback there. If the count includes a second parameter after the controller, the client passes a failure callback there.
 
-If the function declares callback parameters, it must invoke one callback exactly once to complete the call, including on failure. Pass the result to the success callback or the error to the failure callback. The call remains pending until a callback is invoked.
+If the function declares callback parameters, it must invoke one callback exactly once to complete the call, including on failure. Pass the result to the success callback or the error message as a string to the failure callback. The call remains pending until a callback is invoked.
 
-If the count includes no callback parameters, the client converts the return value as it is. A returned `Promise` is never awaited.
+If the count includes no callback parameters, the client uses the return value directly and never awaits a returned `Promise`. With `TO`, the client converts the result according to the class of the destination property.
 
 ```js
 function reload(controller) { controller.exec('refreshData'); }
 
 function readClipboard(controller, resolve, reject) {
-    navigator.clipboard.readText().then(resolve, reject);
+    navigator.clipboard.readText().then(resolve, error => reject(error.message));
 }
 ```
 

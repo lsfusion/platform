@@ -144,7 +144,7 @@ and each edit mode in `editModes` contains what the mode button shows it with:
 
 #### Control of the open forms {#open-forms}
 
-`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods — `exec`, `eval`, `evalAction`, `change`, `activate` — for calls in the navigator's session. It also does what only the platform can do to an open form:
+`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods. Server calls use the navigator's session. It also does what only the platform can do to an open form:
 
 - `activateForm(name)` makes it the current one, the way clicking its tab does;
 - `closeForm(name)` asks it to close, the way its close button does.
@@ -214,7 +214,7 @@ and each message has:
 
 A message is markup, so what the projection includes is only what the standard panel writes itself beside that markup. The name is the platform's own: two messages can have the same text, caption and second, so nothing about a message identifies it.
 
-`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods — `exec`, `eval`, `evalAction`, `change`, `activate` — for calls in the navigator's session. It also does the one thing only the platform can do to the log: `togglePin()` toggles the window's pin mode, the way the platform's pin button does. `togglePin` returns nothing and reports no completion, just as a click does not.
+`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods. Server calls use the navigator's session. It also does the one thing only the platform can do to the log: `togglePin()` toggles the window's pin mode, the way the platform's pin button does. `togglePin` returns nothing and reports no completion, just as a click does not.
 
 Pinning is a setting of the display environment, shared with the desktop client, so the component asks the platform to change it. It is not told the current mode either, since the client is not — an unpinned window is unpinned by a class the server computes into the window.
 
@@ -256,7 +256,7 @@ Each entry in `byName` has:
 | `hidden` | Whether the standard layout would not show the window now: `HIDE WINDOW` hides it, or it is a navigator window with nothing to draw - the selected folder has no elements for it, or `SHOWIF` hides them all -, other than `System.root` and a window with a `CUSTOM`. While `hidden` is set in the entry, `<Platform>` hides the place. The component reads it to collapse its own markup around the place |
 | `vertical` | Whether the window draws its buttons in a column. The "Navbar: Vertical" design setting turns `System.logo`, `System.root` and `System.system` so, whoever lays them out |
 
-`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods — `exec`, `eval`, `evalAction`, `change`, `activate` — for calls in the navigator's session. The windows are drawn and changed by the platform, and nothing about their arrangement is the platform's.
+`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods. Server calls use the navigator's session. The windows are drawn and changed by the platform, and nothing about their arrangement is the platform's.
 
 A window the component places nowhere is not shown, and keeps working: its navigator buttons are refreshed, a form opened into it is open - hidden, as a background tab is -, its messages are logged. Placed later, it is shown as it is then. So a component that places only the windows it knows hides a window another module adds. A component meant to take any window places the rest by `data.windows`.
 
