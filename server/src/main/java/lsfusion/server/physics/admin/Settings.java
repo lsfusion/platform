@@ -1369,6 +1369,20 @@ public class Settings implements Cloneable {
 
     private int deleteFromInsteadOfTruncateForTempTablesThreshold = 0; // less then - use deleteFrom
     private boolean deleteFromInsteadOfTruncateForTempTablesUnknown = false; // unknown - use deleteFrom
+    // outside a transaction a table emptied with DELETE is vacuumed only once the rows the emptyings left dead since its storage was last reset reach this number ; 0, the default, vacuums
+    // it after every emptying, as it always was
+    private int vacuumTempTablesDeadRowsThreshold = 0;
+    // that VACUUM keeps the empty pages at the end of the table's file rather than cutting them off (TRUNCATE false, PostgreSQL 12+), unless the dead rows it is run for reach
+    // deleteFromInsteadOfTruncateForTempTablesThreshold (the ones emptyings inside a transaction left, say) : the cut takes an exclusive lock, which it tries to take for up to five seconds
+    // without queueing, and at wal_level replica or above the try alone gives the VACUUM a transaction id - a catalog change a logical decoder tracks. The pages kept are reused by the
+    // next fills, so the file stays the size of the table's largest fill below that threshold plus its dead rows. Off by default : the VACUUM cuts as it always did
+    private boolean vacuumTempTablesKeepPages = false;
+    // a temporary table filled again is analyzed only when the statistics of its row count (see statDegree) differ from the ones at its last ANALYZE since its storage was reset, or the
+    // fill is the copy SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, the default, after every fill, as it always was - unless
+    // autoAnalyzeTempStats is off, which means this rule as well (its own branch was never finished). What it saves is the ANALYZE of a table emptied with DELETE ; a TRUNCATE resets
+    // the storage, so a fill after one is analyzed all the same. The tables are shared by shape, so a skipped ANALYZE leaves the distribution of the values of whichever owner had the
+    // table at the last one - its share of NULLs, say, which can take a join's estimate down to a row
+    private boolean analyzeTempTablesOnStatChange = false;
 
     public int getDeleteFromInsteadOfTruncateForTempTablesThreshold() {
         return deleteFromInsteadOfTruncateForTempTablesThreshold;
@@ -1376,6 +1390,30 @@ public class Settings implements Cloneable {
 
     public void setDeleteFromInsteadOfTruncateForTempTablesThreshold(int deleteFromInsteadOfTruncateForTempTablesThreshold) {
         this.deleteFromInsteadOfTruncateForTempTablesThreshold = deleteFromInsteadOfTruncateForTempTablesThreshold;
+    }
+
+    public int getVacuumTempTablesDeadRowsThreshold() {
+        return vacuumTempTablesDeadRowsThreshold;
+    }
+
+    public void setVacuumTempTablesDeadRowsThreshold(int vacuumTempTablesDeadRowsThreshold) {
+        this.vacuumTempTablesDeadRowsThreshold = vacuumTempTablesDeadRowsThreshold;
+    }
+
+    public boolean isVacuumTempTablesKeepPages() {
+        return vacuumTempTablesKeepPages;
+    }
+
+    public void setVacuumTempTablesKeepPages(boolean vacuumTempTablesKeepPages) {
+        this.vacuumTempTablesKeepPages = vacuumTempTablesKeepPages;
+    }
+
+    public boolean isAnalyzeTempTablesOnStatChange() {
+        return analyzeTempTablesOnStatChange;
+    }
+
+    public void setAnalyzeTempTablesOnStatChange(boolean analyzeTempTablesOnStatChange) {
+        this.analyzeTempTablesOnStatChange = analyzeTempTablesOnStatChange;
     }
 
     public boolean isDeleteFromInsteadOfTruncateForTempTablesUnknown() {

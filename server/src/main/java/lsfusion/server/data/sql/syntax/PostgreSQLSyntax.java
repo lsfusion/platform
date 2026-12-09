@@ -178,6 +178,15 @@ public class PostgreSQLSyntax extends DefaultSQLSyntax {
         return serverMajorVersion >= 16 ? "VACUUM (SKIP_DATABASE_STATS) " + table : super.getVacuumSessionTable(table, serverMajorVersion);
     }
 
+    // TRUNCATE false keeps the empty pages at the end of the file (PostgreSQL 12+) : cutting them off takes an exclusive lock, and at wal_level replica or above trying it alone gives the
+    // VACUUM a transaction id
+    @Override
+    public String getVacuumSessionTable(String table, int serverMajorVersion, boolean keepPages) {
+        if(keepPages && serverMajorVersion >= 12)
+            return "VACUUM (TRUNCATE false" + (serverMajorVersion >= 16 ? ", SKIP_DATABASE_STATS" : "") + ") " + table;
+        return getVacuumSessionTable(table, serverMajorVersion);
+    }
+
     @Override
     public String getBPTextType() {
         return "bpchar";

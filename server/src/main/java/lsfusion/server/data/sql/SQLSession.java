@@ -2656,7 +2656,41 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
 
 //        lastOwner.put(table, tableOwner instanceof SessionTableUsage ? ((SessionTableUsage) tableOwner).stack + '\n' + ExceptionUtils.getStackTrace(): null);
         boolean useDeleteForm = count == null ? Settings.get().isDeleteFromInsteadOfTruncateForTempTablesUnknown() : count < Settings.get().getDeleteFromInsteadOfTruncateForTempTablesThreshold();
-        truncate(syntax.getSessionTableName(table), owner, tableOwner, useDeleteForm, registerSession(table, tableOwner,  useDeleteForm ? TableChange.DELETE : TableChange.REMOVE));
+        RegisterChange registerChange = registerSession(table, tableOwner,  useDeleteForm ? TableChange.DELETE : TableChange.REMOVE);
+        String name = syntax.getSessionTableName(table); // resolved once more inside, as truncate always did it - the same name on postgres
+        // the pool that counts the dead rows is the private connection's, taken once : with none - this public method never required one - the emptying is as it always was
+        ExConnection connection = privateConnection;
+        if(connection == null)
+            truncate(name, owner, tableOwner, useDeleteForm, registerChange);
+        else if(useDeleteForm)
+            deleteSession(table, name, connection.temporary, owner, tableOwner, registerChange);
+        else {
+            truncate(name, owner, tableOwner, false, registerChange);
+            if(problemInTransaction == null) // truncate does nothing in an aborted transaction
+                connection.temporary.resetStorage(table);
+        }
+    }
+
+    // the emptying of a session table with DELETE, the rows it leaves dead counted in the connection's pool (SQLTemporaryPool.deadRows) under the name the pool keeps the table under
+    private void deleteSession(String table, String name, SQLTemporaryPool pool, OperationOwner owner, TableOwner tableOwner, RegisterChange registerChange) throws SQLException {
+        if(problemInTransaction == null) {
+            String tableName = syntax.getSessionTableName(name);
+            int deleted = executeDML("DELETE FROM " + tableName, owner, tableOwner, registerChange);
+            // inside a transaction a VACUUM can not run, so what this emptying leaves dead stays dead until the storage is reset. Outside one it is put off until the rows left dead reach
+            // vacuumTempTablesDeadRowsThreshold - 0, the default, runs it after every emptying, as it always was. A rollback can leave the count stale either way - a rolled back DELETE did
+            // not really leave those rows dead, a rolled back TRUNCATE did not really reset the storage : bounded errors, corrected at the next crossing of the threshold
+            int vacuumThreshold = Settings.get().getVacuumTempTablesDeadRowsThreshold();
+            long dead = pool.getDeadRows(table) + deleted;
+            if(isInTransaction() || vacuumThreshold > 0 && dead < vacuumThreshold)
+                pool.addDeadRows(table, deleted);
+            else {
+                // the pages are kept, with vacuumTempTablesKeepPages on, unless the VACUUM reclaims as many rows as a TRUNCATE is chosen for : the ones emptyings inside a transaction
+                // left, say, which outside one nothing else would ever cut down
+                boolean keepPages = Settings.get().isVacuumTempTablesKeepPages() && dead < Settings.get().getDeleteFromInsteadOfTruncateForTempTablesThreshold();
+                executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion(), keepPages), owner, tableOwner, registerChange);
+                pool.resetStorage(table);
+            }
+        }
     }
 
     public void truncate(String table, OperationOwner owner, TableOwner tableOwner, boolean useDeleteFrom, RegisterChange registerChange) throws SQLException {
@@ -3432,6 +3466,8 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
 
                 // если все ок, подменяем connection
                 privateConnection.sql = newConnection;
+                for (String table : sessionTablesMap.keySet())
+                    privateConnection.temporary.resetStorage(table); // a brand new relation on the new connection
                 privateConnection.restartConnection(newConnection, contextProvider, syntax);
                 privateConnection.timeScore = 0;
                 privateConnection.lengthScore = 0;

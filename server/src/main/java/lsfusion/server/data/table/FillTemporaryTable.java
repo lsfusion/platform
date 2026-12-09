@@ -11,4 +11,9 @@ public abstract class FillTemporaryTable {
     public boolean canBeNotEmptyIfFailed() {
         return false;
     }
+
+    // the fill is made to give the table new statistics, so it is analyzed whatever the statistics of its last ANALYZE (see Settings.analyzeTempTablesOnStatChange)
+    public boolean refreshesStatistics() {
+        return false;
+    }
 }

@@ -33,7 +33,14 @@ import java.util.Set;
 // выделяется в отдельный объект так как синхронизироваться должен
 public class SQLTemporaryPool {
     private final Map<FieldStruct, Set<String>> tables = MapFact.mAddRemoveMap();
-    private final Map<String, Object> stats = MapFact.mAddRemoveMap();
+    // the rows the emptyings of a table with DELETE left dead since its storage was last reset (a TRUNCATE, a VACUUM, a new relation) : see SQLSession.truncateSession
+    private final Map<String, Long> deadRows = MapFact.mAddRemoveMap();
+    // the rows a table had at its last ANALYZE since its storage was last reset : with Settings.analyzeTempTablesOnStatChange on, once there is one, an empty fill is not analyzed, and a
+    // filled one only when the statistics of its row count (getDBStatistics, what SessionTable.updateStatistics compares) differ from the ones at that ANALYZE, or the fill is made to
+    // give the table new statistics (FillTemporaryTable.refreshesStatistics) - see fillData. A DELETE leaves pg_class alone, TRUNCATE and VACUUM reset this record. What goes stale - the
+    // distribution of another owner's values, the tables being shared by shape, the row count within its statistics, the pages dead rows add, the statistics a rollback takes back -
+    // costs an estimate, not a result. Concurrent : the fill holds no temporaryTables.lock, and a session's fills can run at once under its read lock
+    private final Map<String, Long> analyzedRows = MapFact.getGlobalConcurrentHashMap();
     private final Map<String, FieldStruct> structs = MapFact.mAddRemoveMap(); // чтобы удалять таблицы, не имея структры
     private int counter = 0;
 
@@ -150,15 +157,18 @@ public class SQLTemporaryPool {
         Integer actual = data.fill(table); // заполняем
         assert (actual!=null)==(count==null);
         if(session.syntax.supportsAnalyzeSessionTable()) {
-            if (Settings.get().isAutoAnalyzeTempStats())
+            if (!Settings.get().isAnalyzeTempTablesOnStatChange() && Settings.get().isAutoAnalyzeTempStats())
                 session.analyzeSessionTable(table, owner);
-            else {
-                assert false; // ??? с синхронизацией stats
-                Object actualStatistics = getDBStatistics(actual);
-                Object currentStat = stats.get(table);
-                if (!actualStatistics.equals(currentStat)) {
+            else { // autoAnalyzeTempStats off means this rule as well : its own branch was never finished
+                // see analyzedRows. Nothing recorded and an empty table analyzed are the same thing to a filled one : the planner has no row count of a filled table to go by. With
+                // nothing recorded an empty fill is analyzed too : after a TRUNCATE the planner would take the table for ten pages (PostgreSQL 14+ trusts an ANALYZE of no rows
+                // instead), and an ANALYZE of no rows writes no pg_statistic, so it takes no transaction id of its own. Nothing is recorded while the rule is off : once it is on, the
+                // first fill of a table is analyzed
+                Integer rows = count != null ? count : actual; // null only where the assertion above does not hold : the fill is then analyzed
+                long last = analyzedRows.getOrDefault(table, 0L);
+                if(!(rows != null && last > 0 && (rows == 0 || !data.refreshesStatistics() && getDBStatistics(rows).equals(getDBStatistics((int) last))))) {
                     session.analyzeSessionTable(table, owner);
-                    stats.put(table, actualStatistics);
+                    setAnalyzedRows(table, rows != null ? rows : 0);
                 }
             }
         }
@@ -168,10 +178,27 @@ public class SQLTemporaryPool {
             resultActual.set(count);
     }
 
+    public void addDeadRows(String table, long rows) {
+        deadRows.merge(table, rows, Long::sum);
+    }
+    public long getDeadRows(String table) {
+        return deadRows.getOrDefault(table, 0L);
+    }
+    private void setAnalyzedRows(String table, long rows) {
+        if(rows > 0)
+            analyzedRows.put(table, rows);
+        else // nothing recorded, the same as an empty table analyzed
+            analyzedRows.remove(table);
+    }
+    // a TRUNCATE, a VACUUM or a new relation : what the emptyings left dead is gone, and what an ANALYZE wrote into pg_class with it
+    public void resetStorage(String table) {
+        deadRows.remove(table);
+        analyzedRows.remove(table);
+    }
+
     @AssertSynchronized
     public void removeTable(String table) { // SQLSession.assertLock - либо temporaryTables.lock() + lockRead либо lockWrite
-        if(!Settings.get().isAutoAnalyzeTempStats())
-            stats.remove(table);
+        resetStorage(table);
         FieldStruct fieldStruct = structs.remove(table);
         Set<String> structTables = tables.get(fieldStruct);
         structTables.remove(table);

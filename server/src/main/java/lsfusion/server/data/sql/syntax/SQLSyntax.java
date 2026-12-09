@@ -270,6 +270,10 @@ public interface SQLSyntax {
 
     String getAnalyzeSessionTable(String table);
     String getVacuumSessionTable(String table, int serverMajorVersion);
+    // the same VACUUM keeping the empty pages at the end of the file (see Settings.vacuumTempTablesKeepPages) where the database can
+    default String getVacuumSessionTable(String table, int serverMajorVersion, boolean keepPages) {
+        return getVacuumSessionTable(table, serverMajorVersion);
+    }
     
     String getAnalyze();    
     String getVacuumDB();
