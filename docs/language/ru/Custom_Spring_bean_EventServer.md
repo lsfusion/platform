@@ -14,15 +14,15 @@ Bean наследуется от одного из двух классов:
 - `MonitorServer` — для большинства компонентов: планировщиков, socket-listener-ов, message-queue-консьюмеров, периодических задач.
 - `RmiServer` — если bean должен быть доступен внешним клиентам как RMI-сервис.
 
-Минимальные Java-переопределения: `getEventName()`, `getLogicsInstance()` и нужные lifecycle-хуки.
+Минимальные Java-переопределения: `getEventName()`, `getLogicsInstance()` и нужные методы жизненного цикла.
 
-`getEventName()` должен возвращать константу (как правило, строковый литерал). Он вызывается из field-initializer-а `EventServer` (`new TopExecutionStack(getEventName())`) ещё до того, как отрабатывают field-инициализаторы и конструктор подкласса, поэтому опираться на DI-инжектированные значения или поля подкласса нельзя — на момент вызова они ещё не присвоены.
+`getEventName()` должен возвращать константу (как правило, строковый литерал). Он вызывается из инициализатора поля `EventServer` (`new TopExecutionStack(getEventName())`) ещё до того, как отрабатывают инициализаторы полей и конструктор подкласса, поэтому опираться на DI-инжектированные значения или поля подкласса нельзя — на момент вызова они ещё не присвоены.
 
-### Потоки и stack
+### Потоки и стек выполнения
 
-Каждый базовый класс задаёт свой thread-контекст: `MonitorServer` — *monitor*, `RmiServer` — *RMI*. От того, на каком потоке выполняется код, зависит, как получать `ExecutionStack`:
+Каждый базовый класс задаёт свой контекст потока: `MonitorServer` — *monitor*, `RmiServer` — *RMI*. От того, на каком потоке выполняется код, зависит, как получать `ExecutionStack`:
 
-1. **Свой пул задач**. Создаётся через `ExecutorFactory.createMonitorThreadService(threads, this)` или `createMonitorScheduledThreadService(threads, this)` для `MonitorServer`-bean-а, а `createRMIThreadService(threads, this)` — для `RmiServer`. Каждый поток в таком пуле автоматически входит и выходит из нужного thread-контекста. Внутри задач работает `getStack()`.
+1. **Свой пул задач**. Создаётся через `ExecutorFactory.createMonitorThreadService(threads, this)` или `createMonitorScheduledThreadService(threads, this)` для `MonitorServer`-bean-а, а `createRMIThreadService(threads, this)` — для `RmiServer`. Каждый поток в таком пуле автоматически входит в нужный контекст потока и выходит из него. Внутри задач работает `getStack()`.
 
 2. **Внешний callback-поток** (рабочие потоки RabbitMQ-клиента, WebSocket-библиотеки, и т.п. — не созданные через `ExecutorFactory`). Контекст проставляется и снимается вокруг блока вручную. Код обычно находится внутри anonymous class (`DefaultConsumer` и т.п.), поэтому в качестве `MonitorServer`-а явно передаётся `MyServer.this` (а не просто `this`, который сослался бы на anonymous instance):
 
@@ -40,7 +40,7 @@ Bean наследуется от одного из двух классов:
 
     Внутри обрамления `getStack()` валиден.
 
-3. **Lifecycle-метод или одноразовый вызов** (поток не в monitor- и не в RMI-контексте, оборачивать его не нужно). Используется `getTopStack()` — top-level execution stack, привязанный к самому bean-у.
+3. **Метод жизненного цикла или одноразовый вызов** (поток не в monitor- и не в RMI-контексте, оборачивать его не нужно). Используется `getTopStack()` — стек выполнения верхнего уровня, привязанный к самому bean-у.
 
 ### Экспорт по RMI
 
@@ -83,7 +83,7 @@ RMI-клиент находит сервис в registry по тому же `<ex
 
 ### Жизненный цикл
 
-Bean инжектируется через Spring (минимально достаточно `logicsInstance` (`LogicsInstance`); через него доступны `getBusinessLogics()`, `getDbManager()`, `getRmiManager()`). Стандартные хуки распределяются так:
+Bean инжектируется через Spring (минимально достаточно `logicsInstance` (`LogicsInstance`); через него доступны `getBusinessLogics()`, `getDbManager()`, `getRmiManager()`). Стандартные методы жизненного цикла вызываются на разных этапах запуска и остановки.
 
 - `afterPropertiesSet()` (когда bean реализует `InitializingBean`) — сразу после Spring DI. Здесь только `Assert.notNull(...)` для проверки инжекции. Runtime платформы ещё не готов, открывать сессии нельзя.
 - `onInit(LifecycleEvent)` — платформа начала инициализацию. Здесь резолвят [модуль](../paradigm/Modules.md) (`getLogicsInstance().getBusinessLogics().getModule("MyModule")`) и сохраняют `LP` / `LA`-обёртки в полях через `LM.findProperty(...)` / `LM.findAction(...)`.
