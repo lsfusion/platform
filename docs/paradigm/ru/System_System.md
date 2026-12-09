@@ -94,7 +94,7 @@ title: 'System'
 
 ### Порядки и фильтры формы {#ordersFilters}
 
-`orders[]`, `filters[]`, `filterGroups[]` и `filtersProperty[]` — локальные свойства, которые [операторы фильтров и порядков формы](../language/FILTER_ORDER_operators.md) используют по умолчанию: `ORDERS`, `FILTERS`, `FILTERGROUPS` и `FILTERS PROPERTY` без блока `TO` записывают в них прочитанное значение, а `ORDER`, `FILTER`, `FILTERGROUP` и `FILTER PROPERTY` без блока `FROM` применяют их значение. `orders[]` и `filters[]` хранят `JSON`, `filterGroups[]` — `INTEGER`, `filtersProperty[]` — `STRING`. С этими значениями работают формы и действия модуля [`UserEvents`](System_UserEvents.md).
+`orders[]`, `filters[]`, `filterGroups[]` и `filtersProperty[]` — локальные свойства по умолчанию для порядков сортировки, фильтров, групп фильтров и фильтров по свойству на форме соответственно. При чтении настройки без указания, куда её записать, она сохраняется в соответствующем свойстве, а при применении без указания источника её значение берётся из этого свойства. `orders[]` и `filters[]` хранят `JSON`, `filterGroups[]` — `INTEGER`, `filtersProperty[]` — `STRING`. С этими значениями работают формы и действия модуля [`UserEvents`](System_UserEvents.md).
 
 ### Полиморфные edit и delete
 
@@ -154,7 +154,7 @@ title: 'System'
 - [Оператор `CANCEL`](../language/CANCEL_operator.md) — отмена изменений сессии.
 - [Оператор `EXPORT`](../language/EXPORT_operator.md) — пишет в локальные буферы `export…`.
 - [Оператор `IMPORT`](../language/IMPORT_operator.md) — наполняет `imported`, `importedString` и связанные локальные свойства.
-- [Операторы `ORDER`, `FILTER`, `FILTERGROUP`, `FILTER PROPERTY`](../language/FILTER_ORDER_operators.md) — по умолчанию применяют и читают `orders`, `filters`, `filterGroups` и `filtersProperty`.
+- [Операторы фильтров и порядков формы](../language/FILTER_ORDER_operators.md) по умолчанию используют свойства `orders`, `filters`, `filterGroups` и `filtersProperty`. Операторы `ORDERS`, `FILTERS`, `FILTERGROUPS` и `FILTERS PROPERTY` записывают в них значения без блока `TO`. Операторы `ORDER`, `FILTER`, `FILTERGROUP` и `FILTER PROPERTY` читают их значения без блока `FROM`.
 - [Инструкция `+=`](../language/plus_equals_statement.md) — добавляет реализацию проекта для оконного свойства-класса.
 - [Инструкция `WINDOW`](../language/WINDOW_statement.md) — объявляет собственное окно проекта с его CSS-классом.
 - [Справочник по CSS](../language/CSS_view_styles.md#system-window-and-navigator-classes) описывает классы по умолчанию для системных окон и элементы, на которые они действуют.

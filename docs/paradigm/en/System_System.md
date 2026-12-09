@@ -94,7 +94,7 @@ The actions of the current form have no effect when there is no form in the acti
 
 ### Form orders and filters {#ordersFilters}
 
-`orders[]`, `filters[]`, `filterGroups[]` and `filtersProperty[]` are the local properties the [form filter and order operators](../language/FILTER_ORDER_operators.md) use by default: `ORDERS`, `FILTERS`, `FILTERGROUPS` and `FILTERS PROPERTY` without the `TO` block write the value they read to them, and `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without the `FROM` block apply their value. `orders[]` and `filters[]` hold `JSON`, `filterGroups[]` — `INTEGER`, `filtersProperty[]` — `STRING`. The forms and actions of the [`UserEvents`](System_UserEvents.md) module work with these values.
+`orders[]`, `filters[]`, `filterGroups[]` and `filtersProperty[]` are the default local properties for form sort orders, filters, filter groups and property filters, respectively. Reading a setting without specifying a destination writes it to its default property, and applying a setting without specifying a source takes it from that property. `orders[]` and `filters[]` hold `JSON`, `filterGroups[]` — `INTEGER`, `filtersProperty[]` — `STRING`. The forms and actions of the [`UserEvents`](System_UserEvents.md) module work with these values.
 
 ### Polymorphic edit and delete
 
@@ -154,7 +154,7 @@ The navigator gets a system folder `Administration` with subfolders `Application
 - [`CANCEL` operator](../language/CANCEL_operator.md) — cancels session changes.
 - [`EXPORT` operator](../language/EXPORT_operator.md) — writes into the `export…` local buffers.
 - [`IMPORT` operator](../language/IMPORT_operator.md) — fills `imported`, `importedString`, and related local properties.
-- [`ORDER`, `FILTER`, `FILTERGROUP`, `FILTER PROPERTY` operators](../language/FILTER_ORDER_operators.md) — apply and read `orders`, `filters`, `filterGroups` and `filtersProperty` by default.
+- [Form filter and order operators](../language/FILTER_ORDER_operators.md) use `orders`, `filters`, `filterGroups` and `filtersProperty` by default. `ORDERS`, `FILTERS`, `FILTERGROUPS` and `FILTERS PROPERTY` write to them when `TO` is omitted. `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` read from them when `FROM` is omitted.
 - [`+=` statement](../language/plus_equals_statement.md) — adds a project's implementation of a window-class property.
 - [`WINDOW` statement](../language/WINDOW_statement.md) — declares a window of the project's own, with its CSS class.
 - The [CSS reference](../language/CSS_view_styles.md#system-window-and-navigator-classes) lists the default classes on system windows and the elements they style.
