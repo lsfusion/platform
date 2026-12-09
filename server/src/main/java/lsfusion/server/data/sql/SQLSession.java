@@ -3210,7 +3210,8 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
 
 //        lastOwner.put(table, tableOwner instanceof SessionTableUsage ? ((SessionTableUsage) tableOwner).stack + '\n' + ExceptionUtils.getStackTrace(): null);
         // inside a transaction TRUNCATE is the expensive form (see the setting), so its threshold is its own - and the rows the earlier emptyings left dead count towards it, since
-        // nothing reclaims them until the storage is reset (see SQLTemporaryPool.deadRows)
+        // nothing reclaims them there until the storage is reset (see SQLTemporaryPool.deadRows). Outside one the VACUUM that follows a DELETE reclaims them once they add up (see
+        // vacuumTempTablesDeadRowsThreshold), so there only the rows of this emptying count : counted as well, they would turn a run of small emptyings into a TRUNCATE before that VACUUM
         int threshold = isInTransaction() ? Settings.get().getDeleteFromInsteadOfTruncateForTempTablesInTransactionThreshold() : Settings.get().getDeleteFromInsteadOfTruncateForTempTablesThreshold();
         // a pooled table is emptied by WHERE it is emptied rather than by its size, so its debt is not read here at all. Inside a transaction only DELETE : the whole point of the pool is that
         // nothing there takes a lock held until the commit. Outside one only TRUNCATE : it resets the storage and the debt at once
@@ -3218,7 +3219,7 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
         if(GlobalTempTablePool.isPoolName(table))
             useDeleteForm = isInTransaction();
         else {
-            long dead = privateConnection.temporary.getDeadRows(table);
+            long dead = isInTransaction() ? privateConnection.temporary.getDeadRows(table) : 0;
             useDeleteForm = dead < threshold // the debt alone rules the DELETE form out, whether or not this count is known
                     && (count == null ? Settings.get().isDeleteFromInsteadOfTruncateForTempTablesUnknown() : count < threshold - dead);
         }
@@ -3234,8 +3235,11 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
                 if(logTempTables())
                     logTempTable(TempTableOperation.DELETE, table, "rows=" + deleted);
                 // a rollback can leave this count stale in either direction - a rolled back DELETE did not really leave those rows dead, a rolled back TRUNCATE did not really reset the
-                // storage. Both errors are bounded and correct themselves at the next crossing of the threshold, which is why the count is not made transaction aware for it
-                if(isInTransaction()) // the VACUUM below can not run here, so what this emptying leaves dead stays dead until the storage is reset
+                // storage. Both errors are bounded and correct themselves at the next crossing of the threshold, which is why the count is not made transaction aware for it.
+                // Inside a transaction the VACUUM below can not run, so what this emptying leaves dead stays dead until the storage is reset. Outside one it is put off too, until the
+                // debt is worth it : the emptyings are mostly of a row or two, and a VACUUM of the table it empties truncates its file - an exclusive lock and a cache invalidation
+                // every backend reads - and writes the table's statistics into pg_class
+                if(isInTransaction() || privateConnection.temporary.getDeadRows(table) + deleted < Settings.get().getVacuumTempTablesDeadRowsThreshold())
                     addDeadRows(table, deleted);
                 else {
                     executeDML(syntax.getVacuumSessionTable(tableName, getServerMajorVersion()), owner, tableOwner, registerChange);

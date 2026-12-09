@@ -306,6 +306,23 @@ debt crosses the threshold, so its size on disk can exceed its row count. Set
 `deleteFromInsteadOfTruncateForTempTablesInTransactionThreshold` to `0` for the previous behaviour.
 
 
+### A temporary table emptied with `DELETE` outside a transaction is vacuumed only now and then
+
+An installation that raised `deleteFromInsteadOfTruncateForTempTablesThreshold` empties a temporary
+table given back outside a transaction with `DELETE`, and that `DELETE` used to be followed by a
+`VACUUM` every time. Most of these emptyings are of a row or two, and on postgres a `VACUUM` of the
+table it empties truncates its file - an exclusive lock and a cache invalidation every backend reads -
+and writes the table's statistics into `pg_class`. The `VACUUM` now waits until the rows the
+emptyings left dead since the storage was last reset reach `vacuumTempTablesDeadRowsThreshold`
+(200). Those rows no longer count towards `deleteFromInsteadOfTruncateForTempTablesThreshold`:
+outside a transaction it compares the rows of the emptying alone, so a table that carries rows left
+dead inside a transaction is emptied with `DELETE` rather than truncated while its own rows are below
+that threshold, and vacuumed once its dead rows reach `vacuumTempTablesDeadRowsThreshold`.
+
+What an upgrading application can notice: such a table holds up to that many dead rows, so its size
+on disk can exceed its row count. Set `vacuumTempTablesDeadRowsThreshold` to `0` to vacuum after
+every emptying, as before.
+
 ### Seconds returned by the time formulas are whole, and `LONG`
 
 `subtractSeconds`, `secondsBetweenDates` and `toSeconds` were declared `INTEGER`, but the expression

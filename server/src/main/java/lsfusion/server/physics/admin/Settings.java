@@ -1225,6 +1225,9 @@ public class Settings implements Cloneable {
     // for the whole cluster for as long as it is held, while DELETE takes an ordinary write lock
     private int deleteFromInsteadOfTruncateForTempTablesInTransactionThreshold = 100000;
     private boolean deleteFromInsteadOfTruncateForTempTablesUnknown = false; // unknown - use deleteFrom
+    // outside a transaction a table emptied with DELETE is vacuumed only once the rows the emptyings left dead since its storage was last reset reach this number ; 0 vacuums it every time.
+    // Those rows do not count towards deleteFromInsteadOfTruncateForTempTablesThreshold there : it compares the rows of the emptying alone
+    private int vacuumTempTablesDeadRowsThreshold = 200;
 
     // hand out a table from a pool the whole node shares, instead of creating a temporary one : creating a table takes a lock that suppresses the fast path of the lock manager for the whole
     // cluster until the transaction ends, and a pooled table is created once for the node rather than once for every connection that needs that shape.
@@ -1285,6 +1288,14 @@ public class Settings implements Cloneable {
 
     public void setDeleteFromInsteadOfTruncateForTempTablesThreshold(int deleteFromInsteadOfTruncateForTempTablesThreshold) {
         this.deleteFromInsteadOfTruncateForTempTablesThreshold = deleteFromInsteadOfTruncateForTempTablesThreshold;
+    }
+
+    public int getVacuumTempTablesDeadRowsThreshold() {
+        return vacuumTempTablesDeadRowsThreshold;
+    }
+
+    public void setVacuumTempTablesDeadRowsThreshold(int vacuumTempTablesDeadRowsThreshold) {
+        this.vacuumTempTablesDeadRowsThreshold = vacuumTempTablesDeadRowsThreshold;
     }
 
     public boolean isDeleteFromInsteadOfTruncateForTempTablesUnknown() {
