@@ -76,7 +76,7 @@ import lsfusion.server.physics.admin.Settings;
 import lsfusion.server.physics.admin.authentication.security.policy.SecurityPolicy;
 import lsfusion.server.physics.dev.debug.DebugInfo;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.*;
 import java.sql.SQLException;
@@ -1186,7 +1186,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
                     forceSelect = true;
                     if(!selection.equals(AUTOSELECT)) {
-                        elementType = StringUtils.capitalise(selection);
+                        elementType = StringUtils.capitalize(selection);
 
                         forceFilter = elementType.equals("Input");
                     }

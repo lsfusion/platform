@@ -9,7 +9,7 @@ import lsfusion.interop.connection.UserInfo;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.session.ExternalRequest;
 import lsfusion.interop.session.ExternalHttpUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.web.util.WebUtils;
 

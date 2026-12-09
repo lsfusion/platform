@@ -3,7 +3,7 @@ package lsfusion.client.form.property.cell.classes.controller;
 import lsfusion.base.BaseUtils;
 import lsfusion.client.base.log.ClientLoggers;
 import lsfusion.client.form.property.ClientPropertyDraw;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.*;
 import javax.swing.text.DefaultFormatterFactory;

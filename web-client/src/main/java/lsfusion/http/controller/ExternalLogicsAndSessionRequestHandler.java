@@ -10,7 +10,6 @@ import lsfusion.http.provider.session.SessionProvider;
 import lsfusion.interop.connection.ConnectionInfo;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.session.*;
-import org.apache.commons.lang.StringUtils;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.NameValuePair;
 import org.apache.hc.core5.http.message.BasicNameValuePair;

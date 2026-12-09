@@ -1,7 +1,7 @@
 package lsfusion.server.physics.admin.authentication.controller.remote;
 
 import lsfusion.server.physics.admin.log.LogInfo;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
 
