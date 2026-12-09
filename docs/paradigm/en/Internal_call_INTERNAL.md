@@ -13,7 +13,7 @@ The platform currently supports the following types of internal calls:
 
 The target is a Java class extending `InternalAction`. Its `executeInternal` method runs on each call.
 
-The `INTERNAL` operator defines the action's parameter classes and whether it accepts `NULL` arguments. By default the action rejects `NULL` arguments.
+The `INTERNAL` operator defines the action's parameter classes. By default the action rejects `NULL` arguments. The operator's `NULL` option or the Java class itself can allow them.
 
 The `context` parameter gives the Java code access to the platform runtime, including the current change [session](Change_sessions.md), parameter values, and the execution environment. The Java code returns results by writing values directly to lsFusion properties in the current change session. Those changes are applied atomically with all dependent [events](Events.md), [constraints](Constraints.md), [aggregations](Aggregations.md), and [materializations](Materializations.md).
 
@@ -85,7 +85,6 @@ import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
 import java.sql.SQLException;
-import java.util.Iterator;
 
 public class SyncUserLoginAction extends InternalAction {
 
@@ -102,8 +101,7 @@ public class SyncUserLoginAction extends InternalAction {
         this.login = findProperty("login[CustomUser]");
         this.relogin = findAction("relogin[CustomUser]");
 
-        Iterator<ClassPropertyInterface> i = interfaces.iterator();
-        userInterface = i.next();
+        userInterface = getParamInterface(0);
     }
 
     @Override

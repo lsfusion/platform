@@ -57,7 +57,7 @@ lsfusion.interop.server.RmiServerInterface
 - `getRmiManager()` → `RmiManager`
 - `getCustomObject(Class<T>)` → bean из `<util:list id="customObjects">`
 
-`BusinessLogics` (обычно `BL`) — корень бизнес-логики.
+`BusinessLogics` (обычно `BL`) — корень бизнес-логики. Его методы поиска принимают канонические имена с указанием пространства имён, в том числе для пользовательских классов в сигнатурах.
 - `findProperty(canonicalName)` → `LP<?>`
 - `findAction(canonicalName)` → `LA<?>`
 - `findClass(canonicalName)` → `CustomClass`
@@ -88,7 +88,7 @@ lsfusion.interop.server.RmiServerInterface
 
 В `executeInternal` аргументы пользовательских классов передаются напрямую как `ObjectValue`. Это общий базовый тип для `DataObject` (значение, отличное от `NULL`) и `NullValue` (`NullValue.instance`).
 
-`DataObject(Object value, ConcreteClass cls)` — конструктор не-`NULL`-параметра с явным указанием класса (нужен, например, для дат и пользовательских классов). Ни `BusinessLogics.findClass(name)` (возвращает `CustomClass`), ни `LM.findClass(name)` (возвращает `ValueClass`) не дают `ConcreteClass` напрямую — для пользовательского класса требуется приведение к `ConcreteCustomClass`: `new DataObject(userId, (ConcreteCustomClass) BL.findClass("CustomUser"))`. Для встроенных классов используется их `instance`: `new DataObject(LocalDate.of(...), DateClass.instance)`. Для нескольких встроенных скалярных типов есть convenience-перегрузки без второго аргумента: `String`, `Integer`, `Long`, `Boolean`, `Double`.
+`DataObject(Object value, ConcreteClass cls)` — конструктор не-`NULL`-параметра с явным указанием класса (нужен, например, для дат и пользовательских классов). Ни `BusinessLogics.findClass(name)` (возвращает `CustomClass`), ни `LM.findClass(name)` (возвращает `ValueClass`) не дают `ConcreteClass` напрямую — для пользовательского класса требуется приведение к `ConcreteCustomClass`: `new DataObject(userId, (ConcreteCustomClass) BL.findClass("Authentication.CustomUser"))`. Для встроенных классов используется их `instance`: `new DataObject(LocalDate.of(...), DateClass.instance)`. Для нескольких встроенных скалярных типов есть convenience-перегрузки без второго аргумента: `String`, `Integer`, `Long`, `Boolean`, `Double`.
 
 ### Сессия изменений
 
@@ -109,7 +109,7 @@ lsfusion.interop.server.RmiServerInterface
 - `getParamValue(int i, context)` → `ObjectValue` — позиционный `ObjectValue`-доступ.
 - `getParamInterface(int i)` → `ClassPropertyInterface` — позиционный интерфейс параметра.
 - `allowNulls()` — переопределить и вернуть `true`, чтобы действие принимало `NULL`-аргументы (по умолчанию `false`).
-- Поле `interfaces` — все `ClassPropertyInterface` действия (в порядке объявления).
+- Поле `interfaces` — неупорядоченное множество интерфейсов `ClassPropertyInterface` действия. Чтобы получить интерфейс параметра по его позиции, используйте `getParamInterface(i)`, а чтобы получить все интерфейсы в порядке параметров — `getOrderInterfaces()`.
 
 ### `ExecutionContext` {#executioncontext}
 

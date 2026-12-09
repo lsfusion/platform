@@ -57,7 +57,7 @@ lsfusion.interop.server.RmiServerInterface
 - `getRmiManager()` → `RmiManager`
 - `getCustomObject(Class<T>)` → bean from `<util:list id="customObjects">`
 
-`BusinessLogics` (commonly `BL`) — root of business logic.
+`BusinessLogics` (commonly `BL`) — root of business logic. Its lookup methods take canonical names with a namespace, including the namespaces of user-defined classes in signatures.
 - `findProperty(canonicalName)` → `LP<?>`
 - `findAction(canonicalName)` → `LA<?>`
 - `findClass(canonicalName)` → `CustomClass`
@@ -88,7 +88,7 @@ lsfusion.interop.server.RmiServerInterface
 
 In `executeInternal`, arguments of user-defined classes are passed directly as `ObjectValue`. This is the common base type for a `DataObject` (non-`NULL`) or a `NullValue` (`NullValue.instance`).
 
-`DataObject(Object value, ConcreteClass cls)` — non-`NULL` parameter constructor with an explicit class (needed for instance for dates and user-defined classes). Neither `BusinessLogics.findClass(name)` (returns `CustomClass`) nor `LM.findClass(name)` (returns `ValueClass`) gives a `ConcreteClass` directly — for a user-defined class a cast to `ConcreteCustomClass` is required: `new DataObject(userId, (ConcreteCustomClass) BL.findClass("CustomUser"))`. For built-in classes use the `instance` field: `new DataObject(LocalDate.of(...), DateClass.instance)`. For a few built-in scalar types convenience one-arg constructors exist: `String`, `Integer`, `Long`, `Boolean`, `Double`.
+`DataObject(Object value, ConcreteClass cls)` — non-`NULL` parameter constructor with an explicit class (needed for instance for dates and user-defined classes). Neither `BusinessLogics.findClass(name)` (returns `CustomClass`) nor `LM.findClass(name)` (returns `ValueClass`) gives a `ConcreteClass` directly — for a user-defined class a cast to `ConcreteCustomClass` is required: `new DataObject(userId, (ConcreteCustomClass) BL.findClass("Authentication.CustomUser"))`. For built-in classes use the `instance` field: `new DataObject(LocalDate.of(...), DateClass.instance)`. For a few built-in scalar types convenience one-arg constructors exist: `String`, `Integer`, `Long`, `Boolean`, `Double`.
 
 ### Change session
 
@@ -109,7 +109,7 @@ The action's constructor must be public. Its first parameter must have the exact
 - `getParamValue(int i, context)` → `ObjectValue` — positional `ObjectValue`.
 - `getParamInterface(int i)` → `ClassPropertyInterface` — positional parameter interface.
 - `allowNulls()` — override and return `true` so the action accepts `NULL` arguments (defaults to `false`).
-- Field `interfaces` — all `ClassPropertyInterface`s of the action (in declaration order).
+- Field `interfaces` — the unordered set of the action's `ClassPropertyInterface`s. Use `getParamInterface(i)` to access a parameter by position or `getOrderInterfaces()` for all interfaces in parameter order.
 
 ### `ExecutionContext` {#executioncontext}
 
