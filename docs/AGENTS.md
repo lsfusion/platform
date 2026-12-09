@@ -219,6 +219,16 @@ the abstractions.
 It states what the platform does
 and the concrete conventions
 needed to predict the result.
+The protocols and data formats
+defined by the platform,
+such as the HTTP API
+for access from an external system
+and the structured views
+in XML, JSON and flat formats,
+describe what the platform does
+and stay in Paradigm,
+even when code in another language
+uses them.
 Language describes
 their concrete realization
 in lsFusion
@@ -242,6 +252,11 @@ These interfaces cover
 JavaScript, HTML, and CSS in the client,
 and Java code and JRXML report templates
 in the application server.
+CSS details belong in Language
+as far as they can be separated,
+including classes, attributes,
+and how the platform maps
+component layout to CSS.
 How-to about such an interface
 holds only usage scenarios
 that link the specification
