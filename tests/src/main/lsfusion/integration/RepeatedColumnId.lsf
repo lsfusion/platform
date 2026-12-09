@@ -1,0 +1,57 @@
+MODULE RepeatedColumnId;
+
+REQUIRE TestUtils, Utils;
+
+// IMPORT reads one column into several destinations whether the column ID is quoted or not; an unquoted ID given twice
+// used to fail the module's compilation (#2051)
+
+rciA = DATA LOCAL STRING (INTEGER);
+rciB = DATA LOCAL STRING (INTEGER);
+rciC = DATA LOCAL STRING (INTEGER);
+
+rciExportXls () {
+    EXPORT XLS FROM A = 'a' + STRING(INTEGER i), B = 'b' + STRING(i) WHERE iterate(i, 1, 2);
+}
+
+rciImported () = rciA(0) + rciB(0) + rciC(0) + ';' + rciA(1) + rciB(1) + rciC(1);
+
+testRciXlsFields 'IMPORT XLS FIELDS reads a column twice by an unquoted ID' () {
+    rciExportXls();
+    IMPORT XLS FROM exportFile() FIELDS STRING a = B, STRING b = B, STRING c = A DO {
+        rciA(row) <- a;
+        rciB(row) <- b;
+        rciC(row) <- c;
+    }
+    assertEquals(rciImported(), 'b1b1a1;b2b2a2', 'IMPORT XLS FIELDS');
+}
+
+testRciXlsTo 'IMPORT XLS TO reads a column twice, by an unquoted ID and by a literal' () {
+    rciExportXls();
+    IMPORT XLS FROM exportFile() TO rciA = B, rciB = 'B', rciC = B;
+    assertEquals(rciImported(), 'b1b1b1;b2b2b2', 'IMPORT XLS TO');
+}
+
+testRciJsonFields 'IMPORT JSON FIELDS reads a field twice by an unquoted ID' () {
+    EXPORT JSON FROM a = 'a' + STRING(INTEGER i), b = 'b' + STRING(i) WHERE iterate(i, 1, 2);
+    IMPORT JSON FROM exportFile() FIELDS STRING x = b, STRING y = b, STRING z = a DO {
+        rciA(row) <- x;
+        rciB(row) <- y;
+        rciC(row) <- z;
+    }
+    assertEquals(rciImported(), 'b1b1a1;b2b2a2', 'IMPORT JSON FIELDS');
+}
+
+rciRank = DATA LOCAL INTEGER (INTEGER);
+
+// an ORDER of EXPORT is a hidden column with an ID generated as order<N>: a column given that ID keeps its value and
+// the export is still sorted by the ORDER
+testRciExportOrderId 'EXPORT keeps a column whose ID is the one generated for its ORDER' () {
+    rciA(1) <- 'x';
+    rciRank(1) <- 2;
+    rciA(2) <- 'y';
+    rciRank(2) <- 1;
+    EXPORT JSON FROM order1 = rciA(INTEGER i) WHERE rciA(i) ORDER rciRank(i);
+    IMPORT JSON FROM exportFile() FIELDS STRING order1 DO
+        rciB(row) <- order1;
+    assertEquals(rciB(0) + rciB(1), 'yx', 'EXPORT with an ORDER and a column order1');
+}

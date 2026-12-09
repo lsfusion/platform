@@ -1,9 +1,11 @@
 package lsfusion.server.logics.form.stat.struct;
 
+import lsfusion.base.col.ListFact;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
-import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
+import lsfusion.base.col.interfaces.mutable.MList;
+import lsfusion.base.col.interfaces.mutable.add.MAddSet;
 import lsfusion.interop.form.object.table.grid.ListViewType;
 import lsfusion.interop.form.property.ClassViewType;
 import lsfusion.server.base.version.Version;
@@ -66,7 +68,9 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
         } else
             groupObject = null;
         
-        MAddExclMap<String, PropertyDrawEntity> mapAliases = MapFact.mAddExclMapMax(properties.size()); // for orders
+        int ordersStart = properties.size() - orders.size(); // the orders are the last properties
+        MAddSet<String> aliases = SetFact.mAddSet();
+        MList<PropertyDrawEntity> mPropertyDraws = ListFact.mList(properties.size());
         for(int i=0,size=properties.size();i<size;i++) {
             PropertyDrawEntity propertyDraw;
             ScriptingLogicsModule.IntegrationPropUsage propUsage = propUsages.get(i);
@@ -87,16 +91,17 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
                 addObjects = SetFact.singleton(object);
                 propertyDraw.setSID(object.getSID()); // important for SELECT change json somewhy
             }
+            mPropertyDraws.add(propertyDraw);
 
             String alias = propUsage.alias;
             if(alias != null) {
-                if(propUsage.literal) {
+                if(propUsage.literal || aliases.contains(alias)) { // a repeated ID names only the column, as a literal does: the SID stays with its first property
                     propertyDraw.setIntegrationSID(alias, version);
                     alias = null;
                 } else
-                    mapAliases.exclAdd(alias, propertyDraw);
+                    aliases.add(alias);
             } else {
-                if(!isNamed && (properties.size() - orders.size()) == 1) // if there is only one property, without name, setting default name - value
+                if(!isNamed && ordersStart == 1) // if there is only one property, without name, setting default name - value
                     alias = "value";
             }
             if(alias != null)
@@ -116,8 +121,9 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             addFixedFilter(new FilterEntity<>(addPropertyObject(mapWhere.property, mapWhere.mapping.join(mapObjects))), version);
         }
         
+        ImList<PropertyDrawEntity> propertyDraws = mPropertyDraws.immutableList();
         for(int i=0,size=orders.size();i<size;i++) {
-            PropertyDrawEntity property = mapAliases.get(orders.getKey(i));
+            PropertyDrawEntity property = propertyDraws.get(ordersStart + i);
             property.setIntegrationSID(PropertyDrawEntity.NOEXTID, version);
             property.setPropertyExtra(addPropertyObject(LM.vnull), PropertyDrawExtraType.SHOWIF, version); // for interactive view
             addDefaultOrder(property, orders.getValue(i), version);
