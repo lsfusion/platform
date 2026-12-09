@@ -4756,6 +4756,25 @@ public class GFormControllerTest extends GWTTestCase {
         return record.@lsfusion.gwt.client.form.object.table.view.GridDataRecord::isLoading(Ljava/lang/String;)(sid);
     }-*/;
 
+    // a row named beside a property grouped in COLUMNS - as the page's tool names one for getValues, beside the column
+    // its options name - is read as beside any property: only the classic changeProperty refuses such a property
+    // (readClassicProperty)
+    public void testARowBesideAPropertyInColumnsIsRead() {
+        GForm form = form("columnsRow");
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 85, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.cellType = qty.valueType;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = controllerApart(form);
+        GGroupObjectValue d1 = new GGroupObjectValue(60, 1), i1 = new GGroupObjectValue(80, 1);
+        GFormChanges shown = new GFormChanges();
+        shown.gridObjects.put(d, new ArrayList<>(Collections.singletonList(d1))); shown.objects.put(d, d1);
+        shown.gridObjects.put(i, new ArrayList<>(Collections.singletonList(i1))); shown.objects.put(i, i1);
+        shown.properties.put(qty, new NativeHashMap<>());
+        controller.applyRemoteChanges(shown, 1);
+        assertEquals(i1, controller.readPropertyRow("i.qty", parse("\"" + i1.toKeyString(form) + "\"")));
+    }
     // ... a column of a grid chosen, as a click on its cell, a key or activating its property ends: the grid's column
     // changed, its handler told (DataGrid.changeSelectedColumn) - the grid not on the page, nothing focused
     private static native void chooseColumn(GGridTable grid, int column, FocusUtils.Reason reason, NativeEvent event) /*-{
@@ -5923,6 +5942,40 @@ public class GFormControllerTest extends GWTTestCase {
         assertTrue(filters.sent(controller).isEmpty());
     }
 
+    // ... on its property's own column: a property grouped in COLUMNS first - the column a new condition starts on,
+    // one of its - gives the FILTER of a property not grouped in columns none of its keys, so a condition the view
+    // states on that property is shown in the FILTER's row
+    public void testAFilterThePlatformDrawsIsOnItsOwnPropertysColumn() {
+        FiltersForm filters = new FiltersForm(true);
+        filters.boxInBoard();
+        filters.inColumnsFirst();
+        filters.deliver(true);
+        GFormController controller = filters.controller();
+        GFilterInputController input = (GFilterInputController) userFiltersController(controller, filters.group);
+        GFilterConditionView placed = panelRow(input, filters.placed);
+        changeFilters(reactController(filters.view(controller)), "{\"property\": \"quantity\", \"value\": 4}");
+        assertValue(4, rowCondition(placed).value.value);
+    }
+
+    // ... beside a column of another property - a FILTER's beside the column a new condition starts on, a quick filter's
+    // beside the current cell's - a property is on that column's key only where both are grouped in the same COLUMNS,
+    // else on the column of the current objects of its column groups
+    public void testAColumnBesideAnotherPropertysIsItsOnlyInTheSameColumns() {
+        GForm form = form("beside");
+        GGroupObject d = platformGrid(form, 60, "d"), e = platformGrid(form, 70, "e"), i = platformGrid(form, 80, "i");
+        GPropertyDraw byD = column(form, 84, "byD", i), alsoByD = column(form, 85, "alsoByD", i), byE = column(form, 86, "byE", i),
+                plain = column(form, 87, "plain", i);
+        byD.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        alsoByD.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        byE.columnGroupObjects = new ArrayList<>(Collections.singletonList(e));
+        GGroupObjectValue d2 = new GGroupObjectValue(60, 2);
+        assertEquals(d2, alsoByD.getColumnKeyBeside(byD, d2));
+        assertEquals(GGroupObjectValue.EMPTY, byE.getColumnKeyBeside(byD, d2));
+        assertEquals(GGroupObjectValue.EMPTY, plain.getColumnKeyBeside(byD, d2));
+        assertEquals(GGroupObjectValue.EMPTY, byD.getColumnKeyBeside(plain, GGroupObjectValue.EMPTY));
+        assertEquals(GGroupObjectValue.EMPTY, byD.getColumnKeyBeside(null, null));
+    }
+
     // ... hidden by its SHOWIF from the start - the value with the form's first changes, which come before its row is
     // built with them -, its row standing outside React is hidden, over the platform's panel too (one a view places,
     // the view hides by its entry)
@@ -6616,6 +6669,7 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw name; // a string property, its FILTER standing outside React - only in filterAligned
         GFilter outside;
         GPropertyDraw amount; // a column with no FILTER, the first one - only in plainFirst
+        GGroupObject kinds; GPropertyDraw perKind; // a property grouped in COLUMNS of kinds, the first one - only in inColumnsFirst
 
         FiltersForm(boolean filtersBox) {
             form.sID = "propertyFilters";
@@ -6679,6 +6733,11 @@ public class GFormControllerTest extends GWTTestCase {
             }
             changes.gridObjectsGroupIds = new int[] {group.ID};
             changes.gridObjects = new ArrayList[] {rows ? new ArrayList<>(Arrays.asList(one, two)) : new ArrayList<>()};
+            GGroupObjectValue kind1 = kinds != null ? new GGroupObjectValue(kinds.ID, 1) : null, kind2 = kinds != null ? new GGroupObjectValue(kinds.ID, 2) : null;
+            if (kinds != null) { // ... and two kinds, each a column of perKind
+                changes.gridObjectsGroupIds = new int[] {group.ID, kinds.ID};
+                changes.gridObjects = new ArrayList[] {changes.gridObjects[0], new ArrayList<>(Arrays.asList(kind1, kind2))};
+            }
             // price 5 and 7, quantity 2 and 4, amount 50 and 52
             List<GPropertyDraw> columns = new ArrayList<>(Arrays.asList(price, quantity));
             if (amount != null)
@@ -6693,6 +6752,16 @@ public class GFormControllerTest extends GWTTestCase {
                 changes.propertiesValueKeys[i] = rows ? new GGroupObjectValue[] {one, two} : new GGroupObjectValue[0];
                 changes.propertiesValueValues[i] = rows ? new Serializable[] {first, first + 2} : new Serializable[0];
             }
+            if (kinds != null) { // perKind 1 in every cell
+                int count = changes.properties.length;
+                changes.properties = Arrays.copyOf(changes.properties, count + 1);
+                changes.propertiesValueKeys = Arrays.copyOf(changes.propertiesValueKeys, count + 1);
+                changes.propertiesValueValues = Arrays.copyOf(changes.propertiesValueValues, count + 1);
+                changes.properties[count] = new GPropertyReaderDTO(perKind.ID, DRAW, -1);
+                changes.propertiesValueKeys[count] = rows ? new GGroupObjectValue[] {GGroupObjectValue.getFullKey(one, kind1), GGroupObjectValue.getFullKey(one, kind2),
+                        GGroupObjectValue.getFullKey(two, kind1), GGroupObjectValue.getFullKey(two, kind2)} : new GGroupObjectValue[0];
+                changes.propertiesValueValues[count] = rows ? new Serializable[] {1, 1, 1, 1} : new Serializable[0];
+            }
             form.firstActions = GFormChangesTest.firstActions(changes);
         }
         // a column with no FILTER, first in the form: the one a new condition starts on, a view having no current
@@ -6701,6 +6770,15 @@ public class GFormControllerTest extends GWTTestCase {
             amount = column(form, 27, "amount", group);
             form.propertyDraws.remove(amount);
             form.propertyDraws.add(0, amount);
+        }
+        // ... or a property grouped in COLUMNS of kinds first, the platform's grid of kinds beside: the column a new
+        // condition starts on is its first one, of kind 1 - before deliver
+        void inColumnsFirst() {
+            kinds = platformGrid(form, 30, "kinds");
+            perKind = column(form, 28, "perKind", group);
+            perKind.columnGroupObjects = new ArrayList<>(Collections.singletonList(kinds));
+            form.propertyDraws.remove(perKind);
+            form.propertyDraws.add(0, perKind);
         }
         // ... or quantity first: the column of the FILTER the platform draws
         void quantityFirst() {

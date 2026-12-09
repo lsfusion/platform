@@ -81,7 +81,7 @@ public class UiReactFiltersIT extends UiTest {
 
     // a mistake in a condition is refused, saying what it is, and the list stays as it was - a change after them is
     // made on it: an unknown property or comparison, IN ARRAY, an unknown field, a negation or a junction that is not a
-    // boolean, a condition on an action or on a property grouped in columns, an array with one such condition, one with
+    // boolean, a condition on an action, one on a property grouped in columns that names no column, an array with one such condition, one with
     // no property, one that is no object
     @Test
     public void aMistakeInAConditionIsRefused() throws Exception {
@@ -94,15 +94,15 @@ public class UiReactFiltersIT extends UiTest {
                 {"{property: 'nope', value: 'x'}", "unknown property 'nope' of object group 'i'"},
                 {"{property: 'name', compare: '~~', value: 'x'}", "unknown compare '~~'"},
                 {"{property: 'name', compare: 'IN ARRAY', value: 'x'}", "'IN ARRAY' is no comparison of a filter condition"},
-                {"{property: 'name', value: 'x', foo: 1}", "unknown field 'foo'; a condition has property, compare, value, negation, or"},
+                {"{property: 'name', value: 'x', foo: 1}", "unknown field 'foo'; a condition has property, column, compare, value, negation, or"},
                 {"{property: 'name', value: 'x', negation: 'yes'}", "'negation' must be true or false"},
                 {"{property: 'name', value: 'x', or: 1}", "'or' must be true or false"},
                 {"{property: 'uiRflAct', value: 'x'}", "'uiRflAct' cannot be filtered by here: an action, which the server is never asked to filter by"},
-                {"{property: 'uiRflPriceIn', value: 1}", "'uiRflPriceIn' cannot be filtered by here: it is grouped in columns, and a condition names no column"},
+                {"{property: 'uiRflPriceIn', value: 1}", "'uiRflPriceIn' is grouped in columns: name the column - one of its entry's `columns`, its objects handle, or its key"},
                 {"[{property: 'name', value: 'x'}, {property: 'nope', value: 1}]", "condition 1: unknown property 'nope' of object group 'i'"},
                 {"{value: 'x'}", "a condition has no 'property'"},
-                {"7", "a condition must be an object {property, compare, value, negation, or}"},
-                {"['name']", "condition 0: a condition must be an object {property, compare, value, negation, or}"}};
+                {"7", "a condition must be an object {property, column, compare, value, negation, or}"},
+                {"['name']", "condition 0: a condition must be an object {property, column, compare, value, negation, or}"}};
         for (String[] mistake : mistakes)
             assertEquals(mistake[0], change + mistake[1], view.drawn().refusal("controller.i.filters.change(" + mistake[0] + ")"));
         view.drawn().call("controller.i.filters.change({property: 'price', compare: '>', value: 1})");

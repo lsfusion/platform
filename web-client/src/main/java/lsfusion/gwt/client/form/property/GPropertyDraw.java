@@ -153,6 +153,13 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return select != null && !select.changeValue ? null : externalChangeType;
     }
 
+    // its column beside a column of another property - a quick filter's beside the current cell's, a FILTER's beside the
+    // column a new condition starts on: that column's key where both are grouped in the same COLUMNS, else none - the
+    // column of the current objects of its column groups (EMPTY)
+    public GGroupObjectValue getColumnKeyBeside(GPropertyDraw property, GGroupObjectValue columnKey) {
+        return columnGroupObjects != null && property != null && columnGroupObjects.equals(property.columnGroupObjects) ? columnKey : GGroupObjectValue.EMPTY;
+    }
+
     public boolean hasColumnGroupObjects() {
         return columnGroupObjects != null && !columnGroupObjects.isEmpty();
     }

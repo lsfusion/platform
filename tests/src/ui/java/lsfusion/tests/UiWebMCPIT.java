@@ -664,8 +664,8 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(error + "`activate` with `element` is a method of the navigator: it is called with no `form`", callForm("activate", "{\"element\":\"UiWebMCP.uiWebMCP\"}"));
         assertEquals(error + "unknown field `group`: `args` of close has no fields", callForm("close", "{\"group\":\"i\"}"));
         assertEquals(error + "`method` must be one of activate - or, with `form`, a method of a form", call(CLIENT_TOOL, "{\"method\":\"startEditing\"}"));
-        assertEquals(error + "unknown field `table`: `args` of getStatistics has group, type, property", callForm("getStatistics", "{\"table\":\"i\"}"));
-        assertEquals(error + "`args` of getStatistics must be an object of group, type, property", callForm("getStatistics", "[\"i\"]"));
+        assertEquals(error + "unknown field `table`: `args` of getStatistics has group, type, property, column", callForm("getStatistics", "{\"table\":\"i\"}"));
+        assertEquals(error + "`args` of getStatistics must be an object of group, type, property, column", callForm("getStatistics", "[\"i\"]"));
         assertEquals(error + "`form` must be an object of name, label, window, each a string - `{}` for the form the user is in",
                 call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":\"UiWebMCP.uiWebMCPItems\"}"));
 

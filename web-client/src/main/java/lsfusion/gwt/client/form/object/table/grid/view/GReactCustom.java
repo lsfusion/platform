@@ -256,7 +256,7 @@ public final class GReactCustom extends GPagedListView {
     }
     @Override
     public GGroupObjectValue getCurrentColumnKey() {
-        return GGroupObjectValue.EMPTY;
+        return state.getTableController().getSelectedColumnKey();
     }
     @Override
     public List<Pair<Column, String>> getFilterColumns() {

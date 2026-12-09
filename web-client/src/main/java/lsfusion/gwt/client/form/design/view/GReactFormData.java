@@ -1240,7 +1240,7 @@ public class GReactFormData {
         // sorting is named as a condition is, wherever its property is drawn - here, in another container, by the
         // platform (readListName) -, so what a view reads it can hand back - one a sorting can name (canList)
         void writeOrders() {
-            setField(node.edit(), list.field, GReactFormData.writeOrders(table, verbs, this::isListed));
+            setField(node.edit(), list.field, GReactFormData.writeOrders(table, verbs, this::isListed, form));
         }
     }
     // the USER FILTERS where React draws them - what a FILTERS box holds: a part of their own, of the group the box is
@@ -1276,7 +1276,7 @@ public class GReactFormData {
         // the property is named as the table's lists name it (getListName), where FILTER names it by its name on
         // the form (they differ under an EXTID) - one a condition can be on (canList)
         void writeFilters() {
-            setField(node.edit(), list.field, writeConditions(table, userFilters.getConditions(), this::isListed, GValueFormat.JS));
+            setField(node.edit(), list.field, writeConditions(table, userFilters.getConditions(), this::isListed, GValueFormat.JS, form));
         }
     }
 
@@ -1311,56 +1311,58 @@ public class GReactFormData {
         // whether an item can be on the property - and so be listed -, and which rule it fails, in words
         abstract boolean canList(GPropertyDraw property);
         abstract String whyNot(GPropertyDraw property);
-        // ... and the property an item the AUTHOR wrote names (readAuthorObject), by the name the table's lists give it
-        // - an object carrying only fields this call knows (readListName) -, refused, by the same rule, where no item
-        // can be on it
-        GPropertyDraw readProperty(String errorPrefix, GGridProperty table, JavaScriptObject item) {
+        // ... and the column an item the AUTHOR wrote names (readAuthorObject): its property, by the name the table's
+        // lists give it - an object carrying only fields this call knows (readListName) -, refused, by the same rule,
+        // where no item can be on it; and, of a property grouped in COLUMNS, its `column`, one of those the form has
+        // of it now, named as a member's call names one (readColumnKey) - or the empty key, no column's: at the current
+        // objects of its column groups, where the form's ORDERS and a FILTER beside a column of other groups have it
+        Column readColumn(String errorPrefix, GGridProperty table, JavaScriptObject item) {
             GPropertyDraw property = readListName(errorPrefix, table, readAuthorObject(errorPrefix, item, this.item, itemFields));
             if (!canList(property))
                 throw refusal(errorPrefix + "'" + getListName(table, property) + "' cannot be " + listedBy
                         + " by here: " + whyNot(property));
-            return property;
+            JavaScriptObject column = getOwnField(item, COLUMN);
+            if (property.hasColumnGroupObjects() && "".equals(GGroupObjectValue.readKeyString(column)))
+                return new Column(property, GGroupObjectValue.EMPTY);
+            return new Column(property, GReactFormData.this.readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), column));
         }
     }
     // the SORTINGS of a table, as a call states them: read - each naming its property by the name `orders` gives it,
-    // not by a member: a state is data, written in the shape the projection publishes it (readProperty) - and handed
+    // not by a member: a state is data, written in the shape the projection publishes it (readColumn) - and handed
     // to the form as the list they make, which the form splits into its groups' lists, each of the group of its
-    // properties (Verbs.changeOrders). An order is {property, desc}, the SAME shape `orders` projects and the .lsf ORDER
-    // operator reads; one with no `desc` is not a sorting, so it removes the one on that property. An array states them
-    // all, its order being each group's priority - a group none of it names is sorted by nothing then
+    // properties (Verbs.changeOrders). An order is {property, column, desc}, the SAME shape `orders` projects and, but
+    // for `column`, the .lsf ORDER operator reads; one with no `desc` is not a sorting, so it removes the one on that
+    // column. An array
+    // states them all, its order being each group's priority - a group none of it names is sorted by nothing then
     private final class OrdersTableList extends TableList {
         OrdersTableList() {
             super("orders", "an order", ORDER_FIELDS, "sorted");
         }
-        // can a sorting be on this property? Two rules: the projection addresses a property by its integration SID,
-        // and a sorting names one property, not one of its COLUMNS - a property grouped in columns is sorted per
-        // column, and no name here says which. The property may be the platform's to draw, so the form being built
-        // says nothing about it
+        // can a sorting be on this property? One rule: the projection addresses a property by its integration SID.
+        // The property may be the platform's to draw, so the form being built says nothing about it
         boolean canList(GPropertyDraw property) {
-            return property.integrationSID != null && !property.hasColumnGroupObjects();
+            return property.integrationSID != null;
         }
         String whyNot(GPropertyDraw property) {
-            if (property.integrationSID == null)
-                return "no integration SID";
-            return "it is grouped in columns, and a sorting names no column";
+            return "no integration SID";
         }
         @Override
         JavaScriptObject changeAll(String surface, GGridProperty table, JavaScriptObject orders) {
             String errorPrefix = controllerPrefix(surface);
 
             LinkedHashMap<Column, Boolean> result = new LinkedHashMap<>();
-            // every property the list NAMES, direction or not, once: a group is sorted by one once, and the server keys
+            // every column the list NAMES, direction or not, once: a group is sorted by one once, and the server keys
             // them by it - so a list naming one twice describes no sorting a group can have, whichever of the two
             // carries a direction
-            NativeSIDMap<GPropertyDraw, Boolean> named = new NativeSIDMap<>();
+            NativeHashMap<Column, Boolean> named = new NativeHashMap<>();
             int size = jsArrayLength(orders);
             for (int i = 0; i < size; i++) {
                 JavaScriptObject order = jsArrayGet(orders, i);
                 String prefix = errorPrefix + "order " + i + ": ";
-                GPropertyDraw property = readProperty(prefix, table, order);
-                if (named.put(property, true) != null)
-                    throw refusal(prefix + "'" + getListName(table, property) + "' is already in this list");
-                applyOrder(prefix, table, order, property, result);
+                Column column = readColumn(prefix, table, order);
+                if (named.put(column, true) != null)
+                    throw refusal(prefix + "'" + getListName(table, column.property) + "' is already in this list");
+                applyOrder(prefix, table, order, column, result);
             }
             return verbs.changeOrders(table.getGroups(), result);
         }
@@ -1372,16 +1374,15 @@ public class GReactFormData {
             LinkedHashMap<Column, Boolean> result = new LinkedHashMap<>();
             for (GGroupObject group : table.getGroups())
                 result.putAll(verbs.getOrders(group));
-            applyOrder(errorPrefix, table, order, readProperty(errorPrefix, table, order), result);
+            applyOrder(errorPrefix, table, order, readColumn(errorPrefix, table, order), result);
             return verbs.changeOrders(table.getGroups(), result);
         }
         // what one order the author wrote does to sortings: with no direction it is not a sorting, and takes the one on
-        // its property off - which a noSort property has to be able to say, as a default ORDERS on one is listed; with
-        // a direction it sorts by the property - refused for a noSort one - in place when the property is sorted
+        // its column off - which a noSort property has to be able to say, as a default ORDERS on one is listed; with
+        // a direction it sorts by the column - refused for a noSort property's - in place when the column is sorted
         // already (a map keeps a key where it is), appended when not. `desc` is read once, as every field of what an
         // author wrote is
-        void applyOrder(String errorPrefix, GGridProperty table, JavaScriptObject order, GPropertyDraw property, LinkedHashMap<Column, Boolean> result) {
-            Column column = new Column(property, GGroupObjectValue.EMPTY); // a sorting names none in columns
+        void applyOrder(String errorPrefix, GGridProperty table, JavaScriptObject order, Column column, LinkedHashMap<Column, Boolean> result) {
             JavaScriptObject desc = getOwnField(order, "desc");
             if (isNoValue(desc)) {
                 result.remove(column);
@@ -1389,8 +1390,8 @@ public class GReactFormData {
             }
             if (!isJSBoolean(desc))
                 throw refusal(errorPrefix + "'desc' must be true or false");
-            if (property.noSort)
-                throw refusal(errorPrefix + "'" + getListName(table, property) + "' cannot be sorted by");
+            if (column.property.noSort)
+                throw refusal(errorPrefix + "'" + getListName(table, column.property) + "' cannot be sorted by");
             result.put(column, !toBoolean(desc));
         }
     }
@@ -1408,9 +1409,7 @@ public class GReactFormData {
         String whyNot(GPropertyDraw property) {
             if (property.integrationSID == null)
                 return "no integration SID";
-            if (!property.canBeFiltered())
-                return "an action, which the server is never asked to filter by";
-            return "it is grouped in columns, and a condition names no column";
+            return "an action, which the server is never asked to filter by";
         }
         // the conditions an array states, each a new one, named in a message by its place in the array: the list the
         // table's user filters are stated as (changeAll), and the view filters of a grid's rows (changeViewConditions)
@@ -1420,9 +1419,9 @@ public class GReactFormData {
             for (int i = 0; i < size; i++) {
                 String itemPrefix = errorPrefix + "condition " + i + ": ";
                 JavaScriptObject condition = jsArrayGet(conditions, i);
-                GPropertyDraw property = readProperty(itemPrefix, table, condition);
+                Column column = readColumn(itemPrefix, table, condition);
                 JavaScriptObject value = getOwnField(condition, "value"); // read once: a condition is what was read
-                result.add(readFilterCondition(itemPrefix, condition, GPropertyFilter.getBase(getConditionColumn(property), null), value));
+                result.add(readFilterCondition(itemPrefix, condition, GPropertyFilter.getBase(column, null), value));
             }
             return result;
         }
@@ -1444,10 +1443,9 @@ public class GReactFormData {
         @Override
         JavaScriptObject changeOne(String surface, GGridProperty table, JavaScriptObject condition) {
             String errorPrefix = controllerPrefix(surface);
-            GPropertyDraw property = readProperty(errorPrefix, table, condition);
+            Column column = readColumn(errorPrefix, table, condition);
             JavaScriptObject value = getOwnField(condition, "value"); // read once, as in readConditions
             GUserFiltersController userFilters = getUserFilters(table);
-            Column column = getConditionColumn(property);
             GPropertyFilter stated = readFilterCondition(errorPrefix, condition, GPropertyFilter.getBase(column, userFilters.getValueBase(column, false)), value);
             return verbs.changeUserFilters(table.getGroups(), () -> {
                 if (stated.nullValue())
@@ -1926,12 +1924,24 @@ public class GReactFormData {
         // current or the current one takes no condition (an action) -, and a column's value in the current row, to
         // start one with
         GPropertyDraw getSelectedFilterProperty() {
+            Column column = getSelectedFilterColumn();
+            return column != null ? column.property : null;
+        }
+        // ... its first column, of a property grouped in COLUMNS
+        GGroupObjectValue getSelectedColumnKey() {
+            Column column = getSelectedFilterColumn();
+            return column != null ? column.columnKey : GGroupObjectValue.EMPTY;
+        }
+        private Column getSelectedFilterColumn() {
             PropertyEntry currentColumn = getCurrentColumn();
             if (currentColumn != null && isFilterColumn(currentColumn))
-                return currentColumn.property;
+                return new Column(currentColumn.property, GGroupObjectValue.EMPTY);
             for (PropertyEntry propertyEntry : node.properties)
-                if (isFilterColumn(propertyEntry))
-                    return propertyEntry.property;
+                if (isFilterColumn(propertyEntry)) {
+                    GGroupObjectValue columnKey = propertyEntry.getFirstColumnKey();
+                    if (columnKey != null) // none of a property in columns the form shows no column of
+                        return new Column(propertyEntry.property, columnKey);
+                }
             return null;
         }
         // a platform-drawn column's too: the platform's, which draws its cells - an edit's before the server answers,
@@ -2125,7 +2135,7 @@ public class GReactFormData {
         public void changeViewFilters(List<GPropertyFilter> conditions) {
             JavaScriptObject array = emptyArray();
             for (GPropertyFilter condition : conditions)
-                push(array, writeCondition(node.group.grid, condition, GValueFormat.JS));
+                push(array, writeCondition(node.group.grid, condition, GValueFormat.JS, form));
             setField(node.edit(), VIEW_FILTERS, array);
         }
 
@@ -2601,7 +2611,7 @@ public class GReactFormData {
             return currentPart().getSelectedFilterProperty();
         }
         public GGroupObjectValue getSelectedColumnKey() {
-            return GGroupObjectValue.EMPTY;
+            return currentPart().getSelectedColumnKey();
         }
         public int getSelectedRow() {
             return currentPart().getSelectedRow();
@@ -2964,6 +2974,10 @@ public class GReactFormData {
                 if (PValue.getBooleanValue(showIfs.get(columnKey)))
                     shownKeys.add(columnKey);
             return shownKeys;
+        }
+        GGroupObjectValue getFirstColumnKey() {
+            ArrayList<GGroupObjectValue> columnKeys = getViewColumnKeys();
+            return columnKeys.isEmpty() ? null : columnKeys.get(0);
         }
         // what its entry says by column: of a property grouped in COLUMNS `columns`, one object per column the form
         // shows, in their order - the column's key and its `objects` handle, as a row has them, and what `emit` writes
@@ -3742,8 +3756,9 @@ public class GReactFormData {
         if (GwtClientUtils.isUndefinedOrNull(options)) // none: as stating none of them
             options = newBareObject();
         checkAuthorObject(errorPrefix, options, "the options argument", FILTER_OPTIONS);
-        GPropertyFilter stated = readFilterCondition(errorPrefix, options,
-                GPropertyFilter.getBase(getConditionColumn(filter.property), userFilters.getSlotEntry(filter).condition), value);
+        // stated over the condition its slot shows - an active one, or its placeholder (GUserFiltersController.normalize)
+        // -, on its own column, of a property grouped in COLUMNS too
+        GPropertyFilter stated = readFilterCondition(errorPrefix, options, userFilters.getSlotEntry(filter).condition, value);
         return verbs.changeUserFilters(filter.property.groupObject.getDrawComponent().getGroups(), () -> {
             if (stated.nullValue())
                 userFilters.clearFilter(filter);
@@ -3830,22 +3845,22 @@ public class GReactFormData {
     // what a TOOLBAR does - each a request, refused while the form refuses one -: the statistics of a list group's
     // rows, the Promise of the server's answer, those asked by the name of their type: `count` of the rows, of a column
     // of them `sum` - of a number - or `all` its statistics - of any class -; the column a property of the group, named
-    // as a state names one, not one grouped in columns, as the call names no column; the values written in a format,
-    // as JS has them for a view's member, as JSON for controller.form (getStatistics) ...
-    private JavaScriptObject calculateStatistics(String surface, GGroupObject group, Object typeName, String propertySID, GValueFormat format) {
+    // as a state names one - with its column, of a property grouped in columns (readColumnKey); the values written in a
+    // format, as JS has them for a view's member, as JSON for controller.form (getStatistics) ...
+    private JavaScriptObject calculateStatistics(String surface, GGroupObject group, Object typeName, String propertySID, JavaScriptObject column, GValueFormat format) {
         String errorPrefix = controllerPrefix(surface);
         GStatisticsType type = readStatisticsType(errorPrefix, typeName);
         GPropertyDraw property = null;
+        GGroupObjectValue columnKey = GGroupObjectValue.EMPTY;
         if (type != GStatisticsType.COUNT) {
             if (propertySID == null)
                 throw refusal(errorPrefix + "takes the name of the property, as a string");
             property = readStateProperty(errorPrefix, group, propertySID);
-            if (property.hasColumnGroupObjects())
-                throw refusal(errorPrefix + "'" + propertySID + "' is grouped in columns, and statistics name no column");
             if (type == GStatisticsType.SUM && !(property.getValueType() instanceof GIntegralType))
                 throw refusal(errorPrefix + "'" + propertySID + "' is not a number");
+            columnKey = readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), column);
         }
-        return verbs.getStatistics(surface, group, type, property, GGroupObjectValue.EMPTY, format);
+        return verbs.getStatistics(surface, group, type, property, columnKey, format);
     }
     private static GStatisticsType readStatisticsType(String errorPrefix, Object name) {
         StringBuilder names = new StringBuilder(); // the names it takes, said where it is given another
@@ -4129,8 +4144,8 @@ public class GReactFormData {
     // holds back, the view switch; of either table, the export. The statistics' values as the form's state gives them
     // (GValueFormat.JSON) - a date as the ISO string a call takes back -, not as a view's member is given them - a date
     // a Date, which JSON writes in UTC: a script, and the page's tool (WebMCP), read them as they read the state
-    private JavaScriptObject getStatistics(String surface, String name, Object typeName, String propertySID) {
-        return calculateStatistics(surface, readGridGroup(controllerPrefix(surface), name), typeName, propertySID, GValueFormat.JSON);
+    private JavaScriptObject getStatistics(String surface, String name, Object typeName, String propertySID, JavaScriptObject column) {
+        return calculateStatistics(surface, readGridGroup(controllerPrefix(surface), name), typeName, propertySID, column, GValueFormat.JSON);
     }
     private JavaScriptObject changeManual(String surface, String name, Object manual) {
         return changeManualUpdate(surface, readGridGroup(controllerPrefix(surface), name), manual);
@@ -4145,20 +4160,22 @@ public class GReactFormData {
         return runTableReport(surface, readTable(controllerPrefix(surface), name));
     }
     // ... a property's suggestion list, the property named as the classic changeProperty names one
-    // (readClassicProperty) - one the form hides too, as changeProperty changes it: no view of the form's controller's
-    // shows it -, the row - a data row, its `objects` handle - of the property's group, narrowed to the group's row,
-    // the cell's key (readFormRow), none for the current objects, and none at all for a property of the form level,
-    // which has no rows
+    // (readFormProperty) - one the form hides too, as changeProperty changes it: no view of the form's controller's
+    // shows it -, its column, where it is grouped in COLUMNS (readColumnKey), the row - a data row, its `objects` handle -
+    // of the property's group, narrowed to the group's row, the cell's key (readFormRow), none for the current objects,
+    // and none at all for a property of the form level, which has no rows
     private JavaScriptObject getValues(String surface, String name, String value, JavaScriptObject options) {
         String errorPrefix = controllerPrefix(surface);
-        GPropertyDraw property = readClassicProperty(form, errorPrefix, name);
+        GPropertyDraw property = readFormProperty(form, errorPrefix, name);
         return lookupValues(verbs, surface, property, value, options, "row,column,mode,count", () -> {
             JavaScriptObject row = isUndefinedOrNull(options) ? null : getOwnField(options, "row");
+            JavaScriptObject column = isUndefinedOrNull(options) ? null : getOwnField(options, COLUMN);
+            GGroupObjectValue columnKey = readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), column);
             if (GwtClientUtils.isUndefinedOrNull(row))
-                return GGroupObjectValue.EMPTY;
+                return columnKey;
             if (property.groupObject == null)
                 throw noRowsOfFormLevel(errorPrefix, name);
-            return readFormRow(errorPrefix, property.groupObject, row);
+            return GGroupObjectValue.getFullKey(readFormRow(errorPrefix, property.groupObject, row), columnKey);
         });
     }
     // ... a table's user filters: its conditions, a property's FILTER's, and what its filter controls do - given to its
@@ -4541,8 +4558,8 @@ public class GReactFormData {
     // back, and the members of the states it writes on the group's node, as `filters`' is - all of them, whatever the
     // design's flags say; each the call the form's controller makes for the group (WHAT A CALL DOES)
     private static native void addGridToolbarMembers(GReactFormData projection, GGroupObject group, JavaScriptObject member, String sid) /*-{
-        member.getStatistics = function (type, property) {
-            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::calculateStatistics(*)(sid + ".getStatistics()", group, type, typeof property === 'string' ? property : null, @lsfusion.gwt.client.form.property.GValueFormat::JS);
+        member.getStatistics = function (type, property, column) {
+            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::calculateStatistics(*)(sid + ".getStatistics()", group, type, typeof property === 'string' ? property : null, column === undefined ? null : column, @lsfusion.gwt.client.form.property.GValueFormat::JS);
         };
         member.manual = {
             change: function (value) {
@@ -4632,8 +4649,8 @@ public class GReactFormData {
         controller.changeViewFilters = function (group, conditions) {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeViewFilters(*)(surface('changeViewFilters', group), name(group), conditions);
         };
-        controller.getStatistics = function (group, type, property) {
-            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::getStatistics(*)(surface('getStatistics', group), name(group), type, name(property));
+        controller.getStatistics = function (group, type, property, column) {
+            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::getStatistics(*)(surface('getStatistics', group), name(group), type, name(property), column === undefined ? null : column);
         };
         controller.changeManual = function (group, manual) {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeManual(*)(surface('changeManual', group), name(group), manual);
@@ -4936,27 +4953,20 @@ public class GReactFormData {
             return null;
         if (!isProjectableCondition(property) || property.differentValue && (property.select == null || property.select.multi))
             return null;
-        Column column = getConditionColumn(property); // the one the table is on: a cell a view names is no column's
+        Column column = new Column(property, rows.getSelectedColumnKey()); // the one the table is on
         GPropertyFilter base = GPropertyFilter.getBase(column, first.apply(column));
         PValue cell = rows.getSelectedValue(property, column.columnKey);
         PValue value = property.select != null ? readFilterValue(property, ReactSelect.getValue(property, cell)) : cell;
         return base.restated(PValue.escapeSeparator(value, base.compare), base.negation, base.compare, base.junction);
     }
-    // the column of a condition a view names: the property's own, the empty key - a property grouped in columns is on
-    // none (isProjectableCondition)
-    static Column getConditionColumn(GPropertyDraw property) {
-        return new Column(property, GGroupObjectValue.EMPTY);
-    }
-
-    // can a condition be on this property - and so be listed? Three rules, each said where it belongs: the projection
-    // addresses a property by its integration SID; a filter is on something that can be filtered by
-    // (GPropertyDraw.canBeFiltered, which GFormController.getFilterDTOs asks too); and a condition names one property,
-    // not one of its COLUMNS - a property grouped in columns is filtered per column, and no name here says which. Its
+    // can a condition be on this property - and so be listed? Two rules, each said where it belongs: the projection
+    // addresses a property by its integration SID; and a filter is on something that can be filtered by
+    // (GPropertyDraw.canBeFiltered, which GFormController.getFilterDTOs asks too). Its
     // rows may be the platform's, so the form being built says nothing about it. A condition failing it is not listed
-    // (FiltersPart.writeFilters) - and a view naming one is refused (TableList.readProperty), by the same rule;
+    // (FiltersPart.writeFilters) - and a view naming one is refused (TableList.readColumn), by the same rule;
     // FiltersTableList.whyNot says which it fails
     static boolean isProjectableCondition(GPropertyDraw property) {
-        return property.integrationSID != null && property.canBeFiltered() && !property.hasColumnGroupObjects();
+        return property.integrationSID != null && property.canBeFiltered();
     }
 
     // what the author typed, as a message names it: every controller entry point is given the member path it was
@@ -4970,7 +4980,7 @@ public class GReactFormData {
     // named by its `property`, read by one rule for both (readAuthorObject), the name by one lookup for both, the
     // group's (readStateProperty) - and a member reads its call as a property member reads its own, and hands the form
     // (Verbs) only what the call names
-    private static final String ORDER_FIELDS = "property,desc";
+    private static final String ORDER_FIELDS = "property,column,desc";
 
     // an object the AUTHOR wrote - a condition, a sorting - named by its `property`: the three shape questions every
     // such object gets, and their four messages, once. An unknown field is refused rather than ignored because a typo'd
@@ -4995,17 +5005,17 @@ public class GReactFormData {
             throw refusal(errorPrefix + "unknown field '" + unknown + "'; " + what + " has " + fieldList);
     }
 
-    private static final String FILTER_CONDITION_FIELDS = "property,compare,value,negation,or";
+    private static final String FILTER_CONDITION_FIELDS = "property,column,compare,value,negation,or";
     // ... and the options of a property filter's change, any of them, each read as a condition's field
     private static final String FILTER_OPTIONS = "compare,negation,or";
 
-    // a condition of user filters as a list gives it, its property named as the table's lists name it: `filters`'
-    // (FiltersPart.writeFilters), a grid's rows' `viewFilters` (GridRowsPart.changeViewFilters), and the form's state's
-    // (GFormState) - its value in the format it is written in
-    static JavaScriptObject writeCondition(GGridProperty table, GPropertyFilter condition, GValueFormat format) {
+    // a condition of user filters as a list gives it, its column named as the table's lists name it (writeColumn):
+    // `filters`' (FiltersPart.writeFilters), a grid's rows' `viewFilters` (GridRowsPart.changeViewFilters), and the
+    // form's state's (GFormState) - its value in the format it is written in
+    static JavaScriptObject writeCondition(GGridProperty table, GPropertyFilter condition, GValueFormat format, GFormObjects form) {
         GPropertyDraw property = condition.column.property;
         JavaScriptObject entry = newObject();
-        setField(entry, "property", getListName(table, property));
+        writeColumn(entry, table, condition.column, form);
         setField(entry, "compare", condition.compare.toString());
         // the FILTER type, the one the platform's own filter editor uses for this cell
         // - and the one a condition is read back with (readFilterCondition)
@@ -5018,24 +5028,24 @@ public class GReactFormData {
     }
     // ... a table's conditions, each so, but for those on a property the list cannot name: `filters`'
     // (FiltersPart.writeFilters), and the form's state's (GFormState)
-    static JavaScriptObject writeConditions(GGridProperty table, Iterable<GPropertyFilter> conditions, Predicate<GPropertyDraw> listed, GValueFormat format) {
+    static JavaScriptObject writeConditions(GGridProperty table, Iterable<GPropertyFilter> conditions, Predicate<GPropertyDraw> listed, GValueFormat format, GFormObjects form) {
         JavaScriptObject array = emptyArray();
         for (GPropertyFilter condition : conditions)
             if (listed.test(condition.column.property))
-                push(array, writeCondition(table, condition, format));
+                push(array, writeCondition(table, condition, format, form));
         return array;
     }
     // ... and a table's sortings, of its groups, group by group, each in its priority order, in the shape a list gives
-    // one: the property as the table's lists name it, and `desc` - but for those on a property the list cannot name:
-    // `orders`' (OrdersPart.writeOrders), and the form's state's (GFormState)
-    static JavaScriptObject writeOrders(GGridProperty table, Verbs verbs, Predicate<GPropertyDraw> listed) {
+    // one: its column as the table's lists name it (writeColumn), and `desc` - but for those on a property the list
+    // cannot name: `orders`' (OrdersPart.writeOrders), and the form's state's (GFormState)
+    static JavaScriptObject writeOrders(GGridProperty table, Verbs verbs, Predicate<GPropertyDraw> listed, GFormObjects form) {
         JavaScriptObject array = emptyArray();
         for (GGroupObject group : table.getGroups())
             for (Map.Entry<Column, Boolean> order : verbs.getOrders(group).entrySet()) {
                 GPropertyDraw property = order.getKey().property;
                 if (listed.test(property)) {
                     JavaScriptObject entry = newObject();
-                    setField(entry, "property", getListName(table, property));
+                    writeColumn(entry, table, order.getKey(), form);
                     setField(entry, "desc", !order.getValue());
                     push(array, entry);
                 }
@@ -5043,6 +5053,13 @@ public class GReactFormData {
         return array;
     }
 
+    // an item's column as a list gives it: its property, named as the table's lists name it, and, of a property grouped
+    // in COLUMNS, its `column`, the column's key - what a view reads it hands back
+    private static void writeColumn(JavaScriptObject entry, GGridProperty table, Column column, GFormObjects form) {
+        setField(entry, "property", getListName(table, column.property));
+        if (column.property.hasColumnGroupObjects())
+            GGroupObjectValue.writeKey(entry, COLUMN, column.columnKey, form);
+    }
     // a property of a TABLE's groups as its lists name it - its sortings, its user filters' conditions and what they
     // can be on (TableList) -, and as a call names it back: a grid's group's by its integration name, as the group's
     // node carries it; a tree's by its group's name and its own, c.name, as a <Platform> names a property of a group
@@ -5122,9 +5139,8 @@ public class GReactFormData {
     // integration SID never carries one, so everything before the last dot is the group - a group of several objects
     // is named by its SID, all of them joined with dots (`OBJECTS d = X, t = Y` is `d.t`). Every author mistake is
     // refused: an unknown group, a name drawn twice on its group (readOneProperty), a missing property - a bare name
-    // an object group draws is told to take its group -, and a property grouped in COLUMNS: one cell per (row, column),
-    // where a name here names a row, so a call would land on whatever column is current, a real cell nobody named
-    public static GPropertyDraw readClassicProperty(GForm form, String errorPrefix, String name) {
+    // an object group draws is told to take its group
+    public static GPropertyDraw readFormProperty(GForm form, String errorPrefix, String name) {
         if (name == null)
             throw refusal(errorPrefix + "takes the name of a property, as a string");
         int dot = name.lastIndexOf('.');
@@ -5139,9 +5155,17 @@ public class GReactFormData {
             throw refusal(errorPrefix + "'" + name + "' names no property of the form level; a property of an"
                     + " object group is named with its group, '" + groupSID + "." + name + "'");
         }
+        return property;
+    }
+    // ... and as the classic changeProperty itself takes it: not a property grouped in COLUMNS - one cell per (row,
+    // column), where that call names a row and guesses which of its arguments is one, so it would land on whatever
+    // column is current, a real cell nobody named. A view changes such a property by its member, which names the
+    // column
+    public static GPropertyDraw readClassicProperty(GForm form, String errorPrefix, String name) {
+        GPropertyDraw property = readFormProperty(form, errorPrefix, name);
         if (property.hasColumnGroupObjects())
             throw refusal(errorPrefix + "'" + property.integrationSID + "' is grouped in columns - it is one cell"
-                    + " per row AND column, and this names a row, so it is not addressed here");
+                    + " per row AND column, and this names a row: change it by its member, change(value, row, column)");
         return property;
     }
     // ... and a row given with a name of the form level, which has no rows: a mistake, said with the way to name a row

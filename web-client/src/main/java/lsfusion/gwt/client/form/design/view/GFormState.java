@@ -439,8 +439,8 @@ public class GFormState {
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         GUserFiltersController userFilters = form.getUserFiltersController(table.getGroups().get(0));
         Predicate<GPropertyDraw> listed = property -> isNamed(property) && isProjectableCondition(property);
-        setField(node, "orders", writeOrders(table, form, this::isNamed));
-        setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON));
+        setField(node, "orders", writeOrders(table, form, this::isNamed, model));
+        setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON, model));
         setField(node, "filterProperties", getFilterProperties(model, table, listed, GValueFormat.JSON));
         setField(node, "filtersManual", userFilters.isManual());
         setField(node, "filtersPending", userFilters.isPending());

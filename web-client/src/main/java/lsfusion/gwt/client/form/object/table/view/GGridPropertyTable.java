@@ -184,10 +184,7 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
                     GPropertyDraw currentProperty = getSelectedProperty();
                     if(currentProperty != null && currentProperty.quickFilterProperty != null) {
                         filterProperty = currentProperty.quickFilterProperty;
-                        filterColumnKey = GGroupObjectValue.EMPTY;
-                        if(currentProperty.columnGroupObjects != null && filterProperty.columnGroupObjects != null && currentProperty.columnGroupObjects.equals(filterProperty.columnGroupObjects)) {
-                            filterColumnKey = getSelectedColumnKey();
-                        }
+                        filterColumnKey = filterProperty.getColumnKeyBeside(currentProperty, getSelectedColumnKey());
                     }
 
                     groupController.quickEditFilter(event, filterProperty, filterColumnKey);

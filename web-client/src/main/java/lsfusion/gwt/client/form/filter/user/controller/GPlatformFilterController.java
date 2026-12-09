@@ -25,7 +25,7 @@ public final class GPlatformFilterController extends GPlatformFilterRowsControll
     }
 
     protected void build() {
-        Column column = getActualColumn(rows, filter.property, rows.getSelectedColumnKey());
+        Column column = getActualColumn(rows, filter.property, filter.property.getColumnKeyBeside(rows.getSelectedFilterProperty(), rows.getSelectedColumnKey()));
         userFilters.setSlotColumn(filter, column.columnKey);
         row = addRow(new GPropertyFilter(filter, column.property.groupObject, column.columnKey, null, null), userFilters.getSlotEntry(filter), true);
     }

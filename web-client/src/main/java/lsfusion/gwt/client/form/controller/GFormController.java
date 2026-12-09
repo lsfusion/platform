@@ -122,6 +122,7 @@ import static lsfusion.gwt.client.base.GwtSharedUtils.putToDoubleNativeMap;
 import static lsfusion.gwt.client.form.design.view.GReactFormData.controllerPrefix;
 import static lsfusion.gwt.client.form.design.view.GReactFormData.noRowsOfFormLevel;
 import static lsfusion.gwt.client.form.design.view.GReactFormData.readClassicProperty;
+import static lsfusion.gwt.client.form.design.view.GReactFormData.readFormProperty;
 import static lsfusion.gwt.client.base.GwtSharedUtils.removeFromDoubleMap;
 import static lsfusion.gwt.client.form.property.cell.GEditBindingMap.isChangeEvent;
 
@@ -1980,10 +1981,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public GGroupObjectValue findRow(GGroupObject group, String key) {
         return getGroupController(group).findRow(form, group, key);
     }
-    // ... and a row of a property's group, the property named as the classic changeProperty names one
-    // (readClassicProperty): a property of the form level has no rows
+    // ... and a row of a property's group, the property named as the form's controller names one (readFormProperty) -
+    // one grouped in COLUMNS too, whose column a call names apart (getValues): a property of the form level has no rows
     public GGroupObjectValue readPropertyRow(String name, JavaScriptObject row) {
-        GPropertyDraw property = readClassicProperty(form, "", name);
+        GPropertyDraw property = readFormProperty(form, "", name);
         if (property.groupObject == null)
             throw noRowsOfFormLevel("", name);
         return readRow(property.groupObject, row);

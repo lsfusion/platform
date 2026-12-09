@@ -379,7 +379,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 public JavaScriptObject getStatistics(String surface, GGroupObject group, GStatisticsType type, GPropertyDraw property, GGroupObjectValue columnKey, GValueFormat format) {
                     if (batching)
                         return GController.rejectedControllerPromise(batchRefusal(surface));
-                    toolbarCalls.add(type.name().toLowerCase() + " " + group.sID + (property != null ? " " + property.integrationSID : "")); return statisticsPromise;
+                    toolbarCalls.add(type.name().toLowerCase() + " " + group.sID + (property != null ? " " + property.integrationSID : "") + (columnKey.isEmpty() ? "" : "@" + columnKey.toKeyString(form))); return statisticsPromise;
                 }
                 public JavaScriptObject runTableReport(String surface, GGridProperty table) {
                     if (batching)
@@ -1169,8 +1169,9 @@ public class GReactFormDataTest extends GWTTestCase {
         public void updateCustomOptionsValues(NativeHashMap<GGroupObjectValue, PValue> values) { }
         // the cell it is on, when a test puts it on one - on none, -1, else
         GPropertyDraw selectedProperty; PValue selectedValue; int selectedRow = -1;
+        GGroupObjectValue selectedColumnKey = GGroupObjectValue.EMPTY;
         public GPropertyDraw getSelectedFilterProperty() { return selectedProperty; }
-        public GGroupObjectValue getSelectedColumnKey() { return null; }
+        public GGroupObjectValue getSelectedColumnKey() { return selectedColumnKey; }
         public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) { return selectedValue; }
         public List<Pair<Column, String>> getFilterColumns() { return null; }
         // ... and as the rows of a group's grid the platform draws, which give themselves to the group's toolbar
@@ -1198,7 +1199,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public GTreeController getOpenedByToolbarMembers() { return this; }
         public void forEachTreeRow(GGroupObject group, TreeRow row) { }
         public GPropertyDraw getSelectedFilterProperty() { return null; }
-        public GGroupObjectValue getSelectedColumnKey() { return null; }
+        public GGroupObjectValue getSelectedColumnKey() { return GGroupObjectValue.EMPTY; }
         public int getSelectedRow() { return -1; }
         public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
         public List<Pair<Column, String>> getFilterColumns() { return null; }
@@ -3381,8 +3382,9 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // a sorting is named by the group's name of its property, wherever that is drawn - the panel property in b, one the
-    // platform draws -, as a condition is; one on a property no sorting can name - one with no name, one grouped in
-    // columns - is left out (and reported) rather than named by a name that says nothing
+    // platform draws -, as a condition is, one on a property grouped in columns with its column's key; one on a
+    // property no sorting can name - one with no name - is left out (and reported) rather than named by a name that
+    // says nothing
     public void testASortingIsNamedByTheGroupsName() {
         Fixture f = Fixture.withPlatformProperties();
         LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
@@ -3394,16 +3396,20 @@ public class GReactFormDataTest extends GWTTestCase {
         f.reportOrders(orders);
         f.projection.flush();
         JavaScriptObject sorted = field(f.node(), "orders");
-        assertEquals(3, length(sorted));
+        assertEquals(4, length(sorted));
         assertEquals("panel", text(at(sorted, 0), "property"));
+        assertFalse(has(at(sorted, 0), "column"));
         assertEquals("platform", text(at(sorted, 1), "property"));
         assertTrue(flag(at(sorted, 1), "desc"));
-        assertEquals("quantity", text(at(sorted, 2), "property"));
+        assertEquals("columns", text(at(sorted, 2), "property"));
+        assertEquals(1.0, number(at(sorted, 2), "column"), 0.0);
+        assertEquals("quantity", text(at(sorted, 3), "property"));
     }
 
     // ... and a view names one the same way: the group's property of that name, wherever it is drawn - the panel
     // property in b, one the platform draws -, with what it can be sorted by checked as for any other; a name the group
-    // does not carry is refused, and so is a property grouped in columns, a sorting naming no column
+    // does not carry is refused; a property grouped in columns is sorted by one of its columns, which the sorting has
+    // to name - as a member's call names one -, and one not in columns by none
     public void testASortingNamesThePropertyOfItsGroupWhereverItIsDrawn() {
         Fixture f = Fixture.withPlatformProperties();
         JavaScriptObject orders = field(field(f.sa.controller, "items"), "orders");
@@ -3413,8 +3419,19 @@ public class GReactFormDataTest extends GWTTestCase {
         String refused = refusedChange(orders, parse("{\"property\": \"nosuch\", \"desc\": true}"));
         assertTrue(refused, refused.contains("controller.items.orders.change(): unknown property 'nosuch' of object group 'items'"));
         refused = refusedChange(orders, parse("{\"property\": \"columns\", \"desc\": true}"));
-        assertTrue(refused, refused.contains("'columns' cannot be sorted by here: it is grouped in columns, and a sorting names no column"));
+        assertTrue(refused, refused.contains("controller.items.orders.change(): 'columns' is grouped in columns: name the column"));
+        refused = refusedChange(orders, parse("{\"property\": \"columns\", \"column\": 5, \"desc\": true}"));
+        assertTrue(refused, refused.contains("that is no column the form shows of it now"));
+        refused = refusedChange(orders, parse("{\"property\": \"panel\", \"column\": 2, \"desc\": true}"));
+        assertTrue(refused, refused.contains("'panel' is not grouped in columns, so there is no column to name"));
         assertEquals(1, f.sortedCalls);
+        callChange(orders, parse("[{\"property\": \"columns\", \"column\": 2, \"desc\": true}, {\"property\": \"columns\", \"column\": \"1\", \"desc\": false}]"));
+        assertEquals(Arrays.asList(new Column(f.platformInColumns, f.two), new Column(f.platformInColumns, f.one)), new ArrayList<>(f.sorted.keySet()));
+        f.projection.flush();
+        callChange(orders, field(f.node(), "orders")); // what a view reads it hands back
+        assertEquals(Arrays.asList(new Column(f.platformInColumns, f.two), new Column(f.platformInColumns, f.one)), new ArrayList<>(f.sorted.keySet()));
+        refused = refusedChange(orders, parse("[{\"property\": \"columns\", \"column\": 2, \"desc\": true}, {\"property\": \"columns\", \"column\": 2}]"));
+        assertTrue(refused, refused.contains("'columns' is already in this list"));
     }
     // a refusal says its reason alone, as a view shows it to its user: nothing of the Java exception it is on the Java
     // side - "java.lang.RuntimeException: ", which a Java exception thrown into JS puts before its message - comes first
@@ -4127,7 +4144,7 @@ public class GReactFormDataTest extends GWTTestCase {
 
     // the filters say what a condition can be on - beside the conditions, where FILTERS(g) is, even with no property of
     // the group drawn there: the group's properties a condition can be stated on, in the form's order - not an action,
-    // not one grouped in columns, not one with no name, and not a file, whose condition can only be taken off -, each
+    // not one with no name, and not a file, whose condition can only be taken off -, each
     // with its caption, the type of a condition's value, and what the platform's own editor offers, in the same
     // spelling, its list as it is, the default beside it. A property's entry says nothing of it: filtering is the
     // filters'
@@ -4141,11 +4158,12 @@ public class GReactFormDataTest extends GWTTestCase {
             fixture.property(77, "photo", fixture.group, true, fixture.a).valueType = new GCustomStaticFormatFileType();
         });
         JavaScriptObject properties = field(field(f.snapshots[2], "items"), "filterProperties");
-        assertEquals(4, length(properties));
+        assertEquals(5, length(properties));
         assertEquals("price", text(at(properties, 0), "property"));
         assertEquals("quantity", text(at(properties, 1), "property"));
         assertEquals("panel", text(at(properties, 2), "property")); // a panel property of the group too
-        assertEquals("name", text(at(properties, 3), "property"));
+        assertEquals("perColumn", text(at(properties, 3), "property")); // one grouped in columns, once: a condition names its column
+        assertEquals("name", text(at(properties, 4), "property"));
         JavaScriptObject price = at(properties, 0);
         assertEquals("Price", text(price, "caption"));
         assertEquals("number", text(price, "type"));
@@ -4154,7 +4172,7 @@ public class GReactFormDataTest extends GWTTestCase {
         for (GCompare compare : f.price.getFilterCompares())
             compares.append(compares.length() == 0 ? "" : ",").append(compare);
         assertEquals(compares.toString(), join(field(price, "compares")));
-        assertEquals("string", text(at(properties, 3), "type"));
+        assertEquals("string", text(at(properties, 4), "type"));
         assertTrue(isNullField(at(properties, 1), "caption")); // none in the design
         // a property's entry says nothing of filtering; and where the filters are not, there is no catalog
         JavaScriptObject priceEntry = field(field(f.snapshots[0], "items"), "price");
@@ -4302,23 +4320,24 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // a list `filters.change` states replaces the conditions a view can name - the ones `filters` lists -: one on a
-    // property no view names - one grouped in columns, one with no integration SID - stays in its place, the list's
+    // property no view names - one with no integration SID - stays in its place, the list's
     // extra conditions after the last one it replaces; so a list `filters` gives, handed back, changes nothing, and an
     // empty one takes off what a view names alone
     public void testAListReplacesOnlyTheConditionsAViewCanName() {
         Fixture f = new Fixture(fixture -> {
             fixture.filtersBesideRows();
-            fixture.property(76, "perColumn", fixture.group, true, fixture.a).columnGroupObjects = new ArrayList<>(Arrays.asList(new GGroupObject()));
+            fixture.property(76, "perColumn", fixture.group, true, fixture.a);
         });
+        byName(f.form, "perColumn").integrationSID = null; // carried by no name, once the fixture's own name found it
         f.reportFilters(dtos(Arrays.asList(condition(f.price, 1), condition(byName(f.form, "perColumn"), 1))));
         JavaScriptObject member = field(field(f.sa.controller, "items"), "filters");
         assertSame(f.requestPromise, callChange(member, parse("[{\"property\": \"quantity\", \"value\": 2}, {\"property\": \"price\", \"compare\": \"<\", \"value\": 9}]")));
-        assertEquals("changeFilters items quantity= price< perColumn=", f.filtersCalls.get(0));
+        assertEquals("changeFilters items quantity= price< null=", f.filtersCalls.get(0));
         f.projection.flush();
         callChange(member, field(f.node(), "filters"));
         assertEquals(1, f.filtersCalls.size());
         callChange(member, parse("[]"));
-        assertEquals("changeFilters items perColumn=", f.filtersCalls.get(1));
+        assertEquals("changeFilters items null=", f.filtersCalls.get(1));
     }
 
     // ... while one value given a property - the one condition `filters.change` states - with none takes the first
@@ -4368,20 +4387,18 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(isFalseField(at(filters, 1), "value"));
     }
 
-    // a condition set elsewhere on what no condition the projection names can be on - an action, a property grouped in
-    // columns, a property with no integration SID - is left out of `filters`, the rest listed in their order, and the
+    // a condition set elsewhere on what no condition the projection names can be on - an action, a property with no
+    // integration SID - is left out of `filters`, the rest listed in their order, and the
     // console says which and why, once per property however many times the list comes
     public void testAConditionTheProjectionCannotNameIsLeftOutAndSaidOnce() {
         Fixture f = new Fixture(fixture -> {
             fixture.filtersBesideRows();
             fixture.property(75, "approve", fixture.group, true, fixture.a).valueType = GActionType.instance;
-            fixture.property(76, "perColumn", fixture.group, true, fixture.a).columnGroupObjects = new ArrayList<>(Arrays.asList(new GGroupObject()));
             fixture.property(77, "hidden", fixture.group, true, fixture.a).integrationSID = null;
         });
         ArrayList<GPropertyFilter> conditions = new ArrayList<>();
         conditions.add(new GPropertyFilter(new GFilter(byName(f.form, "approve")), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
         conditions.add(new GPropertyFilter(new GFilter(f.price), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.GREATER));
-        conditions.add(new GPropertyFilter(new GFilter(byName(f.form, "perColumn")), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
         conditions.add(new GPropertyFilter(new GFilter(byName(f.form, "hidden")), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
         JavaScriptObject errors = spyConsoleErrors();
         try {
@@ -4390,21 +4407,20 @@ public class GReactFormDataTest extends GWTTestCase {
             JavaScriptObject filters = field(f.node(), "filters");
             assertEquals(1, length(filters));
             assertEquals("price", text(at(filters, 0), "property"));
-            assertEquals(3, countMatching(errors, "data.items.filters"));
+            assertEquals(2, countMatching(errors, "data.items.filters"));
             assertEquals(1, countMatching(errors, "an action"));
-            assertEquals(1, countMatching(errors, "grouped in columns"));
             assertEquals(1, countMatching(errors, "no integration SID"));
             conditions.remove(1); // another list with the same ones in it: nothing said twice
             f.reportFilters(dtos(conditions));
             f.projection.flush();
-            assertEquals(3, countMatching(errors, "data.items.filters"));
+            assertEquals(2, countMatching(errors, "data.items.filters"));
         } finally {
             restoreConsole(errors);
         }
     }
 
-    // what the member refuses, the form is not handed at all - a condition on an action or on a property grouped in
-    // columns, an unknown field, an unknown compare, a `negation` that is no boolean - and the message quotes the call
+    // what the member refuses, the form is not handed at all - a condition on an action, one on a property grouped in
+    // columns that names no column, an unknown field, an unknown compare, a `negation` that is no boolean - and the message quotes the call
     public void testTheFiltersMemberRefusesWhatNoConditionCanBe() {
         Fixture f = new Fixture(fixture -> {
             fixture.filtersBesideRows();
@@ -4415,7 +4431,7 @@ public class GReactFormDataTest extends GWTTestCase {
         String refused = refusedChange(member, parse("{\"property\": \"approve\", \"value\": 1}"));
         assertTrue(refused, refused != null && refused.contains("controller.items.filters.change(): ") && refused.contains("an action"));
         refused = refusedChange(member, parse("{\"property\": \"perColumn\", \"value\": 1}"));
-        assertTrue(refused, refused != null && refused.contains("grouped in columns"));
+        assertTrue(refused, refused != null && refused.contains("'perColumn' is grouped in columns: name the column"));
         refused = refusedChange(member, parse("{\"property\": \"price\", \"value\": 1, \"vaule\": 2}"));
         assertTrue(refused, refused != null && refused.contains("unknown field 'vaule'"));
         refused = refusedChange(member, parse("{\"property\": \"price\", \"compare\": \"~\", \"value\": 1}"));
@@ -5189,7 +5205,9 @@ public class GReactFormDataTest extends GWTTestCase {
 
         GPropertyDraw inColumns = f.property(74, "perColumn", f.group, true, f.a);
         inColumns.columnGroupObjects = new ArrayList<>(Arrays.asList(new GGroupObject()));
-        assertNull(GReactFormData.getCellCondition(onCell(inColumns, 0, PValue.getPValue(5)), column -> null));
+        RecordingTableController onColumn = onCell(inColumns, 0, PValue.getPValue(5)); // ... on the column the table is on
+        onColumn.selectedColumnKey = f.two;
+        assertEquals(new Column(inColumns, f.two), GReactFormData.getCellCondition(onColumn, column -> null).column);
 
         GPropertyDraw different = f.property(76, "shown", f.group, true, f.a);
         different.differentValue = true;
@@ -5262,8 +5280,8 @@ public class GReactFormDataTest extends GWTTestCase {
         GUserFiltersController userFilters = f.userFilters();
 
         assertEquals(PValue.getPValue(2), userFilters.getValueBase(new Column(perColumn, two), false).value.value);
-        assertEquals(PValue.getPValue(3), userFilters.getValueBase(GReactFormData.getConditionColumn(f.price), false).value.value);
-        assertNull(userFilters.getValueBase(GReactFormData.getConditionColumn(f.quantity), false));
+        assertEquals(PValue.getPValue(3), userFilters.getValueBase(new Column(f.price, GGroupObjectValue.EMPTY), false).value.value);
+        assertNull(userFilters.getValueBase(new Column(f.quantity, GGroupObjectValue.EMPTY), false));
         userFilters.putCondition(second.restated(PValue.getPValue(5), false, GCompare.GREATER, true));
         assertEquals(Arrays.asList(PValue.getPValue(1), PValue.getPValue(5), PValue.getPValue(3)), values(f.stated));
         assertEquals(two, f.stated.get(1).column.columnKey);
@@ -5730,8 +5748,12 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.form.getValues(): takes the name of a property, as a string", refusedWith(form, "getValues", 3.0, "ab", null));
         assertRefusal("controller.form.getValues('single'): takes the query, as a string", refusedWith(form, "getValues", "single", null, null));
         assertRefusal("unknown field 'typo'", refusedWith(form, "getValues", "single", "ab", parse("{\"typo\":true}")));
-        Fixture columns = Fixture.withPlatformProperties();
-        assertRefusal("controller.form.getValues('items.columns'): 'columns' is grouped in columns", refusedWith(field(columns.sa.controller, "form"), "getValues", "items.columns", "ab", null));
+        // ... and one grouped in columns by another group: the row and the column, each its group's objects
+        Fixture columns = Fixture.withColumns();
+        columns.apply(columns.kindsDelta(7, 8));
+        assertRefusal("controller.form.getValues('items.perKind'): 'perKind' is grouped in columns: name the column", refusedWith(field(columns.sa.controller, "form"), "getValues", "items.perKind", "ab", null));
+        call(field(columns.sa.controller, "form"), "getValues", "items.perKind", "ab", columnOptions(columns.row("2"), boxed(8)));
+        assertEquals("lookup form.getValues('items.perKind') perKind@" + GGroupObjectValue.getFullKey(columns.two, Fixture.kind(8)).toKeyString(columns.form) + " ab objects 0", lastOf(columns.lookups));
         assertEquals(6, f.lookups.size()); // no lookup of a call refused
     }
 
@@ -5755,7 +5777,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.items.getStatistics(): 'act' is not a number", refusedWith(member, "getStatistics", "sum", "act"));
         assertRefusal("controller.form.getStatistics('items'): unknown property 'nope' of object group 'items'", refusedWith(form, "getStatistics", "items", "all", "nope"));
         Fixture columns = Fixture.withPlatformProperties();
-        assertRefusal("controller.form.getStatistics('items'): 'columns' is grouped in columns, and statistics name no column",
+        assertRefusal("controller.form.getStatistics('items'): 'columns' is grouped in columns: name the column",
                 refusedWith(field(columns.sa.controller, "form"), "getStatistics", "items", "all", "columns"));
         assertEquals(4, f.toolbarCalls.size());
         assertTrue(columns.toolbarCalls.isEmpty());
@@ -7654,6 +7676,55 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(flag(at(field(field(f.node(), "kindLimit"), "columns"), 0), "loading"));
     }
     private static native JavaScriptObject columnOptions(JavaScriptObject row, JavaScriptObject column) /*-{ return {row: row, column: column}; }-*/;
+
+    // wherever a property is named, a property grouped in COLUMNS is named with its column: a sorting and a condition
+    // - listed with the column's key, so what a view reads it hands back -, a view filter, a sum
+    public void testASortingAConditionAndASumNameTheColumn() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.filtersBesideRows(); fixture.toolbarIn(fixture.a); });
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject items = field(f.sa.controller, "items");
+        Column eight = new Column(f.perKind, Fixture.kind(8));
+        callChange(field(items, "orders"), parse("{\"property\": \"perKind\", \"column\": 8, \"desc\": true}"));
+        assertEquals(Collections.singletonList(eight), new ArrayList<>(f.sorted.keySet()));
+        f.projection.flush();
+        assertEquals(8.0, number(at(field(f.node(), "orders"), 0), "column"), 0.0);
+        callChange(field(items, "filters"), parse("{\"property\": \"perKind\", \"column\": \"8\", \"value\": 5}"));
+        assertEquals(eight, f.stated.get(0).column);
+        f.projection.flush();
+        JavaScriptObject listed = at(field(f.node(), "filters"), 0);
+        assertEquals("perKind", text(listed, "property"));
+        assertEquals(8.0, number(listed, "column"), 0.0);
+        callChange(field(items, "filters"), field(f.node(), "filters")); // ... handed back as it is listed
+        assertEquals(eight, f.stated.get(0).column);
+        assertRefusal("'perKind' is grouped in columns: name the column", refusedChange(field(items, "filters"), parse("{\"property\": \"perKind\", \"value\": 5}")));
+        callChange(field(items, "viewFilters"), parse("[{\"property\": \"perKind\", \"column\": 7, \"value\": 1}]"));
+        f.projection.flush();
+        assertEquals(7.0, number(at(field(f.node(), "viewFilters"), 0), "column"), 0.0);
+        assertSame(f.statisticsPromise, call(items, "getStatistics", "sum", "perKind", boxed(8)));
+        assertEquals("sum items perKind@8", lastOf(f.toolbarCalls));
+        assertRefusal("controller.items.getStatistics(): 'perKind' is grouped in columns: name the column", refusedWith(items, "getStatistics", "sum", "perKind"));
+        assertSame(f.statisticsPromise, call(field(f.sb.controller, "form"), "getStatistics", "items", "all", "perKind", boxed(7)));
+        assertEquals("all items perKind@7", lastOf(f.toolbarCalls));
+    }
+    // ... and a sorting or a condition at the current objects of its column groups - the empty key, no column's, where
+    // the form's ORDERS sorts by such a property - is listed with that key, '', and handed back as it is
+    public void testASortingAtTheCurrentObjectsOfTheColumnGroupsIsHandedBack() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.filtersBesideRows(); });
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject items = field(f.sa.controller, "items");
+        Column current = new Column(f.perKind, GGroupObjectValue.EMPTY);
+        callChange(field(items, "orders"), parse("{\"property\": \"perKind\", \"column\": \"\", \"desc\": true}"));
+        assertEquals(Collections.singletonList(current), new ArrayList<>(f.sorted.keySet()));
+        f.projection.flush();
+        assertEquals("", text(at(field(f.node(), "orders"), 0), "column"));
+        callChange(field(items, "orders"), field(f.node(), "orders")); // ... handed back as it is listed
+        assertEquals(Collections.singletonList(current), new ArrayList<>(f.sorted.keySet()));
+        callChange(field(items, "filters"), parse("{\"property\": \"perKind\", \"column\": \"\", \"value\": 5}"));
+        assertEquals(current, f.stated.get(0).column);
+        f.projection.flush();
+        callChange(field(items, "filters"), field(f.node(), "filters"));
+        assertEquals(current, f.stated.get(0).column);
+    }
 
     // ... and has to: a call that names none is refused, as one naming what is no column of it is - and a column
     // named to a property not grouped in columns

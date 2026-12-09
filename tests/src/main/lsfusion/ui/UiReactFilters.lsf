@@ -18,8 +18,8 @@ uiRflSku 'SKU' = DATA STRING[10] (UiRflItem);
 uiRflCategory = DATA UiRflCategory (UiRflItem);
 uiRflShown = DATA BOOLEAN (UiRflItem); // the items of the test that seeded last: the forms show only them
 
-// what no condition can be on: a property grouped in columns - the price, in the column of the item's category -, an
-// action
+// what a condition names with its column: a property grouped in columns - the price, in the column of the item's
+// category -; and what no condition can be on: an action
 uiRflPriceIn 'Price in' (UiRflItem i, UiRflCategory c) = uiRflPrice(i) IF uiRflCategory(i) = c;
 uiRflAct 'Act' (UiRflItem i) { uiRflShown(i) <- TRUE; }
 

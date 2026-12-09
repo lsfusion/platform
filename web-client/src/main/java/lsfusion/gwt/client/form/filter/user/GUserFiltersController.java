@@ -195,8 +195,8 @@ public final class GUserFiltersController {
 
     // a list a writer states, its conditions in its order - the array of `filters.change`, Alt+F3 over a view's
     // conditions -: the entries it replaces (replace), every one but the placeholders, or, where the writer names only
-    // some (nameable - a view, which names no property grouped in columns, of no integration name), the active
-    // entries on those, the rest keeping their places
+    // some (nameable - a view, which names no property of no integration name), the active entries on those, the rest
+    // keeping their places
     public void changeConditions(List<GPropertyFilter> conditions, Predicate<GPropertyDraw> nameable) {
         if (groups.isEmpty())
             return;
