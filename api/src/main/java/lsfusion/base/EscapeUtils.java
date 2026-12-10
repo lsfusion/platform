@@ -8,6 +8,10 @@ public class EscapeUtils {
         return plainString == null ? "" : containsHtmlTag(plainString) ? plainString : escapeLineBreakHTML(plainString);
     }
 
+    public static String escapeHTML(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
     public static String escapeLineBreakHTML(String value) {
         return value.replaceAll("(\r\n|\n\r|\r|\n)", "<br/>");
     }

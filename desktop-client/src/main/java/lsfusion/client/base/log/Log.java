@@ -1,5 +1,6 @@
 package lsfusion.client.base.log;
 
+import lsfusion.base.EscapeUtils;
 import lsfusion.base.ExceptionUtils;
 import lsfusion.base.Pair;
 import lsfusion.client.base.SwingUtils;
@@ -7,7 +8,6 @@ import lsfusion.client.base.view.SwingDefaults;
 import lsfusion.client.controller.remote.ConnectionLostManager;
 import lsfusion.client.view.MainFrame;
 import lsfusion.interop.base.exception.RemoteInternalException;
-import org.apache.commons.text.StringEscapeUtils;
 import org.apache.log4j.Logger;
 
 import javax.swing.*;
@@ -303,6 +303,6 @@ public final class Log {
     }
 
     private static String toHtml(String message) {
-        return "<html><font size=+1>" + StringEscapeUtils.escapeHtml4(message).replaceAll("(\r\n|\n\r|\r|\n)", "<br />") + "</font></html>";
+        return "<html><font size=+1>" + EscapeUtils.escapeLineBreakHTML(EscapeUtils.escapeHTML(message)) + "</font></html>";
     }
 }

@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.*;
 
 import static lsfusion.base.BaseUtils.*;
+import static lsfusion.base.EscapeUtils.escapeHTML;
 import static lsfusion.base.EscapeUtils.escapeLineBreakHTML;
 import static lsfusion.client.ClientResourceBundle.getString;
 import static lsfusion.client.base.SwingUtils.getEventCaption;
@@ -926,10 +927,6 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
                         script, scriptPath, propertyFormName, scriptFormPath);
             }
         }
-    }
-
-    private String escapeHTML(String value) {
-        return value.replace("<", "&lt;").replace(">", "&gt;");
     }
 
     public boolean isAutoDynamicHeight() {
