@@ -104,6 +104,37 @@ on, with no error where its arguments fit one of them.
 
 There is no setting to go back.
 
+### `currentDate[]` and the time snapshots are written at start, before the `onStarted[]` handlers
+
+`currentDate[]`, `currentDateTimeSnapshot[]` and `currentZDateTimeSnapshot[]` of `Time` are stored
+values the server refreshes. It used to do that only in system tasks of the scheduler, which one of
+the `onStarted[]` handlers starts: the handlers saw the values of the previous run, `NULL` on a new
+database, and when the server started on another day than the one it was stopped on, the change of
+the day was applied in a thread of the scheduler while the start went on. Now the server also writes
+the three values itself right before the `onStarted[]` handlers, and the start waits for that.
+
+What an upgrading application can notice, when the server starts on another day than the one it was
+stopped on:
+
+- the start takes longer by the time the change of the day takes to apply: the events on a change of
+  `currentDate[]` and the recalculation of the materialized properties that depend on it. The server
+  log has that time between `ChangeCurrentDate started` and `ChangeCurrentDate finished`, and had it
+  before the upgrade too, so the logs of earlier starts tell how long it is;
+- those events run before the `onStarted[]` handlers, where they used to run alongside them, once
+  the scheduler had started. An event that relies on what one of the handlers sets up does not find
+  it yet.
+
+The snapshots change at every start, so for the events and the materialized properties on them the
+same holds at every start, not only on another day.
+
+A write that fails is logged and the start goes on with the previous values, as it went on when a
+system task failed; the tasks try again once the scheduler is up.
+
+There is no setting to go back: the handlers cannot see today's date without the start waiting for
+its change to be applied. Where that takes too long, the time is the application's own - its events
+and materialized properties on `currentDate[]` - and it was spent at such a start before too, only
+in the background.
+
 ### A password reset mail is sent only when Web Server URL is set
 
 `resetPassword`, which the web client's forgot password page calls, builds the link of its mail from

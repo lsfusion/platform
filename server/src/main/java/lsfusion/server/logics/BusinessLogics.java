@@ -2406,39 +2406,46 @@ public abstract class BusinessLogics extends LifecycleAdapter implements Initial
         return ThreadLocalContext.createSession();
     }
 
-    private Scheduler.SchedulerTask getChangeCurrentDateTask(Scheduler scheduler) {
-        return scheduler.createSystemTask(stack -> {
-            try (DataSession session = createSystemTaskSession()) {
-                session.setNoCancelInTransaction(true);
+    // changeCurrentDate and changeCurrentDateTimeSnapshots are called at start before the onStarted handlers too: their
+    // system tasks run in threads of the scheduler, which one of these handlers starts, so the handlers cannot rely on
+    // them. A failure is only logged, at start as in the system tasks
+    public void changeCurrentDate(ExecutionStack stack) {
+        try (DataSession session = createSystemTaskSession()) {
+            session.setNoCancelInTransaction(true);
 
-                LocalDate currentDate = (LocalDate) timeLM.currentDate.read(session);
-                LocalDate newDate = LocalDate.now();
-                if (currentDate == null || !currentDate.equals(newDate)) {
-                    logger.info(String.format("ChangeCurrentDate started: from %s to %s", currentDate, newDate));
-                    timeLM.currentDate.change(newDate, session);
-                    session.applyException(this, stack);
-                    logger.info("ChangeCurrentDate finished");
-                }
-            } catch (Exception e) {
-                logger.error(String.format("ChangeCurrentDate error: %s", e), e);
+            LocalDate currentDate = (LocalDate) timeLM.currentDate.read(session);
+            LocalDate newDate = LocalDate.now();
+            if (currentDate == null || !currentDate.equals(newDate)) {
+                logger.info(String.format("ChangeCurrentDate started: from %s to %s", currentDate, newDate));
+                timeLM.currentDate.change(newDate, session);
+                session.applyException(this, stack);
+                logger.info("ChangeCurrentDate finished");
             }
-        }, true, Settings.get().getCheckCurrentDate(), true, "Changing current date");
+        } catch (Exception e) {
+            logger.error(String.format("ChangeCurrentDate error: %s", e), e);
+        }
+    }
+
+    private Scheduler.SchedulerTask getChangeCurrentDateTask(Scheduler scheduler) {
+        return scheduler.createSystemTask(this::changeCurrentDate, true, Settings.get().getCheckCurrentDate(), true, "Changing current date");
+    }
+
+    public void changeCurrentDateTimeSnapshots(ExecutionStack stack) {
+        try (DataSession session = createSystemTaskSession()) {
+            session.setNoCancelInTransaction(true);
+            LocalDateTime newDataDateTime = LocalDateTime.now();
+            Instant newZDataDateTime = Instant.now();
+            logger.info("Change current time snapshots to " + newDataDateTime + ", " + newZDataDateTime);
+            timeLM.currentDateTimeSnapshot.change(newDataDateTime, session);
+            timeLM.currentZDateTimeSnapshot.change(newZDataDateTime, session);
+            session.applyException(this, stack);
+        } catch (Exception e) {
+            logger.error(String.format("ChangeCurrentDateTime error: %s", e), e);
+        }
     }
 
     private Scheduler.SchedulerTask getChangeDataCurrentDateTimeTask(Scheduler scheduler) {
-        return scheduler.createSystemTask(stack -> {
-            try (DataSession session = createSystemTaskSession()) {
-                session.setNoCancelInTransaction(true);
-                LocalDateTime newDataDateTime = LocalDateTime.now();
-                Instant newZDataDateTime = Instant.now();
-                logger.info("Change current time snapshots to " + newDataDateTime + ", " + newZDataDateTime);
-                timeLM.currentDateTimeSnapshot.change(newDataDateTime, session);
-                timeLM.currentZDateTimeSnapshot.change(newZDataDateTime, session);
-                session.applyException(this, stack);
-            } catch (Exception e) {
-                logger.error(String.format("ChangeCurrentDateTime error: %s", e), e);
-            }
-        }, true, Settings.get().getCheckCurrentDataDateTime(), false, "Changing current dateTime");
+        return scheduler.createSystemTask(this::changeCurrentDateTimeSnapshots, true, Settings.get().getCheckCurrentDataDateTime(), false, "Changing current dateTime");
     }
 
 

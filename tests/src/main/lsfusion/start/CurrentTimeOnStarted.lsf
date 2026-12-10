@@ -1,0 +1,53 @@
+MODULE CurrentTimeOnStarted;
+
+REQUIRE TestUtils, SystemEvents, Time;
+
+// currentDate() and the currentDateTimeSnapshot() / currentZDateTimeSnapshot() snapshots are stored values the server
+// refreshes. That refresh was only scheduler tasks, run in threads of their own once one of the onStarted handlers had
+// started the scheduler, so on the first start of a new database the handlers saw NULL (#2034). The start of a test
+// run is such a start: the run creates the database its server starts on
+
+ctosDate = DATA DATE ();
+ctosDateTimeSnapshot = DATA DATETIME ();
+ctosZDateTimeSnapshot = DATA ZDATETIME ();
+ctosFinallyDate = DATA DATE ();
+
+// the day by the clock before the server wrote the values - onInit runs before that - and right after a handler read
+// them: a value is of today when it lies between the two, which are one day unless midnight fell into the start. The
+// tests do not read the clock themselves, as they are called long after the start, on the next day maybe
+ctosInitDay = DATA DATE ();
+ctosStartedDay = DATA DATE ();
+ctosFinallyDay = DATA DATE ();
+
+onInit() + {
+    ctosInitDay() <- toDate(currentDateTime());
+}
+
+onStarted() + {
+    ctosDate() <- currentDate();
+    ctosDateTimeSnapshot() <- currentDateTimeSnapshot();
+    ctosZDateTimeSnapshot() <- currentZDateTimeSnapshot();
+    ctosStartedDay() <- toDate(currentDateTime());
+}
+
+onFinallyStarted() + {
+    ctosFinallyDate() <- currentDate();
+    ctosFinallyDay() <- toDate(currentDateTime());
+}
+
+testCtosDate 'currentDate() in onStarted is today' () {
+    assertTrue(ctosDate() >= ctosInitDay() AND ctosDate() <= ctosStartedDay(), 'currentDate() in onStarted');
+}
+
+testCtosDateTimeSnapshot 'currentDateTimeSnapshot() in onStarted is of today' () {
+    assertTrue(toDate(ctosDateTimeSnapshot()) >= ctosInitDay() AND toDate(ctosDateTimeSnapshot()) <= ctosStartedDay(),
+        'the date of currentDateTimeSnapshot() in onStarted');
+}
+
+testCtosZDateTimeSnapshot 'currentZDateTimeSnapshot() in onStarted is set' () {
+    assertNotNull(ctosZDateTimeSnapshot(), 'currentZDateTimeSnapshot() in onStarted');
+}
+
+testCtosFinallyDate 'currentDate() in onFinallyStarted is today' () {
+    assertTrue(ctosFinallyDate() >= ctosInitDay() AND ctosFinallyDate() <= ctosFinallyDay(), 'currentDate() in onFinallyStarted');
+}
