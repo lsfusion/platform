@@ -91,6 +91,91 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // #1923: a value the CHECKED BY filter of the property leaves out, sent by its value, is refused - the property keeps
+    // the value it had, rather than getting NULL, which the constraint lets through -; a value the filter leaves in is
+    // written, and an explicit null still clears it
+    @Test
+    public void aValueOutsideTheCheckedByFilterIsRefused() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectChecked");
+        view.waitFor("data.o.checkedStatus.value === 'New'");
+        text(form, "cs by value Done").click();
+        view.waitFor("data.o.checkedStatus.value === 'Done'");
+        text(form, "cs by value Lost").click();
+        save(form);
+        check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
+        view.waitFor("data.o.checkedStatus.value === 'Done'");
+        text(form, "cs clear").click();
+        view.waitFor("data.o.checkedStatus.value === null");
+        save(form);
+        check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "none");
+        close(form);
+    }
+
+    // #1923: a value no status has - a name of none, an empty string - is refused as one the filter leaves out is: the
+    // checked status keeps its value, as only null clears it
+    @Test
+    public void aValueNoStatusHasIsRefused() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectChecked");
+        view.waitFor("data.o.checkedStatus.value === 'New'");
+        view.answer("controller.o.checkedStatus.change('Done')");
+        view.waitFor("data.o.checkedStatus.value === 'Done'");
+        view.answer("controller.o.checkedStatus.change('Nope')");
+        view.answer("controller.o.checkedStatus.change('')");
+        save(form);
+        check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
+        close(form);
+    }
+
+    // #1923 as it was reported: the checked status changed by its object, the id of a status - with no LIST the input
+    // looks the id up among the objects the CHECKED BY filter leaves: Done is written, Lost refused
+    @Test
+    public void anObjectOutsideTheCheckedByFilterIsRefused() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectChecked");
+        view.waitFor("data.o.checkedStatus.value === 'New' && data.o.doneId.value > 0 && data.o.lostId.value > 0");
+        view.answer("controller.o.checkedOf.change(data.o.doneId.value)");
+        view.waitFor("data.o.checkedStatus.value === 'Done'");
+        view.answer("controller.o.checkedOf.change(data.o.lostId.value)");
+        save(form);
+        check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
+        close(form);
+    }
+
+    // #1923: an explicit INPUT whose WHERE leaves Lost out, given a value: one its list offers runs its DO, one it does
+    // not runs its ELSE, as a cancel does, and the status keeps its value - rather than the DO with NULL
+    @Test
+    public void aValueOutsideTheWhereOfAnInputRunsItsElse() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectChecked");
+        view.waitFor("data.o.whereStatus.value === 'New'");
+        view.answer("controller.o.whereStatus.change('Done')");
+        view.waitFor("data.o.whereStatus.value === 'Done'");
+        view.answer("controller.o.whereStatus.change('Lost')");
+        save(form);
+        check("UiSelect.uiSelectCheckOrder", orders[0], "Done / refused");
+        close(form);
+    }
+
+    // #1923: a pasted value the list does not offer - one the CHECKED BY filter leaves out, a name of none - is not
+    // pasted, the cell keeping its value, as a value one is
+    @Test
+    public void aPastedValueTheListDoesNotOfferIsSkipped() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectChecked");
+        view.waitFor("data.o.list.length === 2 && data.o.list[0].checkedRow.value === 'New'");
+        view.answer("controller.batch(() => { controller.o.change(data.o.list[0], {selection: 'start'});"
+                + " controller.o.properties.change('checkedRow', {selection: 'start'}); })");
+        view.answer("controller.o.paste('Done')");
+        view.waitFor("data.o.list[0].checkedRow.value === 'Done'");
+        view.answer("controller.o.paste('Lost')");
+        view.answer("controller.o.paste('Nope')");
+        save(form);
+        check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
+        close(form);
+    }
+
     // a pick of several values through the view: the options checked from now on - one more, then one more and one less
     // in one call, by their value as the property has it, the values joined by its separator, which the view is given
     // too, with all the options
@@ -1291,9 +1376,10 @@ public class UiSelectIT extends UiTest {
         return orders;
     }
 
-    // what the view is given (window.uiSelectData, set as it draws) as `data`, and picked(entry) - the values of the
-    // options of its `select` list that are picked, sorted, joined
-    private static final String DATA = "const data = window.uiSelectData;"
+    // what the view is given (window.uiSelectData, set as it draws) as `data`, the controller of a view that hands it on
+    // (window.uiSelectController) as `controller`, and picked(entry) - the values of the options of its `select` list
+    // that are picked, sorted, joined
+    private static final String DATA = "const data = window.uiSelectData, controller = window.uiSelectController;"
             + " const picked = entry => entry.select.list.filter(o => o.selected).map(o => o.value).sort().join();";
     private final View view = new View(DATA, "!!data && !JSON.stringify(data).includes('\"loading\"')",
             "the view is given ", "window.uiSelectData");

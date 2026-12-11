@@ -43,7 +43,7 @@ image [KEYPRESS key] [TOOLBAR [quickAccess1 ... quickAccessN]] action
 
 ### Description
 
-The `INPUT` operator creates an action that requests a value of the given class from the user. For a custom class, without an explicit `LIST`, interactive input opens the class selection form, while a programmatically supplied value is interpreted as the object's id.
+The `INPUT` operator creates an action that requests a value of the given class from the user. For a custom class, without an explicit `LIST`, interactive input opens the class selection form, while a programmatically supplied value is interpreted as the object's id. For a custom class, a value the client passes without the selection form (for example from a custom component or by a paste) has to be among the values offered for selection, with the `WHERE` condition and the `CHANGE` constraint filter applied: a value outside them is refused, and the input ends as cancelled. An explicit `NULL` is input as `NULL`.
 
 The `LIST` block limits the values offered for selection to a specific set. The set is supplied either by a property (`listExpr`), whose values are offered to the user, or by an action (`listAction`), which produces them for the value being entered (allowed for a built-in class only). The `WHERE` block narrows this set further by a given condition. For a value of a numeric class the web client builds no suggestion list.
 
