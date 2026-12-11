@@ -1,0 +1,15 @@
+MODULE UiErrorBox;
+
+REQUIRE System;
+
+// UiErrorBoxIT: a message, whose box the client makes as it makes the box of an error
+
+uiErrorBoxTell 'Tell' () {
+    MESSAGE 'uiErrorBox: told';
+}
+
+NAVIGATOR {
+    NEW FOLDER uiErrorBox 'UI error box' WINDOW toolbar {
+        NEW uiErrorBoxTell;
+    }
+}

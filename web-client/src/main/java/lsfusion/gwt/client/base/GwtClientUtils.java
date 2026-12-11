@@ -2592,15 +2592,19 @@ public class GwtClientUtils {
         return keyEventCaption != null ? (mouseEventCaption != null ? (keyEventCaption + " / " + mouseEventCaption) : keyEventCaption) : mouseEventCaption;
     }
 
+    // jQuery UI may fail to load (a dropped request, a stale cache): a modal window is then shown neither resizable nor
+    // draggable rather than not shown, with the message or the error it holds (#2053)
     public static native void resizable(Element element, String handles, Consumer<NativeEvent> handler)/*-{
-        $wnd.$(element).resizable({
-            handles: handles,
-            resize: function (event, ui) { handler.@Consumer::accept(*)(event); }
-        });
+        if ($wnd.$ && $wnd.$.fn.resizable)
+            $wnd.$(element).resizable({
+                handles: handles,
+                resize: function (event, ui) { handler.@Consumer::accept(*)(event); }
+            });
     }-*/;
 
     public static native void draggable(Element element, String handle)/*-{
-        $wnd.$(element).draggable({ handle: handle});
+        if ($wnd.$ && $wnd.$.fn.draggable)
+            $wnd.$(element).draggable({ handle: handle});
     }-*/;
 
     public static final native NodeList<Element> getElementsByClassName(String className) /*-{
