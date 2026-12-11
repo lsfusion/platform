@@ -424,6 +424,8 @@
             .on('mouseenter.daterangepicker', 'td.available', $.proxy(this.hoverDate, this))
             .on('change.daterangepicker', 'select.yearselect', $.proxy(this.monthOrYearChanged, this))
             .on('change.daterangepicker', 'select.monthselect', $.proxy(this.monthOrYearChanged, this))
+            // PATCHED: the month, year and time selects open our own list (see toggleSelectList) instead of the native one
+            .on('mousedown.daterangepicker touchstart.daterangepicker keydown.daterangepicker', 'select', $.proxy(this.pressSelect, this))
             .on('change.daterangepicker', 'select.hourselect,select.minuteselect,select.secondselect,select.ampmselect', $.proxy(this.timeChanged, this));
 
         this.container.find('.ranges')
@@ -628,6 +630,9 @@
         },
 
         renderCalendar: function(side) {
+            // PATCHED: the list belongs to the select this rendering replaces
+            this.hideSelectList();
+
             // PATCHED:
             // - added this.container.focus() to prevent the month and time selection drop-down lists from taking focus and finishing editing.
             if (this.container.has(document.activeElement).length) // check if focus inside picker element. if focus is outside picker e.g. on input-element don't need to force the focus back to the picker.
@@ -873,6 +878,9 @@
         },
 
         renderTimePicker: function(side) {
+            // PATCHED: the list belongs to the select this rendering replaces
+            this.hideSelectList();
+
             // PATCHED:
             // - added this.container.focus() to prevent the month and time selection drop-down lists from taking focus and finishing editing.
             if (this.container.has(document.activeElement).length) // check if focus inside picker element. if focus is outside picker e.g. on input-element don't need to force the focus back to the picker.
@@ -1182,7 +1190,8 @@
             //PATCHED: follow the field on scroll too (the picker is appended to <body>). Capture phase since
             // scroll doesn't bubble, so a nested container's scroll is only seen capturing; rAF-coalesced.
             var drp = this;
-            this._scrollMoveProxy = function() {
+            this._scrollMoveProxy = function(e) {
+                if (drp.container[0].contains(e.target)) return; // a scroll inside the picker (the list of a select) doesn't move it
                 if (drp._scrollMovePending) return;
                 drp._scrollMovePending = true;
                 window.requestAnimationFrame(function() {
@@ -1525,6 +1534,137 @@
                     this.leftCalendar.month = this.rightCalendar.month.clone().subtract(1, 'month');
             }
             this.updateCalendars();
+        },
+
+        // PATCHED: the month, year and time selects open a list of our own: the native one opens scrolled just far enough to
+        // show the selected option, which puts the selected year at the bottom of the two hundred years, and a minute past
+        // the first twenty at the bottom of the sixty; ours opens with it in the middle
+        pressSelect: function(e) {
+            if (e.currentTarget.disabled || (e.type === 'mousedown' && e.button !== 0))
+                return; // a native list opens only on the main button, and not for a disabled select
+            if (e.type === 'keydown' && !(e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))))
+                return; // the arrows change the value in place, as they do in a native select
+            e.preventDefault(); // no native list, and the focus stays where it is until the list takes it
+            e.stopPropagation(); // the key opens the list, as the list's own keys go no further (selectListKeydown)
+            this.toggleSelectList($(e.currentTarget));
+        },
+
+        toggleSelectList: function(select) {
+            var opened = this.selectList && this.selectList.select[0] === select[0];
+            this.hideSelectList();
+            if (opened)
+                return;
+
+            var list = $('<div class="drp-select-list" tabindex="-1"></div>');
+            select.find('option').each(function() {
+                $('<div class="drp-select-item"></div>').text(this.text).attr('data-value', this.value)
+                    .toggleClass('disabled', this.disabled).toggleClass('active', this.selected).appendTo(list);
+            });
+
+            var container = this.container[0], containerRect = container.getBoundingClientRect(), selectRect = select[0].getBoundingClientRect();
+            list.css({
+                left: selectRect.left - containerRect.left - container.clientLeft,
+                minWidth: selectRect.width
+            }).appendTo(this.container);
+            // below the select, or above it where only there it fits in the window, as a native list goes
+            var height = list[0].offsetHeight,
+                above = selectRect.bottom + height > window.innerHeight && selectRect.top - height >= 0;
+            list.css('top', (above ? selectRect.top - height : selectRect.bottom) - containerRect.top - container.clientTop);
+
+            list.on('click', '.drp-select-item:not(.disabled)', $.proxy(function(e) { this.chooseSelectItem($(e.currentTarget)); }, this))
+                .on('keydown', $.proxy(this.selectListKeydown, this))
+                .on('focusout', $.proxy(function(e) { if (!list[0].contains(e.relatedTarget)) this.hideSelectList(); }, this));
+
+            this.selectList = { select: select, list: list, search: '', searchTime: 0 };
+            this.scrollSelectList(true);
+            // the picker is a focus partner of the editor, so the focus inside it doesn't finish editing;
+            // the list may stick out of the window, which is not to scroll for it
+            list[0].focus({ preventScroll: true });
+        },
+
+        // scrolls the list alone: scrollIntoView would scroll the page too, where the list sticks out of it
+        scrollSelectList: function(center) {
+            var list = this.selectList.list[0], item = this.selectList.list.children('.active')[0];
+            if (!item)
+                return;
+            if (center)
+                list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+            else if (item.offsetTop < list.scrollTop)
+                list.scrollTop = item.offsetTop;
+            else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight)
+                list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+        },
+
+        selectListKeydown: function(e) {
+            var selectList = this.selectList,
+                items = selectList.list.children('.drp-select-item:not(.disabled)'),
+                index = items.index(items.filter('.active')),
+                next = -1,
+                jump = false;
+            switch (e.key) {
+                case 'ArrowDown': next = Math.min(index + 1, items.length - 1); break;
+                case 'ArrowUp': next = Math.max(index - 1, 0); break;
+                case 'Home': next = 0; break;
+                case 'End': next = items.length - 1; break;
+                case 'PageDown':
+                case 'PageUp':
+                    // a page is as many items as the list shows
+                    var page = Math.max(Math.floor(selectList.list[0].clientHeight / selectList.list.children()[0].offsetHeight) - 1, 1);
+                    next = e.key === 'PageDown' ? Math.min(index + page, items.length - 1) : Math.max(index - page, 0);
+                    break;
+                case 'Enter':
+                case ' ':
+                    if (index >= 0 && !e.originalEvent.repeat) // a key held since it opened the list doesn't choose at once (jQuery's event has no repeat)
+                        this.chooseSelectItem(items.eq(index));
+                    break;
+                case 'Escape':
+                case 'Tab':
+                    this.hideSelectList();
+                    break;
+                default:
+                    if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey)
+                        return;
+                    // typing goes to the next item starting with what was typed, as in a native list: one character, or
+                    // one repeated, steps through the items starting with it, a longer prefix stays on the item it fits
+                    var search = (e.timeStamp - selectList.searchTime < 1000 ? selectList.search : '') + e.key.toLowerCase();
+                    selectList.search = search;
+                    selectList.searchTime = e.timeStamp;
+                    var term = /^(.)\1*$/.test(search) ? search.charAt(0) : search,
+                        start = term.length === 1 ? index + 1 : Math.max(index, 0);
+                    for (var i = 0; i < items.length && next < 0; i++) {
+                        var j = (start + i) % items.length;
+                        if (items.eq(j).text().toLowerCase().indexOf(term) === 0)
+                            next = j;
+                    }
+                    jump = true;
+            }
+            if (next >= 0) {
+                selectList.list.children().removeClass('active');
+                items.eq(next).addClass('active');
+                this.scrollSelectList(jump); // a jump centers the item, as opening does; a step only keeps it visible
+            }
+            // the editor gets no key the list handles: Escape closes the list, not the editor
+            e.preventDefault();
+            e.stopPropagation();
+        },
+
+        chooseSelectItem: function(item) {
+            var select = this.selectList.select, value = item.attr('data-value');
+            this.hideSelectList();
+            if (select.val() !== value) // the value already selected changes nothing, as in a native list: no change, which would rewrite the input
+                select.val(value).trigger('change');
+        },
+
+        hideSelectList: function() {
+            var selectList = this.selectList;
+            if (!selectList)
+                return;
+            this.selectList = null;
+            // the focus goes back to the select, as from a native list: it stays in the picker (renderCalendar moves it
+            // to the container when it replaces the select), and the keyboard can open the list again
+            if (selectList.list[0].contains(document.activeElement))
+                selectList.select[0].focus({ preventScroll: true });
+            selectList.list.remove();
         },
 
         timeChanged: function(e) {

@@ -118,6 +118,41 @@
     line-height: unset;
 }
 
+/* the list that replaces the native one of the month, year and time selects (daterangepicker.js, toggleSelectList) */
+.daterangepicker .drp-select-list {
+    position: absolute;
+    z-index: 1;
+    box-sizing: content-box;
+    max-height: 240px; /* twelve items: all the months, without a scrollbar */
+    overflow-y: auto;
+    border: 1px solid var(--component-border-color);
+    background-color: var(--component-background-color);
+    color: var(--text-color);
+    font-size: 12px;
+    line-height: 20px;
+    outline: none;
+}
+
+.daterangepicker .drp-select-item {
+    padding: 0 6px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.daterangepicker .drp-select-item:hover {
+    background-color: var(--selection-color);
+}
+
+.daterangepicker .drp-select-item.active {
+    background-color: var(--date-picker-selection-background-color);
+    color: var(--date-picker-selection-color);
+}
+
+.daterangepicker .drp-select-item.disabled {
+    color: var(--date-picker-next-prev-month-day-color);
+    text-decoration: line-through;
+}
+
 .daterangepicker .drp-buttons {
     padding-left: 0;
     border-top: 1px solid var(--dialog-outer-border-color);
