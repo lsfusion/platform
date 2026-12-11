@@ -24,6 +24,8 @@
         <!-- general properties -->
         <maven.test.skip>true</maven.test.skip>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Maven 3.10+ dates archive entries 1980-02-01, so Java Web Start never sees a new client jar; one character turns that off: https://maven.apache.org/guides/mini/guide-reproducible-builds.html -->
+        <project.build.outputTimestamp>x</project.build.outputTimestamp>
 
         <!-- used by compiler -->
         <maven.compiler.source>1.8</maven.compiler.source>
