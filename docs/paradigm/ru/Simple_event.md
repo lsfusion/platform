@@ -31,7 +31,8 @@ balance = DATA INTEGER (Sku, Stock);
 
 // отправить email, когда остаток в результате применения изменений сессии стал меньше 0
 WHEN balance(Sku s, Stock st) < 0 DO
-      EMAIL SUBJECT 'Остаток стал отрицательным по товару ' + name(s) + ' на складе ' + name(st);
+      EMAIL SUBJECT 'Остаток стал отрицательным по товару ' + name(s) + ' на складе ' + name(st)
+          TO 'manager@company.com';
 
 CLASS OrderDetail;
 order = DATA Order (OrderDetail) NONULL DELETE;

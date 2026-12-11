@@ -31,7 +31,8 @@ balance = DATA INTEGER (Sku, Stock);
 
 // send an email when the balance is less than 0 as a result of applying session changes
 WHEN balance(Sku s, Stock st) < 0 DO
-      EMAIL SUBJECT 'The balance has become negative for the item ' + name(s) + ' in the warehouse ' + name(st);
+      EMAIL SUBJECT 'The balance has become negative for the item ' + name(s) + ' in the warehouse ' + name(st)
+          TO 'manager@company.com';
 
 CLASS OrderDetail;
 order = DATA Order (OrderDetail) NONULL DELETE;

@@ -61,7 +61,7 @@ title: 'Цикл (FOR)'
 ```lsf
 name = DATA STRING[100] (Store);
 
-testFor  {
+testFor()  {
     LOCAL sum = INTEGER ();
     FOR iterate(i, 1, 100) DO {
         sum() <- sum() (+) i;
