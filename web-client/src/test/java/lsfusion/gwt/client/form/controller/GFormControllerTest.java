@@ -279,9 +279,13 @@ public class GFormControllerTest extends GWTTestCase {
 
     // what the client's page gives it and a test's page does not (webapp/static/js/utils.js): its text and element
     // helpers the layout calls as it builds the views - here doing nothing, or answering as for plain text: nothing
-    // here reads a caption -, and jQuery UI, which a modal window is made draggable and resizable with (ModalWindow)
+    // here reads a caption -, and jQuery UI, which a modal window is made draggable and resizable with (ModalWindow),
+    // its plugins on $.fn too, as jQuery has them: the window uses them only if they are there (#2053)
     public static native void installPageHelpers() /*-{
         var noop = function () { };
+        var jQueryUI = {draggable: noop, resizable: noop};
+        var jQuery = function () { return jQueryUI; };
+        jQuery.fn = jQueryUI;
         // HtmlUnit lacks Node.isConnected, which a refused host's takeover checks before placing into it.
         if (!("isConnected" in $doc.documentElement))
             Object.defineProperty($wnd.Node.prototype, "isConnected", {
@@ -299,7 +303,7 @@ public class GFormControllerTest extends GWTTestCase {
             createPlainObject: function () { return {}; },
             createFocusElement: function (tag) { return $doc.createElement(tag); },
             createFocusElementType: function (tag) { return $doc.createElement(tag); },
-            $: function () { return {draggable: noop, resizable: noop}; }
+            $: jQuery
         };
         for (var name in helpers)
             if (!$wnd[name])
