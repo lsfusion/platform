@@ -12,11 +12,16 @@ title: 'Rules: actions and data changes'
 
 ### Action rules
 
-1. The assistant MUST avoid `FOR` when the same result
-   can be expressed with a set-based construct.
+1. The assistant MUST avoid a `FOR` that iterates row by row
+   when the same result can be expressed with a set-based
+   construct.
 
-   `FOR` iterates row by row and SHOULD be the last resort
-   when no declarative alternative exists.
+   A `FOR` iterates row by row only the parts of its body that
+   cannot be executed for all rows at once (loop rule 3). A
+   `FOR` with such parts SHOULD be the last resort when no
+   declarative alternative exists, while a `FOR` whose whole
+   body is executed at once, a `FOR ... NEW` that creates and
+   fills objects included, is itself set-based.
    The one measured exception runs the other way: when the
    assigned value is a `GROUP` aggregate whose bounds correlate
    with the row being updated, and both sets are large, the
@@ -232,6 +237,66 @@ title: 'Rules: actions and data changes'
    anything reading what an earlier iteration wrote — or
    whenever `TOP` limits how many rows are taken, and MUST
    end that `ORDER` with a key that separates any two rows.
+
+3. The body of a `FOR`, and a `WHEN` handler with parameters,
+   which is executed as such a body, is divided into parts:
+   its assignments, `CHANGECLASS` and `DELETE`, each `IF` or
+   one-branch `CASE` without `ELSE`, one-branch `MULTI`,
+   nested `FOR` without `ELSE`, `TOP` and `OFFSET` and block
+   `NEW`, whose own bodies are divided the same way, and the
+   statements of a nested block or of a called action without
+   `RETURN` whose arguments, if any, are distinct parameters.
+   A part is executed for all rows at once only if no other
+   part reads or changes a property it changes, it reads no
+   property another part changes, and it does not read a
+   property it changes itself (for an `IF`, a `CASE`, a
+   `MULTI`, a nested `FOR` or a block `NEW`, only its
+   condition counts in this last check). A block `NEW` with
+   `AUTOSET` that passes this check runs row by row, but in
+   its place among the parts executed at once. The other
+   parts, those that fail this check as well as `IF` or `CASE`
+   with `ELSE`, `CASE` or `MULTI` with several branches,
+   `WHILE`, a nested `FOR` with `ELSE`, `TOP` or `OFFSET` and
+   other actions, run row by row, after the parts executed at
+   once. The whole body runs row by row when `NOINLINE` is
+   given without a parameter list, or when it contains,
+   directly or in a called action, outside `NEWTHREAD` and
+   even where it is never reached, `BREAK` of this loop,
+   `CONTINUE` of this or a nested loop, `RETURN` from the
+   action containing the loop, `APPLY` of its session,
+   `CANCEL`, `MESSAGE`, `ASK`, `SHOW`, `DIALOG`, `PRINT`,
+   `EXPORT`, `EMAIL`, `EVAL` or an action implemented in Java
+   with `INTERNAL` — see
+   [loop](../paradigm/Loop_FOR.md#atonce).
+
+   When the iterations of a loop over many rows do not need
+   what earlier iterations wrote (rule 2), the assistant MUST
+   keep the parts of the loop independent, unless the
+   conditions for `INLINE` below hold. The next number is
+   computed as `start() + i` from a `LOCAL` filled before the
+   loop, not as `(OVERRIDE lastNumber(), 0) + 1`, which reads
+   the maximum of the property being written. A value derived
+   from what the body writes for a row, such as a name built
+   from its number, is set by a separate statement after the
+   loop over the objects the loop marked in a `LOCAL`.
+
+   `INLINE` executes every part of the kinds above at once,
+   before the others, without the independence check, unless
+   the whole body runs row by row. Inside an `IF`, a `CASE`, a
+   `MULTI`, a block `NEW` or a nested `FOR` without its own
+   `INLINE` the check still applies. The assistant MUST NOT
+   use it unless both hold: no two parts change the same
+   property, and each row reads, of the properties the loop
+   changes, only those that the parts executed at once change,
+   only values that no other row writes and only in the part
+   that changes them or after it, as a `WHEN` handler
+   `price(s) <- OVERRIDE defaultPrice(s), price(s)` does. It
+   can change the result when a row reads what the body writes
+   for other rows, such as an aggregate or a running total of
+   a changed property, or what a part still running row by row
+   computes, such as a `LOCAL` that a `WHILE` fills: the parts
+   executed at once run first and read the values from before
+   the loop.
 
 ### Thread rules (`NEWTHREAD`, `NEWEXECUTOR`)
 

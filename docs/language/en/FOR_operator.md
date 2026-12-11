@@ -10,7 +10,7 @@ The `FOR` operator creates an [action](../paradigm/Actions.md) that implements [
 ```
 FOR expression [ORDER [DESC] orderExpr1, ..., orderExprN]
 [TOP topExpr] [OFFSET offsetExpr]
-[NOINLINE [(param1, ..., paramN)]] [INLINE]
+[NOINLINE [([param1, ..., paramN])]] [INLINE]
 [NEW [alias =] className]
 DO action
 [ELSE alternativeAction]
@@ -31,7 +31,7 @@ The object iteration order in the `FOR` operator can be specified with an `ORDER
 
 The main action is specified after the keyword `DO`, and an alternative may be specified after the keyword `ELSE`.
 
-When the main action consists of assignments, the platform executes them, where this is possible, for all iterated object collections at once instead of once per collection (the conditions are given in the [loop](../paradigm/Loop_FOR.md) abstraction). The `NOINLINE` block forbids this for all or for the listed local parameters, and the `INLINE` block lifts the condition that the assignments do not depend on one another.
+The platform executes the parts of the main action for all iterated object collections at once instead of once per collection where the [loop](../paradigm/Loop_FOR.md#atonce) abstraction allows it. The `NOINLINE` block forbids this for all or for the listed local parameters, and the `INLINE` block lifts the condition that the parts do not depend on one another or on themselves.
 
 In the case when the operator contains a `NEW` block, and no condition is specified, the main action will be called for the created object.
 
@@ -59,15 +59,15 @@ In the case when the operator contains a `NEW` block, and no condition is specif
 
 - `NOINLINE`
 
-    Keyword. The main action is executed once per object collection, as the loop is written, instead of its assignments being executed for all object collections at once.
+    Keyword. The main action is executed once per object collection, as the loop is written, instead of its parts being executed for all object collections at once.
 
 - `param1, ..., paramN`
 
-    Local parameters declared in the condition or in the `ORDER` expressions to which `NOINLINE` applies. The loop is executed once per combination of their values, and the remaining parameters are iterated inside it, with the assignments executed at once where the conditions allow. With `ORDER` the list is treated as the full one. With `TOP` or `OFFSET` a partial list has no effect, while a full list still applies.
+    Local parameters declared in the condition or in the `ORDER` expressions to which `NOINLINE` applies. The loop is executed once per combination of their values, and the remaining parameters are iterated inside it, with the parts executed at once where the conditions allow. With `ORDER` the list is treated as the full one. With `TOP` or `OFFSET` but without `ORDER`, a partial list has no effect on a loop without a `NEW` block, while in a loop with it the objects are created as in a loop without `NOINLINE`, and the main action is then executed once per created object. A full list still applies. The list can be empty: `NOINLINE ()` has no effect.
 
 - `INLINE`
 
-    Keyword. The condition that the assignments of the main action do not depend on one another is not checked, so they may be executed for all object collections at once even when they do, which can change the result compared with execution once per collection. The other conditions still apply.
+    Keyword. The condition that the parts of the main action do not depend on one another or on themselves is not checked: every part that can be executed at once is executed for all object collections at once, before the other parts, even when it depends on them or on itself. Inside a branching operator, the block form of the [`NEW` operator](NEW_operator.md) or a nested `FOR` without its own `INLINE` the condition is still checked. This can change the result, for example when the main action reads the values it writes for other object collections, as described in the loop abstraction. The other conditions still apply. With `NOINLINE`, `INLINE` applies only where `NOINLINE` still allows execution at once, as described for the parameter list, so with a full list it has no effect.
 
 - `alias`
 
@@ -135,6 +135,27 @@ showLastSkus ()  {
     // (ORDER id(s) DESC, s) is not accepted here
     FOR in(Sku s) ORDER DESC id(s), s TOP 3 DO {
         MESSAGE 'Sku ' + id(s);
+    }
+}
+
+createSkus (INTEGER n)  {
+    // both assignments read only the loop parameter i, so each of them is executed for all the created Sku at once.
+    // With name(s) <- 'Sku ' + id(s) the second one would read what the first one changes,
+    // and both would be executed once per Sku
+    FOR iterate(INTEGER i, 1, n) NEW s = Sku DO {
+        id(s) <- i;
+        name(s) <- 'Sku ' + i;
+    }
+}
+
+copySkus ()  {
+    // each assignment reads the property it changes, at the source Sku, so without INLINE
+    // the loop would be executed once per Sku. INLINE is safe here, since each copy reads only
+    // the values of its own source, which the loop does not change. With id(c) <- (GROUP MAX id(Sku x)) + 1
+    // it would change the result: every copy would get the same id
+    FOR in(Sku s) INLINE NEW c = Sku DO {
+        id(c) <- id(s) + 1000;
+        name(c) <- name(s);
     }
 }
 ```

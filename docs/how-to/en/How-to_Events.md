@@ -60,7 +60,7 @@ WHEN LOCAL (CHANGED(quantity(OrderDetail d)) OR CHANGED(price(d)))
 
 Events of type `LOCAL` count all property changes relative not to the state of the database but to the values at the end of the previous execution of local events in the session (after each change on a form, when a form is opened, at the start of applying changes), whether or not this event fired then. We need to check that `sum[OrderDetail]` has not changed since then, to avoid erasing an amount set together with the quantity or price. For example, if order lines have been imported from a file, in which the quantity, price and amount are recorded, then this event does not overwrite the imported amount. An amount entered earlier, before the previous execution of local events, no longer counts as changed, so it is recalculated.
 
-## Example 3
+## Example 3 {#example-3}
 
 ### Task
 
@@ -159,3 +159,27 @@ WHEN CHANGED(status(Order o)) AND o IS Order DO {
 ```
 
 [The condition of a simple event is also checked on objects deleted in the session](../paradigm/Simple_event.md): when an order is deleted, its data properties are reset to `NULL`, so without `o IS Order` the event would also fire on deletion — a history record would be created for the already deleted order. Its `order(l)` link would also be reset to `NULL` at apply (the value is no longer valid for the deleted object), and the `NONULL` would block the deletion of the order even though no deletion prohibition is declared anywhere. For the deleted order `o IS Order` returns `NULL`, and the event does not occur. When, on the contrary, deletion itself must be logged, an event with the `DROPPED` modifier reading the old values via `PREV` is used, as in [**Example 4**](#example-4).
+
+## Example 6
+
+### Task
+
+Similar to [**Example 3**](#example-3), but each book also has a retail price, which follows the price of the book: when the price is changed, the retail price takes the new value, and when the price is dropped, the retail price stays. The prices of many books can be imported at once.
+
+```lsf
+retailPrice 'Retail price' = DATA NUMERIC[14,2] (Book);
+```
+
+### Solution
+
+```lsf
+// Option 1
+WHEN CHANGED(price(Book b)) INLINE DO
+    retailPrice(b) <- OVERRIDE price(b), retailPrice(b);
+
+// Option 2
+WHEN SETCHANGED(price(Book b)) DO
+    retailPrice(b) <- price(b);
+```
+
+Without `INLINE`, the handler of a simple event, like the main action of a [loop](../paradigm/Loop_FOR.md#atonce), is executed for all the books at once only where its parts do not read what they change. In the first option the handler reads `retailPrice[Book]`, which it changes, so without `INLINE` it would be executed once per book, and an import of the prices of many books would send the database a number of queries proportional to the number of books. With `INLINE` it is executed for all the books at once, which is safe here: each book reads only its own retail price. The second option does not read the retail price at all: the event occurs only when the price is changed to a non-`NULL` value, so the handler simply copies it.

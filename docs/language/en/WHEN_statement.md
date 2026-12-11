@@ -8,7 +8,7 @@ The `WHEN` statement adds a [simple event](../paradigm/Simple_event.md) handler.
 ### Syntax 
 
 ```
-WHEN eventClause eventExpr [ORDER [DESC] orderExpr1, ..., orderExprN] [NOINLINE [(param1, ..., paramN)]] [INLINE] DO eventAction;
+WHEN eventClause eventExpr [ORDER [DESC] orderExpr1, ..., orderExprN] [NOINLINE [([param1, ..., paramN])]] [INLINE] DO eventAction;
 ```
 
 ### Description
@@ -17,12 +17,14 @@ The `WHEN` statement adds a simple event handler. In a condition expression you 
 
 Also, the `ORDER` block can be used to define the order in which the handler will be called for an object collection for which the condition on the simple event has been met. 
 
+When the condition declares local parameters, the handler is executed as the main action of a [loop](../paradigm/Loop_FOR.md#atonce) over these object collections: where this is possible, its parts are executed for all of them at once.
+
 
 :::info
 Using the `WHEN` statement is much like the following statement:
 
 ```
-ON eventClause FOR eventExpr [ORDER [DESC] orderExpr1, ..., orderExprN] [NOINLINE [(param1, ..., paramN)]] [INLINE] DO eventAction;
+ON eventClause FOR eventExpr [ORDER [DESC] orderExpr1, ..., orderExprN] [NOINLINE [([param1, ..., paramN])]] [INLINE] DO eventAction;
 ```
 
 but it also has [a number of advantages](../paradigm/Simple_event.md).
@@ -52,7 +54,7 @@ but it also has [a number of advantages](../paradigm/Simple_event.md).
 
 - `NOINLINE`
 
-    Keyword. As in the [`FOR` operator](FOR_operator.md): the handler is executed once per object collection instead of its assignments being executed for all object collections at once.
+    Keyword. As in the [`FOR` operator](FOR_operator.md): the handler is executed once per object collection instead of its parts being executed for all object collections at once.
 
 - `param1, ..., paramN`
 
@@ -60,7 +62,7 @@ but it also has [a number of advantages](../paradigm/Simple_event.md).
 
 - `INLINE`
 
-    Keyword. As in the `FOR` operator: the condition that the assignments of the handler do not depend on one another is not checked.
+    Keyword. As in the `FOR` operator: the condition that the parts of the handler do not depend on one another or on themselves is not checked.
 
 ### Examples
 
@@ -80,5 +82,13 @@ discount = DATA NUMERIC[6,2] (OrderDetail);
 
 WHEN LOCAL CHANGED(customer(Order o)) AND name(customer(o)) = 'Best customer' DO
     discount(OrderDetail d) <- 50 WHERE order(d) = o;
+
+defaultPrice = DATA NUMERIC[14,2] (Sku);
+price = DATA NUMERIC[14,2] (Sku);
+
+// the handler reads price(s), which it changes, so without INLINE it would be executed once per Sku.
+// INLINE executes it for all the Sku at once, which is safe: each Sku reads only its own price
+WHEN CHANGED(defaultPrice(Sku s)) INLINE DO
+    price(s) <- OVERRIDE defaultPrice(s), price(s);
 ```
 
