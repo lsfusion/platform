@@ -7,7 +7,6 @@ import bibliothek.gui.dock.common.action.predefined.CCloseAction;
 import bibliothek.gui.dock.common.event.CDockableAdapter;
 import bibliothek.gui.dock.common.intern.CDockable;
 import bibliothek.gui.dock.control.focus.DefaultFocusRequest;
-import com.jhlabs.image.PointFilter;
 import lsfusion.client.form.controller.FormsController;
 import lsfusion.client.form.view.ClientFormDockable;
 import lsfusion.client.navigator.controller.AsyncFormController;
@@ -19,6 +18,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.RescaleOp;
 
 // уничтожаемые формы
 public abstract class ClientDockable extends DefaultMultipleCDockable {
@@ -155,24 +155,11 @@ public abstract class ClientDockable extends DefaultMultipleCDockable {
     public abstract void onOpened();
 
     private final static class ShadowLayerUI extends LockableUI {
-        public static final double opacity = 0.5;
+        public static final float opacity = 0.5f;
 
         public ShadowLayerUI() {
-            super(new BufferedImageOpEffect(
-                    new PointFilter() {
-                        @Override
-                        public int filterRGB(int x, int y, int rgb) {
-                            int a = rgb & 0xff000000;
-                            int r = (rgb >> 16) & 0xff;
-                            int g = (rgb >> 8) & 0xff;
-                            int b = rgb & 0xff;
-                            r = (int) (r * opacity);
-                            g = (int) (g * opacity);
-                            b = (int) (b * opacity);
-                            return a | (r << 16) | (g << 8) | b;
-                        }
-                    }
-            ));
+            // scales the colour bands and keeps alpha, the last band of the layer's TYPE_INT_ARGB buffer
+            super(new BufferedImageOpEffect(new RescaleOp(new float[]{opacity, opacity, opacity, 1f}, new float[4], null)));
         }
     }
 

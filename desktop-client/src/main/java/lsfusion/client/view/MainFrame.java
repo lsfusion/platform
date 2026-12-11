@@ -1,7 +1,6 @@
 package lsfusion.client.view;
 
 import com.google.common.base.Throwables;
-import com.jhlabs.image.BlurFilter;
 import com.lowagie.text.FontFactory;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.SystemUtils;
@@ -387,7 +386,8 @@ public abstract class MainFrame extends JFrame {
         add(content);
 
         lockableUI = new LockableUI(new BufferedImageOpEffect(
-                new ConvolveOp(new Kernel(1, 1, new float[]{0.5f}), ConvolveOp.EDGE_NO_OP, null), new BlurFilter()));
+                new ConvolveOp(new Kernel(1, 1, new float[]{0.5f}), ConvolveOp.EDGE_NO_OP, null),
+                new ConvolveOp(new Kernel(3, 3, new float[]{1/14f, 2/14f, 1/14f, 2/14f, 2/14f, 2/14f, 1/14f, 2/14f, 1/14f}), ConvolveOp.EDGE_NO_OP, null)));
 
         JXLayer layer = new JXLayer(getContentPane(), lockableUI);
         layer.setFocusable(false);

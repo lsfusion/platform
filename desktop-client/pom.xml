@@ -221,6 +221,13 @@
         <dependency>
             <groupId>org.swinglabs</groupId>
             <artifactId>swingx</artifactId>
+            <exclusions>
+                <!-- swingx declares the jhlabs filters but none of its classes uses them -->
+                <exclusion>
+                    <groupId>com.jhlabs</groupId>
+                    <artifactId>filters</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.swinglabs</groupId>
@@ -229,10 +236,6 @@
         <dependency>
             <groupId>com.formdev</groupId>
             <artifactId>flatlaf</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.jhlabs</groupId>
-            <artifactId>filters</artifactId>
         </dependency>
         <dependency>
             <groupId>net.java.dev.jna</groupId>
