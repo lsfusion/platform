@@ -160,9 +160,16 @@ uiWebMCPTabRename 'Rename' () {
     FOR uiWebMCPQuantity(UiWebMCPItem i) = 20 DO
         uiWebMCPName(i) <- uiWebMCPName(i) + '!';
 }
+// ... and one that adds a row to it, the item d: a change of the list's keys of its own, whatever orders the rows - a
+// rename changes them only where the rows are ordered by the name
+uiWebMCPTabAdd 'Add' () {
+    NEW i = UiWebMCPItem {
+        uiWebMCPName(i) <- 'd';
+    }
+}
 
 FORM uiWebMCPTabList 'WebMCP tab list'
-    PROPERTIES() rename = uiWebMCPTabRename
+    PROPERTIES() rename = uiWebMCPTabRename, add = uiWebMCPTabAdd
     OBJECTS l = UiWebMCPItem
     PROPERTIES(l) READONLY name = uiWebMCPName
     ORDERS name
@@ -171,7 +178,7 @@ FORM uiWebMCPTabList 'WebMCP tab list'
 DESIGN uiWebMCPTabList {
     NEW listTabs {
         tabbed = TRUE;
-        NEW listFirst { caption = 'First'; MOVE PROPERTY(rename); }
+        NEW listFirst { caption = 'First'; MOVE PROPERTY(rename); MOVE PROPERTY(add); }
         NEW listSecond { caption = 'Second'; MOVE BOX(l); }
     }
 }

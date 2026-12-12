@@ -1299,7 +1299,8 @@ public class UiWebMCPIT extends UiTest {
     }
 
     // a manual group's update made automatic while the user does not see the group: the server reads none of it, and
-    // holds back what it held back - the state says so - until the user sees the group
+    // holds back what it held back - the state says so - until the user sees the group. What it holds back is a row
+    // renamed and a row added: the group's keys change, whatever orders its rows
     @Test
     public void aGroupMadeAutomaticWhileNotSeenStaysBehindTillItIsSeen() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1312,6 +1313,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeManual", "{\"group\":\"l\",\"manual\":true}"));
         assertEquals("{}", callForm("activateTab", "{\"tab\":\"listFirst\"}"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"rename\"}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"add\"}"));
         assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
         assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
         // ... made automatic while its tab is not selected
@@ -1319,7 +1321,9 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeManual", "{\"group\":\"l\",\"manual\":false}"));
         assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
         assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
-        assertThat(names).hasText(new String[] {"a", "b!", "c"});
+        assertThat(names).hasCount(4); // ... the rows read: b renamed, d added, in whatever order the list shows them
+        for (String name : new String[] {"a", "b!", "c", "d"})
+            assertThat(row(form, "name", name)).hasCount(1);
         assertEquals("[false,false]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
     }
 
