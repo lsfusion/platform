@@ -195,22 +195,22 @@ public class GGroupObjectValue implements Serializable {
     public static final String KEY = "key"; // the public row-key field name (DISPLAY / React-key / diff-equality token;
                                             // resolvable too, but only where the group to look it up in is known)
     // ===== the ONE place that decides what a key IS in JS, so the canonical string below is built from the same
-    // decision - which makes `String(row.key) === toKeyString(types)` true by construction rather than by argument.
+    // decision - which makes `String(row.key) === toKeyString(form)` true by construction rather than by argument.
     // A feature that writes a key SOMEWHERE ELSE (a field pointing at another row) writes it through here too, or
     // `row.<field> === other.key` would not hold.
-    public static void setKey(JavaScriptObject row, GGroupObjectValue key, GObjectTypes types) {
-        writeKey(row, KEY, key, types);
+    public static void setKey(JavaScriptObject row, GGroupObjectValue key, GFormObjects form) {
+        writeKey(row, KEY, key, form);
     }
     // ... and so is a field that POINTS at a row (a tree row's `parent`), or `row.parent === other.key` would not hold
-    public static void writeKey(JavaScriptObject target, String field, GGroupObjectValue key, GObjectTypes types) {
+    public static void writeKey(JavaScriptObject target, String field, GGroupObjectValue key, GFormObjects form) {
         if (isNumberKey(key))
             writeKeyNum(target, field, numberKey(key));
         else
-            writeKeyStr(target, field, key.toKeyString(types));
+            writeKeyStr(target, field, key.toKeyString(form));
     }
     // whether a field holds that key as it is written - so a row that says it already is not rewritten
-    public static boolean isKeyAt(JavaScriptObject target, String field, GGroupObjectValue key, GObjectTypes types) {
-        return isNumberKey(key) ? isKeyNumAt(target, field, numberKey(key)) : isKeyStrAt(target, field, key.toKeyString(types));
+    public static boolean isKeyAt(JavaScriptObject target, String field, GGroupObjectValue key, GFormObjects form) {
+        return isNumberKey(key) ? isKeyNumAt(target, field, numberKey(key)) : isKeyStrAt(target, field, key.toKeyString(form));
     }
     // a key of ONE object or ONE number is that number in JS; anything else is its canonical string. Asked and
     // answered as two calls rather than as one nullable Double: a key of 0 is a perfectly good key, and a boxed
@@ -237,7 +237,7 @@ public class GGroupObjectValue implements Serializable {
     private static native boolean isKeyStrAt(JavaScriptObject t, String field, String v) /*-{ return t[field] === v; }-*/;
 
     // ===== the canonical string =====
-    // ENCODE computes: toKeyString(types) == String(row.key) — of one number or one object its digits; else its parts,
+    // ENCODE computes: toKeyString(form) == String(row.key) — of one number or one object its digits; else its parts,
     // one per object, joined with '|', each its value's text with '%' and '|' escaped (escapePart), or '%' for a null.
     // The string omits the object-instance identity, so a key resolves only within a known group: LOOKED UP among its
     // rows, or DECODED by its objects (fromKeyString) - a row handle or a raw GGV is what resolves on its own. No part
@@ -245,19 +245,19 @@ public class GGroupObjectValue implements Serializable {
     // several groups. A text changes only where a value holds a '|' or a '%': an id, a number, a date stay bare, as
     // every view reads `row.key`.
     private transient String keyString; // hot: computed per row per list rebuild + diff equality
-    public String toKeyString(GObjectTypes types) {
+    public String toKeyString(GFormObjects form) {
         if (keyString != null)
             return keyString;
-        return keyString = buildKeyString(types);
+        return keyString = buildKeyString(form);
     }
-    private String buildKeyString(GObjectTypes types) {
+    private String buildKeyString(GFormObjects form) {
         if (isNumberKey(this)) // the SAME decision the JS value is written by, so this is String() of it
             return jsNumberString(numberKey(this));
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < size; i++) {
             if (i > 0) b.append('|');
             Serializable value = getValue(i);
-            b.append(value == null ? "%" : escapePart(types.getObjectType(getKey(i)).formatKeyValue(value)));
+            b.append(value == null ? "%" : escapePart(form.getObject(getKey(i)).type.formatKeyValue(value)));
         }
         return b.toString();
     }
@@ -319,12 +319,12 @@ public class GGroupObjectValue implements Serializable {
     // rows apart within ONE group - every use that has a group (`byKey`, `keys`, the React key). A list an author
     // builds is scoped to nothing and can hold rows of several groups, and two of those can carry the same value; so
     // this names the objects the values are OF as well. Built ON the canonical string, so the two cannot part.
-    public String toIdentityString(GObjectTypes types) {
+    public String toIdentityString(GFormObjects form) {
         // how many ids follow, or an id could be read as part of the string
         StringBuilder b = new StringBuilder().append(size).append(':');
         for (int i = 0; i < size; i++)
             b.append(getKey(i)).append(':');
-        return b.append(toKeyString(types)).toString();
+        return b.append(toKeyString(form)).toString();
     }
 
     // the EXACT JS String(number) — the canonical string must match what a caller-passed native number coerces
@@ -350,12 +350,12 @@ public class GGroupObjectValue implements Serializable {
     // a fabricated row: the template cloned, then keyed by whatever `objects` resolves to - the ONE place a custom
     // surface mints a row, so its public `key` and its `objects` handle cannot end up saying different things
     // (replacing the handle alone leaves the key it was cloned with, pointing at another row entirely)
-    public static JavaScriptObject createRow(JavaScriptObject template, JavaScriptObject objects, GObjectTypes types) {
+    public static JavaScriptObject createRow(JavaScriptObject template, JavaScriptObject objects, GFormObjects form) {
         // a raw handle or a row of this form; anything else stays unkeyed
         GGroupObjectValue key = resolveObject(objects);
         JavaScriptObject created = GwtClientUtils.copyObject(template);
         if (key != null)
-            registerRow(created, key, types);
+            registerRow(created, key, form);
         else
             clearRowIdentity(created); // the clone copied the template's key AND handle; a row that resolves to nothing
                                        // must not answer with the template's identity to a diff or to a lookup
@@ -391,8 +391,8 @@ public class GGroupObjectValue implements Serializable {
     // controller). register = stamp the public `key` + the row-carried `objects` handle; resolve = a raw GGV passed
     // directly, OR a platform-built row (its `objects` handle, which a spread {...row} clone preserves). A bare scalar
     // key does NOT resolve — pass the row object or the raw GGV. =====
-    public static void registerRow(JavaScriptObject row, GGroupObjectValue key, GObjectTypes types) {
-        setKey(row, key, types);
+    public static void registerRow(JavaScriptObject row, GGroupObjectValue key, GFormObjects form) {
+        setKey(row, key, form);
         setRowObjects(row, key);
     }
     public static GGroupObjectValue resolveObject(JavaScriptObject objectOrRow) {

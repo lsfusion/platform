@@ -120,7 +120,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.GObject;
-import lsfusion.gwt.client.form.object.GObjectTypes;
+import lsfusion.gwt.client.form.object.GFormObjects;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.GToolbar;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
@@ -3058,11 +3058,11 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
     // the rows a platform grid has as selected, by their keys
-    private static String rowsSelected(GGridTable grid, GObjectTypes types) {
+    private static String rowsSelected(GGridTable grid, GFormObjects form) {
         ArrayList<String> selected = new ArrayList<>();
         rowSelectValues(grid).foreachEntry((key, value) -> {
             if (GridDataRecord.isRowSelect(value))
-                selected.add(key.toKeyString(types));
+                selected.add(key.toKeyString(form));
         });
         Collections.sort(selected);
         return String.join(",", selected);

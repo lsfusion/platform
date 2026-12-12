@@ -61,7 +61,7 @@ import lsfusion.gwt.client.form.filter.user.view.GFiltersHandler;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.GObject;
-import lsfusion.gwt.client.form.object.GObjectTypes;
+import lsfusion.gwt.client.form.object.GFormObjects;
 import lsfusion.gwt.client.form.object.table.GToolbar;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
 import lsfusion.gwt.client.form.object.table.controller.GComponentController;
@@ -1354,10 +1354,10 @@ public class GReactFormDataTest extends GWTTestCase {
         return selection != null ? " " + selection : "";
     }
     // ... and of the rows the view has: each by its key, selected (+) or no longer (-)
-    private static String describeRows(NativeHashMap<GGroupObjectValue, PValue> rows, GObjectTypes types) {
+    private static String describeRows(NativeHashMap<GGroupObjectValue, PValue> rows, GFormObjects form) {
         ArrayList<String> described = new ArrayList<>();
         if (rows != null)
-            rows.foreachEntry((key, value) -> described.add(key.toKeyString(types) + (PValue.getBooleanValue(value) ? "+" : "-")));
+            rows.foreachEntry((key, value) -> described.add(key.toKeyString(form) + (PValue.getBooleanValue(value) ? "+" : "-")));
         Collections.sort(described);
         return described.isEmpty() ? "" : " rows " + String.join(" ", described);
     }
