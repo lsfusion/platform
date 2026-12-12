@@ -39,6 +39,7 @@ public class ObjectView extends IdentityView<ObjectView, ObjectEntity> {
     public void customSerialize(ServerSerializationPool pool, DataOutputStream outStream) throws IOException {
         pool.serializeObject(outStream, groupObject);
         pool.writeString(outStream, ThreadLocalContext.localize(entity.getCaption()));
+        pool.writeString(outStream, getSID()); // its name, the one OBJECTS declares it by
 
         entity.baseClass.serialize(outStream);
     }

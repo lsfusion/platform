@@ -24,6 +24,7 @@ public class ClientObject extends ClientIdentityObject {
         groupObject = pool.deserializeObject(inStream);
 
         caption = pool.readString(inStream);
+        sID = pool.readString(inStream);
 
         baseClass = ClientTypeSerializer.deserializeClientClass(inStream);
     }
