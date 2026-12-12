@@ -128,7 +128,7 @@ A file is passed as the string of its text, or as an object: `{base64, fileName,
 
 An lsFusion object cannot be passed — its numeric id is passed instead. When an action parameter is typed by a class, the platform resolves the id to the object of that class — no manual lookup is needed. A row handle (`row.objects`) is not an object reference here: for a class-typed parameter the call fails, so pass the id.
 
-That id is the `row.key` of the object's row (see [Row identity](#row-identity-contract)) or an id-valued property on the form. A key read out of `data.<group>.byKey` or `data.<group>.keys` is a *string*, because keys of a JS object are always strings, and it can be passed as it is: a string given for a numeric or class-typed parameter is parsed as a number, an empty string gives `NULL`, and a string that is not a number is rejected.
+That id is `row.objectValues.<object>` of the object's row, by the object's name (see [Row identity](#row-identity-contract)), or an id-valued property on the form. A key read out of `data.<group>.byKey` or `data.<group>.keys` is a *string*, because keys of a JS object are always strings, and it can be passed as it is: a string given for a numeric or class-typed parameter is parsed as a number, an empty string gives `NULL`, and a string that is not a number is rejected. A key of a group of several objects is none of their ids.
 
 An error — a missing action or property, a script error, or a runtime exception — rejects the promise with its message.
 
@@ -255,7 +255,7 @@ controller.form.batch(() => {                     // one request, the tab select
 
 ### Value lookup {#looking-up-values}
 
-`getValues` asks the server for a capped suggestion list for a property — a suggestion list, not a full `SELECT DISTINCT` — and returns the `Promise` of the answer, `{ data: [ { displayString, rawString, objects }, ... ] }` — an item of the `'objects'` mode has its row's `key` too.
+`getValues` asks the server for a capped suggestion list for a property — a suggestion list, not a full `SELECT DISTINCT` — and returns the `Promise` of the answer, `{ data: [ { displayString, rawString, objects }, ... ] }` — an item of the `'objects'` mode has its row's `key` and `objectValues` too.
 
 A query too short for the server to search rejects it with the message the platform's editor shows then — "String too short to search", in the user's language —, as `form.exec` and `form.eval` reject with the server's message. An answer the server gave before it was sure the form's unsaved changes do not affect it contains `more` too — the `Promise` of the final answer.
 
@@ -284,7 +284,7 @@ The server looks a form's values up one lookup at a time: one it is still runnin
 
 Pass `item.objects` from an `'objects'` result straight back as a row, to act on the picked object: to the group's `.change`, to make it the current object, or as the `row` of a list property's `.change(value, row)` or `.exec(row)`. It is never a value: a handle passed as an FK value silently sets it to `NULL` (see [Value formats](#value-formats)), and an FK is set by the object's id.
 
-`item.key` is the key of that row, as the [form's state](#state) gives it, and names the row as a key does: the form's controller takes it among the rows the form has of the group, a member among the rows its view draws — a lookup finds rows the client may not have. In a group of a tree below its first it has the group's own objects only, while a row of the tree is keyed by the objects of the tree's groups above it too, so it does not name its row. Of a single-object group of a custom class it is the object's id, which a property whose change takes that object — an FK — is given as its value. Passed on as JSON, which keeps no handle, the answer names the row by the key.
+`item.key` is the key of that row, as the [form's state](#state) gives it, and names the row as a key does: the form's controller takes it among the rows the form has of the group, a member among the rows its view draws — a lookup finds rows the client may not have. In a group of a tree below its first it has the group's own objects only, while a row of the tree is keyed by the objects of the tree's groups above it too, so it does not name its row. Of a single-object group of a custom class it is the object's id, which a property whose change takes that object — an FK — is given as its value. `item.objectValues` are the values of the row's objects by their names, as a row has them ([Row identity](#row-identity-contract)): of any group, the id of an object of a custom class. Passed on as JSON, which keeps no handle, the answer names the row by the key and its objects by their values.
 
 ### The form's state {#state}
 
@@ -302,9 +302,9 @@ controller.form.state();
 //   groups: {
 //     l: {
 //       properties: { name: { caption: 'Item', type: 'string', askConfirm: false, noSort: false }, ... },
-//       current: { key: 17, current: true, cells: { name: { value: 'Milk', readOnly: true }, ... } },
+//       current: { key: 17, objectValues: { l: 17 }, current: true, cells: { name: { value: 'Milk', readOnly: true }, ... } },
 //       rowCount: 3,
-//       rows: [{ key: 17, current: true, cells: { ... } }, { key: 18, cells: { ... } }, ...],
+//       rows: [{ key: 17, objectValues: { l: 17 }, current: true, cells: { ... } }, { key: 18, objectValues: { l: 18 }, cells: { ... } }, ...],
 //       orders: [],
 //       filters: [{ property: 'quantity', compare: '>', value: 1, negation: false, or: false }],
 //       ...
@@ -331,7 +331,7 @@ A group has:
 | Field | What it holds |
 | --- | --- |
 | `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column and the property's own `readOnly` or `disabled`, which a cell has where its `READONLYIF` says nothing; of a panel property, its `value` for the current object and its attributes |
-| `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, which a method takes as the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
+| `rows` | Its rows, in the order the form shows them, each `{key, objectValues, cells}`: `key`, which a method takes as the row; `objectValues`, the values of its objects by their names — of an object of a custom class its id —, which a server call takes for a parameter of the object ([parameters](#parameters)) — a row of a tree's lower group has the objects of the groups above it too —; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key, objectValues}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
 | `current` | The current row, the object a row is, wherever it is among the rows; `null` while there is none. The current row has `current: true` |
 | `rowCount` | How many rows the client has — not how many the filters leave, which [`getStatistics`](#across-containers) with `'count'` asks the server |
 | `orders`, `filters` | Its sortings and its user filters, as `changeOrders` and `changeFilters` take them back; a group of a tree has none, the tree has them |
@@ -451,7 +451,7 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 | a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s as its moment, with an offset of at most 18 hours (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
 | an interval, a `COLOR` | in the same string format [received by the view](React_projection.md#values): `<from>.<to>` with the bounds in milliseconds, `#rrggbb`. A value of any other shape is refused |
 | `JSON` | a JS object or array, serialized as JSON |
-| an object (FK value) | the target object's id — `row.key` of its row (for a single-object group it already is its numeric id), or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |
+| an object (FK value) | the target object's id — `row.objectValues.<object>` of its row, or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |
 
 A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone, but a `ZDATETIME`'s offset, and must use a format of its class, as in the table. Any other string is refused, and so is a day its month does not have.
 
@@ -459,13 +459,14 @@ A value received by a view can be passed back to a member's `change` or as a con
 Passing a handle (`otherRow.objects`) as an FK value silently sets it to `NULL`, with no error. A handle is only for the row argument of a member's call and for `<group>.change`. To set an FK, pass the target object's id.
 :::
 
-The format is the same in the read direction: an object property's value arrives in the data row as this same numeric id, so it can be compared with the target row's `row.key` (in a single-object group) or passed back as an FK value without conversion.
+The format is the same in the read direction: an object property's value arrives in the data row as this same numeric id, so it can be compared with the target row's `row.objectValues.<object>` or passed back as an FK value without conversion.
 
 ```js
 // move an object to another parent and edit a primitive together:
-// the FK value is the target object's id (row.key of the target row), the primitive value is passed directly
+// the FK value is the target object's id (the target row's objectValues, by its object's name), the primitive value
+// is passed directly
 controller.batch(() => {
-    controller.i.parent.change(targetColumn.key, item);
+    controller.i.parent.change(targetColumn.objectValues.column, item);
     controller.i.value.change(5, item);
 });
 ```
@@ -537,7 +538,7 @@ A row is taken only where its group's rows are drawn, so there is always this vi
 
 A classic view has no such index, so its `changeProperty` takes the row or its handle.
 
-For a single-object group of a custom class the value of `row.key` numerically equals that object's id, so it can be passed as the target object's id to a server call or as an FK value — no separate property for the row's own id is needed.
+A row also has `objectValues`: the values of its objects, by their names — of an object of a custom class its id, of an object of a built-in class its value, as the row's other values are given —, the objects of the groups above it too in a tree's lower group. `row.objectValues.<object>` is what a server call takes for a parameter of the object and what an FK takes as its value — no separate property for the row's own id is needed. For a group of one object of a custom class, not a tree's lower one, the value of `row.key` numerically equals that object's id as well. `objectValues` is reserved for this, as `key` and `objects` are.
 
 If an explicit row argument is none of these, the platform does not silently fall back to the current row: the call fails with an error naming what was expected rather than acting on another row.
 

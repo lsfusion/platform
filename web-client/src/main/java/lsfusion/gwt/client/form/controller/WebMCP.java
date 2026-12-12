@@ -372,7 +372,7 @@ public class WebMCP {
             var form = context.form;
             if (!args.hasOwnProperty('batch')) { // one call, answered with what the method answers: `{result}`
                 var call = readCall(form, args);
-                return $wnd.Promise.resolve(invokeMethod(context, call)).then(call.method.answer).then(function (answer) {
+                return $wnd.Promise.resolve(invokeMethod(context, call)).then(function (answer) {
                     return { result: answer };
                 });
             }
@@ -496,9 +496,9 @@ public class WebMCP {
         }
         registerTool({
             name: 'lsfusion_client_state',
-            description: "Read what the application's client has where the user works, as data; it changes nothing. With `form`, the state of that form: whether it is the current one; its properties and filter groups of no group; its tabs and the containers that collapse (`components`), each whether it is active or collapsed — a tab `hidden` there is not shown, which `activateTab` refuses; a popup container collapsed while it is closed —; its groups — each with its properties, its rows with their `key` and cells and the current row, a list's group with its sortings, user filters and filter groups —; and its trees, with their sortings and user filters. `rows` are the rows the client has, which may be fewer than the filters leave: `rowCount` counts them, before `filter` narrows them; how many the server has is lsfusion_client's `getStatistics` with `count`. A property's `pending` says the server holds its values back — the value given is the one the client has, which may not be current —; its `component` is where it is — the entry of `components` it is, or else the nearest it is in —, and each entry's `parent` the one that entry is in: from that entry up, a tab whose `active` is `false` and a container whose `collapsed` is `true` hide it. A group's `updatePending` says the server holds back its rows — while its update is manual or all the places on the form that need them are hidden — or anything else its manual update alone holds back; only a property's `pending` says the server holds its values back while the user does not see it. With no `form`, the navigator's state: `forms`, the open forms by their addresses — one still `loading` by its caption, with its name only where it opens into a `FORMS` window —, `current: true` the one the user is in, `blocked: true` one that a modal form opened from it masks; and `windows`, the navigator's elements in each window — in the mobile layout, where the navigator is a menu of all its elements, none: `menu` gives them.\n\n" +
+            description: "Read what the application's client has where the user works, as data; it changes nothing. With `form`, the state of that form: whether it is the current one; its properties and filter groups of no group; its tabs and the containers that collapse (`components`), each whether it is active or collapsed — a tab `hidden` there is not shown, which `activateTab` refuses; a popup container collapsed while it is closed —; its groups — each with its properties, its rows with their `key`, `objectValues` and cells and the current row, a list's group with its sortings, user filters and filter groups —; and its trees, with their sortings and user filters. `rows` are the rows the client has, which may be fewer than the filters leave: `rowCount` counts them, before `filter` narrows them; how many the server has is lsfusion_client's `getStatistics` with `count`. A property's `pending` says the server holds its values back — the value given is the one the client has, which may not be current —; its `component` is where it is — the entry of `components` it is, or else the nearest it is in —, and each entry's `parent` the one that entry is in: from that entry up, a tab whose `active` is `false` and a container whose `collapsed` is `true` hide it. A group's `updatePending` says the server holds back its rows — while its update is manual or all the places on the form that need them are hidden — or anything else its manual update alone holds back; only a property's `pending` says the server holds its values back while the user does not see it. With no `form`, the navigator's state: `forms`, the open forms by their addresses — one still `loading` by its caption, with its name only where it opens into a `FORMS` window —, `current: true` the one the user is in, `blocked: true` one that a modal form opened from it masks; and `windows`, the navigator's elements in each window — in the mobile layout, where the navigator is a menu of all its elements, none: `menu` gives them.\n\n" +
                 "The form, each of its properties, each container of its `components` and each element of the navigator also have `debugInfo`, what its detailed tooltip shows — whether the user is shown it or not —, each field where it has one: its `canonicalName`, and `declaration`, where it is declared, `{module, path, line, column}`, from 1, the `path` of the module's file as lsfusion_files_read takes it, none of a module no file has; `metacode: true` inside a metacode the file does not have expanded: the file has the `@` statement, and the line counts the code the metacodes generate as if the file had it. The form's is its `FORM` statement — of a form a metacode makes, the one the metacode generates —; with no `path` where a customization code declares the form, a form opened with its own customization code among them; none of a form the platform makes. A component's is the `NEW` statement of the design that creates it, with no `canonicalName`: its name is its key. A property also has the captions of its `objects`, its `sid` on the form and `formDeclaration`, where the form declares it, as `declaration` with no `module`; one that is not an action also its `table`, its signature — `class`, the caption of the class of its value, and `params`, of its parameters', `null` for one of none — and its `script`.\n\n" +
-                "Its names, keys and values are those lsfusion_client takes: a form by the `name`, `label` and `window` of its entry — one still `loading` takes no call —; a group, a tree, a property, a filter group, a tab, a container that collapses, an element of the navigator by its name; a row by its `key`, as `row`; a value as a method takes one — a change one of the kind its entry's `changeType` says, where it has one; a date its ISO string, a time or a date and time with seconds and milliseconds, a `ZDATETIME` its moment in UTC. Each call reads the client anew.",
+                "Its names, keys and values are those lsfusion_client takes: a form by the `name`, `label` and `window` of its entry — one still `loading` takes no call —; a group, a tree, a property, a filter group, a tab, a container that collapses, an element of the navigator by its name; a row by its `key`, as `row`, and lsfusion_eval and lsfusion_exec its object by its value in the row's `objectValues`, the values of its objects by their names — of an object of a custom class its id —, as `params` take one, which a key of several objects is not; a value as a method takes one — a change one of the kind its entry's `changeType` says, where it has one; a date its ISO string, a time or a date and time with seconds and milliseconds, a `ZDATETIME` its moment in UTC. Each call reads the client anew.",
             inputSchema: {
                 type: 'object',
                 properties: {
@@ -572,25 +572,27 @@ public class WebMCP {
 
     // THE FORM'S METHODS lsfusion_client calls - the form's controller's (GReactFormData.addFormMethods,
     // GFormController.addFormVerbs) that JSON can call: each with the names of its arguments, in the order the method
-    // takes them, and what it does, as the tool's description says it of each; `answer`, what the tool makes of what
-    // the method answers with, where that is no JSON. A row is a handle a view has, and JSON has none: a `row` is
-    // given by its key, which the page shows, and read here (readRow) - beside a `group` a row of the group, beside a
-    // `property` a row of the property's group -, and where the controller's method takes the row in no place of its
-    // own - with the value's, among its options -, `call` says how it is called. What takes an element
-    // or a function is not here (startEditing, stopEditing, isEditing, batch), nor are the controller's calls of the
-    // logic (exec, eval, evalAction, change, mcp), which lsfusion_eval and lsfusion_exec are, nor a view's own filters
-    // of the rows it draws (changeViewFilters), which the agent is no view to state: a table's user filters are its
-    // changeFilters - nor the form's state (state), a read, which lsfusion_client_state is, as the navigator's is.
+    // takes them, and what it does, as the tool's description says it of each. A row is a handle a view has, and JSON
+    // has none: a `row` is given by its key, which the page shows, and read here (readRow) - beside a `group` a row of
+    // the group, beside a `property` a row of the property's group -, and where the controller's method takes the row
+    // in no place of its own - with the value's, among its options -, `call` says how it is called. What takes an
+    // element or a function is not here (startEditing, stopEditing, isEditing, batch), nor are the controller's calls
+    // of the logic (exec, eval, evalAction, change, mcp), which lsfusion_eval and lsfusion_exec are, nor a view's own
+    // filters of the rows it draws (changeViewFilters), which the agent is no view to state: a table's user filters are
+    // its changeFilters - nor the form's state (state), a read, which lsfusion_client_state is, as the navigator's is.
     // `alone`: a method that is not made in a batch (`batch`) - it answers something, which it asks the server for
     // (GFormController.getBatchOrClosedRefusal), or it is what the user does with the form itself (activate, close),
     // whose requests - the form's focus, its close - a batch does not carry
     private static native JavaScriptObject getFormMethods()/*-{
         // a lookup's answer: its last one - the server answers before it is sure of the form's unsaved changes, and
-        // then again, in `more` -, each value as its strings, and of a row - the objects mode - the row's key, which
-        // JSON has of it where the `objects` handle is none; JSON leaves the key out where there is none
-        function lookupAnswer(answer) {
-            return answer.more ? answer.more.then(lookupAnswer) : answer.data.map(function (value) {
-                return { displayString: value.displayString, rawString: value.rawString, key: value.key };
+        // then again, in `more` -, each value as its strings, and of a row - the objects mode - what names the row as
+        // the form's state names one: its key, which JSON has of it where the `objects` handle is none, and its objects'
+        // values, as JSON has them (GGroupObjectValue.writeObjectValues); JSON leaves them out where there are none
+        function lookupAnswer(answer, form) {
+            return answer.more ? answer.more.then(function (more) { return lookupAnswer(more, form); }) : answer.data.map(function (value) {
+                var row = @lsfusion.gwt.client.form.object.GGroupObjectValue::fromHandle(*)(value.objects);
+                return { displayString: value.displayString, rawString: value.rawString, key: value.key,
+                    objectValues: row != null ? row.@lsfusion.gwt.client.form.object.GGroupObjectValue::writeObjectValues(*)(form.@GFormController::form, @lsfusion.gwt.client.form.property.GValueFormat::JSON) : undefined };
             });
         }
         return {
@@ -602,13 +604,15 @@ public class WebMCP {
                 call: function (form, controller, given, row) {
                     return row != null ? controller.changeProperty(given.property, row, given.value) : controller.changeProperty(given.property, given.value);
                 } },
-            getValues: { alone: true, takes: ['property', 'row', 'value', 'options'], answer: lookupAnswer,
-                // ... and this one the row among its options, options of another shape the controller refuses
+            getValues: { alone: true, takes: ['property', 'row', 'value', 'options'],
+                // ... and this one the row among its options, options of another shape the controller refuses; its
+                // answer is made JSON here, where the form is, which a row's objects' values are written by
                 call: function (form, controller, given, row) {
                     var options = given.options, isOptions = options == null || @lsfusion.gwt.client.base.GwtClientUtils::isJSObject(*)(options);
-                    return controller.getValues(given.property, given.value, row != null && isOptions ? Object.assign({}, options, { row: row }) : options);
+                    return controller.getValues(given.property, given.value, row != null && isOptions ? Object.assign({}, options, { row: row }) : options)
+                            .then(function (answer) { return lookupAnswer(answer, form); });
                 },
-                does: "The values the form suggests for the property in `row` - with no `row`, in the current row -, by the text `value`, `''` for any. `options`, any of `{mode, count}`: `mode` is `objects`, the objects the property's value is picked among (the default), `values`, the values the property has, or `change`, what its change suggests; `count`, how many more than the server suggests at once. Answers `[{displayString, rawString, key}]`, each value as it is shown and as it is typed, and, in the `objects` mode, `key`, the key of the row of the property's group the value is of, which a call takes as its `row` as **Rows** says. Of a group of one object of a custom class it is the object's id, which `changeProperty` takes as the value of a property whose change takes such an object too. In a group of a tree below its first the key has the group's own objects only, while a row of the tree is keyed by the objects of the tree's groups above it too: there it does not name its row." },
+                does: "The values the form suggests for the property in `row` - with no `row`, in the current row -, by the text `value`, `''` for any. `options`, any of `{mode, count}`: `mode` is `objects`, the objects the property's value is picked among (the default), `values`, the values the property has, or `change`, what its change suggests; `count`, how many more than the server suggests at once. Answers `[{displayString, rawString, key, objectValues}]`, each value as it is shown and as it is typed, and, in the `objects` mode, `key`, the key of the row of the property's group the value is of, which a call takes as its `row` as **Rows** says, and `objectValues`, the values of its objects by their names. Of a group of one object of a custom class the key is the object's id, which `changeProperty` takes as the value of a property whose change takes such an object too. In a group of a tree below its first the key and `objectValues` have the group's own objects only, while a row of the tree is keyed by the objects of the tree's groups above it too: there they do not name its row." },
             changeOrders: { takes: ['table', 'orders'],
                 does: "The table's sortings. An array `[{property, desc}]` states them all, in the order of their priority, `[]` none. One `{property, desc}`, not in an array, changes the sorting by that property, and with no `desc` removes it." },
             changeFilters: { takes: ['table', 'conditions'],

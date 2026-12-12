@@ -2,6 +2,7 @@ package lsfusion.gwt.client.form.object;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.base.GwtClientUtils;
+import lsfusion.gwt.client.form.property.GValueFormat;
 
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
@@ -198,8 +199,11 @@ public class GGroupObjectValue implements Serializable {
     // decision - which makes `String(row.key) === toKeyString(form)` true by construction rather than by argument.
     // A feature that writes a key SOMEWHERE ELSE (a field pointing at another row) writes it through here too, or
     // `row.<field> === other.key` would not hold.
-    public static void setKey(JavaScriptObject row, GGroupObjectValue key, GFormObjects form) {
+    // Beside the key it writes the values of the objects the key holds (OBJECT_VALUES), as a value format has them - a
+    // view's row JS, the form's state JSON -: together they name a row
+    public static void setKey(JavaScriptObject row, GGroupObjectValue key, GFormObjects form, GValueFormat format) {
         writeKey(row, KEY, key, form);
+        GwtClientUtils.setField(row, OBJECT_VALUES, key.writeObjectValues(form, format));
     }
     // ... and so is a field that POINTS at a row (a tree row's `parent`), or `row.parent === other.key` would not hold
     public static void writeKey(JavaScriptObject target, String field, GGroupObjectValue key, GFormObjects form) {
@@ -331,6 +335,25 @@ public class GGroupObjectValue implements Serializable {
     // to, incl. -0/exponent edge cases Java formatting would diverge on
     private static native String jsNumberString(double value) /*-{ return String(value); }-*/;
 
+    // ===== a row's OBJECTS' VALUES, `objectValues`: the values the key holds, by the names of their objects - of an
+    // object of a custom class its id -, written as the row's other values are (format). What a server call takes for a
+    // parameter of an object (controller.form.exec / eval, the page's lsfusion_eval), which the key is not where it has
+    // several objects - a key of a tree's lower group has the objects of the groups above it too, and so has this.
+    // Reserved beside `key` and `objects`: a property or a column of that name is overwritten in a row, as one named
+    // `key` is. Each row its own, as its other values: a key is one for every form of the client (checkTwins), and the
+    // names its values go by are the form's. What it says the key says, so a diff of the rows leaves it out, as it does
+    // the handle (GSimpleStateTableView.diff)
+    public static final String OBJECT_VALUES = "objectValues";
+    public JavaScriptObject writeObjectValues(GFormObjects form, GValueFormat format) {
+        JavaScriptObject values = GwtClientUtils.newBareObject(); // keyed by names of the form's
+        for (int i = 0; i < size; i++) {
+            GObject object = form.getObject(getKey(i));
+            Serializable value = getValue(i);
+            GwtClientUtils.setField(values, object.sID, value != null ? format.convert(object.type, null, object.type.convertKeyValue(value)) : null);
+        }
+        return values;
+    }
+
     // ===== row identity: a platform-built row JS object (react-projected AND classic CUSTOM) carries its internal
     // GGroupObjectValue in an ENUMERABLE `objects` field — the same public field name CustomCellRenderer already uses, so
     // every CUSTOM surface (group rows + cell renderer) resolves rows uniformly. It joins `key`/`current` as a reserved
@@ -363,10 +386,12 @@ public class GGroupObjectValue implements Serializable {
     }
 
     // both halves of a row's identity at once: the handle resolution reads, and the public key a diff and an index
-    // compare by. Dropping one and keeping the other is what lets a fabricated row say it is its template
+    // compare by - and its objects' values, which say what the key does. Dropping one and keeping the other is what
+    // lets a fabricated row say it is its template
     private static void clearRowIdentity(JavaScriptObject row) {
         clearRowObjects(row);
         clearRowKey(row);
+        GwtClientUtils.deleteField(row, OBJECT_VALUES);
     }
     private static native void clearRowKey(JavaScriptObject row) /*-{ delete row[@lsfusion.gwt.client.form.object.GGroupObjectValue::KEY]; }-*/;
 
@@ -388,11 +413,11 @@ public class GGroupObjectValue implements Serializable {
     private static native Object asObject(JavaScriptObject handle) /*-{ return handle; }-*/;
 
     // ===== the row-identity API, shared by every surface (react projection + classic CUSTOM views + the form-level
-    // controller). register = stamp the public `key` + the row-carried `objects` handle; resolve = a raw GGV passed
-    // directly, OR a platform-built row (its `objects` handle, which a spread {...row} clone preserves). A bare scalar
-    // key does NOT resolve — pass the row object or the raw GGV. =====
+    // controller). register = stamp the public `key` + the row-carried `objects` handle, and the objects' values the
+    // key holds; resolve = a raw GGV passed directly, OR a platform-built row (its `objects` handle, which a spread
+    // {...row} clone preserves). A bare scalar key does NOT resolve — pass the row object or the raw GGV. =====
     public static void registerRow(JavaScriptObject row, GGroupObjectValue key, GFormObjects form) {
-        setKey(row, key, form);
+        setKey(row, key, form, GValueFormat.JS);
         setRowObjects(row, key);
     }
     public static GGroupObjectValue resolveObject(JavaScriptObject objectOrRow) {

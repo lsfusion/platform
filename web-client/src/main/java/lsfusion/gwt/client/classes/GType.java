@@ -98,7 +98,10 @@ public abstract class GType implements Serializable {
     // an object's value is its long id (GObjectType)
     public abstract GDataType getDataType();
 
-    // a value of an object of this type as a row's key writes it, exactly, in no locale (GGroupObjectValue.toKeyString)
+    // a value of an object of this type in a row's key as a typed value - of a custom class the object's id -, which a
+    // row gives by the object's name, as JS or JSON has a cell's value (GGroupObjectValue.writeObjectValues)
+    public abstract PValue convertKeyValue(Serializable value);
+    // ... and as the row's key writes it, exactly, in no locale (GGroupObjectValue.toKeyString)
     public abstract String formatKeyValue(Serializable value);
     // ... and back, as the type reads such a text - coerced, as a paste or an agent's value is: an integer's 1.25 as 1 -,
     // null for a text it reads no value of; the key does not say its values' types, its group's objects do

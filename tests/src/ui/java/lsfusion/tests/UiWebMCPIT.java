@@ -870,6 +870,8 @@ public class UiWebMCPIT extends UiTest {
                 cKey = row(form, "name", "c").getAttribute("lsfusion-row");
         assertEquals("[[\"a\"," + aKey + "],[\"b\"," + bKey + "],[\"c\"," + cKey + "]]", found);
         assertEquals(cKey, call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX LONG(i) IF UiWebMCP.uiWebMCPName(i) = 'c'; }\",\"form\":{}}", VALUES));
+        // ... and its objects' values by their names, as the state gives a row's
+        assertEquals("{\"i\":" + cKey + "}", call(CLIENT_TOOL, lookup, "answer => JSON.stringify(answer.result.find(value => value.rawString === 'c').objectValues)"));
 
         // ... given back as `row`, as the answer has it
         String c = call(CLIENT_TOOL, lookup, "answer => JSON.stringify(answer.result.find(value => value.rawString === 'c').key)");
@@ -1041,6 +1043,20 @@ public class UiWebMCPIT extends UiTest {
                 callForm("changeProperty", "{\"property\":\"n.note\",\"row\":1001,\"value\":\"x\"}"));
         String noNumber = callForm("changeObject", "{\"group\":\"n\",\"row\":\"many\"}");
         assertTrue(noNumber, noNumber.startsWith(CLIENT_TOOL + " error: 'many' is no row the form has of group 'n'"));
+    }
+
+    // A ROW GIVES THE VALUES OF ITS OBJECTS BY THEIR NAMES, `objectValues`, beside its key: what a script's params take
+    // for the objects - a key of several objects is none of their ids
+    @Test
+    public void aScriptTakesTheObjectsOfARowByTheirValues() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedMany");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPPairs");
+        assertThat(row(form, "second", "c")).hasCount(1);
+        String pair = call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"p\"]}}", "answer => { var values ="
+                + " answer.groups.p.rows.find(row => row.cells.second.value === 'c').objectValues; return values.a + ',' + values.b; }");
+        assertEquals("a/c", call("lsfusion_eval", "{\"script\":\"run(UiWebMCP.UiWebMCPItem a, UiWebMCP.UiWebMCPItem b) {"
+                + " RETURN UiWebMCP.uiWebMCPName(a) + '/' + UiWebMCP.uiWebMCPName(b); }\",\"form\":{},\"params\":[" + pair + "]}", VALUES));
     }
 
     // a lookup reads as many more values as the call asks - the server answering it at once, and in the request the form

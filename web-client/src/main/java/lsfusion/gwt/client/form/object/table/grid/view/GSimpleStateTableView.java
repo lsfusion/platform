@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.form.object.table.grid.view;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsDate;
 import com.google.gwt.dom.client.Element;
@@ -677,10 +678,14 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
         if(prevList == null)
             prevList = GwtClientUtils.emptyArray();
 
+        // what a row's identity holds - its handle, and its objects' values, which say what its key does - is no content
+        JsArrayString identity = JavaScriptObject.createArray().cast();
+        identity.push(objectsField);
+        identity.push(GGroupObjectValue.OBJECT_VALUES);
         ArrayList<Change<V>> diff = buildDiff(list, prevList, 10, 10, (to, from) -> {
                                                     if(!JSValueConverter.toString(GwtClientUtils.call(getObjectString, to)).equals(JSValueConverter.toString(GwtClientUtils.call(getObjectString, from))))
                                                         return noDiffObjects ? 100000 : 1;
-                                                    return GwtClientUtils.plainEquals(to, from, objectsField) ? 0 : 1;
+                                                    return GwtClientUtils.plainEquals(to, from, identity) ? 0 : 1;
                                                 }, removeFirst);
         for (Change<V> vChange : diff) {
             vChange.apply(proceed);

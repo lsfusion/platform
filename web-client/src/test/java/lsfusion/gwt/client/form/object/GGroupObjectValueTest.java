@@ -201,13 +201,16 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertNull(GGroupObjectValue.fromKeyString(group, "%")); // a null
     }
 
-    // an object's id read exactly - past 2^53 too, the id the server finds the object by -, another spelling of it as a
-    // number
+    // an object's id read exactly - past 2^53 too, the id the server finds the object by - and written back so in a key
+    // of several parts, as the row is looked up (GFormController.readRow) - a key of one id is the JS number it is
+    // (writeKey) -; another spelling of it as a number
     public void testAnIdIsReadExactly() {
         object(10, GObjectType.instance);
         object(11, GIntegerType.instance);
 
-        assertEquals(9007199254740993L, valueAt(GGroupObjectValue.fromKeyString(group, "9007199254740993|1"), 0));
+        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, "9007199254740993|1");
+        assertEquals(9007199254740993L, valueAt(read, 0));
+        assertEquals("9007199254740993|1", read.toKeyString(form));
         assertEquals(5L, valueAt(GGroupObjectValue.fromKeyString(group, "5.0|1"), 0));
     }
 

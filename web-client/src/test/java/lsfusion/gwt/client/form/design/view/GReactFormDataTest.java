@@ -1488,6 +1488,16 @@ public class GReactFormDataTest extends GWTTestCase {
             assertNotNull(field(field(f.sb.controller, "items"), "panel"));
         }
     }
+    // A ROW GIVES THE VALUES OF ITS OBJECTS, by their names, beside its key - what a server call takes for their
+    // parameters, which a key of several objects is not -, as it gives its other values
+    public void testARowGivesItsObjectsValues() {
+        Fixture f = new Fixture();
+        assertEquals("{\"item\":1}", GwtClientUtils.jsonStringify(field(f.row("1"), "objectValues")));
+        assertEquals("{\"item\":2}", GwtClientUtils.jsonStringify(field(f.row("2"), "objectValues")));
+        Fixture strings = new Fixture(Fixture::keyByStrings); // of a built-in class, its value - the key escaping it
+        GFormChanges rows = new GFormChanges(); rows.gridObjects.put(strings.group, rows(new GGroupObjectValue(10, "a|b"))); strings.apply(rows);
+        assertEquals("{\"item\":\"a|b\"}", GwtClientUtils.jsonStringify(field(strings.row("a%7Cb"), "objectValues")));
+    }
 
     public void testCellUpdateIsIsolatedAndKeepsOldSnapshots() {
         Fixture f = new Fixture();

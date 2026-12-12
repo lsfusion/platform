@@ -377,11 +377,10 @@ public class GFormState {
         setField(node, "rowCount", (Double) (double) index.result);
         setField(node, "rows", rows);
     }
-    // ... a row: its key, as the page shows it, whether it is the current one, the cells of the
-    // group's columns, and what the group's readers say of it - its colors, whether it is selected
+    // ... a row: what names it (writeRowKey), whether it is the current one, the cells of the group's columns, and what
+    // the group's readers say of it - its colors, whether it is selected
     private JavaScriptObject writeRow(GGroupController controller, ArrayList<RowsProperty> columns, GGroupObjectPropertyReader[] rowReaders, GGroupObjectValue key, boolean current) {
-        JavaScriptObject row = newObject();
-        GGroupObjectValue.setKey(row, key, model);
+        JavaScriptObject row = writeRowKey(key);
         setFlag(row, "current", current);
         JavaScriptObject cells = newBareObject();
         for (RowsProperty column : columns)
@@ -391,14 +390,21 @@ public class GFormState {
             emitAttribute(row, reader, controller.getRowAttributeAt(reader, key), null, GValueFormat.JSON);
         return row;
     }
-    // ... and of a tree's, where it hangs - the row it hangs under, by its group and its key, null at the top -, whether
-    // it has children, and whether it is open
+    // ... what names a row of a group: its key, as the page shows it, which a call takes as the row, and the values of
+    // its objects by their names, which a server call takes for their parameters (GGroupObjectValue.OBJECT_VALUES)
+    private JavaScriptObject writeRowKey(GGroupObjectValue key) {
+        JavaScriptObject row = newObject();
+        GGroupObjectValue.setKey(row, key, model, GValueFormat.JSON);
+        return row;
+    }
+    // ... and of a tree's, where it hangs - the row it hangs under, by its group and as a row is named (writeRowKey): the
+    // window may leave it out, and of a tree of one group the row's own objects' values are not its -, null at the
+    // top -, whether it has children, and whether it is open
     private void writeTreeRow(JavaScriptObject row, GGroupObject parentGroup, GGroupObjectValue parentKey, boolean hasChildren, boolean expanded) {
         JavaScriptObject parent = null;
         if (parentKey != null) {
-            parent = newObject();
+            parent = writeRowKey(parentKey);
             setField(parent, "group", parentGroup.getSID());
-            GGroupObjectValue.setKey(parent, parentKey, model);
         }
         setField(row, "parent", parent);
         setField(row, "hasChildren", hasChildren);

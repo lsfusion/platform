@@ -159,14 +159,14 @@ function replaceField(obj, propertyName, newValue) {
     return { ...obj, [propertyName] : newValue };
 }
 
-function plainEquals(object1, object2, ignoreField) {
+function plainEquals(object1, object2, ignoreFields) {
     if(object1 === object2)
         return true;
 
     var object1Keys = Object.keys(object1);
     var object2Keys = Object.keys(object2);
 
-    return !(object1Keys.length !== object2Keys.length || (object1Keys.find(function (object1Key) { return object1Key !== ignoreField && object1[object1Key] !== object2[object1Key]}) !== undefined));
+    return !(object1Keys.length !== object2Keys.length || (object1Keys.find(function (object1Key) { return ignoreFields.indexOf(object1Key) < 0 && object1[object1Key] !== object2[object1Key]}) !== undefined));
 }
 
 function jsDateEquals(date1, date2) {

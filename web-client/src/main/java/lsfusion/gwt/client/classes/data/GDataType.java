@@ -32,11 +32,16 @@ public abstract class GDataType extends GType implements GClass {
     public PValue parseISOString(String value) throws ParseException {
         return null;
     }
-    // a row's key writes a value as this exact text - a date or a time not by its DTO's toString, which is no text of
+    // a value in a row's key as a typed value, made one as a cell's value is (GFormChanges.remapValues)
+    @Override
+    public PValue convertKeyValue(Serializable value) {
+        return PValue.convertFileValue(value);
+    }
+    // ... which a row's key writes as this exact text - a date or a time not by its DTO's toString, which is no text of
     // it (assert false) -, and reads such a text back as parseISOString reads it
     @Override
     public String formatKeyValue(Serializable value) {
-        return formatISOString(PValue.convertFileValue(value));
+        return formatISOString(convertKeyValue(value));
     }
     @Override
     public Serializable parseKeyValue(String text) throws ParseException {

@@ -242,9 +242,9 @@ title: 'Rules: custom views'
    value is the numeric identifier. Object links
    (`assignedTo(s)`, `customer(o)`) are needed there in exactly
    that form: by the identifier the view lays rows out into
-   cells, matches a row with a row of another group — in a
-   single-object group of a custom class a row's `row.key`
-   numerically equals that object's identifier — and writes
+   cells, matches a row with a row of another group — a row's
+   `row.objectValues.<object>` is the identifier of its object
+   of a custom class — and writes
    the link back through the property's member
    (`.change(id, row)`). So in such a
    container the assistant MAY add an object-valued property

@@ -45,7 +45,7 @@ The names of the object fields correspond to the names of the properties on the 
 
 The property values are converted to JS values in the same way as in the rows of a [React view](React_projection.md#values): for example, values of the date and time classes are passed as `Date`, and `JSON` — as a parsed object. A property whose value is an object arrives as that object's numeric id — the same id an object is passed by in [FK writes and server calls](Form_and_navigator_controllers.md#value-formats).
 
-Each object also contains the same `key` and `objects` as a row of a React view ([Row identity](Form_and_navigator_controllers.md#row-identity-contract)). The names `key` and `objects` are reserved for row identity.
+Each object also contains the same `key`, `objects` and `objectValues` as a row of a React view ([Row identity](Form_and_navigator_controllers.md#row-identity-contract)): `objectValues` are the values of its objects by their names — of an object of a custom class its id —, which a server call takes for a parameter of the object. The names `key`, `objects` and `objectValues` are reserved for row identity: a property of one of these names is overwritten in the object.
 
 As its fourth argument, `options`, `update` receives the value of the group's [`OPTIONS`](Object_blocks.md#objects) option (a parsed JSON).
 
@@ -76,7 +76,7 @@ The methods of the local controller passed to _render_ and _update_, internal he
 | `getPropertyValues(property, value[, mode], ok[, fail[, count]])` | a server suggestion list for the property's values |
 | `getValues(property, value, ok[, fail])` | shorthand for `getPropertyValues(property, value, ok, fail)` in the default `'objects'` mode |
 | `getObjects(object)` | the row's `objects` handle. A handle passed directly is returned as is. A bare key or an object without a platform handle gives `null` |
-| `createObject(object, objects)` | a shallow copy of `object` with the `key` and `objects` of the supplied row or handle. If `objects` identifies no row, the copy has neither field |
+| `createObject(object, objects)` | a shallow copy of `object` with the `key`, `objects` and `objectValues` of the supplied row or handle. If `objects` identifies no row, the copy has none of these fields |
 | `getObjectsString(object)` | the string used to match rows in `diff`. For a row or handle it equals `String(row.key)`. For an unresolved object it is `String(object.key)`, and for a primitive or `null` it is `String(object)` |
 | `isList()` | `true` for an object group's view |
 | `isTabFocusable()` | whether the view's input belongs in the Tab order. Always `true` for a group |
@@ -223,7 +223,7 @@ The methods of the controller passed to the _update_ function, internal helpers 
 | `isList()` | `false` for a property, including one drawn in a table cell |
 | `isTabFocusable()` | whether the view's input belongs in the Tab order. On a panel this follows the property's focusability, in a table cell it is `false` |
 | `getObjects(object)` | the array item's `objects` field, or `undefined` if absent. Passing `null` or omitting the item throws a `TypeError` |
-| `createObject(object, objects)` | a shallow copy of the item. A platform row or handle supplies both `key` and `objects`. Any other `objects` value replaces just that field |
+| `createObject(object, objects)` | a shallow copy of the item. A platform row or handle supplies its `key`, `objects` and `objectValues`. Any other `objects` value replaces just that field |
 | `getObjectsString(object)` | the identity used by `diff` and `changeProperty` |
 | `diff(list, fnc[, noDiffObjects][, removeFirst])` | compute the changes of a value array — like the [`diff` method of an object group](#diff); the items are matched by their `objects` field |
 | `getColorThemeName()` | the current color theme name: `'LIGHT'` or `'DARK'` |

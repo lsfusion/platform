@@ -769,8 +769,9 @@ public class GFormControllerTest extends GWTTestCase {
             JavaScriptObject items = field(field(state, "groups"), "items");
             rows[i] = jsonStringify(field(items, "rows"));
             columns[i] = jsonStringify(field(items, "properties"));
-            assertTrue(rows[i], rows[i].startsWith("[{\"key\":1,\"current\":true,\"cells\":{\"price\":{\"value\":5"));
-            assertTrue(rows[i], rows[i].contains("{\"key\":2,\"cells\":{\"price\":{\"value\":7"));
+            // each row named by its key and by the values of its objects, which a server call takes for their parameters
+            assertTrue(rows[i], rows[i].startsWith("[{\"key\":1,\"objectValues\":{\"item\":1},\"current\":true,\"cells\":{\"price\":{\"value\":5"));
+            assertTrue(rows[i], rows[i].contains("{\"key\":2,\"objectValues\":{\"item\":2},\"cells\":{\"price\":{\"value\":7"));
             assertEquals("2", jsonStringify(field(items, "rowCount")));
             assertEquals(react ? null : "\"grid\"", jsonStringify(field(items, "listView"))); // no view to switch where React draws the rows
             userFilters[i] = jsonStringify(field(items, "filter")) + jsonStringify(field(items, "filterProperties"));

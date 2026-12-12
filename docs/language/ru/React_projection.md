@@ -66,6 +66,7 @@ title: 'Проекция формы'
 | `current` | Является ли строка текущей в своей группе (`true` или `false`) |
 | `<integrationSID>` | Каждое списочное свойство — объект `{ value, ...атрибуты ячейки }` по интеграционному SID этого свойства; значение читается как `.value` |
 | `objects` | Непрозрачный дескриптор строки, по которому контроллер адресует строку |
+| `objectValues` | Значения объектов строки по их именам — у объекта пользовательского класса его id —: то, что серверный вызов принимает параметром объекта, а FK — значением ([Идентификация строки](Form_and_navigator_controllers.md#row-identity-contract)) |
 | `background`, `foreground`, `selected` | Собственные [опции отображения](#display-options) строки: её цвета фона и текста и признак выделения |
 
 #### Узел без строк {#node-without-rows}
@@ -130,7 +131,7 @@ title: 'Проекция формы'
 
 | Где | Что зарезервировано |
 | --- | --- |
-| Строка | `key`, `current`, `objects`, `background`, `foreground`, `selected` — у строки [дерева](React_trees_sortings_selection.md#trees) ещё и `parent`, `hasChildren`, `expanded`, `loading` |
+| Строка | `key`, `current`, `objects`, `objectValues`, `background`, `foreground`, `selected` — у строки [дерева](React_trees_sortings_selection.md#trees) ещё и `parent`, `hasChildren`, `expanded`, `loading` |
 | Узел группы, где бы он ни был | `properties`, `change` |
 | Узел группы там, где рисуются её строки | `list`, `byKey`, `keys`, `options`, а у группы вне дерева и `orders`, `viewFilters`, `selectAll`, `copy` и `paste` — у группы дерева `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | Узел группы в виде `LIST` там, где стоит `FILTERS(<group>)` | `filters`, `filterProperties` |

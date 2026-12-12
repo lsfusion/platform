@@ -2455,8 +2455,8 @@ public class GwtClientUtils {
         return hash;
     }-*/;
 
-    public static native boolean plainEquals(JavaScriptObject object1, JavaScriptObject object2, String ignoreField)/*-{
-        return $wnd.plainEquals(object1, object2, ignoreField);
+    public static native boolean plainEquals(JavaScriptObject object1, JavaScriptObject object2, JsArrayString ignoreFields)/*-{
+        return $wnd.plainEquals(object1, object2, ignoreFields);
     }-*/;
 
     public static native boolean jsDateEquals(JavaScriptObject date1, JavaScriptObject date2)/*-{

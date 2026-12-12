@@ -66,6 +66,7 @@ Each row contains:
 | `current` | Whether the row is the current one in its group (`true` or `false`) |
 | `<integrationSID>` | Each list property, an object `{ value, ...cell attributes }` keyed by the property's integration SID — read its value as `.value` |
 | `objects` | An opaque row handle the controller uses to address the row |
+| `objectValues` | The values of the row's objects, by their names — of an object of a custom class its id —: what a server call takes for a parameter of the object, and an FK as its value ([Row identity](Form_and_navigator_controllers.md#row-identity-contract)) |
 | `background`, `foreground`, `selected` | The row's own [display options](#display-options): its background and text colors and whether it is selected |
 
 #### A node without rows {#node-without-rows}
@@ -130,7 +131,7 @@ The reservation depends on what a row or a node contains:
 
 | Where | Reserved |
 | --- | --- |
-| A row | `key`, `current`, `objects`, `background`, `foreground`, `selected` — on a row of a [tree](React_trees_sortings_selection.md#trees) also `parent`, `hasChildren`, `expanded`, `loading` |
+| A row | `key`, `current`, `objects`, `objectValues`, `background`, `foreground`, `selected` — on a row of a [tree](React_trees_sortings_selection.md#trees) also `parent`, `hasChildren`, `expanded`, `loading` |
 | A group's node, wherever it is | `properties`, `change` |
 | A group's node where its rows are drawn | `list`, `byKey`, `keys`, `options`, and `orders`, `viewFilters`, `selectAll`, `copy` and `paste` of a group not in a tree — on a group of a tree `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | The node of a group in `LIST` view where `FILTERS(<group>)` is | `filters`, `filterProperties` |
