@@ -181,14 +181,26 @@ public class LogicalClass extends DataClass<Boolean> {
     public Boolean parseDBF(DbfRecord dbfRecord, String fieldName, String charset) {
         return readDBF(dbfRecord.getBoolean(fieldName));
     }
-    // a logical given in JSON: true or false; a finite number, approximated as a number of another class is - 0 is
-    // false, another is true, as an import's flag 0 / 1 has it -; or its text, as an http request gives it (parseString)
-    // - true or false, in any case -, an empty one no value. Another text, NaN or an infinity, an object or an array is
-    // refused: "false" is not read as true. A call's value is read so on the client too (JSValueConverter.convertFromJSValue)
+    // a logical given in JSON: its text, as an http request gives it (parseString) - true or false, in any case -, an
+    // empty one no value, another text refused: "false" is not read as true; any other value as JSON has it (readJSON),
+    // as a number class reads its text and its number (IntegralClass.parseJSON). A call's value is read so on the
+    // client too (JSValueConverter.convertFromJSValue)
     @Override
     public Boolean parseJSON(Object value) throws JSONException, ParseException {
         if(value == null || value == JSONObject.NULL)
             return null;
+        if(value instanceof String) {
+            String string = (String) value;
+            if(!string.isEmpty() && !string.equalsIgnoreCase("true") && !string.equalsIgnoreCase("false"))
+                throw new ParseException("'" + string + "' is not a logical: true or false is required");
+            return parseString(string);
+        }
+        return readJSON(value);
+    }
+    // ... a value as JSON has it: true or false; a finite number, approximated as a number of another class is - 0 is
+    // false, another is true, as an import's flag 0 / 1 has it -; NaN or an infinity, an object or an array is refused
+    @Override
+    protected Boolean readJSON(Object value) throws ParseException {
         if(value instanceof Number) {
             BigDecimal number;
             try { // by its digits: a BigDecimal past a double's range is neither 0 nor an infinity
@@ -198,15 +210,9 @@ public class LogicalClass extends DataClass<Boolean> {
             }
             value = number.signum() != 0;
         }
-        if(value instanceof String) {
-            String string = (String) value;
-            if(!string.isEmpty() && !string.equalsIgnoreCase("true") && !string.equalsIgnoreCase("false"))
-                throw new ParseException("'" + string + "' is not a logical: true or false is required");
-            return parseString(string);
-        }
         if(!(value instanceof Boolean))
             throw new ParseException("Boolean is required");
-        return readJSON(value);
+        return read(value);
     }
     @Override
     public Boolean parseXLS(Cell cell, CellValue formulaValue) throws ParseException {

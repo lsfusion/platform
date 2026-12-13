@@ -306,7 +306,7 @@ public abstract class AbstractType<T> extends AbstractReader<T> implements Type<
     protected T readDBF(Object object) {
         return read(object);
     }
-    protected T readJSON(Object object) {
+    protected T readJSON(Object object) throws ParseException {
         return read(object);
     }
     protected T readXLS(Object object) {
