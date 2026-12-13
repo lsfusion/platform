@@ -1486,9 +1486,9 @@ public class UiWebMCPIT extends UiTest {
 
     // the state gives what the detailed tooltips show, as data, whatever the user's roles show the user - the browser's
     // user, anonymous, is shown none -: where the form, a property, an action and an element of the navigator are
-    // declared - the line of the file lsfusion_files_read reads as the state gives it -, their names, and the property's
-    // objects, signature and code; the form's file is there only. A form opened with its customization code is the copy
-    // that code declares: no file
+    // declared - the line of the file lsfusion_files_read reads as the state gives it -, their names, the property's
+    // objects and signature, and the code of the property and of the action, which the action's tooltip does not show; the
+    // form's file is there only. A form opened with its customization code is the copy that code declares: no file
     @Test
     public void theStateGivesWhatTheDetailedTooltipsShow() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
@@ -1512,8 +1512,10 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(script, script.startsWith("uiWebMCPName 'Name' = DATA STRING[50] (UiWebMCPItem)"));
         assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".name.debugInfo.declaration)")).startsWith("uiWebMCPName 'Name' = DATA"));
         assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".name.debugInfo.formDeclaration)")).contains("name = uiWebMCPName"));
-        // an action's tooltip shows no table, signature or code
-        assertEquals("canonicalName,declaration,formDeclaration,objects,sid", call(STATE_TOOL, address, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
+        // an action's tooltip shows no table or signature; the state gives the text of its statement, as a property's
+        assertEquals("canonicalName,declaration,formDeclaration,objects,script,sid", call(STATE_TOOL, address, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
+        assertEquals("uiWebMCPTouch 'Touch' (UiWebMCPItem i) { uiWebMCPNote() <- 'touched ' + uiWebMCPName(i); }",
+                call(STATE_TOOL, address, "answer => " + item + ".touch.debugInfo.script"));
         assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".touch.debugInfo.declaration)")).startsWith("uiWebMCPTouch 'Touch'"));
         assertEquals("NEW uiWebMCPItems;", declared(code, call(STATE_TOOL, "{}", "answer => " + DECLARED + "(" + element + ".debugInfo.declaration)")));
         // the search of the logic's elements, the server's tool the page passes on, says the form's module in where the

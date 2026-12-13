@@ -217,8 +217,9 @@ public class GFormState {
         emitPresent(entry, "component", place);
         setField(entry, "debugInfo", writeDebugInfo(property));
     }
-    // ... what its detailed tooltip shows (GPropertyDraw.getTooltip), each field that it has - an action's shows no table,
-    // signature or code
+    // ... what its detailed tooltip shows (GPropertyDraw.getTooltip), each field that it has - an action's shows no table
+    // or signature -, and the text of its statement, an action's too, which the server sends of either (PropertyDrawView)
+    // and an action's tooltip does not show
     private static JavaScriptObject writeDebugInfo(GPropertyDraw property) {
         JavaScriptObject info = GDebugPoint.writeDebugInfo(property.canonicalName, property.creationPath, property.path);
         JavaScriptObject objects = emptyArray();
@@ -234,8 +235,8 @@ public class GFormState {
             for (GClass param : property.interfacesTypes)
                 push(params, toCaption(param));
             setField(info, "params", params);
-            emitPresent(info, "script", property.script);
         }
+        emitPresent(info, "script", property.script);
         return info;
     }
     private static String toCaption(GClass valueClass) {
