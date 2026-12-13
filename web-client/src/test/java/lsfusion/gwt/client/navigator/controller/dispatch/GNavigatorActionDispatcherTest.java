@@ -4,7 +4,11 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.ui.SimplePanel;
+import lsfusion.gwt.client.action.GClientWebAction;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
+import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GDateType;
+import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
@@ -31,6 +35,7 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
     private final List<GNavigatorElement> activated = new ArrayList<>();
     private GNavigatorController navigator;
     private GNavigatorElement folder, users;
+    private GNavigatorActionDispatcher dispatcher;
 
     @Override protected void gwtSetUp() {
         JsniTestSupport.installMapDelete();
@@ -42,7 +47,7 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         folder = element(new GNavigatorFolder(), "Test.admin", root);
         users = element(new GNavigatorAction(), "Test.users", folder);
         navigator.setRoot(root);
-        new GNavigatorActionDispatcher(null, navigator); // gives the navigator its controller
+        dispatcher = new GNavigatorActionDispatcher(null, navigator); // gives the navigator its controller
     }
     private static GNavigatorElement element(GNavigatorElement element, String canonicalName, GNavigatorElement parent) {
         element.canonicalName = canonicalName;
@@ -118,4 +123,29 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         assertEquals("Navigator element 'System.root' not found", activate(navigator.getController(), "System.root"));
         assertTrue(activated.isEmpty());
     }
+
+    // INTERNAL CLIENT 'lsfTestResult' TO a DATE, then TO an INTEGER: a function's result is read by the type the action
+    // returns - one the type refuses (JSValueConverter.convertFromJSValue) fails the action, as an exception of the
+    // function does, and the actions after it run: the refusal left the action executing, so no INTERNAL CLIENT ran
+    // after it
+    public void testAResultItsTypeRefusesFailsItsActionAndTheNextOneRuns() {
+        JsniTestSupport.installDates(); // a date's text is read by moment
+        setResult(json("\"december\""));
+        try {
+            dispatcher.execute(callReturning(GDateType.instance));
+            fail("a result its type refuses is taken");
+        } catch (RuntimeException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("\"december\" is not a date"));
+        }
+        setResult(json("5"));
+        assertEquals(5, dispatcher.execute(callReturning(GIntegerType.instance)));
+    }
+    private static GClientWebAction callReturning(GType type) {
+        return new GClientWebAction("lsfTestResult", null, null, false, false, new ArrayList<>(), new ArrayList<>(), type,
+                true, false);
+    }
+    private static native JavaScriptObject json(String text) /*-{ return JSON.parse(text); }-*/;
+    private static native void setResult(JavaScriptObject result) /*-{
+        $wnd.lsfTestResult = function () { return result; };
+    }-*/;
 }

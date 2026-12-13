@@ -1017,8 +1017,17 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         private JavaScriptObject getController() {
             return GwtActionDispatcher.this.getController();
         }
+        // the function's result, read by the type the action returns: one the type refuses (convertFromJSValue) fails the
+        // action, as the function's own exception does - the actions after it still run
         private void onJSFunctionExecuted(GClientWebAction action, JavaScriptObject result) {
-            onActionExecuted(action, PValue.convertFileValueBack(JSValueConverter.convertFromJSValue(action.returnType, result)), null);
+            Object value = null;
+            Throwable refusal = null;
+            try {
+                value = PValue.convertFileValueBack(JSValueConverter.convertFromJSValue(action.returnType, result));
+            } catch (RuntimeException e) {
+                refusal = e;
+            }
+            onActionExecuted(action, value, refusal);
         }
         private void onJSFunctionException(GClientWebAction action, String message) {
             onActionExecuted(action, null, new RuntimeException(message));
