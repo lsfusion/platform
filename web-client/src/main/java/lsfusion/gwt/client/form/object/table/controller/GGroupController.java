@@ -20,6 +20,12 @@ import java.util.function.Consumer;
 // (GUserOrdersController, GUserFiltersController)
 public interface GGroupController {
     GGroupObjectValue getSelectedKey();
+    // the current object: of a list's group its current row's key, as getSelectedKey gives it - of a group in PANEL view,
+    // which shows it alone, the one the server sets, null for none, kept apart from its key, which is the whole key the
+    // form asks for (GPlatformPanelGroupController) -: what the form's state gives of a group with no rows (GFormState)
+    default GGroupObjectValue getCurrentObject() {
+        return getSelectedKey();
+    }
     // the row a key is at, -1 for none: where a row removed before the server answers goes back if the server keeps it
     // (GFormController.asyncAddRemove)
     int getRow(GGroupObjectValue key);

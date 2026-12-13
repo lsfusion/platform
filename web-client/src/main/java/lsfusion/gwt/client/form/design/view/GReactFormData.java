@@ -61,6 +61,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GComponentController;
+import lsfusion.gwt.client.form.object.panel.controller.GPlatformPanelGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
@@ -574,6 +575,15 @@ public class GReactFormData {
     private <C> C reactOrPlatform(GComponent scope, Function<ViewState, C> react, Supplier<C> platform) {
         return scope != null ? react.apply(views.get(scope)) : platform.get();
     }
+    // THE CURRENT OBJECT OF A GROUP NOT IN LIST VIEW - in PANEL, TOOLBAR or POPUP view -, which no rows' part keeps: the
+    // platform's controller of the group keeps it (GPlatformPanelGroupController), made here and kept, so that each node
+    // of the group a view sets out - one that names a filter group alone too - is a view of it (GroupNode)
+    private final NativeSIDMap<GGroupObject, GPlatformPanelGroupController> panelGroups = new NativeSIDMap<>();
+    public GGroupController createPanelGroupController(GGroupObject group) {
+        GPlatformPanelGroupController controller = new GPlatformPanelGroupController();
+        panelGroups.put(group, controller);
+        return controller;
+    }
     // THE ROWS A GROUP'S PER-ROW RENDERERS FOLLOW (GPlatformRowsPanelController): a group's platform-drawn list
     // properties are drawn per row only where React draws the group's rows (FormView.isPlatformDrawn), so what they
     // follow is the rows' part
@@ -1059,7 +1069,7 @@ public class GReactFormData {
             return "the group";
         }
         // data.<group>.properties: the names of the entries it carries, in the form's order; design data, like
-        // them
+        // them - and of a group in PANEL view, its current object, which the group's controller gives it from then on
         @Override
         void initialize() {
             super.initialize();
@@ -1067,6 +1077,20 @@ public class GReactFormData {
             for (PropertyEntry propertyEntry : properties)
                 push(names, propertyEntry.property.integrationSID);
             setField(edit(), "properties", names);
+            GPlatformPanelGroupController panel = panelGroups.get(group);
+            if (panel != null)
+                panel.addView(this::placeCurrent);
+        }
+        // ... the CURRENT OBJECT of a group in PANEL view, which shows it alone and has no rows: data.<group>.current,
+        // written as a row of a list is (GGroupObjectValue.registerRow) - its key and its objects' values, as the form's
+        // state gives it -, null while there is none
+        void placeCurrent(GGroupObjectValue current) {
+            JavaScriptObject row = null;
+            if (current != null) {
+                row = newObject();
+                GGroupObjectValue.registerRow(row, current, form);
+            }
+            setField(edit(), "current", row);
         }
         // data.<group>.filter: the entries of the FILTERs of its properties drawn here, each by its property's
         // integration name (FilterPart) - one object for them all, with no prototype, as a name is application data,

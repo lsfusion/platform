@@ -1217,7 +1217,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 } else if (group.viewType.isList())
                     initializeTable(group.grid);
                 else
-                    initializeGroupControllers(group, new GPlatformPanelGroupController(), GUserOrdersController.NONE, GUserFiltersController.NONE);
+                    initializeGroupControllers(group, projection.createPanelGroupController(group), GUserOrdersController.NONE, GUserFiltersController.NONE);
             // then the properties', the components', the filter groups'; then the projection sets out what it has
             for (GPropertyDraw property : form.propertyDraws)
                 properties.put(property, projection.createPropertyController(property, platform));
@@ -1487,6 +1487,34 @@ public class GReactFormDataTest extends GWTTestCase {
             assertNull(field(field(f.sb.controller, "items"), "change"));
             assertNotNull(field(field(f.sb.controller, "items"), "panel"));
         }
+    }
+    // ... but it gives its current object, which it shows alone: on its node, wherever a view has one, written as a
+    // list's row is - its key, its handle, its objects' values -, null while there is none - before the server sends
+    // one, and when it sends the group on none, a key of nulls -; its controller keeps it, for the form's state too,
+    // apart from the key its values are by, and tells each node of the group, its views - here in a and in b
+    public void testAGroupInPanelViewGivesItsCurrentObject() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.group.viewType = GClassViewType.PANEL;
+            fixture.property(25, "note", fixture.group, false, fixture.a);
+        });
+        // b carries its panel property, so a node of it: the object the form is opened with
+        assertSame(f.one, GGroupObjectValue.resolveObject(field(field(f.snapshots[1], "items"), "current")));
+        GFormChanges delta = new GFormChanges();
+        delta.objects.put(f.group, f.two);
+        f.apply(delta);
+        JavaScriptObject current = field(field(f.snapshots[1], "items"), "current");
+        assertEquals(2.0, number(current, "key"), 0.0);
+        assertSame(f.two, GGroupObjectValue.resolveObject(current));
+        assertEquals("{\"item\":2}", GwtClientUtils.jsonStringify(field(current, "objectValues")));
+        assertSame(f.two, GGroupObjectValue.resolveObject(field(field(f.data(), "items"), "current"))); // a's node too
+        assertSame(f.two, f.controller(f.group).getCurrentObject());
+        assertSame(GGroupObjectValue.EMPTY, f.controller(f.group).getSelectedKey());
+        GFormChanges none = new GFormChanges();
+        none.objects.put(f.group, new GGroupObjectValue(10, null));
+        f.apply(none);
+        assertTrue(own(field(f.snapshots[1], "items"), "current"));
+        assertNull(field(field(f.snapshots[1], "items"), "current"));
+        assertNull(f.controller(f.group).getCurrentObject());
     }
     // A ROW GIVES THE VALUES OF ITS OBJECTS, by their names, beside its key - what a server call takes for their
     // parameters, which a key of several objects is not -, as it gives its other values
@@ -6106,6 +6134,11 @@ public class GReactFormDataTest extends GWTTestCase {
         Fixture propertyFilter = new Fixture(fixture -> fixture.filterIn(fixture.c, fixture.price));
         assertNodeReserved("a property's filter", field(propertyFilter.snapshots[2], "items"), field(propertyFilter.sc.controller, "items"),
                 "", ReactProjectionNames.NODE_OWN, ReactProjectionNames.FILTER_PART);
+        // a group in PANEL view, its panel property in b: its current object, wherever its node is
+        Fixture panel = new Fixture(fixture -> fixture.group.viewType = GClassViewType.PANEL);
+        assertTrue(own(field(panel.snapshots[1], "items"), "current"));
+        assertNodeReserved("a group in PANEL view", field(panel.snapshots[1], "items"), field(panel.sb.controller, "items"),
+                "panel", ReactProjectionNames.NODE_OWN, ReactProjectionNames.PANEL_NODE_OWN);
 
         // the toolbar in c, all its buttons whatever the design's flags say, which are the platform's
         Fixture toolbar = new Fixture(fixture -> {

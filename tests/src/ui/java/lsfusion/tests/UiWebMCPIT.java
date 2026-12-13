@@ -1059,6 +1059,28 @@ public class UiWebMCPIT extends UiTest {
                 + " RETURN UiWebMCP.uiWebMCPName(a) + '/' + UiWebMCP.uiWebMCPName(b); }\",\"form\":{},\"params\":[" + pair + "]}", VALUES));
     }
 
+    // ... and a group in PANEL view, which has no rows, its current object, named as a row is: its key and its objects'
+    // values, which a script's params take
+    @Test
+    public void aGroupInPanelViewGivesItsCurrentObject() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItem");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(parent)'] select option:checked")).hasText("a"); // the item c's form is open
+        String c = call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX LONG(i) IF UiWebMCP.uiWebMCPName(i) = 'c'; }\",\"form\":{}}", VALUES);
+        String current = "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"count\":0}}";
+        assertEquals("{\"key\":" + c + ",\"objectValues\":{\"i\":" + c + "}}", call(STATE_TOOL, current, "answer => JSON.stringify(answer.groups.i.current)"));
+        String item = call(STATE_TOOL, current, "answer => String(answer.groups.i.current.objectValues.i)");
+        assertEquals("c", call("lsfusion_eval", "{\"script\":\"run(UiWebMCP.UiWebMCPItem i) { RETURN UiWebMCP.uiWebMCPName(i); }\","
+                + "\"form\":{},\"params\":[" + item + "]}", VALUES));
+
+        // ... as the server sets it: none, then that one again
+        call("lsfusion_eval", "{\"script\":\"run() { SEEK NULL UiWebMCP.uiWebMCPItem.i; }\",\"form\":{}}");
+        assertEquals("true", call(STATE_TOOL, current, "answer => String(answer.groups.i.current === null)")); // given, as none
+        call("lsfusion_eval", "{\"script\":\"run(UiWebMCP.UiWebMCPItem x) { SEEK UiWebMCP.uiWebMCPItem.i = x; }\",\"form\":{},\"params\":[" + item + "]}");
+        assertEquals("{\"key\":" + c + ",\"objectValues\":{\"i\":" + c + "}}", call(STATE_TOOL, current, "answer => JSON.stringify(answer.groups.i.current)"));
+    }
+
     // a lookup reads as many more values as the call asks - the server answering it at once, and in the request the form
     // queues, where the form's session changed the data the list reads
     @Test

@@ -73,7 +73,7 @@ Each row contains:
 
 Where the view does not draw the rows, the node has no `list`, `byKey` or `keys`, and no `options` or `orders` (the group's sortings, the order those rows are drawn in) either: there are no rows here for them to be about, and a panel property of the group may take one of those names.
 
-A group in `PANEL` view draws its rows nowhere — the server sends it none, only its current object —, so its node is such a one wherever its grid is, the container its grid is in included: its panel properties, and no `change(row)`.
+A group in `PANEL` view draws its rows nowhere — the server sends it none, only its current object —, so its node is such a one wherever its grid is, the container its grid is in included: its panel properties, and no `change(row)`. What it has besides is its current object, `current`, written as a row is — `key`, `objects` and `objectValues` —, `null` while there is none.
 
 A group **no part of which** the view draws is absent from `props.data` altogether (`props.data.<g>` is `undefined`): a container merely standing beside a platform-drawn grid gets nothing, and neither does one that only frames it (`MOVE GRID(g) { custom = NULL; }` — there the platform draws the rows, so the container gets the [entry that labels what it places](React_platform_components.md#placing) and no rows; one that holds `FILTERS(g)` as well gets the group's [user filters](React_filters_and_toolbar.md#filters)).
 
@@ -133,6 +133,7 @@ The reservation depends on what a row or a node contains:
 | --- | --- |
 | A row | `key`, `current`, `objects`, `objectValues`, `background`, `foreground`, `selected` — on a row of a [tree](React_trees_sortings_selection.md#trees) also `parent`, `hasChildren`, `expanded`, `loading` |
 | A group's node, wherever it is | `properties`, `change` |
+| The node of a group in `PANEL` view, wherever it is | `current` |
 | A group's node where its rows are drawn | `list`, `byKey`, `keys`, `options`, and `orders`, `viewFilters`, `selectAll`, `copy` and `paste` of a group not in a tree — on a group of a tree `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | The node of a group in `LIST` view where `FILTERS(<group>)` is | `filters`, `filterProperties` |
 | The node of a group in `LIST` view where `FILTERCONTROLS(<group>)` is | The names of the [filter controls](React_filters_and_toolbar.md#filter-controls): `addFilter`, `applyFilters`, `resetFilters`, `filtersPending`, `filtersManual` |

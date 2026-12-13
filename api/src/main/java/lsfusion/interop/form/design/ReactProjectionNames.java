@@ -12,6 +12,9 @@ public class ReactProjectionNames {
     public static final String CONTROLLER = "form,batch";
     // what every group's node carries, whatever is drawn in its scope: its index, its verb
     public static final String NODE_OWN = "properties,change";
+    // ... and the node of a group not in LIST view - in PANEL view, or TOOLBAR, or POPUP -, wherever it is: the group's
+    // current object, which it shows alone (GroupNode)
+    public static final String PANEL_NODE_OWN = "current";
     // the rows' part of a group (RowsPart), a tree's group's too, where the rows are drawn: on the node, and on a row
     public static final String GRID_PART = "list,byKey,keys,options";
     public static final String GRID_ROW = "key,current,objects,objectValues,background,foreground,selected";

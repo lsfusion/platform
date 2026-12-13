@@ -1,0 +1,20 @@
+MODULE PanelGroupCurrentReservedName;
+
+REQUIRE System;
+
+// a property of a group in PANEL view a React view places is on the group's node, which carries the group's current
+// object as `current` - the group shows it alone, with no rows
+CLASS PanelCurrentItem;
+panelCurrentNote = DATA STRING[50] (PanelCurrentItem);
+
+FORM panelCurrentReserved
+    OBJECTS i = PanelCurrentItem PANEL
+    PROPERTIES(i) panelCurrentNote EXTID 'current'
+;
+
+DESIGN panelCurrentReserved {
+    NEW board {
+        custom = 'PanelCurrentBoard';
+        MOVE PROPERTY(panelCurrentNote(i)) { custom = NULL; }
+    }
+}

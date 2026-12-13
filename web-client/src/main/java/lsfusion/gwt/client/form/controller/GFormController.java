@@ -56,7 +56,6 @@ import lsfusion.gwt.client.form.filter.user.controller.GPlatformFilterControlsCo
 import lsfusion.gwt.client.form.filter.user.controller.GPlatformFiltersController;
 import lsfusion.gwt.client.form.filter.user.controller.GFilterControlsToggle;
 import lsfusion.gwt.client.form.object.*;
-import lsfusion.gwt.client.form.object.panel.controller.GPlatformPanelGroupController;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformFormPanelController;
 import lsfusion.gwt.client.form.object.table.controller.GComponentController;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
@@ -1041,7 +1040,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             } else if (group.viewType.isList()) // a GRID, whole
                 initializeTable(group.grid);
             else // in PANEL view - or TOOLBAR, or POPUP -: no table
-                initializeGroupControllers(group, new GPlatformPanelGroupController(), GUserOrdersController.NONE, GUserFiltersController.NONE);
+                initializeGroupControllers(group, reactData.createPanelGroupController(group), GUserOrdersController.NONE, GUserFiltersController.NONE);
 
         // kept even for React: getPlatformPropertyController/update rely on it; it stays empty when only react-owned
         // property readers are skipped, so no panel views are built

@@ -517,6 +517,9 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         if (group == null)
             return CONTROLLER_NAMES;
         String[] reserved = NODE_OWN_NAMES;
+        // ... a group's in PANEL view - or TOOLBAR, or POPUP -, its current object, wherever its node is
+        if (!group.getViewType().isList())
+            reserved = ArrayUtils.addAll(reserved, PANEL_NODE_OWN_NAMES);
         if (rowsScope(group) == scope) { // where the rows are drawn: the rows' part, a tree group's too
             reserved = ArrayUtils.addAll(reserved, GRID_PART_NAMES);
             // ... and what its kind writes beside the rows: a tree group's node verbs, a grid's group's view filters
@@ -1170,6 +1173,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // of a group whose rows are drawn here, and a name valid with the rows in one container stays valid when they move
     // to another
     private static final String[] NODE_OWN_NAMES = reserved(ReactProjectionNames.NODE_OWN, PROTO);
+    // ... and the node of a group not in LIST view, which shows its current object alone: that object
+    private static final String[] PANEL_NODE_OWN_NAMES = reserved(ReactProjectionNames.PANEL_NODE_OWN);
     // ... and what each PART of a group writes beside the properties, in the container the part is in - on the group's
     // node (_PART_NAMES), and on a row of it where it has rows (_ROW_NAMES) -, each part with arrays of its own: a
     // branch that gives a component a part adds its arrays rather than editing another's, so two of them merge instead

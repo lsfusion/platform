@@ -277,7 +277,8 @@ public class GFormState {
 
     // ===== A GROUP: its properties; of a group in LIST view, its rows and the FILTERs of its properties, and of one
     // not in a tree its sortings, its user filters and its toolbar - its update mode, whether the server holds changes
-    // back, its views -, of a tree's the tree's name, whose they are; and its filter groups
+    // back, its views -, of a tree's the tree's name, whose they are; of a group in PANEL view, its current object; and
+    // its filter groups
     private JavaScriptObject writeGroup(GGroupObject group) {
         JavaScriptObject node = newObject();
         ArrayList<RowsProperty> columns = new ArrayList<>();
@@ -311,6 +312,9 @@ public class GFormState {
                 setField(node, "listViews", writeListViews(views));
                 setField(node, "listView", getListViewName(views));
             }
+        } else { // ... of one in PANEL view, which shows its current object alone: that object, as a row is named
+            GGroupObjectValue current = form.getGroupController(group).getCurrentObject();
+            setField(node, "current", current != null ? writeRowKey(current) : null);
         }
         setField(node, "filterGroups", writeFilterGroups(group));
         return node;
