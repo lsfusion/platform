@@ -823,13 +823,14 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return  createTooltipHorizontalSeparator() +
                 "<b>sID:</b> %s<br>" +
                 "<b>" + getMessages().propertyTooltipObjects() + ":</b> %s<br>" +
+                "<b>" + getMessages().propertyTooltipScript() + ":</b> %s<br>" +
                 "<b>" + getMessages().propertyTooltipPath() + ":</b> %s<a class='lsf-tooltip-path'></a> &ensp; <a class='lsf-tooltip-help'></a><br>" +
                 createTooltipHorizontalSeparator() +
                 "<b>" + getMessages().propertyTooltipFormPropertyName() + ":</b> %s<br>" +
                 "<b>" + getMessages().propertyTooltipFormPropertyDeclaration() + ":</b> %s<a class='lsf-form-property-declaration'></a> &ensp; <a class='lsf-tooltip-form-decl-help'></a>&ensp;" +
                 "</html>";
     }
-    
+
     public static String getChangeKeyToolTipFormat() {
         return createTooltipHorizontalSeparator() + "<b>" + getMessages().propertyTooltipHotkey() + ":</b> %s<br>";
     }
@@ -849,15 +850,15 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
             String ifaceObjects = GwtSharedUtils.toString(", ", interfacesCaptions);
             String scriptPath = creationPath != null ? creationPath : "";
             String scriptFormPath = formPath != null ? formPath : "";
+            String script = this.script != null ? SafeHtmlUtils.htmlEscape(this.script).replaceAll("(\r\n|\n\r|\r|\n)", "<br/>") : "";
 
             if (isAction()) {
                 return GwtSharedUtils.stringFormat(TOOL_TIP_FORMAT + getDetailedActionToolTipFormat(),
-                        propCaption, bindingText, canonicalName, ifaceObjects, scriptPath, propertyFormName, scriptFormPath);
+                        propCaption, bindingText, canonicalName, ifaceObjects, script, scriptPath, propertyFormName, scriptFormPath);
             } else {
                 String tableName = this.tableName != null ? this.tableName : "&lt;none&gt;";
                 String returnClass = this.returnClass != null ? this.returnClass.toString() : "";
                 String ifaceClasses = GwtSharedUtils.toString(", ", interfacesTypes);
-                String script = this.script != null ? SafeHtmlUtils.htmlEscape(this.script).replaceAll("(\r\n|\n\r|\r|\n)", "<br/>") : "";
 
                 return GwtSharedUtils.stringFormat(TOOL_TIP_FORMAT + getDetailedToolTipFormat(),
                         propCaption, bindingText, canonicalName, tableName, ifaceObjects, returnClass, ifaceClasses,

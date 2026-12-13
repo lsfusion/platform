@@ -218,8 +218,7 @@ public class GFormState {
         setField(entry, "debugInfo", writeDebugInfo(property));
     }
     // ... what its detailed tooltip shows (GPropertyDraw.getTooltip), each field that it has - an action's shows no table
-    // or signature -, and the text of its statement, an action's too, which the server sends of either (PropertyDrawView)
-    // and an action's tooltip does not show
+    // or signature
     private static JavaScriptObject writeDebugInfo(GPropertyDraw property) {
         JavaScriptObject info = GDebugPoint.writeDebugInfo(property.canonicalName, property.creationPath, property.path);
         JavaScriptObject objects = emptyArray();
