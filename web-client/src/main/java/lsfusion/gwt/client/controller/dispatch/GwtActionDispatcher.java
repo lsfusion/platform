@@ -1023,7 +1023,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             Object value = null;
             Throwable refusal = null;
             try {
-                value = PValue.convertFileValueBack(JSValueConverter.convertFromJSValue(action.returnType, result));
+                value = JSValueConverter.encodeJSValue(action.returnType, result);
             } catch (RuntimeException e) {
                 refusal = e;
             }

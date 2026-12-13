@@ -141,10 +141,15 @@ public class JSValueConverter {
         return PValue.getPValue(GwtClientUtils.jsonStringify(value)); // string / object / array
     }
     // PValue -> canonical wire value via convertFileValueBack (DisplayString -> rawString, else unwrap), the same
-    // step GClientWebAction.onJSFunctionExecuted uses; for these type-agnostic values it is a plain unwrap today,
+    // step encodeJSValue makes of a value of a type; for these type-agnostic values it is a plain unwrap today,
     // but keeping it here means a future V2 / new convertFileValueBack semantics land in one place.
     public static Serializable encodeUnknownJSValue(JavaScriptObject value) {
         return PValue.convertFileValueBack(convertFromUnknownJSValue(value));
+    }
+    // ... and a value of a type, read as convertFromJSValue reads it: a JS function's result
+    // (GwtActionDispatcher.JSExecutor.onJSFunctionExecuted), a row's objects' values (GGroupObjectValue.readObjectValues)
+    public static Serializable encodeJSValue(GType type, JavaScriptObject value) {
+        return PValue.convertFileValueBack(convertFromJSValue(type, value));
     }
     public static ArrayList<Serializable> encodeUnknownJSValues(JavaScriptObject array) {
         ArrayList<Serializable> result = new ArrayList<>();

@@ -27,7 +27,7 @@ public class JSValueConverterTest extends GWTTestCase {
 
     // the value a call gives, as JSON writes it, read by the type as the value sent to the server
     private static Serializable read(GType type, String value) {
-        return PValue.convertFileValueBack(JSValueConverter.convertFromJSValue(type, json(value)));
+        return JSValueConverter.encodeJSValue(type, json(value));
     }
     // the message of the refusal of the value, null where it is read
     private static String refusal(GType type, JavaScriptObject value) {

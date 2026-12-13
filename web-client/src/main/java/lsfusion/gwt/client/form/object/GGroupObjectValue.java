@@ -4,7 +4,6 @@ import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.JSValueConverter;
-import lsfusion.gwt.client.form.property.PValue;
 
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
@@ -367,7 +366,7 @@ public class GGroupObjectValue implements Serializable {
             if (!GwtClientUtils.hasOwnField(values, object.sID))
                 return null;
             JavaScriptObject given = GwtClientUtils.getOwnField(values, object.sID);
-            Serializable value = PValue.convertFileValueBack(JSValueConverter.convertFromJSValue(object.type, given));
+            Serializable value = JSValueConverter.encodeJSValue(object.type, given);
             if (value == null)
                 return null;
             row.put(object.ID, value);
