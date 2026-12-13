@@ -46,6 +46,7 @@ import lsfusion.gwt.client.base.view.grid.cell.Cell;
 import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
+import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GStringType;
@@ -3610,6 +3611,62 @@ public class GFormControllerTest extends GWTTestCase {
             RootPanel.get().remove(host);
         }
     }
+    // A value a custom editor gives that the type it edits refuses - a date's text of another format - is an invalid edit,
+    // as a typo in a platform editor is: the editor's own commit cancels the editing, with no request, and the form is
+    // editing no more (CustomCellEditor.getCommitValue)
+    public void testACustomEditorsValueItsTypeRefusesIsAnInvalidEdit() {
+        JsniTestSupport.installDates();
+        RowsForm rows = new RowsForm();
+        rows.qty.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE,
+                new GAsyncInput(GDateType.instance, false, null, null, "refusedValueEditor"));
+        JavaScriptObject editor = installCustomEditor("refusedValueEditor", "december");
+        GFormController controller = rows.controller();
+        GFormChanges none = new GFormChanges(); // no value in the rows: what the editor of a date is given to start from
+        none.properties.put(rows.qty, new NativeHashMap<>());
+        controller.applyRemoteChanges(none, 1);
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        FlowPanel host = new FlowPanel();
+        RootPanel.get().add(host);
+        try {
+            panel.place("i.qty", rows.one, rows.qty, host.getElement());
+            ActionOrPropertyPanelValue value = rowValue(rowRenderer(panel, rows.qty, rows.one));
+            ArrayList<Long> requests = new ArrayList<>();
+            int[] cancelled = {0};
+            EventHandler handler = new EventHandler(Event.as(Document.get().createDblClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
+            controller.executePropertyEventAction(handler, value, value, GEditBindingMap.CHANGE, GEventSource.EDIT, new ExecCallback() {
+                @Override
+                public void onSuccess(long index) {
+                    requests.add(index);
+                }
+
+                @Override
+                public void onCancel() {
+                    cancelled[0]++;
+                }
+            });
+            assertTrue(controller.isEditing());
+            call(field(editor, "controller"), "commit");
+            assertFalse(controller.isEditing());
+            assertTrue(requests.isEmpty());
+            assertEquals(1, cancelled[0]);
+            assertNoPendingPropertyRequests(controller);
+        } finally {
+            RootPanel.get().remove(host);
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValueEditor");
+        }
+    }
+    // a custom editor of this name in the page's window, which gives this value for the one it edits; what it is given
+    // to draw in - its controller - is kept in what is returned
+    private static native JavaScriptObject installCustomEditor(String name, String value) /*-{
+        var drawn = {};
+        $wnd[name] = function () {
+            return {
+                render: function (element, controller) { drawn.controller = controller; },
+                getValue: function () { return value; }
+            };
+        };
+        return drawn;
+    }-*/;
 
     // server rows gain and lose only their own renderers; a new host can wait before reconciliation or arrive after it,
     // and the renderers of the rows that stay keep their identity, including when their positions change

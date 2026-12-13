@@ -23,7 +23,7 @@ The editor function, like the display function, is registered as a function that
 
 `value` is the current property value converted to a JS value. Besides the rendering function, the object may contain:
 
-- `getValue(element)` — returns the value to commit. The string `'canceled'` cancels the edit. For an input editor, when this function is absent, the text of the input itself is taken.
+- `getValue(element)` — returns the value to commit. The string `'canceled'` cancels the edit. A value the input type refuses, as the [form controller](Form_and_navigator_controllers.md#value-formats) refuses one, is not committed: as with a mistyped value in the standard editor, Enter leaves the edit open, and a commit on focus loss or by `commit()` cancels it. For an input editor, when this function is absent, the text of the input itself is taken.
 - `clear(element, cancel)` — cleanup when the edit finishes. `cancel` is true on cancellation.
 - `onBrowserEvent(event, element)` — handling browser events during the edit.
 

@@ -35,7 +35,12 @@ public interface CustomCellEditor extends RequestValueCellEditor { // ,RequestVa
         if(GwtClientUtils.isString(value, "canceled"))
             throw new InvalidEditException();
 
-        return JSValueConverter.convertFromJSValue(getType(), value);
+        // a value the type refuses (convertFromJSValue) is an invalid edit, as a typo in a platform editor is
+        try {
+            return JSValueConverter.convertFromJSValue(getType(), value);
+        } catch (RuntimeException e) {
+            throw new InvalidEditException();
+        }
     }
 
     default void onBrowserEvent(Element parent, EventHandler handler) {
