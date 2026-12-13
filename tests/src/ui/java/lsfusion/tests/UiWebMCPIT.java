@@ -154,6 +154,29 @@ public class UiWebMCPIT extends UiTest {
                         + " return name + ': ' + Object.keys(hints).filter(hint => hints[hint] === true).sort().join(); }).join(', ')", tools));
     }
 
+    // ChatGPT desktop turns WebMCP off for a page whose tools' descriptors pass its limit, 64 KiB: the UTF-8 bytes of one
+    // JSON array of every tool's name, title, description, input schema, annotations (the hints it knows), origin and
+    // the page's address, as the browser gives them - Chrome a title '' for a tool that has none. The page's tools stay
+    // under it by a reserve for an address longer than the test's
+    private static final int CHATGPT_DESCRIPTOR_BYTES = 65536;
+    private static final int ADDRESS_RESERVE = 4096;
+
+    @Test
+    public void thePageToolsFitChatGPTsDescriptorLimit() {
+        loadWithAgent();
+        List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search", "lsfusion_find_elements",
+                STATE_TOOL, "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
+        assertEquals(String.join(",", tools.stream().sorted().toArray(String[]::new)), page.evaluate("() => Object.keys(window.uiWebMCPTools).sort().join()"));
+        List<?> bytes = (List<?>) page.evaluate("names => { const bytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;"
+                + " const descriptors = names.map(name => { const tool = window.uiWebMCPTools[name], hints = tool.annotations;"
+                + "   const descriptor = { name, title: tool.title || '', description: tool.description,"
+                + "     inputSchema: typeof tool.inputSchema === 'string' ? JSON.parse(tool.inputSchema) : tool.inputSchema };"
+                + "   if (hints) descriptor.annotations = Object.fromEntries(['readOnlyHint', 'untrustedContentHint', 'consequentialHint'].map(hint => [hint, !!hints[hint]]));"
+                + "   return Object.assign(descriptor, { origin: location.origin, pageUrl: location.href }); });"
+                + " return [bytes(descriptors)].concat(descriptors.map(descriptor => descriptor.name + ' ' + bytes(descriptor))); }", tools);
+        assertTrue(bytes.get(0) + " bytes: " + bytes.subList(1, bytes.size()), ((Number) bytes.get(0)).intValue() <= CHATGPT_DESCRIPTOR_BYTES - ADDRESS_RESERVE);
+    }
+
     // the page's requests to /mcp say they are the page's - `via=webapp` in their query -, which the server tells the
     // central MCP server the tools it runs come from (McpToolsIT)
     @Test
