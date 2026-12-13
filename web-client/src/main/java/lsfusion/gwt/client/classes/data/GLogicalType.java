@@ -48,15 +48,11 @@ public class GLogicalType extends GDataType {
 
     @Override
     public PValue parseString(String s, String pattern) throws ParseException {
-        try {
-            if(threeState) {
-                return PValue.getPValue(s != null ? Boolean.parseBoolean(s) : null);
-            } else {
-                return PValue.getPValue(Boolean.parseBoolean(s));
-            }
-        } catch (NumberFormatException nfe) {
-            throw new ParseException("string " + s + "can not be converted to logical", 0);
-        }
+        return threeState && s == null ? null : fromBoolean(Boolean.parseBoolean(s));
+    }
+    // a logical's value: false is no value of a two-state logical
+    public PValue fromBoolean(boolean value) {
+        return threeState ? PValue.getPValue((Boolean) value) : PValue.getPValue(value);
     }
 
     @Override
@@ -67,11 +63,13 @@ public class GLogicalType extends GDataType {
     }
 
     // a logical's text, as the form's state gives it: true or false, in any case, read as a paste is (parseString) -
-    // false no value of a two-state logical; another text, which a paste takes for false, no value, so no typo names the
-    // false row
+    // false no value of a two-state logical; another text, which a paste takes for false, is no logical's, so no typo
+    // names the false row, or is written as false (JSValueConverter.convertFromJSValue)
     @Override
     public PValue parseISOString(String value) throws ParseException {
-        return value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false") ? parseString(value, null) : null;
+        if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false"))
+            throw new ParseException("'" + value + "' is not a logical's text: true or false", 0);
+        return parseString(value, null);
     }
 
     @Override

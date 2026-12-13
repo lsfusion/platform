@@ -649,6 +649,9 @@ public class UiWebMCPIT extends UiTest {
                 {"changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"none\",\"desc\":true}]}", "order 0: unknown property 'none' of object group 'i'"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"31.12.2026\"}", "\"31.12.2026\" is not a date"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"2026-02-30\"}", "\"2026-02-30\" is not a date"},
+                // no JS coercion: "many" was written as 0, true as 1
+                {"changeProperty", "{\"property\":\"i.quantity\",\"value\":\"many\"}", "\"many\" is not a number"},
+                {"changeProperty", "{\"property\":\"i.quantity\",\"value\":true}", "true is not a number"},
                 // a tree has no first row to move to, and no selection
                 {"changeObject", "{\"group\":\"t\",\"row\":{\"to\":\"end\"}}", "'t' has no selection"},
                 {"selectAll", "{\"group\":\"t\"}", "'t' has no selection"}}) {

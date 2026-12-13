@@ -282,7 +282,7 @@ A query that is not a string, an option the call does not know, or one whose val
 
 The server looks a form's values up one lookup at a time: one it is still running when a later one comes is cancelled, its `Promise` rejected with an `Error` whose `cancelled` is `true`. An answer can still come after a later lookup's, so a view that looks values up as the user types checks that an answer is for the query it shows.
 
-Pass `item.objects` from an `'objects'` result straight back as a row, to act on the picked object: to the group's `.change`, to make it the current object, or as the `row` of a list property's `.change(value, row)` or `.exec(row)`. It is never a value: a handle passed as an FK value silently sets it to `NULL` (see [Value formats](#value-formats)), and an FK is set by the object's id.
+Pass `item.objects` from an `'objects'` result straight back as a row, to act on the picked object: to the group's `.change`, to make it the current object, or as the `row` of a list property's `.change(value, row)` or `.exec(row)`. It is never a value: a handle passed as an FK value is refused (see [Value formats](#value-formats)), and an FK is set by the object's id.
 
 `item.key` is the key of that row, as the [form's state](#state) gives it, and names the row as a key does: the form's controller takes it among the rows the form has of the group, a member among the rows its view draws — a lookup finds rows the client may not have. In a group of a tree below its first it has the group's own objects only, while a row of the tree is keyed by the objects of the tree's groups above it too, so it does not name its row. Of a single-object group of a custom class it is the object's id, which a property whose change takes that object — an FK — is given as its value. `item.objectValues` are the values of the row's objects by their names, as a row has them ([Row identity](#row-identity-contract)): of any group, the id of an object of a custom class. Passed on as JSON, which keeps no handle, the answer names the row by the key and its objects by their values.
 
@@ -448,15 +448,15 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 
 | value | how it is passed |
 | --- | --- |
-| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s as its moment, with an offset of at most 18 hours (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
+| a primitive | directly: a number for numeric types — or its string (`'21'`), an empty string clearing the value; a fraction is taken as the class holds a number, `1.25` for an `INTEGER` as `1` —, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s as its moment, with an offset of at most 18 hours (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean — or its string, `'true'` or `'false'` in any case, or a number, `0` for `false` —, `null` to clear |
 | an interval, a `COLOR` | in the same string format [received by the view](React_projection.md#values): `<from>.<to>` with the bounds in milliseconds, `#rrggbb`. A value of any other shape is refused |
 | `JSON` | a JS object or array, serialized as JSON |
 | an object (FK value) | the target object's id — `row.objectValues.<object>` of its row, or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |
 
-A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone, but a `ZDATETIME`'s offset, and must use a format of its class, as in the table. Any other string is refused, and so is a day its month does not have.
+A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone, but a `ZDATETIME`'s offset, and must use a format of its class, as in the table. Any other string is refused, and so is a day its month does not have. A value of another kind is refused for a number or a logical as well: `true`, `[1]` or `'many'` for a number, `'yes'`, `[]` or an object for a logical.
 
 :::info
-Passing a handle (`otherRow.objects`) as an FK value silently sets it to `NULL`, with no error. A handle is only for the row argument of a member's call and for `<group>.change`. To set an FK, pass the target object's id.
+Passing a handle (`otherRow.objects`) as an FK value is refused: it is not a number. A handle is only for the row argument of a member's call and for `<group>.change`. To set an FK, pass the target object's id.
 :::
 
 The format is the same in the read direction: an object property's value arrives in the data row as this same numeric id, so it can be compared with the target row's `row.objectValues.<object>` or passed back as an FK value without conversion.

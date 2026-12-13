@@ -625,3 +625,23 @@ index scan instead of a full scan of the grouped partition plus a sort
 (the aggregation already excludes null-ordered rows); only the plan changes, and existing
 databases need no reindex. On large volumes this removes full-scan/spill behavior for such
 aggregations. The change is result-safe and there is no fallback setting.
+
+### A value a call gives the web client is read by its kind, not by JS coercion
+
+A value a call gives the web client - a property's change from a custom view, a React view, a
+custom editor or renderer, the form's controller or the page's WebMCP tools, a condition's value, a
+row named by its objects' values, the result of an `INTERNAL CLIENT` function written `TO` a
+property - was read by JS coercion for a logical and a number: `"false"` was written to a `BOOLEAN`
+as `TRUE`, `"many"`, `[]` or `NaN` to an `INTEGER` as `0` and `true` as `1`, and the text of a
+`DOUBLE` or a `NUMERIC` reached the server as a string. Now a logical is `true` or `false`, its
+text - `"true"` or `"false"`, in any case - or a number, `0` being `false`; a number is a number or
+its text; an empty text is `NULL`. A value of another kind is refused with an error that names it.
+
+What an upgrading application can notice:
+
+- JavaScript that gave such a value now fails with `"yes" is not a logical` or `"many" is not a
+  number`. The fix is to give a value of its kind.
+- A row's handle (`row.objects`) given as the value of an object property set it to `NULL` with no
+  error; it is refused now. An object is given by its id.
+- An `INTERNAL CLIENT` function whose result the class of its `TO` property does not read - `"yes"`
+  for a `BOOLEAN` - fails the action.

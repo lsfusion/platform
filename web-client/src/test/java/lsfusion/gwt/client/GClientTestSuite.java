@@ -12,6 +12,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValueTest;
 import lsfusion.gwt.client.form.object.table.tree.view.GTreeTableTreeTest;
 import lsfusion.gwt.client.form.order.user.GGridSortableHeaderManagerTest;
 import lsfusion.gwt.client.form.property.GPropertyDrawTest;
+import lsfusion.gwt.client.form.property.JSValueConverterTest;
 import lsfusion.gwt.client.form.view.ReactFormsViewTest;
 import lsfusion.gwt.client.navigator.controller.dispatch.GNavigatorActionDispatcherTest;
 import lsfusion.gwt.client.navigator.controller.dispatch.NavigatorDispatchAsyncTest;
@@ -41,6 +42,7 @@ public class GClientTestSuite {
         suite.addTestSuite(GPropertyDrawTest.class);
         suite.addTestSuite(GLinkTypeTest.class);
         suite.addTestSuite(GGroupObjectValueTest.class);
+        suite.addTestSuite(JSValueConverterTest.class);
         return suite;
     }
 }

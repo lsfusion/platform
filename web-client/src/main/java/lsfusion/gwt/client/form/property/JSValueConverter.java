@@ -44,16 +44,12 @@ public class JSValueConverter {
         // NB: null/undefined MUST be tested on the raw JS value via JSNI (isUndefinedOrNull), never with a Java
         // `value == null`: a JS primitive 0 / false / "" carried in a JavaScriptObject reference reads as null under
         // GWT's `== null`, so a pushed 0 (or empty string, or 3-state false) would be silently dropped to NULL
-        if (type instanceof GLogicalType) {
-            if(!((GLogicalType) type).threeState)
-                return PValue.getPValue(toBoolean(value));
-
-            return PValue.getPValue(!GwtClientUtils.isUndefinedOrNull(value) ? toBoolean(value) : null);
-        }
         if(GwtClientUtils.isUndefinedOrNull(value))
             return null;
+        if (type instanceof GLogicalType)
+            return fromJSLogical((GLogicalType) type, value);
         if(type instanceof GIntegralType)
-            return ((GIntegralType) type).fromDoubleValue(toDouble(value));
+            return fromJSNumber((GIntegralType) type, value);
         if(type instanceof GJSONType || (type == null && !(value instanceof Serializable))) // if type == null and incorrect value is passed, value will be not serializable and there will be an exception
             return PValue.getPValue(GwtClientUtils.jsonStringify(value));
         if (type instanceof GADateType)
@@ -66,6 +62,34 @@ public class JSValueConverter {
             return fromOwnString((GDataType) type, value, "an interval", "'<from>.<to>', its bounds in milliseconds");
 
         return PValue.getPValue(toString(value));
+    }
+    // a logical as JS gives one back: true or false, as it is projected; a number, approximated as a number of another
+    // class is (fromJSNumber) - 0 is false, another is true -; or its text, as the type reads it (parseISOString) - true
+    // or false, in any case -, an empty one no value, as the server reads a logical's JSON (LogicalClass.parseJSON).
+    // What is none of them - another text, an array, an object - is refused: no JS truthiness reads "false" as true
+    private static PValue fromJSLogical(GLogicalType type, JavaScriptObject value) {
+        if (isBoolean(value) || isFiniteNumber(value))
+            return type.fromBoolean(isBoolean(value) ? toBoolean(value) : toDouble(value) != 0);
+        try {
+            String string = GwtClientUtils.isJSString(value) ? toString(value) : null;
+            if (string != null)
+                return string.isEmpty() ? null : type.parseISOString(string);
+        } catch (ParseException ignored) {
+        }
+        throw GwtClientUtils.refusal(describe(value) + " is not a logical: a logical is given as true or false, as its text, or as a number, 0 for false");
+    }
+    // ... and a number: a finite one, approximated as the class holds a number - an integer's 1.25 is 1, as a row's key
+    // reads it -, or its text, as the type reads it (parseISOString), an empty one no value, as the server reads a
+    // number's JSON (IntegralClass.parseJSON). What is none of them - another text, NaN or an infinity, a logical, an
+    // array, an object - is refused: no JS coercion reads true as 1, or "many" as 0
+    private static PValue fromJSNumber(GIntegralType type, JavaScriptObject value) {
+        if (isFiniteNumber(value))
+            return type.fromDoubleValue(toDouble(value));
+        String string = GwtClientUtils.isJSString(value) ? toString(value) : null;
+        PValue read = string != null && !string.isEmpty() ? type.parseISOString(string) : null;
+        if (read != null || "".equals(string))
+            return read;
+        throw GwtClientUtils.refusal(describe(value) + " is not a number: a number is given as a finite number, or as its text");
     }
     // a date as JS gives one back: a Date, as it is projected, or its ISO string, as the form's state gives it - with its
     // seconds and milliseconds, a ZDATETIME's with its offset -, or the one a date input of the type has for its value
@@ -131,6 +155,11 @@ public class JSValueConverter {
     }
     private static native boolean isBoolean(JavaScriptObject v) /*-{ return typeof v === 'boolean'; }-*/;
     private static native boolean isNumber(JavaScriptObject v) /*-{ return typeof v === 'number'; }-*/;
+    private static native boolean isFiniteNumber(JavaScriptObject v) /*-{ return typeof v === 'number' && isFinite(v); }-*/;
+    // a value a refusal names, as JSON writes it - but NaN and an infinity, which JSON writes as null
+    private static String describe(JavaScriptObject value) {
+        return isNumber(value) ? String.valueOf(toDouble(value)) : GwtClientUtils.jsonStringify(value);
+    }
     private static native boolean isDate(JavaScriptObject v) /*-{ return Object.prototype.toString.call(v) === '[object Date]'; }-*/;
     // local components + numeric offset (-getTimezoneOffset() so +03:00 stays +03:00; zero -> +00:00, not Z), seconds always
     private static native String formatJSDateOffsetISO(JavaScriptObject d) /*-{
