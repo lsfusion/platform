@@ -201,7 +201,7 @@ update: function (element, controller, value) {
 }
 ```
 
-A value of any class arrives converted to a JS value in the same way as in the rows of a [React view](React_projection.md#values), and, files aside, is passed to `change` in the same shape.
+A value of any class arrives converted to a JS value in the same way as in the rows of a [React view](React_projection.md#values), and, files aside, is passed to `change` in the same shape where the change takes a value of that class.
 
 The fourth argument of `update` is `null` for an ordinary `CUSTOM` cell renderer.
 
@@ -231,7 +231,7 @@ The methods of the controller passed to the _update_ function, internal helpers 
 
 For a platform row or handle, `getObjectsString` includes the identities of the group's objects as well as their key. Passing `null` or omitting the item throws a `TypeError`. For another object with a defined `key`, it returns `String(object.key)`. Otherwise it returns `null` if `object.objects` is missing, `undefined` or `null`. For any other field value it returns `JSON.stringify(object.objects)` (for example, `JSON.stringify(() => 1)` returns `undefined`), or `'{}'` if serialization throws.
 
-A value passed by the _change_ method goes into the change handling of the property in the same way as a value entered by the standard editor — for a data property that is writing the value into it. When the passed object goes into the default change action of a property with a custom-class value listed in the `CHECKED BY` block of a [constraint](CONSTRAINT_statement.md), it must be among the values the filter leaves: otherwise the change is refused.
+A value passed by the _change_ method goes into the change handling of the property in the same way as a value entered by the standard editor — for a data property that is writing the value into it. When the passed object goes into the default change action of a property with a custom-class value listed in the `CHECKED BY` block of a [constraint](CONSTRAINT_statement.md), it must be among the values the filter leaves: otherwise the change is refused. A value of a format the property's change refuses ([value formats](Form_and_navigator_controllers.md#value-formats)) is refused at the call and changes nothing.
 
 If an action is specified after the property with the keyword **ON CHANGE**, it is executed instead of the standard change handling, and the value passed by the _change_ method is substituted for the user input in its [value request](../paradigm/Value_request_REQUEST.md).
 

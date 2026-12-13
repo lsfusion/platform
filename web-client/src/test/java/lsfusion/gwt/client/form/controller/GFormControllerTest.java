@@ -3749,6 +3749,68 @@ public class GFormControllerTest extends GWTTestCase {
         };
         return drawn;
     }-*/;
+    // A custom renderer's change to a value its change type refuses - a date's text of another format, for a property
+    // shown as a number and changed by a date - changes nothing: the mark an earlier change left, by which the answer
+    // to it draws the renderer again though the value is the same, stays (CustomCellRenderer.changeValue)
+    public void testACustomRenderersValueItsTypeRefusesKeepsTheEarlierChangesRedraw() {
+        JsniTestSupport.installDates();
+        RowsForm rows = new RowsForm();
+        rows.form.sessionID = "rowChanges" + (++changesForms);
+        rows.qty.hasChangeAction = true;
+        rows.qty.asyncExecMap = Collections.emptyMap();
+        rows.qty.externalChangeType = GDateType.instance; // ... its change action asking for a date
+        rows.qty.customRenderFunction = "refusedValueRenderer"; // ... and drawn by CUSTOM 'refusedValueRenderer'
+        JavaScriptObject drawn = installCustomRenderer("refusedValueRenderer");
+        ChangeServer edits = new ChangeServer(new GFormController(formsController(), null, formContainer(), rows.form, false, "rowChanges", 0, null), rows.qty);
+        server = edits;
+        GPlatformRowsPanelController panel = edits.controller.getRowsPanelController(rows.qty);
+        FlowPanel host = new FlowPanel();
+        RootPanel.get().add(host);
+        try {
+            panel.place("i.qty", rows.one, rows.qty, host.getElement());
+            assertNull(changeRefused(drawn, "2026-12-13"));
+            assertEquals(1, edits.actions.size());
+            assertEquals("\"december\" is not a date: a date is given as a Date, or as its ISO string", changeRefused(drawn, "december"));
+            assertEquals(1, edits.actions.size());
+
+            int before = updates(drawn);
+            ExecuteEventAction request = (ExecuteEventAction) edits.actions.get(0);
+            GFormChangesDTO answer = GFormChangesTest.noChanges(); // the server answers the change with the value the row had
+            answer.properties = new GPropertyReaderDTO[] {new GPropertyReaderDTO(rows.qty.ID, DRAW, -1)};
+            answer.requestIndex = (int) request.requestIndex;
+            answer.propertiesValueKeys = new GGroupObjectValue[][] {{rows.one, rows.two}};
+            answer.propertiesValueValues = new Serializable[][] {{1, 2}};
+            edits.callbacks.get(0).onSuccess(new ServerResponseResult(new GAction[] {new GProcessFormChangesAction(answer)}, request.requestIndex, false));
+            assertEquals(before + 1, updates(drawn));
+        } finally {
+            RootPanel.get().remove(host);
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValueRenderer");
+        }
+    }
+    // a custom renderer of this name in the page's window, which counts its updates; the controller it was last updated
+    // with is kept in what is returned
+    private static native JavaScriptObject installCustomRenderer(String name) /*-{
+        var drawn = {updates: 0};
+        $wnd[name] = function () {
+            return {
+                render: function () { },
+                update: function (element, controller) { drawn.updates++; drawn.controller = controller; },
+                clear: function () { }
+            };
+        };
+        return drawn;
+    }-*/;
+    // ... how many times it was updated
+    private static native int updates(JavaScriptObject drawn) /*-{ return drawn.updates; }-*/;
+    // ... and its change to a value, as the renderer makes it - the refusal's message, null if the change is not refused
+    private static native String changeRefused(JavaScriptObject drawn, String value) /*-{
+        try {
+            drawn.controller.change(value);
+            return null;
+        } catch (e) {
+            return e.message;
+        }
+    }-*/;
 
     // server rows gain and lose only their own renderers; a new host can wait before reconciliation or arrive after it,
     // and the renderers of the rows that stay keep their identity, including when their positions change

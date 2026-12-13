@@ -145,12 +145,14 @@ public class CustomCellRenderer extends CellRenderer {
 
     protected static void changeValue(Element element, UpdateContext updateContext, JavaScriptObject value, GPropertyDraw property, JavaScriptObject renderValueSupplier) {
         RendererType rendererType = updateContext.getRendererType();
+        // read first: a value its type refuses changes nothing - nor the mark below, which an earlier change may have left
+        PValue change = JSValueConverter.convertFromJSUndefValue(property, value);
 
         boolean canUseChangeValueForRendering = renderValueSupplier != null || property.hasExternalChangeActionForRendering(rendererType);
         if(!canUseChangeValueForRendering) // to break a recursion when there are several changes in update
             rerenderState(element, false);
 
-        updateContext.changeProperty(JSValueConverter.convertFromJSUndefValue(property, value),
+        updateContext.changeProperty(change,
                 renderValueSupplier != null ? (oldValue, changeValue) -> {
                     GType renderType = property.getRenderType(rendererType);
                     return JSValueConverter.convertFromJSValue(renderType, GwtClientUtils.call(renderValueSupplier, JSValueConverter.convertToJSValue(renderType, property, true, oldValue)));
