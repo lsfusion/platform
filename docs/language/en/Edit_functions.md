@@ -33,7 +33,7 @@ The editor controller provides:
 
 | method | what it does |
 | --- | --- |
-| `commit([value])` | commit the edit: the passed value or, with no argument, the current one (from `getValue` or the input) |
+| `commit([value])` | commit the edit: the passed value or, with no argument, the current one (from `getValue` or the input). A passed value the input type refuses throws at the call, and the edit stays open |
 | `cancel()` | cancel the edit |
 | `setDeferredCommitOnBlur(true)` | defer the commit on focus loss — for picking from a suggestion list rendered outside `element` |
 | `setDeferredCommitOnBlur(false)` | when the editor commits on focus loss, process the commit immediately (the default) |
