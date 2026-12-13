@@ -557,7 +557,10 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         try {
             run.accept(onResult);
         }  catch (Throwable e) {
-            onResult.accept(null, e);
+            // what run throws is the action's failure - unless the action's result was given before it: a result given at
+            // once ends the pause, and a failure given at once is thrown back (continueDispatching)
+            if (dispatchingPaused)
+                onResult.accept(null, e);
             throw e;
         }
 

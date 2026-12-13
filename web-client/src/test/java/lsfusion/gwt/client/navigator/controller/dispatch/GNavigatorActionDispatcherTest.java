@@ -5,6 +5,7 @@ import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.ui.SimplePanel;
 import lsfusion.gwt.client.action.GClientWebAction;
+import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GDateType;
@@ -131,14 +132,38 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
     public void testAResultItsTypeRefusesFailsItsActionAndTheNextOneRuns() {
         JsniTestSupport.installDates(); // a date's text is read by moment
         setResult(json("\"december\""));
-        try {
-            dispatcher.execute(callReturning(GDateType.instance));
-            fail("a result its type refuses is taken");
-        } catch (RuntimeException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("\"december\" is not a date"));
-        }
+        assertFails(dispatcher, "\"december\" is not a date");
         setResult(json("5"));
         assertEquals(5, dispatcher.execute(callReturning(GIntegerType.instance)));
+    }
+    // ... and a synchronous function's failure - its result the type refuses, or its own exception - calls the action's
+    // callback once: the dispatcher throws a failure given at once back, and what it throws is no second result
+    // (executeAsyncResult)
+    public void testASynchronousFunctionsFailureCallsItsCallbackOnce() {
+        JsniTestSupport.installDates();
+        int[] given = new int[1];
+        GNavigatorActionDispatcher dispatcher = new GNavigatorActionDispatcher(null, navigator) {
+            @Override public <T> void continueDispatching(T actionResult, Throwable actionThrowable, Result<T> result) {
+                given[0]++;
+                super.continueDispatching(actionResult, actionThrowable, result);
+            }
+        };
+        setResult(json("\"december\""));
+        assertFails(dispatcher, "\"december\" is not a date");
+        assertEquals(1, given[0]);
+
+        setFailure("the function failed");
+        assertFails(dispatcher, "the function failed");
+        assertEquals(2, given[0]);
+    }
+    // INTERNAL CLIENT 'lsfTestResult' TO a DATE fails with this message
+    private static void assertFails(GNavigatorActionDispatcher dispatcher, String message) {
+        try {
+            dispatcher.execute(callReturning(GDateType.instance));
+            fail("the action did not fail");
+        } catch (RuntimeException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains(message));
+        }
     }
     private static GClientWebAction callReturning(GType type) {
         return new GClientWebAction("lsfTestResult", null, null, false, false, new ArrayList<>(), new ArrayList<>(), type,
@@ -147,5 +172,8 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
     private static native JavaScriptObject json(String text) /*-{ return JSON.parse(text); }-*/;
     private static native void setResult(JavaScriptObject result) /*-{
         $wnd.lsfTestResult = function () { return result; };
+    }-*/;
+    private static native void setFailure(String message) /*-{
+        $wnd.lsfTestResult = function () { throw new Error(message); };
     }-*/;
 }
