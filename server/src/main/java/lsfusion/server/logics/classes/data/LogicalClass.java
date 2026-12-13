@@ -181,10 +181,10 @@ public class LogicalClass extends DataClass<Boolean> {
     public Boolean parseDBF(DbfRecord dbfRecord, String fieldName, String charset) {
         return readDBF(dbfRecord.getBoolean(fieldName));
     }
-    // a logical given in JSON: its text, as an http request gives it (parseString) - true or false, in any case -, an
-    // empty one no value, another text refused: "false" is not read as true; any other value as JSON has it (readJSON),
-    // as a number class reads its text and its number (IntegralClass.parseJSON). A call's value is read so on the
-    // client too (JSValueConverter.convertFromJSValue)
+    // a logical given in JSON: its text by the string route, as an http request gives it (parseString) - true or false,
+    // in any case -, an empty one no value, another text refused: "false" is not read as true; any other value as JSON
+    // has it (readJSON), as a number class reads its text and its number (IntegralClass.parseJSON). A call's value is
+    // read so on the client too (JSValueConverter.convertFromJSValue)
     @Override
     public Boolean parseJSON(Object value) throws JSONException, ParseException {
         if(value == null || value == JSONObject.NULL)
@@ -193,7 +193,7 @@ public class LogicalClass extends DataClass<Boolean> {
             String string = (String) value;
             if(!string.isEmpty() && !string.equalsIgnoreCase("true") && !string.equalsIgnoreCase("false"))
                 throw new ParseException("'" + string + "' is not a logical: true or false is required");
-            return parseString(string);
+            return super.parseJSON(value);
         }
         return readJSON(value);
     }
