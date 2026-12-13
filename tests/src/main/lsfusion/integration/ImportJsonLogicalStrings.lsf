@@ -1,0 +1,46 @@
+MODULE ImportJsonLogicalStrings;
+
+REQUIRE TestUtils;
+
+// A logical given in JSON as a string is read as an http request's logical is: "false" for a BOOLEAN was TRUE, as any
+// value but false was, and "true" for a TBOOLEAN FALSE, as any value but true or the integer 1 was. A number is
+// approximated as a number of another class is, 0 being FALSE, as an import's flag 0 / 1 has it - 0 for a BOOLEAN was
+// TRUE, 1.0 for a TBOOLEAN FALSE. Another string, an object or an array is refused, not read as TRUE
+
+ijlsJson () = JSONFILE('\{"f": "false", "t": "TRUE", "e": "", "z": 0, "o": 1, "s": 1e-400, "tf": "False", "tt": "true", "tz": 0, "to": 1.0\}');
+
+ijlsFalse = DATA LOCAL BOOLEAN ();
+ijlsTrue = DATA LOCAL BOOLEAN ();
+ijlsEmpty = DATA LOCAL BOOLEAN ();
+ijlsZero = DATA LOCAL BOOLEAN ();
+ijlsOne = DATA LOCAL BOOLEAN ();
+ijlsSmall = DATA LOCAL BOOLEAN ();
+ijlsThreeFalse = DATA LOCAL TBOOLEAN ();
+ijlsThreeTrue = DATA LOCAL TBOOLEAN ();
+ijlsThreeZero = DATA LOCAL TBOOLEAN ();
+ijlsThreeOne = DATA LOCAL TBOOLEAN ();
+
+testImportLogicalStrings 'IMPORT JSON reads a logical given as a string or as a number' () {
+    IMPORT JSON FROM ijlsJson() TO () ijlsFalse = 'f', ijlsTrue = 't', ijlsEmpty = 'e', ijlsZero = 'z', ijlsOne = 'o', ijlsSmall = 's',
+        ijlsThreeFalse = 'tf', ijlsThreeTrue = 'tt', ijlsThreeZero = 'tz', ijlsThreeOne = 'to';
+    assertNull(ijlsFalse(), 'BOOLEAN "false" is not NULL');
+    assertTrue(ijlsTrue(), 'BOOLEAN "TRUE" is not TRUE');
+    assertNull(ijlsEmpty(), 'BOOLEAN "" is not NULL');
+    assertNull(ijlsZero(), 'BOOLEAN 0 is not NULL');
+    assertTrue(ijlsOne(), 'BOOLEAN 1 is not TRUE');
+    assertTrue(ijlsSmall(), 'BOOLEAN 1e-400 is not TRUE'); // its double is 0
+    assertEquals(ijlsThreeFalse(), TFALSE, 'TBOOLEAN "False" is not FALSE');
+    assertEquals(ijlsThreeTrue(), TTRUE, 'TBOOLEAN "true" is not TRUE');
+    assertEquals(ijlsThreeZero(), TFALSE, 'TBOOLEAN 0 is not FALSE');
+    assertEquals(ijlsThreeOne(), TTRUE, 'TBOOLEAN 1.0 is not TRUE');
+}
+
+ijlsOther = DATA LOCAL BOOLEAN ();
+
+testImportLogicalOtherString 'IMPORT JSON refuses another string for a logical' () {
+    TRY {
+        IMPORT JSON FROM JSONFILE('\{"y": "yes"\}') TO () ijlsOther = 'y';
+    } CATCH {
+    }
+    assertTrue(messageCaughtException() LIKE '%\'yes\' is not a logical%', 'BOOLEAN "yes" was not refused, failing with ' + (OVERRIDE messageCaughtException(), 'nothing'));
+}

@@ -143,6 +143,8 @@ On import, the file is matched against this hierarchy by names: the value of eac
 
 An empty string in the file is imported into a string property as follows: JSON keeps it as an empty non-`NULL` string — thus a value distinct from an absent field and from an explicit `null`, both of which are imported as `NULL` — while CSV and XML import it as `NULL`.
 
+When importing from JSON, a value of a number class can be given as its string — `"21"` is imported as `21` —, and a value of a logical class as `true` or `false`, as its string — `"true"` or `"false"`, in any case — or as a number, `0` being `false`. For both an empty string is imported as `NULL`. A string that is not a number fails the import of a number, but for `NaN` and `Infinity`, imported as `NULL`; a string other than `true` and `false` fails the import of a logical.
+
 Properties with `NULL` values, as well as property groups that do not have any tags inside as a result of export, are not exported (ignored).
 
 ### Object group key {#extkey}

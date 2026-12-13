@@ -645,3 +645,19 @@ What an upgrading application can notice:
   error; it is refused now. An object is given by its id.
 - An `INTERNAL CLIENT` function whose result the class of its `TO` property does not read - `"yes"`
   for a `BOOLEAN` - fails the action.
+
+### A logical given in JSON as a string or a number is read by its value
+
+`IMPORT JSON`, the arguments of the form controller's `exec`, `eval` and `change` and the JSON
+values of the form's HTTP API read a value of a logical class so: any value but `false` was `TRUE`
+for a `BOOLEAN` - `"false"` and `0` among them -, and any value but `true` and the integer `1` was
+`FALSE` for a `TBOOLEAN` - `"true"` and `1.0` among them. Now a string is read as an HTTP request's
+is - `"true"` or `"false"`, in any case, `""` being `NULL` -, a finite number is approximated, `0`
+being `FALSE` and any other number `TRUE`, and another string, an object or an array is an error.
+
+What an upgrading application can notice:
+
+- A JSON import whose logical field holds another text - `"Y"`, `"1"`, `"yes"` -, imported as
+  `TRUE` before, fails with `'Y' is not a logical: true or false is required`. Such a field can be
+  imported into a string property and converted.
+- `0` and `"false"` are imported into a `BOOLEAN` as `NULL`, where they were `TRUE`.

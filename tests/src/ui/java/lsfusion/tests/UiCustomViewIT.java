@@ -269,6 +269,18 @@ public class UiCustomViewIT extends UiTest {
         assertEquals("\"-b\"", evalWith("run(STRING a, INTEGER b) { RETURN (IF a THEN 'a' ELSE '-') + (IF b THEN 'b' ELSE '-'); }", "null, 1"));
 
         assertEquals("false", evalWith("run(TBOOLEAN t) { RETURN t; }", "false"));
+        // a logical's text read as an http request's - "false" was TRUE, a TBOOLEAN's "true" FALSE -, a number
+        // approximated, 0 as FALSE - it was TRUE -, another text refused
+        String logical = "run(BOOLEAN b) { RETURN IF b THEN 'yes' ELSE 'no'; }";
+        assertEquals("\"no\"", evalWith(logical, "'false'"));
+        assertEquals("\"yes\"", evalWith(logical, "'true'"));
+        assertEquals("\"no\"", evalWith(logical, "0"));
+        assertEquals("\"yes\"", evalWith(logical, "1"));
+        assertEquals("true", evalWith("run(TBOOLEAN t) { RETURN t; }", "'true'"));
+        String yes = evalWith(logical, "'yes'");
+        assertTrue(yes, yes.startsWith("rejected: ") && yes.contains("'yes' is not a logical"));
+        String nan = evalWith(logical, "NaN"); // it was TRUE
+        assertTrue(nan, nan.startsWith("rejected: ") && nan.contains("'NaN' is not a logical"));
         String same = "run(STRING s) { RETURN s; }";
         assertEquals("\"false\"", evalWith(same, "false"));
         assertEquals("\"1000000000000000128\"", evalWith("run(LONG l) { RETURN STRING(l); }", "1000000000000000128")); // not its shortest decimal

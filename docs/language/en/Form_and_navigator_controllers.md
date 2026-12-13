@@ -122,7 +122,7 @@ A text file over 10 MiB is given without its text, with `truncated: true`; one c
 
 #### Parameters {#parameters}
 
-Parameters are passed as plain JS values (a number, string, boolean, `Date`, or an object/array for a `JSON` parameter) and bound positionally.
+Parameters are passed as plain JS values (a number, string, boolean, `Date`, or an object/array for a `JSON` parameter) and bound positionally. A logical parameter takes a boolean, its string — `'true'` or `'false'`, in any case, an empty string giving `NULL` — or a number, `0` for `false`; any other string, an object or an array is rejected.
 
 A file is passed as the string of its text, or as an object: `{base64, fileName, extension}` for a file whose content is not a text, `{text, fileName, extension}` to give a text file a name or an extension; the name and the extension are optional.
 

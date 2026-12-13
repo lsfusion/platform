@@ -25,6 +25,7 @@ import org.apache.poi.ss.usermodel.CellValue;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -180,10 +181,31 @@ public class LogicalClass extends DataClass<Boolean> {
     public Boolean parseDBF(DbfRecord dbfRecord, String fieldName, String charset) {
         return readDBF(dbfRecord.getBoolean(fieldName));
     }
+    // a logical given in JSON: true or false; a finite number, approximated as a number of another class is - 0 is
+    // false, another is true, as an import's flag 0 / 1 has it -; or its text, as an http request gives it (parseString)
+    // - true or false, in any case -, an empty one no value. Another text, NaN or an infinity, an object or an array is
+    // refused: "false" is not read as true. A call's value is read so on the client too (JSValueConverter.convertFromJSValue)
     @Override
-    public Boolean parseJSON(Object value) throws JSONException {
-        if(value == JSONObject.NULL)
+    public Boolean parseJSON(Object value) throws JSONException, ParseException {
+        if(value == null || value == JSONObject.NULL)
             return null;
+        if(value instanceof Number) {
+            BigDecimal number;
+            try { // by its digits: a BigDecimal past a double's range is neither 0 nor an infinity
+                number = new BigDecimal(value.toString());
+            } catch (NumberFormatException e) { // NaN or an infinity
+                throw new ParseException("'" + value + "' is not a logical: a number given for one is finite");
+            }
+            value = number.signum() != 0;
+        }
+        if(value instanceof String) {
+            String string = (String) value;
+            if(!string.isEmpty() && !string.equalsIgnoreCase("true") && !string.equalsIgnoreCase("false"))
+                throw new ParseException("'" + string + "' is not a logical: true or false is required");
+            return parseString(string);
+        }
+        if(!(value instanceof Boolean))
+            throw new ParseException("Boolean is required");
         return readJSON(value);
     }
     @Override
