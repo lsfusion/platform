@@ -252,23 +252,23 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
         }
     }
 
-    protected JavaScriptObject changeJSProperty(String column, JavaScriptObject object, JavaScriptObject newValue) { // can be UNDEFINED
-        Column gridColumn = getColumn(column);
-        if(gridColumn != null) // unknown property key passed from the (external) JS API
-            return changeProperty(column, object, JSValueConverter.convertFromJSUndefValue(gridColumn.property, newValue));
-        return null;
-    }
     // what the controller's changeProperty gives for a column of this grid, read as the column's property's change reads
-    // it: a value the type refuses is refused here, before the call changes anything - the view's diff list too
-    private PValue readJSValue(String column, JavaScriptObject newValue) {
+    // it: a value the type refuses is refused here, before the call changes anything - the view's diff list, the other
+    // cells of changeProperties too
+    private PValue readJSValue(String column, JavaScriptObject newValue) { // can be UNDEFINED
         return JSValueConverter.convertFromJSUndefValue(getColumn(column).property, newValue);
     }
 
-    // several cells, changed in one batch - the controller's deprecated changeProperties
+    // several cells, changed in one batch - the controller's deprecated changeProperties. Every value is read before any
+    // cell is changed: one its type refuses changes no cell, though the batch sends what was made before a throw
     protected JavaScriptObject changeJSProperties(String[] columns, JavaScriptObject[] objects, JavaScriptObject[] newValues) {
         return batch(() -> {
+            PValue[] values = new PValue[columns.length];
             for (int i = 0; i < columns.length; i++)
-                changeJSProperty(columns[i], objects[i], newValues[i]);
+                if(isGridProperty(columns[i])) // unknown property key passed from the (external) JS API: changeProperty skips it
+                    values[i] = readJSValue(columns[i], newValues[i]);
+            for (int i = 0; i < columns.length; i++)
+                changeProperty(columns[i], objects[i], values[i]);
         });
     }
 

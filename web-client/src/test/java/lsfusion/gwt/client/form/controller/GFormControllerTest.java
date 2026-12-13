@@ -288,6 +288,49 @@ public class GFormControllerTest extends GWTTestCase {
             GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValueView");
         }
     }
+    // ... and the deprecated changeProperties with such a value at its second cell changes no cell: the first cell keeps
+    // its value, and its batch sends nothing (GSimpleStateTableView.changeJSProperties); on a closed form it is refused
+    // as every batch is, not thrown
+    public void testACustomViewsChangePropertiesWithAValueItsTypeRefusesChangesNoCell() {
+        JsniTestSupport.installDates();
+        GForm form = form("customChanges");
+        form.sessionID = "customChanges" + (++changesForms);
+        GGroupObject group = platformGrid(form, 90, "items");
+        group.listViewType = GListViewType.CUSTOM; group.customRenderFunction = "refusedValuesView"; // CUSTOM 'refusedValuesView'
+        GPropertyDraw qty = column(form, 94, "qty", group);
+        qty.cellType = qty.externalChangeType = GIntegerType.instance;
+        GPropertyDraw date = column(form, 95, "date", group);
+        date.valueType = date.cellType = date.externalChangeType = GDateType.instance;
+        for (GPropertyDraw property : new GPropertyDraw[] {qty, date}) {
+            property.hasChangeAction = true; property.asyncExecMap = Collections.emptyMap();
+        }
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        JavaScriptObject view = installCustomView("refusedValuesView");
+        try {
+            ChangeServer changes = new ChangeServer(new GFormController(formsController(), null, formContainer(), form, false, "customChanges", 0, null), qty);
+            server = changes;
+            GGroupObjectValue row = new GGroupObjectValue(90, 1);
+            GFormChanges shown = new GFormChanges(); // a row, its qty 1, with no date
+            shown.gridObjects.put(group, new ArrayList<>(Collections.singletonList(row)));
+            shown.objects.put(group, row);
+            NativeHashMap<GGroupObjectValue, PValue> qtys = new NativeHashMap<>();
+            qtys.put(row, PValue.getPValue(1));
+            shown.properties.put(qty, qtys);
+            shown.properties.put(date, new NativeHashMap<>());
+            changes.controller.applyRemoteChanges(shown, 1);
+            assertEquals("1", firstRowValue(view, "qty"));
+
+            assertEquals("\"december\" is not a date: a date is given as a Date, or as its ISO string", changePropertiesRefused(view, "qty", 2, "date", "december"));
+            assertEquals("1", firstRowValue(view, "qty"));
+            assertTrue(changes.actions.isEmpty());
+
+            closeForm(changes.controller); // ... and on a closed form the batch is refused as a whole, before any value is read
+            assertNull(changePropertiesRefused(view, "qty", 2, "date", "december"));
+            assertTrue(changes.actions.isEmpty());
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValuesView");
+        }
+    }
     // a custom view of this name in the page's window, drawn by its render / update / clear; its controller and the rows
     // it was last given are kept in what is returned
     private static native JavaScriptObject installCustomView(String name) /*-{
@@ -315,6 +358,20 @@ public class GFormControllerTest extends GWTTestCase {
         } catch (e) {
             return e.message;
         }
+    }-*/;
+    // ... two properties of its first row changed by the deprecated changeProperties, each to its value - the refusal's
+    // message, null if the change is not refused
+    private static native String changePropertiesRefused(JavaScriptObject view, String property1, int value1, String property2, String value2) /*-{
+        try {
+            view.controller.changeProperties([property1, property2], [view.list[0], view.list[0]], [value1, value2]);
+            return null;
+        } catch (e) {
+            return e.message;
+        }
+    }-*/;
+    // ... and a property's value of its first row, as the view's controller gives it
+    private static native String firstRowValue(JavaScriptObject view, String property) /*-{
+        return String(view.controller.getValue(property, view.list[0]));
     }-*/;
     // what the client's page gives a custom view's diff list (webapp/static/js/utils.js) and a test's page does not
     private static native void installDiffHelpers() /*-{
