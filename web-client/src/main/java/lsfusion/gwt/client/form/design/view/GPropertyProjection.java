@@ -62,6 +62,11 @@ public class GPropertyProjection {
         setField(entry, "askConfirm", property.askConfirm);
         if (property.askConfirm)
             setField(entry, "askConfirmMessage", property.askConfirmMessage);
+        // whether the form marks it as required (the design's notNull, NONULL), as its column's header shows it, and its
+        // field while it can be changed (PropertyPanelRenderer.setStyles, GPropertyDraw.isEditableNotNull): there while
+        // it does
+        if (property.notNull)
+            setField(entry, "notNull", true);
         // whether a user may sort by it - asked of the PROPERTY, so a panel property answers it too
         if (property.groupObject != null)
             setField(entry, "noSort", property.noSort);

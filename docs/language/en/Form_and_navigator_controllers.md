@@ -301,7 +301,7 @@ controller.form.state();
 //   components: { main: { caption: 'Main', active: true }, lines: { caption: 'Lines', active: false }, details: { caption: 'Details', collapsed: false, parent: 'lines' } },
 //   groups: {
 //     l: {
-//       properties: { name: { caption: 'Item', type: 'string', askConfirm: false, noSort: false }, ... },
+//       properties: { name: { caption: 'Item', type: 'string', askConfirm: false, noSort: false, notNull: true }, ... },
 //       current: { key: 17, objectValues: { l: 17 }, current: true, cells: { name: { value: 'Milk', readOnly: true }, ... } },
 //       rowCount: 3,
 //       rows: [{ key: 17, objectValues: { l: 17 }, current: true, cells: { ... } }, { key: 18, objectValues: { l: 18 }, cells: { ... } }, ...],

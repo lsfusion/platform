@@ -3410,6 +3410,16 @@ public class GReactFormDataTest extends GWTTestCase {
     }
     private static native String typeOf(JavaScriptObject object, String name) /*-{ return typeof object[name]; }-*/;
 
+    // whether the form marks a property as required (the design's notNull, NONULL), as the platform marks its column's
+    // header and its field: the entry says so - a column's and a property's of the empty group -, one not marked says
+    // nothing
+    public void testAPropertySaysWhetherTheFormMarksItAsRequired() {
+        Fixture f = new Fixture(r -> { r.quantity.notNull = true; r.single.notNull = true; });
+        assertTrue(flag(field(f.node(), "quantity"), "notNull"));
+        assertTrue(flag(field(f.data(), "single"), "notNull"));
+        assertEquals("undefined", typeOf(field(f.node(), "price"), "notNull"));
+    }
+
     // whether a change of a property asks the user first, and with what (CONFIRM, the design's askConfirm): the
     // platform's own editor and button ask, a view's call does not, so the view is told - every entry says whether,
     // the message only where it asks; a property of the empty group too

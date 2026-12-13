@@ -1533,6 +1533,20 @@ public class UiWebMCPIT extends UiTest {
             exec("UiWebMCP.uiWebMCPCustomize");
         }
     }
+    // what the form marks as required - the design's notNull -, the state says, as the column's header shows it: the
+    // agent knows it before the apply; a property not marked says nothing
+    @Test
+    public void theStateSaysWhatTheFormMarksAsRequired() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(form.locator("th[lsfusion-property='i.quantity'].property-not-null")).hasCount(1);
+        assertThat(form.locator("th[lsfusion-property='i.name']")).hasCount(1);
+        assertThat(form.locator("th[lsfusion-property='i.name'].property-not-null")).hasCount(0);
+        assertEquals("[true,false]", call(STATE_TOOL, "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}",
+                "answer => (properties => JSON.stringify([properties.quantity.notNull, 'notNull' in properties.name]))(answer.groups.i.properties)"));
+    }
+
     // a declaration of the state's debug info - in UiWebMCP.lsf -, as `path line`, and that line of the file, trimmed
     private static final String DECLARED = "(declaration => declaration.path + ' ' + declaration.line)";
     private static String declared(List<String> code, String declaration) {

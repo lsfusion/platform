@@ -301,7 +301,7 @@ controller.form.state();
 //   components: { main: { caption: 'Основное', active: true }, lines: { caption: 'Строки', active: false }, details: { caption: 'Подробно', collapsed: false, parent: 'lines' } },
 //   groups: {
 //     l: {
-//       properties: { name: { caption: 'Товар', type: 'string', askConfirm: false, noSort: false }, ... },
+//       properties: { name: { caption: 'Товар', type: 'string', askConfirm: false, noSort: false, notNull: true }, ... },
 //       current: { key: 17, objectValues: { l: 17 }, current: true, cells: { name: { value: 'Молоко', readOnly: true }, ... } },
 //       rowCount: 3,
 //       rows: [{ key: 17, objectValues: { l: 17 }, current: true, cells: { ... } }, { key: 18, objectValues: { l: 18 }, cells: { ... } }, ...],

@@ -68,6 +68,10 @@ FORM uiWebMCPItems 'WebMCP items'
     TREE items t = UiWebMCPItem PARENT uiWebMCPParent(t)
     PROPERTIES(t) READONLY node = uiWebMCPName
 ;
+// ... its quantity marked as required, as a document marks what it is not saved without
+DESIGN uiWebMCPItems {
+    PROPERTY(quantity) { notNull = TRUE; }
+}
 
 // a question asked once the action that set the note to this is done, in its request: a local event of the change,
 // which the form runs as it shows what the action changed
