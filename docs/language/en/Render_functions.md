@@ -110,7 +110,7 @@ For a column of this group, `changeProperty(property, object, value[, type[, ind
 - With `'add'` it sets the field on a copy of the object and inserts the copy at the zero-based `index` (at the end when omitted).
 - With `'remove'` it removes the matching row, which must be in the list.
 
-These arguments affect only the remembered list.
+These arguments affect only the remembered list. A value of a format the column's type refuses is refused at the call, before the list is changed.
 
 An explicit row argument that cannot be resolved causes the column change to return `null` and log the reason on the console. For a change delegated to the form, an unknown or ambiguous name, a property grouped in columns, or a row that cannot be used with that name throws at the call.
 

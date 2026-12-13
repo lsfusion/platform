@@ -258,6 +258,11 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
             return changeProperty(column, object, JSValueConverter.convertFromJSUndefValue(gridColumn.property, newValue));
         return null;
     }
+    // what the controller's changeProperty gives for a column of this grid, read as the column's property's change reads
+    // it: a value the type refuses is refused here, before the call changes anything - the view's diff list too
+    private PValue readJSValue(String column, JavaScriptObject newValue) {
+        return JSValueConverter.convertFromJSUndefValue(getColumn(column).property, newValue);
+    }
 
     // several cells, changed in one batch - the controller's deprecated changeProperties
     protected JavaScriptObject changeJSProperties(String[] columns, JavaScriptObject[] objects, JavaScriptObject[] newValues) {
@@ -751,9 +756,11 @@ public abstract class GSimpleStateTableView<P> extends GStateTableView {
                     object = null;
                 }
 
+                var value = thisObj.@GSimpleStateTableView::readJSValue(*)(property, newValue);
+
                 @GSimpleStateTableView::changeJSDiff(*)(element, null, object, this, property, newValue, type, index);
 
-                return thisObj.@GSimpleStateTableView::changeJSProperty(*)(property, object, newValue);
+                return thisObj.@GSimpleStateTableView::changeProperty(*)(property, object, value);
             },
             // deprecated since 6.0, will be removed in 8.0, use changeProperty instead
             changeDateProperty: function (property, object, year, month, day) {

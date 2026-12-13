@@ -259,6 +259,88 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // A custom view's change of a property to a value its type refuses - a date's text of another format - is refused
+    // before the view's diff list is changed: the next diff of the same rows reports no change (GSimpleStateTableView's
+    // controller.changeProperty)
+    public void testACustomViewsValueItsTypeRefusesLeavesItsDiffAsItWas() {
+        JsniTestSupport.installDates();
+        installDiffHelpers();
+        GForm form = form("customView");
+        GGroupObject group = platformGrid(form, 90, "items");
+        group.listViewType = GListViewType.CUSTOM; group.customRenderFunction = "refusedValueView"; // CUSTOM 'refusedValueView'
+        GPropertyDraw date = column(form, 95, "date", group);
+        date.valueType = date.cellType = date.externalChangeType = GDateType.instance;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        JavaScriptObject view = installCustomView("refusedValueView");
+        try {
+            GFormController controller = controllerApart(form);
+            GGroupObjectValue row = new GGroupObjectValue(90, 1);
+            GFormChanges shown = new GFormChanges(); // a row, with no date
+            shown.gridObjects.put(group, new ArrayList<>(Collections.singletonList(row)));
+            shown.objects.put(group, row);
+            shown.properties.put(date, new NativeHashMap<>());
+            controller.applyRemoteChanges(shown, 1);
+            assertEquals("add 0", diff(view));
+
+            assertEquals("\"december\" is not a date: a date is given as a Date, or as its ISO string", changeRefused(view, "date", "december"));
+            assertEquals("", diff(view));
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValueView");
+        }
+    }
+    // a custom view of this name in the page's window, drawn by its render / update / clear; its controller and the rows
+    // it was last given are kept in what is returned
+    private static native JavaScriptObject installCustomView(String name) /*-{
+        var drawn = {};
+        $wnd[name] = function () {
+            return {
+                render: function (element, controller) { drawn.controller = controller; },
+                update: function (element, controller, list) { drawn.list = list; },
+                clear: function () { }
+            };
+        };
+        return drawn;
+    }-*/;
+    // ... the changes the view's controller.diff reports of the rows it was last given, "<type> <index>" each
+    private static native String diff(JavaScriptObject view) /*-{
+        var changes = [];
+        view.controller.diff(view.list, function (type, index) { changes.push(type + " " + index); });
+        return changes.join(", ");
+    }-*/;
+    // ... and a property of its first row changed to a value - the refusal's message, null if the change is not refused
+    private static native String changeRefused(JavaScriptObject view, String property, String value) /*-{
+        try {
+            view.controller.changeProperty(property, view.list[0], value);
+            return null;
+        } catch (e) {
+            return e.message;
+        }
+    }-*/;
+    // what the client's page gives a custom view's diff list (webapp/static/js/utils.js) and a test's page does not
+    private static native void installDiffHelpers() /*-{
+        var helpers = {
+            replaceField: function (object, propertyName, newValue) {
+                var replaced = {};
+                for (var name in object)
+                    replaced[name] = object[name];
+                replaced[propertyName] = newValue;
+                return replaced;
+            },
+            replaceObjectFieldInArray: function (array, test, propertyName, newValue) {
+                return array.map(function (object) { return test(object) ? $wnd.replaceField(object, propertyName, newValue) : object; });
+            },
+            plainEquals: function (object1, object2, ignoreFields) {
+                if (object1 === object2)
+                    return true;
+                var keys1 = Object.keys(object1), keys2 = Object.keys(object2);
+                return keys1.length === keys2.length && keys1.every(function (key) { return ignoreFields.indexOf(key) >= 0 || object1[key] === object2[key]; });
+            }
+        };
+        for (var name in helpers)
+            if (!$wnd[name])
+                $wnd[name] = helpers[name];
+    }-*/;
+
     public void testHtmlTextClearDoesNotLeakGlobalValue() {
         Element element = Document.get().createDivElement();
         HTMLTextCellRenderer renderer = new HTMLTextCellRenderer(new GPropertyDraw(), true);
