@@ -1,5 +1,6 @@
 package lsfusion.gwt.client.form.object;
 
+import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.junit.client.GWTTestCase;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
@@ -16,6 +17,7 @@ import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GNumericType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.classes.data.GTimeType;
+import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.cell.classes.ColorDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GDateDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
@@ -93,6 +95,16 @@ public class GGroupObjectValueTest extends GWTTestCase {
     public void testARowsKeyWritesEachValueAsItsTypeWritesItExactly() {
         assertEquals("31228|250|5000000000|a%7Cb:c|2026-03-05|1.5|12:30:00.000|2026-03-05T12:30:00.250|12.25|true|#fa0000|1000.2000",
                 everyClassRow().toKeyString(form));
+    }
+
+    // its objects' values, as the form's state gives them, name it as its key does: read back, each by its object's name,
+    // as the key's part of it is (GGroupObjectValue.readObjectValues)
+    public void testARowsObjectValuesNameItAsItsKeyDoes() {
+        GGroupObjectValue row = everyClassRow();
+        JavaScriptObject values = row.writeObjectValues(form, GValueFormat.JSON);
+        GGroupObjectValue read = GGroupObjectValue.readObjectValues(group.objects, values);
+        assertNotNull(read);
+        assertEquals(row.toKeyString(form), read.toKeyString(form));
     }
 
     // ... and reads back to its values

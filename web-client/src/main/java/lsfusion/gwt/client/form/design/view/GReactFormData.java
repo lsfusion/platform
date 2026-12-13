@@ -4015,7 +4015,7 @@ public class GReactFormData {
     // (GGroupObjectValue.writeKey) -: the row of that key among the rows the form has of the group, whoever draws them
     // (Verbs.findRow), refused where it names none of them; null where it is no key
     public static GGroupObjectValue readKeyRow(Verbs verbs, String errorPrefix, GGroupObject group, JavaScriptObject objectOrKey) {
-        String key = readKeyString(objectOrKey);
+        String key = GGroupObjectValue.readKeyString(objectOrKey);
         if (key == null)
             return null;
         GGroupObjectValue row = verbs.findRow(group, key);
@@ -4023,9 +4023,6 @@ public class GReactFormData {
             throw refusal(errorPrefix + "'" + key + "' is no row the form has of group '" + group.getSID() + "'");
         return row;
     }
-    private static native String readKeyString(JavaScriptObject value)/*-{
-        return typeof value === 'string' || typeof value === 'number' ? '' + value : null;
-    }-*/;
     // ... an EDGE of a grid's rows, which a change of its current object names in a row's place - {to: 'home'} and
     // {to: 'end'}, HOME and END on the form's controller -: the first and the last of the rows the filter leaves,
     // whichever of them the view has. An object that is no row and no handle of one is an edge by its `to` ...

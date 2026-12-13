@@ -1934,41 +1934,48 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             }
         });
     }
-    // a ROW of a group named by its KEY as the page shows it - on the row's element (lsfusion-row), and a React view
-    // in its rows (GGroupObjectValue.toKeyString) -: the row of that key among the rows the form has of the group,
-    // whoever draws them. A key is not read, it is looked up, as a view's is among its own rows
-    // (GReactFormData.RowsPart.resolveRow) - but of a group not in a tree, a key that names no row the form has is read
-    // back (GGroupObjectValue.fromKeyString): another spelling of a row's key - 250.0 for 250 - is that row, spelled
-    // canonically again; else its objects given by their values (GUnreadObject), a row the client may not have read:
-    // the server finds it in the request the row is sent with (RemoteForm.deserializeRowKeysValues). A key that names
-    // no row is refused; null for what is no group of the form's, which the method the row is given to says. What the
-    // page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the current one
-    // (changeObject - a tree's nodes, which expand and collapse take, are no objects' ids): one the client has not read
-    // not in a batch, whose calls after it would take the current row the page has, the one before
-    public GGroupObjectValue readRow(String groupSID, String key) {
+    // a ROW of a group as a call names it - by its KEY, as the page shows it (lsfusion-row, a React view's rows), or by
+    // its OBJECTS' VALUES (GGroupObjectValue.readObjectValues) -: the row of the key among the rows the form has of the
+    // group, whoever draws them. A key is looked up as it is first, as a view's is among its own rows - a tree's too,
+    // which no group's objects read back -, then read back (fromKeyString): another spelling of a row's key - 250.0 for
+    // 250 - is that row. Of a group not in a tree, what names no row the form has is a row the client may not have read,
+    // each object given by its value (GUnreadObject), which the server finds in the request the row is sent with
+    // (RemoteForm.deserializeRowKeysValues). What names no row is refused; null for what is no group of the form's, for
+    // the method to say. What the page's tool reads a row by (WebMCP). Beside a group it is the row the call makes the
+    // current one: one the client has not read not in a batch, whose calls after it would take the current row the page
+    // has, the one before
+    public GGroupObjectValue readRow(String groupSID, JavaScriptObject row) {
         GGroupObject group = form.getGroupObject(groupSID);
         if (group == null)
             return null;
-        GGroupObjectValue row = readRow(group, key);
-        if (row.hasUnreadObject() && dispatcher.isBatching())
-            throw GwtClientUtils.refusal("'" + key + "' names a row of group '" + groupSID + "' the client has not read, which"
+        GGroupObjectValue read = readRow(group, row);
+        if (read.hasUnreadObject() && dispatcher.isBatching())
+            throw GwtClientUtils.refusal(describeRow(row) + " names a row of group '" + groupSID + "' the client has not read, which"
                     + " becomes the current one when the server answers: a call beside a group takes it alone, not in `batch`");
-        return row;
+        return read;
     }
-    private GGroupObjectValue readRow(GGroupObject group, String key) {
-        GGroupObjectValue found = findRow(group, key);
+    private GGroupObjectValue readRow(GGroupObject group, JavaScriptObject row) {
+        String key = GGroupObjectValue.readKeyString(row);
+        GGroupObjectValue found = key != null ? findRow(group, key) : null;
         if (found != null)
             return found;
-        boolean byKey = !group.isInTree();
-        GGroupObjectValue read = byKey ? GGroupObjectValue.fromKeyString(group, key) : null;
+        GGroupObjectValue read = key == null ? GGroupObjectValue.readObjectValues(group.getRowObjects(), row)
+                : !group.isInTree() ? GGroupObjectValue.fromKeyString(group, key) : null;
         if (read != null) {
             GGroupObjectValue had = findRow(group, read.toKeyString(form));
-            return had != null ? had : read.toUnread();
+            if (had != null)
+                return had;
+            if (!group.isInTree())
+                return read.toUnread();
         }
-        throw GwtClientUtils.refusal("'" + key + "' is no row the form has of group '" + group.getSID() + "': a row is named"
-                + " by the `lsfusion-row` of its element" + (byKey ? ", or, in a list, by its key: " + (group.objects.size() == 1
-                ? "its object's id" : "its objects' ids, joined by '|'") + " - of a number, string, logical, date, time, color or"
-                + " interval object, its value as the state gives it; a '|' or a '%' in a value as %7C, %25" : ""));
+        throw GwtClientUtils.refusal(describeRow(row) + " is no row the form has of group '" + group.getSID() + "': a row is named"
+                + " by its key, as the state gives it, or by the values of its objects, `{object: value}`, each by its name - "
+                + GGroupObjectValue.getNames(group.getRowObjects()).replace(",", ", "));
+    }
+    // ... and the row as a message names it: a key quoted, the objects' values as JSON
+    private static String describeRow(JavaScriptObject row) {
+        String key = GGroupObjectValue.readKeyString(row);
+        return key != null ? "'" + key + "'" : GwtClientUtils.jsonStringify(row);
     }
     // ... the row of a key among the rows the form has of a group, whoever draws them, null for none: what the form's
     // controller names a row by too (GReactFormData.Verbs.findRow)
@@ -1978,11 +1985,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
     // ... and a row of a property's group, the property named as the classic changeProperty names one
     // (readClassicProperty): a property of the form level has no rows
-    public GGroupObjectValue readPropertyRow(String name, String key) {
+    public GGroupObjectValue readPropertyRow(String name, JavaScriptObject row) {
         GPropertyDraw property = readClassicProperty(form, "", name);
         if (property.groupObject == null)
             throw noRowsOfFormLevel("", name);
-        return readRow(property.groupObject, key);
+        return readRow(property.groupObject, row);
     }
 
     // the controller drawing this platform-drawn property, for whoever is placing one of its per-row renderers

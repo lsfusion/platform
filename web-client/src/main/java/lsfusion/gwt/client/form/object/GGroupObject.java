@@ -203,6 +203,13 @@ public class GGroupObject implements Serializable, HasNativeSID {
     public GGroupObjectValue getRowKey(GGroupObjectValue fullCurrentKey) {
         return parent != null ? parent.filterRowKeys(this, fullCurrentKey) : filterRowKeys(fullCurrentKey);
     }
+    // ... and the objects it holds: the group's own, of a tree's the path's groups' too
+    public List<GObject> getRowObjects() {
+        List<GObject> objects = new ArrayList<>();
+        for (GGroupObject group : getUpTreeGroups())
+            objects.addAll(group.objects);
+        return objects;
+    }
 
     // whether this group is part of a TREE - the structural fact everything about the hierarchy rests on, asked by
     // its name rather than re-derived from the field. Named as the server names it (GroupObjectEntity.isInTree)

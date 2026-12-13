@@ -801,20 +801,21 @@ public class UiWebMCPIT extends UiTest {
         assertThat(c).hasAttribute("lsfusion-row", cKey);
 
         // a node of the tree: a row of its group once the form has it - not before its node is opened, nor after that
-        // is closed
+        // is closed -, by its key or its objects' values
         Locator nodes = form.locator("td[lsfusion-container='PROPERTY(node)']");
         assertThat(nodes).hasText(new String[] {"a", "b"});
         Locator a = row(form, "node", "a");
         assertThat(a).hasAttribute("lsfusion-group", "t");
         String aKey = a.getAttribute("lsfusion-row");
         String error = CLIENT_TOOL + " error: ";
-        String noRow = error + "'" + cKey + "' is no row the form has of group 't': a row is named by the `lsfusion-row` of its element";
+        String noRow = error + "'" + cKey + "' is no row the form has of group 't': a row is named by its key, as the state gives it, or by"
+                + " the values of its objects, `{object: value}`, each by its name - t";
         assertEquals(noRow, callForm("changeObject", "{\"group\":\"t\",\"row\":" + cKey + "}"));
         assertEquals("{}", callForm("expand", "{\"group\":\"t\",\"row\":" + aKey + "}"));
         assertThat(nodes).hasText(new String[] {"a", "c", "b"});
         assertThat(row(form, "node", "c")).hasAttribute("lsfusion-row", cKey);
         assertEquals("{}", callForm("changeObject", "{\"group\":\"t\",\"row\":" + cKey + "}"));
-        assertEquals("{}", callForm("collapse", "{\"group\":\"t\",\"row\":" + aKey + "}"));
+        assertEquals("{}", callForm("collapse", "{\"group\":\"t\",\"row\":{\"t\":" + aKey + "}}"));
         assertThat(nodes).hasText(new String[] {"a", "b"});
         assertEquals(noRow, callForm("changeObject", "{\"group\":\"t\",\"row\":" + cKey + "}"));
 
@@ -824,13 +825,13 @@ public class UiWebMCPIT extends UiTest {
                 {"changeObject", "{\"group\":\"none\",\"row\":" + cKey + "}", "unknown object group 'none'"},
                 {"changeObject", "{\"group\":\"i\"}", "expects a row of 'i'"},
                 // ... beside a property: a key that is no row of the property's group, and a property that has no rows
-                {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "the key names no row of group 'i' the form shows"},
-                {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "the key names no row of group 'i' the form shows"},
+                {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "the call names no row of group 'i' the form shows"},
+                {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "the call names no row of group 'i' the form shows"},
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + ",\"value\":\"x\"}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
                 // ... with no value too, where the key would be taken for the value
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + "}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
-                // ... and a row that is no key: taken for the value too
-                {"changeProperty", "{\"property\":\"i.quantity\",\"row\":{\"to\":\"end\"}}", "`row` must be the key of a row, a string or a number"},
+                // ... and an object that names no row of it, by the values of objects it has not
+                {"changeProperty", "{\"property\":\"i.quantity\",\"row\":{\"to\":\"end\"}}", "{\"to\":\"end\"} is no row the form has of group 'i'"},
                 {"getValues", "{\"property\":\"i.name\",\"row\":" + cKey + ",\"value\":\"\",\"options\":[]}", "the options argument must be an object"}}) {
             String refusal = callForm(refused[0], refused[1]);
             assertTrue(refusal, refusal.startsWith(error) && refusal.contains(refused[2]));
@@ -848,7 +849,7 @@ public class UiWebMCPIT extends UiTest {
         view.waitFor("current && current.number.value === 1");
         assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + view.value("String(rows[2].key)") + "}"));
         view.waitFor("current.number.value === 3");
-        assertEquals(CLIENT_TOOL + " error: the key names no row of group 'i' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now",
+        assertEquals(CLIENT_TOOL + " error: the call names no row of group 'i' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now",
                 callForm("changeObject", "{\"group\":\"i\",\"row\":0}"));
     }
 
@@ -913,7 +914,7 @@ public class UiWebMCPIT extends UiTest {
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + hidden + ",\"value\":1}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + n400 + ",\"value\":3}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.touch\",\"row\":" + far + "}}],\"form\":{}}");
-        assertTrue(refusedInBatch, refusedInBatch.startsWith(CLIENT_TOOL + " error: ") && refusedInBatch.contains("the key names no row of group 'i' the form shows"));
+        assertTrue(refusedInBatch, refusedInBatch.startsWith(CLIENT_TOOL + " error: ") && refusedInBatch.contains("the call names no row of group 'i' the form shows"));
         assertEquals("8", call("lsfusion_eval", quantity, VALUES));
         assertEquals("3", call("lsfusion_eval", String.format(quantityOf, "n400"), VALUES));
         assertNotEquals("1", call("lsfusion_eval", String.format(quantityOf, "hidden"), VALUES));
@@ -926,13 +927,13 @@ public class UiWebMCPIT extends UiTest {
         int fewer = Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, far, "n", ""), length));
         assertEquals(fewer + 3, Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, far, "n", "\"count\":3"), length)));
         String noRow = call(CLIENT_TOOL, String.format(lookup, hidden, "", ""));
-        assertTrue(noRow, noRow.startsWith(CLIENT_TOOL + " error: ") && noRow.endsWith("the key names no row of group 'i' the form shows: its list,"
-                + " as its filters leave it, has no row of that key, or the form does not show the list now"));
+        assertTrue(noRow, noRow.startsWith(CLIENT_TOOL + " error: ") && noRow.endsWith("the call names no row of group 'i' the form shows: its list,"
+                + " as its filters leave it, has no such row, or the form does not show the list now"));
         String batch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeObject\",\"args\":{\"group\":\"i\",\"row\":" + far + "}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"value\":8}}],\"form\":{}}");
         assertEquals(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' names a row of group 'i' the client has not read, which becomes"
                 + " the current one when the server answers: a call beside a group takes it alone, not in `batch`. The calls after it were not made.", batch);
-        String refused = CLIENT_TOOL + " error: the key names no row of group 'i' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now";
+        String refused = CLIENT_TOOL + " error: the call names no row of group 'i' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now";
         String before = call(STATE_TOOL, current, "answer => answer.groups.i.current.key");
         for (String none : new String[] {hidden, "0"})
             assertEquals(refused, callForm("changeObject", "{\"group\":\"i\",\"row\":" + none + "}"));
@@ -984,13 +985,27 @@ public class UiWebMCPIT extends UiTest {
                 + "\"options\":{\"mode\":\"values\"}},\"form\":{}}", "answer => String(answer.result.some(value => value.rawString === 'far'))"));
         assertEquals("{}", callForm("changeObject", "{\"group\":\"p\",\"row\":" + key + "}"));
         assertEquals("far", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"p\"],\"count\":0}}", "answer => answer.groups.p.current.cells.second.value"));
+        // ... and by its objects' values, `{object: value}`: one the client has made the current one, and the row it does
+        // not have, a property changed in it and its values looked up
+        String pair = "{\"a\":" + a + ",\"b\":" + far + "}";
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"p\",\"row\":{\"a\":" + a + ",\"b\":" + c + "}}"));
+        assertEquals("c", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"p\"],\"count\":0}}", "answer => answer.groups.p.current.cells.second.value"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"p.quantity\",\"row\":" + pair + ",\"value\":5}"));
+        assertEquals("5", call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX UiWebMCP.uiWebMCPPairQuantity(UiWebMCP.UiWebMCPItem a,"
+                + " UiWebMCP.UiWebMCPItem b) IF UiWebMCP.uiWebMCPName(b) = 'far'; }\",\"form\":{}}", VALUES));
+        assertEquals("true", call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"p.second\",\"row\":" + pair + ",\"value\":\"far\","
+                + "\"options\":{\"mode\":\"values\"}},\"form\":{}}", "answer => String(answer.result.some(value => value.rawString === 'far'))"));
 
-        assertEquals(CLIENT_TOOL + " error: the key names no row of group 'p' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now",
+        assertEquals(CLIENT_TOOL + " error: the call names no row of group 'p' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now",
                 callForm("changeProperty", "{\"property\":\"p.quantity\",\"row\":\"" + b + "|" + far + "\",\"value\":1}"));
-        assertEquals(CLIENT_TOOL + " error: '" + far + "' is no row the form has of group 'p': a row is named by the `lsfusion-row` of its element, or, in a"
-                + " list, by its key: its objects' ids, joined by '|' - of a number, string, logical, date, time, color or interval object, its value as the state"
-                + " gives it; a '|' or a '%' in a value as %7C, %25", callForm("changeObject",
+        assertEquals(CLIENT_TOOL + " error: '" + far + "' is no row the form has of group 'p': a row is named by its key, as the state gives it,"
+                + " or by the values of its objects, `{object: value}`, each by its name - a, b", callForm("changeObject",
                 "{\"group\":\"p\",\"row\":" + far + "}"));
+        // ... values that leave an object out, or name one the row has not
+        for (String values : new String[] {"{\"a\":" + a + "}", "{\"a\":" + a + ",\"b\":" + c + ",\"c\":1}"}) {
+            String refused = callForm("changeObject", "{\"group\":\"p\",\"row\":" + values + "}");
+            assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: " + values + " is no row the form has of group 'p'"));
+        }
     }
 
     // ... and a row of a group of objects of built-in classes, by its key - an object's value: a number, a date as its ISO
@@ -1039,10 +1054,19 @@ public class UiWebMCPIT extends UiTest {
             String refused = callForm("changeObject", "{\"group\":\"m\",\"row\":\"" + shape + "\"}");
             assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: '" + shape + "' is no row the form has of group 'm'"));
         }
-        assertEquals(CLIENT_TOOL + " error: the key names no row of group 'n' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now",
+        assertEquals(CLIENT_TOOL + " error: the call names no row of group 'n' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now",
                 callForm("changeProperty", "{\"property\":\"n.note\",\"row\":1001,\"value\":\"x\"}"));
         String noNumber = callForm("changeObject", "{\"group\":\"n\",\"row\":\"many\"}");
         assertTrue(noNumber, noNumber.startsWith(CLIENT_TOOL + " error: 'many' is no row the form has of group 'n'"));
+
+        // ... and by their values, `{object: value}`, as the state gives them, read as a call's values are: one its class
+        // does not read refused
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"n.note\",\"row\":{\"n\":300},\"value\":\"three hundred\"}"));
+        assertEquals("three hundred", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(300)"), VALUES));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"d.dayNote\",\"row\":{\"d\":\"2026-12-02\"},\"value\":\"second\"}"));
+        assertEquals("second", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPDayNote(2026_12_02)"), VALUES));
+        String noDate = callForm("changeProperty", "{\"property\":\"d.dayNote\",\"row\":{\"d\":\"december\"},\"value\":\"x\"}");
+        assertTrue(noDate, noDate.startsWith(CLIENT_TOOL + " error: \"december\" is not a date"));
     }
 
     // A ROW GIVES THE VALUES OF ITS OBJECTS BY THEIR NAMES, `objectValues`, beside its key: what a script's params take

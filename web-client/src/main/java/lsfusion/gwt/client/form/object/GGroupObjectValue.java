@@ -3,6 +3,8 @@ package lsfusion.gwt.client.form.object;
 import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.form.property.GValueFormat;
+import lsfusion.gwt.client.form.property.JSValueConverter;
+import lsfusion.gwt.client.form.property.PValue;
 
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
@@ -353,6 +355,37 @@ public class GGroupObjectValue implements Serializable {
         }
         return values;
     }
+    // ... and back, as a call gives them to name a row (GFormController.readRow): each of the row's objects by its name -
+    // of a tree's group the path's groups' too (GGroupObject.getRowObjects) - and no other, its value read by its type
+    // as a call's value is (JSValueConverter.convertFromJSValue), the way back of the format it is written in; null
+    // where they name no row - one left out, or one of no value
+    public static GGroupObjectValue readObjectValues(List<GObject> objects, JavaScriptObject values) {
+        if (!GwtClientUtils.isJSObject(values) || GwtClientUtils.getUnknownField(values, getNames(objects)) != null)
+            return null;
+        GGroupObjectValueBuilder row = new GGroupObjectValueBuilder();
+        for (GObject object : objects) {
+            if (!GwtClientUtils.hasOwnField(values, object.sID))
+                return null;
+            JavaScriptObject given = GwtClientUtils.getOwnField(values, object.sID);
+            Serializable value = PValue.convertFileValueBack(JSValueConverter.convertFromJSValue(object.type, given));
+            if (value == null)
+                return null;
+            row.put(object.ID, value);
+        }
+        return row.toGroupObjectValue();
+    }
+    // ... the names they go by, as a list of them says them
+    public static String getNames(List<GObject> objects) {
+        StringBuilder names = new StringBuilder();
+        for (GObject object : objects)
+            names.append(names.length() > 0 ? "," : "").append(object.sID);
+        return names.toString();
+    }
+    // a KEY as a call gives it - a string, or a number, which a key of one number is written as (writeKey) -, as its
+    // text; null for what is no key
+    public static native String readKeyString(JavaScriptObject value)/*-{
+        return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+    }-*/;
 
     // ===== row identity: a platform-built row JS object (react-projected AND classic CUSTOM) carries its internal
     // GGroupObjectValue in an ENUMERABLE `objects` field — the same public field name CustomCellRenderer already uses, so

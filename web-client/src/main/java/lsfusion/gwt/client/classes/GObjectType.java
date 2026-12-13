@@ -35,8 +35,8 @@ public class GObjectType extends GType {
     }
 
     // an object in a row's key as its value, its id (getDataType): of an object the form has a GCustomObjectValue, of
-    // one a key names a Long, read back (parseKeyValue) to be looked up among the rows the form has
-    // (GFormController.readRow)
+    // one a key or a row's objects' values name a Long, read back (parseKeyValue, GGroupObjectValue.readObjectValues)
+    // to be looked up among the rows the form has (GFormController.readRow)
     @Override
     public PValue convertKeyValue(Serializable value) {
         return PValue.getPValue(value instanceof GCustomObjectValue ? ((GCustomObjectValue) value).id : (Long) value);

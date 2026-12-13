@@ -328,7 +328,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         for (GroupObjectInstance group : values.keys().group(object -> object.groupTo).keyIt()) {
             ImMap<ObjectInstance, DataObject> row = form.readGroupObjectRow(group, values);
             if (row == null)
-                throw new RemoteMessageException("the key names no row of group '" + group.getSID() + "' the form shows: its list, as its filters leave it, has no row of that key, or the form does not show the list now");
+                throw new RemoteMessageException("the call names no row of group '" + group.getSID() + "' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now");
             mMapValues.exclAddAll(row);
         }
         return mMapValues.immutable();
