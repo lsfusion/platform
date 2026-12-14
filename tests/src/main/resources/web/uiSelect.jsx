@@ -11,6 +11,16 @@ function UiSelectPlaced(props) {
     </div>;
 }
 
+// a group's render function given in CUSTOM: the root keeps whether the form was given the event it was opened with
+window.uiSelectEditEvent = function () {
+    return {
+        render: function (element, controller, editEvent) {
+            element.setAttribute('data-ui-select-edit-event', editEvent ? editEvent.type : 'none');
+        },
+        update: function () {}
+    };
+};
+
 // a render function given in CUSTOM with SELECT: it draws the selection, given the options as the platform's element is
 // - its value the list [{name, objects, selected}] -, a button an option, pressed while picked, and picks as that
 // element does; the root keeps the kind it was given for the test

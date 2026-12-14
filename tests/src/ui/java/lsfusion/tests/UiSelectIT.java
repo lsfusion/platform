@@ -1149,6 +1149,26 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // a form a close event opens ahead of its answer is opened by no event of the user's, even when the closed form was
+    // opened by a click: its group's render function given in CUSTOM is given none
+    @Test
+    public void aFormAnEventOpensIsGivenNoEditEvent() throws Exception {
+        Locator launcher = open("UiSelect.uiSelect", "UiSelect.uiSelectEventLauncher");
+        action(launcher, "uiSelectOpenEventSource").click();
+        Locator source = form("UiSelect.uiSelectEventSource"), target = form("UiSelect.uiSelectEventTarget");
+        assertThat(source).isVisible();
+        // its tab's close button: the Close button closes a form with no close event; the event opens the target in
+        // place of the close, the source stays. The answer held: the client opens the target ahead of it only when it
+        // is late, after its placeholder is shown
+        hold("ExecuteFormEventAction");
+        page.locator(".tab-bar .nav-item").filter(new Locator.FilterOptions().setHasText(Pattern.compile("^Event source$")))
+                .locator(".tab-close-button").click();
+        assertThat(page.locator(".modal-form:not(:has([lsfusion-form])) .modal-dialog")).isVisible();
+        release();
+        assertThat(target.locator("[data-ui-select-edit-event]")).hasAttribute("data-ui-select-edit-event", "none");
+        close(target);
+    }
+
     // the selections of a task on the form of each element (uiSelectElementForm), by their names there: of one value that
     // has to be there (its phase), of one value or none (its status), of several values (its tags); a pick of one value
     // given to the property or, Value, to its explicit INPUT as the option's view; the options viewed as text or, Html,

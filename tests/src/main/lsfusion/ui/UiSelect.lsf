@@ -314,6 +314,24 @@ FORM uiSelectOpenDropdown 'Open dropdown'
     FILTERS uiSelectTaskShown(t)
 ;
 
+// a form opened by a click on an action, whose close event opens, in place of the close itself, a form ahead of its
+// answer, a group of which a render function given in CUSTOM draws (uiSelectEditEvent): that form is opened by no event
+// of the user's
+FORM uiSelectEventTarget 'Event target'
+    OBJECTS s = UiSelectStatus CUSTOM 'uiSelectEditEvent'
+    PROPERTIES(s) uiSelectStatusName EXTID 'name'
+;
+FORM uiSelectEventSource 'Event source'
+    EVENTS ON QUERYCLOSE { SHOW uiSelectEventTarget FLOAT NOWAIT; }
+;
+uiSelectOpenEventSource 'Event source' () { SHOW uiSelectEventSource NOWAIT; }
+// the views loaded by the launcher, on whose page the target opens: loaded by the target's own ON INIT, they would come
+// after the group's first draw, which takes the event the form was opened with
+FORM uiSelectEventLauncher 'Event launcher'
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; }
+    PROPERTIES() uiSelectOpenEventSource
+;
+
 NAVIGATOR {
     NEW FOLDER uiSelect 'UI select' WINDOW toolbar {
         NEW uiSelectPlaced;
@@ -332,6 +350,7 @@ NAVIGATOR {
         NEW uiSelectFnKinds;
         NEW uiSelectRows;
         NEW uiSelectOpenDropdown;
+        NEW uiSelectEventLauncher;
     }
 }
 

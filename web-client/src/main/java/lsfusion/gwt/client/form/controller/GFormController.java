@@ -1351,7 +1351,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
         GAsyncExec asyncExec = getAsyncExec(form.asyncExecMap.get(formEvent));
         if (asyncExec != null) {
-            asyncExec.exec(formsController, this, formContainer, editEvent, new GAsyncExecutor(actionDispatcher, pushAsyncResult -> {
+            // a form event is no event of the user's: editEvent is the one this form was opened with
+            asyncExec.exec(formsController, this, formContainer, null, new GAsyncExecutor(actionDispatcher, pushAsyncResult -> {
                 executeFormEventAction.pushAsyncResult = pushAsyncResult;
                 long requestIndex = asyncDispatch(executeFormEventAction, serverResponseCallback);
                 onExec.onSuccess(requestIndex);
