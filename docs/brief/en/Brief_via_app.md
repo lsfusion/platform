@@ -24,6 +24,20 @@ A form's and the application's code refuse classes, global events and constraint
 
 Writing or dropping any of them takes the right to evaluate a script, as `lsfusion_eval` does. `lsfusion_eval` reads a fragment with `RETURN`. The current user's fragment is replaced whole through `lsfusion_exec` by `SystemEvents.customizeFormUser[STRING, TEXT]`, whose `params` are the form's canonical name and the code, and by `SystemEvents.customizeNavigatorUser[TEXT]`, with the code. They save it in a separate session without applying the caller's changes. `NULL` or empty code removes it, and a refused save raises an error with its reason. `lsfusion_eval` writes the other fragments, another user's included, whole with `APPLY`. A refused save cancels the apply, with the reason in `System.applyMessage[]`.
 
+## Typical customizations
+
+The column or tab asked for may already be in the form's state or code, its saved fragments included. In a form's code:
+- a column — `EXTEND FORM` with `PROPERTIES`; the code can declare a non-stored property for it, a count as `GROUP SUM 1 BY ...`;
+- row highlighting — `EXTEND OBJECTS` inside `EXTEND FORM`, with the group option `BACKGROUND`;
+- a tab — `EXTEND FORM` adds an object group with `FILTERS` by the current object, and in `DESIGN` `MOVE` places its container in one with `tabbed = TRUE`;
+- a default filter — `FILTERGROUP` with `FILTER ... DEFAULT`, a default sorting — `ORDERS`.
+
+In the application's code:
+- a list or a report the user opens without the agent — a `FORM` with `FILTERS` for a subset or `GROUP SUM ... BY` for totals, which `NEW` in `NAVIGATOR` adds to a folder, `AFTER` or `BEFORE` an element there;
+- a menu section — `NEW FOLDER` in `NAVIGATOR`, with `MOVE` for the existing elements.
+
+In a form's code, `EXTEND FORM` and `DESIGN` take the form's name and refuse its canonical name.
+
 ## Customization check {#customization-check}
 
 A save compiles a changed code without running it — the logics' code by a build of the logics with it in a separate process, which takes the build's time — and refuses a code that does not compile, saving nothing. A cleared code for all users or of the logics is not compiled, nor are users' codes over it, while a cleared user's code leaves the one for all users, if any, compiled as the user's was used. The save does not find runtime errors, a code broken by a changed code it is compiled over, or what only the database synchronization finds. A form's or the application's code that does not compile as the form is created or the connection starts is left out with its error reported: a client shows it, while a call over `/mcp` returns a form's error in `messages` and only logs the application's on the server.
