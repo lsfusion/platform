@@ -704,8 +704,12 @@
                 var cur = currentEntry(), key = cur ? cur.row.key : null;
                 if (key === t.lastCurrentKey) return undefined;
                 t.lastCurrentKey = key;
-                if (key === t.asked) { t.asked = null; return undefined; } // our seek landed
-                if (!cur) return undefined;
+                if (!cur) return undefined; // rows in transition: a seek asked may still land
+                // a current that lands settles the seek asked: one that is not ours has overtaken it, and ours will
+                // not land
+                var ours = key === t.asked;
+                t.asked = null;
+                if (ours) return undefined; // our seek landed
                 // the shift this commit made is corrected for first, as the grid keeps its viewport before it shows the
                 // new selection: left to the next frame, that correction would take the view away from the row shown
                 // below. Only rows mounted or unmounted have one due: a shift that came otherwise - a row grown above -

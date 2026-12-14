@@ -1093,6 +1093,19 @@ console.log('useSeekOnScroll');
             + ' before it', view.at(115) === 70 && view.seeks.join() === '111', view.at(115) + ' ' + view.seeks.join());
     }
     {
+        const request = deferred();
+        const view = opened(request);
+        view.scrollTo(1100); // the hook seeks 111 ...
+        view.show(1, 150, 130); // ... and before the client draws it, a click elsewhere makes 130 current
+        view.frame();
+        request.done();
+        view.show(1, 150, 111); // later 111 is made current from outside, out of sight above
+        view.frame();
+        check("a seek overtaken by a move from outside is not taken for the hook's own when its row is made current"
+            + ' later: that row is scrolled into view', view.at(111) === 0 && view.seeks.join() === '111',
+            view.at(111) + ' ' + view.seeks.join());
+    }
+    {
         const view = soughtOnShift();
         view.grow(30); // the rows on screen go down by 30px, mounting no row
         view.frame();
