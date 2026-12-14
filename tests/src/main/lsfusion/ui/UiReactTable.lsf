@@ -1,0 +1,242 @@
+MODULE UiReactTable;
+
+REQUIRE System, Utils, SystemEvents, Time;
+
+// N111: the platform's own table drawn by a React component (web/uiReactTable.jsx), to compare the two - the
+// same group shown by the platform's grid, by the component as the group's CUSTOM (the toolbar and the filters stay
+// the platform's) and by the component over the whole BOX (the toolbar and the filters the component's too) -, on
+// items of mixed types (100k+ of them, seeded by uiRtSeed) and on the wide editable lines of a document
+
+CLASS UiRtStatus 'Status' {
+    draft 'Draft',
+    open 'Open',
+    closed 'Closed'
+}
+
+CLASS UiRtCategory 'Category';
+uiRtName 'Name' = DATA STRING[50] (UiRtCategory);
+uiRtCategoryByName = GROUP MAX UiRtCategory c BY uiRtName(c);
+
+CLASS UiRtItem 'Item';
+uiRtNumber 'Number' = DATA INTEGER (UiRtItem);
+uiRtName 'Name' = DATA STRING[100] (UiRtItem);
+uiRtCategory = DATA UiRtCategory (UiRtItem);
+uiRtNameCategory 'Category' (UiRtItem i) = uiRtName(uiRtCategory(i));
+uiRtStatus = DATA UiRtStatus (UiRtItem);
+uiRtCaptionStatus 'Status' (UiRtItem i) = staticCaption(uiRtStatus(i));
+uiRtPrice 'Price' = DATA NUMERIC[14,2] (UiRtItem);
+uiRtQuantity 'Quantity' = DATA INTEGER (UiRtItem);
+uiRtAmount 'Amount' (UiRtItem i) = uiRtPrice(i) * uiRtQuantity(i);
+uiRtDate 'Date' = DATA DATE (UiRtItem);
+uiRtCreated 'Created' = DATA DATETIME (UiRtItem);
+uiRtTime 'Time' = DATA TIME (UiRtItem);
+uiRtActive 'Active' = DATA BOOLEAN (UiRtItem);
+uiRtChecked 'Checked' = DATA TBOOLEAN (UiRtItem);
+uiRtColor 'Color' = DATA COLOR (UiRtItem);
+uiRtNote 'Note' = DATA STRING[500] (UiRtItem);
+uiRtRating 'Rating' = DATA DOUBLE (UiRtItem);
+uiRtSite 'Site' = DATA LINK (UiRtItem);
+uiRtShown = DATA BOOLEAN (UiRtItem); // the items of the last seed: the forms show only them
+
+uiRtShowNote 'Show the note' = DATA LOCAL BOOLEAN ();
+uiRtLog 'Log' = DATA LOCAL STRING[200] ();
+uiRtClose 'Close' (UiRtItem i) { uiRtStatus(i) <- UiRtStatus.closed; }
+uiRtMark 'Mark' (UiRtItem i) { uiRtLog() <- 'marked ' + uiRtNumber(i); } CHANGEKEY 'F8';
+uiRtMenu 'Menu action' (UiRtItem i) { uiRtLog() <- 'menu ' + uiRtNumber(i); }
+uiRtAdd 'Add' () {
+    NEW i = UiRtItem {
+        uiRtNumber(i) <- (GROUP MAX uiRtNumber(UiRtItem j) IF uiRtShown(j)) (+) 1;
+        uiRtName(i) <- 'new item';
+        uiRtShown(i) <- TRUE;
+        uiRtStatus(i) <- UiRtStatus.draft;
+    }
+}
+uiRtDelete 'Delete' (UiRtItem i) { DELETE i; }
+
+// the properties of an items form: the columns of mixed types, a column a checkbox of the form hides, per-cell
+// colors and read-only cells, a footer, an action in each row and actions in the toolbar
+META uiRtItems(form)
+    EXTEND FORM form
+        PROPERTIES(i) READONLY number = uiRtNumber
+        PROPERTIES(i) name = uiRtName ON CONTEXTMENU uiRtMenu(i), category = uiRtNameCategory, status = uiRtCaptionStatus,
+                      price = uiRtPrice READONLYIF uiRtStatus(i) = UiRtStatus.closed,
+                      quantity = uiRtQuantity FOOTER (GROUP SUM uiRtQuantity(UiRtItem j) IF [ FILTER form.i](j))
+        PROPERTIES(i) READONLY amount = uiRtAmount BACKGROUND RGB(255, 224, 224) IF uiRtAmount(i) > 50000
+        PROPERTIES(i) date = uiRtDate, created = uiRtCreated, time = uiRtTime, active = uiRtActive,
+                      checked = uiRtChecked, color = uiRtColor, rating = uiRtRating, site = uiRtSite,
+                      note = uiRtNote SHOWIF uiRtShowNote()
+        PROPERTIES(i) GRID close = uiRtClose
+        PROPERTIES(i) TOOLBAR mark = uiRtMark, remove = uiRtDelete
+        PROPERTIES() add = uiRtAdd DRAW i TOOLBAR
+        PROPERTIES() showNote = uiRtShowNote, log = uiRtLog
+        FILTERS uiRtShown(i)
+        ORDERS number
+    ;
+END
+
+FORM uiRtItemsPlatform 'Items: the platform grid'
+    OBJECTS i = UiRtItem BACKGROUND RGB(232, 244, 255) IF uiRtStatus(i) = UiRtStatus.closed
+;
+@uiRtItems(uiRtItemsPlatform);
+
+// the group's CUSTOM: the component draws the rows where the platform's table would
+FORM uiRtItemsGrid 'Items: React as the group CUSTOM'
+    OBJECTS i = UiRtItem PAGESIZE 60 BACKGROUND RGB(232, 244, 255) IF uiRtStatus(i) = UiRtStatus.closed
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiReactTable.jsx'; } // the views, loaded on this form's page alone
+;
+@uiRtItems(uiRtItemsGrid);
+DESIGN uiRtItemsGrid {
+    GRID(i) { custom = 'UiRtGrid'; height = 400; }
+}
+
+// the whole box: the component draws the rows, the toolbar and the filters
+FORM uiRtItemsBox 'Items: React over the whole box'
+    OBJECTS i = UiRtItem PAGESIZE 60 BACKGROUND RGB(232, 244, 255) IF uiRtStatus(i) = UiRtStatus.closed
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiReactTable.jsx'; } // the views, loaded on this form's page alone
+;
+@uiRtItems(uiRtItemsBox);
+DESIGN uiRtItemsBox {
+    BOX(i) { custom = 'UiRtBox'; fill = 1; height = 400; }
+}
+
+// the wide editable lines of a document: 24 columns, most of them changed in the cell
+CLASS UiRtLine 'Line';
+uiRtIndex 'No' = DATA INTEGER (UiRtLine);
+uiRtItem = DATA UiRtItem (UiRtLine);
+uiRtNameItem 'Item' (UiRtLine l) = uiRtName(uiRtItem(l));
+uiRtQuantity 'Qty' = DATA NUMERIC[14,3] (UiRtLine);
+uiRtPrice 'Price' = DATA NUMERIC[14,2] (UiRtLine);
+uiRtDiscount 'Discount, %' = DATA NUMERIC[5,2] (UiRtLine);
+uiRtSum 'Sum' (UiRtLine l) = NUMERIC[16,2](uiRtQuantity(l) * uiRtPrice(l) * (100.0 (-) uiRtDiscount(l)) / 100.0);
+uiRtVat 'VAT, %' = DATA NUMERIC[5,2] (UiRtLine);
+uiRtSumVat 'VAT sum' (UiRtLine l) = NUMERIC[16,2](uiRtSum(l) * uiRtVat(l) / 100.0);
+uiRtTotal 'Total' (UiRtLine l) = uiRtSum(l) (+) uiRtSumVat(l);
+uiRtDate 'Delivery' = DATA DATE (UiRtLine);
+uiRtDone 'Done' = DATA BOOLEAN (UiRtLine);
+uiRtNote 'Note' = DATA STRING[200] (UiRtLine);
+uiRtN1 'N1' = DATA NUMERIC[14,2] (UiRtLine);
+uiRtN2 'N2' = DATA NUMERIC[14,2] (UiRtLine);
+uiRtN3 'N3' = DATA NUMERIC[14,2] (UiRtLine);
+uiRtN4 'N4' = DATA NUMERIC[14,2] (UiRtLine);
+uiRtN5 'N5' = DATA INTEGER (UiRtLine);
+uiRtN6 'N6' = DATA INTEGER (UiRtLine);
+uiRtS1 'S1' = DATA STRING[50] (UiRtLine);
+uiRtS2 'S2' = DATA STRING[50] (UiRtLine);
+uiRtS3 'S3' = DATA STRING[50] (UiRtLine);
+uiRtS4 'S4' = DATA STRING[50] (UiRtLine);
+uiRtD1 'D1' = DATA DATE (UiRtLine);
+uiRtD2 'D2' = DATA DATETIME (UiRtLine);
+uiRtShown = DATA BOOLEAN (UiRtLine);
+
+META uiRtLines(form)
+    EXTEND FORM form
+        PROPERTIES(l) READONLY index = uiRtIndex
+        PROPERTIES(l) item = uiRtNameItem, qty = uiRtQuantity, price = uiRtPrice, discount = uiRtDiscount
+        PROPERTIES(l) READONLY sum = uiRtSum FOOTER (GROUP SUM uiRtSum(UiRtLine k) IF [ FILTER form.l](k))
+        PROPERTIES(l) vat = uiRtVat
+        PROPERTIES(l) READONLY sumVat = uiRtSumVat, total = uiRtTotal
+        PROPERTIES(l) delivery = uiRtDate, done = uiRtDone, note = uiRtNote, n1 = uiRtN1, n2 = uiRtN2, n3 = uiRtN3,
+                      n4 = uiRtN4, n5 = uiRtN5, n6 = uiRtN6, s1 = uiRtS1, s2 = uiRtS2, s3 = uiRtS3, s4 = uiRtS4,
+                      d1 = uiRtD1, d2 = uiRtD2
+        FILTERS uiRtShown(l)
+        ORDERS index
+    ;
+END
+
+FORM uiRtLinesPlatform 'Lines: the platform grid'
+    OBJECTS l = UiRtLine
+;
+@uiRtLines(uiRtLinesPlatform);
+
+FORM uiRtLinesGrid 'Lines: React as the group CUSTOM'
+    OBJECTS l = UiRtLine PAGESIZE 60
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiReactTable.jsx'; } // the views, loaded on this form's page alone
+;
+@uiRtLines(uiRtLinesGrid);
+DESIGN uiRtLinesGrid {
+    GRID(l) { custom = 'UiRtGrid'; height = 400; }
+}
+
+// ... and the lines whose changeable cells the platform draws and edits, each placed by the component in its row
+// (NOCUSTOM + <Platform name row/>): the platform's editors, with no value of theirs in the view's data
+FORM uiRtLinesHosted 'Lines: React rows, the platform cells'
+    OBJECTS l = UiRtLine PAGESIZE 60
+    PROPERTIES(l) READONLY index = uiRtIndex
+    PROPERTIES(l) NOCUSTOM item = uiRtNameItem, qty = uiRtQuantity, price = uiRtPrice, discount = uiRtDiscount
+    PROPERTIES(l) READONLY sum = uiRtSum FOOTER (GROUP SUM uiRtSum(UiRtLine k) IF [ FILTER uiRtLinesHosted.l](k))
+    PROPERTIES(l) NOCUSTOM vat = uiRtVat
+    PROPERTIES(l) READONLY sumVat = uiRtSumVat, total = uiRtTotal
+    PROPERTIES(l) NOCUSTOM delivery = uiRtDate, done = uiRtDone, note = uiRtNote, n1 = uiRtN1, n2 = uiRtN2, n3 = uiRtN3,
+                  n4 = uiRtN4, n5 = uiRtN5, n6 = uiRtN6, s1 = uiRtS1, s2 = uiRtS2, s3 = uiRtS3, s4 = uiRtS4,
+                  d1 = uiRtD1, d2 = uiRtD2
+    FILTERS uiRtShown(l)
+    ORDERS index
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiReactTable.jsx'; } // the views, loaded on this form's page alone
+;
+DESIGN uiRtLinesHosted {
+    GRID(l) { custom = 'UiRtGrid'; height = 400; }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiRt 'UI React table' WINDOW toolbar {
+        NEW uiRtItemsPlatform;
+        NEW uiRtItemsGrid;
+        NEW uiRtItemsBox;
+        NEW uiRtLinesPlatform;
+        NEW uiRtLinesGrid;
+        NEW uiRtLinesHosted;
+    }
+}
+
+// the items and the lines shown from now on: `count` items numbered from 1 over 20 categories, and `lines` lines
+uiRtSeed (INTEGER count, INTEGER lines) {
+    uiRtShown(UiRtItem i) <- NULL;
+    uiRtShown(UiRtLine l) <- NULL;
+    FOR iterate(INTEGER k, 1, 20) AND NOT uiRtCategoryByName('category ' + k) DO NEW c = UiRtCategory {
+        uiRtName(c) <- 'category ' + k;
+    }
+    FOR iterate(INTEGER k, 1, count) DO NEW i = UiRtItem {
+        uiRtNumber(i) <- k;
+        uiRtName(i) <- 'item ' + k;
+        uiRtCategory(i) <- uiRtCategoryByName('category ' + (mod(k, 20) + 1));
+        uiRtStatus(i) <- CASE WHEN mod(k, 3) = 0 THEN UiRtStatus.closed WHEN mod(k, 3) = 1 THEN UiRtStatus.open ELSE UiRtStatus.draft;
+        uiRtPrice(i) <- NUMERIC[14,2](mod(k * 37, 100000) / 100.0);
+        uiRtQuantity(i) <- mod(k * 13, 500);
+        uiRtDate(i) <- sum(2030_01_01, mod(k, 365));
+        uiRtCreated(i) <- sumMinutes(2030_01_01_08:00, k);
+        uiRtTime(i) <- TIME(sumMinutes(2030_01_01_00:00, mod(k * 7, 1440)));
+        uiRtActive(i) <- TRUE WHERE mod(k, 2) = 0;
+        uiRtChecked(i) <- CASE WHEN mod(k, 4) = 0 THEN TTRUE WHEN mod(k, 4) = 1 THEN TFALSE;
+        uiRtColor(i) <- CASE WHEN mod(k, 3) = 0 THEN RGB(220, 60, 60) WHEN mod(k, 3) = 1 THEN RGB(60, 160, 60) ELSE RGB(60, 60, 220);
+        uiRtNote(i) <- 'a note of the item ' + k WHERE mod(k, 5) = 0;
+        uiRtRating(i) <- mod(k, 50) / 10.0;
+        uiRtSite(i) <- LINK('https://example.com/item/' + k) WHERE mod(k, 10) = 0;
+        uiRtShown(i) <- TRUE;
+    }
+    FOR iterate(INTEGER k, 1, lines) DO NEW l = UiRtLine {
+        uiRtIndex(l) <- k;
+        uiRtQuantity(l) <- NUMERIC[14,3](mod(k * 7, 1000) / 8.0);
+        uiRtPrice(l) <- NUMERIC[14,2](mod(k * 37, 100000) / 100.0);
+        uiRtDiscount(l) <- NUMERIC[5,2](mod(k, 20));
+        uiRtVat(l) <- 20.0;
+        uiRtDate(l) <- sum(2030_01_01, mod(k, 365));
+        uiRtDone(l) <- TRUE WHERE mod(k, 3) = 0;
+        uiRtNote(l) <- 'line ' + k;
+        uiRtN1(l) <- NUMERIC[14,2](k / 3.0);
+        uiRtN2(l) <- NUMERIC[14,2](k / 7.0);
+        uiRtN3(l) <- NUMERIC[14,2](k * 1.5);
+        uiRtN4(l) <- NUMERIC[14,2](k * 2.25);
+        uiRtN5(l) <- k * 3;
+        uiRtN6(l) <- k * 5;
+        uiRtS1(l) <- 's1 ' + k;
+        uiRtS2(l) <- 's2 ' + k;
+        uiRtS3(l) <- 's3 ' + k;
+        uiRtS4(l) <- 's4 ' + k;
+        uiRtD1(l) <- sum(2030_06_01, mod(k, 100));
+        uiRtD2(l) <- sumMinutes(2030_06_01_12:00, k * 3);
+        uiRtShown(l) <- TRUE;
+    }
+    // the lines' items: the first `lines` items, by number
+    uiRtItem(UiRtLine l) <- (GROUP MAX UiRtItem i IF uiRtShown(i) AND uiRtNumber(i) = uiRtIndex(l)) WHERE uiRtShown(l);
+    APPLY;
+}
