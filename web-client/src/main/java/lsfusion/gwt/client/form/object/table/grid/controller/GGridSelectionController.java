@@ -21,11 +21,13 @@ public interface GGridSelectionController {
     NativeHashMap<GGroupObjectValue, PValue> getRowSelectValues();
     void updateRowSelectValues(NativeHashMap<GGroupObjectValue, PValue> values, boolean updateKeys);
 
-    // its columns, each by its place: the one a call names, by its property's name, the current one, and the range
-    // selected, its own - what a change of the range changes of the columns the form reads as selected
+    // its columns, each by its place, with its property and its key - EMPTY but of a property grouped in COLUMNS - and
+    // whether the user can move to it, which a call names one of (GReactFormData.readGridColumn): the current one, and
+    // the range selected, its own - what a change of the range changes of the columns the form reads as selected
     int getColumnCount();
     GPropertyDraw getProperty(int column);
-    int readColumn(String errorPrefix, String name);
+    GGroupObjectValue getColumnKey(int column);
+    boolean isFocusable(int column);
     int getSelectedColumn();
     void updateCurrentColumn(int column);
     int getStartSelectColumn();

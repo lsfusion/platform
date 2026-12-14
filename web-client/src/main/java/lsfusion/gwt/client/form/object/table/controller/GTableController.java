@@ -23,6 +23,12 @@ import java.util.List;
 public interface GTableController {
     GPropertyDraw getSelectedFilterProperty();
     GGroupObjectValue getSelectedColumnKey();
+    // ... the two together: the column a new condition starts on, null for none - found once where the rows a React
+    // view draws give it (GReactFormData.TablePart)
+    default Column getSelectedFilterColumn() {
+        GPropertyDraw property = getSelectedFilterProperty();
+        return property != null ? new Column(property, getSelectedColumnKey()) : null;
+    }
     int getSelectedRow();
     PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey);
     List<Pair<Column, String>> getFilterColumns();

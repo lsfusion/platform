@@ -165,13 +165,13 @@ public class GReactFormData {
         // (GridRowsPart.updateColumnSelection)
         JavaScriptObject selectAllRows(GGroupObject group, NativeHashMap<GGroupObjectValue, PValue> selectionRows, ArrayList<GGridTable.ColumnSelection> selection);
         JavaScriptObject changeActiveProperty(GGroupObject group, GPropertyDraw property, ArrayList<GGridTable.ColumnSelection> selection);
-        // ... and its clipboard: the cells selected - the rows the server has as selected, in these columns - copied,
-        // the Promise of their text; the Promise of a text the view has itself, its current row's; and a table of
-        // values pasted into these columns from the current row on, one value into every row selected (groupChange)
-        // - none of them a batch's
-        JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties);
+        // ... and its clipboard: the cells selected - the rows the server has as selected, in these columns, each a
+        // property and its key - copied, the Promise of their text; the Promise of a text the view has itself, its
+        // current row's; and a table of values pasted into these columns from the current row on, one value into every
+        // row selected (groupChange) - none of them a batch's
+        JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys);
         JavaScriptObject copyText(String surface, String text);
-        JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, List<List<String>> table, List<List<String>> patterns, boolean groupChange);
+        JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys, List<List<String>> table, List<List<String>> patterns, boolean groupChange);
         // ===== a property: its cell - its key (EMPTY: the current objects), the event run on it (`actionSID`: its
         // change, group change, object edit or a context menu action), its value (PValue.UNDEFINED: the event, or the
         // action, run with none) and what the cell shows until the answer (PValue.UNDEFINED: the value it has) -, the
@@ -356,6 +356,10 @@ public class GReactFormData {
         // ... and what the grid's view is asked of its rows and columns
         public int getRowCount() {
             return getRows().rows.size();
+        }
+        public boolean hasShownColumn(GPropertyDraw property) {
+            PropertyEntry entry = getRows().getPropertyEntry(property);
+            return entry != null && entry.isShown() && entry.getFirstColumnKey() != null;
         }
         public boolean hasShownProperty() {
             for (PropertyEntry propertyEntry : getRows().node.properties)
@@ -1927,15 +1931,15 @@ public class GReactFormData {
             Column column = getSelectedFilterColumn();
             return column != null ? column.property : null;
         }
-        // ... its first column, of a property grouped in COLUMNS
+        // ... with the key of that same column, of a property grouped in COLUMNS
         GGroupObjectValue getSelectedColumnKey() {
             Column column = getSelectedFilterColumn();
             return column != null ? column.columnKey : GGroupObjectValue.EMPTY;
         }
-        private Column getSelectedFilterColumn() {
-            PropertyEntry currentColumn = getCurrentColumn();
-            if (currentColumn != null && isFilterColumn(currentColumn))
-                return new Column(currentColumn.property, GGroupObjectValue.EMPTY);
+        Column getSelectedFilterColumn() {
+            GridColumn current = getCurrentColumn();
+            if (current != null && isFilterColumn(current.entry))
+                return new Column(current.entry.property, current.columnKey);
             for (PropertyEntry propertyEntry : node.properties)
                 if (isFilterColumn(propertyEntry)) {
                     GGroupObjectValue columnKey = propertyEntry.getFirstColumnKey();
@@ -1969,7 +1973,7 @@ public class GReactFormData {
             return columns;
         }
         // the current column of these rows, if any - a grid's (GridRowsPart); a tree's rows have none
-        PropertyEntry getCurrentColumn() {
+        GridColumn getCurrentColumn() {
             return null;
         }
         private boolean isFilterColumn(PropertyEntry propertyEntry) {
@@ -2070,8 +2074,18 @@ public class GReactFormData {
                 throw refusal(errorPrefix + "takes a row of '" + node.name + "': the first and the last row and a selection are a grid's");
             return verbs.changeCurrentObject(node.group, resolveGroupRow(errorPrefix, objectOrKey), null, null);
         }
-        // what a column's entry says of the column besides - a grid's alone
-        void emitColumn(JavaScriptObject entry, ReactColumnPropertyEntry column) {
+        // what a column says of itself besides, in its property's entry - a grid's alone ...
+        void emitColumn(JavaScriptObject target, ReactColumnPropertyEntry entry, GGroupObjectValue columnKey) {
+        }
+        // ... which keeps its columns: they are other ones than they were, by a change of this entry's, which is
+        // rebuilt - with, in a grid, every other one whose columns say something else now
+        void columnsChanged(ReactColumnPropertyEntry changing) {
+            changing.updateEntry();
+        }
+        // ... and whether a cell of a property is shown apart where its value is the one of the row above - a grid's
+        // alone: a tree shows none, as the platform's (GTreeTable.highlightDuplicateValue)
+        boolean highlightDuplicate(GPropertyDraw property) {
+            return false;
         }
         // ACTIVATE PROPERTY of one of its columns (focusProperty) - a grid's alone: the server refuses it of a tree's
         void activateColumn(ReactColumnPropertyEntry column) {
@@ -2096,15 +2110,39 @@ public class GReactFormData {
         }
     }
 
+    // a COLUMN of the rows React draws, as the platform's table has its own (GGridTable.GridColumn): its property's entry
+    // and its key - EMPTY but of a property grouped in COLUMNS
+    private static final class GridColumn {
+        final ReactColumnPropertyEntry entry;
+        final GGroupObjectValue columnKey;
+
+        GridColumn(ReactColumnPropertyEntry entry, GGroupObjectValue columnKey) {
+            this.entry = entry;
+            this.columnKey = columnKey;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof GridColumn && entry == ((GridColumn) o).entry && columnKey.equals(((GridColumn) o).columnKey);
+        }
+        @Override
+        public int hashCode() {
+            return 31 * entry.hashCode() + columnKey.hashCode();
+        }
+    }
+
     // ... of the group of a GRID - a list's group not in a tree -: its rows, none of them a node to open
     // (GGroupController's defaults), and its view filters - the conditions the view that draws the rows has the server
     // filter them by, its own: beside the table's user filters, which a user changes and a FILTER states, and applied
     // with them; what the grid's toolbar and filter input controller ask of the grid as a whole is its table's
     // (GridTablePart)
     private final class GridRowsPart extends RowsPart implements GGridSelectionController {
-        // its COLUMNS (getColumns), each by its place among them, and what is the grid's own of them, as the platform's
-        // grid keeps its columns' (DataGrid): the current one, and the range selected, between the column it starts
-        // from and the one it ends on - -1: none. The rows selected are the server's (updateRowSelection)
+        // its COLUMNS (columnsChanged), each by its place among them - looked up as the rows' are (positions) -, and
+        // what is the grid's own of them, as the platform's grid keeps both (DataGrid): the current one, and the range
+        // selected, between the column it starts from and the one it ends on - -1: none. The rows selected are the
+        // server's (updateRowSelection)
+        final ArrayList<GridColumn> columns = new ArrayList<>();
+        final NativeHashMap<GridColumn, Integer> columnPositions = new NativeHashMap<>();
         int currentColumn = -1, startSelectColumn = -1, endSelectColumn = -1;
         // the view's handler of ACTIVATE PROPERTY of one of its columns (activateColumn), the one it gave last - none
         // while it has given none, or has taken it back: one given after an activation is not called for it - a view the
@@ -2178,25 +2216,16 @@ public class GReactFormData {
         // ... properties.change(column[, {selection}]): the current column, and what becomes of the columns selected,
         // as a row's change says it of the rows: 'start' leaves the column alone selected, 'extend' the range from the
         // column the range starts from up to it (GGridSelection.getStartColumn)
-        JavaScriptObject changeColumn(String surface, String name, JavaScriptObject options) {
+        JavaScriptObject changeColumn(String surface, JavaScriptObject target, JavaScriptObject options) {
             String errorPrefix = controllerPrefix(surface);
-            return changeGridColumn(errorPrefix, node.group, this, name, options);
+            return changeGridColumn(errorPrefix, node.group, this, target, options);
         }
-        // the column a call names, one the form shows now and the grid's keys do not skip (focusable = FALSE), as the
-        // platform's grid takes one (GGridTable.readColumn), by the name its entry has on the group's node
+        // a column the user can move to: one the form shows now, which the grid's keys do not skip (focusable = FALSE),
+        // as the platform's grid's columns (DataGrid.isFocusable)
         @Override
-        public int readColumn(String errorPrefix, String name) {
-            ArrayList<ReactColumnPropertyEntry> columns = getColumns();
-            for (int i = 0; i < columns.size(); i++)
-                if (columns.get(i).name.equals(name)) {
-                    ReactColumnPropertyEntry column = columns.get(i);
-                    column.checkShown(errorPrefix);
-                    if (!GGridPropertyTable.isFocusable(column.property))
-                        throw refusal(errorPrefix + "'" + name + "' is a column the grid's keys skip (focusable = FALSE): it is not made current");
-                    return i;
-                }
-            throw refusal(errorPrefix + (name == null ? "takes the name of the column, as a string"
-                    : "'" + name + "' is no column of '" + node.name + "': a list property or action the view draws in its rows, not grouped in columns"));
+        public boolean isFocusable(int column) {
+            ReactColumnPropertyEntry entry = columns.get(column).entry;
+            return entry.isShown() && GGridPropertyTable.isFocusable(entry.property);
         }
         // ... selectAll(): every row the filter leaves - the server's, those the view has said so by its answer, the
         // form told which of them are not selected yet (GGridSelection.getAllRowChanges) - and every column; the
@@ -2204,32 +2233,91 @@ public class GReactFormData {
         JavaScriptObject selectAll() {
             return selectGridAll(node.group, this);
         }
-        // its columns: the list properties and actions React draws in these rows, in the form's order, as
-        // data.<group>.properties lists them - an action's a column the current one and the range go over, as in the
-        // platform's grid, though the clipboard takes none of it (isClipboardColumn) -, not one grouped in COLUMNS,
-        // which a name tells no column of apart, as in the platform's table (GGridTable.readColumn)
-        ArrayList<ReactColumnPropertyEntry> getColumns() {
-            ArrayList<ReactColumnPropertyEntry> columns = new ArrayList<>();
+        // its columns: the list properties and actions React draws in these rows, in the order of data.<group>.properties
+        // - an action's a column the range goes over, though the clipboard skips it (isClipboardColumn) -, of one grouped
+        // in COLUMNS each column the form shows of it (getViewColumnKeys), properties under one COLUMNS name with the same
+        // column groups interleaving for each key, as in the platform's grid (GGrid.getColumnGroups): the keys of the
+        // first one, then those only another one has, each property's by its own copy of them - the form's list of a
+        // column group's rows changes before the server answers, and one property's values may arrive before
+        // another's -, each key's columns those of the properties that show it. Rebuilt as an entry is added and as
+        // such a property's columns change. A place kept follows its column: none where it is gone, and no range where
+        // one of its ends is; the entry whose change it is, one whose current column is gone and one a column of which
+        // went in or out of the range are rebuilt, each once, saying it (emitColumn)
+        @Override
+        void columnsChanged(ReactColumnPropertyEntry changing) {
+            GridColumn current = getColumn(currentColumn), start = getColumn(startSelectColumn), end = getColumn(endSelectColumn);
+            NativeHashMap<GridColumn, Boolean> selected = new NativeHashMap<>(); // the range's columns as they were
+            for (int i = 0; i < columns.size(); i++)
+                if (GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, i))
+                    selected.put(columns.get(i), true);
+            columns.clear();
+            columnPositions.clear();
+            List<ReactColumnPropertyEntry> entries = new ArrayList<>();
             for (PropertyEntry propertyEntry : node.properties)
-                if (propertyEntry instanceof ReactColumnPropertyEntry && !propertyEntry.property.hasColumnGroupObjects())
-                    columns.add((ReactColumnPropertyEntry) propertyEntry);
-            return columns;
+                if (propertyEntry instanceof ReactColumnPropertyEntry && (!propertyEntry.property.hasColumnGroupObjects() || propertyEntry.isShown()))
+                    entries.add((ReactColumnPropertyEntry) propertyEntry);
+            for (List<ReactColumnPropertyEntry> group : GGrid.getColumnGroups(entries, entry -> entry.property)) {
+                LinkedHashMap<GGroupObjectValue, List<ReactColumnPropertyEntry>> byKey = new LinkedHashMap<>();
+                for (ReactColumnPropertyEntry entry : group)
+                    for (GGroupObjectValue columnKey : entry.columnKeys)
+                        byKey.computeIfAbsent(columnKey, key -> new ArrayList<>());
+                for (ReactColumnPropertyEntry entry : group)
+                    for (GGroupObjectValue columnKey : entry.getViewColumnKeys())
+                        byKey.get(columnKey).add(entry);
+                byKey.forEach((columnKey, shown) -> {
+                    for (ReactColumnPropertyEntry entry : shown)
+                        addColumn(entry, columnKey);
+                });
+            }
+            currentColumn = getPosition(current);
+            startSelectColumn = getPosition(start);
+            endSelectColumn = getPosition(end);
+            if (start != null && (startSelectColumn < 0 || endSelectColumn < 0))
+                startSelectColumn = endSelectColumn = -1;
+            NativeHashMap<ReactColumnPropertyEntry, Boolean> changed = new NativeHashMap<>();
+            changed.put(changing, true);
+            if (current != null && currentColumn < 0)
+                changed.put(current.entry, true);
+            for (int i = 0; i < columns.size(); i++) {
+                GridColumn column = columns.get(i);
+                boolean wasSelected = selected.remove(column) != null;
+                if (GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, i) != wasSelected)
+                    changed.put(column.entry, true);
+            }
+            selected.foreachKey(gone -> changed.put(gone.entry, true));
+            changed.foreachKey(ReactColumnPropertyEntry::updateEntry);
+        }
+        private void addColumn(ReactColumnPropertyEntry entry, GGroupObjectValue columnKey) {
+            GridColumn column = new GridColumn(entry, columnKey);
+            columnPositions.put(column, columns.size());
+            columns.add(column);
+        }
+        private GridColumn getColumn(int column) {
+            return column >= 0 ? columns.get(column) : null;
+        }
+        private int getPosition(GridColumn column) {
+            Integer position = column != null ? columnPositions.get(column) : null;
+            return position != null ? position : -1;
         }
         @Override
         public int getColumnCount() {
-            return getColumns().size();
+            return columns.size();
         }
         @Override
         public GPropertyDraw getProperty(int column) {
-            return getColumns().get(column).property;
+            return columns.get(column).entry.property;
+        }
+        @Override
+        public GGroupObjectValue getColumnKey(int column) {
+            return columns.get(column).columnKey;
         }
         @Override
         public int getSelectedColumn() {
             return currentColumn;
         }
         @Override
-        PropertyEntry getCurrentColumn() {
-            return currentColumn >= 0 ? getColumns().get(currentColumn) : null;
+        GridColumn getCurrentColumn() {
+            return getColumn(currentColumn);
         }
         @Override
         public int getStartSelectColumn() {
@@ -2243,13 +2331,14 @@ public class GReactFormData {
         // (emitColumn)
         @Override
         public void updateCurrentColumn(int current) {
-            ArrayList<ReactColumnPropertyEntry> columns = getColumns(), changed = new ArrayList<>();
-            for (int i : new int[] {currentColumn, current})
-                if (current != currentColumn && i >= 0)
-                    changed.add(columns.get(i));
+            if (current == currentColumn)
+                return;
+            GridColumn previous = getColumn(currentColumn);
             currentColumn = current;
-            for (ReactColumnPropertyEntry column : changed)
-                column.updateEntry();
+            ReactColumnPropertyEntry entry = columns.get(current).entry;
+            if (previous != null && previous.entry != entry)
+                previous.entry.updateEntry();
+            entry.updateEntry();
         }
         // ... ACTIVATE PROPERTY of one: the current column, as the platform's grid makes it current
         // (GGridPropertyTable.activateColumn) - a column the form shows now, which the grid's keys do not skip -, and
@@ -2259,11 +2348,12 @@ public class GReactFormData {
         // form before the active property, and does not take it back
         @Override
         void activateColumn(ReactColumnPropertyEntry column) {
-            if (!column.property.hasColumnGroupObjects() && column.isShown() && GGridPropertyTable.isFocusable(column.property)) {
+            GGroupObjectValue key = column.getFirstColumnKey();
+            int index = key != null ? getPosition(new GridColumn(column, key)) : -1;
+            if (index >= 0 && isFocusable(index)) {
                 if (activateHandler != null)
                     tellActivated(activateHandler, column.name);
-                updateCurrentColumn(getColumns().indexOf(column));
-                verbs.changeActiveProperty(node.group, column.property, new ArrayList<>());
+                changeGridColumn(node.group, this, index, null);
             }
         }
         // ... properties.onActivate(handler): the view's handler from now on, another one given replacing it; what the
@@ -2287,37 +2377,40 @@ public class GReactFormData {
             ArrayList<GGridTable.ColumnSelection> changes = new ArrayList<>();
             if (newEnd == endSelectColumn && newStart == startSelectColumn) return changes;
 
-            ArrayList<ReactColumnPropertyEntry> columns = getColumns(), changed = new ArrayList<>();
+            NativeHashMap<ReactColumnPropertyEntry, Boolean> changed = new NativeHashMap<>(); // each once: the columns of a property grouped in COLUMNS share it
             GGridSelection.forColumnChanges(startSelectColumn, endSelectColumn, newStart, newEnd, (i, set) -> {
-                changed.add(columns.get(i));
-                addSelectedColumn(columns.get(i), changes, set);
+                changed.put(columns.get(i).entry, true);
+                addSelectedColumn(i, changes, set);
             });
 
             startSelectColumn = newStart;
             endSelectColumn = newEnd;
 
-            for (ReactColumnPropertyEntry column : changed)
-                column.updateEntry();
+            changed.foreachKey(ReactColumnPropertyEntry::updateEntry);
 
             return changes;
         }
         // ... of the columns the form reads as selected (SELECT PROPERTY) and shows now
-        void addSelectedColumn(ReactColumnPropertyEntry column, ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, boolean set) {
-            if (column.property.hasSelectProperty && column.isShown())
-                changeSelectionColumns.add(new GGridTable.ColumnSelection(column.property, GGroupObjectValue.EMPTY, set));
+        void addSelectedColumn(int column, ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, boolean set) {
+            GridColumn gridColumn = columns.get(column);
+            if (gridColumn.entry.property.hasSelectProperty && gridColumn.entry.isShown())
+                changeSelectionColumns.add(new GGridTable.ColumnSelection(gridColumn.entry.property, gridColumn.columnKey, set));
         }
-        // what a column's entry says of it: whether it is the current one, and whether the range selected holds it - a
-        // cell is selected where its row and its column both are -, and whether a cell of it is shown apart where its
-        // value is the one of the row above, as the platform's grid shows it (GGridTable.highlightDuplicateValue): the
-        // property's design, else the user's setting, as the server resolves it - a tree shows none
+        // what a column says of itself, in its property's entry - of one grouped in COLUMNS, in its column's -: whether
+        // it is the current one, and whether the range selected holds it - a cell is selected where its row and its
+        // column both are; a column the rows have not - of an entry they leave out - neither
         @Override
-        void emitColumn(JavaScriptObject entry, ReactColumnPropertyEntry column) {
-            int index = getColumns().indexOf(column);
-            if (index >= 0) { // none of a property grouped in COLUMNS, which is none of these columns
-                setField(entry, "current", index == currentColumn);
-                setField(entry, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
-            }
-            setFlag(entry, "highlightDuplicate", column.property.highlightDuplicateValue());
+        void emitColumn(JavaScriptObject target, ReactColumnPropertyEntry entry, GGroupObjectValue columnKey) {
+            int index = getPosition(new GridColumn(entry, columnKey));
+            setField(target, "current", index >= 0 && index == currentColumn);
+            setField(target, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
+        }
+        // ... and whether a cell of a property is shown apart where its value is the one of the row above, as the
+        // platform's grid shows it (GGridTable.highlightDuplicateValue): the property's design, else the user's
+        // setting, as the server resolves it
+        @Override
+        boolean highlightDuplicate(GPropertyDraw property) {
+            return property.highlightDuplicateValue();
         }
         // ===== its clipboard. The cells are rows in columns, each side its own: the rows selected, the server's, while
         // the view shows one as selected (hasRowSelection), else the current row; the columns of the range, else the
@@ -2348,16 +2441,18 @@ public class GReactFormData {
         // value (GGridTable.isClipboardColumn)
         @Override
         public boolean isClipboardColumn(int column) {
-            ReactColumnPropertyEntry entry = getColumns().get(column);
+            ReactColumnPropertyEntry entry = columns.get(column).entry;
             return entry.isShown() && !entry.property.isAction();
         }
         @Override
         public String getCopy(int row, int column) {
-            return getColumns().get(column).getCopy(rows.get(row));
+            GridColumn gridColumn = columns.get(column);
+            return gridColumn.entry.getCopy(GGroupObjectValue.getFullKey(rows.get(row), gridColumn.columnKey));
         }
         @Override
         public String getPattern(int row, int column) {
-            return getColumns().get(column).getPattern(row < rows.size() ? rows.get(row) : null);
+            GridColumn gridColumn = columns.get(column);
+            return gridColumn.entry.getPattern(row < rows.size() ? GGroupObjectValue.getFullKey(rows.get(row), gridColumn.columnKey) : null);
         }
     }
     private static final String VIEW_FILTERS = "viewFilters";
@@ -2612,6 +2707,10 @@ public class GReactFormData {
         }
         public GGroupObjectValue getSelectedColumnKey() {
             return currentPart().getSelectedColumnKey();
+        }
+        @Override
+        public Column getSelectedFilterColumn() {
+            return currentPart().getSelectedFilterColumn();
         }
         public int getSelectedRow() {
             return currentPart().getSelectedRow();
@@ -3267,14 +3366,17 @@ public class GReactFormData {
             this.rowsPart = rowsPart;
             columnReaders = getReaders(property, true);
             cellReaders = getReaders(property, false);
-            updateEntry(); // hidden until it is delivered
+            rowsPart.columnsChanged(this); // a column of its rows' grid from now on, hidden until it is delivered
         }
         // what it is drawn with - a column's attribute rebuilds the column entry, a cell's the cell
         void attribute(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
             values.update(reader, delivered, partial, reader.isColumnAttribute(property) ? key -> updateEntry() : this::valueChanged);
         }
-        void shownChanged() { // the column says it, and so does every cell
-            updateEntry();
+        void shownChanged() { // the column says it, and so does every cell - of one grouped in COLUMNS, other columns
+            if (property.hasColumnGroupObjects())
+                rowsPart.columnsChanged(this);
+            else
+                updateEntry();
             for (GGroupObjectValue key : rowsPart.rows)
                 writeCell(key);
         }
@@ -3290,18 +3392,19 @@ public class GReactFormData {
         public void focusProperty(GPropertyDraw property) {
             rowsPart.activateColumn(this);
         }
-        // the column - of a property grouped in COLUMNS, each of them (emitColumns) -: its attributes; what the
-        // property is; how the platform's grid lays it out; what typing on it filters by; and what its rows say of it
-        // (emitColumn)
+        // the column - of a property grouped in COLUMNS, each of them (emitColumns) -: its attributes and what its rows
+        // say of it (emitColumn); what the property is; how the platform's grid lays it out; what typing on it filters
+        // by; and whether its rows show a repeated value of it apart (highlightDuplicate)
         void emit(JavaScriptObject entry) {
             emitColumns(entry, (column, columnKey) -> {
                 emitAttributes(column, columnReaders, columnKey, property);
+                rowsPart.emitColumn(column, this, columnKey);
             });
             emitHeldBack(entry);
             emitFacts(entry);
             emitLayout(entry);
             emitPresent(entry, "quickFilter", getQuickFilterName(property));
-            rowsPart.emitColumn(entry, this);
+            setFlag(entry, "highlightDuplicate", rowsPart.highlightDuplicate(property));
         }
         String getKind() {
             return "column";
@@ -3663,12 +3766,15 @@ public class GReactFormData {
     // a column of a property grouped in COLUMNS, among these, named as a row is: the column of the property's entry,
     // its `objects` handle, or its key - null where it is none of them
     static GGroupObjectValue resolveColumn(ArrayList<GGroupObjectValue> columnKeys, JavaScriptObject column, GFormObjects form) {
-        GGroupObjectValue objectKey = GGroupObjectValue.resolveObject(column);
-        String key = objectKey == null ? GGroupObjectValue.readKeyString(column) : null;
         for (GGroupObjectValue columnKey : columnKeys)
-            if (objectKey != null ? columnKey.equals(objectKey) : key != null && key.equals(columnKey.toKeyString(form)))
+            if (isColumn(columnKey, column, form))
                 return columnKey;
         return null;
+    }
+    // ... whether a column is the one named so
+    static boolean isColumn(GGroupObjectValue columnKey, JavaScriptObject column, GFormObjects form) {
+        GGroupObjectValue objectKey = GGroupObjectValue.resolveObject(column);
+        return objectKey != null ? columnKey.equals(objectKey) : columnKey.toKeyString(form).equals(GGroupObjectValue.readKeyString(column));
     }
 
     // ===== WHAT A CALL DOES - of a view's member, or of the form's controller, by name (CONTROLLER.FORM, below)
@@ -3973,7 +4079,7 @@ public class GReactFormData {
         return verbs.changeCurrentObject(group, readFormRow(errorPrefix, group, objectOrKey), null, null);
     }
     // ... such a grid's current column, and every row and column of it selected
-    private JavaScriptObject changeColumn(String surface, String name, String column, JavaScriptObject options) {
+    private JavaScriptObject changeColumn(String surface, String name, JavaScriptObject column, JavaScriptObject options) {
         String errorPrefix = controllerPrefix(surface);
         GGroupObject group = readGroup(form, errorPrefix, name);
         return changeGridColumn(errorPrefix, group, readGridRows(errorPrefix, group), column, options);
@@ -4029,12 +4135,53 @@ public class GReactFormData {
         grid.updateRowSelectValues(changeSelectionRows, true);
         return changeSelectionRows;
     }
-    private JavaScriptObject changeGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, String name, JavaScriptObject options) {
-        int column = grid.readColumn(errorPrefix, name);
-        GChangeSelection selection = readSelection(errorPrefix, options);
+    // ... the current column - and, as the platform's table does, a column of a property grouped in COLUMNS made
+    // current makes the objects of its column groups current too (GGridTable.updateRowColumn), in a batch with it
+    private JavaScriptObject changeGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, JavaScriptObject target, JavaScriptObject options) {
+        int column = readGridColumn(errorPrefix, group, grid, target);
+        return changeGridColumn(group, grid, column, readSelection(errorPrefix, options));
+    }
+    private JavaScriptObject changeGridColumn(GGroupObject group, GGridSelectionController grid, int column, GChangeSelection selection) {
+        boolean moved = column != grid.getSelectedColumn();
         grid.updateCurrentColumn(column);
-        return verbs.changeActiveProperty(group, grid.getProperty(column), selection != null
-                ? grid.updateColumnSelection(GGridSelection.getStartColumn(grid.getStartSelectColumn(), column, selection), column) : new ArrayList<>());
+        GPropertyDraw property = grid.getProperty(column);
+        ArrayList<GGridTable.ColumnSelection> changes = selection != null
+                ? grid.updateColumnSelection(GGridSelection.getStartColumn(grid.getStartSelectColumn(), column, selection), column) : new ArrayList<>();
+        if (!moved || !property.hasColumnGroupObjects())
+            return verbs.changeActiveProperty(group, property, changes);
+        GGroupObjectValue columnKey = grid.getColumnKey(column);
+        return verbs.batch(() -> {
+            verbs.changeActiveProperty(group, property, changes);
+            property.forColumnGroupRows(columnKey, (columnGroup, row) -> verbs.changeCurrentObject(columnGroup, row, null, null));
+        });
+    }
+    private static final String GRID_COLUMN_FIELDS = "property,column";
+    // the column a call names: its property by its name - the name itself, or {property, column}, which a property
+    // grouped in COLUMNS has to be named by, its `column` named as a row is (isColumn) -, read with the column at once,
+    // whoever draws the rows: one the user can move to, the one alone that fits - the platform's table may draw two
+    // properties by one name
+    private int readGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, JavaScriptObject target) {
+        boolean string = isJSString(target);
+        if (!string && !isJSObject(target))
+            throw refusal(errorPrefix + "takes the name of the column, as a string, or {property, column}");
+        String name = string ? JSValueConverter.toString(target) : readAuthorObject(errorPrefix, target, "a column", GRID_COLUMN_FIELDS);
+        JavaScriptObject column = string ? null : getOwnField(target, COLUMN);
+        boolean named = !GwtClientUtils.isUndefinedOrNull(column);
+        int found = -1;
+        for (int i = 0, size = grid.getColumnCount(); i < size; i++) {
+            GPropertyDraw property = grid.getProperty(i);
+            if (name.equals(property.integrationSID) && grid.isFocusable(i)
+                    && (property.hasColumnGroupObjects() ? named && isColumn(grid.getColumnKey(i), column, form) : !named)) {
+                if (found >= 0)
+                    throw refusal(errorPrefix + "'" + name + "' is drawn more than once on group '" + group.getSID()
+                            + "', so this name does not say which of them is meant; give them explicit EXTIDs");
+                found = i;
+            }
+        }
+        if (found < 0)
+            throw refusal(errorPrefix + "'" + name + "' is no column of '" + group.getSID() + "' to make current: a property or action drawn in its rows"
+                    + " now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now");
+        return found;
     }
     private JavaScriptObject selectGridAll(GGroupObject group, GGridSelectionController grid) {
         int columnCount = grid.getColumnCount();
@@ -4044,7 +4191,7 @@ public class GReactFormData {
     private JavaScriptObject copyGridSelection(String surface, GGridSelectionController grid) {
         ArrayList<Integer> columns = getSelectedColumns(grid);
         if (grid.hasRowSelection() && !columns.isEmpty())
-            return verbs.copySelection(surface, getProperties(grid, columns));
+            return verbs.copySelection(surface, getProperties(grid, columns), getColumnKeys(grid, columns));
         List<String> cells = new ArrayList<>();
         if (grid.getCurrentRow() >= 0)
             for (int column : columns)
@@ -4071,7 +4218,7 @@ public class GReactFormData {
                 rowPatterns.add(grid.getPattern(current + i, column));
             patterns.add(rowPatterns);
         }
-        return verbs.pasteSelection(surface, getProperties(grid, columns), table, patterns, single && grid.hasRowSelection());
+        return verbs.pasteSelection(surface, getProperties(grid, columns), getColumnKeys(grid, columns), table, patterns, single && grid.hasRowSelection());
     }
     // the columns of the cells: those of the range that the clipboard takes - with no range, the current one
     private static ArrayList<Integer> getSelectedColumns(GGridSelectionController grid) {
@@ -4098,6 +4245,12 @@ public class GReactFormData {
         for (int column : columns)
             properties.add(grid.getProperty(column));
         return properties;
+    }
+    private static ArrayList<GGroupObjectValue> getColumnKeys(GGridSelectionController grid, ArrayList<Integer> columns) {
+        ArrayList<GGroupObjectValue> columnKeys = new ArrayList<>();
+        for (int column : columns)
+            columnKeys.add(grid.getColumnKey(column));
+        return columnKeys;
     }
     // ... a node of a tree's group, opened or closed, and every node of it and of the groups below it
     private JavaScriptObject expand(String surface, String name, JavaScriptObject objectOrKey) {
@@ -4435,7 +4588,7 @@ public class GReactFormData {
     // the cells selected and paste into them
     private static native void addGridVerbs(GridRowsPart part, JavaScriptObject member, String prefix) /*-{
         member.properties = {change: function (column, options) {
-            return part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::changeColumn(*)(prefix + "properties.change()", typeof column === 'string' ? column : null, options);
+            return part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::changeColumn(*)(prefix + "properties.change()", column, options);
         }, onActivate: function (handler) { // each call's own: what it returns takes back what it gave, the same function given again included
             var given = typeof handler === 'function' ? function (column) { handler(column); } : null;
             part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::setActivateHandler(*)(prefix + "properties.onActivate()", given);
@@ -4595,7 +4748,7 @@ public class GReactFormData {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeObject(*)(surface('changeObject', group), name(group), row, options);
         };
         controller.changeColumn = function (group, column, options) {
-            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeColumn(*)(surface('changeColumn', group), name(group), typeof column === 'string' ? column : null, options);
+            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeColumn(*)(surface('changeColumn', group), name(group), column, options);
         };
         controller.selectAll = function (group) {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::selectAll(*)(surface('selectAll', group), name(group));
@@ -4950,12 +5103,12 @@ public class GReactFormData {
     // view is given (ReactSelect.getValue), read as a view's condition value is (readFilterValue) - of one value only:
     // of several none
     static GPropertyFilter getCellCondition(GTableController rows, Function<Column, GPropertyFilter> first) {
-        GPropertyDraw property = rows.getSelectedFilterProperty();
-        if (property == null || rows.getSelectedRow() < 0)
+        Column column = rows.getSelectedFilterColumn(); // the one a new condition starts on
+        if (column == null || rows.getSelectedRow() < 0)
             return null;
+        GPropertyDraw property = column.property;
         if (!isProjectableCondition(property) || property.differentValue && (property.select == null || property.select.multi))
             return null;
-        Column column = new Column(property, rows.getSelectedColumnKey()); // the one the table is on
         GPropertyFilter base = GPropertyFilter.getBase(column, first.apply(column));
         PValue cell = rows.getSelectedValue(property, column.columnKey);
         PValue value = property.select != null ? readFilterValue(property, ReactSelect.getValue(property, cell)) : cell;

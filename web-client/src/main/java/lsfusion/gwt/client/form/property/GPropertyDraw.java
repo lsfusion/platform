@@ -40,6 +40,7 @@ import lsfusion.interop.action.ServerResponse;
 import java.io.Serializable;
 import java.text.ParseException;
 import java.util.*;
+import java.util.function.BiConsumer;
 
 import static com.google.gwt.dom.client.BrowserEvents.KEYDOWN;
 import static lsfusion.gwt.client.base.GwtClientUtils.*;
@@ -222,6 +223,18 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
             rowKey = currentRowKey;
         GGroupObjectValue columnKey = filterColumnKeys(fullCurrentKey);
         return rowKey == null || columnKey == null ? null : GGroupObjectValue.getFullKey(rowKey, columnKey);
+    }
+
+    // each of its column groups with its own objects of a column (GGroupObject.getRowKey), which a column made current
+    // makes current too (GGridTable.updateRowColumn) - of a group the column's key carries: a column group in PANEL view
+    // gives the columns no key, its current object being every column's
+    public void forColumnGroupRows(GGroupObjectValue columnKey, BiConsumer<GGroupObject, GGroupObjectValue> row) {
+        if (columnGroupObjects != null)
+            for (GGroupObject columnGroup : columnGroupObjects) {
+                GGroupObjectValue rowKey = columnGroup.getRowKey(columnKey);
+                if (rowKey != null)
+                    row.accept(columnGroup, rowKey);
+            }
     }
 
     public Boolean loadingReplaceImage;

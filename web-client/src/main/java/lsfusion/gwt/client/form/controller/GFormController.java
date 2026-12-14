@@ -774,11 +774,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
     }
     // ===== the clipboard of a grid as a call states it (GReactFormData.copyGridSelection). Its cells selected - the
-    // rows the server has as selected, in these columns - copied as the platform's grid copies a range, the Promise of
-    // the text: the values as the form formats them, a row a line, tabs between its cells ...
+    // rows the server has as selected, in these columns - each a property and its key - copied as the platform's grid
+    // copies a range, the Promise of the text: the values as the form formats them, a row a line, tabs between its cells ...
     @Override
-    public JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties) {
-        return copyPromise(surface, text -> copyExternalTable(properties, new ArrayList<>(Collections.nCopies(properties.size(), GGroupObjectValue.EMPTY)),
+    public JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys) {
+        return copyPromise(surface, text -> copyExternalTable(properties, columnKeys,
                 table -> text.resolve(JSValueConverter.fromString(GwtClientUtils.getClipboardTable(table))), error -> text.reject(error.getMessage())));
     }
     // ... a text the view has itself, its current row's, the Promise of it all the same ...
@@ -797,7 +797,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // ... and a table of values pasted into them as the platform's grid pastes one, a group change making one value
     // the value of every cell selected: the platform's own request - none with no column
     @Override
-    public JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, List<List<String>> table, List<List<String>> patterns, boolean groupChange) {
+    public JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys, List<List<String>> table, List<List<String>> patterns, boolean groupChange) {
         String refusal = getBatchOrClosedRefusal(surface);
         if (refusal != null)
             return closedPromise(refusal);
@@ -805,7 +805,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             if (properties.isEmpty())
                 call.onCancel();
             else
-                call.onSuccess(pasteExternalTable(properties, new ArrayList<>(Collections.nCopies(properties.size(), GGroupObjectValue.EMPTY)), table, patterns, groupChange));
+                call.onSuccess(pasteExternalTable(properties, columnKeys, table, patterns, groupChange));
         });
     }
     // ... and its expandAll / collapseAll: the server starts at the group it is given - its nodes under the open nodes

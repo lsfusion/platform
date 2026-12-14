@@ -13,7 +13,6 @@ import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.base.*;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
-import lsfusion.gwt.client.base.jsni.NativeStringMap;
 import lsfusion.gwt.client.base.size.GSize;
 import lsfusion.gwt.client.base.view.CopyPasteUtils;
 import lsfusion.gwt.client.base.view.DialogBoxHelper;
@@ -163,16 +162,9 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
             GGroupObjectValue columnKey = col >= 0 ? getColumnKey(col) : null;
             form.updatePropertyActive(property, columnKey, true, changeSelectionColumns);
 
-            // each column group's own objects of the column made current (GGroupObject.getRowKey) - of a group the
-            // column's key carries: a column group in PANEL view gives the columns no key, its current object being
-            // every column's
-            ArrayList<GGroupObject> columnGroupObjects;
-            if (col != prevCol && property != null && (columnGroupObjects = property.columnGroupObjects) != null)
-                for (GGroupObject groupObject : columnGroupObjects) {
-                    GGroupObjectValue rowKey = groupObject.getRowKey(columnKey);
-                    if (rowKey != null)
-                        form.changeGroupObjectLater(groupObject, rowKey, null, null);
-                }
+            // each column group's own objects of the column made current
+            if (col != prevCol && property != null)
+                property.forColumnGroupRows(columnKey, (columnGroup, rowKey) -> form.changeGroupObjectLater(columnGroup, rowKey, null, null));
         }
     }
 
@@ -257,19 +249,6 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     public boolean hasRowSelection() {
         return getSelectedRowCount() > 0;
     }
-    // the column a call names, by its property's name: one the table shows now and lets the user move to - of a
-    // property not grouped in columns, which a name tells no column of apart
-    @Override
-    public int readColumn(String errorPrefix, String name) {
-        for (int i = 0, size = getColumnCount(); i < size; i++) {
-            GPropertyDraw property = getProperty(i);
-            if (name != null && name.equals(property.integrationSID) && !property.hasColumnGroupObjects() && isFocusable(i))
-                return i;
-        }
-        throw GwtClientUtils.refusal(errorPrefix + (name == null ? "takes the name of the column, as a string"
-                : "'" + name + "' is no column of '" + groupObject.getSID() + "' to make current: a property the table shows in its rows now,"
-                + " focusable and not grouped in columns"));
-    }
     @Override
     public void updateCurrentColumn(int column) {
         setSelectedColumn(column);
@@ -282,12 +261,10 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     public int getEndSelectColumn() {
         return endSelectColumn;
     }
-    // its cells as a call's clipboard takes them: not an action's, which has no value, nor those of a property
-    // grouped in columns, which a call's requests, naming a column by its property alone, tell no column of apart
+    // its cells as a call's clipboard takes them: not an action's, which has no value
     @Override
     public boolean isClipboardColumn(int column) {
-        GPropertyDraw property = getProperty(column);
-        return !property.isAction() && !property.hasColumnGroupObjects();
+        return !getProperty(column).isAction();
     }
     @Override
     public String getCopy(int row, int column) {
@@ -395,35 +372,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
     private void updateColumns() {
         if (columnsUpdated) {
-            List<GPropertyDraw> orderedVisibleProperties = getOrderedVisibleProperties(properties);
-
-            //разбиваем на группы свойств, которые будут идти чередуясь для каждого ключа из групп в колонках ("шахматка")
-            NativeStringMap<NativeHashMap<List<GGroupObject>, Integer>> columnGroupsIndices = new NativeStringMap<>();
-            List<List<GPropertyDraw>> columnGroups = new ArrayList<>();
-            List<List<GGroupObjectValue>> columnGroupsColumnKeys = new ArrayList<>();
-
-            for (GPropertyDraw property : orderedVisibleProperties) {
-                if (property.columnsName != null && property.columnGroupObjects != null) {
-                    List<GPropertyDraw> columnGroup;
-
-                    Integer groupInd = getFromDoubleMap(columnGroupsIndices, property.columnsName, property.columnGroupObjects);
-                    if (groupInd != null) {
-                        // уже было свойство с такими же именем и группами в колонках
-                        columnGroup = columnGroups.get(groupInd);
-                    } else {
-                        // новая группа свойств
-                        columnGroup = new ArrayList<>();
-
-                        putToDoubleNativeMap(columnGroupsIndices, property.columnsName, property.columnGroupObjects, columnGroups.size());
-                        columnGroupsColumnKeys.add(columnKeys.get(property));
-                        columnGroups.add(columnGroup);
-                    }
-                    columnGroup.add(property);
-                } else {
-                    columnGroupsColumnKeys.add(columnKeys.get(property));
-                    columnGroups.add(Collections.singletonList(property));
-                }
-            }
+            List<List<GPropertyDraw>> columnGroups = GGrid.getColumnGroups(getOrderedVisibleProperties(properties), property -> property);
 
             // the columns as they stand: the selected one, if it goes, leaves the selection on its neighbour among them
             int prevSelectedColumn = getSelectedColumn();
@@ -433,9 +382,9 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
             int currentIndex = 0;
             NativeSIDMap<GPropertyDraw, NativeHashMap<GGroupObjectValue, GridColumn>> newColumnsMap = new NativeSIDMap<>();
-            for (int i = 0; i < columnGroups.size(); i++) {
-                for (GGroupObjectValue columnKey : columnGroupsColumnKeys.get(i)) {
-                    for (GPropertyDraw property : columnGroups.get(i)) {
+            for (List<GPropertyDraw> columnGroup : columnGroups) {
+                for (GGroupObjectValue columnKey : columnKeys.get(columnGroup.get(0))) {
+                    for (GPropertyDraw property : columnGroup) {
                         if (checkShowIf(property, columnKey))
                             continue;
 

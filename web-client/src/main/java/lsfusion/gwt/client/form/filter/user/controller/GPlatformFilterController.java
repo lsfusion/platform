@@ -5,6 +5,7 @@ import lsfusion.gwt.client.form.filter.user.GFilter;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.filter.user.GUserFiltersController;
 import lsfusion.gwt.client.form.filter.user.view.GFilterConditionView;
+import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
 import lsfusion.gwt.client.form.view.Column;
 
@@ -25,7 +26,8 @@ public final class GPlatformFilterController extends GPlatformFilterRowsControll
     }
 
     protected void build() {
-        Column column = getActualColumn(rows, filter.property, filter.property.getColumnKeyBeside(rows.getSelectedFilterProperty(), rows.getSelectedColumnKey()));
+        Column selected = rows.getSelectedFilterColumn();
+        Column column = getActualColumn(rows, filter.property, selected != null ? filter.property.getColumnKeyBeside(selected.property, selected.columnKey) : GGroupObjectValue.EMPTY);
         userFilters.setSlotColumn(filter, column.columnKey);
         row = addRow(new GPropertyFilter(filter, column.property.groupObject, column.columnKey, null, null), userFilters.getSlotEntry(filter), true);
     }

@@ -237,7 +237,7 @@ public final class GReactCustom extends GPagedListView {
     @Override
     public void focusProperty(GPropertyDraw property) {
         GPropertyController entry = getEntry(property);
-        if (!property.explicitCustom && entry.isPropertyShown(property) && GGridPropertyTable.isFocusable(property))
+        if (!property.explicitCustom && state.hasShownColumn(property) && GGridPropertyTable.isFocusable(property))
             super.focusProperty(property);
         entry.focusProperty(property);
     }

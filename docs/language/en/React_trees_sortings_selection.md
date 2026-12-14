@@ -228,7 +228,8 @@ A property grouped in columns (`COLUMNS (k)`) has one column for each row of its
   `key`, `objectValues` and an `objects` handle, as a row does. With one column group shown as a list, `key` is the
   key of that group's row; a column group in `PANEL` view is in no column's key.
 - A list property's column contains `caption`, `image`, `footer`, `comment`, `tooltip` and `defaultValue` where
-  set. Property-level fields such as `type`, `noSort` and `hidden` are on the property entry.
+  set. For properties the view draws in the grid's rows, the column also has [`current` and `selected`](#selection).
+  Property-level fields such as `type`, `noSort` and `hidden` are on the property entry.
 - For a list property, `row.<prop>` is an object without a prototype. It contains only the cells, each keyed by
   `String(column.key)`. Keys such as `value`, `loading` and `__proto__` work like any other key. For example,
   `row.qty[column.key]` contains `value`, `readOnly`, `background`, `loading` and the other cell attributes.
@@ -263,10 +264,6 @@ A [sorting](#orders), a [condition](React_filters_and_toolbar.md#filters) or a [
 A property's [key and mouse bindings](React_form_behavior.md#keys) run on the current row's cell in the first column
 the form shows, as in the platform's grid and panel, whether React or the platform draws it in the rows.
 
-A property grouped in columns has no column in a grid's [selection](#selection): its columns have no `current` or
-`selected`, `properties.change` and `changeColumn` refuse its name, and [`copy` and `paste`](#clipboard) leave out its
-cells. The calls over the platform's table take none of its columns either.
-
 ### Selected rows and columns {#selection}
 
 A view that draws the rows of a group not in a tree selects rows and columns as the platform's table does.
@@ -276,11 +273,15 @@ range also holds rows the view has not read. A row in the range has `selected` i
 the range on the rows of `list` at once, before the server answers — unless `'extend'` runs it on from a current row
 `list` does not have, which the answer brings.
 
-The columns are the list properties and actions the view draws in its rows, except properties grouped in columns, in
-the order of `properties`: an action's column can be the current one and is in a range of columns, as in the platform's
-table, so the keyboard of the view reaches a button in a row. The entry of a column — the one its caption is in — has
-`current`, whether the column is the current one, and `selected`, whether the range of selected columns holds it. A
-cell is selected where its row and its column are.
+The columns are the list properties and actions the view draws in its rows, in the order of `properties`: an action's
+column can be the current one and is in a range of columns, as in the platform's table, so the keyboard of the view
+reaches a button in a row. A property grouped in columns contributes each of its shown columns, in the order of
+`columns`. Properties grouped under the same name with the same column groups (`COLUMNS 'name' (k)`) interleave
+by column, as in the platform's table (`qty A`, `price A`, `qty B`, `price B`).
+
+The entry with the column's caption has `current` for the current column and `selected` for columns in the selected
+range. This is the property entry or, for a property grouped in columns, the column object in `columns`. A cell is
+selected when both its row and its column are selected.
 
 The members that change the selection are on the group's member where its rows are drawn, and only there:
 
@@ -288,7 +289,7 @@ The members that change the selection are on the group's member where its rows a
 | --- | --- |
 | `change(row[, {selection}])` | Makes the row current and changes the selected rows |
 | `change({to: 'home'}[, {selection}])`, `change({to: 'end'}[, {selection}])` | Changes the selection on a [move to the first or last row](React_view_controller.md#first-last-row) |
-| `properties.change(column[, {selection}])` | Makes the column current, named by its property, and changes the selected columns |
+| `properties.change(column[, {selection}])` | Makes the column current and changes the selected columns. Pass the property name or, for a property grouped in columns, `{property, column}`. For the latter, making a column current also makes the corresponding objects of its column groups current, as in the platform's table |
 | `selectAll()` | Selects all the rows the filters leave and all the columns. The current row and the current column stay |
 
 Each returns the `Promise` of its request. What a call does to the selection, `selection` says:
@@ -332,7 +333,7 @@ The form sees this selection as it sees the selection in the platform's table: t
 is the active property ([`ACTIVE PROPERTY`](ACTIVE_operator.md)), and the form's
 [`SELECT` and `SELECT PROPERTY` events](Event_block.md) occur.
 
-A column the form does not show now — its entry is `hidden` — cannot be made current, nor can one the grid's keys skip —
+A column the form does not show now cannot be made current, nor can one the grid's keys skip —
 its entry's [`focusable`](React_projection.md#column-layout) is `false` —, and a name that is not a column is refused. A group of a tree has no selection: its `change` takes a row only, with no `selection` but `'keep'`.
 `useSeekOnScroll` moves the current row with `'keep'`, as a scroll of the platform's table
 leaves its selection.
@@ -341,23 +342,26 @@ The selection is the view's that draws the rows. Another container changes it th
 `controller.form.changeObject('<group>', row, {selection})`, `changeColumn('<group>', column, {selection})` and
 `selectAll('<group>')` ([across containers](Form_and_navigator_controllers.md#across-containers)).
 
-Where the platform's
-table draws the rows, the same calls change the table's own selection: a column is made current where the table shows
-it now and lets the user move to it, and a property grouped in columns has no column of that name. While the table
-shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused, as they are for a
-group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.
+Where the platform's table draws the rows, the same calls change the table's own selection. The table can make a
+visible column current when the user can move to it. For a property grouped in columns, pass `{property, column}`
+with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes). A name and a column that
+two properties of the table match are refused; give the properties explicit EXTIDs.
+
+While the table shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused,
+as they are for a group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.
 
 ### Column activation {#activate}
 
 [`ACTIVATE PROPERTY`](ACTIVATE_operator.md) of a column makes it the current one, and the platform's table moves its
-focus to the column's cell. The focus in a view is the view's own, so the view moves it itself, told by the handler it
+focus to the column's cell. For a property [grouped in columns](#columns), the form activates its first shown column.
+The focus in a view is the view's own, so the view moves it itself, told by the handler it
 gives with one more member in the same place as the members above:
 
 | Member | What it does |
 | --- | --- |
 | `properties.onActivate(handler)` | Gives the view's handler of the activation of a column, and returns the function that takes it back |
 
-The handler is called with the column's name each time the form activates the column — the column that is current
+The handler is called with the property's name each time the form activates the column — the column that is current
 already too —, at once, before the form is told the active property: the field the focus leaves loses it first, as in
 the platform's table, so its blur does not take the active property back from the column. A column the form does not
 show now, or one whose [`focusable`](DESIGN_statement.md) is `FALSE`, is not activated, and the handler is not called.
@@ -420,5 +424,6 @@ The view takes the browser's `copy` and `paste` events itself and gives the text
 ```
 
 Another container copies and pastes through the form's controller, `controller.form.copy('<group>')` and
-`paste('<group>', text)`, which are refused where the selection's calls are. In these calls over the platform's table, a column of an action or of a property grouped in columns is none of the
-cells, and several values are not pasted while such a column is the current one.
+`paste('<group>', text)`, which are refused where the selection's calls are. In the platform's table, these calls
+include columns of properties grouped in columns. Action columns are excluded, and multiple values paste nothing
+while an action column is current.

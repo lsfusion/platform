@@ -3157,7 +3157,8 @@ public class GFormControllerTest extends GWTTestCase {
             JavaScriptObject columnsState = field(field(field((JavaScriptObject) call(form, "state"), "groups"), "r"), "properties");
             assertEquals("false", jsonStringify(field(field(columnsState, "d"), "focusable")));
             assertNull(jsonStringify(field(field(columnsState, "a"), "focusable")));
-            String refusal = "' is no column of 'r' to make current: a property the table shows in its rows now, focusable and not grouped in columns";
+            String refusal = "' is no column of 'r' to make current: a property or action drawn in its rows now that the user can move to"
+                    + " - one grouped in columns named by {property, column}, with a column drawn now";
             assertEquals("controller.form.changeColumn('r'): 'd" + refusal, refusalOf(() -> call(form, "changeColumn", "r", "d")));
             assertEquals("controller.form.changeColumn('r'): 'x" + refusal, refusalOf(() -> call(form, "changeColumn", "r", "x")));
             columns.hide("c");
@@ -4775,6 +4776,110 @@ public class GFormControllerTest extends GWTTestCase {
         return record.@lsfusion.gwt.client.form.object.table.view.GridDataRecord::isLoading(Ljava/lang/String;)(sid);
     }-*/;
 
+    // ... and such a column named to the form's controller, {property, column} - the column's key, which the table's
+    // cells and headers carry (lsfusion-column) -: the table's current column, its property made active, and the column
+    // group's current object made its object of the column; its cells pasted into, each by its key. By its name alone,
+    // or by a key the table shows no column of, it is refused
+    public void testACallMakesAColumnOfAPropertyInColumnsCurrentInThePlatformsTable() {
+        GForm form = form("columnsCall");
+        form.sessionID = "columnsCall" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        column(form, 65, "nameD", d);
+        GPropertyDraw name = column(form, 84, "nameI", i), qty = column(form, 85, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.hasActiveProperty = true;
+        GFormController controller = platformColumns(form, d, i, name, qty);
+        GGroupObjectValue d1 = new GGroupObjectValue(60, 1), d2 = new GGroupObjectValue(60, 2);
+        JavaScriptObject js = controller.controller;
+        GGridTable items = platformGridView(controller, i);
+
+        call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": \"" + d2.toKeyString(form) + "\"}"));
+        assertEquals(items.getGridColumnIndex(qty, d2), items.getSelectedColumn());
+        ChangePropertyActive active = null;
+        ChangeGroupObject columnGroup = null;
+        for (Action<?> action : server.actions)
+            for (Action<?> made : action instanceof ExecuteBatch ? ((ExecuteBatch) action).requests : Collections.singletonList(action))
+                if (made instanceof ChangePropertyActive)
+                    active = (ChangePropertyActive) made;
+                else if (made instanceof ChangeGroupObject)
+                    columnGroup = (ChangeGroupObject) made;
+        assertEquals(qty.ID, active.propertyId);
+        assertEquals(GGroupObjectValue.EMPTY, active.columnKey);
+        assertEquals(d2, columnGroup.keyValues);
+
+        String refusal = "controller.form.changeColumn('i'): 'qty' is no column of 'i' to make current: a property or action drawn in its rows"
+                + " now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now";
+        assertEquals(refusal, refusalOf(() -> call(js, "changeColumn", "i", "qty")));
+        assertEquals(refusal, refusalOf(() -> call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": \"9\"}"))));
+
+        call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": \"" + d1.toKeyString(form) + "\"}"), parse("{\"selection\": \"extend\"}"));
+        call(js, "paste", "i", "7");
+        PasteExternalTable cells = (PasteExternalTable) server.actions.get(server.actions.size() - 1);
+        assertEquals(Arrays.asList(qty.ID, qty.ID), cells.propertyIdList);
+        assertEquals(Arrays.asList(d1, d2), cells.columnKeys);
+        server.answer(server.actions.size() - 1, false); // a request the form waits for
+    }
+    // a name the platform's table draws on two properties - one grouped in COLUMNS, one not - is told by the column
+    // named beside it, whichever is drawn first: the name alone names the column of the one not grouped, {property,
+    // column} that column of the other. A name and a column two properties fit alike - two grouped in COLUMNS, two not
+    // grouped - are refused, the current column as it was
+    public void testACallTellsPropertiesOfOneNameInThePlatformsTableByTheColumn() {
+        GForm form = form("columnsNamed");
+        form.sessionID = "columnsNamed" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        column(form, 65, "nameD", d);
+        GPropertyDraw qtyInColumns = column(form, 84, "qtyInColumns", i), qty = column(form, 85, "qtyAlone", i),
+                sum = column(form, 86, "sumAlone", i), sumInColumns = column(form, 87, "sumInColumns", i),
+                bothInColumns = column(form, 88, "bothInColumns", i), bothAgain = column(form, 89, "bothAgain", i),
+                twice = column(form, 90, "twice", i), twiceAgain = column(form, 91, "twiceAgain", i);
+        for (GPropertyDraw property : Arrays.asList(qtyInColumns, sumInColumns, bothInColumns, bothAgain))
+            property.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qtyInColumns.integrationSID = qty.integrationSID = "qty";
+        sum.integrationSID = sumInColumns.integrationSID = "sum";
+        bothInColumns.integrationSID = bothAgain.integrationSID = "both";
+        twice.integrationSID = twiceAgain.integrationSID = "twice";
+        GFormController controller = platformColumns(form, d, i, qtyInColumns, qty, sum, sumInColumns, bothInColumns, bothAgain, twice, twiceAgain);
+        JavaScriptObject js = controller.controller;
+        GGridTable items = platformGridView(controller, i);
+        GGroupObjectValue d2 = new GGroupObjectValue(60, 2);
+        String inD2 = d2.toKeyString(form);
+
+        for (GPropertyDraw[] named : new GPropertyDraw[][] {{qty, qtyInColumns}, {sum, sumInColumns}}) { // not grouped, grouped
+            call(js, "changeColumn", "i", named[0].integrationSID);
+            assertEquals(items.getGridColumnIndex(named[0], GGroupObjectValue.EMPTY), items.getSelectedColumn());
+            call(js, "changeColumn", "i", parse("{\"property\": \"" + named[1].integrationSID + "\", \"column\": \"" + inD2 + "\"}"));
+            assertEquals(items.getGridColumnIndex(named[1], d2), items.getSelectedColumn());
+        }
+        int current = items.getSelectedColumn();
+        String ambiguous = "' is drawn more than once on group 'i', so this name does not say which of them is meant; give them explicit EXTIDs";
+        assertEquals("controller.form.changeColumn('i'): 'both" + ambiguous,
+                refusalOf(() -> call(js, "changeColumn", "i", parse("{\"property\": \"both\", \"column\": \"" + inD2 + "\"}"))));
+        assertEquals("controller.form.changeColumn('i'): 'twice" + ambiguous, refusalOf(() -> call(js, "changeColumn", "i", "twice")));
+        assertEquals(current, items.getSelectedColumn());
+    }
+    // a form whose group i's rows the platform's table draws - i1 the current one -, beside d with two rows, d1 the
+    // current one, and these properties of i, all with no values yet: each a column of the table, one grouped in
+    // COLUMNS of d a column of each row of d. Its requests are taken by `server`
+    private GFormController platformColumns(GForm form, GGroupObject d, GGroupObject i, GPropertyDraw... properties) {
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = controllerApart(form);
+        GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), i1 = new GGroupObjectValue(i.ID, 1);
+        GFormChanges shown = new GFormChanges();
+        shown.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, new GGroupObjectValue(d.ID, 2)))); shown.objects.put(d, d1);
+        shown.gridObjects.put(i, new ArrayList<>(Collections.singletonList(i1))); shown.objects.put(i, i1);
+        for (GPropertyDraw property : properties) {
+            property.cellType = property.valueType;
+            shown.properties.put(property, new NativeHashMap<>());
+        }
+        controller.applyRemoteChanges(shown, 1);
+        server = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof FormRequestCountingAction && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        return controller;
+    }
     // a row named beside a property grouped in COLUMNS - as the page's tool names one for getValues, beside the column
     // its options name - is read as beside any property: only the classic changeProperty refuses such a property
     // (readClassicProperty)

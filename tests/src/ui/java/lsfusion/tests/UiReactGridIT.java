@@ -199,7 +199,8 @@ public class UiReactGridIT extends UiTest {
         String all = table.eval("form.copy('i')");
         assertEquals(500, all.split("\n").length);
         assertTrue(all, all.startsWith("1\ta\t91\n2\tb\t92\n3\titem 3\t3\n"));
-        assertEquals("controller.form.changeColumn('i'): 'nope' is no column of 'i' to make current: a property the table shows in its"
-                + " rows now, focusable and not grouped in columns", table.syncRefusal("form.changeColumn('i', 'nope')"));
+        assertEquals("controller.form.changeColumn('i'): 'nope' is no column of 'i' to make current: a property or action drawn in its"
+                + " rows now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now",
+                table.syncRefusal("form.changeColumn('i', 'nope')"));
     }
 }
