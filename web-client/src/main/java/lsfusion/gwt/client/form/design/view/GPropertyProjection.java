@@ -57,6 +57,9 @@ public class GPropertyProjection {
     }
     public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
         setField(entry, "type", getTypeName(property, format));
+        // whether it is an action - which a change runs, the platform drawing it as a button: there while it is
+        if (property.isAction())
+            setField(entry, "action", true);
         // whether a change of it - for an action, running it - asks the user first (CONFIRM, the design's askConfirm),
         // and with what: the platform's own editor and button ask, a view's call does not, so a view asks itself
         setField(entry, "askConfirm", property.askConfirm);

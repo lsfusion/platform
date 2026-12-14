@@ -64,18 +64,15 @@ function uiRtIsColumn(entry) {
     return entry != null && !('value' in entry);
 }
 
-// GAP: an action has no type of its own (`type` is 'string', its cell's value the string 'true') and its column is one
-// of the selection as a property's (`current`, `selected`): the tells left are that no filter takes it, where the view
-// has the filters (a BOX), and else that its image is on the row's cell, a property's on the column (this fixture's
-// actions in rows have an image)
+// an action's column is one of the selection as a property's (`current`, `selected`), its `type` 'string' and its
+// cell's value the string 'true': what tells it is its entry's `action`
 function uiRtColumns(node) {
-    const filtered = node.filterProperties && new Set(node.filterProperties.map(p => p.property));
     const columns = [];
     for (const name of node.properties) {
-        const entry = node[name], cell = node.list.length > 0 ? node.list[0][name] : undefined;
+        const entry = node[name];
         if (!uiRtIsColumn(entry) || entry.hidden)
             continue;
-        columns.push({ name, entry, action: filtered ? !filtered.has(name) : cell != null && 'image' in cell });
+        columns.push({ name, entry, action: entry.action === true });
     }
     return columns;
 }

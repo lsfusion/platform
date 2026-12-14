@@ -211,8 +211,6 @@ public class GFormState {
         String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
         if (property.select == null && changeType != null && !changeType.equals(getTypeName(property, GValueFormat.JSON)))
             setField(entry, "changeType", changeType);
-        if (property.isAction())
-            setField(entry, "action", true);
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
         emitPresent(entry, "component", place);
         setField(entry, "debugInfo", writeDebugInfo(property));

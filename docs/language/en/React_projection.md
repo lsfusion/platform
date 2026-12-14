@@ -83,7 +83,7 @@ Asking [`<List>`](React_rendering.md#rendering-rows) for rows that are not there
 
 A group's panel properties are members of the group node in the container each property itself is in, keyed by integration SID. The top level of `props.data` is the node of the empty group (the form level): each property of the empty group is a member of `props.data` directly, under its integration SID. A list property's column attributes are a member of the group too, at `data.<g>.<prop>` — one entry per column — while its per-row value and cell attributes are on each row.
 
-Actions React draws are projected the same way as properties — an action drawn on a group is a field of each row (a list action) or of the group node (a panel action), an object of its attributes like a property, so `controller.<group>.<action>.exec(row)` runs it (a panel action's `.exec()` takes no row). Its `value` field is there too but holds no value. An action the platform draws has only its entry, and the platform's button runs it.
+Actions React draws are projected the same way as properties — an action drawn on a group is a field of each row (a list action) or of the group node (a panel action), an object of its attributes like a property, so `controller.<group>.<action>.exec(row)` runs it (a panel action's `.exec()` takes no row). Its `value` field is there too but holds no value. What says it is an action is `action: true`, where `type` is — on the column entry `data.<g>.<action>` of a list action, on the entry itself of a panel one. An action the platform draws has only its entry, and the platform's button runs it.
 
 #### `COLUMNS` and coinciding names {#columns}
 
@@ -225,6 +225,7 @@ A property the form hides when it opens is `hidden` until it is first sent. Read
 | Option | What it is | JS value |
 | --- | --- | --- |
 | `type` | The kind the value was converted by — `number`, `boolean`, `string`, `date`, or `json` (parsed, so the value is whatever the JSON held) | string |
+| `action` | Whether it is an action, which the platform draws as a button. It is where `type` is | `true`; absent for a property |
 | `askConfirm` | Whether a change of the property — for an action, running it — asks the user first: `CONFIRM` on the action, or `askConfirm = TRUE` in the design. The platform's own editor and button ask before they send; a view's call through the property's member does not, so a view that wants the question asks it itself, before the call. It is where `type` is | `true` / `false` |
 | `askConfirmMessage` | The question to ask: the design's `askConfirmMessage`, or the platform's own | string; only where `askConfirm` is `true` |
 | `notNull` | Whether the form marks the property as required — the design's [`notNull`](DESIGN_statement.md#propertyprops), or a property declared with [`NONULL`](Property_options.md) —, as the platform marks its column's header and, while it can be changed, its field. It is where `type` is | `true`; absent otherwise |

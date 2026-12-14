@@ -6651,6 +6651,39 @@ public class GReactFormDataTest extends GWTTestCase {
         call(items, "paste", "7");
         assertEquals("paste [[]] by [[]]", lastOf(f.edits)); // nothing to fill
     }
+    // ... and its entry says it is an action, as a panel action's does and the column of one the platform draws,
+    // hidden or shown: a view draws a button for it - its type and its cells' values say nothing of it, nor does a
+    // cell -, never for a property
+    public void testAnActionsEntrySaysItIsOne() {
+        GPropertyDraw[] actions = new GPropertyDraw[3];
+        Fixture f = new Fixture(fixture -> {
+            (actions[0] = fixture.property(73, "approve", fixture.group, true, fixture.a)).valueType = GActionType.instance;
+            (actions[1] = fixture.property(74, "go", fixture.group, false, fixture.b)).valueType = GActionType.instance;
+            GPropertyDraw placed = actions[2] = fixture.property(75, "mark", fixture.group, true, fixture.a);
+            placed.platformDrawn = true;
+            placed.valueType = GActionType.instance;
+        });
+        GPropertyDraw approve = actions[0], go = actions[1], mark = actions[2];
+        f.projection.flush();
+        assertActions(f);
+        GFormChanges shown = new GFormChanges();
+        put(shown, approve, f.one, true); put(shown, approve, f.two, true);
+        put(shown, mark, f.one, true); put(shown, mark, f.two, true);
+        put(shown, go, GGroupObjectValue.EMPTY, true);
+        f.apply(shown);
+        assertFalse(own(field(f.node(), "approve"), "hidden"));
+        assertFalse(own(field(field(f.snapshots[1], "items"), "go"), "hidden"));
+        assertActions(f);
+        assertFalse(own(field(f.row("1"), "approve"), "action"));
+    }
+    private static void assertActions(Fixture f) {
+        JavaScriptObject panels = field(f.snapshots[1], "items");
+        assertTrue(booleanField(field(f.node(), "approve"), "action", true));
+        assertTrue(booleanField(field(panels, "go"), "action", true));
+        assertTrue(booleanField(field(f.node(), "mark"), "action", true));
+        assertFalse(own(field(f.node(), "price"), "action"));
+        assertFalse(own(field(panels, "panel"), "action"));
+    }
     // ... and ACTIVATE PROPERTY of one of its columns: the current column, as the platform's grid makes it - its entry
     // says it, the form is told the active property, the range of columns stays; a column the form does not show now
     // is not made current, as the platform's grid has no column of it, nor one the grid's keys skip (focusable = FALSE)
