@@ -596,6 +596,13 @@ console.log('useSeekOnScroll');
         return run;
     };
     const changed = { then: resolve => resolve() };
+    // the group's controller: it notes each seek, and `answer()` - a request done at once by default - is its promise
+    const seeker = (seeks, answer) => ({ change: (row, options) => {
+        check('a seek keeps the selection', options && options.selection === 'keep');
+        seeks.push(row.key);
+        return answer ? answer() : changed;
+    } });
+    const viewIn = (root) => ({ element: root, view: null, store: null }); // what the platform gives a root it draws
     // a mounted card view over five rows, the first one current; `scroller` says where the rows scroll
     const mount = (w, rootOf) => {
         const rowNodes = [], rows = [], seeks = [];
@@ -605,19 +612,16 @@ console.log('useSeekOnScroll');
             rows.push({ key: String(k), current: k === 1 });
         }
         makeReact.__ctxValue = root.context;
-        const controller = { change: (row, options) => {
-            check('a seek keeps the selection', options && options.selection === 'keep');
-            seeks.push(row.key);
-            return changed;
-        } };
+        const controller = seeker(seeks);
         const hook = instance();
-        const draw = () => {
-            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller));
+        const view = { rowNodes, rows, seeks, options: undefined };
+        view.draw = () => {
+            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller, view.options));
             rows.forEach((row, i) => seekRef(row)(rowNodes[i])); // the commit hands the refs...
             flushEffects();                                      // ...and runs the effects after it
         };
-        draw();
-        return { rowNodes, rows, seeks, draw };
+        view.draw();
+        return view;
     };
     // the user scrolls: the current row leaves the screen, the third and the fourth are on it - the observer only
     // says that something crossed, the hook measures what is on screen
@@ -640,7 +644,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             const root = node(null);
             box = node(root, scrolling);
-            return { rowsIn: box, context: { element: root, view: null, store: null } };
+            return { rowsIn: box, context: viewIn(root) };
         });
         scrollAway(w, view, run);
         check('rows scrolling in a box of the view: current is reseated on the edge it left through',
@@ -652,10 +656,58 @@ console.log('useSeekOnScroll');
     }
     {
         const w = load(), run = browser(w);
+        let box;
+        const view = mount(w, () => {
+            const root = node(null);
+            box = node(root, scrolling);
+            return { rowsIn: box, context: viewIn(root) };
+        });
+        const late = w.__observer; // the browser has a notice of the observer ready ...
+        view.options = { enabled: false }; // ... when the view turns the tracking off
+        view.draw();
+        [-20, -10, 40, 50, 150].forEach((top, i) => { view.rowNodes[i].rect = { top, bottom: top + 10 }; });
+        late.callback([{ target: view.rowNodes[0] }]);
+        run();
+        check('a notice the observer had ready when the tracking was turned off seeks nothing', view.seeks.length === 0
+            && box.style.overflowAnchor === undefined, view.seeks.join());
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = mount(w, () => {
+            const root = node(null);
+            return { rowsIn: node(root, scrolling), context: viewIn(root) };
+        });
+        view.rowNodes[3].parentElement = node(null); // the fourth card drawn through a portal, outside the view
+        currentBelow(view);
+        [10, 20, 30, 60, 150].forEach((top, i) => { view.rowNodes[i].rect = { top, bottom: top + 10 }; });
+        w.__observer.callback([{ target: view.rowNodes[4] }]);
+        run();
+        check('the edge row a portal draws outside the box: no seek is issued', view.seeks.length === 0,
+            view.seeks.join());
+    }
+    {
+        const w = load();
+        browser(w);
+        let box, top = 0, writes = 0;
+        const view = mount(w, () => {
+            const root = node(null);
+            box = node(root, scrolling);
+            return { rowsIn: box, context: viewIn(root) };
+        });
+        Object.defineProperty(box, 'scrollTop', { get: () => top, set: (v) => { writes++; top = v; } });
+        view.rows[0] = { key: '1', current: false };
+        view.rows[2] = { key: '3', current: true }; // a click on the third row, on screen
+        view.rowNodes[2].rect = { top: 20, bottom: 30 };
+        view.draw();
+        check('a current moved from outside onto a row on screen: the scroll is not written - a smooth scroll going on'
+            + ' would stop', writes === 0, writes);
+    }
+    {
+        const w = load(), run = browser(w);
         let root;
         const view = mount(w, () => {
             root = node(null, scrolling); // the element the view is mounted in is the view's own, scrolling included
-            return { rowsIn: root, context: { element: root, view: null, store: null } };
+            return { rowsIn: root, context: viewIn(root) };
         });
         scrollAway(w, view, run);
         check('rows scrolling in the element the view is mounted in: the hook follows them', view.seeks.join() === '3'
@@ -667,7 +719,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             above = node(null, scrolling); // a platform container, or a box another view shares
             const root = node(above);
-            return { rowsIn: root, context: { element: root, view: null, store: null } };
+            return { rowsIn: root, context: viewIn(root) };
         });
         scrollAway(w, view, run);
         check('rows scrolling only above the view: no seek is issued', view.seeks.length === 0, view.seeks.join());
@@ -682,12 +734,13 @@ console.log('useSeekOnScroll');
         check('...and it is said once', w.__errors.length === 1, JSON.stringify(w.__errors));
     }
     {
-        const w = load(), run = browser(w);
+        const w = load();
+        browser(w);
         let above;
         const view = mount(w, () => {
             above = node(null, scrolling);
             const root = node(above);
-            return { rowsIn: root, context: { element: root, view: null, store: null } };
+            return { rowsIn: root, context: viewIn(root) };
         });
         check('rows scrolling only above the view, all on screen: the hook says nothing', w.__errors.length === 0,
             JSON.stringify(w.__errors));
@@ -702,7 +755,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             const root = node(null);
             portal = node(null, scrolling); // a portal's box: outside the element the view is mounted in
-            return { rowsIn: portal, context: { element: root, view: null, store: null } };
+            return { rowsIn: portal, context: viewIn(root) };
         });
         scrollAway(w, view, run);
         check('rows a portal draws outside the view: no seek is issued, nothing is written', view.seeks.length === 0
@@ -722,11 +775,14 @@ console.log('useSeekOnScroll');
     // the view's (`head` px), 100px of the box on screen, each row's box where its place and the box's scroll put it.
     // show() is one answer of the server - drawn, committed in React's order (the refs of the rows gone let go, the DOM
     // changed, the rows come handed over; the rows kept are not handed again) and its effects run -, frame() the
-    // browser's next frame: scroll events, what it scheduled, then the observer's crossings and the settle
+    // browser's next frame: scroll events, the frames asked, then the observer's crossings and the settle; after(ms)
+    // lets that much time pass
     // `shape` - what is not the plain one: the box's client height under a horizontal scrollbar (`clientHeight`), rows
-    // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), the hook's options
-    const windowed = (w, run, shape) => {
+    // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), the hook's options,
+    // the promise of a request (`answer`)
+    const windowed = (shape) => {
         shape = shape || {};
+        const w = load(), run = browser(w);
         const height = shape.height || 100, rowHeight = shape.rowHeight || 10;
         const client = shape.clientHeight || height, wide = shape.wide || 1;
         let options = shape.options;
@@ -755,18 +811,13 @@ console.log('useSeekOnScroll');
             }
             return elements.get(n);
         };
-        const seeks = [], hook = instance();
-        const controller = { change: (row, options) => {
-            check('a seek keeps the selection', options && options.selection === 'keep');
-            seeks.push(row.key);
-            return shape.change ? shape.change() : changed;
-        } };
+        const seeks = [], hook = instance(), controller = seeker(seeks, shape.answer);
         let refs = new Map();
         // `replaced` - keys whose element the view draws anew (another element type, a remount): React lets the old
         // one go and hands the new one to the same ref
         const show = (from, to, current, newOptions, replaced) => {
             if (newOptions) options = newOptions;
-            makeReact.__ctxValue = { element: root, view: null, store: null };
+            makeReact.__ctxValue = viewIn(root);
             const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller, options));
             const next = new Map();
             for (let n = from; n <= to; n++)
@@ -802,99 +853,99 @@ console.log('useSeekOnScroll');
         };
         const frame = () => {
             scroll();
-            run();
+            run.after(0);
             cross();
             run();
         };
-        return { box, seeks, show, frame, cross, at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; } };
+        const scrollTo = (px) => { box.scrollTop = px; frame(); }; // the user scrolls there and the frame follows
+        return { box, seeks, show, frame, cross, scrollTo, after: run.after,
+                 at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; } };
     };
-    // a page of 50, rows 1..150 read, the first one current; the user scrolls 111..120 into sight, so the hook reseats
-    // the current on 111; the server answers with 111 current and the window a page further down, 51..200
-    const soughtOnShift = (w, run) => {
-        const view = windowed(w, run);
+    // a page of 50, rows 1..150 read, the first one current, the view drawn
+    const opened = (shape) => {
+        const view = windowed(shape);
         view.show(1, 150, 1);
         view.frame();
-        view.box.scrollTop = 1100;
-        view.frame();
+        return view;
+    };
+    // ... the user scrolls 111..120 into sight, so the hook reseats the current on 111; the server answers with 111
+    // current and the window a page further down, 51..200
+    const soughtOnShift = () => {
+        const view = opened();
+        view.scrollTo(1100);
         view.show(51, 200, 111);
         view.frame();
         return view;
     };
+    const deferred = () => { // a request that finishes when the test says so
+        const request = { answer: () => ({ then: (done, failed) => { request.done = done; request.failed = failed; } }) };
+        return request;
+    };
 
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run);
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1400;
-        view.frame();
+        const view = opened();
+        view.scrollTo(1400);
         view.show(1, 150, 141); // the client shows the seek before the server delivers the shorter last window
-        view.box.scrollTop = 1395;
-        view.frame();
+        view.scrollTo(1395);
         view.show(51, 160, 141);
         view.frame();
         check('a shorter last window: clamping the scroll does not move the row the hook sought',
             view.seeks.join() === '141' && view.at(141) === 5, view.seeks.join() + ' ' + view.at(141));
     }
     {
-        const w = load(), run = browser(w);
-        let answer;
-        const view = windowed(w, run, { change: () => ({ then: resolve => { answer = resolve; } }) });
-        view.show(1, 150, 1);
-        view.frame();
+        const request = deferred();
+        const view = opened(request);
         view.box.scrollTop = 100;
         view.cross();
-        run.after(250);
+        view.after(250);
         view.show(1, 150, 11); // the optimistic current has landed, but the request is still in flight
         view.box.scrollTop = 300;
         view.cross();
-        run.after(250);
+        view.after(250);
         check('the optimistic current does not release a seek in flight', view.seeks.join() === '11', view.seeks.join());
         view.show(1, 150, 11); // the answer keeps the same rows, so there is no new crossing
-        if (answer) answer();
-        check('a measure skipped during the seek is replayed when it finishes', view.seeks.join() === '11,31', view.seeks.join());
+        request.done();
+        check('a measure skipped during the seek is replayed when it finishes', view.seeks.join() === '11,31',
+            view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run, { change: () => ({ then() {} }) });
-        view.show(1, 150, 1);
-        view.frame();
+        const view = opened(deferred()); // a request that does not finish
         view.box.scrollTop = 100;
         view.cross();
-        run.after(250);
+        view.after(250);
         view.show(1, 150, 11);
-        run.after(500);
+        view.after(500);
         view.box.scrollTop = 400;
         view.cross();
-        run.after(250);
+        view.after(250);
         check('a slow request keeps a second seek in flight from starting', view.seeks.join() === '11', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run, { height: 600, rowHeight: 200, options: { threshold: 0.62 } });
-        view.show(1, 20, 1);
+        const view = opened();
+        view.scrollTo(1100); // the hook seeks 111, and the request is done at once ...
+        view.box.scrollTop = 1101; // ... and the rows are measured again before the client draws 111 current
         view.frame();
-        view.box.scrollTop = 73;
-        view.frame();
-        view.box.scrollTop = 79; // the current goes from 63.5% to 60.5%, within one observer step
-        view.frame();
+        check('a row asked is not asked again before it is drawn current, its request done or not',
+            view.seeks.join() === '111', view.seeks.join());
+    }
+    {
+        const view = opened({ height: 600, rowHeight: 200, options: { threshold: 0.62 } });
+        view.scrollTo(73);
+        view.scrollTo(79); // the current goes from 63.5% to 60.5%, within one observer step
         check('scrolling past the threshold without an observer crossing still reseats the current',
             view.seeks.join() === '2', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run, { options: { enabled: false } });
+        const view = windowed({ options: { enabled: false } });
         view.show(1, 150, 1);
-        view.box.scrollTop = 300;
-        view.frame();
+        view.scrollTo(300);
         view.show(1, 150, 1, { enabled: true });
         view.frame();
         check('enabling scroll following brings the standing current into view before seeking',
             view.box.scrollTop === 0 && view.seeks.length === 0, view.box.scrollTop + ' ' + view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = soughtOnShift(w, run);
+        const view = soughtOnShift();
         check("the hook's own seek landing on a window a page further: the row it sought stays where it was on screen",
             view.seeks.join() === '111' && view.at(111) === 0, view.seeks.join() + ' ' + view.at(111));
         // ACTIVATE LAST: rows 101..250 read, 250 current - and 111, the row the hook sought, still among them
@@ -907,8 +958,7 @@ console.log('useSeekOnScroll');
             view.box.style.overflowAnchor === 'none', view.box.style.overflowAnchor);
     }
     {
-        const w = load(), run = browser(w);
-        const view = soughtOnShift(w, run);
+        const view = soughtOnShift();
         // ACTIVATE of 115, a row on screen, 40px down: the window read around it, 40..189 - eleven rows more above
         view.show(40, 189, 115);
         view.frame();
@@ -917,10 +967,7 @@ console.log('useSeekOnScroll');
         check('...and nothing is sought away from it', view.seeks.join() === '111', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run, { clientHeight: 90 }); // a horizontal scrollbar takes the box's last 10px
-        view.show(1, 150, 1);
-        view.frame();
+        const view = opened({ clientHeight: 90 }); // a horizontal scrollbar takes the box's last 10px
         // END from outside: the last row read is current
         view.show(1, 150, 150);
         view.frame();
@@ -929,13 +976,11 @@ console.log('useSeekOnScroll');
         check('...and not sought away from as a row off screen', view.seeks.length === 0, view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
         // the view's own sticky header covers the box's first 20px
-        const view = windowed(w, run, { options: { inset: { top: 20 } } });
+        const view = windowed({ options: { inset: { top: 20 } } });
         view.show(1, 150, 3);
         view.frame();
-        view.box.scrollTop = 115; // rows 12 and 13 under the header, row 14 half under it
-        view.frame();
+        view.scrollTo(115); // rows 12 and 13 under the header, row 14 half under it
         check('a sticky header inside the box: a row under it is off screen, the current reseated below it',
             view.seeks.join() === '15', view.seeks.join());
         view.show(1, 150, 13);
@@ -943,30 +988,23 @@ console.log('useSeekOnScroll');
         check('...and a current moved from outside is shown below it', view.at(13) === 20, view.at(13));
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run, { wide: 2 }); // a table scrolled sideways: the box shows half of each row
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1100;
-        view.frame();
+        const view = opened({ wide: 2 }); // a table scrolled sideways: the box shows half of each row
+        view.scrollTo(1100);
         check('rows twice as wide as the box: on screen by their height, the current reseated',
             view.seeks.join() === '111', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run, { options: { threshold: 0.6 } });
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1100;
+        const view = opened({ options: { threshold: 0.6 } });
+        view.box.scrollTop = 1105; // row 111 half on screen: off it at 0.6, on it at 0.5
+        view.cross();
         view.show(1, 150, 1, { threshold: 0.5 }); // the view asks another share while the scroll settles
         check('a threshold changed: the hook goes on where the scroll is, not back to the current row',
-            view.box.scrollTop === 1100, view.box.scrollTop);
+            view.box.scrollTop === 1105, view.box.scrollTop);
         view.frame();
-        check('...and reseats the current there', view.seeks.join() === '111', view.seeks.join());
+        check('...and reseats the current there by the new share', view.seeks.join() === '111', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = soughtOnShift(w, run);
+        const view = soughtOnShift();
         view.show(51, 200, 113); // a click on 113, 20px down
         view.frame();
         // a click on 115, 40px down, near enough to the edge that its answer reads a page further: 101..250
@@ -977,26 +1015,19 @@ console.log('useSeekOnScroll');
         check('...and nothing is sought away from it', view.seeks.join() === '111', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run);
-        view.show(1, 150, 1);
-        view.frame();
+        const view = opened();
         // a scroll that goes on: a row crosses the box's edge every 100ms
         for (let i = 1; i <= 6; i++) {
             view.box.scrollTop = i * 100;
             view.cross();
-            run.after(100);
+            view.after(100);
         }
         check('a scroll that goes on: the current is reseated while it goes, not once it stops', view.seeks.length > 0,
             view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run);
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1100;
-        view.frame();
+        const view = opened();
+        view.scrollTo(1100);
         // the client shows the seek at once, and the view draws the current row as another element under the same key
         view.show(1, 150, 111, null, [111]);
         view.frame();
@@ -1013,31 +1044,23 @@ console.log('useSeekOnScroll');
             view.at(115) + ' ' + view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        let answer;
-        const view = windowed(w, run, { change: () => ({ then: resolve => { answer = resolve; } }) });
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1100;
-        view.frame();
+        const request = deferred();
+        const view = opened(request);
+        view.scrollTo(1100);
         view.show(1, 150, 111); // the client shows the seek at once
         view.frame();
         view.box.scrollTop = 1102; // a scroll while the request is in flight: measured again when it finishes
         view.cross();
-        run.after(250);
+        view.after(250);
         view.show(51, 200, 111); // the answer is drawn, its shift not corrected yet (the next frame) ...
-        answer(); // ... when the request finishes
+        request.done(); // ... when the request finishes
         view.frame();
         check('a request finishing before the shift of its answer is corrected: the row sought stays, nothing more is'
             + ' sought', view.seeks.join() === '111' && view.at(111) === -2, view.seeks.join() + ' ' + view.at(111));
     }
     {
-        const w = load(), run = browser(w);
-        const view = windowed(w, run);
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1100;
-        view.frame();
+        const view = opened();
+        view.scrollTo(1100);
         view.show(51, 200, 111); // the answer: the window a page further down ...
         view.box.scrollTop = 1104; // ... and the user scrolls on before the next frame corrects its shift
         view.frame();
@@ -1045,22 +1068,16 @@ console.log('useSeekOnScroll');
             view.seeks.join() === '111' && view.at(111) === -4, view.seeks.join() + ' ' + view.at(111));
     }
     {
-        const w = load(), run = browser(w);
-        let refuse;
-        const view = windowed(w, run, { change: () => ({ then: (resolve, reject) => { refuse = reject; } }) });
-        view.show(1, 150, 1);
-        view.frame();
-        view.box.scrollTop = 1100;
-        view.frame();
-        refuse(); // the seek fails before the client shows it: 1 is still current
-        view.box.scrollTop = 1101;
-        view.frame();
+        const request = deferred();
+        const view = opened(request);
+        view.scrollTo(1100);
+        request.failed(); // the seek fails before the client shows it: 1 is still current
+        view.scrollTo(1101);
         check('a seek that failed is asked again, the row still on the edge', view.seeks.join() === '111,111',
             view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = soughtOnShift(w, run);
+        const view = soughtOnShift();
         // the view's header grows by 30px, mounting no row: the rows on screen go down by as much, and stay there
         view.grow(30);
         view.frame();
