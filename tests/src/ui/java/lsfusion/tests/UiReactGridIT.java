@@ -64,6 +64,24 @@ public class UiReactGridIT extends UiTest {
         view.waitFor("current.number.value === 3 && data.selectedCount.value === 1 && rows.every(row => !row.selected)");
     }
 
+    // ACTIVATE PROPERTY of a column the view draws, by an action whose button the platform draws outside the view: the
+    // view's handler is told first and gives the focus to the column's cell in the current row, so the blur of the
+    // button reaches the form before the active property, and the quantity stays the active property; activated again,
+    // the column current already, the view is told again, and takes the focus back from the button
+    @Test
+    public void aColumnActivatedIsFocusedByTheView() throws Exception {
+        openGrid();
+        Locator activate = page.locator("button[lsfusion-container='PROPERTY(uiRgActivateQty())']");
+        Locator qty = page.locator(".ui-rg-view [data-current='true'] [data-column='qty']");
+        settled(); // the requests counted from here on
+        for (int time = 0; time < 2; time++) {
+            activate.click();
+            assertThat(qty).isFocused();
+            settled();
+            view.waitFor("data.i.qty.current && data.qtyActive.value === true");
+        }
+    }
+
     // a move to an edge of the list is found when its request ends, as an action's is: in a batch it is found under the
     // filters the batch sets, and an action run after it in the batch still runs on the row that was current
     @Test

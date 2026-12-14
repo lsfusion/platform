@@ -2110,8 +2110,9 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         // platform sends it no command: a panel property it draws, a column of a tree's rows it draws, has no field of
         // the platform's to focus, so the client would drop this silently. Refused as ACTIVATE TAB is (activateTab). A
         // column of a grid's rows it draws - an action's too - is made the grid's current column, as the platform's grid
-        // makes one current (GReactFormData's focusProperty of its entry): the component is told by the column's entry,
-        // and moves its focus by it. One the platform draws and the component places is focused as anywhere else
+        // makes one current (GReactFormData's focusProperty of its entry): the component is told by its handler
+        // (properties.onActivate), and moves its focus there. One the platform draws and the component places is focused
+        // as anywhere else
         if (entity.view.isReactDrawn(view) && !(view.isList(entity) && !view.getToDraw(entity).isInTree()))
             throw new RuntimeException("ACTIVATE PROPERTY is set for '" + view.getSID() + "', which a CUSTOM REACT"
                     + " component draws outside the columns of a grid's rows - its focus is controlled by that component");

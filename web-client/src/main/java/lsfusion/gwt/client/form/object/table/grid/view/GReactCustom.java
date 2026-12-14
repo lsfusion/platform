@@ -195,9 +195,10 @@ public final class GReactCustom extends GPagedListView {
     }
     // ... and a property activated: one the platform draws in the current row takes the focus there; one the component
     // draws, made the current column - one the form shows now, which the grid's keys do not skip, as in a view that
-    // draws the group's rows (GReactFormData's activateColumn) -: the focus goes to the table, and then the column is
-    // made the current one - in the order the platform's grid takes (DataGrid.focusColumn), so that the blur of the
-    // field the focus leaves does not take the form's active property back from the column
+    // draws the group's rows (GReactFormData's activateColumn) -: the focus goes to the table. Then the column is made
+    // the current one, the component's handler told first (properties.onActivate), which moves the focus on to the
+    // column's cell - in the order the platform's grid takes (DataGrid.focusColumn), so that the blur of the field the
+    // focus leaves does not take the form's active property back from the column
     @Override
     public void focusProperty(GPropertyDraw property) {
         GPropertyController entry = getEntry(property);

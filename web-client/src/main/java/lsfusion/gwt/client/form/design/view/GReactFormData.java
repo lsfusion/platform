@@ -2077,6 +2077,10 @@ public class GReactFormData {
         // grid keeps its columns' (DataGrid): the current one, and the range selected, between the column it starts
         // from and the one it ends on - -1: none. The rows selected are the server's (updateRowSelection)
         int currentColumn = -1, startSelectColumn = -1, endSelectColumn = -1;
+        // the view's handler of ACTIVATE PROPERTY of one of its columns (activateColumn), the one it gave last - none
+        // while it has given none, or has taken it back: one given after an activation is not called for it - a view the
+        // form's opening draws may give it only after ON INIT activates a column, the entry saying `current`
+        JavaScriptObject activateHandler;
 
         GridRowsPart(GroupNode node) {
             super(node);
@@ -2215,13 +2219,31 @@ public class GReactFormData {
         }
         // ... ACTIVATE PROPERTY of one: the current column, as the platform's grid makes it current
         // (GGridPropertyTable.activateColumn) - a column the form shows now, which the grid's keys do not skip -, and
-        // the form's active property; the view moves its focus by the entry's `current`
+        // the form's active property. The view is told first, by its handler (properties.onActivate), each time - of
+        // the column that is current already too -, and moves its focus there at once, as the platform's grid moves its
+        // focus before it changes the column (DataGrid.focusColumn): the blur of the field the focus leaves reaches the
+        // form before the active property, and does not take it back
         @Override
         void activateColumn(ReactColumnPropertyEntry column) {
             if (column.isShown() && GGridPropertyTable.isFocusable(column.property)) {
+                if (activateHandler != null)
+                    tellActivated(activateHandler, column.name);
                 updateCurrentColumn(getColumns().indexOf(column));
                 verbs.changeActiveProperty(node.group, column.property, new ArrayList<>());
             }
+        }
+        // ... properties.onActivate(handler): the view's handler from now on, another one given replacing it; what the
+        // call returns takes it back while it is the one - what a React effect gives and takes back as the view is drawn
+        // and goes, twice over in a development React (StrictMode)
+        void setActivateHandler(String surface, JavaScriptObject handler) {
+            if (handler == null)
+                throw refusal(controllerPrefix(surface) + "takes a function: the view's handler of ACTIVATE PROPERTY of"
+                        + " a column of '" + node.name + "', called with the column's name");
+            activateHandler = handler;
+        }
+        void removeActivateHandler(JavaScriptObject handler) {
+            if (activateHandler == handler)
+                activateHandler = null;
         }
         // ... and the range of columns selected, between two columns, as the platform's table sets its own
         // (GGridTable.updateColumnSelection): the entry of every column it changes rebuilt, each saying it
@@ -4136,6 +4158,16 @@ public class GReactFormData {
         };
     }-*/;
 
+    // a handler of the view's called with a column's name: what it throws is its own error, logged where it is thrown,
+    // and what calls it goes on
+    private static native void tellActivated(JavaScriptObject handler, String column) /*-{
+        try {
+            handler(column);
+        } catch (e) {
+            $wnd.console.error(e);
+        }
+    }-*/;
+
     // the verb of a group whose rows are drawn here, on its member, named the way data.<group> names it: its current
     // object is chosen among its rows, so .change(row) is there, and only there
     private static native void addRowsVerbs(RowsPart part, JavaScriptObject member, String prefix) /*-{
@@ -4145,11 +4177,18 @@ public class GReactFormData {
     }-*/;
 
     // ... and on a GRID's group, what selects its columns and all of it, and its clipboard: properties.change(column[,
-    // options]) makes a column current, selectAll() selects every row and column, copy() and paste(text) copy the
-    // cells selected and paste into them
+    // options]) makes a column current, properties.onActivate(handler) gives the view's handler of ACTIVATE PROPERTY of
+    // a column and returns what takes it back, selectAll() selects every row and column, copy() and paste(text) copy
+    // the cells selected and paste into them
     private static native void addGridVerbs(GridRowsPart part, JavaScriptObject member, String prefix) /*-{
         member.properties = {change: function (column, options) {
             return part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::changeColumn(*)(prefix + "properties.change()", typeof column === 'string' ? column : null, options);
+        }, onActivate: function (handler) { // each call's own: what it returns takes back what it gave, the same function given again included
+            var given = typeof handler === 'function' ? function (column) { handler(column); } : null;
+            part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::setActivateHandler(*)(prefix + "properties.onActivate()", given);
+            return function () {
+                part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::removeActivateHandler(*)(given);
+            };
         }};
         member.selectAll = function () {
             return part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::selectAll()();

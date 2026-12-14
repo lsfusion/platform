@@ -27,6 +27,7 @@ Optional arguments are bracketed.
 | --- | --- | --- |
 | `<group>.change(row[, {selection}])` | set the group's current object — only where the group's rows are drawn. For a group not in a tree, it also takes the first or last row of the whole list, and changes the [selected rows](React_trees_sortings_selection.md#selection) | `Promise` |
 | `<group>.properties.change(column[, {selection}])` | set the current column and change the selected columns — only where the rows of a group not in a tree are drawn | `Promise` |
+| `<group>.properties.onActivate(handler)` | give the view's handler of [`ACTIVATE PROPERTY`](ACTIVATE_operator.md) of a column, called with the column's name, by which the view moves its focus there ([column activation](React_trees_sortings_selection.md#activate)) — only where the rows of a group not in a tree are drawn | the function that takes the handler back |
 | `<group>.selectAll()` | select all the rows and columns — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.copy()` | the text of the selected cells, for the [clipboard](React_trees_sortings_selection.md#clipboard) — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.paste(text)` | paste a text into the selected cells — only where the rows of a group not in a tree are drawn | `Promise` |

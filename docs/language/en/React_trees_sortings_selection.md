@@ -313,6 +313,40 @@ it now and lets the user move to it, and a property grouped in columns has no co
 shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused, as they are for a
 group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.
 
+### Column activation {#activate}
+
+[`ACTIVATE PROPERTY`](ACTIVATE_operator.md) of a column makes it the current one, and the platform's table moves its
+focus to the column's cell. The focus in a view is the view's own, so the view moves it itself, told by the handler it
+gives with one more member in the same place as the members above:
+
+| Member | What it does |
+| --- | --- |
+| `properties.onActivate(handler)` | Gives the view's handler of the activation of a column, and returns the function that takes it back |
+
+The handler is called with the column's name each time the form activates the column — the column that is current
+already too —, at once, before the form is told the active property: the field the focus leaves loses it first, as in
+the platform's table, so its blur does not take the active property back from the column. A column the form does not
+show now, or one whose [`focusable`](DESIGN_statement.md) is `FALSE`, is not activated, and the handler is not called.
+What the handler throws is logged, and the column is made current all the same. A handler given after the activation is
+not called for it: a view that the form's opening draws may give its handler only after the form's `ON INIT` activates
+a column, and is then told by the column's entry alone, which says `current` — so such a view focuses the current
+column's cell itself as it is drawn.
+
+The handler given last is the one called, and the function `onActivate` returns takes back only its own handler, so
+that a React effect gives and takes it back:
+
+```jsx
+function Rows({ data, controller }) {
+    const rows = React.useRef(null);
+    React.useEffect(() => controller.i.properties.onActivate(name =>
+        rows.current.querySelector(`[data-current="true"] [data-column="${name}"]`)?.focus()), [controller]);
+    return <div ref={rows}>{data.i.list.map(row =>
+        <div key={row.key} data-current={String(row.current)}>
+            {['name', 'qty'].map(name => <span key={name} data-column={name} tabIndex={-1}>{row[name].value}</span>)}
+        </div>)}</div>;
+}
+```
+
 ### Clipboard {#clipboard}
 
 A view that draws the rows of a group not in a tree has two more members in the same place for

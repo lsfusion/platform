@@ -177,7 +177,8 @@ lsfusion.custom.register('UiCustomViewReactCell', function ({data, controller}) 
 
 // the React component a group's CUSTOM names: a card for each row of the group's node it is given, drawn by the
 // platform's List with no group named, which makes the row current and adds 10 to its quantity through the group's
-// member, under the title the group's OPTIONS give
+// member, under the title the group's OPTIONS give; ACTIVATE PROPERTY of a column gives the focus to the column's
+// button on the current card
 function UiCustomViewCard({row, controller, caption}) {
     const h = React.createElement;
     return h('div', {
@@ -186,13 +187,19 @@ function UiCustomViewCard({row, controller, caption}) {
         'data-name-read-only': String(row.uiCustomViewName.readOnly === true)
     },
         h('button', {onClick: () => controller.change(row)}, row.uiCustomViewName.value),
-        h('button', {className: 'ui-custom-card-quantity', title: caption,
+        h('button', {className: 'ui-custom-card-quantity', title: caption, 'data-column': 'uiCustomViewQuantity',
             onClick: () => controller.uiCustomViewQuantity.change(row.uiCustomViewQuantity.value + 10, row.key)
         }, row.uiCustomViewQuantity.value));
 }
 lsfusion.custom.register('UiCustomViewCards', function ({data, controller}) {
     const h = React.createElement;
-    return h('div', {className: 'ui-custom-cards', 'data-properties': data.properties.join(','), 'data-theme': React.useContext(window.UiCustomViewTheme),
+    const cards = React.useRef(null);
+    React.useEffect(() => controller.properties.onActivate(name => {
+        const button = cards.current.querySelector(`.ui-custom-card[data-current="true"] [data-column="${name}"]`);
+        if (button)
+            button.focus();
+    }), [controller]);
+    return h('div', {ref: cards, className: 'ui-custom-cards', 'data-properties': data.properties.join(','), 'data-theme': React.useContext(window.UiCustomViewTheme),
             'data-comment': data.uiCustomViewQuantity.comment || 'none',
             'data-default': data.uiCustomViewQuantity.defaultValue || 'none', 'data-view-filters': String(data.viewFilters.length),
             'data-current-column': data.properties.filter(name => data[name].current).join(',')},

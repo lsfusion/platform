@@ -33,11 +33,15 @@ uiRgCaptured = DATA LOCAL INTEGER ();
 uiRgCapture (UiRgItem i) { uiRgCaptured() <- uiRgNumber(i); }
 // ... and how many items there are at all, shown or not: a paste that adds one changes it
 uiRgItems () = GROUP SUM 1 IF UiRgItem i IS UiRgItem;
+// ... and the quantity activated by an action the platform draws outside the view, whose button's blur must not take
+// the active property back from the column
+uiRgActivateQty 'Activate quantity' () { ACTIVATE PROPERTY uiRgGrid.qty; }
 
 EXTEND FORM uiRgGrid
     PROPERTIES() selectedCount = uiRgSelected, nameSelected = uiRgNameSelected, qtySelected = uiRgQtySelected,
                  qtyActive = uiRgQtyActive, qtyEvents = uiRgQtyEvents, captured = uiRgCaptured, items = uiRgItems
     PROPERTIES(i) PANEL capture = uiRgCapture
+    PROPERTIES() uiRgActivateQty
     EVENTS ON SELECT PROPERTY qty { uiRgQtyEvents() <- (OVERRIDE uiRgQtyEvents(), 0) + 1; }
 ;
 

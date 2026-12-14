@@ -552,10 +552,12 @@ public class UiCustomViewIT extends UiTest {
     }
 
     // the component of a group's CUSTOM follows what the form does to the group as a view of the form does: a property
-    // it draws, activated, is the current column and gives the focus to the grid - which the form's active property then
-    // is, the blur of the button pressed taking nothing back -, one the grid's keys skip (focusable = FALSE) is not, and
-    // leaves the focus where it was; a row removed goes, and the row beside it is the current one; the view filters the
-    // component states are read back from its data, and filter its rows
+    // it draws, activated, is the current column, and the component's handler gives the focus to its button on the
+    // current card - which the form's active property then is, the blur of the button pressed taking nothing back -,
+    // activated again, the column current already, takes the focus back from the button pressed; one the grid's keys
+    // skip (focusable = FALSE) is not made current, and leaves the focus where it was; a row removed goes, and the row
+    // beside it is the current one; the view filters the component states are read back from its data, and filter its
+    // rows
     @Test
     public void reactCustomGroupFollowsTheFormsFocusRemovalAndViewFilters() throws Exception {
         String[] items = seed();
@@ -571,10 +573,18 @@ public class UiCustomViewIT extends UiTest {
         settled();
         assertThat(activateName).isFocused();
         assertThat(cards).hasAttribute("data-current-column", "");
-        form.locator("button[lsfusion-container='PROPERTY(uiCustomViewActivateQuantity())']").click();
+        Locator activate = form.locator("button[lsfusion-container='PROPERTY(uiCustomViewActivateQuantity())']");
+        Locator quantity = cards.locator(".ui-custom-card[data-current='true'] .ui-custom-card-quantity");
+        Locator active = form.locator("[lsfusion-container='PROPERTY(uiCustomViewQuantityActive())'] input");
+        activate.click();
         assertThat(cards).hasAttribute("data-current-column", "uiCustomViewQuantity");
-        assertThat(form.locator("[lsfusion-container='GRID(i)']:focus, [lsfusion-container='GRID(i)'] :focus")).hasCount(1);
-        assertThat(form.locator("[lsfusion-container='PROPERTY(uiCustomViewQuantityActive())'] input")).isChecked();
+        assertThat(quantity).isFocused();
+        settled();
+        assertThat(active).isChecked();
+        activate.click();
+        assertThat(quantity).isFocused();
+        settled();
+        assertThat(active).isChecked();
 
         assertThat(cards).hasAttribute("data-view-filters", "0");
         rows.nth(1).getByText(items[1]).click();

@@ -9,8 +9,8 @@ REQUIRE TestUtils;
 // container is a nested CUSTOM REACT one, which draws its insides itself - a custom of its own makes it platform-drawn.
 // Nor has a panel property the component draws, or a column of a tree's rows it draws, a field of the platform's to
 // focus, so ACTIVATE PROPERTY of it is refused as well; a column of a grid's rows it draws - an action's too - is made
-// the grid's current column, the component told by the column's entry; one the platform draws there - given
-// custom = NULL, or inside a platform-drawn container - is activated as anywhere else
+// the grid's current column, the component told by its handler; one the platform draws there - given custom = NULL, or
+// inside a platform-drawn container - is activated as anywhere else
 
 rrScript = DATA LOCAL STRING ();
 rrShown = DATA LOCAL BOOLEAN ();

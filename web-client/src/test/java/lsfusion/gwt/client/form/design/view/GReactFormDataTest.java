@@ -6691,6 +6691,70 @@ public class GReactFormDataTest extends GWTTestCase {
         actions.projection.flush();
         assertEquals("true false", columnOf(actions.node(), "approve"));
     }
+    // ... and the view's handler of it (properties.onActivate), told the column's name first - before the form is told
+    // the active property, as the platform's grid moves its focus before it changes the column -, each time, of the
+    // column that is current already too; another handler given replaces it, and what a call returns takes back what
+    // that call gave alone - the same function given again included; one that throws leaves the column made current all
+    // the same; no handler is told of a column not made current, and what is no function is refused
+    public void testActivatePropertyTellsTheViewsHandler() {
+        Fixture f = new Fixture();
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        JavaScriptObject first = (JavaScriptObject) call(properties, "onActivate", recorder(f.edits, "first"));
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals(Arrays.asList("first price", "column price"), last(f.edits, 2));
+        int told = f.edits.size();
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals(Arrays.asList("first price", "column price"), new ArrayList<>(f.edits.subList(told, f.edits.size())));
+
+        JavaScriptObject second = (JavaScriptObject) call(properties, "onActivate", recorder(f.edits, "second"));
+        invoke(first);
+        JavaScriptObject again = recorder(f.edits, "again"), once = (JavaScriptObject) call(properties, "onActivate", again);
+        JavaScriptObject twice = (JavaScriptObject) call(properties, "onActivate", again);
+        invoke(once);
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals(Arrays.asList("again price", "column price"), last(f.edits, 2));
+        invoke(twice);
+        second = (JavaScriptObject) call(properties, "onActivate", recorder(f.edits, "second"));
+        f.controller(f.quantity).focusProperty(f.quantity);
+        assertEquals(Arrays.asList("second quantity", "column quantity"), last(f.edits, 2));
+        invoke(second);
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals("column price", lastOf(f.edits));
+        assertFalse(f.edits.contains("second price"));
+
+        call(properties, "onActivate", thrower());
+        f.controller(f.quantity).focusProperty(f.quantity);
+        assertEquals("column quantity", lastOf(f.edits));
+        f.projection.flush();
+        assertEquals("false false, true false", columns(f.node()));
+
+        call(properties, "onActivate", recorder(f.edits, "third"));
+        int edits = f.edits.size();
+        f.apply(drop(f.price));
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals(edits, f.edits.size());
+        try {
+            call(properties, "onActivate", "price");
+            fail();
+        } catch (RuntimeException e) {
+            assertTrue(e.getMessage().contains("controller.items.properties.onActivate(): takes a function"));
+        }
+    }
+    // a handler of ACTIVATE PROPERTY that writes the column it is told of into the edits, where the verbs write theirs
+    private static native JavaScriptObject recorder(ArrayList<String> edits, String who) /*-{
+        return function (column) {
+            edits.@java.util.ArrayList::add(Ljava/lang/Object;)(who + ' ' + column);
+        };
+    }-*/;
+    private static native JavaScriptObject thrower() /*-{
+        return function () { throw new Error('the view failed'); };
+    }-*/;
+    private static native void invoke(JavaScriptObject fn) /*-{
+        fn();
+    }-*/;
+    private static List<String> last(List<String> list, int count) {
+        return new ArrayList<>(list.subList(list.size() - count, list.size()));
+    }
     private static native String columnOf(JavaScriptObject node, String name) /*-{
         return node[name].current + ' ' + node[name].selected;
     }-*/;
