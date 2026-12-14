@@ -256,8 +256,8 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     }
 
     // ... and what the view has of a cell (GTableView.getValue, getAttribute): of the row the key names - the current one
-    // where it names none -, in the column it names - a reader of the column, of the column alone -; no value while the
-    // view does not show the property
+    // where it names none -, in the column it names - a reader of the column, of the column alone -, none where it names
+    // no column of the property; no value while the view does not show the property
     @Override
     public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
         GGroupObjectValue cellKey = isPropertyShown(property) ? getCellKey(property, fullCurrentKey) : null;
@@ -268,9 +268,9 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
         GGroupObjectValue key = reader.isColumnAttribute(property) ? reader.getColumnKey(property, fullCurrentKey) : getCellKey(property, fullCurrentKey);
         return key != null ? view.getAttribute(property, reader, key) : null;
     }
+    // the cell's key by the property's rule (GPropertyDraw.getCellKey), the current row for an empty key alone
     private GGroupObjectValue getCellKey(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
-        GGroupObjectValue row = fullCurrentKey.isEmpty() ? view.getCurrentKey() : property.groupObject.getRowKey(fullCurrentKey);
-        return row != null ? GGroupObjectValue.getFullKey(row, property.filterColumnKeys(fullCurrentKey)) : null;
+        return property.getCellKey(fullCurrentKey, fullCurrentKey.isEmpty() ? view.getCurrentKey() : null);
     }
 
     // ... and of the table's rows, a reader of its groups' (GGroupObjectPropertyReader)

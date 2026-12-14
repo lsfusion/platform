@@ -133,6 +133,15 @@ import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.GExtInt;
 import lsfusion.gwt.client.form.property.GLoadingReader;
 import lsfusion.gwt.client.form.property.GPendingReader;
+import lsfusion.gwt.client.form.property.GCaptionReader;
+import lsfusion.gwt.client.form.property.GBackgroundReader;
+import lsfusion.gwt.client.form.property.GFooterReader;
+import lsfusion.gwt.client.form.property.GReadOnlyReader;
+import lsfusion.gwt.client.form.property.GGridElementClassReader;
+import lsfusion.gwt.client.form.property.GValueElementClassReader;
+import lsfusion.gwt.client.form.property.GForegroundReader;
+import lsfusion.gwt.client.form.property.GImageReader;
+import lsfusion.gwt.client.form.property.GCommentReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.panel.view.PropertyPanelRenderer;
 import lsfusion.gwt.client.form.property.GPropertyReaderDTO;
@@ -987,6 +996,98 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("\"Run it?\"", jsonStringify(field(entry, "askConfirm")));
         assertNull(jsonStringify(field(entry, "askConfirmMessage")));
     }
+    // A PROPERTY GROUPED IN COLUMNS is in the state by column, as the form's controllers of it have it, whoever draws
+    // it: its entry lists the columns the form has of it - each named as a row is, by its key and its objects' values,
+    // and `hidden` where its SHOWIF hides it -, each with what is read by the column, of a panel one its value too; a
+    // row carries a cell of a list one per column, by the column's key, a hidden column's with no value.
+    // The same where React draws the rows and the panel property, and where the platform does
+    public void testAPropertyInColumnsIsInTheStateByColumnWhoeverDrawsIt() {
+        String[] perKinds = new String[2], limits = new String[2], rows = new String[2];
+        for (int i = 0; i < 2; i++) {
+            boolean react = i == 0;
+            FiltersForm filters = new FiltersForm(false);
+            filters.form.sessionID = "stateColumns" + i;
+            filters.inColumns(react);
+            if (react)
+                for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
+                    column.cellType = column.valueType;
+            else
+                filters.platformRows();
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            filters.deliverColumns(controller);
+            JavaScriptObject items = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
+            perKinds[i] = jsonStringify(field(field(items, "properties"), "perKind"));
+            limits[i] = jsonStringify(field(field(items, "properties"), "limit"));
+            rows[i] = jsonStringify(field(items, "rows"));
+            // the values held back said once, by the entry, as the captions are said by each column
+            assertTrue(perKinds[i], perKinds[i].startsWith("{\"pending\":true,\"columns\":[{\"key\":7,\"objectValues\":{\"kinds\":7},")
+                    && perKinds[i].contains("\"caption\":\"Kind 7\"") && perKinds[i].contains("},{\"key\":8,\"objectValues\":{\"kinds\":8},\"hidden\":true,")
+                    && perKinds[i].contains("\"caption\":\"Kind 8\"") && perKinds[i].indexOf("\"pending\"") == perKinds[i].lastIndexOf("\"pending\"")
+                    && perKinds[i].contains("\"type\":\"number\""));
+            assertTrue(limits[i], limits[i].startsWith("{\"pending\":true,\"columns\":[{\"key\":7,\"objectValues\":{\"kinds\":7},\"value\":7,")
+                    && limits[i].contains("\"background\":\"#00ff00\"") && limits[i].contains("\"caption\":\"Kind 7\"")
+                    && limits[i].contains("},{\"key\":8,\"objectValues\":{\"kinds\":8},\"hidden\":true,") && !limits[i].contains("\"value\":8")
+                    && limits[i].indexOf("\"pending\"") == limits[i].lastIndexOf("\"pending\""));
+            assertTrue(rows[i], rows[i].contains("\"perKind\":{\"7\":{\"value\":107,") && rows[i].contains("\"7\":{\"value\":207,\"background\":\"#ff0000\"")
+                    && rows[i].contains("},\"8\":{") && !rows[i].contains("\"8\":{\"value\""));
+        }
+        assertEquals(perKinds[0], perKinds[1]);
+        assertEquals(limits[0], limits[1]);
+        assertEquals(rows[0], rows[1]);
+    }
+    // ... and of one grouped in COLUMNS of two groups, the first of which the form has no rows of - none got yet, as of a
+    // grid not shown, or none at all -, no column, as the server has no cell of it (GPropertyDraw.getColumnKeys): no
+    // column on its entry, no cell of it in a row
+    public void testTheStateHasNoColumnOfAPropertyWhoseColumnGroupHasNoRows() {
+        GForm form = form("columnsPartial");
+        GGroupObject d = platformGrid(form, 60, "d"), s = platformGrid(form, 70, "s"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 85, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Arrays.asList(d, s));
+        attributeReaders(qty, i.ID);
+        qty.cellType = qty.valueType;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = controllerApart(form);
+        GGroupObjectValue s1 = new GGroupObjectValue(70, 1), i1 = new GGroupObjectValue(80, 1);
+        GFormChanges shown = new GFormChanges(); // no rows of d
+        shown.gridObjects.put(s, new ArrayList<>(Collections.singletonList(s1))); shown.objects.put(s, s1);
+        shown.gridObjects.put(i, new ArrayList<>(Collections.singletonList(i1))); shown.objects.put(i, i1);
+        NativeHashMap<GGroupObjectValue, PValue> captions = new NativeHashMap<>();
+        captions.put(s1, PValue.getPValue("S1"));
+        shown.properties.put(qty, new NativeHashMap<>());
+        shown.properties.put(qty.captionReader, captions);
+        for (boolean got : new boolean[] {false, true}) {
+            if (got) // ... the rows of d got: none
+                shown.gridObjects.put(d, new ArrayList<>());
+            controller.applyRemoteChanges(shown, 1);
+            JavaScriptObject items = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "i");
+            assertEquals("[]", jsonStringify(field(field(field(items, "properties"), "qty"), "columns")));
+            String cell = jsonStringify(field(field(GwtClientUtils.jsArrayGet(field(items, "rows"), 0), "cells"), "qty"));
+            assertEquals("{}", cell);
+        }
+    }
+    // ... and it has what a React view is given of it: of each column of its entry, of each cell of a row - with no
+    // column hidden, which a view lists none of
+    public void testTheStateHasWhatAReactViewIsGivenOfAPropertyInColumns() {
+        // (pending, captions, colors delivered: deliverColumns)
+        FiltersForm filters = new FiltersForm(false);
+        filters.inColumns(true);
+        for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
+            column.cellType = column.valueType;
+        filters.deliver(true);
+        GFormController controller = filters.controller();
+        filters.columnsShown = true;
+        filters.deliverColumns(controller);
+        JavaScriptObject state = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
+        JavaScriptObject nodes = viewNodes(controller, filters.group.grid, filters.view(controller));
+        assertEquals("[2,2]", columnsDrawn(nodes));
+        assertEquals("", drift(state, nodes, "list"));
+    }
+    // ... what the views draw of it: the columns of perKind's entry, of limit's
+    private static native String columnsDrawn(JavaScriptObject nodes) /*-{
+        return JSON.stringify([nodes[0].perKind.columns.length, nodes[1].limit.columns.length]);
+    }-*/;
+
     // the nodes of a group in the views that draw its parts: the rows' view, and the board
     private static native JavaScriptObject viewNodes(GFormController controller, GGrid grid, Object board) /*-{
         var projection = controller.@lsfusion.gwt.client.form.controller.GFormController::reactData;
@@ -1049,7 +1150,11 @@ public class GFormControllerTest extends GWTTestCase {
             if (!state)
                 return drift.push(what + ": none in the state");
             for (var field in view)
-                if (!(field in only))
+                if (field === 'columns') // ... of a property grouped in COLUMNS, each column an entry of its own
+                    view.columns.forEach(function (column, i) {
+                        entry(what + ".columns[" + i + "]", column, (state.columns || [])[i], Object.assign({}, only, rowOnly));
+                    });
+                else if (!(field in only))
                     same(what + "." + field, view[field], state[field]);
         };
         nodes.forEach(function (node) {
@@ -1071,9 +1176,14 @@ public class GFormControllerTest extends GWTTestCase {
                         for (var rowField in row) {
                             if (rowField in rowOnly)
                                 continue;
-                            if (names.indexOf(rowField) >= 0)
-                                entry("rows[" + i + "]." + rowField, row[rowField], stated.cells[rowField], cellOnly);
-                            else if (rowField === 'current') // the state says only the current one is
+                            if (names.indexOf(rowField) >= 0) {
+                                var what = "rows[" + i + "]." + rowField, cell = row[rowField], other = stated.cells[rowField];
+                                if (node[rowField].columns) // a column key may itself be a cell field, even 'loading'
+                                    for (var key in cell)
+                                        entry(what + "." + key, cell[key], other && other[key], cellOnly);
+                                else
+                                    entry(what, cell, other, cellOnly);
+                            } else if (rowField === 'current') // the state says only the current one is
                                 same("rows[" + i + "].current", row.current, !!stated.current);
                             else
                                 same("rows[" + i + "]." + rowField, row[rowField], stated[rowField]);
@@ -6793,7 +6903,10 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw name; // a string property, its FILTER standing outside React - only in filterAligned
         GFilter outside;
         GPropertyDraw amount; // a column with no FILTER, the first one - only in plainFirst
-        GGroupObject kinds; GPropertyDraw perKind; // a property grouped in COLUMNS of kinds, the first one - only in inColumnsFirst
+        GGroupObject kinds; // the group of the columns of perKind, the first property - only in inColumnsFirst
+        GPropertyDraw perKind; // a property grouped in COLUMNS - in inColumnsFirst, or in inColumns beside limit
+        GGroupObject columnKinds; GPropertyDraw limit; // the group of the columns of perKind and limit - only in inColumns
+        boolean columnsShown; // whether their SHOWIFs show every column - deliverColumns
 
         FiltersForm(boolean filtersBox) {
             form.sID = "propertyFilters";
@@ -6887,6 +7000,56 @@ public class GFormControllerTest extends GWTTestCase {
                 changes.propertiesValueValues[count] = rows ? new Serializable[] {1, 1, 1, 1} : new Serializable[0];
             }
             form.firstActions = GFormChangesTest.firstActions(changes);
+        }
+        // a group of kinds beside, its rows the platform's grid, and two properties of items grouped in COLUMNS (kinds),
+        // each with its SHOWIF: perKind, a column, and limit, a panel one, in the board - or, where React does not draw it,
+        // in the form, the platform's panel drawing it
+        void inColumns(boolean react) {
+            columnKinds = platformGrid(form, 60, "kinds");
+            perKind = column(form, 28, "perKind", group);
+            limit = column(form, 29, "limit", group);
+            limit.isList = false;
+            GContainer panel = react ? board : form.mainContainer;
+            limit.container = panel; panel.children.add(limit);
+            layout(limit);
+            for (GPropertyDraw property : Arrays.asList(perKind, limit)) {
+                property.columnGroupObjects = new ArrayList<>(Collections.singletonList(columnKinds));
+                property.showIfReader = new GShowIfReader(property.ID, group.ID);
+                attributeReaders(property, group.ID);
+                property.cellType = property.valueType;
+            }
+        }
+        // ... their columns, as the server sends them: two kinds, 7 the current one; perKind 107 and 108 in the row one,
+        // 207 and 208 in two, the cell of the row two in 7 red; limit 7 and 8, its 7 green; the captions 'Kind 7', 'Kind
+        // 8'; the SHOWIFs hiding the column of 8 - unless columnsShown -; both properties' values held back by the server
+        // (GPendingReader), which it says once for all their columns
+        void deliverColumns(GFormController controller) {
+            GGroupObjectValue seven = new GGroupObjectValue(columnKinds.ID, 7), eight = new GGroupObjectValue(columnKinds.ID, 8);
+            GFormChanges changes = new GFormChanges();
+            changes.gridObjects.put(columnKinds, new ArrayList<>(Arrays.asList(seven, eight))); changes.objects.put(columnKinds, seven);
+            NativeHashMap<GGroupObjectValue, PValue> perKinds = new NativeHashMap<>(), limits = new NativeHashMap<>(), showIfs = new NativeHashMap<>(),
+                    captions = new NativeHashMap<>(), red = new NativeHashMap<>(), green = new NativeHashMap<>(), pending = new NativeHashMap<>();
+            for (GGroupObjectValue kind : Arrays.asList(seven, eight)) {
+                int id = (Integer) kind.getValue(0);
+                for (int row = 1; row <= 2; row++)
+                    perKinds.put(GGroupObjectValue.getFullKey(new GGroupObjectValue(group.ID, row), kind), PValue.getPValue(row * 100 + id));
+                limits.put(kind, PValue.getPValue(id));
+                showIfs.put(kind, columnsShown || kind == seven ? PValue.getPValue(true) : null);
+                captions.put(kind, PValue.getPValue("Kind " + id));
+            }
+            red.put(GGroupObjectValue.getFullKey(new GGroupObjectValue(group.ID, 2), seven), PValue.getPValue("#ff0000"));
+            green.put(seven, PValue.getPValue("#00ff00"));
+            pending.put(GGroupObjectValue.EMPTY, PValue.getPValue(true));
+            changes.properties.put(perKind, perKinds);
+            changes.properties.put(limit, limits);
+            for (GPropertyDraw property : Arrays.asList(perKind, limit)) {
+                changes.properties.put(property.showIfReader, showIfs);
+                changes.properties.put(property.captionReader, captions);
+                changes.properties.put(property.pendingReader, pending);
+            }
+            changes.properties.put(perKind.backgroundReader, red);
+            changes.properties.put(limit.backgroundReader, green);
+            controller.applyRemoteChanges(changes, 1);
         }
         // a column with no FILTER, first in the form: the one a new condition starts on, a view having no current
         // column
@@ -7209,6 +7372,32 @@ public class GFormControllerTest extends GWTTestCase {
         property.interfacesCaptions = new String[0]; property.interfacesTypes = new GClass[0]; // and its objects, none here
         form.propertyDraws.add(property);
         return property;
+    }
+
+    // ... and the readers of the attributes the server gives every property, by which the platform's grid reads each
+    // cell once the property has any attribute (GGridPropertyTable.updateData)
+    private static void attributeReaders(GPropertyDraw property, int groupID) {
+        int id = property.ID;
+        property.captionReader = new GCaptionReader(id, groupID);
+        property.footerReader = new GFooterReader(id, groupID);
+        property.readOnlyReader = new GReadOnlyReader(id, groupID);
+        property.gridElementClassReader = new GGridElementClassReader(id, groupID);
+        property.valueElementClassReader = new GValueElementClassReader(id, groupID);
+        property.backgroundReader = new GBackgroundReader(id, groupID);
+        property.foregroundReader = new GForegroundReader(id, groupID);
+        property.imageReader = new GImageReader(id, groupID);
+        property.commentReader = new GCommentReader(id, groupID);
+        property.captionElementClassReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.CAPTIONELEMENTCLASS);
+        property.footerElementClassReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.FOOTERELEMENTCLASS);
+        property.fontReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.CELL_FONT);
+        property.commentElementClassReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.COMMENTELEMENTCLASS);
+        property.placeholderReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.PLACEHOLDER);
+        property.patternReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.PATTERN);
+        property.regexpReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.REGEXP);
+        property.regexpMessageReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.REGEXPMESSAGE);
+        property.tooltipReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.TOOLTIP);
+        property.valueTooltipReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.VALUETOOLTIP);
+        property.propertyCustomOptionsReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.PROPERTY_CUSTOM_OPTIONS);
     }
 
     // ... and the count the server gives a list group for its pivot (FormEntity.initDefaultGroupElements): a column of

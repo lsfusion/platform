@@ -30,6 +30,7 @@ import lsfusion.gwt.client.form.property.JSValueConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -42,8 +43,9 @@ import static lsfusion.gwt.client.form.design.view.GReactFormData.*;
 // property and filter group (GFormController.getGroupController, ...), of whichever kind each is, which keeps what the
 // form sent it, and written by the rules a React view's data is written by (GPropertyProjection, GReactFormData's
 // writers), as JSON: a snapshot made per call - a name in it is one the form's controller's methods take. What they
-// cannot name is not in it: a property that has no name of its own in its group, or is grouped in columns. One format
-// whatever is asked: a filter only narrows it - to some of the groups, and to a window of their rows
+// cannot name is not in it: a property that has no name of its own in its group. One grouped in columns is given by
+// column, as a React view is given it (writeColumns). One format whatever is asked: a filter only narrows it - to some
+// of the groups, and to a window of their rows
 // - its values and its rows' keys are what the controller's calls take back (GReactFormData.readKeyRow, fromJSDate)
 public class GFormState {
     private final GFormController form;
@@ -175,21 +177,22 @@ public class GFormState {
         }
     }
 
-    // a property the form's controller names - by its name in its group, as readClassicProperty reads one: it has
-    // one, with no dot, which the name is split at, and is the one property of that name in its group, not grouped in
-    // columns, which a row cannot name a cell of
+    // a property the form's controller names - by its name in its group, as readFormProperty reads one: it has one,
+    // with no dot, which the name is split at, and is the one property of that name in its group
     private boolean isNamed(GPropertyDraw property) {
         String name = property.integrationSID;
-        return name != null && !name.isEmpty() && !name.contains(".") && !property.hasColumnGroupObjects()
-                && model.countPropertyDraws(property.groupObject, name) == 1;
+        return name != null && !name.isEmpty() && !name.contains(".") && model.countPropertyDraws(property.groupObject, name) == 1;
     }
 
     // ===== A PROPERTY of a panel - of the form level, or a group's -: its one cell, every reader of it there, and what
     // the property is; of a group's rows: its column - the readers of the column, whether it can be changed where
-    // READONLYIF says nothing, and what the property is -, and its cells in the rows, the readers of a cell. An action
-    // has no value: a change of it with none runs it
+    // READONLYIF says nothing, and what the property is -, and its cells in the rows, the readers of a cell. Of one
+    // grouped in COLUMNS, each column's cell and each column's readers (writeColumns). An action has no value: a change
+    // of it with none runs it
     private JavaScriptObject writePanelEntry(GPropertyDraw property) {
-        JavaScriptObject entry = writeCell(property, GGroupObjectValue.EMPTY, present(property.getPresentationReaders()));
+        JavaScriptObject entry = newObject();
+        GPropertyReader[] readers = getColumnReaders(property, present(property.getPresentationReaders()));
+        writeColumns(entry, property, form.getColumnKeys(property), (cell, columnKey) -> writeCell(cell, property, GGroupObjectValue.EMPTY, columnKey, readers));
         setField(entry, "kind", "panel");
         writeFacts(entry, property, getPlace(property.getDrawComponent()));
         return entry;
@@ -198,13 +201,52 @@ public class GFormState {
         JavaScriptObject entry = newObject();
         GPropertyDraw property = column.property;
         GPropertyController controller = form.getPropertyController(property);
-        emitCellAttributes(entry, property, getReaders(property, true), reader -> controller.getAttributeAt(property, reader, GGroupObjectValue.EMPTY), GValueFormat.JSON);
+        GPropertyReader[] readers = getColumnReaders(property, getReaders(property, true));
+        writeColumns(entry, property, column.columnKeys, (target, columnKey) -> emitCellAttributes(target, property, readers,
+                reader -> controller.getAttributeAt(property, reader, columnKey), GValueFormat.JSON));
         setField(entry, "kind", "column");
         writeFacts(entry, property, column.place);
         emitFocusable(entry, property);
         return entry;
     }
-    // ... what the property is, what a change of it does - the agent changes it -, and the kind of the value a change
+    // ... what it says by column, as a React view's entry says it (GReactFormData.PropertyEntry.emitColumns): of a
+    // property grouped in COLUMNS `columns`, one per column the form has of it - those a call names it by -, in their
+    // order, each named as a row is (writeRowKey), `hidden` where its SHOWIF hides it - the platform draws no such
+    // column, a React view lists none -, and what `write` writes of it; and whether the server holds its values back,
+    // which the server sends once for all its columns (GPendingReader), so said by its entry, as a React view's is
+    // (GReactFormData.ReactPropertyEntry.emitHeldBack). Of any other that is written on the entry itself, its one
+    // column's
+    private void writeColumns(JavaScriptObject entry, GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, BiConsumer<JavaScriptObject, GGroupObjectValue> write) {
+        if (!property.hasColumnGroupObjects()) {
+            write.accept(entry, GGroupObjectValue.EMPTY);
+            return;
+        }
+        GPropertyController controller = form.getPropertyController(property);
+        emitAttribute(entry, property.pendingReader, controller.getAttributeAt(property, property.pendingReader, GGroupObjectValue.EMPTY), property, GValueFormat.JSON);
+        JavaScriptObject columns = emptyArray();
+        for (GGroupObjectValue columnKey : columnKeys) {
+            JavaScriptObject column = writeRowKey(columnKey);
+            emitHidden(column, controller.isColumnShown(property, columnKey));
+            write.accept(column, columnKey);
+            push(columns, column);
+        }
+        setField(entry, "columns", columns);
+    }
+    // ... the readers of each of its columns: all but, of a property grouped in COLUMNS, its mark of the values held
+    // back. Read through the property's controller, the mark is the empty key's for any column (GPendingReader.
+    // getColumnKey), so every column would say it; its entry says it once (writeColumns), as a React view's entry
+    // does, whose columns read their attributes at their own keys, where the mark is not
+    private static GPropertyReader[] getColumnReaders(GPropertyDraw property, GPropertyReader[] readers) {
+        if (!property.hasColumnGroupObjects())
+            return readers;
+        ArrayList<GPropertyReader> columnReaders = new ArrayList<>();
+        for (GPropertyReader reader : readers)
+            if (reader != property.pendingReader)
+                columnReaders.add(reader);
+        return columnReaders.toArray(new GPropertyReader[0]);
+    }
+    // ... what the property is, what a change of it does - the agent changes it, but not one grouped in COLUMNS, whose
+    // column its changeProperty names none of (GReactFormData.readClassicProperty) -, and the kind of the value a change
     // of it takes, where its own value does not say it: the input its change asks for (getExternalChangeType), as a
     // call's value is read (convertFromJSUndefValue), of a property shown by one value and changed by another, an
     // object's name changed by its id, an action that asks a value - none of a selection, whose change takes its
@@ -212,10 +254,12 @@ public class GFormState {
     // info
     private void writeFacts(JavaScriptObject entry, GPropertyDraw property, String place) {
         emitPropertyFacts(entry, property, GValueFormat.JSON);
-        emitChangeFacts(entry, property);
-        String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
-        if (property.select == null && changeType != null && (property.isAction() || !changeType.equals(getTypeName(property, GValueFormat.JSON))))
-            setField(entry, "changeType", changeType);
+        if (!property.hasColumnGroupObjects()) {
+            emitChangeFacts(entry, property);
+            String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
+            if (property.select == null && changeType != null && (property.isAction() || !changeType.equals(getTypeName(property, GValueFormat.JSON))))
+                setField(entry, "changeType", changeType);
+        }
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
         emitPresent(entry, "component", place);
         setField(entry, "debugInfo", writeDebugInfo(property));
@@ -255,25 +299,27 @@ public class GFormState {
                 return component.sID;
         return null;
     }
-    // ... a cell: its value while the form shows the property, what these readers say of it, and whether it can be
-    // changed, by READONLYIF where that says nothing
-    private JavaScriptObject writeCell(GPropertyDraw property, GGroupObjectValue key, GPropertyReader[] readers) {
-        JavaScriptObject cell = newObject();
+    // ... a cell, of a row and a column: its value while the form shows the property, and the column of one grouped in
+    // COLUMNS, what these readers say of it, and whether it can be changed, by READONLYIF where that says nothing
+    private void writeCell(JavaScriptObject cell, GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey, GPropertyReader[] readers) {
         GPropertyController controller = form.getPropertyController(property);
-        if (controller.isPropertyShown(property))
+        GGroupObjectValue key = GGroupObjectValue.getFullKey(rowKey, columnKey);
+        if (controller.isPropertyShown(property) && controller.isColumnShown(property, columnKey))
             emitPropertyValue(cell, property, controller.getValueAt(property, key), GValueFormat.JSON);
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
-        return cell;
     }
-    // ... a property of a group's rows, with the readers of its cells and where it is, taken once for all the rows
+    // ... a property of a group's rows, with the readers of its cells, its columns and where it is, taken once for all
+    // the rows
     private static final class RowsProperty {
         final GPropertyDraw property;
         final GPropertyReader[] cellReaders;
+        final ArrayList<GGroupObjectValue> columnKeys;
         final String place;
 
-        RowsProperty(GPropertyDraw property, String place) {
+        RowsProperty(GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, String place) {
             this.property = property;
             cellReaders = getReaders(property, false);
+            this.columnKeys = columnKeys;
             this.place = place;
         }
     }
@@ -293,7 +339,7 @@ public class GFormState {
                 if (property.isList) {
                     if (columns.isEmpty()) // the columns are all drawn where the group's rows are: worked out once
                         rowsPlace = getPlace(property.getDrawComponent());
-                    RowsProperty column = new RowsProperty(property, rowsPlace);
+                    RowsProperty column = new RowsProperty(property, form.getColumnKeys(property), rowsPlace);
                     columns.add(column);
                     entry = writeColumn(column);
                 } else
@@ -384,14 +430,23 @@ public class GFormState {
         setField(node, "rowCount", (Double) (double) index.result);
         setField(node, "rows", rows);
     }
-    // ... a row: what names it (writeRowKey), whether it is the current one, the cells of the group's columns, and what
-    // the group's readers say of it - its colors, whether it is selected
+    // ... a row: what names it (writeRowKey), whether it is the current one, the cells of the group's columns - of a
+    // property grouped in COLUMNS, a cell per column, by the column's key, as a React view's row has them -,
+    // and what the group's readers say of it - its colors, whether it is selected
     private JavaScriptObject writeRow(GGroupController controller, ArrayList<RowsProperty> columns, GGroupObjectPropertyReader[] rowReaders, GGroupObjectValue key, boolean current) {
         JavaScriptObject row = writeRowKey(key);
         setFlag(row, "current", current);
         JavaScriptObject cells = newBareObject();
-        for (RowsProperty column : columns)
-            setField(cells, column.property.integrationSID, writeCell(column.property, key, column.cellReaders));
+        for (RowsProperty column : columns) {
+            JavaScriptObject cell;
+            if (!column.property.hasColumnGroupObjects()) {
+                cell = newObject();
+                writeCell(cell, column.property, key, GGroupObjectValue.EMPTY, column.cellReaders);
+            } else
+                cell = getColumnCells(column.columnKeys, model, (columnCell, columnKey) ->
+                        writeCell(columnCell, column.property, key, columnKey, column.cellReaders));
+            setField(cells, column.property.integrationSID, cell);
+        }
         setField(row, "cells", cells);
         for (GGroupObjectPropertyReader reader : rowReaders)
             emitAttribute(row, reader, controller.getRowAttributeAt(reader, key), null, GValueFormat.JSON);

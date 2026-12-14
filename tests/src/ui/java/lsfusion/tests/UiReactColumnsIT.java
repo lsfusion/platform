@@ -72,6 +72,31 @@ public class UiReactColumnsIT extends UiTest {
         close(form);
     }
 
+    // the form's state gives a property grouped in COLUMNS by column, as the page's tool reads it: each column's key -
+    // the one the page shows on it, lsfusion-column - and its objects' values, a row's cells per column, and a column
+    // its SHOWIF hides `hidden`, with no values
+    @Test
+    public void theStateGivesAPropertyByColumn() throws Exception {
+        String s = seed();
+        Locator form = open("UiReactColumns.uiRc", "UiReactColumns.uiRcBoard");
+        board.drawn();
+        String items = "controller.form.state().groups.i";
+        Object shownKeys = form.locator(".ui-rc-row").nth(0).locator("[lsfusion-property='i.note'][lsfusion-column]")
+                .evaluateAll("elements => elements.map(element => element.getAttribute('lsfusion-column')).join()");
+        assertEquals(shownKeys, board.value(items + ".properties.note.columns.map(column => String(column.key)).join()"));
+        assertEquals(board.value("data.i.qty.columns.map(column => column.key + ':' + column.objectValues.k).join()"),
+                board.value(items + ".properties.qty.columns.map(column => column.key + ':' + column.objectValues.k).join()"));
+        assertEquals(true, board.value("Object.getPrototypeOf(" + items + ".rows[1].cells.qty) === null"));
+        assertEquals("111,112|21,22", board.value("(state => [state.rows[0].cells.note, state.rows[1].cells.qty].map(cell =>"
+                + " state.properties.qty.columns.map(column => cell[column.key].value).join()).join('|'))(" + items + ")"));
+
+        board.call("controller.uiRcHideA.exec()");
+        assertThat(form.locator(".ui-rc-caption")).hasText(new String[] {s + "-B"});
+        assertEquals("true,|,22", board.value("(state => [state.properties.qty.columns.map(column => column.hidden).join(),"
+                + " state.properties.qty.columns.map(column => state.rows[1].cells.qty[column.key].value).join()].join('|'))(" + items + ")"));
+        close(form);
+    }
+
     private String seed() throws Exception {
         String suffix = String.valueOf(System.nanoTime());
         exec("UiReactColumns.uiRcSeed", suffix);
