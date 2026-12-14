@@ -117,7 +117,7 @@ where `integerPart` and `precision`, in turn, are determined as:
 
 In any `NUMERIC` class the total length (`integerPart` + `precision`) cannot exceed 127, and the precision cannot exceed 32. If the formula gives a larger total length, it is truncated to 127, which reduces the integer part of the result.
 
-### Files of a specific type
+### Files of a specific type {#specificfile}
 
 ```
 IF p1 = p2
