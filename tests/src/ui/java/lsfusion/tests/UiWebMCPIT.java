@@ -666,12 +666,22 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(error + "`method` must be one of activate - or, with `form`, a method of a form", call(CLIENT_TOOL, "{\"method\":\"startEditing\"}"));
         assertEquals(error + "unknown field `table`: `args` of getStatistics has group, type, property, column", callForm("getStatistics", "{\"table\":\"i\"}"));
         assertEquals(error + "`args` of getStatistics must be an object of group, type, property, column", callForm("getStatistics", "[\"i\"]"));
+        // ... an argument the method cannot do without, left out, by its field - the method, which takes its arguments
+        // in their order, would refuse the one in its place, by the words of its positional call. COUNT needs
+        // neither `property` nor `column`
+        assertEquals(error + "missing field `group`: `args` of getStatistics needs group, type", callForm("getStatistics", "{\"type\":\"count\"}"));
+        assertEquals(error + "missing field `table`: `args` of changeOrders needs table, orders",
+                callForm("changeOrders", "{\"orders\":[{\"property\":\"quantity\",\"desc\":true}]}"));
+        assertEquals(error + "missing field `element`: `args` of activate needs element", call(CLIENT_TOOL, "{\"method\":\"activate\"}"));
+        assertEquals(error + "`batch[0]`: missing field `filterGroup`: `args` of changeFilterGroup needs filterGroup", callFormMethods("changeFilterGroup", "{\"index\":0}"));
+        // ... an argument given as null is given: the method refuses it, as its own
+        String nullGroup = callForm("getStatistics", "{\"group\":null,\"type\":\"count\"}");
+        assertTrue(nullGroup, nullGroup.startsWith(error) && nullGroup.contains("takes the name of an object group or of a tree, as a string"));
         assertEquals(error + "`form` must be an object of name, label, window, each a string - `{}` for the form the user is in",
                 call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":\"UiWebMCP.uiWebMCPItems\"}"));
 
         for (String[] refused : new String[][] {
                 {"getStatistics", "{\"group\":\"none\",\"type\":\"count\"}", "unknown object group or tree 'none'"},
-                {"getStatistics", "{}", "takes the name of an object group or of a tree, as a string"},
                 {"changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"none\",\"desc\":true}]}", "order 0: unknown property 'none' of object group 'i'"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"31.12.2026\"}", "\"31.12.2026\" is not a date"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"2026-02-30\"}", "\"2026-02-30\" is not a date"},
@@ -859,7 +869,9 @@ public class UiWebMCPIT extends UiTest {
         for (String[] refused : new String[][] {
                 {"expand", "{\"group\":\"i\",\"row\":" + cKey + "}", "'i' is not a group of a tree"},
                 {"changeObject", "{\"group\":\"none\",\"row\":" + cKey + "}", "unknown object group 'none'"},
-                {"changeObject", "{\"group\":\"i\"}", "expects a row of 'i'"},
+                // ... a row given as null - left out, the call is refused before the method, by its field
+                {"changeObject", "{\"group\":\"i\",\"row\":null}", "expects a row of 'i'"},
+                {"changeObject", "{\"group\":\"i\"}", "missing field `row`: `args` of changeObject needs group, row"},
                 // ... beside a property: a key that is no row of the property's group, and a property that has no rows
                 {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "the call names no row of group 'i' the form shows"},
                 {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "the call names no row of group 'i' the form shows"},
@@ -1626,6 +1638,8 @@ public class UiWebMCPIT extends UiTest {
         // ... and each is described, with what it takes
         String description = (String) page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".description");
         assertTrue(description, description.contains("- `changeOrders(table, orders)` — ") && description.contains("- `export(table)` — "));
+        // ... one it can do without in brackets
+        assertTrue(description, description.contains("- `changeProperty(property[, row][, value])` — ") && description.contains("- `getStatistics(group, type[, property][, column])` — "));
     }
 
     @Test

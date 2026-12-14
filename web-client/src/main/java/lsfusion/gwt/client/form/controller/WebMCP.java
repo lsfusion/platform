@@ -351,7 +351,9 @@ public class WebMCP {
             return read != null ? read : row;
         }
         // a call of a method, `{method, args}`, as the page checks it before the method is called: the method one of
-        // those of what the call is for, its arguments those it takes
+        // those of what the call is for, its arguments those it takes - and every one it cannot do without given: the
+        // method takes them in their order, so a missing one would be refused as the one in its place, by the method's
+        // own words for its positional call
         function readCall(form, call) {
             // A name that is one of the other's is said so, with what to do - and so is a name both have, called with an
             // argument that is the other's
@@ -369,7 +371,17 @@ public class WebMCP {
                         throw new Error("`" + call.method + "` with `" + field + "`" + whose);
                 });
             checkFields(given, method.takes, "`args` of " + call.method);
+            var needed = method.takes.filter(function (field) {
+                return !isOptional(method, field);
+            });
+            needed.forEach(function (field) {
+                if (given[field] === undefined)
+                    throw new Error("missing field `" + field + "`: `args` of " + call.method + " needs " + needed.join(', '));
+            });
             return { name: call.method, method: method, given: given };
+        }
+        function isOptional(method, field) {
+            return method.optional != null && method.optional.indexOf(field) >= 0;
         }
         // ... and the method called, with what it returns. The method takes its arguments in their order; what it
         // refuses - a name that names nothing, a value that is none of the property's - it throws, or rejects its
@@ -452,7 +464,11 @@ public class WebMCP {
         }
         function describeMethods(methods) {
             return Object.keys(methods).map(function (name) {
-                return "- `" + name + "(" + methods[name].takes.join(', ') + ")` — " + methods[name].does;
+                var method = methods[name];
+                return "- `" + name + "(" + method.takes.map(function (field, index) {
+                    var listed = (index > 0 ? ", " : "") + field;
+                    return isOptional(method, field) ? "[" + listed + "]" : listed;
+                }).join('') + ")` — " + method.does;
             }).join('\n');
         }
         var aloneMethods = Object.keys(formMethods).filter(function (name) {
@@ -476,7 +492,7 @@ public class WebMCP {
                 type: 'object',
                 properties: {
                     method: methodSchema,
-                    args: { type: 'object', description: "The method's arguments, by their names; one the method can do without may be left out." },
+                    args: { type: 'object', description: "The method's arguments, by their names; one in brackets may be left out." },
                     batch: {
                         type: 'array',
                         items: {
@@ -592,7 +608,8 @@ public class WebMCP {
 
     // THE FORM'S METHODS lsfusion_client calls - the form's controller's (GReactFormData.addFormMethods,
     // GFormController.addFormVerbs) that JSON can call: each with the names of its arguments, in the order the method
-    // takes them, and what it does, as the tool's description says it of each. A row is a handle a view has, and JSON
+    // takes them - `optional`, those it can do without, as it takes one not given -, and what it does, as the tool's
+    // description says it of each. A row is a handle a view has, and JSON
     // has none: a `row` is given by its key or its objects' values, and read here (readRow) - beside a `group` a row of
     // the group, beside a `property` a row of the property's group -, and where the controller's method takes the row
     // in no place of its own - with the value's, among its options -, `call` says how it is called. What takes an
@@ -616,15 +633,15 @@ public class WebMCP {
             });
         }
         return {
-            changeObject: { takes: ['group', 'row', 'options'],
+            changeObject: { takes: ['group', 'row', 'options'], optional: ['options'],
                 does: "Make `row` the current row of the group, the one `changeProperty` and `getValues` take when given none. Where the group's rows are a grid, not a tree's, `row` is also `{to: 'home'}` or `{to: 'end'}`, the first or the last row, and `options.selection` says what becomes of the selected rows: `start` (the default) selects none, `extend` the rows up to this one, `keep` leaves them." },
-            changeProperty: { takes: ['property', 'row', 'value'],
+            changeProperty: { takes: ['property', 'row', 'value'], optional: ['row', 'value'],
                 does: "Set the property's value in `row` (the current row when none): `value`, `null` for none; with no `value` at all, start its change as a click does - an action is run. A property drawn as a selection (a list, buttons, a drop-down, a lookup input) takes the option's text as the page shows it (its HTML if shown so), several values an array; only options the page has are picked, of a lookup input its picked ones only. Such a property is refused in rows a list view draws, in a panel for a `row` other than the current one, and while the form does not show it. A property grouped in columns is refused.",
                 // the controller's method takes (property, value) and (property, row, value): no row is no argument
                 call: function (form, controller, given, row) {
                     return row != null ? controller.changeProperty(given.property, row, given.value) : controller.changeProperty(given.property, given.value);
                 } },
-            getValues: { alone: true, takes: ['property', 'row', 'value', 'options'],
+            getValues: { alone: true, takes: ['property', 'row', 'value', 'options'], optional: ['row', 'options'],
                 // ... and this one the row among its options, options of another shape the controller refuses; its
                 // answer is made JSON here, where the form is, which a row's objects' values are written by
                 call: function (form, controller, given, row) {
@@ -639,7 +656,7 @@ public class WebMCP {
                 does: "Clear all the table's user sortings, including those omitted from `orders`." },
             changeFilters: { takes: ['table', 'conditions'],
                 does: "An array of `{property, column, compare, value, negation, or}` replaces the user filter conditions the view can list - `column` of a property grouped in columns. `[]` clears those conditions. Use `resetFilters` to clear them all. `compare` is `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains) or `@` (search), the property's own when left out; no `value` is \"is empty\"; `negation: true` negates; `or: true` joins it to the next by OR. One condition, not in an array, states the first on its property and column, keeping what it leaves out, or adds one; with no `value` it takes it off." },
-            changeFilter: { takes: ['property', 'value', 'options'],
+            changeFilter: { takes: ['property', 'value', 'options'], optional: ['value', 'options'],
                 does: "The value of the filter the form has for the property, where it has one: `value`, `null` to take its condition off. `options`, any of `{compare, negation, or}`, as in `changeFilters`; one on a property grouped in columns, by `changeFilters`, which names its column." },
             addFilter: { takes: ['table'],
                 does: "Add a condition to the table's filter controls, for the user to fill in." },
@@ -649,9 +666,9 @@ public class WebMCP {
                 does: "Reset the table's user filters." },
             changeFilterControlsVisible: { takes: ['table', 'shown'],
                 does: "Show (`true`) or hide (`false`) the table's filter controls." },
-            changeFilterGroup: { takes: ['filterGroup', 'index'],
+            changeFilterGroup: { takes: ['filterGroup', 'index'], optional: ['index'],
                 does: "Select the filter group's filter by its index, from 0; `null` for none, where the group may have none selected." },
-            getStatistics: { alone: true, takes: ['group', 'type', 'property', 'column'],
+            getStatistics: { alone: true, takes: ['group', 'type', 'property', 'column'], optional: ['property', 'column'],
                 does: "Statistics of the rows of the group's table as its filters leave them - of the marked ones, where any are - by `type`: `count`, with no `property`; `sum` of a number `property`; `all` of `property`, any class; `column`, beside `property`, of one grouped in columns. Answers an object of `rows`, `filled`, `checked` (TRUE, of a BOOLEAN or a TBOOLEAN), `distinct`, `mostFrequent` (the least on a tie), `mostFrequentCount`, `min`, `max`, `range` (of dates and times in ms), `sum`, `average`, `median`, `negative` (below zero) - these four of a number but a YEAR, `sum` asked alone of a YEAR too -, `minLength`, `maxLength` (of a string of a limited length): a field `null` where `type` or the property's class has none, and, with no value in any row, all but `rows`, `filled`, `checked`, `distinct`, `sum` and `negative`." },
             changeManual: { takes: ['group', 'manual'],
                 does: "Turn the manual update of the group's table on (`true`), its rows read again only by `update`, or off (`false`), the server reading what it held back once the form shows the group." },
@@ -673,7 +690,7 @@ public class WebMCP {
                 does: "Open the tree's current node and every node under it." },
             expandTree: { takes: ['tree'],
                 does: "Open the tree from the current node's group down." },
-            changeColumn: { takes: ['group', 'column', 'options'],
+            changeColumn: { takes: ['group', 'column', 'options'], optional: ['options'],
                 does: "Make `column`, a property of the group's rows named as beside `group` - of one grouped in columns (`COLUMNS`) `{property, column}`, the inner `column` as in **Columns.** -, the current column of its grid, one it shows that the user can move to; a name two properties of the group carry is refused - give them explicit EXTIDs. `options.selection`: `start` (the default) selects it alone, `extend` the columns up to it, `keep` leaves them." },
             selectAll: { takes: ['group'],
                 does: "Select every row and every column of the group's grid." },
