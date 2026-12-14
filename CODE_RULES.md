@@ -9,8 +9,8 @@ Most rules apply one idea, **one of each**: one way to solve a problem (P), one 
 copy of a piece of state (S), one path, with no unexplained exception (X), one shape and one name for a concept (C),
 one owner of an element (R). Two copies of anything drift apart, and a later change has to reach, and be reviewed in,
 each of them. Hence the first step of every change (P1): look at how the platform's code already does the same thing.
-Where no rule names a case, ask of the diff what a review asks: is anything there twice; can it be simpler; is each
-thing where its concept lives; does it read like the code around it; does it change only what it must.
+Where no rule names a case, the change still has nothing twice, is as simple as it can be, puts each thing where its
+concept lives, reads like the code around it and changes only what it must.
 
 The rules apply to the code a change adds or rewrites. Existing code that breaks one is brought in line when a change
 touches it for its own reasons, not in an unrelated commit (K3).
@@ -70,9 +70,8 @@ the platform already has is used, not written again beside it: no new mechanism,
 one does (a variant of an existing operation is P2; where a helper lives, G3), while a new kind in an existing family
 follows the family's structure and reuses its shared logic. Only where none fits is a new mechanism made, and the commit
 message names the closest code looked at and why it does not fit. Follow a precedent even when it has a known problem:
-it is then fixed later everywhere at once, not avoided in one place. Name the problem, and a better way if there is one;
-going another way is the maintainers' decision. In a review: for each thing the diff adds, look for the existing one; a
-finding names it.
+it is then fixed later everywhere at once, not avoided in one place; the commit message names the problem, and a better
+way if there is one.
 
 *Why:* one way per problem keeps the platform readable, and one fix then reaches every place.
 
@@ -99,13 +98,13 @@ per kind of request, gave way to `executeBatch`, a single request being a batch 
 ### P3. Fix where every path passes
 
 A defect or a need found at one call site is handled where all the sites like it meet — the request send, the shared
-read, the general comparison —, not in one caller, kind, type check (`instanceof Date`) or field. Look for the same
-defect at the sibling sites first, so that they treat an edge case alike; where the defect is that one place departs
-from its siblings, the fix ends the departure: a special case elsewhere that makes up for it (an order of the start, a
-check at one call site) is still a special case, however small. A format — a key, a separator, a file name — is written
-by one helper and read by its pair on the same class and the same side of the boundary, both deciding by the declared
-type, not the class of the value at hand. When the shared fix is beyond the change, the problem is named and left, not
-patched at one site.
+read, the general comparison —, not in one caller, kind, type check (`instanceof Date`) or field. Sibling sites treat
+the same edge case alike; where the defect is that one place departs from its siblings, the fix ends the departure: a
+special case elsewhere that makes up for it (an order of the start, a check at one call site) is still a special case,
+however small. A format — a key, a separator, a file name — is written by one helper and read by its pair on the same
+class and the same side of the boundary, both deciding by the declared type, not the class of the value at hand; a value
+is read by the reader of the format it was written in, not turned into text (`String(value)`) for another format's
+parser. When the shared fix is beyond the change, the problem is named and left, not patched at one site.
 
 *Why:* a fix at one site leaves its siblings broken and adds a special case for the next reader.
 
@@ -206,13 +205,16 @@ An operation of a class is its instance method, not a static helper that branche
 operation over several operands of one kind, such as merging a list of them, may be static). A pure mapping stays a
 mapping: a new meaning gets a method of its own beside it. A feature's code with no owner among the existing classes
 goes into a class of its own, not into a generic utility; a generic helper goes into the shared utility (`BaseUtils`,
-`GwtClientUtils`). The state of one problem is kept together.
+`GwtClientUtils`). The state of one problem is kept together. A self-contained mechanism inside a class — state and a
+lifecycle of its own, used through a call or two — is a class of its own beside its like.
 
 *Why:* a reader looks for a thing where its concept is.
 
 *Example:* `14b0b31f6b` — a container's remapping is an overload of `FormEntity.getExEntity`, where a first version
 had a static helper branching on `instanceof`; `3350e51e9f` then gave the new meaning a method of its own,
-`getInContainer`, which asks the container `supportsIn()`, and kept the mapping a mapping.
+`getInContainer`, which asks the container `supportsIn()`, and kept the mapping a mapping. `307849d385` —
+`AttachPanels`, beside `PlacedViews`, keeps the panels a property's row renderers are attached to; a first version kept
+them in the rows panel controller.
 
 ## State and flow
 
@@ -283,15 +285,19 @@ lock of the action; a first version made them behind `if (beforeAspects == null)
 
 A composite value is kept as a structure — an array, a record —, not glued into a string to be split again; where it has
 to be one string (a key compared by value), its parts are joined by a separator they escape, so that a plain split reads
-it back. Each layer names and passes things one way, recoded where the representation changes (the server's boundary, an
-HTTP request); the carrier of a boundary keeps its value types rather than taking a new kind of value.
+it back. Such a key is opaque outside the platform (an API's or a page tool's caller, a script, a view): where a row is
+given, its parts come beside the key as a structure, by name, and a call names the row by either; a pointer to a row is
+the key alone, passed back as received, never composed or split. Each layer names and passes things one way, recoded
+where the representation changes (the server's boundary, an HTTP request); the carrier of a boundary keeps its value
+types rather than taking a new kind of value.
 
 *Why:* a glued value depends on what characters its parts hold, and two representations in one layer get mixed.
 
 *Example:* `3913787b4a` — the client named a property the platform draws by its design identifier
 (`PROPERTY(note(o))`), beside the integration names (`o.note`) of the rest; it now names every property by its
 integration name. `d026b2059c` — a composite row key is cut by `|` alone, each part escaping it; before, the reader took
-each part's length or type to find where it ends.
+each part's length or type to find where it ends. `0eb1ae4997`, `d37044934e` — a row gives its objects' values by their
+names (`objectValues`) beside its key, and a WebMCP call can name a row by them.
 
 ## Special cases
 
@@ -350,14 +356,17 @@ none; the form is now refused as it is built, the message naming the group, the 
 
 A bulky mechanism is a sign to look for a smaller design: where a design can be made significantly simpler at a small
 cost, the simpler one is taken and the commit message names the cost; and nothing is optimized that is not shown to need
-it — no fast path, cache or special handling for a rare path. Where the platform can neither tell a correct use from a
-wrong one cheaply nor refuse the wrong one (X3), it does one uniform thing and the documentation states the contract; it
-does not prove some of the cases in code. When a simpler structure is blocked by a minor feature — a corner of another
-feature, a cosmetic case, one combination of options, not a capability of its own —, the feature is dropped or narrowed:
-the commit message says so, and so does the documentation where developers would meet the change. Such a feature gets no
-new branch of a core hierarchy (`Property`, `ClientAction`), no new attribute of the model and no change of a global
-contract: it goes through what exists (a subclass in an existing pattern, as `CanEvaluateProperty extends
-CurrentEnvironmentProperty`, is such a use). Behaviour users rely on is not minor.
+it — no fast path, cache or special handling for a rare path. An optimization shows its gain as V2 measures a cost — its
+own commit against the commit before, in its message —, with a profile of where the time goes; a cost the profile puts
+in one place is fixed there, not by a mechanism around it (laziness, a cache) where the local fix gives as much. Where
+the platform can neither tell a correct use from a wrong one cheaply nor refuse the wrong one (X3), it does one uniform
+thing and the documentation states the contract; it does not prove some of the cases in code. When a simpler structure
+is blocked by a minor feature — a corner of another feature, a cosmetic case, one combination of options, not a
+capability of its own —, the feature is dropped or narrowed: the commit message says so, and so does the documentation
+where developers would meet the change. Such a feature gets no new branch of a core hierarchy (`Property`,
+`ClientAction`), no new attribute of the model and no change of a global contract: it goes through what exists (a
+subclass in an existing pattern, as `CanEvaluateProperty extends CurrentEnvironmentProperty`, is such a use). Behaviour
+users rely on is not minor.
 
 *Why:* the structure is carried for years, and an optimization nobody needs is code with no gain; a corner feature can
 come back on a clean structure later.
@@ -366,6 +375,8 @@ come back on a clean structure later.
 every dispatcher and a converter), went: the existing `ControllerResultClientAction` carries several values as arrays
 with their `names`. `6e0ec50b88` — the arguments before `WITHIN ORDER` are grouped as the keys are, and the
 documentation asks for one value per group; a first version proved it per argument with expression translators.
+`307849d385` — a quadratic removal of row renderers from one panel, which a profile showed, is fixed by a panel per
+property, not by lazy renderers.
 
 ## Classes and names
 
@@ -376,10 +387,12 @@ one too, is a class of its own. Kinds of one family split on one axis, and two s
 What sibling kinds hold or do in parallel — fields of the same role, the same construction steps, getters that only
 return a kind's field — lives once in the base, typed by a type parameter where each kind narrows it. Two classes with
 different bases that need the same operations share one implementation (over a port), not mirrored copies. Deduplicate
-logic, not characters: three similar lines that would cost a new abstraction stay. Kinds that share a body keep their
-names at their uses — each a rule or a method of its own over it —, so that a use still says what it expects. A concrete
-base that only supplies infrastructure (a remote request's base class), or whose reshaping would change what the
-language means (a window class the language instantiates), stays as it is.
+logic, not characters: lines that only look alike stay where merging them would cost a new abstraction; a rule applied
+at several sites (how a cell's key is made) is logic however short and is written once where the code can be shared (G1;
+twins across the server and the client: C3). Kinds that share a body keep their names at their uses — each a rule or a
+method of its own over it —, so that a use still says what it expects. A concrete base that only supplies infrastructure
+(a remote request's base class), or whose reshaping would change what the language means (a window class the language
+instantiates), stays as it is.
 
 *Why:* a concrete base hides a kind inside itself; parallel members are duplication the next change misses.
 
@@ -393,11 +406,11 @@ first version used the shared rule in their place.
 
 No interface with one implementation that only renames a dependency (one its owner implements to narrow itself for a
 callee is G2's); no class that only groups ("everything but the rows"); no wrapper per item or helper object where a
-method of the owner would do; no implementation that leaves most of an interface's methods empty. A port is the
-interface that has a meaning: a class two families share — the platform's views and React's — holds no reference to
-either family's kind classes (value types both use are fine), and where it, or a React class, calls or implements
-something of the platform's, that goes through a port; a method only one family calls (the readers' `updatePlatform`)
-names that family's class itself.
+method of the owner would do (a mechanism with a lifecycle of its own is G3's); no implementation that leaves most of an
+interface's methods empty. A port is the interface that has a meaning: a class two families share — the platform's views
+and React's — holds no reference to either family's kind classes (value types both use are fine), and where it, or a
+React class, calls or implements something of the platform's, that goes through a port; a method only one family calls
+(the readers' `updatePlatform`) names that family's class itself.
 
 *Why:* every type is a concept the reader has to learn.
 
@@ -454,7 +467,8 @@ A kind does not override a method to call the base's version through `super` wit
 by kind is a hook the base calls — an existing one where it fits (`getSource`, `getPartitionCalc`) —, and the kind
 implements it, taking from its arguments what it uses; where what differs is what a caller passes, the caller prepares
 it; where what varies is a missing part, the general code takes the empty case itself (S3). An override may still add
-work around a `super` call, or fall back to it, with the arguments it got.
+work around a `super` call, or fall back to it, with the arguments it got — the fallback is that `super` call, not the
+steps the base's method takes (`super.parseJSON(value)`, not `parseString((String) value)`: `2620f8c49c`).
 
 *Why:* an override that changes the arguments splits one operation between two classes: the base works on what its
 caller did not give it, and a reader has to follow both implementations to see what the base receives.
@@ -495,7 +509,9 @@ is measured against the commit before, or shown to fall only on callers that can
 needed, in a method of its own. A lock added on a path the server's start runs in parallel comes with a measurement of
 the start against the commit before. A default keeps what an installation with default settings does: a behaviour that
 could slow it or worsen its plans is off by default, or acts only where the installation set what it builds on;
-otherwise `MIGRATION.md` names it. (An optimization nobody showed a need for is the opposite fault: X4.)
+otherwise `MIGRATION.md` names it. A change backported to a released line has no such otherwise: with the defaults its
+code takes the same path as before, every setting it adds off. (An optimization nobody showed a need for is the opposite
+fault: X4.)
 
 *Why:* a regression on a hot path shows only on production volumes, and the start is parallel on purpose: a lock can
 serialize it with every test still passing.
@@ -503,7 +519,8 @@ serialize it with every test still passing.
 *Example:* `d279c85729` — the fix's extra write is paid only by `LAZY NOWAIT` properties, behind
 `Property.isLazyNoWait()`; the properties every connection writes became `LAZY WAIT`, keeping master's cost.
 `50d5508bf4` — skipping the ANALYZE of a temporary table while its row count stays in a band can leave the planner with
-another fill's distribution, so `analyzeTempTablesOnStatChange` is off by default.
+another fill's distribution, so `analyzeTempTablesOnStatChange` is off by default. `25a9f0169a` — the put-off VACUUM and
+ANALYZE came to the 6.x line with every new setting off.
 
 ### V3. One power, one check
 
@@ -616,8 +633,9 @@ container: a view does not call another view's members — what spans containers
 
 A test reaches the code through the platform's existing API and its test harness: no method in production code that
 only one test calls, no production code reshaped or a type widened for a test. What the harness as a whole needs (a
-server setting the test runner starts with) may live in production; the effort goes into the harness. (Every bug fix
-comes with a test of that bug: see Tests in `AGENTS.md`.)
+server setting the test runner starts with) may live in production; the effort goes into the harness. A test makes the
+case it checks happen by itself, not through an incidental detail of its fixture (the order a list is sorted in), so
+that it fails only where the platform is wrong. (Every bug fix comes with a test of that bug: see Tests in `AGENTS.md`.)
 
 *Why:* production code carries only what it needs, and a test-only path is not the path the platform takes.
 
@@ -641,7 +659,7 @@ by value, its exceptions listed with their reasons.
 
 A refactoring is a commit of its own, before the change that needs it, and changes no behaviour. A pre-existing bug met
 on the way is a commit of its own, with its test; so is platform support a feature needs. Fixes of one shape at several
-places are one commit. A doubtful piece goes on top, alone, so that it can be dropped.
+places are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its own.
 
 *Why:* a reviewer reads a series commit by commit, to see how the design is built.
 
@@ -651,19 +669,19 @@ each request's arguments, is a commit of its own after `a3c425faa5`, which made 
 
 ### K2. Each commit shows the final form of what it adds
 
-Until a series is reviewed, a later change that rewrites lines of an earlier commit is folded into it, and a commit with
-no meaning of its own (a fixup, a rename of what it just added) is squashed into the commit it serves. Once a reviewer
-has read the series, changes go on top as new commits, folded only when the reviewer asks; a commit others may have
-pulled is never rewritten (Commits in `AGENTS.md`).
+A later correction to what a commit of the series adds is folded into that commit, and a commit with no meaning of its
+own (a fixup, a rename of what it just added) is squashed into the commit it serves.
 
-*Why:* a reviewer should not read what a later commit undoes; after a reading, new commits show what changed since.
+*Why:* a reader of the series should not read what a later commit undoes.
 
 ### K3. Minimal diff
 
 Don't touch what the change does not need: master's mechanism, names and shape stay. Within what the change touches,
 deduplication and code put where it belongs win over a smaller diff; a cleanup elsewhere is a change of its own. A
 change that reworks a recent fix of the same problem replaces that fix's code and leaves a minimal combined diff against
-the code before that fix: no step added beside it, no handling left that it supersedes.
+the code before that fix: no step added beside it, no handling left that it supersedes. Existing code whose rule the
+change copies counts as touched: the two are merged there, in the platform's views too (R2 is about the platform's
+behaviour, and keeps no copy apart).
 
 *Why:* every changed line has to be reviewed and can break something; a duplicate kept to save lines costs more later.
 
