@@ -52,56 +52,41 @@ public class PrintUtils {
             }
 
             if (printer != null) {
-                File file = null;
-                try {
-                    if (fileData != null) {
-                        file = File.createTempFile("print", ".pdf");
-                        fileData.write(file);
-                    } else {
-                        file = new File(filePath);
+                try (PDDocument document = fileData != null ? PDDocument.load(fileData.getBytes()) : PDDocument.load(new File(filePath))) {
+                    PrinterJob job = PrinterJob.getPrinterJob();
+                    job.setPageable(new PDFPageable(document));
+                    job.setPrintService(printer);
+
+                    HashPrintRequestAttributeSet attrSet = new HashPrintRequestAttributeSet();
+
+                    String sidesValue = printOptions.getOrDefault(ReportGenerator.SIDES_PROPERTY_NAME, duplex ? "two-sided-long-edge" : null);
+                    Sides sides = ReportGenerator.SIDES_VALUES.get(sidesValue);
+                    if (sides != null) {
+                        attrSet.add(sides);
                     }
 
-                    try (PDDocument document = PDDocument.load(file)) {
-                        PrinterJob job = PrinterJob.getPrinterJob();
-                        job.setPageable(new PDFPageable(document));
-                        job.setPrintService(printer);
-
-                        HashPrintRequestAttributeSet attrSet = new HashPrintRequestAttributeSet();
-
-                        String sidesValue = printOptions.getOrDefault(ReportGenerator.SIDES_PROPERTY_NAME, duplex ? "two-sided-long-edge" : null);
-                        Sides sides = ReportGenerator.SIDES_VALUES.get(sidesValue);
-                        if (sides != null) {
-                            attrSet.add(sides);
-                        }
-
-                        String trayValue = printOptions.getOrDefault(ReportGenerator.TRAY_PROPERTY_NAME, trayName);
-                        Media media = getTray(printer, trayValue);
-                        if (media != null) {
-                            attrSet.add(media);
-                        }
-
-                        String sheetCollateValue = printOptions.get(ReportGenerator.SHEET_COLLATE_PROPERTY_NAME);
-                        if ("true".equals(sheetCollateValue)) {
-                            attrSet.add(SheetCollate.COLLATED);
-                        } else if ("false".equals(sheetCollateValue)) {
-                            attrSet.add(SheetCollate.UNCOLLATED);
-                        }
-
-                        String copiesValue = printOptions.get("copies");
-                        if(copiesValue != null) {
-                            Integer copies = Integer.parseInt(copiesValue);
-                            if(copies > 0) {
-                                attrSet.add(new Copies(copies));
-                            }
-                        }
-
-                        job.print(attrSet);
+                    String trayValue = printOptions.getOrDefault(ReportGenerator.TRAY_PROPERTY_NAME, trayName);
+                    Media media = getTray(printer, trayValue);
+                    if (media != null) {
+                        attrSet.add(media);
                     }
 
-                } finally {
-                    if (fileData != null) {
-                        BaseUtils.safeDelete(file);
+                    String sheetCollateValue = printOptions.get(ReportGenerator.SHEET_COLLATE_PROPERTY_NAME);
+                    if ("true".equals(sheetCollateValue)) {
+                        attrSet.add(SheetCollate.COLLATED);
+                    } else if ("false".equals(sheetCollateValue)) {
+                        attrSet.add(SheetCollate.UNCOLLATED);
                     }
+
+                    String copiesValue = printOptions.get("copies");
+                    if(copiesValue != null) {
+                        Integer copies = Integer.parseInt(copiesValue);
+                        if(copies > 0) {
+                            attrSet.add(new Copies(copies));
+                        }
+                    }
+
+                    job.print(attrSet);
                 }
             }
         } catch (PrinterException | IOException e) {
