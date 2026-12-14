@@ -560,6 +560,7 @@ console.log('useSeekOnScroll');
         addEventListener(type, fn, capture) { if (type === 'scroll' && capture) this.scrollListeners.add(fn); },
         removeEventListener(type, fn, capture) { if (type === 'scroll' && capture) this.scrollListeners.delete(fn); },
         getBoundingClientRect() { return this.rect; },
+        getClientRects() { return this.isConnected ? [this.getBoundingClientRect()] : []; },
         contains(other) { for (let p = other; p; p = p.parentElement) if (p === this) return true; return false; },
         compareDocumentPosition(other) { return other.order > this.order ? 4 : 2; },
     }, own || {});
@@ -788,22 +789,25 @@ console.log('useSeekOnScroll');
         let options = shape.options;
         const root = node(null);
         const box = node(root, { overflowY: 'auto', clientHeight: client, rect: { top: 0, bottom: height } });
-        let laid = [], top = 0, head = 0, scrolled = false;
-        Object.defineProperties(box, { // the browser keeps the scroll within the content
+        let laid = [], top = 0, head = 0, scrolled = false, hidden = false;
+        const scrollTo = (v) => { // the browser keeps the scroll within the content
+            const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - client));
+            if (next !== top) { top = next; scrolled = true; }
+        };
+        Object.defineProperties(box, {
             scrollHeight: { get: () => head + laid.length * rowHeight },
-            scrollTop: { get: () => top, set: (v) => {
-                const next = Math.max(0, Math.min(v, box.scrollHeight - client));
-                if (next !== top) { top = next; scrolled = true; }
-            } },
+            scrollTop: { get: () => hidden ? 0 : top, set: scrollTo },
         });
         const elements = new Map();
         const rowOf = (n) => {
             if (!elements.has(n)) {
                 const el = node(box, {
-                    getBoundingClientRect() {
+                    getBoundingClientRect() { // under a display:none an element has no box
+                        if (hidden) return { top: 0, bottom: 0 };
                         const at = head + laid.indexOf(this) * rowHeight - top;
                         return { top: at, bottom: at + rowHeight };
                     },
+                    getClientRects() { return hidden || !laid.includes(this) ? [] : [this.getBoundingClientRect()]; },
                     compareDocumentPosition(other) { return laid.indexOf(other) > laid.indexOf(this) ? 4 : 2; },
                 });
                 Object.defineProperty(el, 'isConnected', { get: () => laid.includes(el) });
@@ -826,7 +830,7 @@ console.log('useSeekOnScroll');
             refs.forEach((ref, n) => { if (!next.has(n) || anew.includes(n)) ref(null); });
             anew.forEach(n => elements.delete(n));
             laid = [...next.keys()].map(rowOf);
-            box.scrollTop = box.scrollTop; // a shorter answer can clamp the scroll before the hook sees the new layout
+            scrollTo(top); // a shorter answer can clamp the scroll before the hook sees the new layout
             next.forEach((ref, n) => { if (!refs.has(n) || anew.includes(n)) ref(rowOf(n)); });
             refs = next;
             flushEffects();
@@ -857,9 +861,10 @@ console.log('useSeekOnScroll');
             cross();
             run();
         };
-        const scrollTo = (px) => { box.scrollTop = px; frame(); }; // the user scrolls there and the frame follows
-        return { box, seeks, show, frame, cross, scrollTo, after: run.after,
-                 at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; } };
+        return { box, seeks, show, frame, cross, after: run.after,
+                 scrollTo: (px) => { box.scrollTop = px; frame(); }, // the user scrolls there and the frame follows
+                 at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
+                 hide: (on) => { hidden = on; } };
     };
     // a page of 50, rows 1..150 read, the first one current, the view drawn
     const opened = (shape) => {
@@ -1086,6 +1091,29 @@ console.log('useSeekOnScroll');
         view.frame();
         check('a current moved from outside with no row mounted or gone: the box is not corrected for a shift that came'
             + ' before it', view.at(115) === 70 && view.seeks.join() === '111', view.at(115) + ' ' + view.seeks.join());
+    }
+    {
+        const view = soughtOnShift();
+        view.grow(30); // the rows on screen go down by 30px, mounting no row
+        view.frame();
+        view.show(51, 201, 111); // later a row is mounted at the end of the rows read
+        view.frame();
+        check('a shift that came with no row mounted or gone is not corrected later, when a row is mounted',
+            view.at(111) === 30, view.at(111));
+        // a click on 115, 70px down, its answer reading a page further: 101..250
+        view.show(101, 250, 115);
+        view.frame();
+        check('...nor when a click reads the next page: the row clicked stays where it was clicked', view.at(115) === 70,
+            view.at(115));
+    }
+    {
+        const view = soughtOnShift();
+        view.hide(true); // the view hidden under a display:none - a tab not selected - its rows kept
+        view.show(51, 201, 111); // a row mounted at the end while it is hidden ...
+        view.hide(false); // ... and the view shown again before the next frame
+        view.frame();
+        check('rows mounted while the view is hidden: the row the hook holds stays where it was once it is shown again',
+            view.at(111) === 0, view.at(111));
     }
 }
 

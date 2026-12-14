@@ -606,6 +606,16 @@
             var correctNow = function () {
                 if (t.raf != null) { cancelAnimationFrame(t.raf); t.raf = null; compensate(); }
             };
+            // a shift that came while no correction was due - a row grown above, an image loaded - was for the eye to
+            // see, not for the hook to undo later: while nothing is due, the anchor's base is the layout as it is now,
+            // read as the view renders (before the commit the render may bring) and as the box scrolls
+            var rebase = function () { // (a row not displayed - under a display:none - has no layout to read)
+                var a = t.anchor, held = a && t.refs.get(a.key), el = held && held.el;
+                if (!el || !isDisplayed(el) || t.raf != null) return;
+                a.top = layoutTop(a.scroller, el);
+                a.scrollTop = a.scroller.scrollTop;
+            };
+            rebase();
             var currentEntry = function () { // the current row's entry, with the freshest row object
                 var found = null;
                 t.refs.forEach(function (held) { if (held.el && held.row.current) found = held; });
@@ -633,9 +643,8 @@
                 // boxes inside the view too: their scroll events do not bubble.
                 var root = t.root;
                 var onScroll = function (event) {
-                    var a = t.anchor;
-                    // Until a window shift has been corrected, a scroll can be the browser clamping the new window.
-                    if (a && event.target === a.scroller && t.raf == null) a.scrollTop = a.scroller.scrollTop;
+                    // (until a window shift has been corrected, a scroll can be the browser clamping the new window)
+                    if (t.anchor && event.target === t.anchor.scroller) rebase();
                     schedule();
                 };
                 if (root) root.addEventListener('scroll', onScroll, true);
