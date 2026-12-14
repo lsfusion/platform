@@ -3968,7 +3968,7 @@ public class GReactFormData {
         if (type != GStatisticsType.COUNT) {
             if (propertySID == null)
                 throw refusal(errorPrefix + "takes the name of the property, as a string");
-            property = readStateProperty(errorPrefix, group, propertySID);
+            property = readStateProperty(errorPrefix, group, propertySID, named -> named.integrationSID);
             if (type == GStatisticsType.SUM && !(property.getValueType() instanceof GIntegralType))
                 throw refusal(errorPrefix + "'" + propertySID + "' is not a number");
             columnKey = readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), column);
@@ -5254,7 +5254,7 @@ public class GReactFormData {
     // ... and the property such a name names: the group's one property of that name; a tree's group the one its name
     // starts with (readGroupProperty)
     private GPropertyDraw readListName(String errorPrefix, GGridProperty table, String name) {
-        return table.match(grid -> readStateProperty(errorPrefix, grid.groupObject, name),
+        return table.match(grid -> readStateProperty(errorPrefix, grid.groupObject, name, property -> property.integrationSID),
                 tree -> readGroupProperty(errorPrefix, tree.groups, name, " of tree '" + tree.name + "'"));
     }
     // a property named by its group's name and its own, as getName gives it: of the groups given (of: whose they are,
@@ -5275,7 +5275,7 @@ public class GReactFormData {
         if (named == null)
             throw refusal(errorPrefix + "'" + name + "' names no property of a group" + of
                     + ": a property is named by its group's name and its own, <group>.<property>");
-        return readStateProperty(errorPrefix, named, name.substring(named.getSID().length() + 1));
+        return readStateProperty(errorPrefix, named, name.substring(named.getSID().length() + 1), GReactFormData::getName);
     }
 
     // the property a STATE names - a sorting, a condition, a FILTER, a column the toolbar sums -: the group's ONE
@@ -5284,13 +5284,22 @@ public class GReactFormData {
     // platform's grid is where no node names a column, and the rows' node carries no panel property drawn elsewhere -,
     // so the name is the group's, not a node's. A form that projects a part of a group's state is not built with a name
     // the group carries on two properties (FormView.checkStateNames); the form's controller names any group's state,
-    // so there a name the group carries twice is refused (readOneProperty)
-    private GPropertyDraw readStateProperty(String errorPrefix, GGroupObject group, String propertySID) {
+    // so there a name the group carries twice is refused (readOneProperty). The call names a property as `named` does
+    private GPropertyDraw readStateProperty(String errorPrefix, GGroupObject group, String propertySID, Function<GPropertyDraw, String> named) {
         GPropertyDraw property = readOneProperty(form, errorPrefix, group, propertySID);
         if (property == null)
             throw refusal(errorPrefix + "unknown property '" + propertySID + "' of object group '"
-                    + group.getSID() + "'");
+                    + group.getSID() + "'" + drawnLikeSuffix(form, group, propertySID, named));
         return property;
+    }
+    // ... and a name the group does not draw is refused with the properties like it the group draws (GForm.getDrawnLike),
+    // if any, as the call names them - a name an agent guessed from the logic, or wrote in another case, is answered with
+    // the one to give
+    private static String drawnLikeSuffix(GForm form, GGroupObject group, String name, Function<GPropertyDraw, String> named) {
+        StringBuilder drawn = new StringBuilder();
+        for (GPropertyDraw property : form.getDrawnLike(group, name))
+            drawn.append(drawn.length() > 0 ? "', '" : "; the group draws '").append(named.apply(property));
+        return drawn.length() > 0 ? drawn + "'" : "";
     }
     // the ONE property of a name a group draws - the empty group's for null -, null for none: a name it draws twice
     // says not which of them is meant, and is refused - a state's name (readStateProperty), a classic name's
@@ -5320,7 +5329,8 @@ public class GReactFormData {
         GPropertyDraw property = readOneProperty(form, errorPrefix, group, integrationSID);
         if (property == null) {
             if (group != null)
-                throw refusal(errorPrefix + "property '" + integrationSID + "' is not drawn on group '" + group.getSID() + "'");
+                throw refusal(errorPrefix + "property '" + integrationSID + "' is not drawn on group '" + group.getSID() + "'"
+                        + drawnLikeSuffix(form, group, integrationSID, GReactFormData::getName));
             GGroupObject drawnOn = form.getSingleDrawnGroup(name); // a bare name a group draws: say how to name it
             String groupSID = drawnOn != null ? drawnOn.getSID() : "<group>";
             throw refusal(errorPrefix + "'" + name + "' names no property of the form level; a property of an"

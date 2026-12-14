@@ -161,6 +161,27 @@ public class GForm implements Serializable, GFormObjects {
         return count;
     }
 
+    // a property the form's controller names - by its name in its group, as readFormProperty reads one: it has one,
+    // with no dot, which the name is split at, and is the one property of that name in its group
+    public boolean isNamed(GPropertyDraw property) {
+        String name = property.integrationSID;
+        return name != null && !name.isEmpty() && !name.contains(".") && countPropertyDraws(property.groupObject, name) == 1;
+    }
+
+    // the properties a group draws that a name it does not draw may mean: each the form's controller names (isNamed) by
+    // the whole name or by a word of it - a part between the dots, brackets, commas and spaces of a name of the logic -,
+    // ignoring case: `EDIT` for `edit`, `amount` for `amount(i)` or `Invoicing.amount[Invoice]`. In the form's order:
+    // what a call that names the property so is told the group draws
+    public List<GPropertyDraw> getDrawnLike(GGroupObject group, String name) {
+        List<String> words = Arrays.asList(name.toLowerCase().split("[\\s.,()\\[\\]]+"));
+        List<GPropertyDraw> drawn = new ArrayList<>();
+        for (GPropertyDraw property : propertyDraws)
+            if (property.groupObject == group && property.integrationSID != null && (name.equalsIgnoreCase(property.integrationSID)
+                    || words.contains(property.integrationSID.toLowerCase())) && isNamed(property))
+                drawn.add(property);
+        return drawn;
+    }
+
     // the single object group a BARE integration name is drawn on, or null when it is drawn on several, on none, or at
     // the form level: what a classic call naming a property without its group is told to name it with
     public GGroupObject getSingleDrawnGroup(String integrationSID) {

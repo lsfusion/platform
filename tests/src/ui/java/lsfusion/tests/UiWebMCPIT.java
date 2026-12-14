@@ -694,6 +694,8 @@ public class UiWebMCPIT extends UiTest {
         for (String[] refused : new String[][] {
                 {"getStatistics", "{\"group\":\"none\",\"type\":\"count\"}", "unknown object group or tree 'none'"},
                 {"changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"none\",\"desc\":true}]}", "order 0: unknown property 'none' of object group 'i'"},
+                // ... with the names like it the group draws
+                {"changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"Quantity(i)\",\"desc\":true}]}", "order 0: unknown property 'Quantity(i)' of object group 'i'; the group draws 'quantity'"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"31.12.2026\"}", "\"31.12.2026\" is not a date"},
                 {"changeProperty", "{\"property\":\"i.date\",\"value\":\"2026-02-30\"}", "\"2026-02-30\" is not a date"},
                 // no JS coercion: "many" was written as 0, true as 1

@@ -104,7 +104,7 @@ public class GFormState {
         writeComponents(components, model.mainContainer, new HashSet<>(Collections.singletonList(model.mainContainer.sID)));
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)
-            if (property.groupObject == null && isNamed(property))
+            if (property.groupObject == null && model.isNamed(property))
                 setField(properties, property.integrationSID, writePanelEntry(property));
         setField(state, "properties", properties);
         setField(state, "filterGroups", writeFilterGroups(null));
@@ -175,13 +175,6 @@ public class GFormState {
             }
             writeComponents(components, component, named);
         }
-    }
-
-    // a property the form's controller names - by its name in its group, as readFormProperty reads one: it has one,
-    // with no dot, which the name is split at, and is the one property of that name in its group
-    private boolean isNamed(GPropertyDraw property) {
-        String name = property.integrationSID;
-        return name != null && !name.isEmpty() && !name.contains(".") && model.countPropertyDraws(property.groupObject, name) == 1;
     }
 
     // ===== A PROPERTY of a panel - of the form level, or a group's -: its one cell, every reader of it there, and what
@@ -321,7 +314,7 @@ public class GFormState {
         String rowsPlace = null;
         JavaScriptObject properties = newBareObject();
         for (GPropertyDraw property : model.propertyDraws)
-            if (property.groupObject == group && isNamed(property)) {
+            if (property.groupObject == group && model.isNamed(property)) {
                 JavaScriptObject entry;
                 if (property.isList) {
                     if (columns.isEmpty()) // the columns are all drawn where the group's rows are: worked out once
@@ -361,7 +354,7 @@ public class GFormState {
         JavaScriptObject filters = newBareObject();
         GUserFiltersController userFilters = form.getUserFiltersController(group);
         for (GFilter filter : group.getDrawComponent().filters)
-            if (filter.property.groupObject == group && isNamed(filter.property)) {
+            if (filter.property.groupObject == group && model.isNamed(filter.property)) {
                 GUserFilter slot = userFilters.getSlotEntry(filter);
                 if (slot != null)
                     setField(filters, filter.property.integrationSID, writeFilter(filter, slot, GValueFormat.JSON));
@@ -481,9 +474,9 @@ public class GFormState {
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         GGroupObject group = table.getGroups().get(0);
         GUserFiltersController userFilters = form.getUserFiltersController(group);
-        Predicate<GPropertyDraw> listed = property -> isNamed(property) && isProjectableCondition(property);
-        setField(node, "orders", writeOrders(table, form.getUserOrdersController(group), this::isNamed, model));
-        setField(node, "orderProperties", getOrderProperties(model, table, this::isNamed));
+        Predicate<GPropertyDraw> listed = property -> model.isNamed(property) && isProjectableCondition(property);
+        setField(node, "orders", writeOrders(table, form.getUserOrdersController(group), model::isNamed, model));
+        setField(node, "orderProperties", getOrderProperties(model, table, model::isNamed));
         setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON, model));
         setField(node, "filterProperties", getFilterProperties(model, table, listed, GValueFormat.JSON));
         setField(node, "filtersManual", userFilters.isManual());

@@ -6001,6 +6001,9 @@ public class GReactFormDataTest extends GWTTestCase {
                 + " named with its group, 'items.price'", refusedWith(form, "getValues", "price", "ab", null));
         assertRefusal("controller.form.getValues('nope.price'): unknown object group 'nope'", refusedWith(form, "getValues", "nope.price", "ab", null));
         assertRefusal("controller.form.getValues('items.nope'): property 'nope' is not drawn on group 'items'", refusedWith(form, "getValues", "items.nope", "ab", null));
+        // ... with the names like it the group draws: one in another case
+        assertRefusal("controller.form.getValues('items.PRICE'): property 'PRICE' is not drawn on group 'items'; the group draws 'items.price'",
+                refusedWith(form, "getValues", "items.PRICE", "ab", null));
         assertRefusal("controller.form.getValues(): takes the name of a property, as a string", refusedWith(form, "getValues", 3.0, "ab", null));
         assertRefusal("controller.form.getValues('single'): takes the query, as a string", refusedWith(form, "getValues", "single", null, null));
         assertRefusal("unknown field 'typo'", refusedWith(form, "getValues", "single", "ab", parse("{\"typo\":true}")));
@@ -6018,12 +6021,13 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // the statistics of the rows are asked of the server when called, the Promise of its answer, those of the type
-    // named: the count, of no column; the sum, of a number; all of a property of any class - the column named as a state
-    // names one, not grouped in columns -, on the group's member and on the form's controller
+    // named: the count, of no column; the sum, of a number; all of a property of any class - the property named as a
+    // state names one, with its column where grouped in COLUMNS -, on the group's member and on the form's controller
     public void testTheToolbarsStatisticsAreThePromiseOfTheAnswer() {
         Fixture f = new Fixture(fixture -> {
             fixture.toolbarIn(fixture.c);
             fixture.property(27, "act", fixture.group, true, fixture.a).valueType = GActionType.instance;
+            fixture.property(28, "\u0446\u0435\u043d\u0430", fixture.group, true, fixture.a); // an EXTID in Cyrillic
         });
         JavaScriptObject member = field(f.sc.controller, "items"), form = field(f.sc.controller, "form");
         assertSame(f.statisticsPromise, call(member, "getStatistics", "count"));
@@ -6036,9 +6040,18 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.items.getStatistics(): takes the name of the property, as a string", refusedWith(member, "getStatistics", "all", 42.0));
         assertRefusal("controller.items.getStatistics(): 'act' is not a number", refusedWith(member, "getStatistics", "sum", "act"));
         assertRefusal("controller.form.getStatistics('items'): unknown property 'nope' of object group 'items'", refusedWith(form, "getStatistics", "items", "all", "nope"));
+        // ... with the names like it the group draws: one that is a word of it, as a name guessed from the logic has it
+        assertRefusal("controller.form.getStatistics('items'): unknown property 'Invoicing.price[Item]' of object group 'items'; the group draws 'price'",
+                refusedWith(form, "getStatistics", "items", "all", "Invoicing.price[Item]"));
+        // ... or the whole name, in any alphabet, as an EXTID may be written
+        assertRefusal("controller.form.getStatistics('items'): unknown property '\u0426\u0415\u041d\u0410' of object group 'items'; the group draws '\u0446\u0435\u043d\u0430'",
+                refusedWith(form, "getStatistics", "items", "all", "\u0426\u0415\u041d\u0410"));
         Fixture columns = Fixture.withPlatformProperties();
         assertRefusal("controller.form.getStatistics('items'): 'columns' is grouped in columns: name the column",
                 refusedWith(field(columns.sa.controller, "form"), "getStatistics", "items", "all", "columns"));
+        // ... a property grouped in COLUMNS too: the call names its column separately
+        assertRefusal("controller.form.getStatistics('items'): unknown property 'COLUMNS' of object group 'items'; the group draws 'columns'",
+                refusedWith(field(columns.sa.controller, "form"), "getStatistics", "items", "all", "COLUMNS"));
         assertEquals(4, f.toolbarCalls.size());
         assertTrue(columns.toolbarCalls.isEmpty());
         call(member, "export");
@@ -7712,6 +7725,9 @@ public class GReactFormDataTest extends GWTTestCase {
         });
         JavaScriptObject form = field(f.sb.controller, "form");
         assertRefusal("controller.form.changeFilter('items.nope'): unknown property 'nope' of object group 'items'", refusedWith(form, "changeFilter", "items.nope", 1.0));
+        // ... with the names like it the group draws, as the call names a property: with its group's name
+        assertRefusal("controller.form.changeFilter('items.PRICE'): unknown property 'PRICE' of object group 'items'; the group draws 'items.price'",
+                refusedWith(form, "changeFilter", "items.PRICE", 1.0));
         assertRefusal("controller.form.changeFilter('items.quantity'): 'items.quantity' has no FILTER: a condition on it is stated as the"
                 + " table's, through changeFilters", refusedWith(form, "changeFilter", "items.quantity", 1.0));
         assertRefusal("controller.form.changeFilter('price'): 'price' names no property of a group", refusedWith(form, "changeFilter", "price", 1.0));
