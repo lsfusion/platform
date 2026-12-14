@@ -1,5 +1,6 @@
 package lsfusion.gwt.client.form.design.view;
 
+import com.google.gwt.core.client.JavaScriptException;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.user.client.Event;
@@ -1319,7 +1320,8 @@ public class GReactFormData {
         // lists give it - an object carrying only fields this call knows (readListName) -, refused, by the same rule,
         // where no item can be on it; and, of a property grouped in COLUMNS, its `column`, one of those the form has
         // of it now, named as a member's call names one (readColumnKey) - or the empty key, no column's: at the current
-        // objects of its column groups, where the form's ORDERS and a FILTER beside a column of other groups have it
+        // objects of its column groups, where the form's ORDERS and a FILTER beside a column of other groups have
+        // it - a column whose key is that text too is listed by its objects' values (writeColumn)
         Column readColumn(String errorPrefix, GGridProperty table, JavaScriptObject item) {
             GPropertyDraw property = readListName(errorPrefix, table, readAuthorObject(errorPrefix, item, this.item, itemFields));
             if (!canList(property))
@@ -3765,24 +3767,43 @@ public class GReactFormData {
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is not grouped in columns, so there is no column to name");
             return GGroupObjectValue.EMPTY;
         }
-        GGroupObjectValue columnKey = named ? resolveColumn(columnKeys, column, form) : null;
+        GGroupObjectValue columnKey = named ? resolveColumn(property, columnKeys, column, form) : null;
         if (columnKey != null)
             return columnKey;
         throw refusal(errorPrefix + "'" + property.integrationSID + "' is grouped in columns: " + (named
-                ? "that is no column the form shows of it now" : "name the column") + " - one of its entry's `columns`, its objects handle, or its key");
+                ? "that is no column the form shows of it now" : "name the column") + " - one of its entry's `columns`, its objects handle, its key,"
+                + " or its objects' values, {" + GGroupObjectValue.getNames(property.getColumnObjects()).replace(",", ", ") + "}");
     }
     // a column of a property grouped in COLUMNS, among these, named as a row is: the column of the property's entry,
-    // its `objects` handle, or its key - null where it is none of them
-    static GGroupObjectValue resolveColumn(ArrayList<GGroupObjectValue> columnKeys, JavaScriptObject column, GFormObjects form) {
+    // its `objects` handle, its key, or its objects' values - null where it is none of them
+    static GGroupObjectValue resolveColumn(GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, JavaScriptObject column, GFormObjects form) {
+        Predicate<GGroupObjectValue> isColumn = readColumn(property, column, form);
         for (GGroupObjectValue columnKey : columnKeys)
-            if (isColumn(columnKey, column, form))
+            if (isColumn.test(columnKey))
                 return columnKey;
         return null;
     }
-    // ... whether a column is the one named so
-    static boolean isColumn(GGroupObjectValue columnKey, JavaScriptObject column, GFormObjects form) {
-        GGroupObjectValue objectKey = GGroupObjectValue.resolveObject(column);
-        return objectKey != null ? columnKey.equals(objectKey) : columnKey.toKeyString(form).equals(GGroupObjectValue.readKeyString(column));
+    // ... which column is the one named so, read as an author's value is: by its handle; by its key, a string or a
+    // number; or by its objects' values, `{object: value}`, as its `objectValues` give them - each object of the
+    // property's column groups by its name (GGroupObjectValue.readObjectValues) -, which name the column a key read back
+    // does. A value its object's type does not read names none, as values naming no column do: the call refuses it saying
+    // what names a column, and a <Platform> shows that in its host (ReactViewPlacement) rather than fails its render
+    static Predicate<GGroupObjectValue> readColumn(GPropertyDraw property, JavaScriptObject column, GFormObjects form) {
+        GGroupObjectValue handle = GGroupObjectValue.resolveObject(column);
+        if (handle != null)
+            return handle::equals;
+        String key = GGroupObjectValue.readKeyString(column);
+        if (key == null) {
+            GGroupObjectValue values;
+            try {
+                values = GGroupObjectValue.readObjectValues(property.getColumnObjects(), column);
+            } catch (JavaScriptException e) {
+                values = null;
+            }
+            key = values != null ? values.toKeyString(form) : null;
+        }
+        String named = key;
+        return columnKey -> columnKey.toKeyString(form).equals(named);
     }
 
     // ===== WHAT A CALL DOES - of a view's member, or of the form's controller, by name (CONTROLLER.FORM, below)
@@ -4165,7 +4186,7 @@ public class GReactFormData {
     }
     private static final String GRID_COLUMN_FIELDS = "property,column";
     // the column a call names: its property by its name - the name itself, or {property, column}, which a property
-    // grouped in COLUMNS has to be named by, its `column` named as a row is (isColumn) -, read with the column at once,
+    // grouped in COLUMNS has to be named by, its `column` named as a row is (readColumn) -, read with the column at once,
     // whoever draws the rows: one the user can move to, the one alone that fits - the platform's table may draw two
     // properties by one name
     private int readGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, JavaScriptObject target) {
@@ -4175,16 +4196,25 @@ public class GReactFormData {
         String name = string ? JSValueConverter.toString(target) : readAuthorObject(errorPrefix, target, "a column", GRID_COLUMN_FIELDS);
         JavaScriptObject column = string ? null : getOwnField(target, COLUMN);
         boolean named = !GwtClientUtils.isUndefinedOrNull(column);
+        NativeSIDMap<GPropertyDraw, Predicate<GGroupObjectValue>> columns = new NativeSIDMap<>(); // read once per property of the name
         int found = -1;
         for (int i = 0, size = grid.getColumnCount(); i < size; i++) {
             GPropertyDraw property = grid.getProperty(i);
-            if (name.equals(property.integrationSID) && grid.isFocusable(i)
-                    && (property.hasColumnGroupObjects() ? named && isColumn(grid.getColumnKey(i), column, form) : !named)) {
-                if (found >= 0)
-                    throw refusal(errorPrefix + "'" + name + "' is drawn more than once on group '" + group.getSID()
-                            + "', so this name does not say which of them is meant; give them explicit EXTIDs");
-                found = i;
+            if (!name.equals(property.integrationSID) || !grid.isFocusable(i) || property.hasColumnGroupObjects() != named)
+                continue;
+            if (named) {
+                Predicate<GGroupObjectValue> isColumn = columns.get(property);
+                if (isColumn == null) {
+                    isColumn = readColumn(property, column, form);
+                    columns.put(property, isColumn);
+                }
+                if (!isColumn.test(grid.getColumnKey(i)))
+                    continue;
             }
+            if (found >= 0)
+                throw refusal(errorPrefix + "'" + name + "' is drawn more than once on group '" + group.getSID()
+                        + "', so this name does not say which of them is meant; give them explicit EXTIDs");
+            found = i;
         }
         if (found < 0)
             throw refusal(errorPrefix + "'" + name + "' is no column of '" + group.getSID() + "' to make current: a property or action drawn in its rows"
@@ -5217,11 +5247,17 @@ public class GReactFormData {
     }
 
     // an item's column as a list gives it: its property, named as the table's lists name it, and, of a property grouped
-    // in COLUMNS, its `column`, the column's key - what a view reads it hands back
+    // in COLUMNS, its `column`, the column's key - what a view reads it hands back -, a column whose key is the empty
+    // one's text, '' - of one string object whose value is empty -, by its objects' values: '' is read back as the
+    // current objects of the column groups (readColumn)
     private static void writeColumn(JavaScriptObject entry, GGridProperty table, Column column, GFormObjects form) {
         setField(entry, "property", getListName(table, column.property));
-        if (column.property.hasColumnGroupObjects())
-            GGroupObjectValue.writeKey(entry, COLUMN, column.columnKey, form);
+        if (column.property.hasColumnGroupObjects()) {
+            if (!column.columnKey.isEmpty() && column.columnKey.toKeyString(form).isEmpty())
+                setField(entry, COLUMN, column.columnKey.writeObjectValues(form, GValueFormat.JS));
+            else
+                GGroupObjectValue.writeKey(entry, COLUMN, column.columnKey, form);
+        }
     }
     // a property of a TABLE's groups as its lists name it - its sortings, its user filters' conditions and what they
     // can be on (TableList) -, and as a call names it back: a grid's group's by its integration name, as the group's

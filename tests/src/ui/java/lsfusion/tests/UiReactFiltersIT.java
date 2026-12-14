@@ -98,7 +98,8 @@ public class UiReactFiltersIT extends UiTest {
                 {"{property: 'name', value: 'x', negation: 'yes'}", "'negation' must be true or false"},
                 {"{property: 'name', value: 'x', or: 1}", "'or' must be true or false"},
                 {"{property: 'uiRflAct', value: 'x'}", "'uiRflAct' cannot be filtered by here: an action, which the server is never asked to filter by"},
-                {"{property: 'uiRflPriceIn', value: 1}", "'uiRflPriceIn' is grouped in columns: name the column - one of its entry's `columns`, its objects handle, or its key"},
+                // its column group is in a panel, so no object keys its one column: the objects' values that name it are none
+                {"{property: 'uiRflPriceIn', value: 1}", "'uiRflPriceIn' is grouped in columns: name the column - one of its entry's `columns`, its objects handle, its key, or its objects' values, {}"},
                 {"[{property: 'name', value: 'x'}, {property: 'nope', value: 1}]", "condition 1: unknown property 'nope' of object group 'i'"},
                 {"{value: 'x'}", "a condition has no 'property'"},
                 {"7", "a condition must be an object {property, column, compare, value, negation, or}"},

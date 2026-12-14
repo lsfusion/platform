@@ -5756,8 +5756,12 @@ public class GReactFormDataTest extends GWTTestCase {
         Fixture columns = Fixture.withColumns();
         columns.apply(columns.kindsDelta(7, 8));
         assertRefusal("controller.form.getValues('items.perKind'): 'perKind' is grouped in columns: name the column", refusedWith(field(columns.sa.controller, "form"), "getValues", "items.perKind", "ab", null));
-        call(field(columns.sa.controller, "form"), "getValues", "items.perKind", "ab", columnOptions(columns.row("2"), boxed(8)));
-        assertEquals("lookup form.getValues('items.perKind') perKind@" + GGroupObjectValue.getFullKey(columns.two, Fixture.kind(8)).toKeyString(columns.form) + " ab objects 0", lastOf(columns.lookups));
+        for (int kind : new int[] {8, 7}) { // by its key, by its objects' values
+            call(field(columns.sa.controller, "form"), "getValues", "items.perKind", "ab", columnOptions(columns.row("2"),
+                    kind == 8 ? boxed(kind) : parse("{\"kind\": " + kind + "}")));
+            assertEquals("lookup form.getValues('items.perKind') perKind@" + GGroupObjectValue.getFullKey(columns.two, Fixture.kind(kind)).toKeyString(columns.form) + " ab objects 0", lastOf(columns.lookups));
+        }
+        assertEquals(2, columns.lookups.size());
         assertEquals(6, f.lookups.size()); // no lookup of a call refused
     }
 
@@ -7639,7 +7643,7 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // the member names the cell: change(value, row, column), the column named as a row is - the column of the entry,
-    // its handle, its key, as a number or a string -, the row left out the current one; the cell shows the value and
+    // its handle, its key, as a number or a string, its objects' values -, the row left out the current one; the cell shows the value and
     // says it is loading, alone. A panel one's names no row, change(value, null, column). exec and getValues name it the
     // same way, the options after it
     public void testAMemberOfAPropertyInColumnsNamesTheColumn() {
@@ -7648,7 +7652,8 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject member = member(f.sa, "items", "perKind");
         JavaScriptObject column = at(field(field(f.node(), "perKind"), "columns"), 1);
         GGroupObjectValue twoEight = GGroupObjectValue.getFullKey(f.two, Fixture.kind(8));
-        for (Object named : Arrays.asList(column, field(column, "objects"), boxed(8), "8")) {
+        for (Object named : Arrays.asList(column, field(column, "objects"), boxed(8), "8", parse("{\"kind\": 8}"))) {
+            f.changed = null;
             assertSame(f.changePromise, call(member, "change", boxed(5), f.row("2"), named));
             assertEquals(twoEight, f.changed);
         }
@@ -7909,6 +7914,12 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.items.perKind.change(): 'perKind' is grouped in columns: name the column", refusedWith(member, "change", boxed(5), f.row("2")));
         assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), boxed(9)));
         assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), f.row("1")));
+        // ... by objects' values that name none - of no column, with an object it has not, or none -, saying what they are
+        assertRefusal("that is no column the form shows of it now - one of its entry's `columns`, its objects handle, its key, or its"
+                + " objects' values, {kind}", refusedWith(member, "change", boxed(5), f.row("2"), parse("{\"kind\": 9}")));
+        assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), parse("{\"kind\": 8, \"item\": 2}")));
+        assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), parse("{}")));
+        assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), parse("{\"kind\": \"eight\"}")));
         assertRefusal("name the column", refusedWith(member, "exec", f.row("2")));
         assertRefusal("name the column", refusedWith(member(f.sa, "items", "kindLimit"), "change", boxed(5)));
         assertRefusal("is a panel property", refusedWith(member(f.sa, "items", "kindLimit"), "change", boxed(5), f.row("1"), boxed(7)));

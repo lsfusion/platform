@@ -30,7 +30,7 @@ Each condition is an object:
 | Field | Meaning |
 | --- | --- |
 | `property` | The filtered property's integration SID — the group's one property of that name, wherever it is drawn; on a [tree](React_trees_sortings_selection.md#trees)'s node, with its group's name, as below |
-| `column` | The column's key, for a property [grouped in columns](React_trees_sortings_selection.md#columns) |
+| `column` | The column's key, for a property [grouped in columns](React_trees_sortings_selection.md#columns); its `objectValues` where the key is empty too |
 | `compare` | The comparison operator: `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains), `@` (match) |
 | `value` | The value compared against, converted like any other property value |
 | `negation` | Whether the condition is negated |

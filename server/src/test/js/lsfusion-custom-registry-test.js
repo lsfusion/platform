@@ -79,12 +79,13 @@ function makeReact() {
 // what every root's view answers for a name it keys as itself (ReactRoot.Placement.entryOf's default)
 const entryOf = (data, name) => data[name];
 // ... and the column a <Platform> names, as ReactRoot's view reads it (ReactViewPlacement.columnOf): its handle, one
-// object per column, the first named by its key - a Handle's, a key itself -, null for what names none
+// object per column, the first named by its key - a Handle's, a key itself, a literal's `k` -, null for what names none
 class Handle { constructor(key) { this.key = key; } }
 const handles = new Map();
 const columnOf = (name, column) => {
     const handle = column instanceof Handle ? column
-        : column !== null && typeof column === 'object' ? (column.objects instanceof Handle ? column.objects : null)
+        : column !== null && typeof column === 'object' ? (column.objects instanceof Handle ? column.objects
+            : 'k' in column ? new Handle(String(column.k)) : null)
         : column;
     if (handle === null)
         return null;
@@ -286,6 +287,9 @@ console.log('Platform');
     cells.length = 0;
     noneRef({ tag: 'noneHost' });
     check('... and is given to mount as none', cells.length === 1 && cells[0][2] === false, JSON.stringify(cells));
+    // ... a literal of its objects' values, made anew at every render, too
+    check("a literal of the column's objects' values places the host its handle does",
+        placed({ k: 7 }) === placed(handle) && placed({ k: 8 }) !== placed(handle));
 
     // a per-row name is an integration name, which two groups may share, and their rows may share a key: the host is
     // placed again when the row is another group's, and not when the same row is rebuilt - its `objects` handle stays

@@ -26,6 +26,7 @@ import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.GFormObjects;
+import lsfusion.gwt.client.form.object.GObject;
 import lsfusion.gwt.client.form.property.async.*;
 import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
 import lsfusion.gwt.client.form.property.cell.classes.view.InputBasedCellRenderer;
@@ -207,6 +208,14 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
                 if (columnGroupObject.viewType.isList())
                     inGrid.add(columnGroupObject);
         return inGrid;
+    }
+    // ... and the objects its columns' keys hold, which a call names a column by the values of, as a row's
+    // (GGroupObjectValue.readObjectValues): those of each of these groups
+    public List<GObject> getColumnObjects() {
+        List<GObject> objects = new ArrayList<>();
+        for (GGroupObject columnGroupObject : getColumnGroupObjectsInGrid())
+            objects.addAll(columnGroupObject.objects);
+        return objects;
     }
 
     // ... and the key of the column a full key names: of these groups' objects

@@ -120,7 +120,7 @@ abstract class ReactViewPlacement implements ReactRoot.Placement {
                 return new FailedPlatformPlacement(new PlacedViews.Problem(
                         "the `column` given to '" + name + "' is not a column of it",
                         "the `column` passed to '" + name + "' names no column of it: pass a column of its entry's"
-                                + " `columns`, its objects handle, or its key"));
+                                + " `columns`, its objects handle, its key, or its objects' values"));
         } else if (!noColumn)
             return new FailedPlatformPlacement(new PlacedViews.Problem(
                     "'" + name + "' takes no column",
@@ -148,7 +148,8 @@ abstract class ReactViewPlacement implements ReactRoot.Placement {
     // ... the column of a property grouped in COLUMNS a <Platform> names: one the form has of it now, null where it
     // names none
     private GGroupObjectValue readColumn(GPropertyDraw property, JavaScriptObject column) {
-        return GReactFormData.resolveColumn(formController.getColumnKeys(property), column, formController.getForm());
+        return GReactFormData.resolveColumn(property, formController.getColumnKeys(property), column,
+                formController.getForm());
     }
 
     // one <Platform>'s placement, of the kind getPlacement decides

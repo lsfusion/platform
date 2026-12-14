@@ -33,7 +33,7 @@ public class UiReactColumnsIT extends UiTest {
         assertThat(rows.nth(1).locator(".ui-rc-qty")).hasText(new String[] {"77", "22"});
         assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"11", "12"});
         assertEquals("controller.i.qty.change(): 'qty' is grouped in columns: name the column - one of its entry's `columns`,"
-                + " its objects handle, or its key", board.syncRefusal("controller.i.qty.change(1, data.i.list[0])"));
+                + " its objects handle, its key, or its objects' values, {k}", board.syncRefusal("controller.i.qty.change(1, data.i.list[0])"));
 
         board.call("controller.i.orders.change([{property: 'qty', column: data.i.qty.columns[1], desc: true}])");
         assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 12
@@ -74,7 +74,7 @@ public class UiReactColumnsIT extends UiTest {
 
     // the form's state gives a property grouped in COLUMNS by column, as the page's tool reads it: each column's key -
     // the one the page shows on it, lsfusion-column - and its objects' values, a row's cells per column, and a column
-    // its SHOWIF hides `hidden`, with no values
+    // its SHOWIF hides `hidden`, with no values; a call names a column by its objects' values too
     @Test
     public void theStateGivesAPropertyByColumn() throws Exception {
         String s = seed();
@@ -94,6 +94,13 @@ public class UiReactColumnsIT extends UiTest {
         assertThat(form.locator(".ui-rc-caption")).hasText(new String[] {s + "-B"});
         assertEquals("true,|,22", board.value("(state => [state.properties.qty.columns.map(column => column.hidden).join(),"
                 + " state.properties.qty.columns.map(column => state.rows[1].cells.qty[column.key].value).join()].join('|'))(" + items + ")"));
+
+        // ... and a call names a column by its objects' values, as the state gives them: a sorting by B, which the state
+        // lists with B's key
+        board.call("controller.form.changeOrders('i', [{property: 'qty', column: " + items + ".properties.qty.columns[1].objectValues, desc: true}])");
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 12
+        assertEquals(board.value("JSON.stringify([{property: 'qty', column: data.i.qty.columns[0].key, desc: true}])"),
+                board.value("JSON.stringify(" + items + ".orders)"));
         close(form);
     }
 

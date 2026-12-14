@@ -143,7 +143,7 @@ is sorted by nothing. Each entry is an object:
 | Field | Meaning |
 | --- | --- |
 | `property` | The sorted property's integration SID — on a [tree](#trees)'s node, with its group's name, as below |
-| `column` | The column's key, for a property [grouped in columns](#columns) |
+| `column` | The column's key, for a property [grouped in columns](#columns); its `objectValues` where the key is empty too |
 | `desc` | Whether it sorts descending |
 
 [`ORDER ... FROM`](FILTER_ORDER_operators.md) applies the sorting without `column` and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names).
@@ -257,9 +257,10 @@ export function Quantities({data, controller}) {
 ```
 
 An operation on a cell of a property grouped in columns requires its column. Pass the column object from `columns`,
-its `objects` handle or its `key`. A column argument is refused for other properties.
+its `objects` handle, its `key`, or its `objectValues` — the values of its objects, `{object: value}`. A column argument
+is refused for other properties.
 
-A [sorting](#orders), a [condition](React_filters_and_toolbar.md#filters) or a [view filter](React_filters_and_toolbar.md#view-filters) can be passed back to the controller while the form still has its column, even if hidden. Remove entries whose columns are gone before passing the list back. An empty `column` (`''`) refers to the current objects of the property's column groups, as in the form's `ORDERS`. Pass it back unchanged.
+A [sorting](#orders), a [condition](React_filters_and_toolbar.md#filters) or a [view filter](React_filters_and_toolbar.md#view-filters) can be passed back to the controller while the form still has its column, even if hidden. Remove entries whose columns are gone before passing the list back. An empty `column` (`''`) refers to the current objects of the property's column groups, as in the form's `ORDERS`. Pass it back unchanged. A column whose `key` is empty too — of one string object whose value is empty — is listed by its `objectValues` instead.
 
 A property's [key and mouse bindings](React_form_behavior.md#keys) run on the current row's cell in the first column
 the form shows, as in the platform's grid and panel, whether React or the platform draws it in the rows.

@@ -4929,6 +4929,44 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(Arrays.asList(d1, d2), cells.columnKeys);
         server.answer(server.actions.size() - 1, false); // a request the form waits for
     }
+    // ... and named by its objects' values, `{object: value}`, as the state's `columns` give them - each object of its
+    // column groups by its name, in any order -: of a property grouped in COLUMNS of two groups, that column made the
+    // table's current one; values with an object left out name none, and are refused
+    public void testACallNamesAColumnOfTwoGroupsByItsObjectsValues() {
+        GForm form = form("columnsValues");
+        form.sessionID = "columnsValues" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), s = platformGrid(form, 70, "s"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 85, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Arrays.asList(d, s));
+        qty.hasActiveProperty = true;
+        qty.cellType = qty.valueType;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = controllerApart(form);
+        GGroupObjectValue d1 = new GGroupObjectValue(60, 1), d2 = new GGroupObjectValue(60, 2);
+        GGroupObjectValue s1 = new GGroupObjectValue(70, 1), s2 = new GGroupObjectValue(70, 2);
+        GFormChanges shown = new GFormChanges(); // qty in a column of each d and s
+        shown.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d2))); shown.objects.put(d, d1);
+        shown.gridObjects.put(s, new ArrayList<>(Arrays.asList(s1, s2))); shown.objects.put(s, s1);
+        shown.gridObjects.put(i, new ArrayList<>(Collections.singletonList(new GGroupObjectValue(80, 1)))); shown.objects.put(i, new GGroupObjectValue(80, 1));
+        shown.properties.put(qty, new NativeHashMap<>());
+        controller.applyRemoteChanges(shown, 1);
+        server = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof FormRequestCountingAction && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        JavaScriptObject js = controller.controller;
+        GGridTable items = platformGridView(controller, i);
+
+        call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": {\"d\": 2, \"s\": 1}}"));
+        assertEquals(items.getGridColumnIndex(qty, GGroupObjectValue.getFullKey(d2, s1)), items.getSelectedColumn());
+        call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": {\"s\": 2, \"d\": 1}}"));
+        assertEquals(items.getGridColumnIndex(qty, GGroupObjectValue.getFullKey(d1, s2)), items.getSelectedColumn());
+        assertTrue(refusalOf(() -> call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": {\"d\": 2}}")))
+                .contains("'qty' is no column of 'i' to make current"));
+        assertEquals(items.getGridColumnIndex(qty, GGroupObjectValue.getFullKey(d1, s2)), items.getSelectedColumn());
+    }
     // a name the platform's table draws on two properties - one grouped in COLUMNS, one not - is told by the column
     // named beside it, whichever is drawn first: the name alone names the column of the one not grouped, {property,
     // column} that column of the other. A name and a column two properties fit alike - two grouped in COLUMNS, two not
