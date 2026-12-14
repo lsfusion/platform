@@ -999,6 +999,12 @@ console.log('useSeekOnScroll');
             view.seeks.join() === '111', view.seeks.join());
     }
     {
+        const view = opened({ options: { threshold: 0 } });
+        view.scrollTo(1100); // row 110 ends where the box begins
+        check('a threshold of 0: a row that only touches the edge of what the box shows is off screen',
+            view.seeks.join() === '111', view.seeks.join());
+    }
+    {
         const view = opened({ options: { threshold: 0.6 } });
         view.box.scrollTop = 1105; // row 111 half on screen: off it at 0.6, on it at 0.5
         view.cross();

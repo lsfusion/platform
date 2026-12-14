@@ -555,10 +555,11 @@
                 var top = scroller.getBoundingClientRect().top + scroller.clientTop;
                 return { top: top + (inset.top || 0), bottom: top + scroller.clientHeight - (inset.bottom || 0) };
             };
-            var inSight = function (el, sight) {
-                var r = el.getBoundingClientRect(), height = r.bottom - r.top;
+            var inSight = function (el, sight) { // some of the row shows, and at least the threshold's share of it
+                var r = el.getBoundingClientRect();
+                var seen = Math.min(r.bottom, sight.bottom) - Math.max(r.top, sight.top);
                 var threshold = t.opts.threshold == null ? 0.6 : t.opts.threshold;
-                return height > 0 && (Math.min(r.bottom, sight.bottom) - Math.max(r.top, sight.top)) / height >= threshold;
+                return seen > 0 && seen / (r.bottom - r.top) >= threshold;
             };
             var precedes = function (a, b) { // reading order = DOM order
                 return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
