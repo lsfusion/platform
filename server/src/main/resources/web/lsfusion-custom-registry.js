@@ -572,13 +572,19 @@
             var layoutTop = function (scroller, el) {
                 return el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
             };
-            // the anchor is ONE invariant: this element, at this layout position, in this scroller (whose own
-            // anchoring is leased away while ours holds). Dropping it restores what the lease took.
+            // the anchor is ONE invariant: this row, at this layout position, in this scroller (whose own anchoring is
+            // leased away while ours holds). Dropping it restores what the lease took. It holds the row by its KEY and
+            // reads the element when it corrects: a view may draw the row anew under the same key (the current row as
+            // another element), and the element held would then be a detached one.
             var dropAnchor = function () {
                 var a = t.anchor;
                 if (a) { a.scroller.style.overflowAnchor = a.prevOverflowAnchor; t.anchor = null; }
             };
-            var setAnchor = function (el, scroller) {
+            var anchorElement = function (a) {
+                var held = t.refs.get(a.key);
+                return held ? held.el : null;
+            };
+            var setAnchor = function (key, el, scroller) {
                 if (!t.anchor || t.anchor.scroller !== scroller) {
                     dropAnchor();
                     t.anchor = { scroller: scroller, prevOverflowAnchor: scroller.style.overflowAnchor };
@@ -586,15 +592,15 @@
                     // time (measured: overshooting the scroller to 0 and killing the scroll entirely)
                     scroller.style.overflowAnchor = 'none';
                 }
-                t.anchor.el = el;
+                t.anchor.key = key;
                 t.anchor.top = layoutTop(scroller, el);
                 t.anchor.scrollTop = scroller.scrollTop;
             };
             var compensate = function () {
-                var a = t.anchor;
-                if (!t.io || !a || !a.el || !a.el.isConnected) return; // disabled -> hands off the scroller
-                if (scrollerOf(a.el) !== a.scroller) { dropAnchor(); return; } // the layout moved it elsewhere: stale
-                var top = layoutTop(a.scroller, a.el);
+                var a = t.anchor, el = a ? anchorElement(a) : null;
+                if (!t.io || !el || !el.isConnected) return; // disabled -> hands off the scroller
+                if (scrollerOf(el) !== a.scroller) { dropAnchor(); return; } // the layout moved it elsewhere: stale
+                var top = layoutTop(a.scroller, el);
                 var delta = top - a.top;
                 // the browser may already have clamped the scroll to fit a shorter window: correct from where the
                 // eye left the row in the old window then; otherwise from where the scroll is - a scroll since is the
@@ -681,7 +687,7 @@
                 // it - one above would be left jumping, so where there is none the seek is not issued at all
                 var scroller = scrollerOf(target);
                 if (!scroller) { inert(); return; }
-                setAnchor(target, scroller); // the new current holds its on-screen place through the coming shift
+                setAnchor(row.key, target, scroller); // the new current holds its on-screen place through the coming shift
                 t.asked = row.key; t.busy = true;
                 var io = t.io;
                 var finish = function () {
@@ -731,7 +737,7 @@
                     // ... and the new current holds its place from there on, as the row the hook seeks does: the move
                     // may make the server read the next page - a click near the edge of the rows read -, and the rows
                     // shifting under the box would take the row clicked away from where it was clicked
-                    setAnchor(cur.el, sc);
+                    setAnchor(cur.row.key, cur.el, sc);
                 }
                 return undefined;
             });
@@ -746,8 +752,10 @@
                     held = { el: null, row: null, cb: function (el) {
                         if (held.el) { t.rows.delete(held.el); if (t.io) t.io.unobserve(held.el); }
                         held.el = el;
-                        if (el) { t.rows.set(el, held.row); if (t.io) t.io.observe(el); }
-                        else t.refs.delete(key);
+                        // a row drawn anew under its key: React lets the old element go and hands the new one to this
+                        // same callback - the key keeps this entry, and a newer entry of the key is not this one's to drop
+                        if (el) { t.refs.set(key, held); t.rows.set(el, held.row); if (t.io) t.io.observe(el); }
+                        else if (t.refs.get(key) === held) t.refs.delete(key);
                         if (t.raf == null)
                             t.raf = requestAnimationFrame(function () { t.raf = null; compensate(); });
                     } };

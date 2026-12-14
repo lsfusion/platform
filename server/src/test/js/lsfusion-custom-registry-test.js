@@ -762,17 +762,21 @@ console.log('useSeekOnScroll');
             return shape.change ? shape.change() : changed;
         } };
         let refs = new Map();
-        const show = (from, to, current, newOptions) => {
+        // `replaced` - keys whose element the view draws anew (another element type, a remount): React lets the old
+        // one go and hands the new one to the same ref
+        const show = (from, to, current, newOptions, replaced) => {
             if (newOptions) options = newOptions;
             makeReact.__ctxValue = { element: root, view: null, store: null };
             const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller, options));
             const next = new Map();
             for (let n = from; n <= to; n++)
                 next.set(n, seekRef({ key: String(n), current: n === current }));
-            refs.forEach((ref, n) => { if (!next.has(n)) ref(null); });
+            const anew = (replaced || []).filter(n => refs.has(n) && next.has(n));
+            refs.forEach((ref, n) => { if (!next.has(n) || anew.includes(n)) ref(null); });
+            anew.forEach(n => elements.delete(n));
             laid = [...next.keys()].map(rowOf);
             box.scrollTop = box.scrollTop; // a shorter answer can clamp the scroll before the hook sees the new layout
-            next.forEach((ref, n) => { if (!refs.has(n)) ref(rowOf(n)); });
+            next.forEach((ref, n) => { if (!refs.has(n) || anew.includes(n)) ref(rowOf(n)); });
             refs = next;
             flushEffects();
         };
@@ -985,6 +989,28 @@ console.log('useSeekOnScroll');
         }
         check('a scroll that goes on: the current is reseated while it goes, not once it stops', view.seeks.length > 0,
             view.seeks.join());
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = windowed(w, run);
+        view.show(1, 150, 1);
+        view.frame();
+        view.box.scrollTop = 1100;
+        view.frame();
+        // the client shows the seek at once, and the view draws the current row as another element under the same key
+        view.show(1, 150, 111, null, [111]);
+        view.frame();
+        view.show(51, 200, 111); // the server's answer: the window a page further down
+        view.frame();
+        check('the row the hook sought drawn anew under its key: it still stays where it was through the shift',
+            view.seeks.join() === '111' && view.at(111) === 0, view.seeks.join() + ' ' + view.at(111));
+        // a click on 115, drawn anew as the current, its answer reading the next page: 101..250
+        view.show(51, 200, 115, null, [111, 115]);
+        view.frame();
+        view.show(101, 250, 115);
+        view.frame();
+        check('...and so does a row clicked, drawn anew as the current', view.at(115) === 40 && view.seeks.join() === '111',
+            view.at(115) + ' ' + view.seeks.join());
     }
     {
         const w = load(), run = browser(w);
