@@ -1,0 +1,11 @@
+MODULE StaticObjectWithoutClass;
+
+REQUIRE System;
+
+// a static object is written with its class: a bare name of one is read as a parameter, which cannot be introduced
+// here, and the error did not say that the name is a static object (#2060)
+CLASS StaticObjectStatus { draft, done }
+CLASS StaticObjectDocument;
+staticObjectStatus = DATA StaticObjectStatus (StaticObjectDocument);
+
+staticObjectIsDraft(StaticObjectDocument d) = staticObjectStatus(d) == draft;

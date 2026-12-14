@@ -6082,7 +6082,7 @@ mappedProperty returns [NamedPropertyUsage propUsage, List<TypedParameter> mappi
 typedParameter returns [TypedParameter param]
 @after {
 	if (inMainParseState()) {
-		$param = self.new TypedParameter($cname.sid, $pname.text);
+		$param = self.new TypedParameter($cname.sid, $pname.text, $pname);
 	}
 }
 	:	(cname=classId)? pname=ID

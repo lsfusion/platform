@@ -361,9 +361,15 @@ public class ScriptingLogicsModuleChecks {
     }
     public void checkNotCIDInExpr(ScriptingLogicsModule.LPNotExpr lcp) throws ScriptingErrorLog.SemanticErrorException {
         if (lcp instanceof ScriptingLogicsModule.LPCompoundID) {
-            ScriptingErrorLog.SemanticErrorException error = ((ScriptingLogicsModule.LPCompoundID) lcp).error;
-            if (error != null)
-                throw error;
+            ScriptingLogicsModule.LPCompoundID compoundID = (ScriptingLogicsModule.LPCompoundID) lcp;
+            if (compoundID.error != null) {
+                // the error is made wherever such a name is met, also where it then turns out to name something else (an alias in
+                // ORDERS, a class in INPUT), so the static objects of that name are looked up only here, where the error is thrown
+                List<String> staticObjectClassNames = LM.getStaticObjectClassNames(compoundID.name);
+                if (!staticObjectClassNames.isEmpty())
+                    errLog.addStaticObjectHint(parser, compoundID.error, compoundID.name, staticObjectClassNames);
+                throw compoundID.error;
+            }
         }
     }
 

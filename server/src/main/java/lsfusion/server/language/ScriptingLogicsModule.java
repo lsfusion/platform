@@ -172,6 +172,7 @@ import lsfusion.server.physics.exec.db.table.ImplementTable;
 import org.antlr.runtime.ANTLRStringStream;
 import org.antlr.runtime.CharStream;
 import org.antlr.runtime.RecognitionException;
+import org.antlr.runtime.Token;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -647,6 +648,17 @@ public class ScriptingLogicsModule extends LogicsModule {
         return valueClass;
     }
 
+    // the classes the module sees that have a static object with this name
+    public List<String> getStaticObjectClassNames(String objectName) {
+        List<String> classNames = new ArrayList<>();
+        for (List<LogicsModule> modules : getNamespaceToModules().values())
+            for (LogicsModule module : modules)
+                for (CustomClass cls : module.getClasses())
+                    if (cls instanceof ConcreteCustomClass && ((ConcreteCustomClass) cls).hasStaticObject(objectName))
+                        classNames.add(cls.getParsedName());
+        return classNames;
+    }
+
     public void addScriptedClass(String className, LocalizedString captionStr, String image, boolean isAbstract,
                                  List<String> instNames, List<LocalizedString> instCaptions, List<String> images, List<String> parentNames, boolean isComplex,
                                  DebugInfo.DebugPoint point, String script) throws ScriptingErrorLog.SemanticErrorException {
@@ -1119,7 +1131,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
         if (index < 0 && isRecursiveParam(paramName)) {
             if (param.cls != null) {
-                errLog.emitParamClassNonDeclarationError(parser, paramName);
+                errLog.emitParamClassNonDeclarationError(parser, paramName, null, null);
             } else if (!insideRecursion) {
                 errLog.emitRecursiveParamsOutideRecursionError(parser, paramName);
             } else if (indexOf(context, paramName.substring(1)) < 0) {
@@ -1128,11 +1140,11 @@ public class ScriptingLogicsModule extends LogicsModule {
         }
 
         if (index >= 0 && param.cls != null && context != null) {
-            ValueClass existingParamClass = context.get(index).cls;
-            if (existingParamClass != null) {
-                errLog.emitParamClassRedefinitionError(parser, paramName, existingParamClass.getParsedName());
+            TypedParameter first = context.get(index);
+            if (first.cls != null) {
+                errLog.emitParamClassRedefinitionError(parser, paramName, first.cls.getParsedName(), first.token);
             } else {
-                errLog.emitParamClassNonDeclarationError(parser, paramName);
+                errLog.emitParamClassNonDeclarationError(parser, paramName, first.token, param.cls.getParsedName());
             }
         }
         if (index < 0 && context != null && (dynamic || isRecursiveParam(paramName) && insideRecursion)) {
@@ -1143,7 +1155,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             context.add(param);
         }
         if (index < 0) {
-            errLog.emitParamNotFoundError(parser, paramName);
+            errLog.emitParamNotDeclaredError(parser, paramName);
         }
         return index;
     }
@@ -3054,7 +3066,8 @@ public class ScriptingLogicsModule extends LogicsModule {
             //  - typeless expression result like `RETURN NULL;`: no parameter to point at,
             //    so emit a generic "declare an explicit type" message.
             if (resultProperty != null && resultProperty.getLP() == null && !resultProperty.usedParams.isEmpty()) {
-                errLog.emitParamClassNonDeclarationError(parser, newContext.get(resultProperty.usedParams.get(0)).paramName);
+                TypedParameter result = newContext.get(resultProperty.usedParams.get(0));
+                errLog.emitParamClassNonDeclarationError(parser, result.paramName, result.token, null);
             } else {
                 errLog.emitSimpleError(parser, "cannot infer RETURN value class; declare an explicit type or wrap the value in a typed expression");
             }
@@ -6849,19 +6862,26 @@ public class ScriptingLogicsModule extends LogicsModule {
     public class TypedParameter {
         public ValueClass cls;
         public String paramName;
+        public final Token token; // where the script writes the name, null when it is not known (an object of a form, a parameter of NEW or INPUT, ...)
 
         public TypedParameter(ValueClass cls, String name) {
             this.cls = cls;
             paramName = name;
+            token = null;
         }
 
         public TypedParameter(String cName, String pName) throws ScriptingErrorLog.SemanticErrorException {
+            this(cName, pName, null);
+        }
+
+        public TypedParameter(String cName, String pName, Token token) throws ScriptingErrorLog.SemanticErrorException {
             if (cName != null) {
                 cls = findClass(cName);
             } else {
                 cls = null;
             }
             paramName = pName;
+            this.token = token;
         }
 
         public String getParsedName() {

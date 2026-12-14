@@ -1,0 +1,12 @@
+MODULE ParamClassRepeatedInExportOrder;
+
+REQUIRE System;
+
+// the class of a parameter is written once, at its first occurrence: ORDER of EXPORT repeating the class of a
+// parameter typed in a column is an error, which named neither the first occurrence nor the fix (#2060)
+CLASS ParamClassRepeatedItem;
+paramClassRepeatedName = DATA STRING (ParamClassRepeatedItem);
+
+paramClassRepeatedExport() {
+    EXPORT XLSX FROM name = paramClassRepeatedName(ParamClassRepeatedItem i) ORDER ParamClassRepeatedItem i;
+}

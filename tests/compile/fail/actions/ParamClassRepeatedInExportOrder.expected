@@ -1,0 +1,1 @@
+ParamClassRepeatedInExportOrder:11:107 class of parameter 'i' was already defined as 'ParamClassRepeatedInExportOrder.ParamClassRepeatedItem' (ParamClassRepeatedInExportOrder:11:75): the class of a parameter is written once, at its first occurrence, and its later occurrences are written bare

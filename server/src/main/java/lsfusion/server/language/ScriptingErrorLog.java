@@ -423,12 +423,35 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, errText);
     }
     
-    public void emitParamClassRedefinitionError(ScriptParser parser, String paramName, String oldClassName) throws SemanticErrorException {
-        emitSimpleError(parser, format("class of parameter '%s' was already defined as '%s'", paramName, oldClassName));
+    // first - the first occurrence of the parameter, null if the script does not write it
+    public void emitParamClassRedefinitionError(ScriptParser parser, String paramName, String oldClassName, Token first) throws SemanticErrorException {
+        emitSimpleError(parser, format("class of parameter '%s' was already defined as '%s'%s: the class of a parameter is written once, at its first occurrence, and its later occurrences are written bare", paramName, oldClassName, getParamPosition(parser, first)));
     }
 
-    public void emitParamClassNonDeclarationError(ScriptParser parser, String paramName) throws SemanticErrorException {
-        emitSimpleError(parser, format("class of parameter '%s' should be defined at first usage", paramName));
+    // className - the class a later occurrence gives the parameter, null if none does
+    public void emitParamClassNonDeclarationError(ScriptParser parser, String paramName, Token first, String className) throws SemanticErrorException {
+        String message = format("class of parameter '%s' should be defined at its first occurrence%s", paramName, getParamPosition(parser, first));
+        if (className != null)
+            message += format(": write '%s %s' there, and the later occurrences bare", className, paramName);
+        emitSimpleError(parser, message);
+    }
+
+    // where new parameters cannot be introduced: the value and the WHERE of an assignment, the expression of a property with its parameters, ...
+    public void emitParamNotDeclaredError(ScriptParser parser, String paramName) throws SemanticErrorException {
+        emitSimpleError(parser, format("parameter '%s' is not declared earlier, and a new parameter cannot be introduced here", paramName), paramName);
+    }
+
+    // the error stays at the position where it was made
+    public void addStaticObjectHint(ScriptParser parser, SemanticErrorException error, String objectName, List<String> classNames) {
+        StringJoiner objects = new StringJoiner(" or ");
+        for (String className : classNames)
+            objects.add(className + "." + objectName);
+        error.rawMessage += "; a static object is written with its class: " + objects;
+        error.setMessage(getSemanticRecognitionErrorText(error.rawMessage + "\n", parser, error));
+    }
+
+    private String getParamPosition(ScriptParser parser, Token first) {
+        return first != null ? " (" + getPosition(parser, first.getLine(), first.getCharPositionInLine() + 1) + ")" : "";
     }
 
     public void emitBuiltInClassAsParentError(ScriptParser parser, String className) throws SemanticErrorException {

@@ -1,0 +1,1 @@
+ParamClassAtLaterOccurrence:10:61 class of parameter 'i' should be defined at its first occurrence (ParamClassAtLaterOccurrence:10:25): write 'INTEGER i' there, and the later occurrences bare

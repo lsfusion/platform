@@ -292,6 +292,9 @@ C. FEEDBACK / REPORTING (`lsfusion_report_feedback`)
 6. When introducing a new parameter, the assistant MUST
    declare its class explicitly at the first use
    (`prop(Class x)`, `GROUP MAX Class x IF ...`).
+   Later uses MUST NOT repeat the class, the `WHERE` and
+   `ORDER` of the same `EXPORT` included: they are written
+   bare (`ORDER x`).
    `AS` does NOT declare the parameter's class: it is
    a cast — the parameter itself stays untyped
    at later occurrences.

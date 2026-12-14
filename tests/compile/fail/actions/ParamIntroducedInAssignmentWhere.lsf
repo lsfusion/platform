@@ -1,0 +1,14 @@
+MODULE ParamIntroducedInAssignmentWhere;
+
+REQUIRE System;
+
+// the WHERE of an assignment cannot introduce a new parameter: one declared there was reported as not found, as if
+// it were misspelled (#2060)
+CLASS ParamIntroducedA;
+CLASS ParamIntroducedB;
+paramIntroducedFlag = DATA BOOLEAN (ParamIntroducedA);
+paramIntroducedLink = DATA BOOLEAN (ParamIntroducedA, ParamIntroducedB);
+
+paramIntroducedSet() {
+    paramIntroducedFlag(ParamIntroducedA a) <- TRUE WHERE paramIntroducedLink(a, ParamIntroducedB b);
+}

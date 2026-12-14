@@ -1,0 +1,1 @@
+StaticObjectWithoutClass:11:72 parameter 'draft' is not declared earlier, and a new parameter cannot be introduced here; a static object is written with its class: StaticObjectWithoutClass.StaticObjectStatus.draft

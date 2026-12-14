@@ -1,0 +1,11 @@
+MODULE ParamClassAtLaterOccurrence;
+
+REQUIRE System;
+
+// the class of a parameter is written at its first occurrence: the first column of EXPORT uses i bare and the second
+// one gives it its class, an error that named neither the first occurrence nor the fix (#2060)
+paramClassLaterValue = DATA INTEGER (INTEGER);
+
+paramClassLaterExport() {
+    EXPORT CSV FROM n = i, v = paramClassLaterValue(INTEGER i) WHERE i <= 10;
+}
