@@ -1799,21 +1799,25 @@ public class GFormControllerTest extends GWTTestCase {
         FormDispatchAsync dispatcher = closeForm(changes.controller);
         ArrayList<String> settled = new ArrayList<>();
         then(change, answer -> fail("resolved"), error -> settled.add("change: " + error));
-        then(exec, answer -> fail("resolved"), error -> settled.add("exec: " + error));
+        // the exec's continuation fails a deferred turn after the change's, which it waits behind in the queue: the checks
+        // wait for that failure, not for a time a slow turn can outlast
+        then(exec, answer -> fail("resolved"), error -> {
+            settled.add("exec: " + error);
+            inTurn(() -> {
+                assertEquals(Arrays.asList("change: Form is closed", "exec: Form is closed"), settled);
+                assertEquals(2, changes.actions.size()); // nothing sent,
+                assertEquals(0, queuedRequests(dispatcher)); // ... left queued
+                assertEquals(0, dispatcher.syncCount); // ... or counted
+                assertFalse(closeDialog("Form is closed")); // ... or shown
+                assertNoPendingPropertyRequests(changes.controller);
+                finishTest();
+            });
+        });
         delayTestFinish(5000);
         changes.answer(0, true); // the server asks the client to go on with the change
         GAction failing = d -> { throw new RuntimeException("the client failed"); };
         changes.callbacks.get(1).onSuccess(new ServerResponseResult(new GAction[] {failing},
                 ((FormRequestAction<?>) changes.actions.get(1)).requestIndex, true)); // ... and with the exec, what it asked the client to run failing
-        inTurn(() -> {
-            assertEquals(Arrays.asList("change: Form is closed", "exec: Form is closed"), settled);
-            assertEquals(2, changes.actions.size()); // nothing sent,
-            assertEquals(0, queuedRequests(dispatcher)); // ... left queued
-            assertEquals(0, dispatcher.syncCount); // ... or counted
-            assertFalse(closeDialog("Form is closed")); // ... or shown
-            assertNoPendingPropertyRequests(changes.controller);
-            finishTest();
-        });
     }
 
     // ... but a form only off the page, its dispatcher not closed yet, still goes on with it - the server hides a form
