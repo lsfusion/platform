@@ -3,6 +3,7 @@ package lsfusion.gwt.client.form.object.panel.controller;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.base.GwtClientUtils;
+import lsfusion.gwt.client.base.view.AttachPanels;
 import lsfusion.gwt.client.base.view.PlacedViews;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.ComponentViewWidget;
@@ -74,6 +75,11 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
         }
     });
 
+    // what its renderers are attached to: each property's to a panel of its own in the form's (invisible) attach
+    // container, as the form panel lays each property's out in a panel of its own (columnPanels) - there are pages of
+    // rows of them, and a page read removes a page of rows' renderers
+    private final AttachPanels<GPropertyDraw> attachPanels;
+
     // JSX can name the same property differently: the diagnostic keeps that spelling, while ownership depends only
     // on the row and the property
     private static final class RowProperty {
@@ -109,6 +115,7 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
 
         this.group = group;
         this.rows = rows;
+        this.attachPanels = new AttachPanels<>(formController.getFormLayout().attachContainer);
     }
 
     // a property can be dropped outright - its own SHOWIF going false does that - with no key diff preceding it, so its
@@ -157,9 +164,9 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
 
     @Override
     public void addRenderer(GGroupObjectValue rendererKey, GPropertyDraw property, ComponentViewWidget view, int index) {
-        // a logical child of the form's (invisible) attach container, so GWT attaches it and it has events and sizing,
-        // while its element waits there until React shows the row - the same park the platform-drawn children use
-        view.attachTo(formController.getFormLayout().attachContainer, getParkElement());
+        // attached (attachPanels), so it has events and sizing, while its element waits in the form's park until React
+        // shows the row - the same park the platform-drawn children use
+        view.attachTo(attachPanels.get(property), getParkElement());
 
         placed.retryPending(new RowProperty(rendererKey, property, property.sID));
     }
@@ -167,7 +174,7 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
     @Override
     public void removeRenderer(GGroupObjectValue rendererKey, GPropertyDraw property, ComponentViewWidget view) {
         placed.viewRemoved(new RowProperty(rendererKey, property, property.sID), true);
-        view.remove(formController.getFormLayout().attachContainer);
+        view.remove(attachPanels.get(property));
     }
 
     @Override

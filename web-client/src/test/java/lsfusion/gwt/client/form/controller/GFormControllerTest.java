@@ -16,6 +16,7 @@ import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Timer;
+import com.google.gwt.user.client.ui.ComplexPanel;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.RootPanel;
@@ -4043,6 +4044,43 @@ public class GFormControllerTest extends GWTTestCase {
         } finally {
             RootPanel.get().remove(hostOne); RootPanel.get().remove(hostTwo);
         }
+    }
+    // each property's row renderers are the children of a panel of their own, which goes as the last of them does:
+    // removing a row's renderer walks only its property's renderers, not every renderer of every row and property
+    public void testARowPropertysRenderersHaveAPanelOfTheirOwn() {
+        RowsForm rows = new RowsForm();
+        GPropertyDraw price = rows.perRow(column(rows.form, 23, "price", rows.group), new GInputBindingEvent(null, ANY));
+        rows.deliver(rows.qty, price);
+        GFormController controller = rows.controller();
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        Widget qtyPanel = rowWidget(panel, rows.qty, rows.one).getParent();
+        Widget pricePanel = rowWidget(panel, price, rows.one).getParent();
+        assertNotSame(qtyPanel, pricePanel);
+        assertSame(controller.getFormLayout().attachContainer, qtyPanel.getParent());
+        assertSame(controller.getFormLayout().attachContainer, pricePanel.getParent());
+        assertSame(qtyPanel, rowWidget(panel, rows.qty, rows.two).getParent());
+        assertSame(pricePanel, rowWidget(panel, price, rows.two).getParent());
+        assertEquals(2, ((ComplexPanel) qtyPanel).getWidgetCount());
+
+        GFormChanges dropped = new GFormChanges();
+        dropped.dropProperties.add(rows.qty);
+        controller.applyRemoteChanges(dropped, 1);
+        assertNull("the panel goes with its property", qtyPanel.getParent());
+        assertSame("... and only its", controller.getFormLayout().attachContainer, pricePanel.getParent());
+        assertSame(pricePanel, rowWidget(panel, price, rows.one).getParent());
+
+        rows.keys(controller, rows.two);
+        assertSame("a row going leaves the panel to the others", controller.getFormLayout().attachContainer, pricePanel.getParent());
+        assertSame(pricePanel, rowWidget(panel, price, rows.two).getParent());
+        rows.keys(controller);
+        assertNull("the panel goes as its last row does", pricePanel.getParent());
+        rows.keys(controller, rows.one);
+        Widget nextPanel = rowWidget(panel, price, rows.one).getParent();
+        assertNotSame("a row coming then gets a panel of its own again", pricePanel, nextPanel);
+        assertSame(controller.getFormLayout().attachContainer, nextPanel.getParent());
+    }
+    private static Widget rowWidget(GPlatformRowsPanelController panel, GPropertyDraw property, GGroupObjectValue key) {
+        return rowRenderer(panel, property, key).getComponentViewWidget().getShowingWidget();
     }
     // focus follows the group's current row, whether the server or the React side chooses it, regardless of key order
     public void testARowPanelFocusFollowsTheCurrentRow() {
