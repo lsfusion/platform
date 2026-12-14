@@ -219,8 +219,9 @@ function ItemFilterButtons({data, controller}) {
 The cell a condition is added on is:
 
 - where the platform draws the rows, the current cell of the standard grid;
-- where a view draws them, the first column a view includes that the form shows and a condition can be on — a view has
-  no current column —, in its current row;
+- where a view draws them, in its current row: the [current column](React_trees_sortings_selection.md#selection) the
+  view set, as in the standard grid, or, where it set none or a condition cannot be on that column (an action), the
+  first column a view includes that the form shows and a condition can be on;
 - on a tree, the current cell of the platform's tree, or the first column of the
   [current node](React_trees_sortings_selection.md#trees)'s group that the form shows and a condition can be on, in that
   group's current row.

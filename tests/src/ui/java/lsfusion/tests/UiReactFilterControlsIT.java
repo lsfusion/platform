@@ -115,7 +115,8 @@ public class UiReactFilterControlsIT extends UiTest {
     }
 
     // over the rows the view draws, its controls' add puts in the condition of the first column, with the value of the
-    // row the view made current, and the reset clears the list
+    // row the view made current, and the reset clears the list; with a column the view made current, the condition of
+    // that column, as the platform's grid puts in its current cell's
     @Test
     public void controlsAViewDrawsOverTheRowsItDraws() throws Exception {
         String[] items = seed();
@@ -131,6 +132,12 @@ public class UiReactFilterControlsIT extends UiTest {
         view.drawn().call("controller.i.resetFilters()");
         view.waitFor("conditions() === ''");
         assertThat(rows(form)).hasText(items);
+
+        assertEquals("resolved", view.drawn().eval("controller.i.properties.change('price').then(() => 'resolved')"));
+        view.waitFor("data.i.price.current");
+        view.drawn().call("controller.i.addFilter()");
+        view.waitFor("conditions() === 'price = 0.75'");
+        assertThat(rows(form)).hasText(new String[] {items[1]});
         close(form);
     }
 

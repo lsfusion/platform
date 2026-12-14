@@ -1910,10 +1910,14 @@ public class GReactFormData {
         }
 
         // ===== what a filter input controller asks of these rows, through their table (TablePart): the columns
-        // carried here that the form shows and a condition can be on, in the form's order, by their captions - a view
-        // has no current column, so a new condition starts on the first of them -, and a column's value in the current
-        // row, to start one with
+        // carried here that the form shows and a condition can be on, in the form's order, by their captions - a new
+        // condition starts on the current column, as in the platform's grid, or on the first of them where none is
+        // current or the current one takes no condition (an action) -, and a column's value in the current row, to
+        // start one with
         GPropertyDraw getSelectedFilterProperty() {
+            PropertyEntry currentColumn = getCurrentColumn();
+            if (currentColumn != null && isFilterColumn(currentColumn))
+                return currentColumn.property;
             for (PropertyEntry propertyEntry : node.properties)
                 if (isFilterColumn(propertyEntry))
                     return propertyEntry.property;
@@ -1936,6 +1940,10 @@ public class GReactFormData {
                     columns.add(property.getFilterColumn(GGroupObjectValue.EMPTY, property.getCaption(captions, GGroupObjectValue.EMPTY)));
                 }
             return columns;
+        }
+        // the current column of these rows, if any - a grid's (GridRowsPart); a tree's rows have none
+        PropertyEntry getCurrentColumn() {
+            return null;
         }
         private boolean isFilterColumn(PropertyEntry propertyEntry) {
             return propertyEntry.property.isList && propertyEntry.isShown() && propertyEntry.property.canBeFiltered();
@@ -2176,6 +2184,10 @@ public class GReactFormData {
         @Override
         public int getSelectedColumn() {
             return currentColumn;
+        }
+        @Override
+        PropertyEntry getCurrentColumn() {
+            return currentColumn >= 0 ? getColumns().get(currentColumn) : null;
         }
         @Override
         public int getStartSelectColumn() {
