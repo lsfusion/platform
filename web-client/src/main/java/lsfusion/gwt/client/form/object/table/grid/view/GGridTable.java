@@ -442,7 +442,8 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         }
     }
 
-    private boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
+    @Override
+    public boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
         // property is hidden
         NativeHashMap<GGroupObjectValue, PValue> propShowIfs = showIfs.get(property);
         return propShowIfs != null && !PValue.getBooleanValue(propShowIfs.get(columnKey));

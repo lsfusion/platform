@@ -18,6 +18,9 @@ import lsfusion.gwt.client.form.property.PValue;
 // other readers is, its drop
 public interface GPropertyController {
     boolean isPropertyShown(GPropertyDraw property);
+    // ... and whether its SHOWIF shows a column of it, of a property grouped in COLUMNS (GShowIfReader), as the form last
+    // sent it: every column where it says nothing
+    boolean isColumnShown(GPropertyDraw property, GGroupObjectValue columnKey);
     void focusProperty(GPropertyDraw property);
     // a change of the cell sent: it says it is loading until the answer comes, showing `value` meanwhile - its own when
     // that is PValue.UNDEFINED, there being none to show (an action's run, a value the server decides); its key, the way
@@ -62,6 +65,9 @@ public interface GPropertyController {
     GPropertyController NONE = new GPropertyController() {
         public boolean isPropertyShown(GPropertyDraw property) {
             return false;
+        }
+        public boolean isColumnShown(GPropertyDraw property, GGroupObjectValue columnKey) {
+            return true;
         }
         public void focusProperty(GPropertyDraw property) {
         }

@@ -207,6 +207,11 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     public boolean isPropertyShown(GPropertyDraw property) {
         return containsProperty(property);
     }
+    @Override
+    public boolean isColumnShown(GPropertyDraw property, GGroupObjectValue columnKey) {
+        GPropertyPanelController panelController = propertyControllers.get(property);
+        return panelController == null || panelController.isColumnShown(columnKey);
+    }
 
     // its bindings: taken on the renderer focus goes to (GPropertyPanelController.getBindingWidget), none while the
     // panel has none of the property

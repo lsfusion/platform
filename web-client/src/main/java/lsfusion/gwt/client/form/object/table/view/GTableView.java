@@ -75,6 +75,11 @@ public interface GTableView extends TableComponent {
     void updateLoadings(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values);
     default void updateShowIfValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
     }
+    // ... whether its SHOWIF hides a column of a property grouped in COLUMNS, which the view draws no column of then,
+    // read back (GPlatformTableController.isColumnShown): none of a view that keeps no SHOWIF
+    default boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
+        return false;
+    }
     void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values);
     // ... and what it keeps of a cell of a property it shows, read back (GPlatformTableController.getValueAt,
     // getAttributeAt): its value - the server's, the client's own on top -, and what a reader brings, by the key the

@@ -181,6 +181,10 @@ public final class GReactCustom extends GPagedListView {
         return getEntry(property).getAttributeAt(property, reader, key);
     }
     @Override
+    public boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
+        return !getEntry(property).isColumnShown(property, columnKey);
+    }
+    @Override
     public PValue getRowBackgroundValue(GGroupObjectValue key) {
         return getRows().getRowAttributeAt(grid.groupObject.rowBackgroundReader, key);
     }

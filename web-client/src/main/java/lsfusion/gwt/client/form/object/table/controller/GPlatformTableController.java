@@ -205,6 +205,10 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     public boolean isPropertyShown(GPropertyDraw property) {
         return view.containsProperty(property);
     }
+    @Override
+    public boolean isColumnShown(GPropertyDraw property, GGroupObjectValue columnKey) {
+        return !view.checkShowIf(property, columnKey);
+    }
 
     @Override
     public void focusProperty(GPropertyDraw propertyDraw) {

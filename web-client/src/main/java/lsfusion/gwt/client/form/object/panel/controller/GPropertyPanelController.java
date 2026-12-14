@@ -85,7 +85,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         NativeHashMap<GGroupObjectValue, Integer> newRenderedColumnKeys = new NativeHashMap<>();
         for (int i = 0; i < rendererKeys.size(); i++) {
             GGroupObjectValue rendererKey = rendererKeys.get(i);
-            if (showIfs == null || PValue.getBooleanValue(showIfs.get(property.filterColumnKeys(rendererKey)))) {
+            if (isColumnShown(property.filterColumnKeys(rendererKey))) {
                 Integer oldColumnKeyOrder = renderedKeys.remove(rendererKey);
                 if (oldColumnKeyOrder != null) {
                     if (panelController.recreateRendererOnMove(oldColumnKeyOrder, i)) {
@@ -316,6 +316,10 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
 
             rendererKeysUpdated = !panelController.isSingleRenderer(property);
         }
+    }
+    // ... whether it shows a column of the property, which the panel draws a renderer of then
+    public boolean isColumnShown(GGroupObjectValue columnKey) {
+        return showIfs == null || PValue.getBooleanValue(showIfs.get(columnKey));
     }
 
     // the keys the property is drawn for: the panel controller turns the server's column keys into them

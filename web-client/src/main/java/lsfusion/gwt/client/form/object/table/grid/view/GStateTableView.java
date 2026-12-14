@@ -51,7 +51,8 @@ public abstract class GStateTableView extends GPagedListView {
     protected NativeHashMap<GGroupObjectValue, PValue> rowBackgroundValues = new NativeHashMap<>();
     protected NativeHashMap<GGroupObjectValue, PValue> rowForegroundValues = new NativeHashMap<>();
 
-    protected boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
+    @Override
+    public boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
         NativeHashMap<GGroupObjectValue, PValue> propertyShowIfs = attributes.get(property, property.showIfReader);
         return propertyShowIfs != null && propertyShowIfs.get(columnKey) == null;
     }
