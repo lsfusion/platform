@@ -52,7 +52,7 @@ never lead.
 React views: **R1** One owner, React or the platform. **R2** React mirrors the platform. **R3** The projection's
 contract. **R4** A container is the union of its parts.
 
-Tests: **T1** Tests use the existing API.
+Tests: **T1** Tests use the existing API. **T2** A mirror has a parity test.
 
 Commits: **K1** One concern per commit. **K2** Each commit shows the final form of what it adds. **K3** Minimal diff.
 
@@ -82,13 +82,13 @@ written at every start, as `logicsCaption` and `topModule` are.
 
 ### P2. One mechanism per concern
 
-A new caller, context or variant of an existing operation becomes an option or a kind of that operation, replacing
-only the step that differs — not a second path beside it (a second way to evaluate code or to run a named action, a
-second registry of pending requests, a "drop" beside "close") —, and no mechanism is borrowed for a side effect of it
-(a batch made only to get a Promise). A variant the general mechanism covers is that mechanism, restricted: a
-property's `FILTER` component is one condition of its table's user filters, a single request is a batch of one. What
-it cannot carry is refused (X3), not served by a second mechanism; a call with a contract of its own, such as one
-returning a result, keeps an entry of its own.
+A new caller, context or variant of an existing operation or mark (an annotation such as `@@api`) becomes an option or a
+kind of it, replacing only the step that differs — not a second path beside it (a second way to evaluate code or to run
+a named action, a second registry of pending requests, a "drop" beside "close") —, and no mechanism is borrowed for a
+side effect of it (a batch made only to get a Promise). A variant the general mechanism covers is that mechanism,
+restricted: a property's `FILTER` component is one condition of its table's user filters, a single request is a batch of
+one. What it cannot carry is refused (X3), not served by a second mechanism; a call with a contract of its own, such as
+one returning a result, keeps an entry of its own.
 
 *Why:* two mechanisms for one concern drift apart, and every later fix has to be made, and tested, twice.
 
@@ -100,16 +100,22 @@ per kind of request, gave way to `executeBatch`, a single request being a batch 
 
 A defect or a need found at one call site is handled where all the sites like it meet — the request send, the shared
 read, the general comparison —, not in one caller, kind, type check (`instanceof Date`) or field. Look for the same
-defect at the sibling sites first, so that they treat an edge case alike. A format — a key, a separator, a file name —
-is built by one helper. When the shared fix is beyond the change, the problem is named and left, not patched at one
-site.
+defect at the sibling sites first, so that they treat an edge case alike; where the defect is that one place departs
+from its siblings, the fix ends the departure: a special case elsewhere that makes up for it (an order of the start, a
+check at one call site) is still a special case, however small. A format — a key, a separator, a file name — is written
+by one helper and read by its pair on the same class and the same side of the boundary, both deciding by the declared
+type, not the class of the value at hand. When the shared fix is beyond the change, the problem is named and left, not
+patched at one site.
 
 *Why:* a fix at one site leaves its siblings broken and adds a special case for the next reader.
 
 *Example:* `d68f0dda99` — a closed form's dispatcher fails the requests that reach it in
 `RemoteDispatchAsync.gwtExecute`, which they all pass; a first version checked one kind of request at its call site.
 `54af3e9dc2` — a streamed action file's path, built by hand, comes from `FileUtils.getDataFileName`; `b32656d602` —
-the MCP file's name takes its fallback from `getFileNameInFolder`.
+the MCP file's name takes its fallback from `getFileNameInFolder`. `53d1ee7b33` — four operators' defaults, the one set
+kept outside `System`, moved into it; a first version made every module's start wait for the module that held them.
+`3596f77f5c`, `f9aab2d4a9` — each non-null value of a composite key is written and read by its object's type
+(`GType.formatKeyValue` / `parseKeyValue`); before, the writer chose its shape by the value's class.
 
 ### P4. What lsFusion can express is written in lsFusion
 
@@ -182,8 +188,10 @@ not; a reader stops at each call whose meaning is not obvious, however short the
 Pass a method what it needs, made once where it comes from. A parameter used only to build X becomes X; what the callee
 can derive from an argument it already gets, it derives itself; a value does not travel two routes (as a parameter and
 a field, or to a lookup and again to the consumer). Pass the narrowest object that holds what is needed — a resolver
-rather than the whole logics, the context rather than three of its getters —, and take the current form or module from
-its nearest owner (the execution stack, the form being served), not from a thread-local or a global lookup.
+rather than the whole logics, the context rather than three of its getters, an interface its owner implements rather
+than a lambda made at every call (`GFormObjects`, which `GForm` implements) —, and take the current form, module or call
+from its nearest owner (the execution stack, the form being served, the dispatcher a call runs in), not from a
+thread-local or a global lookup.
 
 *Why:* every extra route is a place where two copies can disagree.
 
@@ -220,8 +228,9 @@ element; it is not decided from outside, at each place that uses it.
   `@@api`, an option — and read from that declaration, not listed by name in Java or inferred from an incidental
   detail of theirs.
 
-An independent option (whether a select shows HTML), a decision one operation makes, or a plain nullable reference
-("whose, if any") stays a flag, a branch or a value: no class per value.
+An independent option (whether a select shows HTML), a state an element passes through apart from what it is (S2), a
+decision one operation makes, or a plain nullable reference ("whose, if any") stays a flag, a branch or a value: no
+class per value.
 
 *Why:* a decision made outside the element is repeated at every site and visible at none: a flag makes every method
 branch on it and lets an operation exist for a kind it means nothing to; a list of names is a special case nobody
@@ -237,19 +246,23 @@ goes through.
 
 ### S2. Keep state minimal
 
-Every field, map and flag has a need of its own. What can be derived is derived where it is used — not stored, written
-to the database, carried down, or cached without a measured need. One map with polymorphic values, or one record per
-key, rather than parallel collections over the same keys; no registry kept for one call. A structure holds one concern
-(not a value and its loading state in one field), and a value with several writers is computed in one place, each
-source keeping its part. A field has the exact type of what it holds, and a kind does not duplicate a field of its
-base.
+Every field, map and flag has a need of its own; a flag that only tells whether another field is in use is that field's
+null (`initInteractions`, null once the init has ended). What can be derived is derived where it is used — not stored,
+written to the database, carried down, or cached without a measured need. One map with polymorphic values, or one record
+per key, rather than parallel collections over the same keys (unless they are written under different locks); no
+registry kept for one call. A structure holds one concern (not a value and its loading state in one field): a value's
+status — loading, held back — is a mark beside the value, not a kind of its delivery nor a stub in its place; and a
+value with several writers is computed in one place, each source keeping its part. A field has the exact type of what it
+holds, and a kind does not duplicate a field of its base.
 
 *Why:* every stored copy can go stale, and every parallel map has to be kept in step.
 
 *Example:* `84ed966cc1` — the dispatcher takes the operation from the request index it is already kept by
 (`getOperation(requestIndex)`); a first version kept `currentOperation` and `currentPrompt` beside it. `acb7280478` —
 the form's waiting and a cell's loading are kept apart and combined by one `isLoading`. `280f2cc656` — three parallel
-lists (properties, column keys, directions) became one list of `PropertyOrder`.
+lists (properties, column keys, directions) became one list of `PropertyOrder`. `4a435832ba` — the server says that it
+holds a property's values back by a flag of the property, and the client keeps the values it already has; a first
+version sent nulls in their place as a kind of values of their own.
 
 ### S3. The empty case is the general case
 
@@ -268,15 +281,17 @@ lock of the action; a first version made them behind `if (beforeAspects == null)
 
 ### S4. One representation per layer
 
-A composite value is kept as a structure — an array, a record —, not glued into a string to be split again. Each
-layer names and passes things one way, recoded where the representation changes (the server's boundary, an HTTP
-request); the carrier of a boundary keeps its value types rather than taking a new kind of value.
+A composite value is kept as a structure — an array, a record —, not glued into a string to be split again; where it has
+to be one string (a key compared by value), its parts are joined by a separator they escape, so that a plain split reads
+it back. Each layer names and passes things one way, recoded where the representation changes (the server's boundary, an
+HTTP request); the carrier of a boundary keeps its value types rather than taking a new kind of value.
 
 *Why:* a glued value depends on what characters its parts hold, and two representations in one layer get mixed.
 
 *Example:* `3913787b4a` — the client named a property the platform draws by its design identifier
 (`PROPERTY(note(o))`), beside the integration names (`o.note`) of the rest; it now names every property by its
-integration name.
+integration name. `d026b2059c` — a composite row key is cut by `|` alone, each part escaping it; before, the reader took
+each part's length or type to find where it ends.
 
 ## Special cases
 
@@ -284,13 +299,19 @@ integration name.
 
 Every line that handles one case — a flag, an override, a check of one type, name or position (`get(0)`), an extra
 call, a bare `true` argument — shows why it is there. If its need cannot be shown, it goes; a rare case may be given up,
-with a note saying so (X4). A needed one reads as what it is: a compound condition becomes a method named for the
-capability it asks (`supportsIn`), and a workaround stays in a method of its own rather than inlined into general code.
+with a note saying so (X4). A relaxation of a check (reading a structure that is already final, skipping a validation)
+is asked for by the call that needs it, and only there: not set in a helper every caller shares, nor decided by
+something that only goes along with the need (the kind of module that reads). A needed one reads as what it is: a
+compound condition becomes a method named for the capability it asks (`supportsIn`), and a workaround stays in a method
+of its own rather than inlined into general code.
 
 *Why:* a reader cannot tell an unexplained special case from a bug, and it blocks every simplification around it.
 
 *Example:* `d8de132abb` — the `INTERNAL CLIENT WAIT` appended to `ON INIT` stays in its own
 `FormEntity.checkInternalClientAction`, which the general `getGroupEventActionsList` calls, rather than inlined into it.
+`d89715cb24` — only a reference to another form's part (`ACTIVATE TAB f.c`, `SEEK f.g`) reads a final form as it is,
+FORM and DESIGN reading their own strictly; a first version set the flag in helpers they share, then by the reading
+module's kind.
 
 ### X2. No code for what cannot happen
 
@@ -301,7 +322,8 @@ No compatibility shim for a change that has not been released; code nothing reac
 development signal: report it with `ServerLoggers.assertLog`, and never catch or bypass it to keep going — fix its
 cause. Error handling and recovery stay the simplest that is correct. When a real case turns up, it is solved in the
 general place (P3). A part a sibling has for a capability its family shares (C3) is no such guard, even where that
-sibling needs less today.
+sibling needs less today; nor is the reader of a format a change writes (P3): it comes in the writer's commit, even
+before anything calls it.
 
 *Why:* code for impossible cases is untested, hides real errors and blurs the contract.
 
@@ -326,21 +348,24 @@ none; the form is now refused as it is built, the message naming the group, the 
 
 ### X4. The smallest solution; a minor feature yields to the structure
 
-A bulky mechanism is a sign to look for a smaller design, accepting its trade-off; and nothing is optimized that is not
-shown to need it — no fast path, cache or special handling for a rare path. When a simpler structure is blocked by a
-minor feature — a corner of another feature, a cosmetic case, one combination of options, not a capability of its
-own —, the feature is dropped or narrowed: the commit message says so, and so does the documentation where developers
-would meet the change. Such a feature gets no new branch of a core hierarchy (`Property`, `ClientAction`), no new
-attribute of the model and no change of a global contract: it goes through what exists (a subclass in an existing
-pattern, as `CanEvaluateProperty extends CurrentEnvironmentProperty`, is such a use). Behaviour users rely on is not
-minor.
+A bulky mechanism is a sign to look for a smaller design: where a design can be made significantly simpler at a small
+cost, the simpler one is taken and the commit message names the cost; and nothing is optimized that is not shown to need
+it — no fast path, cache or special handling for a rare path. Where the platform can neither tell a correct use from a
+wrong one cheaply nor refuse the wrong one (X3), it does one uniform thing and the documentation states the contract; it
+does not prove some of the cases in code. When a simpler structure is blocked by a minor feature — a corner of another
+feature, a cosmetic case, one combination of options, not a capability of its own —, the feature is dropped or narrowed:
+the commit message says so, and so does the documentation where developers would meet the change. Such a feature gets no
+new branch of a core hierarchy (`Property`, `ClientAction`), no new attribute of the model and no change of a global
+contract: it goes through what exists (a subclass in an existing pattern, as `CanEvaluateProperty extends
+CurrentEnvironmentProperty`, is such a use). Behaviour users rely on is not minor.
 
 *Why:* the structure is carried for years, and an optimization nobody needs is code with no gain; a corner feature can
 come back on a clean structure later.
 
 *Example:* `cc0bee4799` — a second terminal action, `ControllerResultsClientAction` (with its GWT twin, a method on
 every dispatcher and a converter), went: the existing `ControllerResultClientAction` carries several values as arrays
-with their `names`.
+with their `names`. `6e0ec50b88` — the arguments before `WITHIN ORDER` are grouped as the keys are, and the
+documentation asks for one value per group; a first version proved it per argument with expression translators.
 
 ## Classes and names
 
@@ -351,24 +376,28 @@ one too, is a class of its own. Kinds of one family split on one axis, and two s
 What sibling kinds hold or do in parallel — fields of the same role, the same construction steps, getters that only
 return a kind's field — lives once in the base, typed by a type parameter where each kind narrows it. Two classes with
 different bases that need the same operations share one implementation (over a port), not mirrored copies. Deduplicate
-logic, not characters: three similar lines that would cost a new abstraction stay. A concrete base that only supplies
-infrastructure (a remote request's base class), or whose reshaping would change what the language means (a window
-class the language instantiates), stays as it is.
+logic, not characters: three similar lines that would cost a new abstraction stay. Kinds that share a body keep their
+names at their uses — each a rule or a method of its own over it —, so that a use still says what it expects. A concrete
+base that only supplies infrastructure (a remote request's base class), or whose reshaping would change what the
+language means (a window class the language instantiates), stays as it is.
 
 *Why:* a concrete base hides a kind inside itself; parallel members are duplication the next change misses.
 
 *Example:* `90cd0a81a7` — the grid's and the tree's controllers each held a table, a view and a toolbar behind three
 abstract getters of the base; the base now holds them once, as
-`GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>>`.
+`GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>>`. `fae6ecf5e2`
+— a form's object, group object and filter group keep a grammar rule each at their uses, over one shared `formPartID`; a
+first version used the shared rule in their place.
 
 ### C2. No type without a meaning of its own
 
-No interface with one implementation that only renames a dependency; no class that only groups ("everything but the
-rows"); no wrapper per item or helper object where a method of the owner would do; no implementation that leaves most
-of an interface's methods empty. A port is the interface that has a meaning: a class two families share — the
-platform's views and React's — holds no reference to either family's kind classes (value types both use are fine),
-and where it, or a React class, calls or implements something of the platform's, that goes through a port; a method
-only one family calls (the readers' `updatePlatform`) names that family's class itself.
+No interface with one implementation that only renames a dependency (one its owner implements to narrow itself for a
+callee is G2's); no class that only groups ("everything but the rows"); no wrapper per item or helper object where a
+method of the owner would do; no implementation that leaves most of an interface's methods empty. A port is the
+interface that has a meaning: a class two families share — the platform's views and React's — holds no reference to
+either family's kind classes (value types both use are fine), and where it, or a React class, calls or implements
+something of the platform's, that goes through a port; a method only one family calls (the readers' `updatePlatform`)
+names that family's class itself.
 
 *Why:* every type is a concept the reader has to learn.
 
@@ -383,7 +412,8 @@ Mechanisms of one family — orders and filters, the grid and the tree, every ki
 entity and a form entity — have the same structure, parts, names and public interface for the capabilities they share,
 even where one of them needs less today; an asymmetry is where the platform's own model differs (a panel has no user
 filters). A hook added for one kind is added for every kind with that capability. A rule both the server and the client
-apply — two code bases that share no class for it — is a pair of methods with the same name, one on each side.
+apply, each to its own data — two code bases that share no class for it — is a pair of methods with the same name, one
+on each side; what the client needs of the server's rule, the server sends (W1).
 
 *Why:* a reader understands a mechanism by its siblings; an asymmetry reads as a difference in meaning.
 
@@ -395,12 +425,15 @@ whether React keeps anything of a property became a method of its own with the n
 ### C4. One vocabulary, the platform's: few names, preferably short
 
 Name things by the platform concept they serve and the level they act at (connection, navigator, form), with the words
-and verbs the platform already uses (`update`, not a new `deliver`). A new name is for a new concept only, and a short
-one is preferred: the concept's word — a noun or a verb, with a qualifier only where it tells two things apart — rather
-than a phrase that tells what the code does; never a generic role word (`Memo`, `Helper`). A family's base takes the
-family word and each kind adds its own (`Node` ← `GroupNode` ← `PanelGroupNode`); sibling families split on the same
-axis use the same kind words; a platform class with a React counterpart is `GPlatform<X>`, the counterpart `React<X>`. A
-rename is for meaning, and is made on every sibling at once (otherwise master's names stay: K3). A `GPropertyDraw` is a
+and verbs the platform already uses (`update`, not a new `deliver`); two members that mean different things and meet in
+one call chain or API do not share a name. A term of an external system (a database, a library) names that system's
+things where the code speaks of them; the platform's own structures keep the platform's word, even where the system's
+messages use another (`mOrderedSetExprs`, not `mDirectArguments`). A new name is for a new concept only, and a short one
+is preferred: the concept's word — a noun or a verb, with a qualifier only where it tells two things apart — rather than
+a phrase that tells what the code does; never a generic role word (`Memo`, `Helper`). A family's base takes the family
+word and each kind adds its own (`Node` ← `GroupNode` ← `PanelGroupNode`); sibling families split on the same axis use
+the same kind words; a platform class with a React counterpart is `GPlatform<X>`, the counterpart `React<X>`. A rename
+is for meaning, and is made on every sibling at once (otherwise master's names stay: K3). A `GPropertyDraw` is a
 `property`, never a `draw`.
 
 Names that go together — kinds of one operation, a getter and its setter — are styled alike: what they share is said
@@ -413,14 +446,15 @@ that they go together, and a name that tells what the code does has to change wh
 *Example:* a first version's `NodeState` ← concrete `GroupNode` ← `RowsNode` came in `4ffbac064f` as `Node` ←
 `PropertiesNode` ← abstract `GroupNode` ← final `PanelGroupNode` / `RowsGroupNode` (C1 and C4 at once); a first
 version's `getDrawController(GPropertyDraw draw)` is `getPropertyController(GPropertyDraw property)`, as master names
-it.
+it. `c98e3c2ee1` — two `setPrompt`s, the dispatcher's and an agent call's, became `setWait` and `tell`.
 
 ### C5. Override the step that varies
 
 A kind does not override a method to call the base's version through `super` with other arguments. The step that varies
 by kind is a hook the base calls — an existing one where it fits (`getSource`, `getPartitionCalc`) —, and the kind
 implements it, taking from its arguments what it uses; where what differs is what a caller passes, the caller prepares
-it. An override may still add work around a `super` call, or fall back to it, with the arguments it got.
+it; where what varies is a missing part, the general code takes the empty case itself (S3). An override may still add
+work around a `super` call, or fall back to it, with the arguments it got.
 
 *Why:* an override that changes the arguments splits one operation between two classes: the base works on what its
 caller did not give it, and a reader has to follow both implementations to see what the base receives.
@@ -433,7 +467,8 @@ calculation takes.
 ### H1. Comments say why
 
 Comment only where the why is not obvious — a hidden constraint, a workaround, a subtle invariant —, never what the code
-already says.
+already says. A comment on a step every kind goes through states the rule that holds for all of them; the kind that
+needs it today is at most its example.
 
 ## Server
 
@@ -458,13 +493,17 @@ them, became a holder a drop replaces (`actionOrPropertiesCaches = new ActionOrP
 Work added to a hot path — every request, query or property read: a lock, a rights check per call, a cache dropped —
 is measured against the commit before, or shown to fall only on callers that can afford it; it runs only where it is
 needed, in a method of its own. A lock added on a path the server's start runs in parallel comes with a measurement of
-the start against the commit before. (An optimization nobody showed a need for is the opposite fault: X4.)
+the start against the commit before. A default keeps what an installation with default settings does: a behaviour that
+could slow it or worsen its plans is off by default, or acts only where the installation set what it builds on;
+otherwise `MIGRATION.md` names it. (An optimization nobody showed a need for is the opposite fault: X4.)
 
 *Why:* a regression on a hot path shows only on production volumes, and the start is parallel on purpose: a lock can
 serialize it with every test still passing.
 
 *Example:* `d279c85729` — the fix's extra write is paid only by `LAZY NOWAIT` properties, behind
 `Property.isLazyNoWait()`; the properties every connection writes became `LAZY WAIT`, keeping master's cost.
+`50d5508bf4` — skipping the ANALYZE of a temporary table while its row count stays in a band can leave the planner with
+another fill's distribution, so `analyzeTempTablesOnStatChange` is off by default.
 
 ### V3. One power, one check
 
@@ -486,14 +525,18 @@ A guard against the server's older report of what the client has changed is a `p
 `modifyFormChangesWith<X>Asyncs` call, beside the current objects' ones. A part of the server's changes is routed by
 the form, once, to the controller that owns it — a registry by owner —, not read by another controller on its behalf
 (another reader may read the same state for its own update). State the server changes reaches the client in
-`FormChanges`, as an activated tab does.
+`FormChanges`, as an activated tab does. What the server decides about the client's data — which values it reads, which
+it holds back — reaches the client as a mark in what it sends, not recomputed by the client from a copy of the server's
+rule; what the client's logic says of an element (shown, current, held back) is read from the form's model, not from the
+DOM or how a widget looks.
 
 *Why:* the form controller reads as one style, and one route per part keeps the flow visible.
 
 *Example:* `ab3fd52b35` — the orders' guard is `pendingChangeOrdersRequests` with
 `modifyFormChangesWithChangeOrdersAsyncs`, beside the current objects' ones; a first version had a generic
 `GSentLists` class. `d66136d621` — the grid read its group's update state for its toolbar; the form now routes each
-group's update state from the changes straight to the group's toolbar.
+group's update state from the changes straight to the group's toolbar. `fb992c50e4` — the form's state scripts and
+agents read is taken from the controllers that own each part, not from the page.
 
 ### W2. The desktop client and the grid's user preferences follow, never lead
 
@@ -581,6 +624,17 @@ comes with a test of that bug: see Tests in `AGENTS.md`.)
 *Example:* `64cb23cc16` — instead of a `FormChanges.carries(property)` only its test called (a first version), the
 test's action in the tests module asks the form instance what a group's export reads, through an existing method.
 
+### T2. A mirror has a parity test
+
+A structure that has to stay in step with another it cannot share code with (the form's state beside a React view's
+projection) has a test that compares the two on a form with every part; the test lists the differences with their
+reasons, so that a part added to one fails it until the other has it too.
+
+*Why:* two structures kept in step by hand drift apart at the first part added to one of them, and nothing else notices.
+
+*Example:* `4aa4131753`, `d8722887c0` — the form's state is checked against what a React view is given of a group, value
+by value, its exceptions listed with their reasons.
+
 ## Commits
 
 ### K1. One concern per commit
@@ -607,6 +661,11 @@ pulled is never rewritten (Commits in `AGENTS.md`).
 ### K3. Minimal diff
 
 Don't touch what the change does not need: master's mechanism, names and shape stay. Within what the change touches,
-deduplication and code put where it belongs win over a smaller diff; a cleanup elsewhere is a change of its own.
+deduplication and code put where it belongs win over a smaller diff; a cleanup elsewhere is a change of its own. A
+change that reworks a recent fix of the same problem replaces that fix's code and leaves a minimal combined diff against
+the code before that fix: no step added beside it, no handling left that it supersedes.
 
 *Why:* every changed line has to be reviewed and can break something; a duplicate kept to save lines costs more later.
+
+*Example:* `6e0ec50b88` — the grouping of `WITHIN ORDER` arguments replaced the earlier fix's check, removing more lines
+than it adds over it.
