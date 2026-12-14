@@ -269,14 +269,9 @@ public class WebMCP {
             if (address.name == null && address.label == null && address.window == null) {
                 var container = @lsfusion.gwt.client.view.MainFrame::getCurrentForm()();
                 form = container != null ? container.@lsfusion.gwt.client.form.view.FormContainer::getForm()() : null;
-            } else {
-                try { // a part that is not given is null for Java, not undefined
-                    form = formsController.@FormsController::findForm(*)(address.label == null ? null : address.label,
-                            address.name == null ? null : address.name, address.window == null ? null : address.window);
-                } catch (e) {
-                    throw new Error(e.message + ' at the address ' + JSON.stringify(address));
-                }
-            }
+            } else // a part that is not given is null for Java, not undefined
+                form = formsController.@FormsController::findForm(*)(address.label == null ? null : address.label,
+                        address.name == null ? null : address.name, address.window == null ? null : address.window, JSON.stringify(address));
             if (form == null)
                 throw new Error("the user is in no form");
             return form;

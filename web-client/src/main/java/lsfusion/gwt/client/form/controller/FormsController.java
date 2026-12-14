@@ -29,6 +29,7 @@ import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestCo
 import lsfusion.gwt.client.controller.remote.action.navigator.VoidNavigatorAction;
 import lsfusion.gwt.client.form.ContainerForm;
 import lsfusion.gwt.client.form.EmbeddedForm;
+import lsfusion.gwt.client.form.design.view.GFormState;
 import lsfusion.gwt.client.form.PopupForm;
 import lsfusion.gwt.client.form.event.*;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButton;
@@ -789,20 +790,33 @@ public abstract class FormsController {
     // the ONE open form an address names, for a script an agent of the browser runs in it (WebMCP). ACTIVATE FORM takes
     // the first of several, but a script that may change a form's data is not run in a form picked by order. The window
     // is compared by the name the form carries: findForms takes a window it does not know for the main one, which suits
-    // a statement the server has checked, and not a name an agent gives. A form that has not arrived has no session yet
-    public GFormController findForm(String formId, String formCanonicalName, String windowCanonicalName) {
-        GFormController found = null;
-        int count = 0;
+    // a statement the server has checked, and not a name an agent gives. A form that has not arrived has no session yet.
+    // An address that names none or several is refused, quoted as the agent gave it (address). Of several, the refusal
+    // gives each one's entry, as the navigator's state lists the open forms (GFormState.writeAddress) - its caption and
+    // marks are no part of an address -: copies alike in name, label and window are named only as `{}`, the one the user
+    // is in
+    public GFormController findForm(String formId, String formCanonicalName, String windowCanonicalName, String address) {
+        List<GFormController> found = new ArrayList<>();
         for (FormContainer formContainer : findForms(formId, formCanonicalName, null)) {
             GFormController form = formContainer.getForm();
-            if (form != null && (windowCanonicalName == null || windowCanonicalName.equals(formContainer.getDockedWindow()))) {
-                found = form;
-                count++;
-            }
+            if (form != null && (windowCanonicalName == null || windowCanonicalName.equals(formContainer.getDockedWindow())))
+                found.add(form);
         }
-        if (count != 1)
-            throw GwtClientUtils.refusal(count == 0 ? "no open form" : count + " open forms");
-        return found;
+        if (found.size() == 1)
+            return found.get(0);
+        if (found.isEmpty())
+            throw GwtClientUtils.refusal("no open form at the address " + address);
+        JavaScriptObject forms = GwtClientUtils.emptyArray();
+        boolean current = false;
+        for (GFormController form : found) {
+            JavaScriptObject entry = GwtClientUtils.newObject();
+            GFormState.writeAddress(entry, form);
+            GwtClientUtils.push(forms, entry);
+            current |= form.isCurrent();
+        }
+        throw GwtClientUtils.refusal(found.size() + " open forms at the address " + address + ": " + GwtClientUtils.jsonStringify(forms)
+                + " - an address names one by its name, label and window, where they differ; copies alike in them only as `{}`, "
+                + (current ? "the one the user is in, `current`" : "once the user is in one"));
     }
 
     // the label a form carries, compared exactly: an open asking about the form it is ABOUT to create means, with no

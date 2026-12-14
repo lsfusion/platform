@@ -362,7 +362,18 @@ public class UiWebMCPIT extends UiTest {
             assertEquals(saved, call("lsfusion_eval", "{" + read + ",\"form\":{\"label\":\"labelled\"}}", VALUES));
             assertEquals(saved,
                     call("lsfusion_eval", "{" + read + ",\"form\":{\"name\":\"UiWebMCP.uiWebMCP\",\"label\":\"labelled\",\"window\":\"System.forms\"}}", VALUES));
-            assertEquals("lsfusion_eval error: 2 open forms at the address {\"name\":\"UiWebMCP.uiWebMCP\"}", call("lsfusion_eval", "{" + read + "," + first + "}"));
+            // ... and is refused with each form's entry, as the navigator's state lists them, the one the user is in
+            // said so: the agent names one by its name, label and window, or as `{}`
+            String several = call("lsfusion_eval", "{" + read + "," + first + "}");
+            String address = "] - an address names one by its name, label and window, where they differ; copies alike in them only as `{}`, ";
+            assertTrue(several, several.startsWith("lsfusion_eval error: 2 open forms at the address {\"name\":\"UiWebMCP.uiWebMCP\"}: [")
+                    && several.contains("{\"name\":\"UiWebMCP.uiWebMCP\",\"label\":\"\",\"window\":\"System.forms\",\"caption\":\"WebMCP\"}")
+                    && several.contains("{\"name\":\"UiWebMCP.uiWebMCP\",\"label\":\"labelled\",\"window\":\"System.forms\",\"caption\":\"WebMCP\",\"current\":true}")
+                    && several.endsWith(address + "the one the user is in, `current`"));
+            // ... with the user in neither, `{}` names none of them
+            assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPOther\"}}"));
+            String neither = call("lsfusion_eval", "{" + read + "," + first + "}");
+            assertTrue(neither, neither.endsWith("}" + address + "once the user is in one") && !neither.contains("current"));
             // the empty label names the one opened with none, as in ACTIVATE FORM
             assertEquals(draft, call("lsfusion_eval", "{" + read + ",\"form\":{\"name\":\"UiWebMCP.uiWebMCP\",\"label\":\"\"}}", VALUES));
             // ... and none: a form that is not open, a label no form has, a window that is not there
