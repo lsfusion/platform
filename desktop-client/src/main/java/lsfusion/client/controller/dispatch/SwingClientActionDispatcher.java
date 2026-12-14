@@ -35,7 +35,6 @@ import lsfusion.interop.form.event.EventBus;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.session.ExternalUtils;
 import net.sf.jasperreports.engine.JRException;
-import org.apache.commons.io.FileUtils;
 
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -544,16 +543,7 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
         String text = "";
         for(StackTraceElement[] stackTrace : Thread.getAllStackTraces().values())
             text += stackTraceToString(stackTrace) + "\n";
-        File file = null;
-        try {
-            file = File.createTempFile("threaddump", ".txt");
-            FileUtils.writeStringToFile(file, text);
-            return new RawFileData(file);
-        } catch (IOException e) {
-            return null;
-        } finally {
-            BaseUtils.safeDelete(file);
-        }
+        return new RawFileData(text, ExternalUtils.fileCharset);
     }
 
     private String stackTraceToString(StackTraceElement[] stackTrace) {
