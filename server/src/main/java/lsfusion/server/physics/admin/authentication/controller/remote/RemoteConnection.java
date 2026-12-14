@@ -187,6 +187,11 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         return customizeLM;
     }
 
+    @Override
+    protected SecurityPolicy getSecurityPolicy() {
+        return securityPolicy;
+    }
+
     private void initUser(AuthenticationToken token, UserInfo userInfo, DataSession session, ExecutionStack stack) throws SQLException, SQLHandledException {
         this.token = token;
         user = securityManager.getUser(securityManager.parseToken(token), session);

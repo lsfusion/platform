@@ -118,6 +118,7 @@ import lsfusion.server.logics.property.data.SessionDataProperty;
 import lsfusion.server.physics.dev.id.name.CompoundNameUtils;
 import lsfusion.server.data.type.TypeSerializer;
 import lsfusion.server.physics.admin.authentication.controller.remote.RemoteConnection;
+import lsfusion.server.physics.admin.authentication.security.policy.SecurityPolicy;
 
 import javax.swing.*;
 import java.io.*;
@@ -1280,6 +1281,11 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     @Override
     protected EvalScriptingLogicsModule getCustomizeLM() {
         return form.entity.getCustomizeLM(form.openerLM);
+    }
+
+    @Override
+    protected SecurityPolicy getSecurityPolicy() {
+        return form.securityPolicy;
     }
 
     // API gate, delegating to the single core impl in RemoteConnection (enableAPI / @api / canDeriveAPIAccess +

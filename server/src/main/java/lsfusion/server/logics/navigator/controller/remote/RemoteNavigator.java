@@ -42,7 +42,6 @@ import lsfusion.server.data.value.DataObject;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.logics.BusinessLogics;
-import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.LogicsInstance;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.controller.context.ExecutionEnvironment;
@@ -608,17 +607,6 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
     public void deactivateAndCloseLater(boolean confirmedClient) {
         active = false;
         super.deactivateAndCloseLater(confirmedClient);
-    }
-
-    // the navigator this client draws : that of the module of its user's customization, or of the logics'. The code of
-    // the customization is read once for a client, as it starts, so what the client clicks is found in what it was sent
-    private NavigatorEntity getNavigator() {
-        LogicsModule module = customizeLM != null ? customizeLM : businessLogics.LM;
-        return module.getNavigator();
-    }
-
-    private ImOrderMap<NavigatorElement, List<String>> getNavigatorTreeObjects() {
-        return getNavigator().getRoot().getChildrenMap(securityPolicy);
     }
 
     private ImOrderSet<AbstractWindow> getWindows() {

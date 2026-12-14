@@ -1676,6 +1676,14 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(noArguments, noArguments.startsWith("lsfusion_eval error: ") && noArguments.contains("'script' is required"));
         String missing = call("lsfusion_files_read", "{\"path\":\"/ui/UiWebMCPNoSuchFile.lsf\"}");
         assertTrue(missing, missing.startsWith("lsfusion_files_read error: "));
+        // an action that is none, where the name is a navigator element's - a form's -, is said to be one, which the
+        // navigator activates
+        assertEquals("lsfusion_exec error: Action was not found: UiWebMCP.uiWebMCP; it names a navigator element, which the navigator's controller activates (activate)",
+                call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCP\"}"));
+        assertEquals("lsfusion_exec error: Action was not found: UiWebMCP.uiWebMCPNoSuchAction", call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPNoSuchAction\"}"));
+        // ... and not a folder's, which is not taken for an action - the root's neither, which no window draws
+        assertEquals("lsfusion_exec error: Action was not found: UiWebMCP.uiWebMCPFolder", call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPFolder\"}"));
+        assertEquals("lsfusion_exec error: Action was not found: System.root", call("lsfusion_exec", "{\"action\":\"System.root\"}"));
     }
 
     // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON - and what

@@ -18,10 +18,12 @@ import lsfusion.server.logics.action.controller.stack.EExecutionStackRunnable;
 import lsfusion.server.logics.action.controller.stack.ExecutionStack;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.admin.authentication.controller.remote.RemoteConnection;
+import lsfusion.server.physics.admin.authentication.security.policy.SecurityPolicy;
 import lsfusion.server.physics.admin.mcp.MCPEvalTool;
 import lsfusion.server.physics.dev.integration.external.to.CallHTTPAction;
 import lsfusion.base.Pair;
 import lsfusion.base.Result;
+import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.ConnectionContext;
 import lsfusion.server.data.sql.exception.SQLHandledException;
@@ -46,6 +48,8 @@ import lsfusion.server.logics.classes.data.ParseException;
 import lsfusion.server.logics.classes.data.file.FileClass;
 import lsfusion.server.logics.classes.data.file.JSONClass;
 import lsfusion.server.logics.form.interactive.changed.FormChanges;
+import lsfusion.server.logics.navigator.NavigatorElement;
+import lsfusion.server.logics.navigator.NavigatorEntity;
 import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.data.SessionDataProperty;
 import lsfusion.server.physics.dev.id.resolve.ExternalLAPResolver;
@@ -366,8 +370,9 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
             ClientAction terminal;
             try {
                 ControllerResolved resolved = resolveController(action, true); // form API allow-list first (RemoteForm), then global
-                if(resolved.lap == null)
-                    throw new RuntimeException("Action was not found: " + action);
+                if(resolved.lap == null) // a name of a navigator element - a form's, taken for the action that opens it - is said to be one
+                    throw new RuntimeException("Action was not found: " + action + (isNavigatorElement(action)
+                            ? "; it names a navigator element, which the navigator's controller activates (activate)" : ""));
                 if(!resolved.formAuthorized) // an allow-listed form API entry skips the @api/enableAPI gate
                     controllerGate(resolved.lap.getActionOrProperty().hasAnnotation("api"));
                 terminal = runControllerAction((LA<?>) resolved.lap, params, options, stack);
@@ -417,6 +422,8 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     // (FormEntity.getCustomizeLM : its code's, else what opened it), else the connection's
     // (RemoteConnection.getCustomizeLM : its user's code); null with none
     protected abstract EvalScriptingLogicsModule getCustomizeLM();
+    // the security policy of the user a request is made for : the connection's, the form's
+    protected abstract SecurityPolicy getSecurityPolicy();
     protected abstract void controllerGate(boolean apiAnnotation);
     protected abstract ClientAction runControllerRequest(ExecutionStack stack, ControllerBody body) throws SQLException, SQLHandledException, ParseException, IOException;
 
@@ -443,6 +450,22 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     protected ExternalLAPResolver getExternalLAPResolver() {
         EvalScriptingLogicsModule customizeLM = getCustomizeLM();
         return customizeLM != null ? customizeLM : getControllerBL();
+    }
+    // ... and the navigator there : that of the code's module, else the logics'. The code of a connection's customization
+    // is read once for a client, as it starts, so what the client clicks is found in what it was sent
+    protected NavigatorEntity getNavigator() {
+        EvalScriptingLogicsModule customizeLM = getCustomizeLM();
+        return (customizeLM != null ? customizeLM : getControllerBL().LM).getNavigator();
+    }
+    // ... and what of it the user's client is sent : the elements the user may open, and the folders above them
+    protected ImOrderMap<NavigatorElement, List<String>> getNavigatorTreeObjects() {
+        return getNavigator().getRoot().getChildrenMap(getSecurityPolicy());
+    }
+    // ... and whether a name is of one of them that runs something - a form, an action -, which a name given for an
+    // action can be taken for: not of a folder, the root among them
+    private boolean isNavigatorElement(String canonicalName) {
+        NavigatorElement element = getNavigator().getElement(canonicalName);
+        return element != null && element.isLeafElement() && getNavigatorTreeObjects().containsKey(element);
     }
 
     private ClientAction runControllerAction(LA<?> la, Object[] params, String options, ExecutionStack stack) throws SQLException, SQLHandledException, ParseException, IOException {
