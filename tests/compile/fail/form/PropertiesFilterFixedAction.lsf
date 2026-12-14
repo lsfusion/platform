@@ -1,0 +1,14 @@
+MODULE PropertiesFilterFixedAction;
+
+REQUIRE System;
+
+// an action has no value to be a condition: an action on the form with the FILTER FIXED option failed an assertion
+// (a ClassCastException without -ea) instead of an error at the option (#2063)
+CLASS PropertiesFilterFixedActionItem;
+propertiesFilterFixedActionName = DATA STRING (PropertiesFilterFixedActionItem);
+propertiesFilterFixedActionShow(PropertiesFilterFixedActionItem i) { MESSAGE propertiesFilterFixedActionName(i); }
+
+FORM propertiesFilterFixedActionItems
+    OBJECTS i = PropertiesFilterFixedActionItem
+    PROPERTIES(i) propertiesFilterFixedActionName, propertiesFilterFixedActionShow FILTER FIXED
+;

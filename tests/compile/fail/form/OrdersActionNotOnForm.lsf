@@ -1,0 +1,15 @@
+MODULE OrdersActionNotOnForm;
+
+REQUIRE System;
+
+// a call of an action is no expression, so ORDERS takes it only as the name of an action on the form: one that is not
+// on the form crashed the compiler with a NullPointerException instead of an error at the entry (#2063)
+CLASS OrdersActionNotOnFormItem;
+ordersActionNotOnFormName = DATA STRING (OrdersActionNotOnFormItem);
+ordersActionNotOnFormShow(OrdersActionNotOnFormItem i) { MESSAGE ordersActionNotOnFormName(i); }
+
+FORM ordersActionNotOnFormItems
+    OBJECTS i = OrdersActionNotOnFormItem
+    PROPERTIES(i) ordersActionNotOnFormName
+    ORDERS ordersActionNotOnFormShow(i), ordersActionNotOnFormName(i)
+;

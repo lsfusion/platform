@@ -1,0 +1,15 @@
+MODULE OrdersFixedActionAlias;
+
+REQUIRE System;
+
+// an action has no value to order by: an action on the form as a fixed order, here by its alias, failed an assertion
+// (a ClassCastException without -ea) instead of an error at the entry (#2063)
+CLASS OrdersFixedActionAliasItem;
+ordersFixedActionAliasName = DATA STRING (OrdersFixedActionAliasItem);
+ordersFixedActionAliasShow(OrdersFixedActionAliasItem i) { MESSAGE ordersFixedActionAliasName(i); }
+
+FORM ordersFixedActionAliasItems
+    OBJECTS i = OrdersFixedActionAliasItem
+    PROPERTIES(i) ordersFixedActionAliasName, show = ordersFixedActionAliasShow
+    ORDERS show FIXED, ordersFixedActionAliasName(i)
+;

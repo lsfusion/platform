@@ -670,6 +670,8 @@ public class ScriptingFormEntity {
         Boolean descending = options.getDescending();
         if(descending != null) {
             if (nvl(options.getFixedOrder(), false)) {
+                if (!property.isStaticProperty()) // an action
+                    LM.getErrLog().emitFixedActionError(LM.getParser(), property.getSID(), "order");
                 form.addFixedOrder(property.getOrder(), descending, version);
             } else {
                 form.addDefaultOrder(property, descending, version);
@@ -700,6 +702,8 @@ public class ScriptingFormEntity {
         Boolean filter = options.getFilter();
         if(filter != null && filter) {
             if (nvl(options.getFixedFilter(), false)) {
+                if (!property.isStaticProperty()) // an action
+                    LM.getErrLog().emitFixedActionError(LM.getParser(), property.getSID(), "filter");
                 form.addFixedFilter(new FilterEntity<>(property.getAssertStaticProperty(), true), version);
             } else {
                 form.addUserFilter(property, version);
@@ -761,17 +765,30 @@ public class ScriptingFormEntity {
         return property;
     }
 
+    public void checkScriptedFilter(ScriptingLogicsModule.PropertyDrawOrPropertyExpr property) throws ScriptingErrorLog.SemanticErrorException {
+        if (nvl(property.fixed, true)) {
+            if (property.propertyDraw != null) {
+                if (!property.propertyDraw.isStaticProperty()) // an action on the form
+                    LM.getErrLog().emitFixedActionError(LM.getParser(), property.propertyDraw.getSID(), "filter");
+            } else if (property.propertyExpr.getLP() == null) // a bare object
+                LM.getErrLog().emitObjectFilterError(LM.getParser(), property.mapping.single());
+        }
+    }
+
+    public void checkScriptedOrder(ScriptingLogicsModule.PropertyDrawOrPropertyExpr property) throws ScriptingErrorLog.SemanticErrorException {
+        if (nvl(property.fixed, false) && property.propertyDraw != null && !property.propertyDraw.isStaticProperty()) // an action on the form
+            LM.getErrLog().emitFixedActionError(LM.getParser(), property.propertyDraw.getSID(), "order");
+    }
+
     public void addScriptedFilters(List<ScriptingLogicsModule.PropertyDrawOrPropertyExpr> properties, Version version) throws ScriptingErrorLog.SemanticErrorException {
         for (ScriptingLogicsModule.PropertyDrawOrPropertyExpr property : properties) {
             if (nvl(property.fixed, true)) {
                 if (property.propertyDraw != null) {
                     form.addFixedFilter(new FilterEntity<>(property.propertyDraw.getAssertStaticProperty(), true), version);
-                } else if (property.propertyExpr != null) {
+                } else {
                     ImOrderSet<ObjectEntity> mappingObjects = getMappingObjects(property.mapping);
                     checkPropertyParameters(property.propertyExpr.getLP(), mappingObjects);
                     form.addFixedFilter(new FilterEntity(form.addPropertyObject(property.propertyExpr.getLP(), mappingObjects), true), version);
-                } else {
-                    LM.getErrLog().emitUnableToResolveFixedFilterPropertyError(LM.getParser());
                 }
             } else {
                 if (property.propertyDraw != null) {
@@ -901,11 +918,10 @@ public class ScriptingFormEntity {
         if (explicitFixed || (property.fixed == null && propertyDraw == null)) {
             if (property.propertyDraw != null) {
                 form.addFixedOrder(property.propertyDraw.getOrder(), order, first, version);
-            } else if (property.propertyExpr != null) {
-                PropertyObjectEntity<?> fixedOrderProperty = form.addPropertyObject(property.propertyExpr.getLP(), getMappingObjects(property.mapping));
-                form.addFixedOrder(fixedOrderProperty, order, first, version);
             } else {
-                LM.getErrLog().emitUnableToResolveFixedOrderPropertyError(LM.getParser());
+                // checkSingleParam: a bare object orders by its own value
+                PropertyObjectEntity<?> fixedOrderProperty = form.addPropertyObject(LM.checkSingleParam(property.propertyExpr).getLP(), getMappingObjects(property.mapping));
+                form.addFixedOrder(fixedOrderProperty, order, first, version);
             }
         } else if (propertyDraw != null) {
             form.addUserOrder(propertyDraw, order, first, version);
@@ -921,10 +937,20 @@ public class ScriptingFormEntity {
             PropertyDrawEntity propertyDraw = form.getNFPropertyDraw(trivialLA.action.usage.property.name, trivialLA.action.mapping, version);
             if (propertyDraw == null && trivialLA.error != null) // the usage didn't resolve globally either (e.g. an ambiguous name) - throwing that deferred error
                 throw trivialLA.error;
+            if (propertyDraw == null && property == null) // a call of an action, which is no expression
+                LM.getErrLog().emitActionNotOnFormError(LM.getParser(), trivialLA.action.usage.property.name + "(" + String.join(", ", trivialLA.action.mapping) + ")");
             return propertyDraw;
         }
         if (compoundID != null) {
-            return form.getNFPropertyDraw(compoundID.name, version);
+            PropertyDrawEntity propertyDraw = form.getNFPropertyDraw(compoundID.name, version);
+            if (propertyDraw == null && compoundID.error != null) { // neither an object of the form nor the name of a property on it
+                List<String> namesWithObjects = new ArrayList<>();
+                for (PropertyDrawEntity formProperty : form.getNFPropertyDrawsIt(version))
+                    if (compoundID.name.equals(PropertyDrawEntity.getDefaultIntegrationSID(formProperty.getSID())))
+                        namesWithObjects.add(formProperty.getSID());
+                LM.getErrLog().emitNotFormPropertyError(LM.getParser(), compoundID.name, namesWithObjects);
+            }
+            return propertyDraw;
         }
         if (property != null && property.getLP() != null && property.getLP().getActionOrProperty().getName() != null) {
             return form.getNFPropertyDraw(property.getLP().getActionOrProperty().getName(), mapping.toJavaList(), version);

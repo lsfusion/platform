@@ -1,0 +1,15 @@
+MODULE OrdersFormPropertyName;
+
+REQUIRE System;
+
+// ORDERS names a property on the form with its objects or by its alias: the bare name of a property the form shows
+// with an object is neither, and crashed the compiler with a NullPointerException 'mapping is null' instead of an error
+// at the entry (#2063)
+CLASS OrdersFormPropertyNameStage;
+ordersFormPropertyNameSince = DATA DATE (OrdersFormPropertyNameStage);
+
+FORM ordersFormPropertyNameStages
+    OBJECTS s = OrdersFormPropertyNameStage
+    PROPERTIES(s) ordersFormPropertyNameSince
+    ORDERS ordersFormPropertyNameSince
+;

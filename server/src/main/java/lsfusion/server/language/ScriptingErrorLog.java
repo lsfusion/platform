@@ -901,19 +901,32 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, "The action in LIST can only be used for built-in types");
     }
 
-    public void emitUnableToResolveFixedFilterPropertyError(ScriptParser parser) throws SemanticErrorException {
-        emitSimpleError(parser, "Unable to resolve fixed filter property");
-    }
-
     public void emitUnableToResolveUserFilterPropertyError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "Unable to resolve user filter property");
     }
 
-    public void emitUnableToResolveFixedOrderPropertyError(ScriptParser parser) throws SemanticErrorException {
-        emitSimpleError(parser, "Unable to resolve fixed order property");
-    }
-
     public void emitUnableToResolveUserOrderPropertyError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "Unable to resolve user order property");
+    }
+
+    // namesWithObjects - the names on the form of the properties with this name, as name(objects)
+    public void emitNotFormPropertyError(ScriptParser parser, String name, List<String> namesWithObjects) throws SemanticErrorException {
+        if (namesWithObjects.isEmpty())
+            emitSimpleError(parser, format("'%s' is neither an object of the form nor a property on it: a property on the form is named with its objects, as %s(...), or by its alias", name, name));
+        else
+            emitSimpleError(parser, format("'%s' is not a property on the form: use %s or the alias of the form property", name, String.join(" or ", namesWithObjects)));
+    }
+
+    public void emitObjectFilterError(ScriptParser parser, String objectName) throws SemanticErrorException {
+        emitSimpleError(parser, format("object '%s' is not a filter: a filter is a condition on the objects of the form, a property or an expression of them", objectName));
+    }
+
+    public void emitActionNotOnFormError(ScriptParser parser, String action) throws SemanticErrorException {
+        emitSimpleError(parser, format("action '%s' is not on the form: an action cannot be used in an expression, it can only be the name of an action on the form", action));
+    }
+
+    // kind - filter or order
+    public void emitFixedActionError(ScriptParser parser, String action, String kind) throws SemanticErrorException {
+        emitSimpleError(parser, format("action '%s' cannot be a fixed %s: an action cannot be used in an expression", action, kind));
     }
 }

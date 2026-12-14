@@ -1447,16 +1447,26 @@ formFiltersList
 	}
 }
 	:	'FILTERS'
-	    decl=propertyDrawOrPropertyExpr
+	    decl=propertyDrawOrPropertyExprFilter
 		{
 			properties.add($decl.result);
 		}
 	    (','
-	    	decl=propertyDrawOrPropertyExpr
+	    	decl=propertyDrawOrPropertyExprFilter
 	    	{
 	    		properties.add($decl.result);
 	    	}
 	    )*
+	;
+
+// the entry is checked as it is parsed, so that an error points at it, not at the end of the block
+propertyDrawOrPropertyExprFilter returns [PropertyDrawOrPropertyExpr result]
+	:	decl=propertyDrawOrPropertyExpr
+		{
+			$result = $decl.result;
+			if (inMainParseState())
+				$formStatement::form.checkScriptedFilter($result);
+		}
 	;
 
 formHintsList
@@ -1695,7 +1705,12 @@ formOrderByList
 	;
 
 propertyDrawOrPropertyExprWithOrder returns [PropertyDrawOrPropertyExpr result, boolean descending = false]
-	:	decl=propertyDrawOrPropertyExpr { $result = $decl.result; }
+	:	decl=propertyDrawOrPropertyExpr
+		{
+			$result = $decl.result;
+			if (inMainParseState()) // as in propertyDrawOrPropertyExprFilter
+				$formStatement::form.checkScriptedOrder($result);
+		}
 		('DESC' { $descending = true; })?
 	;
 
@@ -1709,7 +1724,8 @@ propertyDrawOrPropertyExpr returns [PropertyDrawOrPropertyExpr result = new Prop
 	:	expr=propertyExpressionOrTrivialLAOrCompoundID[context, null]
 		{
 			if (inMainParseState()) {
-				if ($expr.property.getLP() != null)
+				// a bare name that is no object, and a call of an action, give no mapping: they can only name a property or an action on the form
+				if ($expr.property != null && ($expr.id == null || $expr.id.error == null))
 					$result.mapping = self.getUsedNames(context, $expr.property.usedParams);
 				$result.propertyDraw = $formStatement::form.getUserPropertyDraw($result.mapping, $expr.property, $expr.la, $expr.id, self.getVersion());
 				$result.propertyExpr = $expr.property;

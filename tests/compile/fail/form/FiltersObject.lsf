@@ -1,0 +1,14 @@
+MODULE FiltersObject;
+
+REQUIRE System;
+
+// an object of the form is no filter: it crashed the compiler with a NullPointerException 'mapping is null' instead
+// of an error at the entry, which here is not the end of the block, as a filter follows it (#2063)
+CLASS FiltersObjectItem;
+filtersObjectName = DATA STRING (FiltersObjectItem);
+
+FORM filtersObjectItems
+    OBJECTS i = FiltersObjectItem
+    PROPERTIES(i) filtersObjectName
+    FILTERS i, filtersObjectName(i)
+;

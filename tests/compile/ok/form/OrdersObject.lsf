@@ -1,0 +1,24 @@
+MODULE OrdersObject;
+
+REQUIRE System;
+
+// an object of the form in ORDERS is a fixed order by the object itself: as the last key after a property, and as the
+// only key of a group of a built-in class. Both crashed the compiler with a NullPointerException 'mapping is null'
+// positioned at the end of the FORM statement (#2063)
+CLASS OrdersObjectStage;
+ordersObjectSince = DATA DATE (OrdersObjectStage);
+
+FORM ordersObjectStages
+    OBJECTS s = OrdersObjectStage
+    PROPERTIES(s) ordersObjectSince
+    ORDERS ordersObjectSince(s), s DESC
+;
+
+ordersObjectWorkday = DATA BOOLEAN (INTEGER);
+
+FORM ordersObjectWorkdays
+    OBJECTS d = INTEGER
+    PROPERTIES(d) ordersObjectWorkday
+    FILTERS ordersObjectWorkday(d)
+    ORDERS d DESC
+;

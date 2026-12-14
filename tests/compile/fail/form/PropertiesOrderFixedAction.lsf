@@ -1,0 +1,14 @@
+MODULE PropertiesOrderFixedAction;
+
+REQUIRE System;
+
+// an action has no value to order by: an action on the form with the ORDER FIXED option failed an assertion
+// (a ClassCastException without -ea) instead of an error at the option (#2063)
+CLASS PropertiesOrderFixedActionItem;
+propertiesOrderFixedActionName = DATA STRING (PropertiesOrderFixedActionItem);
+propertiesOrderFixedActionShow(PropertiesOrderFixedActionItem i) { MESSAGE propertiesOrderFixedActionName(i); }
+
+FORM propertiesOrderFixedActionItems
+    OBJECTS i = PropertiesOrderFixedActionItem
+    PROPERTIES(i) propertiesOrderFixedActionName, propertiesOrderFixedActionShow ORDER FIXED
+;

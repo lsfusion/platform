@@ -1,0 +1,15 @@
+MODULE FiltersActionOnForm;
+
+REQUIRE System;
+
+// an action has no value to be a condition: an action on the form in FILTERS, where an entry is a fixed filter by
+// default, crashed the compiler with a NullPointerException instead of an error at the entry (#2063)
+CLASS FiltersActionOnFormItem;
+filtersActionOnFormName = DATA STRING (FiltersActionOnFormItem);
+filtersActionOnFormShow(FiltersActionOnFormItem i) { MESSAGE filtersActionOnFormName(i); }
+
+FORM filtersActionOnFormItems
+    OBJECTS i = FiltersActionOnFormItem
+    PROPERTIES(i) filtersActionOnFormName, filtersActionOnFormShow
+    FILTERS filtersActionOnFormShow(i), filtersActionOnFormName(i)
+;
