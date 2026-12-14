@@ -603,7 +603,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
     }
 
     // what goes over the rows of a table or a tree (GGridProperty): its toolbar, its FILTERS box with the filters it
-    // holds, its filter controls and its additional orders editor
+    // holds, its filter controls and its optional orders editor
     private void convertChrome(GGridProperty table, ClientToolbar toolbar, ClientContainer filtersContainer, ClientFilterControls filterControls, ClientOrders orders, List<ClientFilter> filters) {
         table.toolbar = convertOrCast(toolbar);
         table.filtersContainer = convertOrCast(filtersContainer);

@@ -56,11 +56,20 @@ DESIGN uiRorBoard {
 uiRorPings 'Pings' = DATA LOCAL INTEGER ();
 uiRorPing 'Ping' () { uiRorPings() <- uiRorPings() (+) 1; }
 
-FORM uiRorClassic 'Classic'
+FORM uiRorHeader 'Header'
     OBJECTS c = UiRorItem
     PROPERTIES(c) READONLY cName = uiRorName, cPrice = uiRorPrice, cQty = uiRorQty
     FILTERS uiRorShown(c)
     ORDERS cPrice, cName DESC
+    PROPERTIES() uiRorPing
+    PROPERTIES() READONLY uiRorPings
+;
+
+// the platform's grid with the sortings placed apart, initially empty
+FORM uiRorClassic 'Classic'
+    OBJECTS c = UiRorItem
+    PROPERTIES(c) READONLY cName = uiRorName, cQty = uiRorQty
+    FILTERS uiRorShown(c)
     PROPERTIES() uiRorPing
     PROPERTIES() READONLY uiRorPings
 ;
@@ -239,6 +248,7 @@ onWebClientInit() + {
 NAVIGATOR {
     NEW FOLDER uiRor 'UI React orders' WINDOW toolbar {
         NEW uiRorBoard;
+        NEW uiRorHeader;
         NEW uiRorClassic;
         NEW uiRorState;
         NEW uiRorInit;

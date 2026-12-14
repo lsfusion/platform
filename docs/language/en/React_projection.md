@@ -17,7 +17,7 @@ A page may be built of several React containers laid out by ordinary `DESIGN` co
 
 Every property, group and container the projection includes is an object in `data`: read a value as `.value` and its attributes as sibling fields, and read a list property's column attributes at `data.<group>.<prop>`. A container's entries for properties and components are design data: each of them is there from the start, and whether the form shows it now is its [`hidden`](#display-options) field, never whether it is there.
 
-`data` contains a group when the view draws a PART of that group, and holds exactly the parts it draws. A part of a group, or of a [tree](React_trees_sortings_selection.md#trees), is projected — its data, and the controller members that change it — in the React container where that part's component is, on the node of its group or tree there:
+`data` contains a group when the view draws a part of that group. The node of a group or [tree](React_trees_sortings_selection.md#trees) contains the data for each part the view draws. The view's controller has the members for the parts it can change.
 
 | Component | Part | Node |
 | --- | --- | --- |
@@ -31,6 +31,8 @@ Every property, group and container the projection includes is an object in `dat
 | `TOOLBARSYSTEM(<group>)` | The [toolbar](React_filters_and_toolbar.md#toolbar) | `data.<group>` |
 | The tree, `GRID(TREE <tree>)` | The [tree](React_trees_sortings_selection.md#trees)'s current row, the opening of its current node, its [sortings](React_trees_sortings_selection.md#orders) and `orderProperties` | `data.<tree>` |
 | What `FILTERS(TREE <tree>)` holds, `FILTERCONTROLS(TREE <tree>)`, `TOOLBARSYSTEM(TREE <tree>)` | A [tree](React_trees_sortings_selection.md#trees)'s user filters, its [filter controls and toolbar](React_filters_and_toolbar.md#tree-toolbar) | `data.<tree>` |
+
+A view that draws the rows always gets `orders` and `orderProperties` on the group or tree node. By default, it also gets [`orders.change(...)`](React_trees_sortings_selection.md#orders-change). If the design places `ORDERS`, only the view that draws that component gets the member.
 
 A group in `PANEL`, `TOOLBAR` or `POPUP` view has [a node without rows](#node-without-rows). The platform shows no sortings, user filters, filter controls or toolbar for it.
 

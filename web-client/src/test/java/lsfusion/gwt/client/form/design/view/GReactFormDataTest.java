@@ -3405,11 +3405,12 @@ public class GReactFormDataTest extends GWTTestCase {
     public void testSortingsAreOnTheNodeWhereTheRowsAre() {
         Fixture f = new Fixture();
         assertEquals(0, length(field(f.node(), "orders"))); // always there, empty while sorted by nothing
+        assertNotNull(field(member(f.sa, "items", "orders"), "change"));
         assertNull(field(field(f.snapshots[1], "items"), "orders")); // b holds a panel property of the group, no rows
     }
 
-    // ORDERS is an additional scope of the one state: its editor gets the list and the sortable properties even
-    // with no rows there, while the rows keep them. Both server reports and optimistic changes reach both parts.
+    // only the view drawing ORDERS gets the member. Both it and the rows get the list and the sortable properties,
+    // and both see the server's reports and optimistic changes
     public void testOrdersAreProjectedWhereTheirComponentAndRowsAreDrawn() {
         Fixture f = new Fixture(fixture -> {
             fixture.ordersIn(fixture.c);
@@ -3420,6 +3421,7 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject editor = field(f.snapshots[2], "items");
         assertEquals(0, length(field(editor, "orders")));
         assertFalse(own(editor, "list"));
+        assertFalse(own(field(f.sa.controller, "items"), "orders"));
         JavaScriptObject properties = field(editor, "orderProperties");
         assertEquals(3, length(properties));
         assertEquals("price", text(at(properties, 0), "property"));
@@ -3435,7 +3437,7 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         assertEquals("price", text(at(field(field(f.snapshots[2], "items"), "orders"), 0), "property"));
         assertTrue(isFalse(at(field(f.node(), "orders"), 0), "desc"));
-        callChange(field(field(f.sc.controller, "items"), "orders"), parse("{\"property\": \"price\", \"desc\": true}"));
+        assertSame(f.requestPromise, callChange(member(f.sc, "items", "orders"), parse("{\"property\": \"price\", \"desc\": true}")));
         f.projection.flush();
         assertTrue(flag(at(field(f.node(), "orders"), 0), "desc"));
         assertTrue(flag(at(field(field(f.snapshots[2], "items"), "orders"), 0), "desc"));
@@ -3460,6 +3462,7 @@ public class GReactFormDataTest extends GWTTestCase {
         Fixture f = new Fixture(fixture -> fixture.ordersIn(fixture.a));
         assertSame(GUserOrdersController.NONE, f.controllers.ordersComponents.get(f.group.grid));
         assertEquals(3, length(field(f.node(), "orderProperties")));
+        assertNotNull(field(member(f.sa, "items", "orders"), "change"));
         assertNodeReserved("the orders with rows", f.node(), field(f.sa.controller, "items"), "price,quantity,panel",
                 ReactProjectionNames.NODE_OWN, ReactProjectionNames.GRID_PART, ReactProjectionNames.VIEW_FILTERS_PART,
                 ReactProjectionNames.SELECTION_PART, ReactProjectionNames.ORDERS_PART);
@@ -3473,6 +3476,8 @@ public class GReactFormDataTest extends GWTTestCase {
             f.ownView(f.group.grid.orders);
         });
         assertNotNull(field(field(own.ownData(own.group.grid.orders), "items"), "orders"));
+        assertNotNull(field(member(own.ownStates.get(own.group.grid.orders), "items", "orders"), "change"));
+        assertNull(member(own.sa, "items", "orders"));
         assertNull(field(own.snapshots[2], "items"));
         Fixture platform = new Fixture(f -> {
             f.ordersIn(f.c);
@@ -3480,6 +3485,10 @@ public class GReactFormDataTest extends GWTTestCase {
         });
         assertNull(field(platform.snapshots[2], "items"));
         assertNotNull(field(platform.node(), "orders"));
+        assertNull(member(platform.sa, "items", "orders"));
+        assertSame(platform.requestPromise, call(field(platform.sa.controller, "form"), "changeOrders", "items",
+                parse("{\"property\": \"price\", \"desc\": true}")));
+        assertTrue(flag(at(field(platform.node(), "orders"), 0), "desc"));
     }
 
     // an orders-only view beside a tree gets one list, grouped top down and named as its filters name properties
@@ -3491,6 +3500,7 @@ public class GReactFormDataTest extends GWTTestCase {
         });
         f.projection.flush();
         JavaScriptObject data = field(f.sb.data, "t");
+        assertNull(member(f.sa, "t", "orders"));
         JavaScriptObject properties = field(data, "orderProperties");
         assertEquals("cat.rank", text(at(properties, 0), "property"));
         assertEquals("item.price", text(at(properties, 1), "property"));

@@ -8,7 +8,7 @@ import lsfusion.gwt.client.base.view.popup.PopupMenuPanel;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.view.Column;
 
-// the platform's additional orders editor: the chips keep the list's priority, a click reverses the direction and
+// the platform's orders editor: the chips keep the list's priority, a click reverses the direction and
 // the cross removes that order. The menu is rebuilt when opened, from the columns the table shows then.
 public final class GOrdersView extends FlexPanel {
     private final GPlatformOrdersController controller;

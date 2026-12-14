@@ -168,23 +168,27 @@ By default, `ORDERS(g)` is in no container. To place it in a separate container,
 
 The web client's standard editor shows the sorted columns as buttons in priority order. Click a button to reverse the direction, `×` to remove the sorting, or `+` to add a visible sortable column. Sortings the editor cannot show keep their places.
 
-The header continues to work. A change in the editor or a click on the header updates every view of the same sortings. A pivot table's own column sorting is separate.
+Once the design places `ORDERS(g)`, only this editor changes the sortings in the web client. The column headers show the sort indicators. Double-clicking a header, even with Ctrl or Shift, leaves the sortings unchanged. A pivot table's own column sorting is separate.
 
 #### Sorting changes {#orders-change}
 
-`controller.<group>.orders.change(...)` is a member where `orders` is, and only there. It changes **one** sorting,
-leaving the group's other sortings and their priority alone. An existing sorting by a property or one of its columns
-keeps its priority when its direction changes. A new sorting is appended. An order without `desc` removes the sorting
-it names. An array — `controller.<group>.orders.change(orders)` — states the list as a whole, so what it leaves out
-stops sorting the group.
+The design determines which view gets `controller.<group>.orders.change(...)`.
+
+- By default, the view that draws the rows gets the member.
+- If the design places `ORDERS(g)`, only the view that draws it gets the member. A separate view of the rows keeps `orders` and `orderProperties` as data for displaying the sortings. If the platform draws the editor, no React view gets the member.
+- If one view draws both the rows and `ORDERS(g)`, it gets one list and one member.
+
+The [form controller](Form_and_navigator_controllers.md#across-containers) can change the sortings by name with `controller.form.changeOrders('g', …)` in any of these cases.
+
+`controller.<group>.orders.change(order)` changes **one** sorting. A sorting by a property or one of its columns keeps its priority when its direction changes. A new sorting goes at the end of the list. An entry without `desc` removes the sorting it names.
+
+`controller.<group>.orders.change(orders)` takes an array that replaces the whole list. It removes any sortings omitted from the array.
 
 The controller refuses an unknown property, a column that the property does not have, and a list that names the same
 property and column twice. A property grouped in columns requires `column`. Every other property is named by
 `property` alone.
 
-A change through the controller is sent at once, as the group's whole list — the same request a click on a standard
-header sends —, and `orders` shows it straight away, before the rows sorted by it come back; an answer to a request made
-before it does not take it back.
+The controller sends the group's entire list immediately. Every view of the sortings updates `orders` before the sorted rows arrive. A response to an earlier request leaves the change in place.
 
 #### A tree's sortings {#tree-orders}
 
@@ -195,10 +199,11 @@ Like its [user filters](React_filters_and_toolbar.md#filters), a [tree](#trees)'
 
 Both lists name each property by its group's name and its own, as in `c.name`. The groups' nodes have neither list.
 
-`controller.<tree>.orders.change(...)` changes them the same way: one order merges into
-its group's sortings, and an array states the tree's whole list — each group gets the entries on its own properties, and
-a group none of them names stops being sorted. The lists of all its groups are sent together, in one request, as
-its user filters are: its `Promise` is that request's, rejected when the sorting of any group fails.
+By default, the view that draws the tree's rows gets `controller.<tree>.orders.change(...)`. If the design places `ORDERS(TREE t)`, only the view that draws this editor gets the member.
+
+A single entry changes one sorting in its group. An array replaces the tree's whole list. Each group gets the entries for its own properties. A group with no entries in the array loses all its sortings.
+
+As with user filters, the controller sends all the groups' lists in one request. The request's `Promise` is rejected if sorting fails for any group.
 
 #### The content of `orders` {#orders-content}
 

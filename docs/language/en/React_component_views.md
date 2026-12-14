@@ -94,7 +94,7 @@ The component of a group draws the rows of the group where the platform's table 
 The component is given its one group, with no name above it:
 
 - `data` is the group's node, as a container that draws the group's rows has it under the group's name ([Projection reading](React_projection.md#reading)) — its rows (`data.list`, `data.byKey`, `data.keys`), the entries of its properties, its [sortings](React_trees_sortings_selection.md#orders), `orderProperties` and [view filters](React_filters_and_toolbar.md#view-filters), and the `OPTIONS` of the group as `data.options`;
-- `controller` is the group's [member](React_view_controller.md#members) — `change(row)`, `orders.change(...)`, `viewFilters.change(...)` and a member per property —, with the form's controller as `controller.form` and `controller.batch`.
+- `controller` is the group's [member](React_view_controller.md#members). It includes `change(row)`, `viewFilters.change(...)`, a member per property, the form's controller as `controller.form` and `controller.batch`. It includes `orders.change(...)` only if the design leaves `ORDERS(g)` unplaced.
 
 [`List`](React_rendering.md#rendering-rows) and [`BucketScope`](React_rendering.md#bucketing) are given no `group` there. A property the form gives a view of its own — `NOCUSTOM`, or a `CUSTOM` render function — is not drawn by the component but placed by it in each row, without the group prefix, for example [`<Platform name="quantity" row={row}/>`](React_platform_components.md#live-editor) or, for a [grouped property](React_trees_sortings_selection.md#columns), `<Platform name="quantity" row={row} column={column}/>`; the component places nothing else.
 

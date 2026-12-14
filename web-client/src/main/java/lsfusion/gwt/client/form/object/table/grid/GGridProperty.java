@@ -25,7 +25,7 @@ import java.util.function.Function;
 
 // a TABLE - the grid of a list's group not in a tree (GGrid), or a tree, one for all its groups (GTreeGroup) -: what
 // draws the rows, and what goes over them: its toolbar, its FILTERS box with the filters it holds, and its filter
-// controls and its additional orders editor (as the server's GridPropertyView has them)
+// controls and its optional orders editor (as the server's GridPropertyView has them)
 public abstract class GGridProperty extends GComponent {
 
     public GToolbar toolbar;

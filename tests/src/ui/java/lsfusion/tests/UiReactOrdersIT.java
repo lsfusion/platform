@@ -127,7 +127,7 @@ public class UiReactOrdersIT extends UiTest {
     public void theGridDrawsTheFormsSortingsAndAHeaderSortsByADoubleClick() throws Exception {
         String s = seed();
         List<String> sent = requests();
-        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorClassic");
+        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorHeader");
         Locator names = column(form, "cName");
         assertThat(names).hasText(new String[] {"Banana " + s, "Apple " + s, "Cherry " + s});
         assertArrows(form, "cName desc", "cPrice asc");
@@ -158,23 +158,33 @@ public class UiReactOrdersIT extends UiTest {
         close(form);
     }
 
-    // ORDERS(c) is an additional editor of the header's state: a header sort appears as a chip, and removing the
-    // chip removes the header's indicator and the sorting the form sends to the server.
+    // with ORDERS(c) in the design only the editor sorts. The header shows what the editor adds and removes
     @Test
-    public void theOrdersEditorShowsAndRemovesAHeaderSorting() throws Exception {
-        seed();
+    public void onlyTheOrdersEditorChangesTheSortingShownInTheHeader() throws Exception {
+        String s = seed();
         List<String> sent = requests();
         Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorClassic");
-        header(form, "cQty").dblclick();
         Locator chips = form.locator(".orders-chip");
+        assertArrows(form);
+        header(form, "cQty").dblclick();
+        assertArrows(form);
+        assertThat(chips).hasCount(0);
+
+        form.locator(".orders-add").click();
+        page.locator(".lsf-dropdown .dropdown-item:visible").filter(new Locator.FilterOptions().setHasText("Qty")).click();
         assertThat(chips).hasCount(1);
         assertThat(chips).containsText("Qty ▲");
+        assertArrows(form, "cQty asc");
+        assertThat(column(form, "cName")).hasText(new String[] {"Cherry " + s, "Apple " + s, "Banana " + s});
+        header(form, "cQty").dblclick();
+        assertArrows(form, "cQty asc");
+
         chips.locator(".orders-remove").click();
         assertThat(chips).hasCount(0);
         assertArrows(form);
         action(form, "uiRorPing").click();
         assertThat(value(form, "uiRorPings")).hasText("1");
-        assertEquals("the header and editor's requests", 2, countActions(sent, "SetPropertyOrders"));
+        assertEquals("only the editor's requests", 2, countActions(sent, "SetPropertyOrders"));
         close(form);
     }
 
@@ -185,7 +195,7 @@ public class UiReactOrdersIT extends UiTest {
     public void aHeadersSortingIsShownBeforeTheAnswer() throws Exception {
         String s = seed();
         List<String> sent = requests();
-        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorClassic");
+        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorHeader");
         Locator names = column(form, "cName");
         header(form, "cName").dblclick();
         assertThat(names).hasText(new String[] {"Apple " + s, "Banana " + s, "Cherry " + s});
@@ -209,7 +219,7 @@ public class UiReactOrdersIT extends UiTest {
     @Test
     public void aGridShownAgainAfterAPivotDrawsTheSortings() throws Exception {
         String s = seed();
-        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorClassic");
+        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorHeader");
         Locator names = column(form, "cName");
         header(form, "cName").dblclick();
         assertThat(names).hasText(new String[] {"Apple " + s, "Banana " + s, "Cherry " + s});

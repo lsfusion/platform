@@ -44,12 +44,16 @@ public abstract class GGridSortableHeaderManager {
     }
 
     // a click asks for the orders of the column's group changed by it, which are shown once the form has them - on a
-    // column the design says not to sort by (noSort) nothing is asked; null is a tree's expand column
+    // column the design says not to sort by (noSort) nothing is asked; null is a tree's expand column. Where the
+    // design places ORDERS the header only shows the sortings
     public final void changeOrder(Column column, GOrder modiType) {
         if (column == null || column.property.noSort)
             return;
 
         GGroupObject group = column.property.groupObject;
+        if (group.getDrawComponent().orders.isInForm())
+            return;
+
         LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>(getOrders(group));
         switch (modiType) {
             case REPLACE:

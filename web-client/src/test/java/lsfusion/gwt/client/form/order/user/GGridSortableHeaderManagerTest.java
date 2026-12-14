@@ -1,8 +1,12 @@
 package lsfusion.gwt.client.form.order.user;
 
 import com.google.gwt.junit.client.GWTTestCase;
+import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.table.GOrders;
+import lsfusion.gwt.client.form.object.table.grid.GGrid;
+import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.view.Column;
 
@@ -31,6 +35,12 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
 
     @Override protected void gwtSetUp() {
         items = group(10); lines = group(11);
+        items.grid = new GGrid();
+        items.grid.groupObject = items;
+        items.grid.orders = new GOrders();
+        lines.parent = new GTreeGroup();
+        lines.parent.groups.add(lines);
+        lines.parent.orders = new GOrders();
         price = column(items, 20, false);
         name = column(items, 21, false);
         sku = column(items, 22, true); // a column the design says not to sort by
@@ -124,6 +134,25 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
         assertEquals(orders(price, false), asked);
         manager.headerClicked(0, false, true);
         assertEquals(orders(), asked);
+    }
+
+    // where the design places ORDERS the grid's header and the tree's still show the form's sortings, but a
+    // click on either asks for nothing
+    public void testPlacedOrdersLeaveOnlyTheIndicatorsInTheHeader() {
+        GContainer main = new GContainer();
+        main.main = true;
+        items.grid.orders.container = main;
+        lines.parent.orders.container = main;
+        formOrders.put(items, orders(price, true));
+        formOrders.put(lines, orders(line, false));
+        manager.headerClicked(0, false, false);
+        manager.headerClicked(1, true, false);
+        manager.headerClicked(0, true, false);
+        manager.headerClicked(0, false, true);
+        manager.headerClicked(3, false, false);
+        assertNull(asked);
+        assertEquals(Boolean.TRUE, manager.getSortDirection(0));
+        assertEquals(Boolean.FALSE, manager.getSortDirection(3));
     }
 
     // a column of another group - a tree's header has the columns of all its groups - asks for that group's orders,

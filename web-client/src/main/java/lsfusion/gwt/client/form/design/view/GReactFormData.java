@@ -480,7 +480,7 @@ public class GReactFormData {
     public GFilterControlsController createFilterControlsController(GGridProperty table, Supplier<GFilterControlsController> platform) {
         return reactOrPlatform(filterControlsScope(table), state -> new FilterControlsPart(state.getOrCreateTableNode(table)), platform);
     }
-    // ... and its ORDERS, an additional presentation of the sortings. The rows keep theirs: where both are drawn
+    // ... and its ORDERS, the editor of the sortings. The rows keep the list: where both are drawn
     // by the same view, TablePart has already made the one part of that scope. Else the part goes on the table's node
     // where ORDERS is drawn, or the platform makes its editor, only where the design places the component.
     public GUserOrdersController createOrdersController(GGridProperty table, Supplier<GUserOrdersController> platform) {
@@ -1241,6 +1241,12 @@ public class GReactFormData {
         void initialize() {
             super.initialize();
             setField(node.edit(), "orderProperties", getOrderProperties(form, table, list::canList));
+        }
+        // the rows keep the list for their indicators. The member goes with ORDERS where placed, else with the rows
+        @Override
+        void putMember(JavaScriptObject ownerMember) {
+            if (!table.orders.isInForm() || node.state.scope == ordersScope(table))
+                super.putMember(ownerMember);
         }
         // a group's sortings as the form has them now: its own ORDERS in the first changes, then every list the server
         // reports - an ORDER action's too -, handed over only when it is another one; the other groups' as the form

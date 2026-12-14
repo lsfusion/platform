@@ -345,7 +345,13 @@ To access design components, you can use their names or address property compone
     - `FILTERBOX` - contains the user filter and its controls
     - `FILTERS` - a component that displays custom filters
     - `FILTERCONTROLS` - the user filter controls
-    - `ORDERS` - an additional sorting editor for a table or tree (`ORDERS(g)`, `ORDERS(TREE t)`). It is placed in no container by default. Moving it into a container adds an editor in the web client: the sorted columns in priority order, a click reversing the direction, a cross removing the sorting, and `+` adding a shown sortable column. The header keeps sorting and showing its indicators. `noSort` keeps its meaning. The desktop client draws no editor.
+    - `ORDERS` - the sorting editor for a table (`ORDERS(g)`) or tree (`ORDERS(TREE t)`).
+
+        By default, `ORDERS` is in no container and the user sorts by double-clicking column headers. Once the design places `ORDERS` in a container, it is the only sorting editor in the web client. The headers only show the sort indicators, whether the platform or React draws the editor.
+
+        The standard editor lists the sorted columns in priority order. Click a column in the list to reverse the direction, `×` to remove the sorting or `+` to add a visible column that allows sorting. The editor respects `noSort`.
+
+        The desktop client does not draw the editor. Users still sort by double-clicking column headers.
 
 ## Examples
 
