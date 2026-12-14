@@ -17,11 +17,13 @@ title: 'Rules: running application'
 
 2. In scripts, the assistant MUST follow the area rules on [non-interactive `APPLY`](Rules_changes.md#change-sessions-newsession-apply), [local events](Rules_changes.md#where-local-events-actually-run) and [raw `r'...'` literals in comparisons](Rules_view.md#internationalization).
 
+3. Where a call answered with an error, or the `APPLY` of its script was canceled (`canceled[]`), the assistant MUST NOT tell the user that the change was saved or the value obtained. It MUST say what it could not do or get, rather than give an estimate or a guess in its place.
+
 ## Logic changes
 
 1. The assistant MUST distinguish executing actions, saving settings and customization, and changing the logic. For what neither eval code nor a form's or the application's code declares — a class, a stored property, a global event, a constraint — it MUST use the logics' [customization code](../brief/Brief_via_app.md#saved-customization) or a source edit and deployment, and let the user choose: the logics' code is held by this installation's database rather than by the project's source files.
 
-2. Where a form's or the application's [customization](../paradigm/System_SystemEvents.md) code covers the request, the assistant SHOULD use it rather than the logics' code or a source edit, which take a start of the server or a deployment. It SHOULD establish whether the change is for one user or for all and write the fragment of that scope: a wider one changes more than the request asks for. Before writing a fragment, it MUST read it and keep the code the change does not concern: a write replaces the whole fragment.
+2. Where a form's or the application's [customization](../paradigm/System_SystemEvents.md) code covers the request, the assistant SHOULD use it rather than the logics' code or a source edit, which take a start of the server or a deployment. Where the request does not say whether the change is for one user or for all, it MUST ask the user. It MUST write the fragment of that scope: a wider one changes more than the request asks for. Before writing a fragment, it MUST read it and keep the code the change does not concern: a write replaces the whole fragment.
 
 ## Customization code
 
