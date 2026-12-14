@@ -46,6 +46,13 @@ public class EvalUtils {
         }
         return findAction(module, "run");
     }
+
+    // the name a parameter of a run action has in the code its caller wrote : an action body's `$1` is the parameter
+    // the run it is wrapped into names for it (EvalActionParser). A code naming a parameter of its own so, with the
+    // wrapper's prefix and a number, is told it as `$1` too: a rare case given up
+    public static String getParamName(String name) {
+        return name != null && name.matches(EvalActionParser.paramPrefix + "\\d+") ? "$" + name.substring(EvalActionParser.paramPrefix.length()) : name;
+    }
     
     private static class WrapResult {
         public int additionalLines;

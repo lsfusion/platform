@@ -349,6 +349,9 @@ public class UiCustomViewIT extends UiTest {
         // an action run by name, and a body of one
         assertEquals("a text", resultOf("controller.mcp.exec(script)", "UiCustomView.uiCustomViewTextFile", "answer => answer.results[0].text"));
         assertEquals("200, string 22", resultOf("controller.mcp.evalAction(script, '21')", "RETURN INTEGER($1) + 1;", answer));
+        // ... its parameters given no value named in the answer's note as the body has them
+        assertEquals("`params` has no value for `$2` - NULL in the action, which takes `params` in the order of its parameters",
+                resultOf("controller.mcp.evalAction(script, '21')", "RETURN INTEGER($1) + INTEGER($2);", "answer => answer.note"));
     }
 
     // a file in the answer of a call made as the MCP eval tool's is what the tool gives for a file: its name, extension,

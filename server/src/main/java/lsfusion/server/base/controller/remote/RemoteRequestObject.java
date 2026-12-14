@@ -7,6 +7,7 @@ import lsfusion.base.col.SetFact;
 import lsfusion.base.lambda.EFunction;
 import lsfusion.interop.action.*;
 import lsfusion.interop.base.remote.RemoteRequestInterface;
+import lsfusion.interop.session.ExternalRequest;
 import lsfusion.server.base.controller.context.Context;
 import lsfusion.server.base.controller.remote.context.ContextAwarePendingRemoteObject;
 import lsfusion.server.base.controller.remote.ui.RemotePausableInvocation;
@@ -19,6 +20,7 @@ import lsfusion.server.logics.action.controller.stack.ExecutionStack;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.admin.authentication.controller.remote.RemoteConnection;
 import lsfusion.server.physics.admin.authentication.security.policy.SecurityPolicy;
+import lsfusion.server.physics.admin.interpreter.EvalUtils;
 import lsfusion.server.physics.admin.mcp.MCPEvalTool;
 import lsfusion.server.physics.dev.integration.external.to.CallHTTPAction;
 import lsfusion.base.Pair;
@@ -474,8 +476,9 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         boolean mcp = isMCP(options);
         return runControllerRequest(stack, (env, context) -> {
             dropResult(la.action, env, getControllerBL().LM); // persistent (form) session may carry a stale result; harmless no-op on a fresh (navigator) session
-            la.execute(env, stack, mcp ? bindMCPParams(env, la, params) : bindParams(env, la, params));
-            return mcp ? readMCPResult(env, la.action, context) : readControllerResult(env, la.action, context);
+            ExternalRequest.Param[] toolParams = mcp ? readMCPParams(params) : null;
+            la.execute(env, stack, mcp ? CallHTTPAction.getParams(env.getSession(), la, toolParams) : bindParams(env, la, params));
+            return mcp ? readMCPResult(env, la.action, context, getUnboundNote(la, toolParams.length)) : readControllerResult(env, la.action, context);
         });
     }
 
@@ -497,13 +500,28 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         });
     }
 
-    // The MCP eval tool's params -> typed values, as the tool binds them: as the params of an http request. The page
-    // sends them as one argument, the JSON text of them all (GController) - a string, which comes as its own JSON text,
-    // as every string argument does (JSValueConverter.convertFromUnknownJSValue) -, so that a number is read here as
-    // the tool reads one of its own, and not as the double the page has it as
-    private static ObjectValue[] bindMCPParams(ExecutionEnvironment env, LAP<?, ?> property, Object[] params) throws SQLException, SQLHandledException, ParseException {
-        JSONArray toolParams = new JSONArray((String) new JSONTokener((String) params[0]).nextValue());
-        return CallHTTPAction.getParams(env.getSession(), property, MCPEvalTool.getParams(toolParams));
+    // The MCP eval tool's params, as the tool binds them: as the params of an http request (CallHTTPAction.getParams). The
+    // page sends them as one argument, the JSON text of them all (GController) - a string, which comes as its own JSON
+    // text, as every string argument does (JSValueConverter.convertFromUnknownJSValue) -, so that a number is read here
+    // as the tool reads one of its own, and not as the double the page has it as
+    private static ExternalRequest.Param[] readMCPParams(Object[] params) {
+        return MCPEvalTool.getParams(new JSONArray((String) new JSONTokener((String) params[0]).nextValue()));
+    }
+    // ... and the action's parameters past them - each takes the next one in its order -, which they give no value, NULL
+    // in the action: what the tool's answer says of them, by their names as the caller wrote them (EvalUtils.getParamName)
+    // - one declared by its class alone by its place -, null where there are none. A NULL is a value a parameter may take,
+    // and one given as null is given, so this is no failure; but an agent that took a parameter for what the form shows -
+    // its current object - is told it has none
+    private static String getUnboundNote(LAP<?, ?> property, int given) {
+        ImOrderSet<String> names = property.getInterfaceNames();
+        if (given >= names.size())
+            return null;
+        StringBuilder unbound = new StringBuilder();
+        for (int i = given; i < names.size(); i++) {
+            String name = EvalUtils.getParamName(names.get(i));
+            unbound.append(i > given ? ", " : "").append(name != null ? "`" + name + "`" : "parameter " + (i + 1));
+        }
+        return "`params` has no value for " + unbound + " - NULL in the action, which takes `params` in the order of its parameters";
     }
 
     // canonical values (Double/Boolean/null, the JSON text of anything else; one per positional interface) -> typed
@@ -563,9 +581,10 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     }
 
     // What the MCP eval tool answers for what the action returned - every result as an external call has it, and the
-    // status. It is one structure, so it goes as a value of the JSON class, which the page parses into the object
-    private ClientAction readMCPResult(ExecutionEnvironment env, Action<?> action, ConnectionContext context) throws SQLException, SQLHandledException, IOException {
-        Object answer = MCPEvalTool.render(RemoteConnection.readResult(getControllerBL(), context, null, action, env, null));
+    // status, and the note of the parameters given no value (getUnboundNote). It is one structure, so it goes as a value
+    // of the JSON class, which the page parses into the object
+    private ClientAction readMCPResult(ExecutionEnvironment env, Action<?> action, ConnectionContext context, String note) throws SQLException, SQLHandledException, IOException {
+        Object answer = MCPEvalTool.render(RemoteConnection.readResult(getControllerBL(), context, null, action, env, null), note);
         return new ControllerResultClientAction(null, new byte[][] {FormChanges.serializeConvertFileValue(answer, context)}, new byte[][] {TypeSerializer.serializeType(JSONClass.instance)});
     }
 

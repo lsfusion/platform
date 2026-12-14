@@ -224,6 +224,12 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { }\"}", VALUES));
         // the answer is the tool's, as the server gives it: the page adds nothing to it
         assertEquals("results,status", call("lsfusion_eval", "{\"script\":\"run() { }\"}", "answer => Object.keys(answer).sort().join()"));
+        // ... with a note of the parameters of the run `params` has no value for, which are NULL - none of one given
+        // as null, which is given
+        String noted = "answer => (" + VALUES + ")(answer) + ' | ' + answer.note";
+        assertEquals("21 | `params` has no value for `y`, `z` - NULL in the action, which takes `params` in the order of its parameters",
+                call("lsfusion_eval", "{\"script\":\"run(INTEGER x, INTEGER y, INTEGER z) { RETURN x; }\",\"params\":[21]}", noted));
+        assertEquals("21 | undefined", call("lsfusion_eval", "{\"script\":\"run(INTEGER x, INTEGER y) { RETURN x; }\",\"params\":[21,null]}", noted));
         assertTrue(onServer.toString(), onServer.isEmpty()); // the server ran none of them
     }
 
@@ -264,6 +270,11 @@ public class UiWebMCPIT extends UiTest {
         loadWithAgent();
         List<String> onServer = toolCalls();
         assertEquals("42", call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPDouble\",\"params\":[21]}", VALUES));
+        // ... a parameter `params` has no value for named in the answer's note, one declared by its class alone by its place
+        String note = " - NULL in the action, which takes `params` in the order of its parameters";
+        assertEquals("`params` has no value for `x`" + note, call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPDouble\",\"params\":[]}", "answer => answer.note"));
+        assertEquals("`params` has no value for parameter 1" + note,
+                call("lsfusion_exec", "{\"action\":\"SystemEvents.compileConnectionExtendCode\",\"params\":[]}", "answer => answer.note"));
 
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCP");
         assertThat(form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue(saved);

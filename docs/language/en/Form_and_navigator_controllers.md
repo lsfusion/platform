@@ -107,10 +107,11 @@ The parameters are bound as the tool binds its `params`, by the rules of an HTTP
 - a value is taken as its string and parsed by the class of the parameter — so a numeric string is a number;
 - an object that has `text` or `base64`, or says `type: 'file'`, is a file whatever the class of the parameter.
 
-The call resolves with what the tool answers, in place of the result converted by the table: the object `{results, status}`, where:
+The call resolves with what the tool answers, in place of the result converted by the table: the object `{results, status, note?}`, where:
 
 - `status` is the HTTP status the action set, `200` when it set none;
-- `results` has an entry for each value the action returned — `{value}` with the value as its string, and `name` too in each entry of a result with additional parameters.
+- `results` has an entry for each value the action returned — `{value}` with the value as its string, and `name` too in each entry of a result with additional parameters;
+- `note`, where the parameters are fewer than the action's, names the action's parameters given no value, which are `NULL` — one given as `null` is given.
 
 A file is the entry `{type: 'file', fileName, extension, mimeType, size}` — `fileName` is the file's name with its extension, the name of a file that has none of its own being `file` — with `text`, `base64` or `url`:
 
