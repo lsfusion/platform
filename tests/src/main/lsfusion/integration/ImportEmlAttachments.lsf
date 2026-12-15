@@ -1,0 +1,29 @@
+MODULE ImportEmlAttachments;
+
+REQUIRE TestUtils, Utils, Email;
+
+// a mail's attachments become files: an attachment as it is, and a TNEF one (winmail.dat, of Outlook) as the files packed
+// into it
+
+ieaAccount = DATA LOCAL Account ();
+ieaAttachment (STRING name) = GROUP MAX AttachmentEmail ae IF account(email(ae)) = ieaAccount() AND name(ae) = name;
+
+// a mail with an attachment, plain.txt, and a TNEF one, winmail.dat, of one file, inner.txt, that holds 'inside'
+ieaEml () = TEXT ('From: sender@example.com\nDate: Tue, 15 Dec 2026 12:00:00 +0000\nSubject: attachments\nMIME-Version: 1.0\n' +
+    'Content-Type: multipart/mixed; boundary="part"\n\n' +
+    '--part\nContent-Type: text/plain\n\nthe body\n' +
+    '--part\nContent-Type: text/plain; name="plain.txt"\nContent-Disposition: attachment; filename="plain.txt"\n\nplain\n' +
+    '--part\nContent-Type: application/ms-tnef; name="winmail.dat"\nContent-Disposition: attachment; filename="winmail.dat"\n' +
+    'Content-Transfer-Encoding: base64\n\n' +
+    'eJ8+IgEAAQaQCAAEAAAAAQAAAAEAAgKQBgAOAAAAAAAAAAAAAAAAAAAAAAAAAAIQgAEACgAAAGlubmVyLnR4dACqAwIPgAYABgAAAGluc2lkZXwC\n' +
+    '--part--\n');
+
+testIeaAttachments 'a mail\'s attachment and the files of its TNEF attachment are imported' () {
+    NEW a = Account {
+        ieaAccount() <- a;
+    }
+    APPLY NESTED LOCAL; // the import reads the account in a session of its own
+    importEML(ieaAccount(), LONG(1), file(RAWFILE(TEXTFILE(ieaEml())), 'eml'));
+    assertEquals(encode(RAWFILE(file(ieaAttachment('plain'))), 'hex'), encode(RAWFILE(TEXTFILE('plain')), 'hex'), 'the plain attachment');
+    assertEquals(encode(RAWFILE(file(ieaAttachment('inner'))), 'hex'), encode(RAWFILE(TEXTFILE('inside')), 'hex'), 'the file packed into winmail.dat');
+}

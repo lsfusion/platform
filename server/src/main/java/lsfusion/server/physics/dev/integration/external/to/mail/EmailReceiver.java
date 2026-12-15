@@ -37,7 +37,6 @@ import org.apache.poi.hmef.HMEFMessage;
 import javax.mail.*;
 import javax.mail.internet.*;
 import java.io.*;
-import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -50,7 +49,6 @@ import static lsfusion.base.BaseUtils.nullEmpty;
 import static lsfusion.server.base.controller.thread.ThreadLocalContext.localize;
 import static lsfusion.base.DateConverter.*;
 import static lsfusion.server.physics.dev.integration.external.to.mail.AccountType.*;
-import static org.apache.commons.io.FileUtils.copyInputStreamToFile;
 
 public class EmailReceiver {
 
@@ -484,10 +482,11 @@ public class EmailReceiver {
                 String fileName = decodeFileName(bp.getFileName());
                 ServerLoggers.mailLogger.info(String.format("%sattachment name: %s, size: %s", prefix, fileName, bp.getSize()));
 
-                File f = File.createTempFile("attachment", "");
                 try {
-                    copyInputStreamToFile(bp.getInputStream(), f);
-                    RawFileData file = new RawFileData(f);
+                    RawFileData file;
+                    try (InputStream stream = bp.getInputStream()) {
+                        file = new RawFileData(stream);
+                    }
 
                     byte[] bytes = file.getBytes();
                     if(Settings.get().isIgnoreBodyStructureSizeFix() && fileName.endsWith(".dbf") && bytes.length >= 2 && bytes[bytes.length - 2] == 0x0d && bytes[bytes.length - 1] == 0x0a) { // the terminating CRLF that reading to the end of the literal adds
@@ -495,7 +494,7 @@ public class EmailReceiver {
                     }
 
                     if (bp.getContentType() != null && bp.getContentType().contains("application/ms-tnef")) {
-                        attachments.putAll(extractWinMail(f).attachments);
+                        attachments.putAll(extractWinMail(file).attachments);
                     } else {
                         attachments.putAll(unpack(file, fileName, unpack));
                     }
@@ -503,8 +502,6 @@ public class EmailReceiver {
                 } catch (IOException e) {
                     ServerLoggers.mailLogger.error(prefix + "Error reading attachment '" + fileName + "' from email '" + subjectEmail + "'");
                     throw e;
-                } finally {
-                    BaseUtils.safeDelete(f);
                 }
             } else {
                 try {
@@ -555,8 +552,8 @@ public class EmailReceiver {
         return content != null ? content : bp.getContent();
     }
 
-    private static MultipartBody extractWinMail(File winMailFile) throws IOException {
-        HMEFMessage msg = new HMEFMessage(Files.newInputStream(winMailFile.toPath()));
+    private static MultipartBody extractWinMail(RawFileData winMailFile) throws IOException {
+        HMEFMessage msg = new HMEFMessage(winMailFile.getInputStream());
         Map<String, FileData> attachments = new HashMap<>();
         for(Attachment attach : msg.getAttachments()) {
             String attachName = attach.getFilename();
