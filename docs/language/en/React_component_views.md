@@ -77,7 +77,7 @@ FORM items
 
 The component of a property draws one cell: a cell of the table, or the value of the property on a panel.
 
-- `data` describes that cell — its `value`, `readOnly`, `disabled`, `loading`, `background`, `foreground`, `placeholder`, `pattern`, `regexp`, `regexpMessage`, `defaultValue`, `valueTooltip` and `options`, and the `type` and `askConfirm` of the property — the fields [the entry of a panel property a view draws](React_projection.md#display-options) has, with the same meaning, an option the platform computed nothing for being absent.
+- `data` contains the cell's `value` and [cell attributes](React_projection.md#option-locations). It also includes `defaultValue` and the [property fields](React_projection.md#option-list) `type`, `askConfirm`, `askConfirmMessage` and `notNull`, and [`noSort`](React_trees_sortings_selection.md#no-sort). Each field is present under the same conditions as in the projection.
 - `controller` is the property's [member](React_view_controller.md#members) for that cell — `change(value)`, `exec()` and `getValues(query, {mode, count})`, each returning the `Promise` of its request — with the form's controller as `controller.form`.
 
 A call takes no row: in a table it changes the row of the cell, whichever row is current, and on a panel the current object of the form. The component changes the value by these calls only ([`CUSTOM` editing semantics](Properties_and_actions_block.md#options)). Whether the cell may be changed is checked by the server, as for a classic render function, so a change of a read-only cell is not made.

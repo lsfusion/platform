@@ -22,11 +22,11 @@ A container can be given a *caption* — a fixed text or the current value of a 
 
 If at some point a container has no child components , or they are invisible, it is automatically hidden. In turn, if a component is not a child of any container, then it will not be shown on the form.
 
-A container that has a caption is *collapsible* by default: a toggle next to the caption folds it away, and the design can have it start folded. The [working parameter](Working_parameters.md) `disableCollapsibleContainers` (`false` by default) removes that default, leaving collapsible only the containers whose design asks for it explicitly. Its two halves take effect at different times: the toggle disappears as soon as the parameter is set, while the initial folded state given in the design is dropped only for a design built after that, that is, after a server restart.
+A container with a caption is *collapsible* by default. A toggle next to the caption collapses it, and the design can have it start collapsed. The same default applies to a popup container even without a caption. The [working parameter](Working_parameters.md) `disableCollapsibleContainers` (`false` by default) removes that default, leaving collapsible only the containers whose design asks for it explicitly. Its two halves take effect at different times: the toggle disappears as soon as the parameter is set, while the initial folded state given in the design is dropped only for a design built after that, that is, after a server restart.
 
 #### Hidden components {#hidden}
 
-The server does not read the contents of an unselected tab or a collapsed container. Closing a popup container stops reading its contents only if the container is collapsible, as a popup container is by default. The server also does not read components hidden by their own display condition or that of a container above them, or components a React component reports as not shown.
+The server does not read the contents of an unselected tab or a collapsed container. Closing a popup container stops reading its contents only if the container is collapsible. The server also does not read components hidden by their own display condition or that of a container above them, or components a React component reports as not shown.
 
 The server stops reading an object group's rows only when all the places on the form that need it are hidden. Until reading resumes, the table keeps the rows last sent.
 

@@ -29,8 +29,7 @@ Every property, group and container the projection includes is an object in `dat
 | The tree, `GRID(TREE <tree>)` | The [tree](React_trees_sortings_selection.md#trees)'s current row, the opening of its current node, and its [sortings](React_trees_sortings_selection.md#orders) | `data.<tree>` |
 | What `FILTERS(TREE <tree>)` holds, `FILTERCONTROLS(TREE <tree>)`, `TOOLBARSYSTEM(TREE <tree>)` | A [tree](React_trees_sortings_selection.md#trees)'s user filters, its [filter controls and toolbar](React_filters_and_toolbar.md#tree-toolbar) | `data.<tree>` |
 
-A group in `PANEL` view has only its panel properties and its filter groups: no rows, sortings, user filters,
-filter controls or toolbar — the platform shows none of them for it either.
+A group in `PANEL`, `TOOLBAR` or `POPUP` view has [a node without rows](#node-without-rows). The platform shows no sortings, user filters, filter controls or toolbar for it.
 
 `data.<group>.properties` names every PROPERTY entry this node contains, shown or not, in the form's order — not everything on the node, which also holds what the projection itself defines (`list`, `byKey`, `keys`, `options`, `orders`) and is known by name rather than discovered.
 
@@ -66,14 +65,14 @@ Each row contains:
 | `current` | Whether the row is the current one in its group (`true` or `false`) |
 | `<integrationSID>` | Each list property, an object `{ value, ...cell attributes }` keyed by the property's integration SID — read its value as `.value` |
 | `objects` | An opaque row handle the controller uses to address the row |
-| `objectValues` | The values of the row's objects, by their names — of an object of a custom class its id —: what a server call takes for a parameter of the object, and an FK as its value ([Row identity](Form_and_navigator_controllers.md#row-identity-contract)) |
+| `objectValues` | [Values of the row's objects](Form_and_navigator_controllers.md#row-identity-contract) |
 | `background`, `foreground`, `selected` | The row's own [display options](#display-options): its background and text colors and whether it is selected |
 
 #### A node without rows {#node-without-rows}
 
 Where the view does not draw the rows, the node has no `list`, `byKey` or `keys`, and no `options` or `orders` (the group's sortings, the order those rows are drawn in) either: there are no rows here for them to be about, and a panel property of the group may take one of those names.
 
-A group in `PANEL` view draws its rows nowhere — the server sends it none, only its current object —, so its node is such a one wherever its grid is, the container its grid is in included: its panel properties, and no `change(row)`. What it has besides is its current object, `current`, written as a row is — `key`, `objects` and `objectValues` —, `null` while there is none.
+In `PANEL`, `TOOLBAR` or `POPUP` view the server sends only the group's current object. Wherever the group's node appears, even in the container holding its grid, it has no `change(row)`. Alongside the panel properties and filter groups, `current` holds the current object with the fields of a row — `key`, `objects` and `objectValues` — or `null` if there is none.
 
 A group **no part of which** the view draws is absent from `props.data` altogether (`props.data.<g>` is `undefined`): a container merely standing beside a platform-drawn grid gets nothing, and neither does one that only frames it (`MOVE GRID(g) { custom = NULL; }` — there the platform draws the rows, so the container gets the [entry that labels what it places](React_platform_components.md#placing) and no rows; one that holds `FILTERS(g)` as well gets the group's [user filters](React_filters_and_toolbar.md#filters)).
 
@@ -133,7 +132,7 @@ The reservation depends on what a row or a node contains:
 | --- | --- |
 | A row | `key`, `current`, `objects`, `objectValues`, `background`, `foreground`, `selected` — on a row of a [tree](React_trees_sortings_selection.md#trees) also `parent`, `hasChildren`, `expanded`, `loading` |
 | A group's node, wherever it is | `properties`, `change` |
-| The node of a group in `PANEL` view, wherever it is | `current` |
+| The node of a group in `PANEL`, `TOOLBAR` or `POPUP` view, wherever it is | `current` |
 | A group's node where its rows are drawn | `list`, `byKey`, `keys`, `options`, and `orders`, `viewFilters`, `selectAll`, `copy` and `paste` of a group not in a tree — on a group of a tree `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | The node of a group in `LIST` view where `FILTERS(<group>)` is | `filters`, `filterProperties` |
 | The node of a group in `LIST` view where `FILTERCONTROLS(<group>)` is | The names of the [filter controls](React_filters_and_toolbar.md#filter-controls): `addFilter`, `applyFilters`, `resetFilters`, `filtersPending`, `filtersManual` |

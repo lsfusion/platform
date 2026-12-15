@@ -5,7 +5,7 @@ title: 'React views'
 
 A *React view* is a [custom view](../paradigm/Custom_views.md) drawn by a React component in the web client instead of the platform, as part of the [form design](../paradigm/Form_design.md) or of the [navigator design](../paradigm/Navigator_design.md). The articles of this section describe what such a component receives and what it calls.
 
-A [`DESIGN`](DESIGN_statement.md) container can be rendered by a React component instead of the standard layout. The component receives a projection of the form state and draws the container's whole subtree itself. A table, a toolbar, filter controls, a filter group and a property's filter can be drawn by a React component of their own the same way, instead of the platform's view of them ([A component's own view](React_component_views.md#component-views)). Outside a form, a React component can draw [a navigator window](React_windows.md#navigator-window), [the forms window](React_windows.md#forms-window), [the log window](React_windows.md#log-window) and [the window layout](React_windows.md#window-layout).
+A [`DESIGN`](DESIGN_statement.md) container can be rendered by a React component instead of the standard layout. The component receives a projection of the form state and draws the container's whole subtree itself. A tree's table, a toolbar, filter controls, a filter group and a property's filter can be drawn by a React component of their own the same way, instead of the platform's view of them ([A component's own view](React_component_views.md#component-views)). Outside a form, a React component can draw [a navigator window](React_windows.md#navigator-window), [the forms window](React_windows.md#forms-window), [the log window](React_windows.md#log-window) and [the window layout](React_windows.md#window-layout).
 
 This is a web-client feature only. The desktop client deserializes the container and renders its regular (non-React) subtree, and draws a component with a React component of its own with the platform's view, so the design stays usable in both clients.
 
@@ -100,6 +100,6 @@ The components and hooks of the platform are runtime globals in `window.lsfusion
 
 ### A React component and an HTML template {#choosing-between-a-react-component-and-an-html-template}
 
-For a component that only places children and reads nothing from `props.data`, compare [HTML template places](HTML_templates.md#template-places). When the platform draws every child of the container, `props.data` contains no group or property values, because such a child is not projected — only the children's `{ caption, image, hidden }` entries in `props.data`.
+For a component that only places children and reads nothing from `props.data`, compare [HTML template places](HTML_templates.md#template-places). When the platform draws every child, the component receives [child entries](React_platform_components.md#child-entry) in `props.data` without group or property values.
 
 The React component names its children too: adding a child requires editing the JSX, not just `DESIGN`.

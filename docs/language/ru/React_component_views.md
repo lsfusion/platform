@@ -77,7 +77,7 @@ FORM items
 
 Компонент свойства рисует одну ячейку: ячейку таблицы или значение свойства на панели.
 
-- `data` описывает эту ячейку — её `value`, `readOnly`, `disabled`, `loading`, `background`, `foreground`, `placeholder`, `pattern`, `regexp`, `regexpMessage`, `defaultValue`, `valueTooltip` и `options`, а также `type` и `askConfirm` свойства — те же поля и в том же смысле, что и у [записи панельного свойства, которое рисует представление](React_projection.md#display-options); опция, для которой платформа ничего не вычислила, отсутствует.
+- В `data` передаются `value` и [атрибуты ячейки](React_projection.md#option-locations). Здесь же передаются `defaultValue`, [поля свойства](React_projection.md#option-list) `type`, `askConfirm`, `askConfirmMessage` и `notNull`, а также [`noSort`](React_trees_sortings_selection.md#no-sort). Каждое поле присутствует при тех же условиях, что и в проекции.
 - `controller` — это [член](React_view_controller.md#members) свойства для этой ячейки: `change(value)`, `exec()` и `getValues(query, {mode, count})`, каждый из которых возвращает `Promise` своего запроса, и контроллер формы в `controller.form`.
 
 Строка в вызове не указывается: в таблице вызов изменяет строку ячейки, какая бы строка ни была текущей, а на панели — текущий объект формы. Значение компонент изменяет только этими вызовами ([редактирование при `CUSTOM`](Properties_and_actions_block.md#options)). Можно ли изменять ячейку, проверяет сервер, как и для классической функции отображения, поэтому изменение ячейки, доступной только для чтения, не выполняется.

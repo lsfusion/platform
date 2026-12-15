@@ -993,4 +993,4 @@ We need to choose whether a container is drawn by a React component or by an HTM
 
 Markup of your own that has to use a caption the application computes — as text of its own, or a container's caption — cannot be implemented with a template alone.
 
-A React component is appropriate when the layout is computed — the children are placed conditionally, the grid template is derived from the data read through `useData`, or the markup comes from a component library — or when the markup has to show something the projection contains, which for a container or a child the platform draws is its `caption` and its `image`.
+A React component is appropriate when the layout is computed — the children are placed conditionally, the grid template is derived from the data read through `useData`, or the markup comes from a component library — or when the markup has to show something the projection contains, such as a caption from a [child entry](../language/React_platform_components.md#child-entry).

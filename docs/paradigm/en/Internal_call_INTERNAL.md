@@ -23,7 +23,7 @@ For this type of interaction, the name of a client-side target is specified — 
 
 Client calls are asynchronous by default: the server does not wait for the client to complete. Synchronous execution has to be requested explicitly. Capturing a result in the inline form additionally forces synchronous execution.
 
-Auxiliary operations on already-loaded file resources — such as unloading a previously-loaded script or stylesheet — are expressed through a reserved prefix on the resource name. See the `INTERNAL` operator article for the exact syntax.
+Auxiliary operations on already-loaded file resources — such as unloading a previously-loaded script or stylesheet — are expressed through a reserved prefix on the resource name.
 
 ### DB - SQL against the platform's own database {#db}
 

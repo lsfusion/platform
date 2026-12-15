@@ -40,7 +40,7 @@ A React component drawing a container can leave some of its contents to the plat
 
 ### A hidden custom view {#hidden}
 
-A container with a custom view is hidden like any design component: for example, in an unselected tab or inside a collapsed container. The component itself can select tabs and collapse or expand the containers around it by running form actions. While the form hides the container, the server does not read what its view draws unless a shown part of the form needs the same data. A form that is entirely off screen is read as usual.
+A container with a custom view is hidden like any design component: for example, in an unselected tab or inside a collapsed container. The component itself can select tabs and collapse or expand the containers around it, directly or by running form actions. While the form hides the container, the server does not read what its view draws unless a shown part of the form needs the same data. A form that is entirely off screen is read as usual.
 
 Components the platform draws that the React view does not place are not read unless a shown part of the form needs the same data. Their captions, images and comments continue to be read only when those labels are displayed outside the hidden contents. An action's labels and a list property's labels follow the visibility of the action or property itself. The server considers a container the React component draws itself shown until the component reports that it hides it.
 
@@ -76,7 +76,7 @@ An [HTML template](../language/HTML_templates.md#form-container-places) specifie
 - [Reading and changing the selection](../language/React_trees_sortings_selection.md#selection) covers how a React component drawing an object group's rows outside a tree reads and changes the selected rows and columns as the platform's table does.
 - [Form and navigator controllers](../language/Form_and_navigator_controllers.md) give a React component server calls and, on a form, changes to what other containers draw and batching of changes.
 - [Placing platform components](../language/React_platform_components.md) shows how a React component drawing a container places the children the platform draws.
-- [A hidden view](../language/React_form_behavior.md#hidden-view) describes how an unselected tab or a collapsed container hides what a React component draws and how the component selects tabs and collapses or expands containers around it through form actions.
+- [A hidden view](../language/React_form_behavior.md#hidden-view) describes how an unselected tab or a collapsed container hides what a React component draws and how the component selects tabs and collapses or expands containers through form actions or the [form controller](../language/Form_and_navigator_controllers.md#form-tabs).
 - [Keys and mouse bindings](../language/React_form_behavior.md#keys) are handled by the platform for the properties, actions and filter groups a React component draws, with the exception of bindings that need a platform cell.
 - [Client JavaScript modules](../language/Client_JavaScript_modules.md) describe the storage, build, loading and name lookup of React components.
 

@@ -345,12 +345,10 @@ title: 'Rules: view logic'
 8. To display data, the assistant MUST first consider
    the standard object group view types: the table,
    the pivot table with its charts (`PIVOT`), the calendar
-   (`CALENDAR`), the map (`MAP`). A custom view — the `CUSTOM`
-   option of a property or of an object group, a `DESIGN`
-   container with the `custom` attribute — is used when
-   something beyond them is needed, and is governed by the
-   `custom` rules (`lsfusion_get_guidance(rules='custom')`),
-   which the assistant MUST read before creating one.
+   (`CALENDAR`), the map (`MAP`). When these are insufficient,
+   use a [custom view](../paradigm/Custom_views.md#kinds).
+   Before creating one the assistant MUST read the `custom`
+   rules (`lsfusion_get_guidance(rules='custom')`).
 
 9. `FALSE` is valid in the logical attributes of a `DESIGN`
    block — `defaultComponent`, `activated` and the like —

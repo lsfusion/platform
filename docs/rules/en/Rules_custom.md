@@ -23,8 +23,8 @@ title: 'Rules: custom views'
    the standard views do not provide, a nonstandard layout
    or interactivity.
 
-2. A custom view is one of three things, and the assistant
-   MUST pick by what it draws:
+2. The assistant MUST choose a [custom view](../paradigm/Custom_views.md#kinds)
+   for a form according to the part of the form it draws.
    - the `CUSTOM` option of a form property — a classic render
      function or a React component registered as `reactView`,
      over ONE value of ONE object (a custom editor, a widget
@@ -38,17 +38,18 @@ title: 'Rules: custom views'
      React component (a name matching `[A-Z][A-Za-z0-9_$]*`)
      that draws the container's whole subtree from the
      `props.data` projection, or an HTML template that only
-     places platform-drawn children; a table, a toolbar,
-     filter controls or a filter group take a React
-     component the same way, which draws what that
-     component shows of its group, in its place.
+     places platform-drawn children.
+   - a tree's table, a toolbar, filter controls, a filter group
+     or a property's filter — a [React component of its own](../language/React_component_views.md#component-views)
+     named by `custom`. For `GRID(o)` this attribute selects the
+     group's `CUSTOM` view.
 
-   For a new view the assistant SHOULD use a React component:
-   a `custom` container, or `CUSTOM` registered as `reactView`.
+   For a new view, the assistant SHOULD use a React component
+   named by `custom` or registered as `reactView` for `CUSTOM`.
    Classic render functions are for existing code.
 
-   All three are web client only: the desktop client renders
-   the standard views and the container's regular subtree.
+   These views run in the web client only. The desktop client
+   renders the standard views and the container's regular subtree.
    Before creating a React view the assistant MUST retrieve
    `React_views` (component selection, its module and
    `props`), `React_projection` (`props.data`) and
@@ -260,14 +261,9 @@ title: 'Rules: custom views'
 2. In a container with the `custom` attribute the component
    draws the values and decides itself what is edited: an edit
    goes through the controller (the property's member,
-   `.change(value[, row])`). A static
-   `READONLY` mark does not reach the `props.data` projection
-   — only the data-dependent `readOnly` from `READONLYIF`
-   arrives there — but the server refuses a change to a marked
-   property, and an edit through the controller is silently
-   not performed. So there `READONLY` marks the properties the
-   view does not change, and a property the view changes
-   through the controller MUST NOT carry `READONLY`. A
+   `.change(value[, row])`). A property the view changes
+   through the controller MUST NOT carry `READONLY`. The server
+   refuses changes to a property marked `READONLY`. A
    property marked `NOCUSTOM` or given a `CUSTOM` render
    function in the `FORM` — a `SELECT` with it, as the
    platform's selection — is drawn by the platform with its own

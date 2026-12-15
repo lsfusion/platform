@@ -13,7 +13,9 @@ The client counts the function's declared parameters using its `length` property
 
 If the function declares callback parameters, it must invoke one callback exactly once to complete the call, including on failure. Pass the result to the success callback or the error message as a string to the failure callback. The call remains pending until a callback is invoked.
 
-If the count includes no callback parameters, the client uses the return value directly and never awaits a returned `Promise`. With `TO`, the client converts the result according to the class of the destination property, as it reads a value a call gives ([value formats](Form_and_navigator_controllers.md#value-formats)); a result the class does not read fails the action, as the function's error does.
+If the count includes no callback parameters, the client uses the return value directly and never awaits a returned `Promise`.
+
+With `TO`, the client converts the value returned by the function or passed to the success callback according to the class of the destination property ([value formats](Form_and_navigator_controllers.md#value-formats)). A conversion error fails the action just like an error in the function.
 
 ```js
 function reload(controller) { controller.exec('refreshData'); }

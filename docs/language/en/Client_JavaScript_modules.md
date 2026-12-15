@@ -108,8 +108,8 @@ A page waits for the transformations of its files for at most `jsxTransformTimeo
 Each module exposes its components and functions as **named exports**. At load time every named export is registered into the `window.lsfusion.custom` registry under its export name, and the client resolves a custom name against this registry first. So a `DESIGN` `custom = 'OrderBoard'`, a `CUSTOM 'orderBoard'` object view, or an `INTERNAL CLIENT 'formatSum'` action finds the export with the matching name:
 
 ```js
-export function OrderBoard(element, controller, list) {
-    // render the list of objects into element
+export function formatSum(sum) {
+    return sum == null ? null : sum.toFixed(2);
 }
 ```
 

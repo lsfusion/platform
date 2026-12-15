@@ -108,8 +108,8 @@ DESIGN orders {
 Каждый модуль предоставляет свои компоненты и функции как **именованные экспорты**. При загрузке каждый именованный экспорт регистрируется в реестре `window.lsfusion.custom` под своим именем, и клиент сначала ищет пользовательское имя в этом реестре. Поэтому `custom = 'OrderBoard'` в `DESIGN`, представление объекта `CUSTOM 'orderBoard'` или действие `INTERNAL CLIENT 'formatSum'` находят экспорт с совпадающим именем:
 
 ```js
-export function OrderBoard(element, controller, list) {
-    // отрисовка списка объектов внутри element
+export function formatSum(sum) {
+    return sum == null ? null : sum.toFixed(2);
 }
 ```
 
