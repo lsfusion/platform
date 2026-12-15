@@ -1,0 +1,25 @@
+MODULE UiBeep;
+
+REQUIRE System, Utils, Sound;
+
+// UiBeepIT: a beep, and then a message
+
+// two seconds of silence: a wav of 16000 samples of 8 bits at 8 kHz
+uiBeepSound = file(decode('52494646a43e000057415645666d74201000000001000100401f0000401f00000100080064617461803e0000' + repeat('80', 16000), 'hex'), 'wav');
+
+uiBeepWait 'Wait' () {
+    beep(uiBeepSound(), NULL);
+    MESSAGE 'uiBeep: ended';
+}
+
+uiBeepAsync 'Async' () {
+    beep(uiBeepSound(), TRUE);
+    MESSAGE 'uiBeep: ended';
+}
+
+NAVIGATOR {
+    NEW FOLDER uiBeep 'UI beep' WINDOW toolbar {
+        NEW uiBeepWait;
+        NEW uiBeepAsync;
+    }
+}

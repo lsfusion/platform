@@ -29,7 +29,11 @@ public class BeepAction extends InternalAction {
         final FileData inputFile = (FileData) context.getKeyValue(fileInterface).getValue();
         boolean async = context.getKeyValue(asyncInterface).getValue() != null;
         if(inputFile != null) {
-            context.delayUserInteraction(new BeepClientAction(inputFile.getRawFile(), async));
+            BeepClientAction action = new BeepClientAction(inputFile.getRawFile(), async);
+            if(async)
+                context.delayUserInteraction(action);
+            else // the client answers when the sound ends
+                context.requestUserInteraction(action);
         }
     }
 

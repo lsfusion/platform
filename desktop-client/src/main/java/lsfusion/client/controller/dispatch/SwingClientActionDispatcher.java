@@ -39,6 +39,7 @@ import net.sf.jasperreports.engine.JRException;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineEvent;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.print.PrinterAbortException;
@@ -556,20 +557,17 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
     }
 
     @Override
-    public void execute(final BeepClientAction action) {
-        if (action.async) {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    beep(action.file);
-                }
-            }).run();
-        } else {
-            beep(action.file);
+    public void execute(BeepClientAction action) {
+        // the clip plays in a thread of its own: a beep that is not async is waited for until its sound ends
+        if (action.async)
+            beep(action.file, () -> {});
+        else {
+            beep(action.file, () -> SwingUtilities.invokeLater(this::continueDispatching));
+            pauseDispatching();
         }
     }
 
-    private void beep(RawFileData rawFile) {
+    private void beep(RawFileData rawFile, Runnable onEnd) {
         File file = null;
         try {
             //support only .wav files
@@ -579,6 +577,14 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
             AudioInputStream audioIn = AudioSystem.getAudioInputStream(file.toURI().toURL());
             Clip clip = AudioSystem.getClip();
             clip.open(audioIn);
+            if (clip.getFrameLength() == 0) { // a clip with no frames never stops
+                onEnd.run();
+                return;
+            }
+            clip.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP)
+                    onEnd.run();
+            });
             clip.start();
         } catch (Exception e) {
             throw Throwables.propagate(e);

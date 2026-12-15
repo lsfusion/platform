@@ -405,7 +405,7 @@ public class ClientActionToGwtConverter extends ObjectConverter {
 
     @Converter(from = BeepClientAction.class)
     public GBeepAction convertAction(BeepClientAction action) {
-        return new GBeepAction(FileUtils.saveActionFile(action.file, "wav", "beep"));
+        return new GBeepAction(FileUtils.saveActionFile(action.file, "wav", "beep"), action.async);
     }
 
     @Converter(from = ActivateFormClientAction.class)

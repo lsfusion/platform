@@ -2,7 +2,6 @@ package lsfusion.gwt.client.controller.dispatch;
 
 import com.google.gwt.core.client.*;
 import com.google.gwt.json.client.*;
-import com.google.gwt.media.client.Audio;
 import com.google.gwt.typedarrays.client.Uint8ArrayNative;
 import com.google.gwt.typedarrays.shared.ArrayBuffer;
 import com.google.gwt.typedarrays.shared.Uint8Array;
@@ -832,16 +831,26 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     }
 
     @Override
-    public void execute(final GBeepAction action) {
-        if(action.filePath != null) {
-            String fileUrl = GwtClientUtils.getAppDownloadURL(action.filePath);
-            Audio beep = Audio.createIfSupported();
-            if (beep != null) {
-                beep.setSrc(fileUrl);
-                beep.play();
-            }
-        }
+    public void execute(GBeepAction action) {
+        // a beep that is not async is waited for until its sound ends
+        executeAsyncNoResult(!action.async, onResult -> beep(GwtClientUtils.getAppDownloadURL(action.filePath), () -> onResult.accept(null)));
     }
+
+    // a sound that fails, or that the browser does not let play (before the user's first interaction with the page), ends
+    // at once
+    private static native void beep(String url, Runnable onEnd)/*-{
+        var ended = false;
+        var end = function () {
+            if (!ended) {
+                ended = true;
+                onEnd.@java.lang.Runnable::run()();
+            }
+        };
+        var audio = new $wnd.Audio(url);
+        audio.onended = end;
+        audio.onerror = end;
+        audio.play()['catch'](end);
+    }-*/;
 
     // the page's navigator, windows and forms are its forms controller's, which a form's action reaches as the navigator's
     // does: what an action does to them is done here, for both
