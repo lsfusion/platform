@@ -176,6 +176,40 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // a value pasted into the column of a selection, as text, changes the property's own value - the status of that
+    // name -, as where the property has no selection: it went to the change of the selection's options, which takes
+    // the options, not text
+    @Test
+    public void aValuePastedIntoASelection() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectPicked");
+        view.waitFor("data.o.list.length === 2 && data.o.list[0].uiSelectNameStatus.value === 'New'");
+        view.answer("controller.batch(() => { controller.o.change(data.o.list[0], {selection: 'start'});"
+                + " controller.o.properties.change('uiSelectNameStatus', {selection: 'start'}); })");
+        view.answer("controller.o.paste('Done')");
+        view.waitFor("data.o.list[0].uiSelectNameStatus.value === 'Done' && data.o.panelStatus.value === 'Done'");
+        save(form);
+        check("UiSelect.uiSelectCheckStatus", orders[0], "Done");
+        close(form);
+    }
+
+    // ... and into one cell of a selection in the platform's own grid, the focused one, the same way
+    @Test
+    public void aValuePastedIntoACellOfASelectionInTheGrid() throws Exception {
+        String[] tasks = seedTasks();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectGrid");
+        Locator first = row(form, "number", tasks[0]);
+        click(cell(first, "number"));
+        for (int i = 0; i < 4; i++)
+            press("ArrowRight"); // the list's cell, the buttons', the button group's, the drop-down list's
+        page.evaluate("() => { const data = new DataTransfer(); data.setData('text/plain', 'Done');"
+                + " document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true})); }");
+        shown(cell(first, "list"), STATUS_VIEWS, "Done");
+        save(form);
+        check("UiSelect.uiSelectCheckTask", tasks[0], "New / Done / red");
+        close(form);
+    }
+
     // a pick of several values through the view: the options checked from now on - one more, then one more and one less
     // in one call, by their value as the property has it, the values joined by its separator, which the view is given
     // too, with all the options

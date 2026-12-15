@@ -2101,7 +2101,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 String sCell = i < sRow.size() ? sRow.get(i) : null;
                 String pCell = i < pRow.size() ? pRow.get(i) : null;
 
-                GType externalType = property.getExternalChangeType();
+                GType externalType = property.getPasteChangeType();
                 if (externalType == null)
                     externalType = property.getPasteType();
                 valueRow.add(PValue.convertFileValueBack(property.parsePaste(sCell, externalType, pCell)));
@@ -2166,7 +2166,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     public void pasteValue(ExecuteEditContext editContext, String sValue, boolean forceGroupChange) {
         GPropertyDraw property = editContext.getProperty();
-        GType externalType = property.getExternalChangeType();
+        GType externalType = property.getPasteChangeType();
         String pattern = editContext.getUpdateContext().getPattern();
         if(externalType != null) {
             changeProperty(editContext, property.parsePaste(sValue, externalType, pattern), forceGroupChange, GEventSource.PASTE, null);

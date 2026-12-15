@@ -145,6 +145,11 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
     public GDataType getExternalChangeType() {
         return externalChangeType;
     }
+    // ... of a value pasted: none - the paste type - for a selection with no explicit change, whose change takes its
+    // options, while a value pasted changes the property's own value (PropertyDrawEntity.getEventActionOrProperty)
+    public GDataType getPasteChangeType() {
+        return select != null && !select.changeValue ? null : externalChangeType;
+    }
 
     public boolean hasColumnGroupObjects() {
         return columnGroupObjects != null && !columnGroupObjects.isEmpty();

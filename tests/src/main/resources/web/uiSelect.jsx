@@ -45,11 +45,13 @@ window.uiSelectFn = function (selection) {
 // a React view drawing the selections from the options it is given, `select.list`, and changing them by what is picked:
 // an option, its value, null - of several values the array of the options checked from now on, or their value, the
 // values joined as the property has them. Every clickable has a text of its own; it hands on what it is given as it
-// draws, window.uiSelectData, for the test to read
+// draws, window.uiSelectData, and its controller, window.uiSelectController, for the test to read and to paste, copy,
+// look values up itself
 function UiSelectPicker(props) {
     const { data, controller } = props;
     const o = data.o;
     window.uiSelectData = data;
+    window.uiSelectController = controller;
     const checkedWith = (list, option) => list.filter(each => each === option ? !each.selected : each.selected);
     return <div>
         <div>

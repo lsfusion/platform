@@ -15,6 +15,7 @@ import lsfusion.base.identity.IDGenerator;
 import lsfusion.server.base.AppServerImage;
 import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.form.property.ClassViewType;
+import lsfusion.interop.form.property.EventSource;
 import lsfusion.interop.form.property.PropertyEditType;
 import lsfusion.interop.form.property.PropertyGroupType;
 import lsfusion.interop.form.property.PropertyReadType;
@@ -440,7 +441,9 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
     // for all external calls will set optimistic to true
     public AsyncEventExec getAsyncEventExec(FormInstanceContext context, String actionSID, boolean externalChange) {
-        ActionObjectEntity<?> changeAction = getCheckedEventAction(actionSID, context);
+        return getAsyncEventExec(context, getCheckedEventAction(actionSID, context), externalChange);
+    }
+    public AsyncEventExec getAsyncEventExec(FormInstanceContext context, ActionObjectEntity<?> changeAction, boolean externalChange) {
         if (changeAction != null) {
             return changeAction.getAsyncEventExec(context, getSecurityProperty(), this, getToDraw(context.entity), isOptimisticAsync() || externalChange);
         }
@@ -477,17 +480,17 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
     public ActionObjectEntity<?> getCheckedEventAction(String actionId, FormInstanceContext context) {
         try {
-            return getCheckedEventAction(actionId, context, null);
+            return getCheckedEventAction(actionId, EventSource.EDIT, context, null);
         } catch (SQLException | SQLHandledException e) {
             assert false;
             throw Throwables.propagate(e);
         }
     }
     
-    public ActionObjectEntity<?> getCheckedEventAction(String actionId, FormInstanceContext context, SQLCallable<Boolean> checkReadOnly) throws SQLException, SQLHandledException {
+    public ActionObjectEntity<?> getCheckedEventAction(String actionId, EventSource eventSource, FormInstanceContext context, SQLCallable<Boolean> checkReadOnly) throws SQLException, SQLHandledException {
         ActionObjectEntity<?> explicitEventAction = getExplicitEventActionEntity(actionId, context);
         ActionObjectEntity<?> eventAction = explicitEventAction != null ?
-                explicitEventAction : getDefaultEventAction(actionId, context);
+                explicitEventAction : getDefaultEventAction(actionId, eventSource, context);
 
         if (eventAction != null && !checkPermission(eventAction.property, actionId, context, checkReadOnly))
             return null;
@@ -503,8 +506,8 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
         return null;
     }
 
-    private <X extends PropertyInterface> ActionObjectEntity<? extends PropertyInterface> getDefaultEventAction(String actionId, FormInstanceContext context) {
-        ActionOrPropertyObjectEntity<X, ?, ?> eventPropertyObject = (ActionOrPropertyObjectEntity<X, ?, ?>) getEventActionOrProperty(context, isChange(actionId, context));
+    private <X extends PropertyInterface> ActionObjectEntity<? extends PropertyInterface> getDefaultEventAction(String actionId, EventSource eventSource, FormInstanceContext context) throws SQLException, SQLHandledException {
+        ActionOrPropertyObjectEntity<X, ?, ?> eventPropertyObject = (ActionOrPropertyObjectEntity<X, ?, ?>) getEventActionOrProperty(context, isChange(actionId, context), eventSource);
         ActionOrProperty<X> eventProperty = eventPropertyObject.property;
         ImRevMap<X, ObjectEntity> eventMapping = eventPropertyObject.mapping;
 
@@ -516,7 +519,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
                 return eventActionImplement.mapObjects(eventMapping);
 
             // if there is no explicit default handler, then generate one
-            ActionObjectEntity<?> eventAction = getCheckedEventAction(CHANGE, context);
+            ActionObjectEntity<?> eventAction = getCheckedEventAction(CHANGE, eventSource, context, null);
             if (eventAction != null)
                 return eventAction.getGroupChange(getToDraw(context.entity), getReadOnly());
         } else { // default handler
@@ -800,11 +803,15 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     // should be the same property that is used in getEventAction (because eventActions should be synchronized with the contextMenuBindings)
     public ActionOrProperty<?> getBindingProperty(FormInstanceContext context) {
 //        return getInheritedProperty();
-        return getEventActionOrProperty(context, false).property;
+        return getEventActionOrProperty(context, false, EventSource.BINDING).property;
     }
 
-    public ActionOrPropertyObjectEntity<?, ?, ?> getEventActionOrProperty(FormInstanceContext context, boolean isChange) {
-        return isChange ? getCellActionOrProperty(context) : actionOrProperty;
+    // a value pasted, as text, changes the property's own value, as a property with no selection has it - a selection's
+    // change takes its options (getCellActionOrProperty)
+    public ActionOrPropertyObjectEntity<?, ?, ?> getEventActionOrProperty(FormInstanceContext context, boolean isChange, EventSource eventSource) {
+        if(!isChange)
+            return actionOrProperty;
+        return eventSource == EventSource.PASTE ? getRawCellActionOrProperty() : getCellActionOrProperty(context);
     }
 
     public Iterable<String> getAllPropertyEventActions(FormInstanceContext context) {

@@ -1135,8 +1135,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         PropertyObjectInstance<?> propertyReadOnly = property.propertyReadOnly;
         SQLCallable<Boolean> checkReadOnly = propertyReadOnly != null ? () -> propertyReadOnly.getRemappedPropertyObject(keys, true).read(FormInstance.this) != null : null;
 
-        ActionObjectInstance<?> eventAction = property.getEventAction(eventActionSID, context, this, checkReadOnly);
-        if(eventAction == null) {
+        ActionObjectEntity<?> eventActionEntity = property.entity.getCheckedEventAction(eventActionSID, eventSource, context, checkReadOnly);
+        if(eventActionEntity == null) {
             ThreadLocalContext.delayUserInteraction(EditNotPerformedClientAction.instance);
             return;
         }
@@ -1150,13 +1150,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         PushAsyncResult result = null;
         if(asyncResult != null) {
-            AsyncEventExec asyncEventExec = property.getEntity().getAsyncEventExec(context, eventActionSID, eventSource.isExternalChange());
+            AsyncEventExec asyncEventExec = property.getEntity().getAsyncEventExec(context, eventActionEntity, eventSource.isExternalChange());
             result = asyncResult.apply(asyncEventExec);
 //            if(result == null) // in case of paste can be null
 //                return;
         }
 
-        final ActionObjectInstance remappedEventAction = eventAction.getRemappedPropertyObject(keys, true);
+        final ActionObjectInstance remappedEventAction = instanceFactory.getInstance(eventActionEntity).getRemappedPropertyObject(keys, true);
         remappedEventAction.execute(FormInstance.this, stack, result, property, FormInstance.this);
 
         fireChangeEvent(property, stack, keys, false);
