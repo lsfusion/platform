@@ -3134,8 +3134,11 @@ public class GReactFormData {
             if (row != null)
                 fillRow(row, key);
         }
-        // a cell's text as it is copied, formatted as the form formats what the server copies (copyExternalTable)
+        // a cell's text as it is copied, formatted as the form formats what the server copies (copyExternalTable) - of a
+        // selection, whose cell holds its options, its value, the property's own the server copies
         String getCopy(GGroupObjectValue key) {
+            if (property.select != null)
+                return ReactSelect.getValue(property, getValueAt(key));
             return property.formatCopy(getValueAt(key), property.getPasteType(), getPattern(key));
         }
         // the pattern a value pasted into a cell is read by: the cell's, of a row the view has, else the property's

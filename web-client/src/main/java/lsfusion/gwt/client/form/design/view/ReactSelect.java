@@ -26,7 +26,14 @@ final class ReactSelect {
         if (property.select.multi) // its GROUP CONCAT's, or a comma
             setField(select, "separator", property.select.separator);
         setField(target, "select", select);
-        setField(target, "value", property.select.multi ? getCheckedValue(options, property.select.separator) : getPickedValue(options));
+        setField(target, "value", getValue(property, options));
+    }
+    // ... and the value of a cell alone, as it is copied: the value the view is given, none for none
+    static String getValue(GPropertyDraw property, PValue cell) {
+        return toText(getValue(property, toSelect(getList(property, cell))));
+    }
+    private static JavaScriptObject getValue(GPropertyDraw property, JavaScriptObject options) {
+        return property.select.multi ? getCheckedValue(options, property.select.separator) : getPickedValue(options);
     }
 
     // ===== the write: what a call picks - against the options the cell holds, a pick not answered yet included -, added
@@ -167,6 +174,11 @@ final class ReactSelect {
         var values = options.filter(function (option) { return option.selected && option.value !== null; })
             .map(function (option) { return option.value; });
         return values.length ? values.join(separator) : null;
+    }-*/;
+
+    // ... a value as Java's text: a string, none for none
+    private static native String toText(JavaScriptObject value) /*-{
+        return value == null ? null : value;
     }-*/;
 
     // ===== ... and of the write: the option of a key, -1 where none is

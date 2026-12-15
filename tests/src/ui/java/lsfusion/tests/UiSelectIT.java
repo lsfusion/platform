@@ -210,6 +210,18 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // the current cell of a selection copied, no row selected: its value, as the server copies the rows selected - not
+    // the options the cell holds
+    @Test
+    public void theCellOfASelectionCopied() throws Exception {
+        seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectPicked");
+        view.waitFor("data.o.list.length === 2 && data.o.list[0].uiSelectNameStatus.value === 'New'");
+        view.answer("controller.batch(() => { controller.o.change(data.o.list[0]); controller.o.properties.change('uiSelectNameStatus'); })");
+        assertEquals("New", view.eval("controller.o.copy()"));
+        close(form);
+    }
+
     // a pick of several values through the view: the options checked from now on - one more, then one more and one less
     // in one call, by their value as the property has it, the values joined by its separator, which the view is given
     // too, with all the options
