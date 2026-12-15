@@ -294,8 +294,12 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         aggrLastReaders = SetFact.toOrderExclSet(propertiesAggrLast.size(), LastReaderInstance::new);
     }
 
+    // the value of a property the group's PIVOT draws - its values, not its cells (RendererType.PIVOT) -, the cell of any
+    // other: one of the group's panel, drawn as a cell (RendererType.PANEL) whatever view its group is in - a selection's
+    // options, which its element draws
     public PropertyObjectInstance getReaderProperty() {
-        if(toDraw != null && toDraw.viewType.isList() && toDraw.listViewType.isValue())
+        ClassViewType viewType;
+        if(toDraw != null && toDraw.viewType.isList() && toDraw.listViewType.isValue() && ((viewType = entity.getViewType()) == null || viewType.isList()))
             return getValueProperty();
 
         return getCellProperty();

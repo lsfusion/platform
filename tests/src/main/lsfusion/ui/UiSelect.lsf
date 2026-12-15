@@ -93,6 +93,20 @@ DESIGN uiSelectChecked {
     NEW board FIRST { custom = 'UiSelectChecked'; MOVE BOX(o); }
 }
 
+// a panel selection a React view draws, the group's rows the platform's grid, which its toolbar switches to PIVOT
+FORM uiSelectBesidePivot 'A selection beside a pivot'
+    OBJECTS o = UiSelectOrder
+    PROPERTIES(o) READONLY uiSelectNumber
+    PROPERTIES(o) panelStatus = uiSelectNameStatus SELECT PANEL
+    FILTERS uiSelectShown(o)
+    ORDERS uiSelectNumber(o)
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; } // the views, loaded on this form's page alone
+;
+
+DESIGN uiSelectBesidePivot {
+    NEW board FIRST { custom = 'UiSelectChecked'; MOVE PROPERTY(panelStatus); }
+}
+
 // the platform's own element of a selection (select.js) in each of its kinds the server picks: the element - a list of
 // radio buttons or check boxes, buttons standing apart, a button group, a drop-down list, an input looking the options
 // up by the text typed -, the selection - of one value that has to be there, of one value or none, of several values -,
@@ -337,6 +351,7 @@ NAVIGATOR {
         NEW uiSelectPlaced;
         NEW uiSelectPicked;
         NEW uiSelectChecked;
+        NEW uiSelectBesidePivot;
         NEW uiSelectList;
         NEW uiSelectButton;
         NEW uiSelectButtonGroup;

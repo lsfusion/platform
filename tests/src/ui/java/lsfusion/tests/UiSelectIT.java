@@ -236,6 +236,23 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // a panel selection a React view draws, its group's rows in the platform's grid switched to PIVOT, keeps its options
+    // and is picked from: the pivot reads the values of the properties it draws, and it read the panel's too, which the
+    // view was given as the options of a selection
+    @Test
+    public void aPanelSelectionBesideAPivot() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectBesidePivot");
+        view.waitFor("data.o.panelStatus.value === 'New' && data.o.panelStatus.select.list.length === 3");
+        form.locator("button[title='Pivot']").click();
+        assertThat(form.locator(".pvtUiWrapperDiv")).isVisible();
+        view.answer("controller.o.panelStatus.change('Done')");
+        view.waitFor("data.o.panelStatus.value === 'Done' && data.o.panelStatus.select.list.length === 3");
+        save(form);
+        check("UiSelect.uiSelectCheckStatus", orders[0], "Done");
+        close(form);
+    }
+
     // a pick of several values through the view: the options checked from now on - one more, then one more and one less
     // in one call, by their value as the property has it, the values joined by its separator, which the view is given
     // too, with all the options
