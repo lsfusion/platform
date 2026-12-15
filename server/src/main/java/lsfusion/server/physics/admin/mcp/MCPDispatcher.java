@@ -657,7 +657,7 @@ public class MCPDispatcher {
         JSONObject input = new JSONObject()
                 .put("type", "object")
                 .put("properties", new JSONObject()
-                        .put("script", strProp("lsFusion DSL containing a top-level `run(...)` action. Example: `run(STRING x) { MESSAGE 'lookup ' + x; RETURN x; }`."))
+                        .put("script", strProp("lsFusion DSL containing a top-level `run(...)` action. Example: `run(STRING x) { RETURN 'lookup ' + x; }`."))
                         .put("params", new JSONObject()
                                 .put("type", "array")
                                 .put("items", new JSONObject()
