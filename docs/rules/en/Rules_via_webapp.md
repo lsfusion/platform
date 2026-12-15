@@ -23,6 +23,8 @@ For example, posting the current invoice with the form's action, where it has on
 
 4. Before telling the user that an object does not exist, the assistant MUST look for it among all the objects of its class, in a form that lists them or with `lsfusion_eval`: a property's change, in its dialog or in `getValues` with `mode` `change`, can suggest only some of them.
 
+5. After an `activate` that opens a form, while the form is not in the navigator state's `forms`, or is `loading` there, the assistant SHOULD read that state again rather than activate the element again: `activate` answers before the form opens, and another one may open another copy.
+
 ## Customization
 
 1. To write a customization code through `lsfusion_eval`, the assistant SHOULD call it without `form`, or write the code in `NEWSESSION`: an `APPLY` in a form's session saves the user's unsaved edits along with the code.
