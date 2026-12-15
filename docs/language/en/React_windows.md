@@ -26,7 +26,7 @@ NAVIGATOR {
 EXTEND WINDOW System.toolbar CUSTOM 'AppMenu';
 ```
 
-The window is then not given the classes with which the standard toolbar lays its strip out: with the vertical navbar, `System.logo`, `System.root` and `System.system` do not align their items to the start, and `System.logo` does not size its icon to the height of the horizontal strip — the component's own markup keeps the layout it gives it.
+The component's markup determines button alignment and icon size (see [system window classes](CSS_view_styles.md#system-window-and-navigator-classes)).
 
 `props.data` is the window's own elements, keyed by [canonical name](../paradigm/Naming.md#canonicalname) — canonical names contain dots, so they are map keys rather than fields:
 
@@ -65,7 +65,7 @@ The component is drawn once the navigator has worked out the window's elements, 
 
 An element the component does not want to draw itself is placed with `<Platform name/>` — the tag that places a design child on a form, where `name` is the element's canonical name. The platform puts its own button inside, with its icon, caption, tooltip and click behavior, but not with what the standard toolbar's layout adds to it: its caption is not hidden until the mouse is over the window, as in an unpinned navigator, and it has no indent for its depth.
 
-Where the button goes, and how deep it looks, is up to the component. The [node itself](React_platform_components.md#custom-placement) is left as the component rendered it, without the class and attribute assigned to a form's host.
+Where the button goes, and how deep it looks, is up to the component. The [node itself](React_platform_components.md#custom-placement) is left as the component rendered it, without the class and attribute assigned to a form's host. A `NOCUSTOM` element is shown only if the component places its button.
 
 [`NOCUSTOM`](NAVIGATOR_statement.md#nocustom) selects the platform's button:
 
@@ -144,7 +144,7 @@ and each edit mode in `editModes` contains what the mode button shows it with:
 
 #### Control of the open forms {#open-forms}
 
-`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods. Server calls use the navigator's session. It also does what only the platform can do to an open form:
+`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods, with the same [session rules for server calls](Form_and_navigator_controllers.md#sessions). It also does what only the platform can do to an open form:
 
 - `activateForm(name)` makes it the current one, the way clicking its tab does;
 - `closeForm(name)` asks it to close, the way its close button does.
@@ -178,7 +178,7 @@ The mobile menu is not something a component needs: on the mobile web client the
 
 #### The window's element {#forms-window-element}
 
-Hiding the close button of an inactive tab is how the standard strip follows the user's setting *Do not show close button on inactive tab* (`dontShowCloseButtonOnInactiveTab`), so `System.forms` drawn by a component is not given the class that hides it, `dont-show-close-button`: the class would hide the close buttons the component draws with the standard tabs' class names too. Whether its tabs show a close button is the component's to decide. The mobile web client, which draws the standard strip, keeps the class.
+The component decides which tabs show a close button, even when it uses the [CSS classes of the standard tabs](CSS_view_styles.md#system-window-and-navigator-classes).
 
 A forms window clips what is drawn in it. Nor is a high `z-index` enough: the window's own element is a stacking context (`position: relative; z-index: 0`), so a layer inside it can never rise above the neighbouring windows. A portal into the page body leaves both behind.
 
@@ -214,7 +214,7 @@ and each message has:
 
 A message is markup, so what the projection includes is only what the standard panel writes itself beside that markup. The name is the platform's own: two messages can have the same text, caption and second, so nothing about a message identifies it.
 
-`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods. Server calls use the navigator's session. It also does the one thing only the platform can do to the log: `togglePin()` toggles the window's pin mode, the way the platform's pin button does. `togglePin` returns nothing and reports no completion, just as a click does not.
+`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods, with the same [session rules for server calls](Form_and_navigator_controllers.md#sessions). It also does the one thing only the platform can do to the log: `togglePin()` toggles the window's pin mode, the way the platform's pin button does. `togglePin` returns nothing and reports no completion, just as a click does not.
 
 Pinning is a setting of the display environment, shared with the desktop client, so the component asks the platform to change it. It is not told the current mode either, since the client is not — an unpinned window is unpinned by a class the server computes into the window.
 
@@ -232,7 +232,7 @@ The [`CUSTOM` option of `NAVIGATOR`](NAVIGATOR_statement.md#description) selects
 NAVIGATOR CUSTOM 'AppLayout';
 ```
 
-The component never draws a window: it renders a place for each window it wants shown, and the platform moves that window's own view in, drawn as without the component - a navigator window's buttons, or what the window's own [component](#navigator-window) draws, the forms open in a `FORMS` window, the messages of `System.log`.
+The component sets the position and size of each window it shows by rendering a place for it. The platform moves the window's own view into that place, with the same contents as in the [standard layout](WINDOW_statement.md#window-placement) — a navigator window's buttons or what the window's own [component](#navigator-window) draws, the forms open in a `FORMS` window, the messages of `System.log`.
 
 `<Platform name/>` is that place, and `name` is the window's [canonical name](../paradigm/Naming.md#canonicalname). It places the window the same way it places a [design child](React_platform_components.md#placing) and an [open form](#forms-window), with the [same marks on the place](React_platform_components.md#custom-placement): the window's view fills the place, and the component sizes the place.
 
@@ -256,7 +256,7 @@ Each entry in `byName` has:
 | `hidden` | Whether the standard layout would not show the window now: `HIDE WINDOW` hides it, or it is a navigator window with nothing to draw - the selected folder has no elements for it, or `SHOWIF` hides them all -, other than `System.root` and a window with a `CUSTOM`. While `hidden` is set in the entry, `<Platform>` hides the place. The component reads it to collapse its own markup around the place |
 | `vertical` | Whether the window draws its buttons in a column. The "Navbar: Vertical" design setting turns `System.logo`, `System.root` and `System.system` so, whoever lays them out |
 
-`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods. Server calls use the navigator's session. The windows are drawn and changed by the platform, and nothing about their arrangement is the platform's.
+`props.controller` has the [navigator controller](Form_and_navigator_controllers.md#navigator-controller) methods, with the same [session rules for server calls](Form_and_navigator_controllers.md#sessions). The windows are drawn and changed by the platform, and nothing about their arrangement is the platform's.
 
 A window the component places nowhere is not shown, and keeps working: its navigator buttons are refreshed, a form opened into it is open - hidden, as a background tab is -, its messages are logged. Placed later, it is shown as it is then. So a component that places only the windows it knows hides a window another module adds. A component meant to take any window places the rest by `data.windows`.
 
@@ -267,7 +267,7 @@ What the standard layout does with its own panels is not done under a component:
 - the vertical navbar turning the top strip into a column;
 - the unpinned navigator and log appearing over the form.
 
-The pin modes are the standard layout's way of laying the navigator and the log out, so a window the component lays out is not given the classes that collapse it and display it over the form or show the top strip's captions only on hover: pinning there changes no layout.
+Pinning the navigator or log does not change the component's layout (see [system window classes](CSS_view_styles.md#system-window-and-navigator-classes)).
 
 The full screen (`ALT+F11`) is as without a component: `System.forms` is drawn alone over the page, and the component is hidden meanwhile - still mounted, its state kept. It is not told of the full screen: `fullScreen` is projected to the [component](#forms-window) of `System.forms` alone.
 

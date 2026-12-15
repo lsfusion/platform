@@ -61,6 +61,8 @@ NOCLOSE
 
 The `WINDOW` statement declares a new window and adds it to the current [module](../paradigm/Modules.md).
 
+<a className="lsdoc-anchor" id="window-placement"/>
+
 Where a window is placed on the desktop - its `POSITION` and `AUTOSIZE` - is read by the standard layout. When the windows are laid out by a React component, given with the `CUSTOM` option of the [`NAVIGATOR` statement](NAVIGATOR_statement.md), the component places them, and these options are not used.
 
 By default a window is created that displays [navigator elements](../paradigm/Navigator.md). A `FORMS` window holds forms instead, the way `System.forms` does: a form is opened into it with [`SHOW ... WINDOW windowName`](SHOW_operator.md), which is how a form becomes the application's header or side panel.

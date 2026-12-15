@@ -20,9 +20,11 @@ The form's controller provides:
 - the [editing declaration](#editing) (`startEditing` / `stopEditing` / `isEditing`);
 - the [batch](#batch).
 
+<a className="lsdoc-anchor" id="property-names"/>
+
 Properties and actions are addressed by their integration name — the name on the form (or the alias / `NEW` / `DELETE` integration name of a button). Unless an `EXTID` gives it one of its own, that name is the property's name on the form with everything from `(` cut off, so `f(a)` and `f(b)` drawn on one group are both `f`: an integration name is not, by itself, unique.
 
-That is the name a view has, everywhere: `props.data` is keyed by it and every controller member is named by it. The form's own operators — `FILTER`, `ORDER` and the `READ` that writes their state back out — use the other name, the property's SID on the form, in both directions. So a name a view was handed is not a name one of those operators takes: convert in the `lsf` code that calls the operator, rather than expecting either side to accept both.
+The view uses the integration name in `props.data`, controller members, user filters and sortings. The form operators [`FILTER` and `ORDER`](FILTER_ORDER_operators.md) and the `READ` that writes their state use the property's SID on the form in both directions. For example, the SID `sum(o)` corresponds to `sum` in the view unless `EXTID` specifies another name. Convert between the names in the lsFusion code that calls the operator.
 
 Optional arguments are bracketed.
 
@@ -33,13 +35,13 @@ Optional arguments are bracketed.
 | [React view](React_views.md) | `DESIGN c { custom = 'Name'; }` | a component taking `props` (`data`, `controller`) | `props.controller` |
 | [React component in CUSTOM](React_component_views.md#form-custom) | `OBJECTS g = Cls CUSTOM 'Name'` or `PROPERTIES p CUSTOM 'Name'` | a component registered with the kind `reactView`, taking `props` (`data`, `controller`) | `props.controller.form` |
 | [Navigator window](React_windows.md#navigator-window) | `EXTEND WINDOW System.toolbar CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller) |
-| [Forms window](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller)'s methods plus `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen` |
-| [Log window](React_windows.md#log-window) | `EXTEND WINDOW System.log CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller)'s methods plus `togglePin` |
+| [Forms window](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller) and [forms window operations](React_windows.md#open-forms) |
+| [Log window](React_windows.md#log-window) | `EXTEND WINDOW System.log CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller) and [log window operations](React_windows.md#log-window) |
 | [Window layout](React_windows.md#window-layout) | `NAVIGATOR CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller) |
 | [Classic CUSTOM object group](Render_functions.md#object-group) | `OBJECTS g = Cls CUSTOM 'name'` | `render` / `update` callbacks | `controller.form` |
 | [Classic CUSTOM property cell](Render_functions.md#property) | `PROPERTIES p CUSTOM 'name'` | `render` / `update` callbacks | `controller.form` |
 
-In a form's React view, requests through controller members or `controller.form` return `Promise`s. The window operations `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen`, `togglePin` and `activate` return nothing.
+In a form's React view, requests through controller members or `controller.form` return `Promise`s. For [window operations](React_windows.md#forms-window-calls), [log pinning](React_windows.md#log-window) and [navigator activation](#navigator-controller), the controller reports no completion.
 
 A **React view** renders an entire custom container, so the `controller` in its `props` is that container's own controller — its [members](React_view_controller.md#members) are called on it directly, and the form's controller is its `form`, `props.controller.form`.
 
@@ -61,7 +63,7 @@ An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action is another entry poi
 | `form.exec(action, ...params)` | run a named action | `Promise` |
 | `form.eval(script, ...params)` | run an lsf script with a typed `run` | `Promise` |
 | `form.evalAction(script, ...params)` | run an action body (`$1`, `$2`, … params) | `Promise` |
-| `form.mcp` | `exec`, `eval` and `evalAction` that make their call as the MCP server's eval tool makes one: the parameters are bound as the tool's `params`, and the call resolves with what the tool answers | the three calls |
+| [`form.mcp`](#mcp-calls) | Server calls in the MCP tool format | `exec`, `eval`, `evalAction` |
 | `form.change(property, ...keyParams, value)` | set a global property | `Promise` |
 | `form.startEditing(element)` | declare that the user is editing in `element` | — |
 | `form.stopEditing(element)` | declare that they are not — only if `element` is the declared one | — |
@@ -78,7 +80,7 @@ The form's `exec`, `eval`, `evalAction` and `change` — `controller.form` in a 
 - `exec(action, ...params)` — runs a named action. Resolves to its `RETURN` value. `action` is the action's name — an entry of the form's `CUSTOMS` by the name it has there, or an action of the project by its [name](IDs.md), with the namespace and the signature in brackets when they are needed to pick one: `runReport[Order]` among overloaded actions. Not the `saveFilters()` a script would write: that syntax produces "Action was not found".
 - `eval(script, ...params)` — runs an lsf script that defines its own `run` action (typed parameters).
 - `evalAction(script, ...params)` — runs an action body wrapped into a `run` action, with parameters referenced as `$1`, `$2`, ….
-- `mcp` — `exec`, `eval` and `evalAction` that make their call as the MCP server's eval tool makes one: `controller.form.mcp.eval(script, ...params)`. The parameters are bound as the tool binds its `params`, and the call resolves with the object the tool answers with, `{results, status}` ([described after the result table](#mcp-calls)).
+- [`mcp`](#mcp-calls) — the MCP variants of these three calls.
 - `change(property, ...keyParams, value)` — changes a global property. The last argument is the value, the preceding ones are the keys. When the property's value is an object, the value is its id, and the platform assigns the object with that id — the object picker opens only for interactive editing.
 
 The `Promise` of a call settles once its request is over: the action done — what it waits for the user to do done —, and the form updated with what the action changed, together with what the form's events ask the user then: its [local events](../paradigm/Events.md#local), unless the form handles them asynchronously (`LOCALASYNC`), and the events of a current object that changed.
@@ -140,11 +142,11 @@ await controller.form.change('archived', orderId, true);
 
 #### Sessions {#sessions}
 
-In a form the calls run in the form's session, so a change is visible to the following calls and is committed when the form applies. In the navigator each call runs in its own session, so a change is discarded unless the script applies it with `APPLY`, and a read sees the committed database state.
+In a form the calls run in the form's session, so a change is visible to the following calls and is committed when the form applies. In the navigator each call runs in its own session, so a change is discarded unless the script applies it with `APPLY`, and a read sees the committed database state. A standalone `change` in the navigator therefore does not persist.
 
 #### Access checks {#access}
 
-By default these calls undergo the same access checks as the external HTTP API: with the default `enableAPI = 0` a call is allowed only when the target action or property has [`@@api`](Action_options.md) (which also exposes it over HTTP), or the user can run code in the interpreter. To let a specific form's controller call selected actions/properties without those checks, list them in the form's `CUSTOMS` clause — the authorization becomes "the user can open this form" plus the explicit listing:
+The [external HTTP API](../paradigm/Access_from_an_external_system.md) access checks apply to server calls. With the default `enableAPI = 0`, a call requires [`@@api`](Action_options.md) on the target action or property or permission to run code in the interpreter. A user who can open the form may also call the actions and properties listed in its [`CUSTOMS` block](FORM_statement.md#customs) through that form's controller.
 
 ```lsf
 FORM order 'Order'
@@ -156,13 +158,7 @@ FORM order 'Order'
 
 Now `controller.form.exec("round", 3.14159)`, `controller.form.exec("format", 1990, "USD")` and `controller.form.change("taxRate", 0.2)` work on this form without `@@api` or `enableAPI` (a React view calls the same on `props.controller.form`).
 
-Each entry may be:
-
-- renamed with an alias (`format = formatSum`);
-- prefixed with `ACTION` to force the action reading;
-- fully qualified with a signature (`round[NUMERIC]`) to pick an overload.
-
-`exec` needs an action entry and `change` a property entry. Parameters are passed positionally by the caller as plain values.
+`exec` requires an action entry and `change` a property entry. Both take [positional parameters](#parameters).
 
 The clause changes which calls are allowed, not how parameters are bound, and does not restrict the argument values a caller passes, so list only entries safe for any argument. `eval`/`evalAction` run arbitrary script and remain subject to the access checks.
 
@@ -176,7 +172,7 @@ A call made while the close is still being processed — the client has taken th
 
 ### Operations across containers {#across-containers}
 
-What another container draws, or the platform, a view changes through the form's controller, `controller.form`, by names, as strings, checked when the call is made.
+To change what another container or the platform draws outside the view's [projection](React_projection.md#container-projection), use the form controller, `controller.form`. It checks the names passed as strings at the time of the call.
 
 Each of its methods does what a view's member does — the same arguments after the names, the same checks and refusals, a refusal quoting the form's call (`controller.form.changeOrders('i'): order 0: unknown property 'x' of object group 'i'`) — to the form's state, whoever draws it:
 
@@ -240,7 +236,7 @@ What the user does with the form itself, and with the tabs and the collapsible c
 
 Their `Promise` is resolved when the server has answered the request the call sent. When nothing changes — the tab is already selected, the container is already collapsed or expanded —, nothing is sent, and outside a batch the `Promise` is resolved at once, whatever earlier request is still under way.
 
-A tab or a container a React view draws or places has no tab and no collapse of the platform's: the view shows it or not, so these methods throw for it, as [`ACTIVATE TAB`, `COLLAPSE CONTAINER` and `EXPAND CONTAINER`](React_form_behavior.md#hidden-view) are an error there. A view that has to be told which of its tabs to show reads that from a property of the form.
+These methods throw for a tab or container whose [visibility the React view controls](React_platform_components.md#visibility). A view that has to be told which of its tabs to show reads that from a property of the form.
 
 `activateTab`, `collapseContainer` and `expandContainer` go with a [batch](#batch-request). `activate` and `close` are [refused in it](#batch-calls).
 
@@ -344,7 +340,9 @@ A group has:
 
 A group in `PANEL`, `TOOLBAR` or `POPUP` view has only `properties`, `filterGroups` and `current`.
 
-The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action, which says `action: true`, has no `value`: a `changeProperty` with none runs it. `changeType` is the kind of the value a change of the property takes, as `changeProperty` reads it, where it is not `type`: of a property shown by one value and changed by another — the name of an object, changed by its id —, or of an action that asks for a value. A [selection](React_projection.md#select) has none: its change takes one of its options, as its value shows them. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the one the client has — the last one read, with a change made since —, and `pending` says that the server holds its values back — until what draws it is shown, or, where a group's manual update holds them, until the group is updated ([hidden components](../paradigm/Form_design.md#hidden)). `component` says where the property is: the entry of `components` it is — a property that is a tab of its own — or else the nearest it is in — a column's, its table's —, none where it is in none; and each entry of `components` has its `parent`, the nearest it is in. What hides the property is from that entry up: a tab whose `active` is `false`, a container whose `collapsed` is `true` — `activateTab` and `expandContainer` show them, the outer first, one call after another, the state read again after each, and the server then reads what it holds back, except what a group's manual update holds; a tab `hidden` there cannot be shown. A container with no name, or not the first of its name, is no entry, and what it hides the state does not say. The server holds back the same way a property where a `CUSTOM REACT` component reports it does not show the property itself or a component the property is in; what such a component hides, `components` does not give. A group's `updatePending` says that the server holds back its rows — its `rows`, `current` and `rowCount`, which no `pending` says — while its update is manual or all the places on the form that need them are hidden ([hidden components](../paradigm/Form_design.md#hidden)), an `update` bringing them only while one of those places is shown; or anything else its manual update alone holds back, the values and the attributes of the properties shown in its rows among them. Only a property's `pending` says that the server holds its values back while the user does not see it.
+For an object parameter of `lsfusion_eval` or `lsfusion_exec`, use the object's [value in `objectValues`](#row-identity-contract). A composite row key cannot serve as that parameter.
+
+The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. `notNull: true` marks a required property. The entry of an action, which says `action: true`, has no `value`: a `changeProperty` with none runs it. `changeType` is the kind of the value a change of the property takes, as `changeProperty` reads it, where it is not `type`: of a property shown by one value and changed by another — the name of an object, changed by its id —, or of an action that asks for a value. A [selection](React_projection.md#select) has none: its change takes one of its options, as its value shows them. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the one the client has — the last one read, with a change made since —, and `pending` says that the server holds its values back — until what draws it is shown, or, where a group's manual update holds them, until the group is updated ([hidden components](../paradigm/Form_design.md#hidden)). `component` says where the property is: the entry of `components` it is — a property that is a tab of its own — or else the nearest it is in — a column's, its table's —, none where it is in none; and each entry of `components` has its `parent`, the nearest it is in. What hides the property is from that entry up: a tab whose `active` is `false`, a container whose `collapsed` is `true`. Showing the property makes the server read the values it held back, except those held by a group's manual update. A tab marked `hidden` cannot be shown. A container with no name, or not the first of its name, is no entry, and what it hides the state does not say. The server holds back the same way a property where a `CUSTOM REACT` component reports it does not show the property itself or a component the property is in; what such a component hides, `components` does not give. A group's `updatePending` says that the server holds back its rows — its `rows`, `current` and `rowCount`, which no `pending` says — while its update is manual or all the places on the form that need them are hidden ([hidden components](../paradigm/Form_design.md#hidden)), an `update` bringing them only while one of those places is shown; or anything else its manual update alone holds back, the values and the attributes of the properties shown in its rows among them. Only a property's `pending` says that the server holds its values back while the user does not see it.
 
 The entry of a property also has `debugInfo`, what the property's detailed tooltip shows — whether the user's roles show it to the user ([`showDetailedInfo`](../paradigm/System_Security.md#formSettings)) or not —, each field where it has one: `canonicalName`, its [canonical name](IDs.md); `objects`, the captions of the objects it is of; `declaration`, where it is declared — `module`; `path`, the classpath path of the file of the module, starting with `/`, by which the [File API](../paradigm/Access_from_an_external_system.md#files) and the [MCP server](../paradigm/MCP_server.md)'s `lsfusion_files_read` read the file, none of a module no file has; `line` and `column`, from 1; and `metacode: true` inside a metacode the file does not have expanded: the file has the [`@` statement](commat_statement.md), and the line counts the code the metacodes generate as if the file had it —; `sid`, its name on the form; and `formDeclaration`, where the form declares it, as `declaration` with no `module`. That of a property, not an action, also has its `table` and its signature — `class`, the caption of the class of its value, and `params`, those of the classes of its parameters, `null` for a parameter of none —; that of either has `script`, the text of the statement that declares it, its first 10000 characters.
 
@@ -499,7 +497,7 @@ A single key the view needs regardless of the editing state — a shortcut of it
 
 An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action placed in [`NAVIGATOR`](NAVIGATOR_statement.md) receives a controller as well, but a navigator one: there is no form, so it has none of the form methods above.
 
-The four server calls are `exec`, `eval`, `evalAction` and `change`, with [`mcp`](#mcp-calls) variants of the first three (`controller.mcp.eval(script, ...params)`). The calls run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. The calls are let in as the [external API](../paradigm/Access_from_an_external_system.md) lets them, and an action or property marked `@@api` also for the UI's guest (anonymous access at [`enableUI`](../paradigm/Working_parameters.md) = 2). And it has `activate` and `state`:
+The four server calls are `exec`, `eval`, `evalAction` and `change`, with [`mcp`](#mcp-calls) variants of the first three (`controller.mcp.eval(script, ...params)`). Each returns a `Promise` and runs in a [navigator session](#sessions). The calls are let in as the [external API](../paradigm/Access_from_an_external_system.md) lets them, and an action or property marked `@@api` also for the UI's guest (anonymous access at [`enableUI`](../paradigm/Working_parameters.md) = 2). And it has `activate` and `state`:
 
 - `activate(canonicalName[, event])` — does what clicking that navigator element does: selects the folder, or runs the action, opening its form the same optimistic way. `canonicalName` is the element's [canonical name](IDs.md). `event` is the event of the click, React's own or the browser's, and can be omitted when activating from code that has none.
 - `state()` — what the navigator has open and shows, as plain data, as [a form's state](#state) is:

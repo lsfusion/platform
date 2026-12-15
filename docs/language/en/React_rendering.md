@@ -5,6 +5,8 @@ title: 'Rendering in React'
 
 A [React view](React_views.md) can draw the rows of an [object group](../paradigm/Interactive_view.md#objects), and the images and captions the platform projects, with components and hooks of the platform: they re-render only the rows that changed, lay the rows out in cells and let the page of rows follow the scroll.
 
+<a className="lsdoc-anchor" id="row-helpers"/>
+
 `List`, `BucketScope`, `useBucket`, `Buckets` and `useSeekOnScroll` are built on the group and row shape of a form projection — `data.<group>.list` / `.byKey` / `.keys` —, so they serve only a view of a form that draws the rows of that group, and no other kind of root ([Projection reading](React_projection.md#reading)). `Image` and `Caption` draw the value they are given under a root of any kind.
 
 ### Row rendering {#rendering-rows}
@@ -34,7 +36,7 @@ Selecting or ordering rows is done on the server, through [filters](React_filter
 
 A key the group does not hold draws nothing. A `List` given a group whose rows this view does not draw — one the view holds only a panel property of, or nothing of at all — throws: whether a view draws a group's rows is the form's design, not its data, so this is a mistake in the view, and the view shows the reason in its place and in the console.
 
-`List` draws the rows the projection holds, and a grid the form hides with `SHOWIF` keeps its rows, as the platform's own grid does: where the grid has a `SHOWIF`, render the `List` only while `props.data['GRID(o)'].hidden` is not set.
+`List` draws the rows the projection holds. A grid or tree hidden by `SHOWIF` keeps the rows last sent, as the platform's own grid does. The server may [stop refreshing them](../paradigm/Form_design.md#hidden). Render `List` only while the [grid or tree entry](React_projection.md#node-with-rows) has no `hidden` flag, for example while `props.data['GRID(o)'].hidden` is not set.
 
 Render `List` as a component — through JSX or `React.createElement` — never by calling it as a plain function: it renders each row through a component that uses hooks, so it only works when React mounts it.
 

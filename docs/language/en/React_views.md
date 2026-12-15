@@ -49,13 +49,13 @@ Here the object `o` is rendered by the `OrderBoard` React component instead of t
 
 ### Window size and base size {#base-size}
 
-The [window size](../paradigm/Form_design.md#windowSize) and the container's [base size](../paradigm/Form_design.md#components) are set through the [`size`, `width` and `height` attributes](DESIGN_statement.md#component-properties). For example, `size = (900, 600)` gives the React container a base size; `size = (-1, -1)` on the form's main container makes the window dynamic in both directions, and `height = -1` makes only its height dynamic. The `fill` and `overflowVert` attributes control expansion and vertical overflow. A dynamic window suits a form with no tables and content of moderate height.
+The React container's [base size](../paradigm/Form_design.md#components), set with [`size`, `width` or `height`](DESIGN_statement.md#component-properties), contributes to the [window size at opening](../paradigm/Form_design.md#windowSize).
 
 ### The component {#the-component}
 
 `OrderBoard` is a named export from a `.jsx` [module](Client_JavaScript_modules.md) under `src/main/web`. The examples of the React articles use JSX.
 
-For a project [using files without a build](Client_JavaScript_modules.md#without-the-build), include the same component as a `.jsx` file — it is transformed on the server when served. `import` and `export` are not available there, so the `export` keyword is dropped and the component works against the platform-provided `window.React` — or write it with `React.createElement` in a plain `.js`. Either file is placed under `src/main/resources/web/init` (auto-loaded) or under `src/main/resources/web` and registered with `onWebClientInit`.
+You can also supply `OrderBoard` as a [standalone JavaScript or JSX file without a build](Client_JavaScript_modules.md#without-the-build).
 
 The component is a plain function that receives `props.data` and `props.controller`:
 

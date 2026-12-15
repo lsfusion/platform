@@ -49,13 +49,13 @@ DESIGN orders {
 
 ### Размер окна и базовый размер {#base-size}
 
-[Размер окна](../paradigm/Form_design.md#windowSize) и [базовый размер](../paradigm/Form_design.md#components) контейнера задаются через [атрибуты `size`, `width` и `height`](DESIGN_statement.md#component-properties). Например, `size = (900, 600)` задаёт базовый размер контейнеру React, а `size = (-1, -1)` у главного контейнера формы делает окно динамическим по обоим направлениям, `height = -1` — только по высоте. Атрибуты `fill` и `overflowVert` управляют расширением и переполнением по вертикали. Динамическое окно подходит для формы без таблиц с содержимым умеренной высоты.
+[Базовый размер](../paradigm/Form_design.md#components) контейнера с компонентом React, заданный через [`size`, `width` или `height`](DESIGN_statement.md#component-properties), учитывается при [определении размера окна](../paradigm/Form_design.md#windowSize).
 
 ### Компонент {#the-component}
 
 `OrderBoard` — именованный экспорт из [модуля](Client_JavaScript_modules.md) `.jsx` в каталоге `src/main/web`. Примеры статей о React используют JSX.
 
-Для проекта [с файлами без сборки](Client_JavaScript_modules.md#without-the-build) поместите тот же компонент в файл `.jsx` — он преобразуется на сервере при отдаче. `import` и `export` там недоступны, поэтому ключевое слово `export` опускается, а компонент работает с предоставляемым платформой `window.React` — либо напишите его через `React.createElement` в обычном `.js`. Любой из этих файлов кладётся в `src/main/resources/web/init` (автозагрузка) или в `src/main/resources/web` с регистрацией через `onWebClientInit`.
+`OrderBoard` можно также подключить как [отдельный файл JavaScript или JSX без сборки](Client_JavaScript_modules.md#without-the-build).
 
 Компонент — это обычная функция, получающая `props.data` и `props.controller`:
 

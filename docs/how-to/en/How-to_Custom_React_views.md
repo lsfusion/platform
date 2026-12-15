@@ -11,7 +11,7 @@ The components of the examples are written in JSX, each in a `.jsx` module ([The
 
 We need to show how many rows the form's filter admits beside the rows a view draws: "6 of 23". The solution extends the form `orders` of [Component selection](../language/React_views.md#selecting-the-component).
 
-The number of rows read is `list.length`, not how many rows the group's filters admit, so under paged reading the projection alone cannot show "6 of 23". A total kept current is a separate property that counts the rows under the form's current filter, including the applied user filters and view filters, with the [`FILTER` operator](../paradigm/Filter_FILTER.md), as in [How-to: Table status](How-to_Table_status.md), placed inside the container so that it reaches `data`:
+For "6 of 23" with [paged reading](../language/React_projection.md#paged-reading), use `o.list.length` for the first number and a separate property `filteredCount` for the second. Count the orders under the form's current filter, including applied user and view filters, with the [`FILTER` operator](../paradigm/Filter_FILTER.md), as in [How-to: Table status](How-to_Table_status.md). Move the property into `BOX(o)` so the view can read it.
 
 ```lsf
 filteredCount 'Orders' = GROUP SUM 1 IF [ FILTER orders.o](Order o);
@@ -37,7 +37,7 @@ const seekRef = useSeekOnScroll(controller.o, { enabled: follow });
 {rows.map(row => <div key={row.key} ref={seekRef(row)}>...</div>)}
 ```
 
-After a change of the filters or sortings, the server reads rows around the current row, as in the platform's table. A list that should return to its first row calls `controller.<g>.change(controller.form.HOME)` after the change in the same synchronous [batch](../language/Form_and_navigator_controllers.md#batch). In the [manual filter apply mode](../language/React_filters_and_toolbar.md#filter-controls), move to the start after applying the filters, so the move uses the new conditions.
+To restart the list after changing [filters](../language/React_filters_and_toolbar.md#rebuilding-and-sending) or [sortings](../language/React_trees_sortings_selection.md#orders), call `controller.o.change(controller.form.HOME)` after the change in the same synchronous [batch](../language/Form_and_navigator_controllers.md#batch). In [manual apply mode](../language/React_filters_and_toolbar.md#filter-controls), move to the start after applying the filters so the move uses the new conditions.
 
 The buttons to the first and the last row:
 
@@ -101,13 +101,9 @@ export function Board(props) {
 
 We need to build a page of several regions, each drawn by React, that follow one another: picking a category shows its items, and picking an item shows its details. The solution uses the [projection](../language/React_projection.md) each container gets.
 
-A page of several regions — a list of categories, the items of the chosen category, the details of the current item — is not one component over the whole form: each region is a `custom` container of its own, over its own part of the form, and ordinary `DESIGN` containers lay them out. Then:
+Give the category list, the items of the selected category and the current item's details separate `custom` containers in a [shared page layout](../language/React_projection.md#container-projection). Arrange them side by side in `DESIGN`.
 
-- a change re-renders only the regions whose projections changed;
-- a region in an inactive tab or a collapsed container is not read until it is shown — unless a visible region depends on it;
-- another module can still add to the page from `DESIGN`.
-
-What the regions share is the form's state, not a component's:
+Use the current category and item in the filters of `catalog`.
 
 ```lsf
 CLASS Category;
@@ -178,15 +174,15 @@ export function DetailPanel({data}) {
 }
 ```
 
-Each container's `props.data` holds only the parts it draws:
+Read the following [parts](../language/React_projection.md#parts) of `props.data` in the three components.
 
 - `CategoryList` sees `data.c`;
 - `ItemList` sees `data.i` with its rows and the `archive` filter group;
 - `DetailPanel` sees `data.d` and, in `data.i`, only the panel property `nameItem` moved there.
 
-A part of a group is projected where its component stands — the rows where the group's grid is, a panel property where the property itself is — so the current item's name reaches the detail panel as a panel property of `i`, added under an alias and `MOVE`d into the container that draws it, without the group's rows.
+To show the current item's name in `DetailPanel` without its rows, add `name` to group `i` as a [panel property](../language/React_projection.md#component-place) under the alias `nameItem` and move it into `details` with `MOVE PROPERTY(nameItem)`.
 
-A click in a list sets the current object (`controller.c.change(row)`), and the filters of the groups below follow it — the platform's own dependency between groups, so the containers need no shared JavaScript state. A container that does not draw a group's rows chooses its current object through the form's controller — `controller.form.changeObject('c', row)`, with a row of its own data or a lookup's `objects` handle —, as it sorts the rows another container draws ([across containers](../language/Form_and_navigator_controllers.md#across-containers)).
+On a category click, call `controller.c.change(row)`. The filters in `catalog` then update the item list and details without shared JavaScript state. To select a category [from another container](../language/Form_and_navigator_controllers.md#across-containers), use `controller.form.changeObject('c', row)` with a row or a [lookup handle](../language/Form_and_navigator_controllers.md#row-identity-contract).
 
 The named selection is a `FILTERGROUP`: `data.i.archive.value` is `0` for active items and `null` for all items, including archived ones. To show archived items too, call `controller.i.archive.change(null)`; to hide them, call `controller.i.archive.change(0)` ([Filter groups](../language/React_filters_and_toolbar.md#filter-groups)). For other ways to select rows, see [Choosing a filter mechanism](#choosing-a-filter-mechanism).
 
@@ -227,7 +223,7 @@ export function PlacedTabs(props) {
 }
 ```
 
-Rendering only the active child, rather than hiding the others, is what makes the closed tabs stop being read — see [Child placement](../language/React_platform_components.md#placing). Put the tabs over a group's `BOX`, not its `GRID`: only a container and a property have a caption and an image, so a placed `GRID(o)` has an entry with no caption — it indicates only whether the form hides the grid.
+In `PlacedTabs`, [place only the active child](../language/React_platform_components.md#hidden-components) so the server can skip the other tabs. Use the group's `BOX` for the [tab caption and image](../language/React_platform_components.md#caption-and-image) instead of `GRID`.
 
 A tab strip over children of both kinds keeps one name per tab, the name it places the child by, and reads the child's entry by it — a design identifier at the top level, a property's name as its path:
 
@@ -607,7 +603,7 @@ Everything the component shows comes from the projection it reads with `useData(
 
 The input is **uncontrolled** on purpose - it is not given `value={query}` - and that is the first thing a view like this must get right.
 
-The projection shows a value the field sends at once, as the platform shows an edit before the server answers, and keeps the latest one while the answers to the earlier ones arrive: the server's answer replaces it only when the server stored something else or refused the change. But the projection can change while the user types - somebody else writes the query, or the server corrects it - and a React-controlled field would be redrawn from it while the user is typing.
+A [change to the projected value](../language/React_view_controller.md#change-session) can come from another edit or a server correction while the user is typing. Binding the field to that value would overwrite the user's draft.
 
 So the field stores what the user types, and takes the value from the projection only when something else changed it and the field is not focused; a change made while the field is focused is taken when the field loses focus. `sent` keeps the value the field sent last until the projection shows it, so the field does not take its own change for somebody else's. This relies on the query being stored as typed: it is a `DATA` property, and `maxLength` keeps the input within its `ISTRING[100]`.
 
@@ -618,7 +614,7 @@ Two things make it read as a header rather than as a document:
 - `REMOVE TOOLBARBOX` removes the form's own toolbar - there is nothing here for the user to save, cancel or close, and the buttons are drawn by that container.
 - The results are drawn through a **portal into the page body**, not inside the container, and that is the second thing this kind of view must get right.
 
-A window is short by design, and it clips what its form draws - a list left inside a header band is cut off after the first row. Nor is a high `z-index` enough: the window's own element is a stacking context (`position: relative; z-index: 0`), so a layer inside it can never rise above the neighbouring windows. A portal places the list outside both the clipping element and the window's stacking context.
+In this short header the [forms window](../language/React_windows.md#forms-window-element) would clip the list after the first row. The portal lets the results extend below the header.
 
 The layer is then positioned from the field's `getBoundingClientRect()` and has to be repositioned on resize and scroll, and hidden on Escape.
 
@@ -840,17 +836,13 @@ export function NameOrDescriptionSearch({data, controller}) {
 }
 ```
 
-At form opening, empty property filters occupy the start of the condition list in declaration order, so these two conditions are adjacent. Always change and clear both together: `or` joins a condition to the next **active** one, so clearing only the second can join the first to an unrelated condition.
+Change and clear `name` and `description` together. With this [order of conditions](../language/React_filters_and_toolbar.md#property-filter-condition), clearing only `description` could join `name` to an unrelated condition through `or`.
 
-Replacing the whole list with `filters.change([...])` moves empty property filters to its end, and does not guarantee that this pair stays adjacent. Use the paired variant only while the two conditions remain adjacent; otherwise use a combined property or explicitly state the entire condition list when the view owns it.
+Use the pair only while its conditions stay adjacent, including after [list replacement](../language/React_filters_and_toolbar.md#replacing-the-list). Otherwise use `searchText` or, if the view controls the whole list, supply it explicitly with `filters.change([...])`.
 
 ### Only the filters, or the whole group {#filters-or-whole-group}
 
 We need to decide whether a component replaces only a group's filters ([Custom filter panel](../language/React_filters_and_toolbar.md#custom-filter-panel)) or the whole group.
-
-Receiving a group's state does not make a component the only one drawing it. Which components are drawn is decided
-by the design and by what is placed with `<Platform>`, not by what `data` contains — the state is the group's, whoever draws it. So
-there are two recipes, and they read differently in the design rather than in the projection:
 
 - **replace the filters** — `custom` on `FILTERS(o)`: the component *is* the filter area;
 - **replace the whole group** — `custom` on `BOX(o)`: nothing else is drawn at all, and the component owns the
@@ -983,9 +975,9 @@ window.lsfusion.custom.register('Quantity', Quantity, 'reactView');
 
 We need the components of a placed child to keep their state while the view does not show the child, as in a tab strip ([A React component inside a React view](../language/React_component_views.md#embedded)).
 
-To keep the state of the components in a child while the child is not shown, keep its place rendered and hide it, rather than render only the place of the child that is shown: `<div hidden={name !== active}><Platform name={name}/></div>`. A child hidden so is still placed: hiding its place does not stop the server reading it.
+For tabs that can [stay mounted](../language/React_component_views.md#view-tree), hide each inactive host with `<div hidden={name !== active}><Platform name={name}/></div>`. Choose this variant if you can keep [reading the tab contents](../paradigm/Form_design.md#hidden).
 
-Where the host itself has to be removed, `ownRoot` keeps the state instead.
+If the strip must remove inactive hosts, use [`ownRoot`](../language/React_component_views.md#own-root).
 
 ### A React component or an HTML template {#react-or-template}
 

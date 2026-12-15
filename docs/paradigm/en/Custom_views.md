@@ -40,9 +40,9 @@ A React component drawing a container can leave some of its contents to the plat
 
 ### A hidden custom view {#hidden}
 
-A container with a custom view is hidden like any design component: for example, in an unselected tab or inside a collapsed container. The component itself can select tabs and collapse or expand the containers around it, directly or by running form actions. While the form hides the container, the server does not read what its view draws unless a shown part of the form needs the same data. A form that is entirely off screen is read as usual.
+A container with a custom view can be [hidden](Form_design.md#hidden) like any design component. The component itself can select tabs and collapse or expand the containers around it, directly or by running form actions.
 
-Components the platform draws that the React view does not place are not read unless a shown part of the form needs the same data. Their captions, images and comments continue to be read only when those labels are displayed outside the hidden contents. An action's labels and a list property's labels follow the visibility of the action or property itself. The server considers a container the React component draws itself shown until the component reports that it hides it.
+A React view controls [which contents the server reads](Form_design.md#hidden) by placing children the platform draws and reporting the visibility of containers it draws itself.
 
 ### Keys and editing {#keys}
 

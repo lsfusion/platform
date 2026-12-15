@@ -70,9 +70,8 @@ An [edit function](../language/Edit_functions.md) replaces the editing of one va
 
 [Client JavaScript modules](../language/Client_JavaScript_modules.md) hold React components, classic render and edit functions, and functions called by `INTERNAL CLIENT` actions.
 
-| Project | Where the code lives and how it is reached |
-| --- | --- |
-| With the build | `.js`, `.jsx`, `.ts` and `.tsx` under `src/main/web`; each file outside `lib` becomes an auto-loaded bundle, shared helpers in `lib` are imported. Named exports are auto-registered under the names the lsFusion code uses |
-| Without the build | `.js` or `.jsx` under `src/main/resources/web`; `web/init` auto-loads files independent of load order, other files are listed in `onWebClientInit[STRING]`. JSX is transformed when served. Scripts share globals rather than import local modules |
+| Project | Client code |
+| With the build | [Entry files and shared helpers](../language/Client_JavaScript_modules.md#where-the-files-go), [named exports](../language/Client_JavaScript_modules.md#named-exports-and-auto-registration) |
+| Without the build | [Standalone scripts](../language/Client_JavaScript_modules.md#without-the-build) and [JSX files](../language/Client_JavaScript_modules.md#lightweight-jsx) |
 
-The platform supplies React and ReactDOM. A React component for a container, a window or `NAVIGATOR CUSTOM` is selected by an identifier starting with an uppercase letter. A component used in a property's or object group's `CUSTOM` needs explicit registration as `reactView` even when it is a named export. Classic functions use the same `window.lsfusion.custom` registry, with names on `window` as a fallback for existing scripts. CSS modules provide component-local styles, and a bundle's CSS is loaded with it.
+For containers, windows and `NAVIGATOR CUSTOM`, use [component names](../language/React_views.md#kinds). For a property or object group, see [`reactView` registration](../language/React_component_views.md#registration). Modules also support [component styles](../language/Client_JavaScript_modules.md#styles).

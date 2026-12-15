@@ -15,9 +15,9 @@ A view's controller **has the same shape as `props.data`**: its members are the 
 - each property whose VALUE this view includes is a member of that group under its integration name;
 - each property of the empty group (the form level) is a member of the controller itself.
 
-A form in which one of these names would stand for two properties of one container is refused when it is built. The member *is* the address — a view's controller has no second, string-addressed set of methods for the same operations, and a name typed wrong is a member that does not exist rather than a string the platform has to validate.
+A member's [unique name](React_projection.md#columns) is its address. The view controller has no separate set of methods that take the name as a string. A misspelling refers to a nonexistent member.
 
-A view reads only its own container's parts, and its controller's members change what its `props.data` contains. What another container draws, or the platform, a view changes through the form's controller, by names ([across containers](Form_and_navigator_controllers.md#across-containers)). What containers share is the form itself — its current objects, sortings, filters and session — so a filter or a current object changed in one container shows in another, as it does in the standard client.
+A view reads only [its own container's parts](React_projection.md#container-projection), and its controller's members change what its `props.data` contains. For [operations across containers](Form_and_navigator_controllers.md#across-containers) it uses `controller.form`.
 
 ### Members {#members}
 
@@ -64,6 +64,8 @@ controller.total.change(500);          // a property of the empty group
 
 Beside its members and `batch`, the controller includes `form`, the [form's controller](Form_and_navigator_controllers.md#the-form-controller).
 
+<a className="lsdoc-anchor" id="confirmation"/>
+
 A member's `change` and `exec` do not ask the confirmation a property's design asks for (`CONFIRM` on an action, `askConfirm` in the design): the platform's own editor and button ask it, a view's call goes straight to the server. The property's entry says whether to ask, and what — `askConfirm` and `askConfirmMessage` ([display options](React_projection.md#display-options)) —, so a view that wants the question asks it before it calls.
 
 #### Members and entries {#members-and-entries}
@@ -83,15 +85,15 @@ What a view cannot see it has no member for either: the rest of the form is reac
 
 #### Property names in states and calls {#property-names}
 
-Where the state a view keeps names a property — a sorting, a user filter's condition — it names it by its integration name, not by a member: a state is data, written in the format used by `props.data`, and it may name a property no member stands for, such as a column the platform draws.
+A sorting or a user filter condition can refer to a property with no member, such as a column the platform draws, by its [integration name](Form_and_navigator_controllers.md#property-names).
 
-A sorting is `{property: 'sum', desc: true}` and a condition `{property: 'sum', compare: '>', value: 100}`, and either name is looked up among the group's properties, wherever they are drawn: a group's state is the group's, not one view's — `FILTERS(<group>)` need not be anywhere near a column, and the rows need not be drawn beside a property they are sorted by ([Sortings](React_trees_sortings_selection.md#orders), [Filters](React_filters_and_toolbar.md#filters)).
+Both a [sorting](React_trees_sortings_selection.md#orders) such as `{property: 'sum', desc: true}` and a [condition](React_filters_and_toolbar.md#filters) such as `{property: 'sum', compare: '>', value: 100}` refer to a property of the whole group, wherever it is drawn.
 
-A call, by contrast, names what it changes by its member. A property grouped in columns is a member nowhere, for the same reason it is not projected: its values are addressed by a row-and-column key. (The classic `changeProperty` — a CUSTOM object group's, and the form's controller's, `form.changeProperty` — is another interface, older than this one, and still accepts names from the whole form.)
+A call, by contrast, names what it changes by its member. A [property grouped in columns](React_projection.md#columns) has no member. (The classic `changeProperty` — a CUSTOM object group's, and the form's controller's, `form.changeProperty` — is another interface, older than this one, and still accepts names from the whole form.)
 
 #### Call results {#call-results}
 
-The mutating members — a property's `change` and `exec`, and those that change a group's current object, selection, sortings, user filters, view filters or filter group, or a tree's nodes, the filter controls' too — return the `Promise` of their request: the new state arrives with the next form update. A toolbar's `export()`, `update()`, `manual.change()` and `listView.change()` also return the `Promise` of their request.
+The mutating members — a property's `change` and `exec`, and those that change a group's current object, selection, sortings, user filters, view filters or filter group, or a tree's nodes, the filter controls' too — return the `Promise` of their request: the new state arrives with the next form update. See also [toolbar call results](React_filters_and_toolbar.md#toolbar).
 
 The form's server calls (`form.exec` / `form.eval` / `form.evalAction` / `form.change`) return a `Promise`, and so do a property's `getValues()` — and the form's controller's `getValues` —, which ask the server for suggestions. A toolbar's `getStatistics()` — and the form's controller's `getStatistics` —, which asks the server for the statistics, also returns a `Promise`.
 
@@ -105,14 +107,7 @@ Calls on the user filters — including a change the [manual apply mode](React_f
 
 ### Member names {#member-names}
 
-A name that is not a JavaScript identifier is addressed with brackets: a property with `EXTID 'unit price'` is `controller.o['unit price'].change(v)`. A group SID is always an identifier — a group of several objects, whose SID would be their names joined with dots, is refused when the form is built until it is named (`OBJECTS pair = (d = X, t = Y)`).
-
-A name that would shadow a member of the controller itself is refused when the form is **built**, the same way [the projection's own reserved names](React_projection.md#reserved-names) are:
-
-- a group SID, a tree's name where a view draws its rows or another part of the tree, or a property of the empty group coinciding with what the controller includes beside its members (`form`, `batch`), or with each other;
-- a group property named like one of the group's own members in the same container.
-
-A controller is one namespace for its own projection, so a group and a property of the empty group the same container projects cannot both be `total`, while two different containers may. The fix is to rename it, or give it an `EXTID`.
+A name that is not a JavaScript identifier is addressed with brackets: a property with `EXTID 'unit price'` is `controller.o['unit price'].change(v)`. A [group SID](React_projection.md#reserved-names) is always an identifier.
 
 A tree's sortings, its current row and its own `expandCurrent`, where its rows are drawn, and its user filters, toolbar and filter controls are on [the tree's node](React_trees_sortings_selection.md#trees), which contains no property.
 
@@ -122,16 +117,14 @@ Running an action through its member — `controller.o.edit.exec(row)`, outside 
 
 Editing the form and calling the server also differ in two more respects — whether they require access checks, and how an object is addressed in them:
 
-| group | methods | access check | how an object is passed |
+| group | methods | [server call access checks](Form_and_navigator_controllers.md#access) | how an object is passed |
 | --- | --- | --- | --- |
 | editing the form | `<group>.change` / `<property>.change` / `<property>.exec`; on the form's controller, `changeObject` / `changeOrders` / … ([across containers](Form_and_navigator_controllers.md#across-containers)) | none | the [target row](Form_and_navigator_controllers.md#row-identity-contract) for the edit, the object's id for an FK value |
-| calling the server | `exec` / `eval` / `evalAction` / `change` on the form's controller, `form` | `@@api` or the form's `CUSTOMS` (`exec`, `change`) / the right to run code in the interpreter | an object — its id |
+| calling the server | `exec` / `eval` / `evalAction` / `change` on the form controller, `form` | yes | the [numeric id](Form_and_navigator_controllers.md#parameters) |
 
 A custom view normally reads state from `props.data` and changes it through the form-edit members — including running an action drawn on the form with `controller.<action>.exec()`. Its members change what the view draws — rows, their current row and the selected ones, sortings, filters, tree nodes and the toolbar. For tabs and collapsible containers the platform draws, a view uses the [form controller](Form_and_navigator_controllers.md#form-tabs) or runs a [form action](React_form_behavior.md#hidden-view) through its member.
 
 The form's server calls (`exec` / `eval` / `evalAction` / `change`) are used only for what the form does not express — ad-hoc server computation, a global write, or creating an object.
-
-Editing the form uses the ordinary edit mechanism without the access checks for server calls. The server calls require them (see [Server calls](Form_and_navigator_controllers.md#calling-the-server)). An FK value or an action parameter takes the object's numeric id ([server call parameters](Form_and_navigator_controllers.md#parameters)).
 
 ### Changes to the current object and property values {#changing-values}
 
@@ -153,6 +146,8 @@ For the [move to the first or last row](../paradigm/Interactive_view.md#objects)
 ```
 
 The rows read by the move replace `list`. The same call can change the [selected rows](React_trees_sortings_selection.md#selection). An action with [`ACTIVATE FIRST` / `LAST`](ACTIVATE_operator.md) placed in the view's container and run through its member performs the same move.
+
+The server determines the first or last row when it reads the group after all changes in the request. A subsequent call in the same [batch](Form_and_navigator_controllers.md#batch) still acts on the previously current row.
 
 A group of an [object tree](React_trees_sortings_selection.md#trees) takes no edge, and its `list` contains all rows under open nodes without paging ([object search in a tree](../paradigm/Activation_ACTIVATE.md#search)). To move to the first or last node, call `controller.<group>.change(row)` through the member of that node's group, passing the row of the first or last node the view draws in its own order — parent then children — rather than the first or last element of one group's `list`.
 
@@ -176,7 +171,7 @@ For `controller.<g>.<p>.exec(row)`, `.change(value, row)` or `.getValues(query, 
 
 #### Value request {#value-request}
 
-A value passed to `change` reaches a property's change handler only when it requests a value from the user — the [default handler](../paradigm/Form_events.md#default), or a handler with a [value request](../paradigm/Value_request_REQUEST.md): the passed value is taken instead of the user's input. `null` is a value like any other. When the handler requests an object of a custom class, `null` clears the value. For a numeric id, the client converts `''` to `null`. For a list of strings, the [input](INPUT_operator.md) looks up `''` like any other string. If the list offers no match, the input is cancelled; the call is not refused - its `Promise` resolves - and with the default handler the view gets the stored value back when the server answers, unless the server [defers reading it](../paradigm/Form_design.md#hidden). An action has no value to set: its member's `change` is refused, and it is run with `exec`, which passes none — `controller.o.edit.exec(row)` — so an action that asks the user for a value cannot be given one through its member.
+A value passed to `change` reaches a property's change handler only when it requests a value from the user — the [default handler](../paradigm/Form_events.md#default), or a handler with a [value request](../paradigm/Value_request_REQUEST.md): the passed value is taken instead of the user's input. `null` is a value like any other. When the handler requests an object of a custom class, `null` clears the value. For a numeric id, the client converts `''` to `null`. For a list of strings, the [input](INPUT_operator.md) looks up `''` like any other string. On [cancellation by the input](../paradigm/Primitive_input_INPUT.md#list), the call’s `Promise` still resolves. With the default handler, the view gets the stored value back when the server answers, unless the server [defers reading it](../paradigm/Form_design.md#hidden). An action has no value to set: its member's `change` is refused, and it is run with `exec`, which passes none — `controller.o.edit.exec(row)` — so an action that asks the user for a value cannot be given one through its member.
 
 A member's call has no cell for the user to enter a value in, so it asks the user for none. Where the platform asks the user for the value before it runs the change handler — the [asynchronous input](../paradigm/Value_request_REQUEST.md) of the default handler, for one — the member's `exec` is refused: the view gives a property's value itself, with `change(value)`, and no member can give an action one.
 

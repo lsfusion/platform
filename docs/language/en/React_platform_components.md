@@ -7,7 +7,7 @@ Inside a React custom container, a [component](../paradigm/Form_design.md) of th
 
 ### Platform rendering {#crossing-back-to-lsfusion}
 
-By default the component draws the container's whole subtree from `props.data`. A child with its own view, selected by [`custom`](DESIGN_statement.md#component-properties) or [`CUSTOM` / `NOCUSTOM`](Properties_and_actions_block.md#options), is placed with `<Platform name/>`.
+By default the component draws the container's whole subtree from `props.data`. A child with its own view, selected by [`custom`](DESIGN_statement.md#component-properties) or [`CUSTOM` / `NOCUSTOM`](Properties_and_actions_block.md#options), is placed with `<Platform name/>`. An editing function alone or a render function declared on the property itself leaves the React component in charge of drawing the property from its data.
 
 ```lsf
 FORM orders 'Orders'
@@ -43,21 +43,7 @@ export function Board(props) {
 
 #### Child entry {#child-entry}
 
-A child the platform draws is not projected into `props.data` — the platform builds its view, passes it the property values, and renders it, exactly as in a standard container. The component only decides where it goes. Its caption and image - and a property's comment - are the exception: they go to the component in `data` instead of the child's own view.
-
-What such a child projects depends on its kind:
-
-- Such a property projects only `{ caption, image, comment, hidden }` — it has no `.value`, since the platform draws the value with the rest of the child's presentation. It projects that entry even with neither a caption, an image nor a comment — an empty one while the form shows the child.
-- Such an action projects only `{ hidden }`: the platform displays its caption and image on its button.
-- Such a container is projected the same way as any container the view draws: the component reads its `caption` and `image` from `data` and decides where the platform's view goes.
-
-The entry holds `caption`, `image` - a property's `comment` too - and, while the form hides the child, `hidden` (an action's holds only `hidden`) — a table property's is its whole column entry — and it sits at the same place in `data` the [display options](React_projection.md#display-options) use, under the same name the child's value is keyed by:
-
-| Child the platform draws | Where its entry is | Key |
-| --- | --- | --- |
-| A **table** property of an object group, [drawn per row](#live-editor) | `data.<g>.<integrationSID>`, an ordinary column entry alongside the group's other columns | The property's integration SID, `qty` |
-| A **panel** property, or a property of the empty group | `data.<g>.<integrationSID>`, on its group's node (`data.<integrationSID>` for the empty group), where its value would be if React drew it | The property's integration SID, `note` |
-| A container, or any other component | `data.<componentSID>`, always at the top level | Its design component identifier, `BOX(o)`, `GRID(o)` |
+The platform builds the child's view, supplies its values and draws it as in a standard container. The React component places the child and draws the [caption and image](#caption-and-image) and a property's comment when present in the child's [entry in `data`](React_projection.md#option-locations).
 
 #### Child name {#child-name}
 
@@ -69,12 +55,7 @@ A container or any other component is named by its design identifier, `<Platform
 
 #### Component entries {#component-entries}
 
-The following components get such an entry, `data['<component SID>'] = { caption, image, hidden }`, at the top level of this view's `data`:
-
-- every component the view draws, other than a property it includes — a container, one declared with `NEW` and a generated one (`PANEL(o)`, `TOOLBAR(o)`, …) alike, a grid (`GRID(o)`) or a tree (`GRID(TREE t)`), a toolbar (`TOOLBARSYSTEM(o)`);
-- every component the platform draws that it places, other than a property.
-
-What is inside a container the platform draws gets none: the platform draws that container whole, and the component never looks into it. The React custom container itself has no entry in its own `data`: nothing there draws its caption and image — the platform draws them around the container, or, for one another React view places, that view does, from its entry there.
+The [entry of a placed container](React_projection.md#option-locations) represents the whole container. Its children have no entries in the enclosing view. The React container itself has no entry in its own `data`. The platform draws its caption and image around it, or an enclosing React view that places it draws them from the entry in that view.
 
 Being part of the projected `data`, a dynamic caption or image re-renders the component like any other data change.
 
@@ -82,7 +63,7 @@ Being part of the projected `data`, a dynamic caption or image re-renders the co
 
 An entry's `hidden` follows `SHOWIF` — the component's own, or a container's above it — and not whether the view shows the component: a tab the view does not show keeps its caption, and has no `hidden`. While a placed component's entry has it, `<Platform>` and `usePlatform` hide the host that places it — the host gets `hidden`, and stays: the component is still placed, so the server continues to read it and it becomes visible again when its `SHOWIF` allows it.
 
-A React custom container obeys its own `SHOWIF` as any other component does: the platform hides its box. Inside what React draws, `tabbed`, `collapsed`, `popup` and `activated` do nothing: React lays that content out, and there is no tab strip or collapse header to apply them to — the view has each container's entry instead, and shows what it wants. A scripted `ACTIVATE TAB`, `COLLAPSE` or `EXPAND` on a component there is an error, as on a child the platform draws: its visibility is the view's.
+A React custom container obeys its own `SHOWIF` as any other component does: the platform hides its box. Inside what React draws, `tabbed`, `collapsed`, `popup` and `activated` do nothing: React lays that content out, and there is no tab strip or collapse header to apply them to — the view has each container's entry instead, and shows what it wants. For a child the platform draws and the view places, `collapsible`, `collapsed` and `activated` are ignored. A scripted `ACTIVATE TAB`, `COLLAPSE` or `EXPAND` on a component the view draws or places is an error.
 
 [Opening a form inside a container (`SHOW ... IN`)](SHOW_operator.md#windowtype).
 
@@ -131,12 +112,7 @@ A placed child's `caption` and `image` are not drawn by the child — except an 
 
 Drawn with [`<Caption>`](React_rendering.md#caption) and [`<Image>`](React_rendering.md#image), for the reason those exist: a caption is not always plain text, and an image is either an address or a ready element.
 
-This is what makes a **tab strip** possible, and it is what the entry is for. A component that shows one placed child at a time still has to name the ones it is not showing, and their captions are the only thing it has to name them with.
-
-Two things make that work:
-
-- the entry does not depend on whether the child is placed — every child the container places has one from the start, and its `hidden` follows `SHOWIF`, not whether the view shows the child, so a closed tab has a label;
-- a caption continues to be read while the child itself is hidden, so a computed caption on a closed tab keeps up to date.
+A **tab strip** can use a child's entry even before the first placement. For a closed tab, the strip displays the [caption outside the hidden contents](../paradigm/Form_design.md#hidden). The entry's [visibility](#visibility) follows `SHOWIF`.
 
 Only a container and a property have a caption and an image, so a placed `GRID(o)` has an entry with no caption — it indicates only whether the form hides the grid.
 
@@ -164,13 +140,13 @@ The host's own class stays as the component gave it.
 
 The view tells the server which of the children the platform draws it places — the set of them, not the mounts and unmounts that changed it: it is worked out after every change of placement and once after the component first draws, and only what changed is sent.
 
-A child with a host — whether or not its view is already available — is placed. A child no `<Platform>` places counts as [a hidden component](../paradigm/Form_design.md#hidden), with its caption, image and comment available to the view for display outside that child.
+A child with a host is placed even before its view is available. A child left without a host counts as [hidden](../paradigm/Form_design.md#hidden).
 
-So a component that shows one child at a time renders only that child, rather than hiding the others with CSS: a CSS-hidden child is still placed as far as the server knows, and goes on being read. For the same reason the visibility of a placed child belongs to the component alone — its `collapsible`, `collapsed` and `activated` attributes are ignored, and a scripted `COLLAPSE` / `EXPAND` or `ACTIVATE TAB` on it is an error.
+Hiding a host with CSS leaves the child placed. To place one child at a time, render only its `<Platform>`. The view controls [visibility](#visibility).
 
-A container the view draws itself — a page of a tab strip the view lays out, a section it collapses — the server reads as a shown one for as long as the view does not report its visibility: the server does not track what the view shows. The view reports it through `useShown(name, shown)`.
+For a container the view draws itself, such as a tab page or a collapsible section, the view reports visibility through `useShown(name, shown)`.
 
-A container reported as not shown and everything inside it follow the [rules for reading hidden components](../paradigm/Form_design.md#hidden), including a platform-drawn child placed there, with or without a host. Its caption and image remain available to the view outside it. The container's `SHOWIF` stays the form's, and its entry's `hidden` reflects only the result of `SHOWIF`.
+Reporting a container as [hidden](../paradigm/Form_design.md#hidden) covers its whole subtree, including a child the platform draws, with or without a host. Only `SHOWIF` affects the entry's `hidden` field.
 
 Call `useShown` where it stays mounted while the container comes and goes — in the strip, not in the page —, one hook per container, under the container's design name: unmounted, the hook leaves the container shown, which is what the server assumes of a container no hook names. `shown` left out is `true`. A name that is no container the view draws itself is reported in the console.
 
@@ -226,12 +202,12 @@ Pass the row object out of the projected data — a row key alone cannot be reso
 What the author gets and what stays theirs:
 
 - The editor is the platform's, with everything that implies: editing, `READONLYIF`, `BACKGROUND` and the other per-cell options, all read for **that row**.
-- The property leaves the rows: it is a component now, so `row.quantity` is not there, and the controller has no member for it — the platform draws and edits the values. Its column entry stays, an ordinary one at `data.o.quantity` — `caption`, `image`, `footer`, `comment`, `type`, `hidden` — and `properties` lists it. Its editors are placed by the same name, `o.quantity`, so it has to have one: a property declared `NOEXTID` is refused when the form is built. Declare a second, ordinary property if the value is also wanted as data.
+- The property leaves the rows: it is a component now, so `row.quantity` is not there, and the controller has no member for it — the platform draws and edits the values. Its column entry stays, an ordinary one at `data.o.quantity` — `caption`, `image`, `footer`, `comment`, `type`, `hidden` — and `properties` lists it. Its editors are placed by the same [required name](React_projection.md#reserved-names), `o.quantity`. Declare a second, ordinary property if the value is also wanted as data.
 - The caption is not drawn in the row, and neither is the comment: the per-row editors draw none of their own. Like a placed child's caption, both are provided in the group's column node — `data.o.quantity.caption`, `data.o.quantity.comment` — so the component puts them where they belong, usually once, in a header. An action's column entry has no caption and no image: the platform displays them on the action's buttons.
 - A renderer exists for every row the group is currently showing, whether the component renders that row or not. A row scrolled out of view keeps its editor. The editor is removed only when the row is no longer in that set.
 - Its key (`CHANGEKEY`) is one for all the rows, as a grid column's is: pressed anywhere in the form, it opens the editor in the current row, while that row's editor is placed — the editor of a row the component does not render takes no key.
 
-Where no React custom container draws the group's rows, `NOCUSTOM` is simply the standard view: the platform's grid draws the property, without a custom render or editing function. A grid property grouped in columns is refused, with the property named, where a React view draws its rows: a per-row editor cannot address a row-and-column cell.
+Where no React custom container draws the group's rows, `NOCUSTOM` is simply the standard view: the platform's grid draws the property, without a custom render or editing function. A per-row editor cannot address a [property grouped in columns](React_projection.md#columns).
 
 ### Container extension with placed children {#extending-a-container-with-placed-children}
 
@@ -256,6 +232,6 @@ The layout is not extensible from `DESIGN` either: a React composition cannot be
 | --- | --- | --- | --- | --- | --- | --- |
 | [A form's container](#placing) / [component](React_component_views.md#component-views) | A container's child (design SID or property path), or a per-row renderer (property path and `row`) | Yes, while a known view is absent | `lsf-platform`, `data-lsf-sid` | The child's or an ancestor container's `SHOWIF`. Not used per row | Yes, per-row renderers too | Its projection's [members and `form`](React_view_controller.md) |
 | [A navigator window](React_windows.md#navigator-window) | Canonical name of a `NOCUSTOM` element of this window | Yes, while this window does not draw the element | None | The element's `SHOWIF` | No | The [navigator controller](Form_and_navigator_controllers.md#navigator-controller) |
-| [The forms window](React_windows.md#forms-window) | An open form's `name` | No, even a loading form already has a view | `lsf-platform`, `data-lsf-sid` | No entry `hidden` | Yes | The [navigator controller](Form_and_navigator_controllers.md#navigator-controller)'s methods plus `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen` |
-| [The log window](React_windows.md#log-window) | A logged message's `name` | No | None | No entry `hidden` | No | The [navigator controller](Form_and_navigator_controllers.md#navigator-controller)'s methods plus `togglePin` |
+| [The forms window](React_windows.md#forms-window) | An open form's `name` | No, even a loading form already has a view | `lsf-platform`, `data-lsf-sid` | No entry `hidden` | Yes | The [navigator controller](Form_and_navigator_controllers.md#navigator-controller) and [forms window operations](React_windows.md#open-forms) |
+| [The log window](React_windows.md#log-window) | A logged message's `name` | No | None | No entry `hidden` | No | The [navigator controller](Form_and_navigator_controllers.md#navigator-controller) and [log window operations](React_windows.md#log-window) |
 | [The window layout](React_windows.md#window-layout) | A window's canonical name | No | `lsf-platform`, `data-lsf-sid` | `data.byName[name].hidden`: `HIDE WINDOW`, or an empty navigator window without a `CUSTOM`, except `System.root` | Yes | The [navigator controller](Form_and_navigator_controllers.md#navigator-controller) |

@@ -19,6 +19,8 @@ The values offered to the user can be limited to a specific set, and that set ca
 
 In addition, if the input is used to [change](Value_input.md#initial) a property, the offered values are by default further limited to those whose selection will not break any [constraint](Constraints.md) existing in the system — the same way as in the [dialog form](In_an_interactive_view_SHOW_DIALOG.md#dialog) of form opening. This limitation can be disabled if needed.
 
+When the client supplies a value for an object of a custom class without opening the selection form (for example, on paste or from a custom component), the platform looks up the object among the offered values, applying the condition and any constraint filter. If the lookup returns `NULL`, the platform [cancels the input](Value_input.md#result) and the default change action leaves the property unchanged. An explicit `NULL` bypasses the lookup. The default change action uses it to clear the value.
+
 ### Common input capabilities
 
 As with other value input operators, this operator allows to:

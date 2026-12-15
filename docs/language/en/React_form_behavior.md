@@ -28,7 +28,7 @@ What it shows are the form's asynchronous requests, whichever part of the form s
 
 These requests are shown from the moment the first of them has waited 20 milliseconds until the answer to the last of them comes. A request answered sooner shows nothing, so that the page does not flicker.
 
-A synchronous request does not set `loading`: it blocks input, and the platform shows its [busy indicator](../paradigm/Interactive_view.md#busy) instead. The run of an action through its member outside a batch is a synchronous request, unless the platform runs the action asynchronously, as it runs one drawn with `NOWAIT`. The entry also says `loading` while the button's own run waits, as an action's does.
+A [synchronous request](React_view_controller.md#edits-and-server-calls) does not set `loading`. The platform shows its [busy indicator](../paradigm/Interactive_view.md#busy) instead. The Refresh button's entry also shows `loading` while the button's own action waits for a response.
 
 A Refresh button the platform draws — placed with [`<Platform>`](React_platform_components.md#placing) or anywhere else on the form — shows it itself, and a form with no Refresh button shows it nowhere. Only the view that draws the button is drawn again when it changes:
 
@@ -58,7 +58,7 @@ The keys and mouse bindings the design gives what a view draws work as in the st
 
 The platform binds them itself, and the view does nothing for them. A key works while the form shows its component — its entry is not `hidden` — and the view that draws it is shown, whatever element of the form the user presses it in, and it does what the platform's key does:
 
-- an action runs, as a click on its button. An action in the rows a view draws runs on the current row; with no current row the key is left to the other bindings. An action with `CONFIRM` asks first, in the platform's dialog: the key is the platform's, while a call of the action's member asks nothing — the view asks itself where the entry says [`askConfirm`](React_projection.md#display-options);
+- an action runs, as a click on its button. An action in the rows a view draws runs on the current row; with no current row the key is left to the other bindings. With `CONFIRM` the platform asks first in its dialog. For a member call see [confirmation](React_view_controller.md#confirmation).
 - a property whose change asks no value — its `ON CHANGE` handler runs an action — runs that handler;
 - a filter's key selects the filter, as the platform's widget does.
 
@@ -79,7 +79,7 @@ A key pressed in a field the view draws reaches the form like any other key. A f
 
 ### Scheduled refresh {#live-data}
 
-Changes from the form's [`SCHEDULE` event](../paradigm/Form_events.md#global) arrive through `props.data` like any other change:
+The form's [`SCHEDULE` event](../paradigm/Form_events.md#global) sends an asynchronous request only while the form is shown on screen. The changes arrive through `props.data` like any other change.
 
 ```lsf
 FORM quotes 'Quotes'
@@ -97,7 +97,7 @@ DESIGN quotes {
 
 [`System.formRefresh[]`](../paradigm/Form_events.md#global) returns the whole form on every run. There is no refresh of a single object group: `System.forceUpdate[STRING]` only applies the pending update of a group in manual update mode (the `enableManualUpdate` design attribute) and does nothing for a group updated automatically. So a board refreshed on a schedule is kept as a form of its own, with only the properties it draws, and the period is no shorter than the data needs.
 
-The scheduled run differs from a request the component would make itself. A timer of the component's own that calls `controller.refresh.exec()` polls the server the way a click on the form would — as a synchronous request that blocks input until it completes, unless the action is drawn with `NOWAIT` — and goes on polling while the form is hidden.
+A component timer that calls `controller.refresh.exec()` makes an [action request](React_view_controller.md#edits-and-server-calls) on every tick, even while the form is hidden.
 
 **A hidden form stays mounted.** A background tab and an unplaced form are hidden, not closed, so the component is still mounted and a `setInterval` of its own keeps running — and keeps calling the server — while the form's schedule is paused. That is why the refresh belongs to the form, not to the component.
 
@@ -129,4 +129,4 @@ It does not say whether the view is scrolled into sight. What the component draw
 
 For tabs and collapsible containers drawn by the platform, a view can call [`activateTab`, `collapseContainer` and `expandContainer` on the form controller](Form_and_navigator_controllers.md#form-tabs) or run form actions. [`ACTIVE TAB`](ACTIVE_operator.md) tells the view whether a tab is selected. [`ACTIVATE TAB`](ACTIVATE_operator.md) selects it, and [`COLLAPSE CONTAINER`](COLLAPSE_operator.md) and [`EXPAND CONTAINER`](EXPAND_operator.md) collapse and expand a container.
 
-These actions run on the server, so `ACTIVATE TAB` selects the tab when the server answers. Whether a container is collapsed is no property: the form's [`ON COLLAPSE` and `ON EXPAND`](Event_block.md) events run when the user collapses or expands it. A container the view draws itself has no tab and no collapse of the platform's — the view shows it or not —, so `ACTIVATE TAB`, `COLLAPSE CONTAINER` and `EXPAND CONTAINER` on it are an error. [`SHOW ... IN`](SHOW_operator.md#windowtype) a container whose content the view draws shows the form as with no `IN`: the view has no place for it.
+These actions run on the server, so `ACTIVATE TAB` selects the tab when the server answers. Whether a container is collapsed is no property: the form's [`ON COLLAPSE` and `ON EXPAND`](Event_block.md) events run when the user collapses or expands it. For containers the view draws, see [visibility](React_platform_components.md#visibility) and the [destination of `SHOW ... IN`](SHOW_operator.md#windowtype).

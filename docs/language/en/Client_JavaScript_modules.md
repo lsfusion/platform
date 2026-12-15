@@ -37,6 +37,8 @@ Because it is not bundled, a no-build file cannot `import` other local modules â
 
 A file can load automatically or be registered explicitly.
 
+<a className="lsdoc-anchor" id="automatic-loading"/>
+
 **Automatic loading.** Place a standalone script in _src/main/resources/web/init_. When the page opens, the platform registers the following classpath resources without an explicit entry in `onWebClientInit`. Resources with lower numbers load first.
 
 | Classpath directory | Files | Load order |
@@ -58,6 +60,8 @@ The server reads these files â€” and the other files listed in `onWebClientInit[
 In development mode the server additionally watches _src/main/resources_ and copies a changed file into the build directory, but only for a classpath directory whose path contains `target/classes` or `out/production`, and only when _src/main/resources_ exists next to it (a relative classpath entry is resolved against the server's working directory).
 
 So in development mode with a Maven or IntelliJ IDEA layout an edited resource is served on the next page load, without a restart, under a new `file/dev/...?version=<content hash>` URL. With any other layout the server keeps serving the copy staged into the classes directory: edit or replace that copy, and the server serves the changed copy on the next page load as well.
+
+<a className="lsdoc-anchor" id="explicit-registration"/>
 
 **Explicit registration.** For a file under _src/main/resources/web_ outside the scanned directories, specify its name and an integer load order in the [`onWebClientInit[]` action](../paradigm/System_SystemEvents.md). The entry can also be set conditionally: the file is then loaded only if the condition holds.
 

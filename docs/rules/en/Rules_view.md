@@ -366,16 +366,12 @@ title: 'Rules: view logic'
     `property 'number' is not found` although the property is
     on the form.
 
-11. For data a form has to keep current — quotes, a queue,
-    a monitor — the assistant MUST use the form's `SCHEDULE`
-    event: `EVENTS ON SCHEDULE PERIOD n formRefresh()`. It
-    goes as an asynchronous request and runs only while the
-    form is shown on screen. `formRefresh[]` re-reads the whole
-    form on every run, so such a form is kept small: there is
-    no refresh of one object group — `forceUpdate[STRING]`
-    only applies the pending update of a group in manual
-    update mode. A custom component MUST NOT poll the server
-    with a timer of its own — see the `custom` rules.
+11. To keep quotes, a queue or a monitor current, the assistant MUST use
+    the form's [`SCHEDULE` event](../language/React_form_behavior.md#live-data)
+    (`EVENTS ON SCHEDULE PERIOD n formRefresh()`). The event runs
+    asynchronously only while the form is visible, and `formRefresh[]`
+    rereads the whole form each time. Keep the form small and choose
+    the period according to how often the data needs updating.
 
 ## Navigator
 

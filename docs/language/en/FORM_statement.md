@@ -253,13 +253,15 @@ The `FORM` statement declares a new form and adds it to the current [module](../
     
         The name of the form object whose current value will be used as the object being selected. Defined with a simple ID.
 
+<a className="lsdoc-anchor" id="customs"/>
+
 - `CUSTOMS apiItem1, ..., apiItemN`
 
-    Defines the list of properties and actions that are [allowed to be called](Form_and_navigator_controllers.md#access) from the client JavaScript code of the form regardless of the general [API access](../paradigm/Access_from_an_external_system.md) settings (the `enableAPI` setting, the `@@api` annotation). Each element is available under the `apiName` name or, if it is not specified, under the property's (action's) own name without the namespace. The element names must be unique within the form.
+    Lists the properties and actions [available to the form's JavaScript code](Form_and_navigator_controllers.md#access). Each entry has the name `apiName` or, by default, the property's or action's own name without the namespace. Names must be unique within the form.
 
     - `apiName`
 
-        The name under which the property (action) will be available in the client code. [Simple ID](IDs.md#id).
+        The name under which the property (action) will be available in the client code. [Simple ID](IDs.md#id). For example, `format = formatSum` gives `formatSum` the name `format`.
 
     - `ACTION`
 
@@ -267,7 +269,7 @@ The `FORM` statement declares a new form and adds it to the current [module](../
 
     - `propertyId`
 
-        [ID of the property or action](IDs.md#propertyid).
+        [ID of the property or action](IDs.md#propertyid). A signature selects an overload, for example `round[NUMERIC]`.
 
 ## Examples
 

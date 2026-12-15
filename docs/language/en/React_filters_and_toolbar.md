@@ -35,15 +35,9 @@ Each condition is an object:
 | `negation` | Whether the condition is negated |
 | `or` | Whether this condition is joined to the **next** one by OR rather than AND — so `or` on the first of two makes the pair a disjunction |
 
-This is the shape the [`FILTER`](FILTER_ORDER_operators.md) operator reads, so the same format describes a
-condition in `.lsf` and in the projection; `FILTERS` writes it too, with the value as a string and `or` only on a
-condition joined by OR. Only the name differs: `FILTER` names a property by its name on the form, the projection by its
-integration SID, and the two are different names when the property has an `EXTID`.
+[`FILTER`](FILTER_ORDER_operators.md) reads this structure using the [form's property naming convention](Form_and_navigator_controllers.md#property-names). `FILTERS` writes it with the value as a string and `or` only on a condition joined by OR.
 
-A condition names a property of the group, not an entry of a node: the filter area need not be where any column of
-the group is drawn. So a name the group draws twice — a column `price` and a panel property `price` in another
-container — would name no condition, and a form whose user filters a React view draws is refused when it is built
-until they have explicit `EXTID`s.
+A condition identifies a property by its [name within the group](React_projection.md#reserved-names). The filter area can be in a different container from all the group's columns.
 
 `data.<g>.properties` lists the entries of the node it is on, so on a node that holds only the user filters it is
 empty: the properties a condition can name are the group's, not the node's — `filterProperties` lists them.

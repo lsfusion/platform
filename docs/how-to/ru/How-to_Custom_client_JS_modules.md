@@ -7,13 +7,13 @@ title: 'How-to: Пользовательские клиентские модул
 
 ### Папка для файла {#file-folder}
 
-Нужно выбрать, куда положить файл клиентского кода — в _src/main/web_ для сборки или в _src/main/resources/web_ без неё — и как он будет загружаться ([Файлы без сборки](../language/Client_JavaScript_modules.md#without-the-build)).
+Нужно подключить доску заказов и её таблицу стилей [без сборки](../language/Client_JavaScript_modules.md#without-the-build).
 
-**Автоматически — поместите его в _resources/web/init_.** Подходит для самодостаточного компонента или таблицы стилей.
+Для самостоятельной доски поместим `helloBoard.jsx` и её таблицу стилей в [`resources/web/init`](../language/Client_JavaScript_modules.md#automatic-loading).
 
-**Явно — перечислите его в _onWebClientInit_.** Используйте это, когда важен порядок загрузки — сторонняя библиотека должна загрузиться раньше использующего её компонента — или для условной загрузки файла.
+Если библиотека нужна уже при загрузке доски, [зарегистрируем файлы явно](../language/Client_JavaScript_modules.md#explicit-registration) и зададим библиотеке меньший номер, чем доске. Так же поступим, если доску нужно загружать по условию.
 
-Для большого файла _.jsx_ без сборки задайте `jsxTransformTimeout` больше времени его преобразования или перенесите компонент на собираемый уровень _src/main/web_, где он преобразуется при сборке ([Файлы .jsx без сборки](../language/Client_JavaScript_modules.md#lightweight-jsx)).
+Если доска не укладывается во [время преобразования JSX](../language/Client_JavaScript_modules.md#lightweight-jsx), увеличим `jsxTransformTimeout` или перенесём компонент в [сборку](../language/Client_JavaScript_modules.md#where-the-files-go).
 
 ### Функция для клиентского действия {#example}
 
@@ -35,7 +35,7 @@ formatOrderSum 'Format' (Order o) {
 }
 ```
 
-Сборка компилирует _orderUtil.js_ в _web/.compiled/orderUtil.js_ и регистрирует `formatSum`. При открытии формы действие находит имя в реестре и вызывает функцию. Запись в _onWebClientInit_ для модуля не пишется.
+Выполним `formatOrderSum` для заказа. Действие передаст его сумму и `'USD'` в [экспортированную функцию `formatSum`](../language/Client_JavaScript_modules.md#named-exports-and-auto-registration) из `orderUtil.js`.
 
 ### Стили компонента {#component-styles}
 

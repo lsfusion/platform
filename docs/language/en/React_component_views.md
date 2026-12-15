@@ -80,7 +80,7 @@ The component of a property draws one cell: a cell of the table, or the value of
 - `data` contains the cell's `value` and [cell attributes](React_projection.md#option-locations). It also includes `defaultValue` and the [property fields](React_projection.md#option-list) `type`, `askConfirm`, `askConfirmMessage` and `notNull`, and [`noSort`](React_trees_sortings_selection.md#no-sort). Each field is present under the same conditions as in the projection.
 - `controller` is the property's [member](React_view_controller.md#members) for that cell — `change(value)`, `exec()` and `getValues(query, {mode, count})`, each returning the `Promise` of its request — with the form's controller as `controller.form`.
 
-A call takes no row: in a table it changes the row of the cell, whichever row is current, and on a panel the current object of the form. The component changes the value by these calls only ([`CUSTOM` editing semantics](Properties_and_actions_block.md#options)). Whether the cell may be changed is checked by the server, as for a classic render function, so a change of a read-only cell is not made.
+A call takes no row: in a table it changes the row of the cell, whichever row is current, and on a panel the current object of the form. With [`CUSTOM`](Properties_and_actions_block.md#options), the component changes the value only through these calls. Clicking or typing in the cell starts neither the default editor nor `editFunction`. Whether the cell may be changed is checked by the server, as for a classic render function, so a change of a read-only cell is not made.
 
 A table reuses the element of a cell for another row when its rows are sorted or scrolled. The component stays mounted then and keeps its state: it receives the `data` of the other row, and its `controller`, which stays the same object, changes the row the cell shows at the moment of the call — after an `await` too.
 
@@ -116,7 +116,7 @@ When a view of the form places such a child with [`<Platform>`](React_platform_c
 - A component that throws while it draws shows its message in its own place, and the view around it stays. A component that suspends shows the fallback of the nearest `Suspense` above it, which, unless the component has one of its own, is one of the view's, around the whole placed child.
 - The component is mounted while its place is: when the view stops rendering the `<Platform>`, gives it another name, or a `Suspense` around it shows its fallback, the component is unmounted and loses its state, and it is mounted anew when the child is placed again. A child no `<Platform>` places is not drawn. What the platform keeps for a child that is not placed — a row's [editor](React_platform_components.md#live-editor) while its row is not rendered — is its own view, not the state of a component it draws there.
 
-A child whose place is rendered but hidden is still placed: hiding its place does not stop the server reading it.
+A child whose host is hidden with CSS [remains placed](React_platform_components.md#hidden-components) and stays mounted.
 
 #### A component in a place with `ownRoot` {#own-root}
 
@@ -129,7 +129,7 @@ Where the host itself has to be removed and rendered again — a tab strip that 
 
 Every component in what such a place holds is drawn in a React root of its own instead, and stays mounted, with its state, while no place holds the child, until the form is closed. No context and no `Suspense` boundary of the view around the `<Platform>` reaches it then; an event in it still reaches the view's handlers around the place, after the platform has handled it.
 
-A whole child that is not placed is [not read](React_platform_components.md#placing): the component keeps the `data` it had until the child is placed again, and its effects and timers go on running with that `data`. A row's editor that is not placed goes on receiving its `data`, and is there until its row leaves the rows of the group.
+While a whole child is [not placed](../paradigm/Form_design.md#hidden), its component retains the last `data` it received. Its effects and timers keep running with those data. An unplaced row editor continues to receive `data` until its row leaves the group, when the editor is removed.
 
 Give a place `ownRoot` when the child is first placed, and do not change it: a root of its own, once made, is kept wherever the child is placed later, and a component made later — the cell of a new row — is drawn in a root of its own where its place has `ownRoot`, and in the tree of the view that places it where it has not.
 

@@ -267,9 +267,9 @@ In the current platform implementation, `=` is required before an expression or 
 
         Specifying the JavaScript functions responsible for [displaying](Render_functions.md#property) (`renderFunction`) and [editing](Edit_functions.md#custom-editor) (`editFunction`) the property value. Each function is specified with a [string literal](Literals.md#strliteral) containing its name. If no function is specified after the `CHANGE` keyword, the default editing mechanism is used.
 
-        `renderFunction` can also name a [React component](React_component_views.md#form-custom). A click on such a cell or typing in it does not start the default editing mechanism or `editFunction`.
+        `renderFunction` can also name a [React component for the cell](React_component_views.md#property-component).
 
-        A render function given here makes the platform draw the value: inside a container a React component draws, the property is then not drawn by that component from its data but placed by it with `<Platform name/>` — per row, for a property in the rows it draws. An editing function alone changes nothing there, and neither does a render function the property declares: the React component still draws the property. The design attribute `custom` gives the render function too: `custom = 'renderFunction'` on the property's component says what `CUSTOM 'renderFunction'` says. Given together with `SELECT`, the render function draws the selection ([classic function](Render_functions.md#property), [React component](React_projection.md#select)).
+        Specifying `renderFunction` here is equivalent to setting `custom = 'renderFunction'` on the property's component in the design. In a React container it selects [platform rendering](React_platform_components.md#crossing-back-to-lsfusion). With `SELECT`, the render function draws the selection ([classic function](Render_functions.md#property), [React component](React_projection.md#select)).
 
     - `SELECT selectType`
 
@@ -283,12 +283,12 @@ In the current platform implementation, `=` is required before an expression or 
 
         Keyword prohibiting the automatic selection of the view as a list of possible values.
 
-    Who draws the value and whether it is drawn as a selection are given apart, and combine. A render function given in `CUSTOM`, `NOCUSTOM` below and the design attribute `custom` say who draws it, and replace one another: the one given last is the one the property has — only `NOCUSTOM` wins over `CUSTOM` given in the same options, whichever comes first. `SELECT`, `NOSELECT` and the design attribute `select` say whether it is a selection, and replace one another the same way. A selection is drawn by whoever draws the value: the platform's own element of it, or a render function given in `CUSTOM`. Inside a container a React component draws, `SELECT` alone leaves the property to that component, which draws it from its data, all its options in its entry; with `NOCUSTOM` the platform draws its element of the selection, and the component places it with `<Platform name/>` — per row, for a property in the rows it draws.
+    Who draws the value and whether it is drawn as a selection are given apart, and combine. A render function given in `CUSTOM`, `NOCUSTOM` below and the design attribute `custom` say who draws it, and replace one another: the one given last is the one the property has — only `NOCUSTOM` wins over `CUSTOM` given in the same options, whichever comes first. `SELECT`, `NOSELECT` and the design attribute `select` say whether it is a selection, and replace one another the same way. A selection is drawn by whoever draws the value: the platform's own element of it, or a render function given in `CUSTOM`. See [selection in a React view](React_projection.md#select).
 
 
 - `NOCUSTOM`
 
-    Keyword specifying the platform's standard view of the value: no custom render or editing function — neither the ones given in `CUSTOM` nor the ones the property itself declares —, and no automatic selection from a list: a selection given with `SELECT` stays, drawn as the platform's own element of it. Inside a container a React component draws, the platform then draws the property and the component places it with `<Platform name/>` — per row, for a property in the rows it draws — rather than drawing it from its data. Given together with `CUSTOM`, `NOCUSTOM` wins; given with `SELECT`, it combines with it. The design attribute `custom = NULL` says the same.
+    Keyword specifying the platform's standard view of the value: no custom render or editing function — neither the ones given in `CUSTOM` nor the ones the property itself declares —, and no automatic selection from a list: a selection given with `SELECT` stays, drawn as the platform's own element of it. `NOCUSTOM` takes precedence over `CUSTOM` and is equivalent to `custom = NULL` in the design. In a React view it selects a [platform component](React_platform_components.md#live-editor).
 
 - `OPTIONS propertyExpression`
 

@@ -145,17 +145,9 @@ is sorted by nothing. Each entry is an object:
 | `property` | The sorted property's integration SID — on a [tree](#trees)'s node, with its group's name, as below |
 | `desc` | Whether it sorts descending |
 
-The same shape the [`ORDER ... FROM`](FILTER_ORDER_operators.md) operator applies and
-`ORDERS ... TO` reads, with one difference: `orders` names a property the way the rest of the node does — by its
-integration SID — while those operators name it by its SID on the form (`sum(o)`).
+[`ORDER ... FROM`](FILTER_ORDER_operators.md) applies this same structure and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names).
 
-A sorting names a property of the group, as a [condition](React_filters_and_toolbar.md#filters) does, not an entry of the node: the property need
-not be one this view draws — a panel property of the group drawn in another container, or by the platform, is listed
-by its name as any other, and the view can name it back.
-
-So a name the group draws twice would name no sorting: a form
-whose rows a React view draws is refused when it is built until such properties have explicit `EXTID`s, even when one
-of the two is drawn by the platform.
+A sorting identifies a property by its [name within the group](React_projection.md#reserved-names), as a [condition](React_filters_and_toolbar.md#filters) does. Even a panel property drawn in another container or by the platform appears by name and can be named in a sorting change.
 
 #### Sorting changes {#orders-change}
 
@@ -249,7 +241,7 @@ The members that change the selection are on the group's member where its rows a
 | Member | What it does |
 | --- | --- |
 | `change(row[, {selection}])` | Makes the row current and changes the selected rows |
-| `change({to: 'home'}[, {selection}])`, `change({to: 'end'}[, {selection}])` | Performs the [move to the first or last row](../paradigm/Interactive_view.md#objects) and changes the selected rows. The form's controller has the two edges of the list as `form.HOME` and `form.END` |
+| `change({to: 'home'}[, {selection}])`, `change({to: 'end'}[, {selection}])` | Changes the selection on a [move to the first or last row](React_view_controller.md#first-last-row) |
 | `properties.change(column[, {selection}])` | Makes the column current, named by its property, and changes the selected columns |
 | `selectAll()` | Selects all the rows the filters leave and all the columns. The current row and the current column stay |
 
@@ -288,10 +280,6 @@ function onKeyDown(e, controller) {
         controller.i.selectAll();
 }
 ```
-
-The server finds the first or last row when it reads the rows of the group, after all the changes of the request are
-made, as it does for an action's `ACTIVATE FIRST` / `LAST`. So a call made after such a move in the same batch still
-acts on the row that was current before it.
 
 The form sees this selection as it sees the selection in the platform's table: the properties of
 [`SELECT`, `SELECT ACTIVE` and `SELECT PROPERTY`](Object_group_operator.md) return it, the current column
@@ -359,9 +347,7 @@ A view that draws the rows of a group not in a tree has two more members in the 
 
 `copy` uses the platform table's value formatting: the value's type and the property's format. For a current row copied without a server request, a cell's own format takes precedence when supplied. Selected rows read from the server use the property's format. `paste` accepts this tab- and line-separated text, including text copied from the platform's table or a spreadsheet.
 
-A single value fills the [selected](#selection) cells. A table of values is pasted from the current cell to the right
-and down, through the columns of properties, skipping those of actions; while the current column is an action's, a
-table is not pasted at all.
+When [pasting a table](../paradigm/Interactive_view.md#clipboard), `paste` skips action columns. If the current column is an action, it pastes nothing.
 
 While no row of `list` is `selected`, the row is the current one, and while no column is selected, the column is the
 current one. An action's column holds no cells to copy or paste: an action has no value. `copy` returns the text of

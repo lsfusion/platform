@@ -161,24 +161,15 @@ title: 'Rules: custom views'
    whole page is justified only for a small form that changes
    as a whole, or when the layout itself is computed from the
    data or is dictated by a UI library, and the reason is
-   stated in the code. A container is given only what it
-   draws, and a part of a group is projected where its
-   component stands — the rows where the group's grid is, a
-   panel property where the property itself is: what another
-   container shows of the current row is added as a panel
-   property under an alias and moved there
-   (`PROPERTIES(i) nameItem = name PANEL`,
-   `MOVE PROPERTY(nameItem)` — the how-to, `A page of several
-   containers`), and a form-level property two containers
-   show is added twice, under two aliases, one in each
-   container. What one container changes of what another
-   draws — the current object of a group whose rows it does
-   not draw, a sorting, a user filter, a filter group — it
-   changes through the form's controller, by names
-   (`controller.form.changeOrders('i', …)` —
-   `Form_and_navigator_controllers`,
-   `Operations across containers`), and never
-   through JavaScript state the components share.
+   stated in the code. Give each container only the
+   [parts it draws](../language/React_projection.md#parts), since each
+   part of a group is projected only where its component is placed.
+   To show the current item's name in another container, add a panel
+   property under an alias (`PROPERTIES(i) nameItem = name PANEL`)
+   and move it there (`MOVE PROPERTY(nameItem)`).
+   To change what another container draws, the assistant MUST use
+   [the form controller](../language/Form_and_navigator_controllers.md#across-containers)
+   and MUST NOT share JavaScript state between components for this purpose.
 
 4. Selecting, ordering and totals belong to the server.
    The component MUST NOT filter, search, sort, count or sum
@@ -234,6 +225,12 @@ title: 'Rules: custom views'
    `React_rendering`, `Row bucketing`) and is
    allowed. Presentation state — an expanded
    card, an open sheet, an input draft — MAY live in React state.
+
+   For a view refreshed on a schedule, restrict the rows to the
+   current section, search or selection with form, user or view
+   filters, since `formRefresh[]` rereads the whole form each time.
+   The view SHOULD use [`List`, memoized rows and `useData`](../language/React_rendering.md#performance-tiers)
+   so that changing one value does not redraw every row.
 
 ## Projection and editing
 
@@ -322,89 +319,49 @@ title: 'Rules: custom views'
 
 ## Live data
 
-1. Data a form has to keep current — quotes, a queue, a
-   monitor — is refreshed by the form's `SCHEDULE` event
-   (`EVENTS ON SCHEDULE PERIOD n formRefresh()`, the `view`
-   rules), and the platform delivers what changed through
-   `props.data` like any other change. The assistant MUST NOT
-   poll the server from a custom React component with a timer
-   of its own through an action's member
-   (`controller.<action>.exec()`):
-   an action drawn without `NOWAIT` goes as a synchronous
-   request that blocks input to the whole web client on every
-   tick, and the component's timer keeps polling while the
-   form is hidden — a background tab, or a form the
-   forms-window component places nowhere. The scheduled event
-   goes as an asynchronous request and runs only while the
-   form is shown on screen. `formRefresh[]` re-reads the whole
-   form on every run, so such a form is kept small: there is
-   no refresh of one object group — `forceUpdate[STRING]`
-   only applies the pending update of a group in manual
-   update mode. A form refreshed this way reads only what is
-   shown: rows outside the current section, search or
-   selection are excluded on the server — by the form's
-   filters, the user filters or the view filters (data path
-   rule 4) — not hidden by the component, and the view SHOULD
-   read through `List`, memoized rows and `useData` so that a
-   changed value does not re-render every row of the view.
+1. The assistant MUST NOT poll the server from a React component's
+   own timer, which keeps polling even when the form is hidden.
+   If the action is drawn without `NOWAIT`, polling through
+   `controller.<action>.exec()` outside a `batch` sends a synchronous
+   request on every tick, blocking input throughout the web client.
+   Use [scheduled refresh](../language/React_form_behavior.md#live-data),
+   which runs asynchronously only while the form is visible.
 
 ## Server calls
 
-1. An action a view needs SHOULD be drawn on the form and run
-   through the form-edit channel, which is not gated: in a
-   React component through the action's member,
-   `controller.<group>.<action>.exec(row)`, which passes
-   nothing beyond the row; in a classic object-group view
-   through `changeProperty` with the target row, which passes
-   beyond it only the value an action with a value request
-   asks for (`changeProperty(action, row, value)`). As soon as
-   more is needed — a value from a React component, several
-   values, an array — the call is the form controller's
-   `exec(...)` / `change(...)`
-   (`controller.form`, in a React component
-   `props.controller.form`), and the target MUST be listed in the
-   form's `CUSTOMS` clause.
+1. The assistant SHOULD put an action the view needs on the form and
+   run it through [a React member](../language/React_view_controller.md#value-request)
+   or [`changeProperty` in a classic group](../language/Render_functions.md#property-changes).
+   Neither form edit requires `CUSTOMS` or `@@api`.
+   When the arguments require a [server call](../language/Form_and_navigator_controllers.md#calling-the-server)
+   (for example an array), the assistant MUST list the target of
+   `exec` or `change` in the form's `CUSTOMS` block.
 
-2. The assistant MUST prefer `CUSTOMS` over `@@api` for a call
-   a custom view needs: `CUSTOMS` scopes access to this form
-   ("the user can open this form" plus the explicit listing),
-   while `@@api` also exposes the action or property over the
-   external HTTP API. Something is marked `@@api` only when it
-   is genuinely part of that API. `CUSTOMS` does not restrict
-   the argument values the component passes, so every listed
-   entry MUST stay safe for an arbitrary id and arbitrary
-   values. `eval` / `evalAction` run arbitrary script and stay
-   under the gate.
+2. For calls a custom view needs, the assistant MUST prefer
+   [`CUSTOMS`](../language/Form_and_navigator_controllers.md#access),
+   which grants access only through this form, and reserve `@@api` for
+   actions and properties to expose through the external HTTP API as well.
+   `CUSTOMS` does not restrict argument values, so every listed entry
+   MUST be safe for arbitrary ids and values. `eval` and `evalAction`
+   run arbitrary scripts and remain subject to API access checks.
 
 ## Client code
 
-1. In a project with the build, browser code is placed under
-   `src/main/web` of the logic module (`.js`, `.jsx`, `.ts`,
-   `.tsx`), each file outside the `lib` subfolder is bundled
-   into an auto-loaded bundle of its own — `lib` holds shared
-   helpers reached only through imports — and a component is
-   exposed as a **named export** — the name the
-   `DESIGN` `custom = '...'` / `CUSTOM '...'` refers to. A
-   name on `window` is only a fallback for existing scripts.
-   The assistant MUST NOT bundle a copy of React or ReactDOM:
-   the platform provides them, and `react` / `react-dom`
-   imports resolve to its build.
+1. With the build, use [named exports](../language/Client_JavaScript_modules.md#named-exports-and-auto-registration)
+   for components and keep shared helpers in [`lib`](../language/Client_JavaScript_modules.md#where-the-files-go).
+   The assistant MUST NOT bundle a copy of React or ReactDOM.
+   The platform provides both libraries and resolves `react` and
+   `react-dom` imports to them.
 
-2. Without the build, a file goes under
-   `src/main/resources/web`: into `web/init` to be auto-loaded
-   — then it MUST be load-order-independent, registering at
-   load and reaching other libraries only at render or on an
-   event — or outside it, listed in `onWebClientInit` with an
-   integer order when order matters (a library that must load
-   before the component using it) or the load is conditional.
-   Such a file cannot `import` local modules. `.jsx` is
-   transformed when served, and a `.js` file writes
-   `React.createElement` against `window.React`.
+2. Without the build, scripts in [`web/init`](../language/Client_JavaScript_modules.md#automatic-loading)
+   MUST be independent of load order. They all have the same loading
+   priority, so use other libraries only when rendering or handling
+   an event. When order matters or loading is conditional, use
+   [explicit registration](../language/Client_JavaScript_modules.md#explicit-registration).
+   For JSX use [a `.jsx` file](../language/Client_JavaScript_modules.md#lightweight-jsx).
 
-3. Styles: CSS modules (`Component.module.css`) for a
-   component's own styles, inline `style={{ ... }}` for values
-   computed from data, and a plain global stylesheet — with a
-   namespace prefix on its class names — only for vendor or
-   deliberately global styles. The compiled `.css` of a bundle
-   is auto-loaded and MUST NOT be registered in
-   `onWebClientInit` a second time.
+3. Use [CSS modules](../language/Client_JavaScript_modules.md#styles) for a component's own styles,
+   inline `style={{ ... }}` for values computed from data and prefixed
+   global classes only for vendor or deliberately global styles.
+   The assistant MUST NOT register the bundle's CSS again in `onWebClientInit`.
+   The platform automatically loads the compiled `.css` file with the bundle.

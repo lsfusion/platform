@@ -5,9 +5,11 @@ title: 'Form projection'
 
 The form projection is the state of a form open in the [interactive view](../paradigm/Interactive_view.md), as a [React view](React_views.md) receives it: object groups, properties and design components, as JS objects.
 
+<a className="lsdoc-anchor" id="container-projection"/>
+
 `props.data` is the form projection — its own for each React custom container, holding only what that container draws or places, so a second React container on the form gets a separate one, and a [controller](React_view_controller.md) of its own with it.
 
-A view reads only its own container's parts, and changes them through its controller's members; what another container draws, or the platform, it changes through the form's controller, by names ([across containers](Form_and_navigator_controllers.md#across-containers)). What containers share is the form itself — its current objects, sortings, filters and session — so a filter or a current object changed in one container shows in another, as it does in the standard client.
+A view reads only its own container's parts. The containers share the form's current objects, sortings, filters and session, so a change of filter or current object in one container is visible in the others. A view changes its own parts through its controller's members and uses the form controller for [operations across containers](Form_and_navigator_controllers.md#across-containers).
 
 A page may be built of several React containers laid out by ordinary `DESIGN` containers, and another module can still add to such a page from `DESIGN`. A change re-renders only the containers whose projections changed. A container in an inactive tab or in a collapsed container is not read until it is shown, unless a part of the form that is shown reads the same ([A hidden view](React_form_behavior.md#hidden-view)).
 
@@ -55,7 +57,7 @@ A view that draws the rows — the grid is inside the custom container, and neit
 
 Wherever the view draws the rows, `list`, `byKey` and `keys` are all present: they are empty while the group has no rows — before its first rows arrive, say — so the view reads `props.data.<g>.list` directly without guarding a missing field.
 
-A grid (or a tree) the form hides with `SHOWIF` says so in [its own entry](#display-options), `data['GRID(g)'].hidden` — a tree's is `data['GRID(TREE t)']`, one for all its groups —, and its rows stay as the server last sent them, as the platform's own grid keeps them — the server may stop refreshing them while the grid is hidden — so draw them only while the grid is not hidden.
+For [row rendering](React_rendering.md#rendering-rows), the grid's `SHOWIF` is reflected in `data['GRID(g)'].hidden`. A tree has one [entry](#option-locations) for all its groups, `data['GRID(TREE t)']`.
 
 Each row contains:
 
@@ -147,6 +149,8 @@ A tree's own `current` and `expandCurrent` and its sortings, where its rows are 
 
 A form whose projected integration SID takes a reserved name, or where two projected items claim the same name at one data level, is rejected with an explicit error when it is built. So is a form in which a group whose rows or user filters a view draws, or its toolbar with the statistics, has two properties with the same name anywhere, one drawn by the platform included: a [sorting](React_trees_sortings_selection.md#orders), a [condition](React_filters_and_toolbar.md#filters), the [toolbar](React_filters_and_toolbar.md#toolbar)'s `getStatistics` names the group's property by that name. Give it an explicit `EXTID`, or rename it.
 
+At the top level, group SIDs, names of trees with a projected part and properties of the empty group share the controller's namespace. For example, a group and a form-level property can both be named `total` only in separate projections. Within a group a property cannot take the name of a member reserved on that node.
+
 A property such a container draws or places has to have a name at all - the view reaches it by that name alone, its entry and its `<Platform>` alike: one declared `NOEXTID` is rejected the same way - give it an `EXTID`.
 
 A name that is empty or contains a dot is rejected too — a qualified name, `o.note`, is split at its last dot —, and so is a group of several objects with no name of its own, `OBJECTS (d = X, t = Y)`, wherever the view includes a part of it: its SID joins the objects' names with dots, so name it, `OBJECTS pair = (d = X, t = Y)`.
@@ -167,7 +171,7 @@ The root is the exception: the platform passes it a new `props.data` on every ch
 
 `useController()` returns the same `controller` the root receives as a prop — its identity never changes throughout the root's lifetime, so it is safe in dependencies and closures, and passing it down as a prop is equally fine.
 
-`useData` and `useController` read whatever root the component is mounted under, regardless of whether that root belongs to a form. `Platform` and `usePlatform` place a view the platform draws itself, so they serve a form container and a [navigator window](React_windows.md#navigator-window) alike. The helpers built on the group and row shape of a form projection — `List`, `BucketScope`, `useBucket`, `Buckets`, `useSeekOnScroll` — are form-only: they read `data.<group>.list` / `.byKey` / `.keys`, which another kind of root does not have — and neither does a form view that draws no rows of that group.
+`useData` and `useController` read whatever root the component is mounted under, regardless of whether that root belongs to a form. `Platform` and `usePlatform` place a view the platform draws itself, so they serve a form container and a [navigator window](React_windows.md#navigator-window) alike. [Row rendering helpers](React_rendering.md#row-helpers) require a form projection with rows.
 
 ### Display options {#display-options}
 
@@ -191,6 +195,8 @@ The projection follows what an option describes — a whole column, one cell, or
 | `data.<componentSID>` | The entry of every other component this view draws or places: its `caption` and `image` when it has them, and `hidden` while the form hides it, keyed by its design component identifier, always at the top level, whatever it is nested in |
 
 `data.<g>.<integrationSID>` holds, for a panel property of the group, the property's `value` and its attributes, read for the current object, and `hidden` while the form hides it. While the group has no current object the `value` is empty and the entry stays, as in the platform's own panel. For a property the platform draws, it holds [the entry that labels it](React_platform_components.md#placing), with no `value`.
+
+When the view [places](React_platform_components.md#child-entry) a panel or form-level property, its entry can contain only `caption`, `image`, `comment` and `hidden`. The entry is empty while the property is shown without a caption, image or comment. For a placed action in either location, the only field is `hidden`, since the platform displays the caption and image on the button. In a table the [per-row renderer](React_platform_components.md#live-editor) retains the whole column entry. A placed action column has no caption or image.
 
 `data.<componentSID>` holds the entry of:
 
@@ -225,7 +231,7 @@ A property the form hides when it opens is `hidden` until it is first sent. Read
 | --- | --- | --- |
 | `type` | The kind the value was converted by — `number`, `boolean`, `string`, `date`, or `json` (parsed, so the value is whatever the JSON held) | string |
 | `action` | Whether it is an action, which the platform draws as a button. It is where `type` is | `true`; absent for a property |
-| `askConfirm` | Whether a change of the property — for an action, running it — asks the user first: `CONFIRM` on the action, or `askConfirm = TRUE` in the design. The platform's own editor and button ask before they send; a view's call through the property's member does not, so a view that wants the question asks it itself, before the call. It is where `type` is | `true` / `false` |
+| `askConfirm` | Whether the design requests [confirmation](React_view_controller.md#confirmation) for a change or for running an action (`CONFIRM` or `askConfirm = TRUE`). Located alongside `type` | `true` / `false` |
 | `askConfirmMessage` | The question to ask: the design's `askConfirmMessage`, or the platform's own | string; only where `askConfirm` is `true` |
 | `notNull` | Whether the form marks the property as required — the design's [`notNull`](DESIGN_statement.md#propertyprops), or a property declared with [`NONULL`](Property_options.md) —, as the platform marks its column's header and, while it can be changed, its field. It is where `type` is | `true`; absent otherwise |
 | `hidden` | Whether the form hides the property now — by its `SHOWIF`, or by the `SHOWIF` of a container above it. It is on the property's entry — the column entry of a table property, the entry itself of a panel or empty-group one — and never on a cell | `true`; absent while the form shows it |

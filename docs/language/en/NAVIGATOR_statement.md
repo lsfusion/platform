@@ -66,7 +66,7 @@ The move and modify statements allow to change the caption and options of a navi
 
 The hierarchy described within a single `NAVIGATOR` statement can have an arbitrary nesting level and describe any number of elements at each level.
 
-The `CUSTOM` option gives the [windows](../paradigm/Navigator_design.md) a [React component](React_windows.md#window-layout) that lays them out on the desktop instead of the standard layout. The component decides where each window goes and how large it is, and the platform draws the content of each window as it does without the component - the window's navigator elements, the forms open in it, the messages logged in it - in the place the component gives the window. The windows' positions and `AUTOSIZE` are then not used. When several `NAVIGATOR` statements give the option, the last one is used. Only the desktop web client draws the component: the mobile web client keeps its own page — `System.forms` and the navigation menu — and the desktop client keeps its own layout of the windows.
+The `CUSTOM` option selects a [React layout](React_windows.md#window-layout) for the [windows](../paradigm/Navigator_design.md) in place of the [standard layout](WINDOW_statement.md#window-placement). When several `NAVIGATOR` statements specify this option, the last one applies. Only the desktop web client draws the component. The mobile web client keeps its own page with `System.forms` and the navigation menu, and the desktop client keeps its own window layout.
 
 ### Parameters
 
@@ -187,7 +187,7 @@ The `CUSTOM` option gives the [windows](../paradigm/Navigator_design.md) a [Reac
 
 - `NOCUSTOM`
 
-    Keyword specifying that the element is drawn with the platform's standard button rather than by a custom view: in a window a React component draws, the component places that button with `<Platform name/>` rather than drawing the element itself. The component chooses where the button goes, so an element it places nowhere is not shown. In any other window the platform draws every element with its standard button anyway.
+    Keyword selecting the platform's [standard button in a React window](React_windows.md#standard-button). In other windows the platform draws every element with its standard button by default.
 
 - `CHANGEKEY key [showSetting]`
 
