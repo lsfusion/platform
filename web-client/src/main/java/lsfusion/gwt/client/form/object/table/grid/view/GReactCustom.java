@@ -15,6 +15,8 @@ import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
+import lsfusion.gwt.client.base.FocusUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.EventHandler;
 import lsfusion.gwt.client.base.view.ReactRoot;
@@ -62,17 +64,39 @@ public final class GReactCustom extends GPagedListView {
     // ... shrunk to the table's place whatever it draws, which is its size in both directions: what does not fit there
     // goes as the table's overflowHorz / overflowVert say, as in the view of any component - by default the rows a
     // component draws one after another scroll in a box of the view's own (useSeekOnScroll follows it), and nothing it
-    // draws covers the page size message below it
+    // draws covers the page size message below it. The table's focus goes to that element (GPagedListView.
+    // getDrawFocusElement), as to the focus element a classic CUSTOM's render sets: the keys that scroll scroll it,
+    // as a container scrolls with the focus inside it
     @Override
     protected void addDrawWidget(Widget drawWidget) {
         addFillShrink(drawWidget);
-        GAbstractContainerView.setupOverflow(grid.groupObject.grid, drawWidget.getElement(), true, true);
+        Element element = drawWidget.getElement();
+        GAbstractContainerView.setupOverflow(grid.groupObject.grid, element, true, true);
+        element.setTabIndex(-1);
+        GwtClientUtils.addClassName(element, "table-focus-element");
+        CellRenderer.setFocusElement(element, element);
+    }
+    // ... and the platform focusing the view - the form shown, a property activated - focuses it
+    @Override
+    public void focus(FocusUtils.Reason reason) {
+        FocusUtils.focus(getDrawElement(), reason);
+    }
+    // ... and the toolbar replacing the views of the table, which keeps its focus on its box: the view this one
+    // replaces leaves it there, and this one passes it on to its element - unless what the component draws has taken
+    // it as it was mounted (a window draws the component as it is attached)
+    @Override
+    public void onRender(Event editEvent) {
+        if (FocusUtils.getFocusedElement() == getTableDataFocusElement())
+            FocusUtils.focus(getDrawElement(), FocusUtils.Reason.RESTOREFOCUS);
     }
     private void publish(JavaScriptObject data) {
         root.updateData(data);
     }
+    // ... and as this view is replaced, the focus its element has goes back to the box: the element goes with the view
     @Override
     public void destroy() {
+        if (FocusUtils.getFocusedElement() == getDrawElement())
+            FocusUtils.focus(getTableDataFocusElement(), FocusUtils.Reason.RESTOREFOCUS);
         if (rowsPanel != null)
             form.removeRowsPanelController(grid.groupObject);
     }

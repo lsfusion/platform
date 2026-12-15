@@ -5,6 +5,11 @@
     overflow: auto;
 }
 
+/* the element a view in the table passes the table's focus on to (TableContainer.focusedChanged): the table shows it */
+.table-focus-element {
+    outline-style: none;
+}
+
  /*Hide scrollbar for Chrome, Safari and Opera */
 /*.table-container::-webkit-scrollbar {*/
 /*    display: none;*/

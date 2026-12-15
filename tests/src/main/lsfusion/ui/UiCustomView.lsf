@@ -224,6 +224,16 @@ DESIGN uiCustomViewPlacedGroup {
     }
 }
 
+// a group whose React component (UiCustomViewFocusField) focuses the field it draws as it is mounted, opened as a
+// window, which draws the component as it is attached
+FORM uiCustomViewReactGroupFocus 'React group, focused field'
+    OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewFocusField'
+    PROPERTIES(i) READONLY uiCustomViewName
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+uiCustomViewReactGroupFocusWindow 'React group window, focused field' () { SHOW uiCustomViewReactGroupFocus FLOAT; }
+
 // a React view of the grid that draws the rows and places in each what the platform draws of it - the quantity with
 // the React component its CUSTOM names, and with the platform's own editor (NOCUSTOM) -, in a React container that
 // places the grid and the quantity of the current item, which the platform draws with the same component
@@ -298,6 +308,14 @@ DESIGN uiCustomViewClassicGroup {
     PROPERTY(uiCustomViewName(i)) { captionClass = uiCustomViewCaptionClass(); }
 }
 
+// a group whose CUSTOM is a classic render function that names, of what it draws, the element the table's focus goes
+// to (UiCustomViewClassicFocus): a field, with a button beside it
+FORM uiCustomViewClassicFocus 'Classic group, focus element'
+    OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewClassicFocus'
+    PROPERTIES(i) READONLY uiCustomViewName
+    FILTERS uiCustomViewShown(i)
+;
+
 // an INTERNAL CLIENT action the navigator runs, given 6 and the navigator's controller: through it, the JS function
 // evaluates a script and runs an action by name, which marks what it is given, in a session of its own
 uiCustomViewNavigatorMarks = DATA TEXT ();
@@ -345,7 +363,9 @@ NAVIGATOR {
         NEW uiCustomViewReactGroupWindow;
         NEW uiCustomViewReactGroupFree;
         NEW uiCustomViewPlacedGroup;
+        NEW uiCustomViewReactGroupFocusWindow;
         NEW uiCustomViewClassicGroup;
+        NEW uiCustomViewClassicFocus;
         NEW uiCustomViewReactCells;
         NEW uiCustomViewFromNavigator;
         NEW uiCustomViewResultsFromNavigator;

@@ -19,9 +19,9 @@ import lsfusion.gwt.client.form.design.view.GFormLayout;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.grid.view.GCustom;
 import lsfusion.gwt.client.form.object.table.grid.view.GPagedListView;
+import lsfusion.gwt.client.form.object.table.grid.view.GReactCustom;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.view.GTreeTable;
-import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
 
 import static lsfusion.gwt.client.view.MainFrame.v5;
 
@@ -163,14 +163,20 @@ public class TableContainer extends ResizableSimplePanel implements HasMaxPrefer
         if(tableComponent instanceof GCustom)
             drawElement = ((GCustom) tableComponent).getDrawElement();
         form.checkFocusElement(isFocused, drawElement);
-        if(isFocused && drawElement != null) {
-            Object focusElement = CellRenderer.getFocusElement(drawElement);
-            if (focusElement != null && focusElement != CellRenderer.NULL && focusElement != target) { // last check - optimization
-                FocusUtils.Reason reason = FocusUtils.getFocusReason(target);
-                if (reason == null)
-                    reason = FocusUtils.Reason.FOCUSNAVIGATE;
-                FocusUtils.focus((Element) focusElement, reason);
-            }
+        // the focus that comes to the table from outside it goes on to the element the view names (GPagedListView.
+        // getDrawFocusElement): a classic CUSTOM's focus element, whatever in the table the focus comes to, as it
+        // always did; the element a React CUSTOM is drawn in, only when the focus comes to the box itself - Tab, a
+        // click on what takes no focus -, as what the component draws keeps the focus it takes. The focus that moves
+        // inside the table stays where it goes
+        Element focusElement;
+        if(isFocused && tableComponent instanceof GPagedListView
+                && (focusElement = ((GPagedListView) tableComponent).getDrawFocusElement()) != null
+                && focusElement != target
+                && (target == getFocusElement() || !(tableComponent instanceof GReactCustom))) {
+            FocusUtils.Reason reason = FocusUtils.getFocusReason(target);
+            if (reason == null)
+                reason = FocusUtils.Reason.FOCUSNAVIGATE;
+            FocusUtils.focus(focusElement, reason);
         }
     }
 

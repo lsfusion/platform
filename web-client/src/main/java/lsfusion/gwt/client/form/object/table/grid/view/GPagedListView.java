@@ -16,6 +16,7 @@ import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
 import lsfusion.gwt.client.view.MainFrame;
 
 // a list view that is no table of the platform's: it draws a page of the group's rows, as many as the page size, in
@@ -100,6 +101,14 @@ public abstract class GPagedListView extends FlexPanel implements GListView {
 
     public Element getTableDataFocusElement() {
         return tableContainer.getFocusElement();
+    }
+
+    // the element the view names to take the table's focus, by the element it draws in (CellRenderer.setFocusElement):
+    // the focus element a classic CUSTOM's render sets, the element a React CUSTOM is drawn in (GReactCustom), if any.
+    // Which focus goes on to it, TableContainer.focusedChanged says
+    public Element getDrawFocusElement() {
+        Object focusElement = CellRenderer.getFocusElement(getDrawElement());
+        return focusElement != null && focusElement != CellRenderer.NULL ? (Element) focusElement : null;
     }
 
     private Widget pageSizeWidget;

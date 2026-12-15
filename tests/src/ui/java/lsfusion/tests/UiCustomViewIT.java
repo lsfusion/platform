@@ -1,5 +1,6 @@
 package lsfusion.tests;
 
+import com.microsoft.playwright.ElementHandle;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.Test;
@@ -570,6 +571,54 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // ... and the keys that scroll scroll that element, as a container scrolls with the focus inside it: the focus that
+    // comes to the table - a click on what the component draws that takes no focus, Tab - goes on to the element, and
+    // stays in the table as the toolbar switches its views; the focus a button the component draws takes stays on it
+    @Test
+    public void reactCustomGroupScrollsWithTheKeys() throws Exception {
+        int count = 100;
+        exec("UiCustomView.uiCustomViewSeedCards", "Card " + System.nanoTime(), String.valueOf(count));
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewReactGroup");
+        Locator cards = form.locator(".ui-custom-cards");
+        assertThat(cards.locator(".ui-custom-card")).hasCount(count);
+        ElementHandle element = cards.evaluateHandle("c => c.parentElement").asElement();
+
+        Locator card = cards.locator(".ui-custom-card").nth(1);
+        card.click(new Locator.ClickOptions().setPosition(card.boundingBox().width - 5, 5)); // its part with no button
+        page.waitForFunction("e => document.activeElement === e", element);
+        page.keyboard().press("PageDown");
+        page.waitForFunction("e => e.scrollTop > 0", element);
+        page.keyboard().press("Home");
+        page.waitForFunction("e => e.scrollTop === 0", element);
+
+        // out of the table with Shift+Tab - from the element to the table's box, its Tab stop, and on - and in with Tab
+        ElementHandle box = cards.evaluateHandle("c => c.closest('.table-container')").asElement();
+        page.keyboard().press("Shift+Tab");
+        page.keyboard().press("Shift+Tab");
+        page.waitForFunction("t => !t.contains(document.activeElement)", box);
+        page.keyboard().press("Tab");
+        page.waitForFunction("e => document.activeElement === e", element);
+        page.keyboard().press("End");
+        page.waitForFunction("e => e.scrollTop > 0 && e.scrollTop >= e.scrollHeight - e.clientHeight - 1", element);
+
+        form.locator("[title='Table']").click();
+        assertThat(cards).hasCount(0);
+        assertThat(form.locator(cellSelector("uiCustomViewName(i)")).first()).isVisible(); // the grid drawn
+        page.waitForFunction("t => t.contains(document.activeElement)", box);
+        form.locator("[title='Custom view']").click();
+        assertThat(cards.locator(".ui-custom-card")).hasCount(count);
+        element = cards.evaluateHandle("c => c.parentElement").asElement();
+        page.waitForFunction("e => document.activeElement === e", element);
+        page.keyboard().press("PageDown");
+        page.waitForFunction("e => e.scrollTop > 0", element);
+
+        page.evaluate("() => document.activeElement.blur()");
+        Locator button = card.locator("button").first();
+        button.evaluate("b => b.focus()"); // one focus() - the locator's focuses twice
+        assertTrue("the focus a button the component draws takes stays on it", (Boolean) button.evaluate("b => document.activeElement === b"));
+        close(form);
+    }
+
     // ... and is that size as the component is mounted: in a window, which draws the component as it is attached, when
     // the toolbar switches the table back to it
     @Test
@@ -587,6 +636,25 @@ public class UiCustomViewIT extends UiTest {
         Object mounted = page.evaluate("() => window.uiCustomViewCardsMounted");
         assertTrue("the component, mounted, measured " + mounted + " for the place of the table",
                 (Boolean) cards.evaluate("c => Math.abs(window.uiCustomViewCardsMounted - c.closest('.table-container').clientHeight) <= 1"));
+        close(form);
+    }
+
+    // ... and what the component focuses as it is mounted there keeps the focus: the toolbar switching the focused
+    // table to the component passes the table's focus on to the element only when the component has taken none
+    @Test
+    public void reactCustomGroupKeepsTheFocusItsComponentTakesAsItIsMounted() throws Exception {
+        exec("UiCustomView.uiCustomViewSeedCards", "Card " + System.nanoTime(), "3");
+        open(FOLDER, "UiCustomView.uiCustomViewReactGroupFocusWindow");
+        Locator form = form("UiCustomView.uiCustomViewReactGroupFocus");
+        Locator field = form.locator(".ui-custom-focus-field");
+        assertThat(field).hasCount(1);
+        form.locator("[title='Table']").click();
+        assertThat(field).hasCount(0);
+        form.locator(".table-container tbody td >> visible=true").first().click();
+        page.waitForFunction("() => document.activeElement.classList.contains('table-container')");
+        form.locator("[title='Custom view']").click();
+        assertThat(field).hasCount(1);
+        page.waitForFunction("() => document.activeElement.classList.contains('ui-custom-focus-field')");
         close(form);
     }
 
@@ -896,6 +964,22 @@ public class UiCustomViewIT extends UiTest {
         toggle.click();
         assertThat(view).hasAttribute("data-marked", "true");
         assertThat(view).hasAttribute("data-name-caption-class", "ui-custom-view-caption");
+        close(form);
+    }
+
+    // the focus that comes to the table of a group's classic CUSTOM goes on to the element its render names, whatever
+    // the render draws it comes to - a button beside that element as well, as it always did (a React CUSTOM's button
+    // keeps it: reactCustomGroupScrollsWithTheKeys)
+    @Test
+    public void aClassicCustomGroupPassesTheTablesFocusOnToItsFocusElement() throws Exception {
+        seed();
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewClassicFocus");
+        Locator field = form.locator(".ui-custom-classic-focus-field");
+        Locator button = form.locator(".ui-custom-classic-focus-button");
+        assertThat(button).hasCount(1);
+        page.evaluate("() => document.activeElement.blur()");
+        button.evaluate("b => b.focus()"); // one focus() - the locator's focuses twice
+        page.waitForFunction("f => document.activeElement === f", field.elementHandle());
         close(form);
     }
 

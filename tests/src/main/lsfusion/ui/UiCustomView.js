@@ -212,6 +212,11 @@ lsfusion.custom.register('UiCustomViewCards', function ({data, controller}) {
         h(lsfusion.List, {component: UiCustomViewCard, controller: controller, caption: data.uiCustomViewQuantity.caption}));
 }, 'reactView');
 
+// the React component of uiCustomViewReactGroupFocus: a field it focuses as it is mounted
+lsfusion.custom.register('UiCustomViewFocusField', function () {
+    return React.createElement('input', {className: 'ui-custom-focus-field', autoFocus: true});
+}, 'reactView');
+
 // the container of uiCustomViewPlacedGroup: it places the grid the platform draws in its CUSTOM view
 window.UiCustomViewCardsOuter = function () {
     return React.createElement('div', {className: 'ui-custom-cards-outer'}, React.createElement(lsfusion.Platform, {name: 'GRID(i)'}));
@@ -275,6 +280,23 @@ window.UiCustomViewClassicGroup = function () {
                 list.length > 0 && controller.getBackground('uiCustomViewName', list[0]) || 'none');
             element.setAttribute('data-name-caption-class', controller.getCaptionClass('uiCustomViewName') || 'none');
         }
+    };
+};
+
+// the classic render function of uiCustomViewClassicFocus: a field it names the element the table's focus goes to
+// (lsfUtils.setFocusElement), and a button beside it
+window.UiCustomViewClassicFocus = function () {
+    return {
+        render: function (element) {
+            const field = createFocusElement('input');
+            field.className = 'ui-custom-classic-focus-field';
+            const button = document.createElement('button');
+            button.className = 'ui-custom-classic-focus-button';
+            button.textContent = 'Button';
+            element.append(field, button);
+            lsfUtils.setFocusElement(element, field);
+        },
+        update: function () {}
     };
 };
 
