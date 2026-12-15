@@ -69,13 +69,14 @@ uiSelectLostId (UiSelectOrder o) = LONG(uiSelectStatus('Lost')) IF o IS UiSelect
 // offer runs its ELSE, which marks the order, as a cancel does - not its DO with NULL
 uiSelectRefused = DATA BOOLEAN (UiSelectOrder);
 
-// the checked status in the panel, changed by its value and by its object, and in the rows, pasted into; the status
-// through that INPUT
+// the checked status in the panel, changed by its value and by its object, and in the rows, pasted into - a selection
+// there, the platform's automatic one -; the status through that INPUT. The panel's have NOSELECT: a value they are
+// given goes to the server, which checks it, where a selection refuses a value none of its options has at the call
 FORM uiSelectChecked 'Checked'
     OBJECTS o = UiSelectOrder
     PROPERTIES(o) READONLY uiSelectNumber
-    PROPERTIES(o) checkedStatus = uiSelectCheckedStatus PANEL, checkedOf = uiSelectCheckedOf PANEL,
-                  whereStatus = uiSelectNameStatus PANEL
+    PROPERTIES(o) checkedStatus = uiSelectCheckedStatus NOSELECT PANEL, checkedOf = uiSelectCheckedOf PANEL,
+                  whereStatus = uiSelectNameStatus NOSELECT PANEL
                       ON CHANGE {
                           INPUT s = uiSelectStatusOf(o) LIST uiSelectStatusName(s) WHERE uiSelectStatusName(s) != 'Lost' DO
                               uiSelectStatusOf(o) <- s;

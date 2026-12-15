@@ -120,7 +120,7 @@ A property's `value` is converted to a JS value depending on the property's clas
 | images | string with the image address or HTML |
 | other classes | string |
 
-A string property whose integration SID is `image` is given as the HTML of the image its value names (an icon class, an application image file, or an HTTP(S) URL), as in other custom views. A `SELECT` property is given its options instead.
+A string property whose integration SID is `image` is given as the HTML of the image its value names (an icon class, an application image file, or an HTTP(S) URL), as in other custom views. A property with a [selection](#select) — given with `SELECT` or built by the platform by itself — is given its options instead.
 
 Except for `BOOLEAN`, a `NULL` value is converted to `null`.
 
@@ -342,6 +342,6 @@ A selection's column is copied and pasted by its value, as text, as the column o
 
 The options are read and sent as a value is: when the form is opened, and again whenever what they depend on changes — their views, which objects they are, what is picked — or the current object or the rows do; each time the cell's options come whole. Where the platform's own element is given only the options picked and looks the others up by the text typed — over many options —, a view is still given all of them.
 
-The platform also builds a [selection element](../paradigm/Interactive_view.md#select) by itself, for a link with a unique view or a selection of several values; a property a React component draws gets none of that: its entry has options only where a selection is given — `SELECT` in the form or in the property's declaration.
+The platform also builds a [selection element](../paradigm/Interactive_view.md#select) by itself, with no `SELECT` written — for a link with a unique view or a [selection of several values](../paradigm/Interactive_view.md#multiselect) —, and a property a React component draws gets that selection where the platform's own view of it would: its entry has the options as with `SELECT`, so a form is shown and changed alike whoever draws it. A selection of several values over more options than a drop-down list holds, whose options the platform's element looks up by the text typed, is the exception: a view would be given all of them, so it gets no selection there and draws the value. The rows of a group whose [`CUSTOM`](Object_blocks.md) names a React component get none: the server does not tell such a component from a JS view of the group's rows, which draws the value as it is — write `SELECT` there. `NOSELECT` gives the property no selection.
 
 The design's `select` always names an element of the platform's, so it goes with `custom = NULL`. With `NOCUSTOM` — `PROPERTIES(o) nameStatus SELECT 'buttonGroup' NOCUSTOM` — the platform draws its own element of the selection, and the component places it with `<Platform name/>` like any [child the platform draws](React_platform_components.md#placing), per row in the rows it draws.

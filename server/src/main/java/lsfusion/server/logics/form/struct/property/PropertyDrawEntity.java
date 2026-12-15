@@ -68,6 +68,7 @@ import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.interactive.action.async.AsyncEventExec;
 import lsfusion.server.logics.form.struct.property.oraction.ActionOrPropertyObjectEntity;
+import lsfusion.server.logics.form.struct.property.oraction.ActionOrPropertyObjectEntity.SelectOptions;
 import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.PropertyFact;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
@@ -1186,7 +1187,6 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
             String elementType = null;
 
             boolean forceSelect = false;
-            Boolean forceFilter = null;
 
             String selection = getSelect();
             if(selection != null) {
@@ -1194,18 +1194,16 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
                     selection = selection.substring(SELECT.length());
 
                     forceSelect = true;
-                    if(!selection.equals(AUTOSELECT)) {
+                    if(!selection.equals(AUTOSELECT))
                         elementType = StringUtils.capitalize(selection);
-
-                        forceFilter = elementType.equals("Input");
-                    }
                 } else
                     return null;
             }
 
             // no automatic selection for the standard view, nor where the value is drawn as it is - by a render function,
-            // in the rows of a custom group, by a React view
-            if(!forceSelect && (Custom.NOCUSTOM.equals(custom.get()) || getCustom() != null || isGroupCustom(context) || isReactDrawn(context)))
+            // in the rows of a group's custom view: a JS one, which the server does not tell from a React one, and which
+            // the user may switch to the group's other views
+            if(!forceSelect && (Custom.NOCUSTOM.equals(custom.get()) || getCustom() != null || isGroupCustom(context)))
                 return null;
 
             PropertyObjectEntity<?> property = (PropertyObjectEntity<?>) actionOrProperty;
@@ -1224,10 +1222,17 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
             } else
                 mapSelect = property.getSelectProperty(forceSelect);
 
-            // a React view is given all the options at once, never only the picked ones to look the rest up by text
+            // a React view is given all the options of a selection at once, never only the picked ones to look the rest up
+            // by text - of SELECT all of them, and no automatic selection the platform would give so
+            SelectOptions options;
             if(isReactDrawn(context))
-                forceFilter = false;
-            PropertyObjectEntity.Select select = ActionOrPropertyObjectEntity.getSelectProperty(context, forceFilter, mapSelect);
+                options = forceSelect ? SelectOptions.ALL : SelectOptions.ALL_OR_NONE;
+            else if(elementType != null)
+                options = elementType.equals("Input") ? SelectOptions.SELECTED : SelectOptions.ALL;
+            else
+                options = SelectOptions.ALL_OR_SELECTED;
+
+            PropertyObjectEntity.Select select = ActionOrPropertyObjectEntity.getSelectProperty(context, options, mapSelect);
             if(select != null) {
                 String selectType = null;
                 if (select.type == PropertyObjectEntity.Select.Type.MULTI) {
@@ -1242,8 +1247,8 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
                 if(selectType != null) {
                     // the platform's input draws a selection of several values only (a render function or a React view,
-                    // forcing no filter, draws any) - refused as the form is created, the forms of the logics as the server starts
-                    if(Boolean.TRUE.equals(forceFilter) && getCustom() == null && !selectType.equals("Multi"))
+                    // given all the options, draws any) - refused as the form is created, the forms of the logics as the server starts
+                    if(options == SelectOptions.SELECTED && getCustom() == null && !selectType.equals("Multi"))
                         throw new IllegalStateException(context.entity.getCreationPath() + " form '" + context.entity.getSID()
                                 + "': SELECT 'input' of '" + getSID() + "' draws a selection of several values only");
 
@@ -1439,7 +1444,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     }
 
     // whether a React view draws the property from its data - a column of its rows or a panel property in it -, so it,
-    // not the platform's view, draws the value: no automatic selection for it, a file sent as itself, which the view
+    // not the platform's view, draws the value: all the options of a selection at once, a file sent as itself, which the view
     // is given a link to (needFile), and a property named image sent as the image it names (needImage), as for a
     // classic custom group's rows (FormView.isReactDrawn)
     public boolean isReactDrawn(FormInstanceContext context) {

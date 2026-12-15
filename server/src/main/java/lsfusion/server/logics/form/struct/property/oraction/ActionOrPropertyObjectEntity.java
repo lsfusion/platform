@@ -59,7 +59,13 @@ public abstract class ActionOrPropertyObjectEntity<P extends PropertyInterface, 
             return new ActionObjectEntity<>((Action<I>) property, map);
     }
 
-    public static <P extends PropertyInterface> PropertyObjectEntity.Select getSelectProperty(FormInstanceContext context, Boolean forceFilterSelected, Property.MapSelect<P> mapSelect) {
+    // which options of a selection are read: all of them; only the ones picked, the element looking the rest up by the text
+    // typed; up to as many as a drop-down list holds all of them, and over that only the picked ones - or none
+    public enum SelectOptions {
+        ALL, SELECTED, ALL_OR_SELECTED, ALL_OR_NONE
+    }
+
+    public static <P extends PropertyInterface> PropertyObjectEntity.Select getSelectProperty(FormInstanceContext context, SelectOptions options, Property.MapSelect<P> mapSelect) {
         if(mapSelect != null) {
             Property.Select<P> select = mapSelect.select;
 
@@ -69,7 +75,11 @@ public abstract class ActionOrPropertyObjectEntity<P extends PropertyInterface, 
                 stats = getActualSelectStats(context, select);
                 actualStats = true;
             }
-            PropertyMapImplement<?, P> selectProperty = select.property.get(forceFilterSelected != null ? forceFilterSelected : stats.second > Settings.get().getMaxInterfaceStatForValueDropdown());
+            boolean many = stats.second > Settings.get().getMaxInterfaceStatForValueDropdown();
+            if(many && options == SelectOptions.ALL_OR_NONE)
+                return null;
+            boolean filterSelected = options == SelectOptions.SELECTED || (many && options == SelectOptions.ALL_OR_SELECTED);
+            PropertyMapImplement<?, P> selectProperty = select.property.get(filterSelected);
             if(selectProperty == null)
                 return null;
             boolean multi = select.multi;

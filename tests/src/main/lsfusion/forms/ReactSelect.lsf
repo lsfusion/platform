@@ -2,10 +2,7 @@ MODULE ReactSelect;
 
 REQUIRE TestUtils, Utils;
 
-// a property's selection - the options of a link, read all at once - where a React view draws the property. The view
-// draws the value from its data: the automatic selection, which the platform builds for its own element of such a link,
-// is not built for it - it would hand the view the JSON list of the options instead of the value. Before the fix it was
-// built for a panel property the view draws, and not for a column of the rows it draws
+// a property's selection - the options of a link, read all at once - where a React view draws the property
 
 CLASS RsStatus 'Status';
 rsName 'Name' = DATA STRING[20] (RsStatus);
@@ -21,38 +18,6 @@ rsSeedStatuses () {
         NEW s = RsStatus { rsName(s) <- 'Done'; }
         NEW s = RsStatus { rsName(s) <- 'Lost'; }
         APPLY;
-    }
-}
-
-FORM rsAutomatic 'Automatic selection'
-    OBJECTS o = RsOrder PANEL
-    PROPERTIES(o) status = rsNameStatus
-;
-
-DESIGN rsAutomatic {
-    NEW board FIRST { custom = 'RsBoard'; MOVE BOX(o); }
-}
-
-// ... and the platform's own panel: its element of the link is the selection, the list of the options
-FORM rsPlatform 'Platform selection'
-    OBJECTS o = RsOrder PANEL
-    PROPERTIES(o) status = rsNameStatus
-;
-
-testRsAutomaticSelectionNotForAReactView 'A React view is sent the value of a panel property it draws, not an automatic selection' () {
-    rsSeedStatuses();
-    NEW o = RsOrder {
-        rsStatus(o) <- GROUP MAX RsStatus s IF rsName(s) = 'Done';
-        SHOW rsAutomatic OBJECTS o = o NOWAIT {
-            readSent('status');
-            assertEquals(sentInForm('status'), 'Done', CONCAT '', 'a panel property a React view draws was sent ',
-                         (OVERRIDE sentInForm('status'), 'nothing'), ' instead of its value');
-        };
-        SHOW rsPlatform OBJECTS o = o NOWAIT {
-            readSent('status');
-            assertTrue(isSubstring(sentInForm('status'), '"selected"'), CONCAT '', 'the platform panel was sent ',
-                       (OVERRIDE sentInForm('status'), 'nothing'), ', not its selection: the test no longer reaches what it tests');
-        };
     }
 }
 
@@ -418,6 +383,79 @@ testRsInputDefaultForAReactView 'A React view overrides the input a selection of
             assertEquals(selectInForm('status'), 'none', 'an optional value lost its selection');
             assertTrue(isSubstring(sentInForm('status'), '"Done"'), CONCAT '', 'a React view was sent ',
                        (OVERRIDE sentInForm('status'), 'nothing'), ', not all the options of the optional value');
+        };
+    }
+}
+
+// the automatic selection - the one the platform builds with no SELECT written, for a link with few options - is built
+// where a React view draws the property as where the platform does, so the same form looks and edits the same whoever
+// draws it: a panel property the view draws and a column of the rows it draws are given the options of a link and of
+// a selection of several values. Not where the platform's element looks the options up by the text typed (over
+// Settings maxInterfaceStatForValueDropdown, 20, of them): a React view is given all the options at once, so it is
+// given none there and draws the value. Nor in the rows of a group whose CUSTOM names its view: the server does not
+// tell a React component from a JS view of the group, which draws the value as it is. Before, a React view was never
+// given an automatic selection
+FORM rsAutomatic 'Automatic selection'
+    OBJECTS o = RsOrder PANEL
+    PROPERTIES(o) status = rsNameStatus, tags = rsTags, labels = rsLabels, readOnlyStatus = rsNameStatus READONLY
+    OBJECTS r = RsOrder
+    PROPERTIES(r) rowStatus = rsNameStatus
+;
+
+DESIGN rsAutomatic {
+    NEW board FIRST { custom = 'RsBoard'; MOVE BOX(o); MOVE BOX(r); }
+}
+
+// ... the rows of a group drawn by its CUSTOM view
+FORM rsAutomaticGroupCustom 'Automatic selection in a group drawn by its CUSTOM view'
+    OBJECTS r = RsOrder CUSTOM 'RsRows'
+    PROPERTIES(r) rowStatus = rsNameStatus
+;
+
+// ... and the platform's own view of the same, which builds its element of the selection of the labels too
+FORM rsAutomaticPlatform 'Automatic selection of the platform'
+    OBJECTS o = RsOrder PANEL
+    PROPERTIES(o) labels = rsLabels
+;
+
+testRsAutomaticSelectionForAReactView 'A React view is given the automatic selection the platform builds for its own view' () {
+    assertDrawn('ReactSelect.rsAutomatic', 'status', 'react');
+    assertDrawn('ReactSelect.rsAutomatic', 'rowStatus', 'react');
+    rsSeedStatuses();
+    rsSeedTags();
+    rsSeedLabels();
+    NEW o = RsOrder {
+        rsStatus(o) <- GROUP MAX RsStatus s IF rsName(s) = 'Done';
+        rsIn(o, RsTag t) <- TRUE WHERE rsTagName(t) = 'red';
+        rsLabelled(o, RsLabel l) <- TRUE WHERE rsLabelName(l) = 'label1';
+        SHOW rsAutomatic OBJECTS o = o, r = o NOWAIT {
+            readSent('status');
+            assertTrue(isSubstring(sentInForm('status'), '"Lost"'), CONCAT '', 'a panel property a React view draws was sent ',
+                       (OVERRIDE sentInForm('status'), 'nothing'), ', not the options of its link');
+            readSent('rowStatus');
+            assertTrue(isSubstring(sentInForm('rowStatus'), '"Lost"'), CONCAT '', 'a column of the rows a React view draws was sent ',
+                       (OVERRIDE sentInForm('rowStatus'), 'nothing'), ', not the options of its link');
+            readSent('tags');
+            assertEquals(selectInForm('tags'), 'multi', CONCAT '', 'a selection of several values a React view draws has the parameters ',
+                         (OVERRIDE selectInForm('tags'), 'none: no selection'), ', not multi');
+            assertTrue(isSubstring(sentInForm('tags'), '"green"'), CONCAT '', 'a selection of several values a React view draws was sent ',
+                       (OVERRIDE sentInForm('tags'), 'nothing'), ', not all its options');
+            readSent('labels');
+            assertEquals(sentInForm('labels'), 'label1', CONCAT '', 'a React view was sent ', (OVERRIDE sentInForm('labels'), 'nothing'),
+                         ' for a selection of more options than the platform shows all of, not its value');
+            readSent('readOnlyStatus');
+            assertEquals(sentInForm('readOnlyStatus'), 'Done', CONCAT '', 'a React view was sent ', (OVERRIDE sentInForm('readOnlyStatus'), 'nothing'),
+                         ' for a property it cannot change, not its value');
+        };
+        SHOW rsAutomaticGroupCustom OBJECTS r = o NOWAIT {
+            readSent('rowStatus');
+            assertEquals(sentInForm('rowStatus'), 'Done', CONCAT '', 'the rows of a group drawn by its CUSTOM view were sent ',
+                         (OVERRIDE sentInForm('rowStatus'), 'nothing'), ', not the value');
+        };
+        SHOW rsAutomaticPlatform OBJECTS o = o NOWAIT {
+            readSent('labels');
+            assertTrue(isSubstring(renderInForm('labels'), 'select'), CONCAT '', 'the platform draws the labels by ',
+                       (OVERRIDE renderInForm('labels'), 'nothing'), ', not by its element of a selection: the test no longer reaches what it tests');
         };
     }
 }

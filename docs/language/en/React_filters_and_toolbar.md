@@ -581,8 +581,8 @@ value:
 
 `'sum'` alone gives the sum of a `YEAR` too, as the platform's sum button does. `mostFrequent`, `min` and `max` are
 converted by the property's class, as a property's [value](React_projection.md#values)
-is: a string property whose integration SID is `image` gives its string, and a `SELECT` property its value, not its
-options. The rest are numbers. The form's controller's `getStatistics` gives them as
+is: a string property whose integration SID is `image` gives its string, and a property with a
+[selection](React_projection.md#select) its value, not its options. The rest are numbers. The form's controller's `getStatistics` gives them as
 [the form's state](Form_and_navigator_controllers.md#state) gives a value: a date as its ISO string.
 
 ### A tree's toolbar and filter controls {#tree-toolbar}
