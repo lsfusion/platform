@@ -76,7 +76,7 @@ EXTEND FORM info
 ;
 ```
 
-The platform will generate the target class, insert the specified code into it and then compile it with the Eclipse compiler shipped with the platform. The advantage of this approach is that no separate Java class has to be written. However, an action created this way has no parameters, and an exception thrown from its code is only printed to the application server's stderr, so the approach suits only the simplest cases.
+For this parameterless action, use an [inline Java fragment](../language/INTERNAL_operator.md#anytokens) to avoid writing a separate class.
 
 ## Example 2
 
@@ -137,9 +137,9 @@ public class CalculateGCD extends InternalAction {
 }
 ```
 
-Values of input properties are read using the `getParam` method, in which the first parameter passed is a 0-based index of the property to be read. This method returns an object of class `Object`, so explicit type casting is required.
+For `BigInteger.valueOf`, cast the values from [`getParam`](../language/Java_integration_API.md#internalaction) at indices `0` and `1` to `Integer`.
 
-The class does not have to be compiled when the project is built: if no compiled `CalculateGCD` is found on the classpath, it is enough to place `CalculateGCD.java` in the application resources — the platform will find the source file and compile it itself when the module is loaded.
+To [compile the class when the module loads](../language/INTERNAL_operator.md#classname), place `CalculateGCD.java` in the application resources.
 
 ## Example 3
 
@@ -198,9 +198,9 @@ public class CalculateGCDObject extends InternalAction {
 }
 ```
 
-The object that is passed is first written to the variable `calculation`. This is done using the special `getParamValue` method, which returns an object of class `DataObject`. This stores the object's ID and class. It will then be used to read and write properties, by passing it as the last parameter to the `read` and `change` methods. If the property took several objects as input, every of them would need to be passed as the last parameter.
+[`getParamValue`](../language/Java_integration_API.md#internalaction) returns an `ObjectValue`. Here we can cast it to `DataObject` because `calculateGCD` does not run with a `NULL` argument. We pass `calculation`, which holds the object’s ID and class, to `read` for `a` and `b` and to `change` for `gcd`.
 
-The full canonical name of the property is used in the `findProperty` method, because several `gcd` properties are declared in the module. If you only specify the name, then a corresponding error will be issued saying it is impossible to determine the required property.
+[`findProperty`](../language/Java_integration_API.md#internalaction) resolves `gcd` in the context of the action’s module. The signature in `gcd[Calculation]` distinguishes this property from `gcd[]` in the previous example. With both declarations, the name `gcd` alone is ambiguous.
 
 ## Example 4
 
@@ -221,7 +221,7 @@ NAVIGATOR {
 }
 ```
 
-The Java code for an action created using the `INTERNAL` operator, runs on the server's virtual machine. So the signal cannot be called directly from the code of a class that inherits from `InternalAction`. For this purpose there is a method called `requestUserInteraction`, which must be passed a class that inherits from class `ClientAction`.
+To sound the signal on the desktop client, `Beep` creates a `ClientBeep` instance on the server and passes it to [`requestUserInteraction`](../language/Java_integration_API.md#executioncontext). `ClientBeep` implements the `ClientAction` interface.
 
 #### Beep.java
 ```java
@@ -247,7 +247,7 @@ public class Beep extends InternalAction {
 }
 ```
 
-The system halts code execution when this method is called, then passes `ClientBeep` (and all classes it uses that are not present in JRE) to the client application, constructs an object with the parameters passed (in this case just the number 5), and calls its `dispatch` method. Source code of class `ClientBeep`:
+The server waits while the desktop client receives the serialized instance and calls its `dispatch` method. The `times` field holds the value `5` passed to the constructor on the server.
 
 #### ClientBeep.java
 ```java

@@ -9,44 +9,18 @@ title: 'Свой Spring bean (EventServer)'
 
 ### Базовый класс
 
-Bean наследуется от одного из двух классов:
+Выбор базового класса зависит от назначения компонента.
 
-- `MonitorServer` — для большинства компонентов: планировщиков, socket-listener-ов, message-queue-консьюмеров, периодических задач.
-- `RmiServer` — если bean должен быть доступен внешним клиентам как RMI-сервис.
+- `MonitorServer` — для большинства компонентов, в том числе планировщиков, обработчиков подключений, получателей сообщений из очередей и периодических задач.
+- `RmiServer` — для сервиса, который внешние клиенты вызывают по RMI.
 
-Минимальные Java-переопределения: `getEventName()`, `getLogicsInstance()` и нужные методы жизненного цикла.
+Реализуйте [`getEventName()` и `getLogicsInstance()`](Java_integration_API.md#eventserver-hierarchy) и переопределите нужные методы жизненного цикла.
 
-`getEventName()` должен возвращать константу (как правило, строковый литерал). Он вызывается из инициализатора поля `EventServer` (`new TopExecutionStack(getEventName())`) ещё до того, как отрабатывают инициализаторы полей и конструктор подкласса, поэтому опираться на DI-инжектированные значения или поля подкласса нельзя — на момент вызова они ещё не присвоены.
-
-### Потоки и стек выполнения
-
-Каждый базовый класс задаёт свой контекст потока: `MonitorServer` — *monitor*, `RmiServer` — *RMI*. От того, на каком потоке выполняется код, зависит, как получать `ExecutionStack`:
-
-1. **Свой пул задач**. Создаётся через `ExecutorFactory.createMonitorThreadService(threads, this)` или `createMonitorScheduledThreadService(threads, this)` для `MonitorServer`-bean-а, а `createRMIThreadService(threads, this)` — для `RmiServer`. Каждый поток в таком пуле автоматически входит в нужный контекст потока и выходит из него. Внутри задач работает `getStack()`.
-
-2. **Внешний callback-поток** (рабочие потоки RabbitMQ-клиента, WebSocket-библиотеки, и т.п. — не созданные через `ExecutorFactory`). Контекст проставляется и снимается вокруг блока вручную. Код обычно находится внутри anonymous class (`DefaultConsumer` и т.п.), поэтому в качестве `MonitorServer`-а явно передаётся `MyServer.this` (а не просто `this`, который сослался бы на anonymous instance):
-
-    ```java
-    try {
-        ThreadLocalContext.aspectBeforeMonitorHTTP(MyServer.this);
-        try (DataSession session = createSession()) {
-            // getStack() работает здесь
-            ...
-        }
-    } finally {
-        ThreadLocalContext.aspectAfterMonitorHTTP(MyServer.this);
-    }
-    ```
-
-    Внутри обрамления `getStack()` валиден.
-
-3. **Метод жизненного цикла или одноразовый вызов** (поток не в monitor- и не в RMI-контексте, оборачивать его не нужно). Используется `getTopStack()` — стек выполнения верхнего уровня, привязанный к самому bean-у.
+От [контекста потока](Java_integration_API.md#working-with-threads-correctly) зависит, какой стек выполнения доступен компоненту.
 
 ### Экспорт по RMI
 
-Полный шаблон RMI-сервиса — это `RmiServer`-bean, реализующий remote-интерфейс, плюс ручной экспорт через `RmiManager`.
-
-**Remote-интерфейс** наследуется от `lsfusion.interop.server.RmiServerInterface` (а не от голого `java.rmi.Remote`). Каждый remote-метод объявляет `throws RemoteException`:
+Компонент на основе `RmiServer` реализует [интерфейс удалённого вызова](Java_integration_API.md#rmi-export), например `MyRemoteInterface`.
 
 ```java
 public interface MyRemoteInterface extends RmiServerInterface {
@@ -54,14 +28,7 @@ public interface MyRemoteInterface extends RmiServerInterface {
 }
 ```
 
-**`RmiServer`-bean** реализует этот интерфейс. Сам подкласс **не экспортируется по RMI автоматически** — экспорт делается вручную через `RmiManager`:
-
-- в `onStarted`: `getLogicsInstance().getRmiManager().bindAndExport(name, this)` — экспортирует объект и регистрирует его в RMI-registry под именем `<exportName>/<name>`, где `exportName` задан в платформенной конфигурации `rmiManager`-а, а `name` — короткий идентификатор сервиса (`"EquipmentServer"` и т.п.).
-- в `onStopping`: `getLogicsInstance().getRmiManager().unbindAndUnexport(name, this)` — снимает регистрацию и экспорт.
-
-Если `RmiManager` используется часто, обычно добавляют helper-метод `getRmiManager()` на самом bean-е (см. `EquipmentServer.getRmiManager()` в ERP).
-
-RMI-контекст внутри remote-метода обычно устанавливается автоматически — достаточно вызвать `getStack()` и работать с сессией. Явный `ThreadLocalContext.assureRmi(this)` можно добавить как защитный вызов в нестандартных путях, но обязательной ручной установки аспекта не требуется.
+Если компонент часто обращается к `RmiManager`, можно добавить вспомогательный метод, как `EquipmentServer.getRmiManager()` в ERP.
 
 `createSession()` бросает `SQLException`, методы `LP` / `LA` / `applyException` — `SQLException` и `SQLHandledException`. В RMI-методе это обычно ловится одним блоком и заворачивается в `RemoteException`:
 
@@ -79,22 +46,20 @@ public String doSomething(String arg) throws RemoteException {
 }
 ```
 
-RMI-клиент находит сервис в registry по тому же `<exportName>/<name>`.
-
 ### Жизненный цикл
 
 Bean инжектируется через Spring (минимально достаточно `logicsInstance` (`LogicsInstance`); через него доступны `getBusinessLogics()`, `getDbManager()`, `getRmiManager()`). Стандартные методы жизненного цикла вызываются на разных этапах запуска и остановки.
 
 - `afterPropertiesSet()` (когда bean реализует `InitializingBean`) — сразу после Spring DI. Здесь только `Assert.notNull(...)` для проверки инжекции. Runtime платформы ещё не готов, открывать сессии нельзя.
 - `onInit(LifecycleEvent)` — платформа начала инициализацию. Здесь резолвят [модуль](../paradigm/Modules.md) (`getLogicsInstance().getBusinessLogics().getModule("MyModule")`) и сохраняют `LP` / `LA`-обёртки в полях через `LM.findProperty(...)` / `LM.findAction(...)`.
-- `onStarted(LifecycleEvent)` — платформа полностью поднята. Здесь стартуют фоновые потоки и listener-ы. Для `RmiServer`-bean-ов делают `bindAndExport`.
-- `onStopping(LifecycleEvent)` — корректно гасят свои потоки, для `RmiServer` делают `unbindAndUnexport`.
+- `onStarted(LifecycleEvent)` — после запуска платформы запустите фоновые потоки и обработчики событий. Для `RmiServer` явно экспортируйте компонент вызовом `getLogicsInstance().getRmiManager().bindAndExport(name, this)`.
+- `onStopping(LifecycleEvent)` — остановите потоки компонента. Для `RmiServer` вызовите `getLogicsInstance().getRmiManager().unbindAndUnexport(name, this)`.
 
 Если компонент должен подняться после основной платформы, в конструкторе передают `super(DAEMON_ORDER)`.
 
 ### Чтение, запись и выполнение
 
-Внутри методов bean-а работа со свойствами и действиями идёт через `DataSession` и `ExecutionStack` (а не `ExecutionContext`, как у `InternalAction`). Аргументы-объекты передаются как `DataObject` (или более общий `ObjectValue` — `DataObject` или `NullValue`). Записываемые значения свойств — обычные Java-значения встроенных классов (`String`, `Integer`, `LocalDateTime` и т.п.). Полный каталог классов и методов — в [Java API для интеграций](Java_integration_API.md). `LP` / `LA`-обёртки обычно резолвят один раз в `onInit` и хранят в полях. Здесь для краткости они получаются прямо в месте вызова:
+Для [работы со свойствами и выполнения действий](Java_integration_API.md#properties-and-actions) компонент использует `DataSession` и `ExecutionStack`. В примере для краткости `LP` и `LA` получены в месте вызова.
 
 ```java
 BusinessLogics BL = getLogicsInstance().getBusinessLogics();
@@ -112,7 +77,7 @@ try (DataSession session = createSession()) {
 }
 ```
 
-`createSession()` открывает новую сессию изменений. Всё, что в неё записано, копится до явного применения — `session.applyException(BL, stack)` (бросает исключение при ошибке) или `session.applyMessage(BL, stack)` (возвращает текст ошибки или `null`). Если до применения вылетает исключение, `try`-with-resources откатит всё неприменённое.
+В примере для [применения изменений сессии](Java_integration_API.md#change-session) вызывается `applyException`.
 
 ### Подключение в Spring
 
@@ -240,4 +205,4 @@ public class DataSyncServer extends MonitorServer implements InitializingBean {
 }
 ```
 
-`ExecutorFactory.createMonitorScheduledThreadService(threads, this)` поднимает потоки в monitor-контексте, поэтому внутри задач работает `getStack()`. Исключения внутри задачи не пропускаются наружу — `scheduleAtFixedRate` подавит дальнейшие запуски, поэтому ошибки логируются.
+Метод `syncOnce` записывает ошибки в журнал, чтобы [периодическая задача](Java_integration_API.md#working-with-threads-correctly) могла выполниться снова через минуту.

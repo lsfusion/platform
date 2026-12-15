@@ -202,13 +202,7 @@ readRate () {
 
 ### Internal calls (INTERNAL)
 
-The [`INTERNAL` operator](../language/INTERNAL_operator.md) runs code inside the deployment's own components: Java in the application-server JVM, a JavaScript function or a resource in the user's web client (`CLIENT`), SQL against the platform's own database (`DB`).
-
-```
-INTERNAL [CLIENT] [syncType] className [(classId1, ..., classIdN)] [NULL]
-INTERNAL [syncType] <{anyTokens}> [NULL]
-INTERNAL internalCall [PARAMS paramExpr1, ..., paramExprN] [TO propertyId1, ..., propertyIdM]
-```
+The [`INTERNAL` operator](../language/INTERNAL_operator.md) runs Java code in the application server JVM, invokes a JavaScript function or loads a resource in the web client (`CLIENT`), or runs SQL against the platform’s own database (`DB`). A standalone action can run Java code or call a client resource by name. An inline statement can compute the client target or SQL command at call time.
 
 The Java target is a class extending `InternalAction`, given by its name or as an inline code fragment in `<{ }>`. Such code writes values straight into lsFusion properties within the same [change session](Brief_logic.md#change-sessions). What it can reach is in [Java API for integrations](../language/Java_integration_API.md). The mechanism of all three types is [internal call (`INTERNAL`)](../paradigm/Internal_call_INTERNAL.md), and the operator's place next to `FORMULA` is [access to an internal system](../paradigm/Access_to_an_internal_system_INTERNAL_FORMULA.md).
 

@@ -289,7 +289,7 @@ A single `OBJECTS` block can contain several comma-delimited declarations of [ob
 
     - `subReportExpression`
 
-        The [expression](Expression.md) whose value will be used as the name of the  [report](../paradigm/Print_view.md) file for the created object group. You can use the names of already declared objects on the form as parameters. It is assumed that the values of these objects will be [passed](../paradigm/Open_form.md#params) when the form is opened [in the print view](../paradigm/In_a_print_view_PRINT.md) (if it's not done, they will be considered equal `NULL`).
+        An [expression](Expression.md) whose value is the [template](../paradigm/Report_design.md#template) file name or the template file itself for this object group’s [report](../paradigm/Print_view.md). You can use the names of already declared objects on the form as parameters. It is assumed that the values of these objects will be [passed](../paradigm/Open_form.md#params) when the form is opened [in the print view](../paradigm/In_a_print_view_PRINT.md) (if it's not done, they will be considered equal `NULL`).
 
 - `BACKGROUND backgroundExpr`
 

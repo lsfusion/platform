@@ -46,7 +46,7 @@ Which view is used is set not in the form but in the operator that opens it, so 
 
 The [print view](../paradigm/Print_view.md) is one of the two [static](../paradigm/Static_view.md) ones: all data is read at the moment the form is opened, with no feedback. The object groups are arranged into a hierarchy — a parent group's properties are output once for each of its own object sets, with the matching child sets under it, and then again for the next one. A file comes out of it only when a format is given. Without one the report is rendered interactively — shown to the user, sent to the printer, or delivered as a message. The object groups are arranged into a hierarchy — the properties of a parent group are output once, those of a child group for all of its object sets.
 
-It produces **PDF**, **DOC**, **DOCX**, **XLS**, **XLSX**, **HTML**, **RTF**: a preview, printing on a printer, or a file. The layout is described by a [report design](../paradigm/Report_design.md) — a `.jrxml` template found by the form's canonical name. Where no template is found the platform generates an automatic design from the form structure ([Brief: reports](Brief_view.md#reports)).
+It produces **PDF**, **DOC**, **DOCX**, **XLS**, **XLSX**, **HTML**, **RTF**: a preview, printing on a printer, or a file. The [report design](../paradigm/Report_design.md) determines the layout of the [reports](Brief_view.md#reports).
 
 ### Structured view
 
@@ -169,9 +169,9 @@ print (Order o) { PRINT printOrder OBJECTS o = o DOCX TO orderFile; }
 
 ### Report design
 
-The [report design](../paradigm/Report_design.md) is how a report is laid out in the document. A report is described by a [template](../paradigm/Report_design.md#template) — a [`.jrxml` file](../paradigm/Report_design.md#format) of the JasperReports technology that the platform looks up in the server classpath by a name derived from the form's canonical name. The template fields take their names from the form properties, and their [Java classes](../language/JRXML_report_templates.md#fields) follow the classes of those properties. The exact naming and what a wrong name costs are in [Rules: reports](../rules/Rules_view.md).
+The platform can build an [automatic design](../paradigm/Report_design.md#auto) from the form structure or use [templates](../paradigm/Report_design.md#template) in JasperReports [`.jrxml` format](../paradigm/Report_design.md#format). The template fields take their names from the form properties, and their [Java classes](../language/JRXML_report_templates.md#fields) follow the classes of those properties. A custom design needs a [complete set of templates](../rules/Rules_view.md#reports).
 
-A report need not have a template of its own: if at least one is not found, the platform builds an [automatic design](../paradigm/Report_design.md#auto) from the form structure. A template can also be set explicitly, by a property holding either a file name or the template file itself: the `REPORT` block of the [`FORM` statement](../language/FORM_statement.md) for the top report, `REPORTS` (the synonym `REPORTFILES`) for the listed object groups, and the expression after `SUBREPORT` in an [object block](../language/Object_blocks.md) for that group.
+A property can supply a file name or the template file itself. Use the `REPORT` block of the [`FORM` statement](../language/FORM_statement.md) for the top report, `REPORTS` (the synonym `REPORTFILES`) for the listed object groups, and the expression after `SUBREPORT` in an [object block](../language/Object_blocks.md) for that group.
 
 ## Internationalization
 

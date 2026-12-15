@@ -39,15 +39,12 @@ The build compiles _orderUtil.js_ into _web/.compiled/orderUtil.js_ and register
 
 ### A component's styles {#component-styles}
 
-We need to style a component of a module the build compiles ([Styles](../language/Client_JavaScript_modules.md#styles)).
+We need to style a component in a module compiled by the build. Choose a [styling method](../language/Client_JavaScript_modules.md#styles) according to what the styles apply to.
 
-Recommended styling:
-
-- **CSS modules** (`import styles from "./Component.module.css"`, used as `className={styles.root}`) for a component's own styles.
-- **Inline `style={{ ... }}`** for values computed from data (per-row colors and sizes, conditional styling).
-- A plain `import "./Component.css"` (or a third-party library's CSS) for vendor or deliberately global styles, with a namespace prefix on the class names. Do not register the compiled _.css_ manually — it is already auto-loaded.
-
-For a full styling system beyond static class names, add a runtime CSS-in-JS library (such as `styled-components` or `@emotion`) as an `org.mvnpm` dependency. Use the `styled` API or `className={css(...)}`.
+- Use **CSS modules** for styles local to the component.
+- Use **inline `style={{ ... }}`** for values computed from data, such as a row’s color or size.
+- Use a **global CSS import** for library styles or styles shared across components. Prefix your global class names to avoid collisions.
+- Use **CSS-in-JS** to generate styles at runtime, for example with `styled` or `className={css(...)}`.
 
 Native CSS (nesting, custom properties) and CSS modules cover most of what a preprocessor was used for. If you do need a CSS preprocessor (Sass/SCSS, Less, Stylus) or a utility framework (Tailwind, UnoCSS), generate the CSS with a separate step and ship the result as a plain stylesheet through `onWebClientInit`.
 

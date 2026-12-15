@@ -26,7 +26,7 @@ Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass
 
 A non-`NULL` value for `valueClass` or `CLASS` in `PROPERTIES` replaces the platform's default value classes, such as `form-control`. The classes go on the input element if the value is rendered with one. For a typical text cell in a table, they go on the cell itself (`td`). A button group or dropdown for a property with a small number of options is drawn inside the value element and keeps its own classes.
 
-While the server [does not read](../paradigm/Form_design.md#hidden) a property's changed values — the property is hidden by a tab, a collapsed container or a React component, or its object group's manual update mode holds its updates back —, the web client adds the `pending-cell` class to the same element of each of the property's values in a table or a panel: the value shown is the one the client has, and may not be current. By default such a value is drawn in italics, in the color of disabled text; a button keeps its colors.
+While the server [defers reading changed values](../paradigm/Form_design.md#hidden) of a property, the web client adds the `pending-cell` class to the same element of each value in a table or panel. The client shows the value it has, which may be out of date. By default the value is drawn in italics in the color of disabled text. A button keeps its colors.
 
 ### Property value elements {#property-value-elements}
 
@@ -41,7 +41,7 @@ The table lists the default HTML tags for property and action values. The [`tag`
 
 In the other cases, including a value drawn by a render function (`custom`), the value has no explicit tag. In a panel the client renders it in a `div`. See [property value classes](#property-value-classes) for the value element in a table.
 
-A `NULL` value of a string class displayed in an `a` element has the default placeholder `Not defined`. An explicit `placeholder` takes precedence. With the standard Bootstrap styles, a placeholder in an `a` uses the link color at half opacity and a placeholder in a `div` uses the secondary text color.
+With the standard Bootstrap styles, a [placeholder](DESIGN_statement.md#propertyprops) in an `a` uses the link color at half opacity and a placeholder in a `div` uses the secondary text color.
 
 ### Selector attributes {#selector-attributes}
 
@@ -49,11 +49,18 @@ The web client sets these attributes on the elements it draws. A CSS attribute s
 
 | Attribute | Element | Value |
 |---|---|---|
-| `lsfusion-form` | Root element of the form | [Canonical name](../paradigm/Naming.md#canonicalname) of the form, when it has one. |
-| `lsfusion-container` | Form component's element | [Component identifier](DESIGN_statement.md#selector), such as `PROPERTY(name(i))` or the name of a container. |
+| `lsfusion-form` | Root element of the form | The form’s [canonical name](../paradigm/Naming.md#canonicalname) or, for an unnamed form, `_FORM_` followed by its numeric ID. |
+| `lsfusion-form-label` | Root element of the form | The label the form was opened with, if any. |
+| `lsfusion-form-window` | Root element of a docked form | Canonical name of the `FORMS` window the form is docked in. |
+| `lsfusion-container` | Form component’s element, including a property’s table cells and column header | [Component identifier](DESIGN_statement.md#selector), when present, e.g. a container name, `PROPERTY(name(i))`, `GRID(i)`, `GRID(TREE t)` or `FILTERGROUP(f)`. For an inline property, the caption and comment have the suffixes `.caption` and `.comment`. |
 | `lsfusion-container` | Navigator window or a navigator element's button | [Canonical name](../paradigm/Naming.md#canonicalname) of the window or navigator element. |
+| `lsfusion-container-type` | Form container’s view element | `horizontal=true, tabbed=false` for a horizontal container without tabs. Each flag is the corresponding design setting, `true` or `false`. |
+| `lsfusion-tab` | Tab header of a container in a tabbed container | The child container’s identifier, if present. For a property or table used as a tab, read `lsfusion-container` on the property or table. |
+| `lsfusion-property` | Property or action in a panel (each separate part for an inline property), table cell or column header | The name used by the [form controller](Form_and_navigator_controllers.md#across-containers), `group.property` or `property` without a group. Absent if the property has no integration name. |
+| `lsfusion-group` | Data row (`tr`) of a table or tree | Name of the row’s object group. |
+| `lsfusion-row` | Data row (`tr`) of a table or tree | The [row key](Form_and_navigator_controllers.md#row-identity-contract) as a string, `String(row.key)`. |
 
-[WebMCP addresses](../paradigm/MCP_server.md#webmcp) use additional attributes, including `lsfusion-form-label`, `lsfusion-form-window`, `lsfusion-property`, `lsfusion-group`, and `lsfusion-row`. React's `<Platform>` and `usePlatform` have their own [attributes for custom placement](React_platform_components.md#custom-placement).
+[WebMCP](../paradigm/MCP_server.md#webmcp) uses these attributes to address forms and their elements. Rows drawn by a custom view have the attributes only if the view sets them. React's `<Platform>` and `usePlatform` have their own [attributes for custom placement](React_platform_components.md#custom-placement).
 
 ### Color theme {#color-theme}
 

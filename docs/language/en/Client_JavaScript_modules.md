@@ -35,9 +35,15 @@ function HelloBoard(props) {
 
 Because it is not bundled, a no-build file cannot `import` other local modules — it shares code only through globals on `window` (the platform provides `window.React` and `window.ReactDOM`). Importing local helpers and npm packages is what the build adds.
 
-Such a file is loaded one of two ways — the same split that distinguishes the build path's auto-loaded bundles from anything an application lists in `onWebClientInit`.
+A file can load automatically or be registered explicitly.
 
-**Auto-loaded — put it in _resources/web/init_.** A file under _src/main/resources/web/init_ is registered automatically when a page opens, with no _onWebClientInit_ entry — the no-build counterpart of how _src/main/web_ bundles auto-load after the build.
+**Automatic loading.** Place a standalone script in _src/main/resources/web/init_. When the page opens, the platform registers the following classpath resources without an explicit entry in `onWebClientInit`. Resources with lower numbers load first.
+
+| Classpath directory | Files | Load order |
+|---|---|---|
+| `/onStarted/` | All except `.sql` | `1` |
+| `/web/.compiled/` | Bundles and their stylesheets | `99` for `.css`, `100` for `.js` |
+| `/web/init/` | Standalone scripts and stylesheets | `99` for `.css`, `100` for `.js` and `.jsx` |
 
 ```lsf
 DESIGN orders {
@@ -45,7 +51,7 @@ DESIGN orders {
 }
 ```
 
-Files in _web/init_ must be **load-order-independent**: the scan gives them all one load order, so each must register or define at load and use any other library lazily (at render or on an event), never reach into another script at load time.
+Scripts in _web/init_ must be **load-order-independent**. They all have the same order, so each must register or define its functions at load time and use other libraries later, when rendering or handling an event.
 
 The server reads these files — and the other files listed in `onWebClientInit[STRING]` — from its classpath (`target/classes`, `out/production/<module>`, another classes directory or a jar it was started with) each time a page is built, and keeps the bytes in memory until the file changes: every classpath directory is watched, and a created, changed or deleted file invalidates the cached copies of the files with its extension.
 
@@ -53,7 +59,7 @@ In development mode the server additionally watches _src/main/resources_ and cop
 
 So in development mode with a Maven or IntelliJ IDEA layout an edited resource is served on the next page load, without a restart, under a new `file/dev/...?version=<content hash>` URL. With any other layout the server keeps serving the copy staged into the classes directory: edit or replace that copy, and the server serves the changed copy on the next page load as well.
 
-**Registered explicitly — list it in _onWebClientInit_.** Any file under _src/main/resources/web_ outside _web/init_ is loaded by naming it in the [`onWebClientInit`](INTERNAL_operator.md) action with an integer order. The entry can also be set conditionally: the file is then loaded only if the condition holds.
+**Explicit registration.** For a file under _src/main/resources/web_ outside the scanned directories, specify its name and an integer load order in the [`onWebClientInit[]` action](../paradigm/System_SystemEvents.md). The entry can also be set conditionally: the file is then loaded only if the condition holds.
 
 ```lsf
 onWebClientInit() + {

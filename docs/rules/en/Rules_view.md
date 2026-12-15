@@ -398,29 +398,15 @@ title: 'Rules: view logic'
    for field and parameter declarations and template markup. It MUST NOT
    rely on these rules as a template-format or layout reference.
 
-2. When a form has no object groups independent of each other
-   (all groups form a single dependency chain), only ONE jrxml
-   template is created by default, named by the form's canonical name
-   (namespace + form name, each `.` replaced by `_`) WITHOUT a
-   postfix — a group's only child is merged into it.
-
-   The merge is what produces the single template, so it is also what
-   the developer can switch off: the `SUBREPORT` option on a child
-   object group keeps that group out of its parent, and it then needs
-   a template of its own with the `_<group>` postfix. The assistant
-   MUST therefore read the object blocks of the form, not just its
-   dependency shape: a linear chain with a `SUBREPORT` in it needs
-   more than one template, and a missing one causes the platform to
-   discard all the templates it found (rule 3).
-
-3. With default names, the assistant MUST name the top report
-   by the canonical form name without a postfix and each subreport
-   by the canonical form name plus the `_<group>` postfix of its
-   first non-empty object group. If even one template is missing,
-   the platform falls back to a fully automatic design for the WHOLE
-   form. If it found some templates, it writes a warning naming the
-   missing template to the server log. If it found none, the fallback
-   is silent.
+2. For a custom design, the assistant MUST check the form’s
+   [report hierarchy](../paradigm/Print_view.md#buildhierarchy),
+   including `SUBREPORT` in the object blocks and groups named in
+   `REPORTS`, even for a single chain of dependencies. It MUST verify
+   that the [set of templates](../paradigm/Report_design.md#template)
+   includes a correctly named or explicitly supplied template for the
+   top report and every subreport: one template missing makes the
+   platform ignore all the templates it found and build the automatic
+   design for the whole form.
 
 ## Internationalization
 

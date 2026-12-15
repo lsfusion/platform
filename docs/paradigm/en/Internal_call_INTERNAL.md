@@ -11,9 +11,7 @@ The platform currently supports the following types of internal calls:
 
 ### Java - executing Java code in the application-server JVM {#java}
 
-The target is a Java class extending `InternalAction`. Its `executeInternal` method runs on each call.
-
-The `INTERNAL` operator defines the action's parameter classes. By default the action rejects `NULL` arguments. The operator's `NULL` option or the Java class itself can allow them.
+The target is a Java class extending `InternalAction`. The platform calls its `executeInternal` method to perform the action. By default, the action does not run if any argument is `NULL`. The action declaration or the Java class can allow such arguments.
 
 The `context` parameter gives the Java code access to the platform runtime, including the current change [session](Change_sessions.md), parameter values, and the execution environment. The Java code returns results by writing values directly to lsFusion properties in the current change session. Those changes are applied atomically with all dependent [events](Events.md), [constraints](Constraints.md), [aggregations](Aggregations.md), and [materializations](Materializations.md).
 
@@ -31,7 +29,7 @@ For this type of interaction, an SQL command is specified as a property value ev
 
 ## Language
 
-Use the [`INTERNAL` operator](../language/INTERNAL_operator.md) to declare an action or write an action statement for an internal call. When declaring a Java action, specify the class or the inline Java fragment to execute.
+Use the [`INTERNAL` operator](../language/INTERNAL_operator.md) to declare an action or write an action statement for an internal call. When declaring a Java action, specify the class or the inline Java fragment to execute. The declaration determines the parameter classes and can [allow `NULL` arguments](../language/INTERNAL_operator.md#null).
 
 The [Java API for integrations](../language/Java_integration_API.md) describes the classes, method signatures, and threading rules for Java actions.
 

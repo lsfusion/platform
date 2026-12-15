@@ -202,13 +202,7 @@ readRate () {
 
 ### Внутренние вызовы (INTERNAL)
 
-[Оператор `INTERNAL`](../language/INTERNAL_operator.md) выполняет код внутри собственных компонент поставки: Java в JVM сервера приложений, JavaScript-функцию или ресурс в веб-клиенте пользователя (`CLIENT`), SQL к базе самой платформы (`DB`).
-
-```
-INTERNAL [CLIENT] [syncType] className [(classId1, ..., classIdN)] [NULL]
-INTERNAL [syncType] <{anyTokens}> [NULL]
-INTERNAL internalCall [PARAMS paramExpr1, ..., paramExprN] [TO propertyId1, ..., propertyIdM]
-```
+[Оператор `INTERNAL`](../language/INTERNAL_operator.md) выполняет код Java в JVM сервера приложений, вызывает функцию JavaScript или загружает ресурс в веб-клиенте (`CLIENT`) либо выполняет SQL в базе данных самой платформы (`DB`). Для кода Java или вызова клиентского ресурса по имени можно объявить отдельное действие. Чтобы определить имя ресурса клиента или команду SQL в момент вызова, используют оператор-действие.
 
 Java-цель — класс, наследующий `InternalAction`, заданный своим именем или встраиваемым фрагментом кода в `<{ }>`. Такой код пишет значения прямо в свойства lsFusion в той же [сессии изменений](Brief_logic.md#сессии-изменений). Что ему доступно — [Java API для интеграций](../language/Java_integration_API.md). Механизм всех трех типов — [внутренний вызов (`INTERNAL`)](../paradigm/Internal_call_INTERNAL.md), место оператора рядом с `FORMULA` — [обращение к внутренней системе](../paradigm/Access_to_an_internal_system_INTERNAL_FORMULA.md).
 

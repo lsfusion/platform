@@ -66,9 +66,9 @@ The color theme (light / dark / auto) is toggled by `toggleColorTheme[]`, which 
 
 The `design` form edits the current environment's appearance (`captionTheme[DesignEnv]`, `captionSize[DesignEnv]`, `captionNavbar[DesignEnv]`, and the toggles above) and reloads the client on apply when a setting that needs a reload changed. `showDesign[]` opens it as a floating window. In the navigator's `system` window the module adds the `showDesign`, `toggleNavigatorPinMode`, and `toggleColorTheme` entries.
 
-The module implements the class properties of the navigator windows declared in [System](System_System.md) and of its own navigator entries, `logoActionClass[]` for `logoAction` and `navigatorPinModeClass[]` for `toggleNavigatorPinMode`. These abstract properties select the implementation by its value. A project's implementation added by a module requiring `SystemEvents` is checked first and replaces the module's classes whenever it returns a value. The module supplies base classes and adds helper classes according to the appearance settings above, the client type (`isWebDesktop[]` or `isWebMobile[]`), and whether the project supplies React components for the layout (`customNavigator[]`) or the window (`customWindow[STRING[100]]` for its canonical name).
+The module implements the [window class properties declared in System](System_System.md#windows-and-navigator) (`logoWindowClass[]`, `rootWindowClass[]`, `systemWindowClass[]`, `formsWindowClass[]`, `toolbarWindowClass[]` and `logsWindowClass[]`), as well as `logoActionClass[]` for `logoAction` and `navigatorPinModeClass[]` for `toggleNavigatorPinMode`. The module supplies base classes and adds helper classes according to the appearance settings above, the client type (`isWebDesktop[]` or `isWebMobile[]`), and whether the project supplies React components for the layout (`customNavigator[]`) or the window (`customWindow[STRING[100]]` for its canonical name).
 
-On web-client initialization `onWebClientInit[STRING]` registers the CSS and JS resources for the client: the Bootstrap bundle and size-specific padding / font stylesheets when `useBootstrap[]` holds, or the plain table stylesheets otherwise, followed by the shared widget scripts and styles. Resources placed under `/onStarted/` are picked up automatically.
+On web-client initialization `onWebClientInit[STRING]` registers the CSS and JS resources for the client: the Bootstrap bundle and size-specific padding / font stylesheets when `useBootstrap[]` holds, or the plain table stylesheets otherwise, followed by the shared widget scripts and styles. The module automatically registers resources from `/onStarted/`, `/web/.compiled/` and `/web/init/`.
 
 ### Exceptions
 
@@ -233,6 +233,7 @@ What the start finds only as it synchronizes the database, the check does not fi
 - [`ABSTRACT` operator](../language/ABSTRACT_action_operator.md) — the abstract action lists the launch-event handlers are declared as.
 - [`WHEN` statement](../language/WHEN_statement.md) — the event handlers that react to appearance changes and trigger a reload or a client resize.
 - The [CSS reference](../language/CSS_view_styles.md#system-window-and-navigator-classes) lists the classes the module supplies for system windows and navigator entries and describes their effects.
+- The [automatic loading rules](../language/Client_JavaScript_modules.md#without-the-build) specify which files the module registers and in what order.
 
 ### See also
 

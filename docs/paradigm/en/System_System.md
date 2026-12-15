@@ -139,7 +139,7 @@ Graphics: `logicsLogo[]` (logo image), `logicsIcon[]` (application icon), `PWAIc
 
 `loadLibrary[STRING]` / `loadFont[STRING]` — load a JS library or font on the client. `reload[]` — reload the client.
 
-### Windows and navigator
+### Windows and navigator {#windows-and-navigator}
 
 The module fixes the main [windows](Form_views.md): `logo`, `root`, `system` (the top horizontal bar), `toolbar` (the left vertical strip), `forms` (the central area), `log` (the right notification strip). The CSS classes of these windows are the abstract properties `logoWindowClass[]`, `rootWindowClass[]`, `systemWindowClass[]`, `formsWindowClass[]`, `toolbarWindowClass[]`, `logsWindowClass[]`, implemented by the [SystemEvents](System_SystemEvents.md) module from the appearance settings. They are declared in the [value-based form](Property_extension.md) that allows several implementations, so a project replaces a window's classes by adding an implementation of its own: the implementation of a module that requires `SystemEvents`, directly or through its required modules, is added later and is therefore checked first (without that requirement the order of the two modules is not guaranteed), and it applies whenever it returns a value, otherwise the module's classes remain. The two are not concatenated, so an implementation that keeps the theme classes repeats them. The look of the system windows is also customized through those settings and the project's stylesheet (registered through `onWebClientInit[STRING]`). A window with classes of its own is declared by the project, and navigator elements are placed into it.
 

@@ -66,9 +66,9 @@ title: 'SystemEvents'
 
 Форма `design` редактирует оформление текущей среды (`captionTheme[DesignEnv]`, `captionSize[DesignEnv]`, `captionNavbar[DesignEnv]` и переключатели выше) и перезагружает клиент при применении, если изменилась настройка, требующая перезагрузки. `showDesign[]` открывает её плавающим окном. В окне `system` навигатора модуль добавляет пункты `showDesign`, `toggleNavigatorPinMode` и `toggleColorTheme`.
 
-Модуль реализует свойства классов окон навигатора, объявленных в [System](System_System.md), и своих элементов навигатора: `logoActionClass[]` для `logoAction` и `navigatorPinModeClass[]` для `toggleNavigatorPinMode`. Эти абстрактные свойства выбирают реализацию по значению. Реализация проекта, добавленная модулем, который требует `SystemEvents`, проверяется первой и заменяет классы модуля, когда возвращает значение. Модуль задаёт базовые классы и добавляет вспомогательные с учётом настроек оформления выше, типа клиента (`isWebDesktop[]` или `isWebMobile[]`) и наличия компонентов React для расположения окон (`customNavigator[]`) или для отрисовки окна (`customWindow[STRING[100]]` по его каноническому имени).
+Модуль реализует [свойства CSS-классов окон, объявленные в System](System_System.md#windows-and-navigator) (`logoWindowClass[]`, `rootWindowClass[]`, `systemWindowClass[]`, `formsWindowClass[]`, `toolbarWindowClass[]` и `logsWindowClass[]`), а также `logoActionClass[]` для `logoAction` и `navigatorPinModeClass[]` для `toggleNavigatorPinMode`. Модуль задаёт базовые классы и добавляет вспомогательные с учётом настроек оформления выше, типа клиента (`isWebDesktop[]` или `isWebMobile[]`) и наличия компонентов React для расположения окон (`customNavigator[]`) или для отрисовки окна (`customWindow[STRING[100]]` по его каноническому имени).
 
-При инициализации веб-клиента `onWebClientInit[STRING]` регистрирует CSS- и JS-ресурсы клиента: набор Bootstrap и зависящие от размера таблицы отступов / шрифтов, когда выполняется `useBootstrap[]`, либо обычные табличные стили в противном случае, а затем общие скрипты и стили виджетов. Ресурсы, лежащие под `/onStarted/`, подхватываются автоматически.
+При инициализации веб-клиента `onWebClientInit[STRING]` регистрирует CSS- и JS-ресурсы клиента: набор Bootstrap и зависящие от размера таблицы отступов / шрифтов, когда выполняется `useBootstrap[]`, либо обычные табличные стили в противном случае, а затем общие скрипты и стили виджетов. Модуль автоматически регистрирует ресурсы из `/onStarted/`, `/web/.compiled/` и `/web/init/`.
 
 ### Исключения
 
@@ -233,6 +233,7 @@ title: 'SystemEvents'
 - [Оператор `ABSTRACT`](../language/ABSTRACT_action_operator.md) — абстрактные списки действий, которыми объявлены обработчики событий запуска.
 - [Оператор `WHEN`](../language/WHEN_statement.md) — обработчики событий, реагирующие на изменения оформления и запускающие перезагрузку или изменение размера клиента.
 - [Справочник по CSS](../language/CSS_view_styles.md#system-window-and-navigator-classes) описывает классы, которые модуль задаёт для системных окон и элементов навигатора, и их действие.
+- [Правила автоматической загрузки](../language/Client_JavaScript_modules.md#without-the-build) определяют, какие файлы модуль регистрирует и в каком порядке.
 
 ### Связано
 
