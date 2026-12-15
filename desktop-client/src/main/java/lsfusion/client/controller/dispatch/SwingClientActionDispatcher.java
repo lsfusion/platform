@@ -578,12 +578,16 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
             Clip clip = AudioSystem.getClip();
             clip.open(audioIn);
             if (clip.getFrameLength() == 0) { // a clip with no frames never stops
+                clip.close();
                 onEnd.run();
                 return;
             }
             clip.addLineListener(event -> {
-                if (event.getType() == LineEvent.Type.STOP)
+                if (event.getType() == LineEvent.Type.STOP) {
+                    // the clip holds an audio line until it is closed
+                    clip.close();
                     onEnd.run();
+                }
             });
             clip.start();
         } catch (Exception e) {

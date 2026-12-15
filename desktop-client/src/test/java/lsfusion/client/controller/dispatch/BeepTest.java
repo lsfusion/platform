@@ -90,4 +90,29 @@ public class BeepTest {
         dispatcher.execute(new BeepClientAction(sound(0), false));
         assertTrue("the dispatching goes on within 5 s", dispatcher.continued.await(5, TimeUnit.SECONDS));
     }
+
+    private static int openLines() {
+        int lines = 0;
+        for (Mixer.Info info : AudioSystem.getMixerInfo())
+            lines += AudioSystem.getMixer(info).getSourceLines().length;
+        return lines;
+    }
+
+    // waits up to 5 s for the open audio lines to be so many at most
+    private static int awaitLines(int lines) throws InterruptedException {
+        long end = System.currentTimeMillis() + 5000;
+        while (openLines() > lines && System.currentTimeMillis() < end)
+            Thread.sleep(100);
+        return openLines();
+    }
+
+    // a beep frees the audio line of its sound once the sound ends: each one used to keep its line open, until the client
+    // closed
+    @Test
+    public void aBeepClosesItsLineWhenItsSoundEnds() throws Exception {
+        RawFileData sound = sound(1600);
+        int linesBefore = awaitLines(0); // the sounds of the tests before played out
+        new Dispatcher().execute(new BeepClientAction(sound, true));
+        assertEquals("open audio lines 5 s after a beep of 0.2 s", linesBefore, awaitLines(linesBefore));
+    }
 }
