@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 // a property's selection (UiSelect.lsf): the platform's own element of it (select.js) in each of its kinds the server
 // picks - how it is drawn, what a pick changes, in a panel and in a table, by the mouse and by the keys, read-only, over
@@ -219,6 +220,19 @@ public class UiSelectIT extends UiTest {
         view.waitFor("data.o.list.length === 2 && data.o.list[0].uiSelectNameStatus.value === 'New'");
         view.answer("controller.batch(() => { controller.o.change(data.o.list[0]); controller.o.properties.change('uiSelectNameStatus'); })");
         assertEquals("New", view.eval("controller.o.copy()"));
+        close(form);
+    }
+
+    // the values the change of a selection looks up by text: refused at the call - the view has all its options, in its
+    // select.list -, where the server took the text for the selection's own lookup and failed
+    @Test
+    public void theChangeValuesOfASelectionAreRefused() throws Exception {
+        seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectPicked");
+        view.waitFor("data.o.panelStatus.value === 'New'");
+        String refusal = view.eval("(() => { try { controller.o.panelStatus.getValues('Do', {mode: 'change'}); return 'not refused'; }"
+                        + " catch (e) { return e.message; } })()");
+        assertTrue(refusal, refusal.endsWith("'panelStatus' is a selection, changed by its options: they are all in its select.list"));
         close(form);
     }
 

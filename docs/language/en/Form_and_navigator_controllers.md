@@ -270,7 +270,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
   | `'values'` | the distinct values of the property | `null` (use `displayString` / `rawString`) | none |
   | `'change'` | the property's edit-time suggestions | depends on the property | none |
 
-  `'change'` reflects how the property is *edited* — a custom `INPUT` list, a `notNull` constraint, or a custom change action — rather than the distinct values already present. For a property that cannot be changed in this context (for example, a read-only property, or a calculated property without a change action) there are no such suggestions, and the `Promise` is rejected, whereas `'values'` still returns its distinct values.
+  `'change'` reflects how the property is *edited* — a custom `INPUT` list, a `notNull` constraint, or a custom change action — rather than the distinct values already present. For a property that cannot be changed in this context (for example, a read-only property, or a calculated property without a change action) there are no such suggestions, and the `Promise` is rejected, whereas `'values'` still returns its distinct values. A property with a [selection](React_projection.md#select) and no change of its own given in the form is changed by its options, which its entry holds all of, in `select.list`: `'change'` is refused at the call there.
 
 - `count` — raises the number of items requested, for paging.
 

@@ -3590,6 +3590,10 @@ public class GReactFormData {
         String actionSID = GFormController.getAsyncActionSID(mode);
         if (actionSID == null)
             throw refusal(errorPrefix + GFormController.getUnknownModeReason(mode));
+        // a selection the default change of its options changes, all of which the view has, looks no value up by text -
+        // an explicit change, which a pick gives the option's view, looks its own up
+        if (actionSID.equals(ServerResponse.CHANGE) && property.select != null && !property.select.changeValue)
+            throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, changed by its options: they are all in its select.list");
         int count = readCount(errorPrefix, options, "count", 0);
         return verbs.getPropertyValues(surface, property, key.read(getOwnField(options, "row")), value, actionSID, count);
     }
