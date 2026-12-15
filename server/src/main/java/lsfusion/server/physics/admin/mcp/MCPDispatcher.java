@@ -717,7 +717,7 @@ public class MCPDispatcher {
         JSONObject input = descriptor.getJSONObject("inputSchema");
         JSONObject properties = input.getJSONObject("properties");
         properties.remove("script");
-        properties.put("action", strProp("The action's name, `Namespace.action` — with the classes of its parameters where the name alone names several: `Namespace.action[CLASS1,CLASS2]`."));
+        properties.put("action", strProp("The action's name, `Namespace.action` — with the classes of its parameters where the name alone names several: `Namespace.action[CLASS1,CLASS2]`. To open a form from the page's navigator, call lsfusion_client `{method: \"activate\", args: {element}}` with the navigator element's name and no `form`."));
         // the eval tool's description tells the parameters
         undescribed(properties.getJSONObject("params")).put("description", "Values bound positionally to the action's parameters, parsed as `params` of `" + TOOL_EVAL + "` are: an object that has `text` or `base64`, or says `type: \"file\"`, is a file.");
         undescribed(properties.getJSONObject("form")).put("description", "The form to run in, as `form` of `" + TOOL_EVAL + "`: the address of ONE open form, or `{}`, the form the user is in; only where the application's page calls the tool, refused over `/mcp`.");
