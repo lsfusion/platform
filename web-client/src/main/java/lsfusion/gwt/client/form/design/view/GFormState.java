@@ -190,6 +190,7 @@ public class GFormState {
     // has no value: a change of it with none runs it
     private JavaScriptObject writePanelEntry(GPropertyDraw property) {
         JavaScriptObject entry = writeCell(property, GGroupObjectValue.EMPTY, present(property.getPresentationReaders()));
+        setField(entry, "kind", "panel");
         writeFacts(entry, property, getPlace(property.getDrawComponent()));
         return entry;
     }
@@ -198,18 +199,21 @@ public class GFormState {
         GPropertyDraw property = column.property;
         GPropertyController controller = form.getPropertyController(property);
         emitCellAttributes(entry, property, getReaders(property, true), reader -> controller.getAttributeAt(property, reader, GGroupObjectValue.EMPTY), GValueFormat.JSON);
+        setField(entry, "kind", "column");
         writeFacts(entry, property, column.place);
         return entry;
     }
-    // ... what the property is - and the kind of the value a change of it takes, where it is not the kind of its own
-    // value: the input its change asks for (getExternalChangeType), as a call's value is read (convertFromJSUndefValue),
-    // of a property shown by one value and changed by another, an object's name changed by its id - none of a
-    // selection, whose change takes its options as its value has them (GReactFormData.changeCell) -, where it is
-    // (`component`, getPlace), and its debug info
+    // ... what the property is, what a change of it does - the agent changes it -, and the kind of the value a change
+    // of it takes, where its own value does not say it: the input its change asks for (getExternalChangeType), as a
+    // call's value is read (convertFromJSUndefValue), of a property shown by one value and changed by another, an
+    // object's name changed by its id, an action that asks a value - none of a selection, whose change takes its
+    // options as its value has them (GReactFormData.changeCell) -, where it is (`component`, getPlace), and its debug
+    // info
     private void writeFacts(JavaScriptObject entry, GPropertyDraw property, String place) {
         emitPropertyFacts(entry, property, GValueFormat.JSON);
+        emitChangeFacts(entry, property);
         String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
-        if (property.select == null && changeType != null && !changeType.equals(getTypeName(property, GValueFormat.JSON)))
+        if (property.select == null && changeType != null && (property.isAction() || !changeType.equals(getTypeName(property, GValueFormat.JSON))))
             setField(entry, "changeType", changeType);
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
         emitPresent(entry, "component", place);
@@ -255,7 +259,7 @@ public class GFormState {
     private JavaScriptObject writeCell(GPropertyDraw property, GGroupObjectValue key, GPropertyReader[] readers) {
         JavaScriptObject cell = newObject();
         GPropertyController controller = form.getPropertyController(property);
-        if (controller.isPropertyShown(property) && !property.isAction())
+        if (controller.isPropertyShown(property))
             emitPropertyValue(cell, property, controller.getValueAt(property, key), GValueFormat.JSON);
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
         return cell;

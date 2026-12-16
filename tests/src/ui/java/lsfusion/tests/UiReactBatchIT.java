@@ -23,7 +23,7 @@ public class UiReactBatchIT extends UiTest {
     private static final String REFUSAL = "a batch is running, which carries changes only: make this call before the batch or after it";
 
     // what the platform draws in a React view has an entry and no member - a panel action its entry saying only whether
-    // it is shown, an action in each row its column's entry with what it is and no caption, a property its column's
+    // it is shown, and that it is a panel one, an action in each row its column's entry with what it is and no caption, a property its column's
     // entry labelling it and no cell in the rows, a property of the form its entry -, while what React draws has its
     // member; a view placing only a property the platform draws of a group has the group's data and an empty member of
     // it (#1875)
@@ -34,9 +34,9 @@ public class UiReactBatchIT extends UiTest {
         view("board").waitFor("names() === '" + String.join(",", items) + "'");
         assertEquals("function,function,function", view("board").eval("[typeof controller.i.note.change, typeof controller.i.incQty.exec,"
                 + " typeof controller.toggleApprove.exec].join()"));
-        assertEquals("/undefined", view("board").eval("Object.keys(data.i.approve).join() + '/' + typeof controller.i.approve"));
-        assertEquals("false,true,true,undefined", view("board").eval("['caption' in data.i.bump, 'type' in data.i.bump, 'noSort' in data.i.bump,"
-                + " typeof controller.i.bump].join()"));
+        assertEquals("kind/undefined", view("board").eval("Object.keys(data.i.approve).join() + '/' + typeof controller.i.approve"));
+        assertEquals("false,true,false,column,undefined", view("board").eval("['caption' in data.i.bump, data.i.bump.action, 'type' in data.i.bump,"
+                + " data.i.bump.kind, typeof controller.i.bump].join()"));
         assertEquals("Qty,false,undefined", view("board").eval("[data.i.qty.caption, 'qty' in row(" + js(items[1]) + "), typeof controller.i.qty].join()"));
         assertEquals("Comment,undefined", view("board").eval("[data.comment.caption, typeof controller.comment].join()"));
         assertEquals("function,function,function", view("board").eval("[typeof controller.form.exec, typeof controller.form.change, typeof controller.batch].join()"));

@@ -27,7 +27,7 @@ public class UiReactTableIT extends UiTest {
     private final View view = view("window.uiRtView",
             " const node = view && (view.node || view.data), rows = node && node.list ? node.list : [], cur = rows.find(r => r.current),"
             + " num = r => r ? (r.number || r.index).value : null, at = n => rows.find(r => num(r) === n),"
-            + " col = node && node.properties ? node.properties.find(n => node[n] && node[n].current && !('value' in node[n])) : null,"
+            + " col = node && node.properties ? node.properties.find(n => node[n] && node[n].current && node[n].kind === 'column') : null,"
             + " selected = rows.filter(r => r.selected).length, table = document.querySelector('.uirt-table'),"
             + " box = table && table.querySelector('.uirt-body'), inTable = !!table && table.contains(document.activeElement),"
             + " shown = n => { const tr = box && Array.from(box.querySelectorAll('tr[data-key]')).find(tr => !!at(n) && tr.getAttribute('data-key') === String(at(n).key));"

@@ -13,7 +13,7 @@ window.UiRorBoard = function (props) {
             return e('div', {key: row.key, className: 'ui-ror-row'}, row.name.value + '|' + row.qty.value);
         }),
         e('div', {className: 'ui-ror-nosort'}, ['name', 'price', 'qty'].map(function (property) {
-            return property + ' ' + o[property].noSort;
+            return property + ' ' + ('noSort' in o[property] ? o[property].noSort : 'absent');
         }).join(', ')),
         e('div', {className: 'ui-ror-properties'}, o.properties.join(', ')),
         e('div', {className: 'ui-ror-other'}, ('orders' in p ? 'orders' : 'no orders') + ', ' + ('list' in p ? 'rows' : 'no rows')

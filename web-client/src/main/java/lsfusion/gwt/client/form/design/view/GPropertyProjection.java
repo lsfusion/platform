@@ -24,6 +24,7 @@ import static lsfusion.gwt.client.base.GwtClientUtils.hasOwnField;
 import static lsfusion.gwt.client.base.GwtClientUtils.isPresent;
 import static lsfusion.gwt.client.base.GwtClientUtils.newObject;
 import static lsfusion.gwt.client.base.GwtClientUtils.push;
+import static lsfusion.gwt.client.base.GwtClientUtils.setFlag;
 import static lsfusion.gwt.client.base.GwtClientUtils.setField;
 
 // WHAT AN ENTRY OF A PROPERTY OR A COMPONENT SAYS, by the rules of its readers: its value, the attributes its readers
@@ -34,8 +35,11 @@ import static lsfusion.gwt.client.base.GwtClientUtils.setField;
 public class GPropertyProjection {
 
     // a property's value, as its type converts it - a SELECTION's, whose cell holds the list of its options, as
-    // ReactSelect gives it (and a view's call changes it back)
+    // ReactSelect gives it (and a view's call changes it back) -; none of an ACTION, which has no value: what the
+    // server sends for one, whose button never reads it (ActionCellRenderer), stays the platform's
     public static void emitPropertyValue(JavaScriptObject target, GPropertyDraw property, PValue value, GValueFormat format) {
+        if (property.isAction())
+            return;
         if (property.select != null)
             ReactSelect.emit(target, property, value);
         else
@@ -78,27 +82,34 @@ public class GPropertyProjection {
             return null;
         return property.getInputList() != null ? "list" : "input";
     }
+    // WHAT THE PROPERTY IS, which a view that draws or lists it - sorts, filters it - reads: the kind of its value and its
+    // class - an action, which has no value, says it is one instead -, whether the form marks it as required, and
+    // whether a user may sort by it. Each is there while it says something: no field for a default
     public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
-        setField(entry, "type", getTypeName(property, format));
-        // ... and the class of its value as the language spells it: NUMERIC[14,2], DATE, TBOOLEAN, a custom class's name
-        emitPresent(entry, "valueType", property.valueClassName);
-        // whether it is an action - which a change runs, the platform drawing it as a button: there while it is
-        if (property.isAction())
+        if (property.isAction()) // it is an action - which a change runs, the platform drawing it as a button
             setField(entry, "action", true);
-        emitPresent(entry, "change", getChangeKind(property));
-        // whether a change of it - for an action, running it - asks the user first (CONFIRM, the design's askConfirm),
-        // and with what: the platform's own editor and button ask, a view's call does not, so a view asks itself
-        setField(entry, "askConfirm", property.askConfirm);
-        if (property.askConfirm)
-            setField(entry, "askConfirmMessage", property.askConfirmMessage);
+        else {
+            setField(entry, "type", getTypeName(property, format));
+            // ... and the class of its value as the language spells it: NUMERIC[14,2], DATE, TBOOLEAN, a custom class's name
+            emitPresent(entry, "valueType", property.valueClassName);
+        }
         // whether the form marks it as required (the design's notNull, NONULL), as its column's header shows it, and its
-        // field while it can be changed (PropertyPanelRenderer.setStyles, GPropertyDraw.isEditableNotNull): there while
-        // it does
-        if (property.notNull)
-            setField(entry, "notNull", true);
-        // whether a user may sort by it - asked of the PROPERTY, so a panel property answers it too
+        // field while it can be changed (PropertyPanelRenderer.setStyles, GPropertyDraw.isEditableNotNull)
+        setFlag(entry, "notNull", property.notNull);
+        // whether a user may NOT sort by it - asked of the PROPERTY, so a panel property answers it too
         if (property.groupObject != null)
-            setField(entry, "noSort", property.noSort);
+            setFlag(entry, "noSort", property.noSort);
+    }
+    // ... and WHAT A CHANGE OF IT DOES, which only a reader that can change it reads - a React view's entry with its
+    // member, a cell component, the form's state, whose agent changes it -, not a column the platform draws, which no
+    // call reaches (the platform's cell changes it): what a change of it is (getChangeKind), and whether a change of it -
+    // for an action, running it - asks the user first (CONFIRM, the design's askConfirm), as the question to ask, the
+    // design's askConfirmMessage or the platform's own, which the server always sends with it: the platform's own
+    // editor and button ask, a view's call does not, so a view asks itself
+    public static void emitChangeFacts(JavaScriptObject entry, GPropertyDraw property) {
+        emitPresent(entry, "change", getChangeKind(property));
+        if (property.askConfirm)
+            setField(entry, "askConfirm", property.askConfirmMessage);
     }
 
     // the events of its context menu a call can run (exec's `event`), in the menu's order, each with its caption - the

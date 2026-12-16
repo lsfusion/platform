@@ -1985,7 +1985,8 @@ public class GReactFormDataTest extends GWTTestCase {
         assertFalse(own(goEntry, "caption"));
         assertTrue(flag(goEntry, "hidden")); // the platform does not show it yet
         assertFalse(own(approveEntry, "caption"));
-        assertTrue(own(approveEntry, "type")); // what the action is
+        assertTrue(flag(approveEntry, "action")); // what the action is - an action, with no kind of a value
+        assertFalse(own(approveEntry, "type"));
         assertTrue(flag(approveEntry, "hidden"));
         assertTrue(own(f.sc.controller, "items")); // c has the group's member, as it has data.items ...
         assertFalse(hasMember(f.sc, "items", "go")); // ... and nothing on it: the platform's button runs the action
@@ -3404,14 +3405,14 @@ public class GReactFormDataTest extends GWTTestCase {
         return current != null && new ArrayList<>(orders.entrySet()).equals(new ArrayList<>(current.entrySet()));
     }
 
-    // whether a user may sort by a property, beside its type: asked of the property, so a panel property answers it as
-    // a column does, while a property of the empty group, which no sorting can name, has none
+    // whether a user may NOT sort by a property, beside its type: asked of the property, so a panel property answers it
+    // as a column does, while a property of the empty group, which no sorting can name, has none; one that may be
+    // sorted by says nothing
     public void testAPropertySaysWhetherItCanBeSortedBy() {
-        Fixture f = new Fixture(r -> r.quantity.noSort = true); // a design that says not to sort by it
-        assertFalse(flag(field(f.node(), "price"), "noSort"));
-        assertEquals("boolean", typeOf(field(f.node(), "price"), "noSort"));
+        Fixture f = new Fixture(r -> { r.quantity.noSort = true; r.panel.noSort = true; r.single.noSort = true; }); // a design that says not to sort by it
+        assertEquals("undefined", typeOf(field(f.node(), "price"), "noSort"));
         assertTrue(flag(field(f.node(), "quantity"), "noSort"));
-        assertEquals("boolean", typeOf(field(field(f.snapshots[1], "items"), "panel"), "noSort"));
+        assertTrue(flag(field(field(f.snapshots[1], "items"), "panel"), "noSort"));
         assertEquals("undefined", typeOf(field(f.data(), "single"), "noSort"));
     }
     private static native String typeOf(JavaScriptObject object, String name) /*-{ return typeof object[name]; }-*/;
@@ -3427,15 +3428,17 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // whether a change of a property asks the user first, and with what (CONFIRM, the design's askConfirm): the
-    // platform's own editor and button ask, a view's call does not, so the view is told - every entry says whether,
-    // the message only where it asks; a property of the empty group too
+    // platform's own editor and button ask, a view's call does not, so the view is told - an entry that asks says the
+    // question, one that asks nothing says nothing; a property of the empty group too
     public void testAPropertySaysWhetherItsChangeAsksFirst() {
-        Fixture f = new Fixture(r -> { r.quantity.askConfirm = true; r.quantity.askConfirmMessage = "Change the quantity?"; });
-        assertTrue(flag(field(f.node(), "quantity"), "askConfirm"));
-        assertEquals("Change the quantity?", text(field(f.node(), "quantity"), "askConfirmMessage"));
-        assertFalse(flag(field(f.node(), "price"), "askConfirm"));
-        assertEquals("undefined", typeOf(field(f.node(), "price"), "askConfirmMessage"));
-        assertEquals("boolean", typeOf(field(f.data(), "single"), "askConfirm"));
+        Fixture f = new Fixture(r -> {
+            r.quantity.askConfirm = true; r.quantity.askConfirmMessage = "Change the quantity?";
+            r.single.askConfirm = true; r.single.askConfirmMessage = "Change it?";
+        });
+        assertEquals("Change the quantity?", text(field(f.node(), "quantity"), "askConfirm"));
+        assertEquals("undefined", typeOf(field(f.node(), "quantity"), "askConfirmMessage"));
+        assertEquals("undefined", typeOf(field(f.node(), "price"), "askConfirm"));
+        assertEquals("Change it?", text(field(f.data(), "single"), "askConfirm"));
     }
 
     // the class of a property's value, as the language spells it (N116, G1): `valueType` beside `type`, where the server
@@ -6800,6 +6803,10 @@ public class GReactFormDataTest extends GWTTestCase {
         assertFalse(own(field(field(f.snapshots[1], "items"), "go"), "hidden"));
         assertActions(f);
         assertFalse(own(field(f.row("1"), "approve"), "action"));
+        // ... and it has no value, so nothing says the kind of one: the server sends one for a shown action, which the
+        // platform's button never reads
+        assertFalse(own(field(f.row("1"), "approve"), "value"));
+        assertFalse(own(field(field(f.snapshots[1], "items"), "go"), "value"));
     }
     private static void assertActions(Fixture f) {
         JavaScriptObject panels = field(f.snapshots[1], "items");
@@ -6808,6 +6815,91 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(booleanField(field(f.node(), "mark"), "action", true));
         assertFalse(own(field(f.node(), "price"), "action"));
         assertFalse(own(field(panels, "panel"), "action"));
+        for (JavaScriptObject action : new JavaScriptObject[] {field(f.node(), "approve"), field(panels, "go"), field(f.node(), "mark")})
+            assertFalse(own(action, "type"));
+    }
+
+    // which entry of its group an entry is (G7): a column of the group's rows - one React draws, one the platform draws
+    // in them -, or one of the group's own, drawn once - a panel property React draws, one the platform draws and React
+    // places -, a property of the empty group too; a tree's column as a grid's
+    public void testAnEntrySaysWhichOfItsGroupsEntriesItIs() {
+        GPropertyDraw[] placed = new GPropertyDraw[2];
+        Fixture f = new Fixture(fixture -> {
+            placed[0] = fixture.platformPanel(46, "go", fixture.group, fixture.c);
+            GPropertyDraw mark = placed[1] = fixture.property(47, "mark", fixture.group, true, fixture.a);
+            mark.platformDrawn = true;
+        });
+        f.projection.flush();
+        assertEquals("column", text(field(f.node(), "price"), "kind"));
+        assertEquals("column", text(field(f.node(), "mark"), "kind"));
+        assertEquals("panel", text(field(field(f.snapshots[1], "items"), "panel"), "kind"));
+        assertEquals("panel", text(f.sc.entryOf(f.snapshots[2], placed[0]), "kind"));
+        assertEquals("panel", text(field(f.data(), "single"), "kind"));
+        TreeFixture tree = new TreeFixture(fixture -> fixture.column(63, "price", fixture.item));
+        tree.apply(tree.page());
+        assertEquals("column", text(field(field(tree.data, "item"), "price"), "kind"));
+    }
+
+    // a column the platform draws says what the property is - a view sorts and filters it -, not what a change of it
+    // does, nor whether it asks first: no call reaches it, the platform's cell changes it and asks
+    public void testAPlatformDrawnColumnSaysNothingOfItsChange() {
+        GPropertyDraw[] placed = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            GPropertyDraw mark = placed[0] = fixture.property(47, "mark", fixture.group, true, fixture.a);
+            mark.platformDrawn = true;
+            for (GPropertyDraw property : Arrays.asList(mark, fixture.quantity)) {
+                property.hasChangeAction = true;
+                property.askConfirm = true;
+                property.askConfirmMessage = "Sure?";
+                property.notNull = true;
+            }
+        });
+        f.projection.flush();
+        JavaScriptObject quantity = field(f.node(), "quantity"), mark = field(f.node(), "mark");
+        assertTrue(own(quantity, "change"));
+        assertEquals("Sure?", text(quantity, "askConfirm"));
+        assertFalse(own(mark, "change"));
+        assertFalse(own(mark, "askConfirm"));
+        assertTrue(flag(mark, "notNull")); // what the property is, its header's mark
+        assertTrue(own(mark, "type"));
+    }
+
+    // what typing on a column filters by where it is not the column itself (QUICKFILTER: the platform's grid starts its
+    // condition on it): the property as the table's `filters` names it - a grid's by its name, a tree's by its group's
+    // and its own -; none where none is set, nor where `filters` cannot name it: a property of a group of no table of
+    // the column's
+    public void testAColumnSaysWhatTypingOnItFiltersBy() {
+        Fixture f = new Fixture(r -> {
+            r.addOuter();
+            r.price.quickFilterProperty = r.quantity;
+            r.quantity.quickFilterProperty = r.outerName;
+        });
+        f.projection.flush();
+        assertEquals("quantity", text(field(f.node(), "price"), "quickFilter"));
+        assertFalse(own(field(f.node(), "quantity"), "quickFilter"));
+        GPropertyDraw[] columns = new GPropertyDraw[2];
+        TreeFixture tree = new TreeFixture(fixture -> {
+            columns[0] = fixture.column(63, "price", fixture.item);
+            columns[1] = fixture.column(64, "rank", fixture.cat);
+            columns[0].quickFilterProperty = columns[1];
+            columns[1].quickFilterProperty = columns[1]; // the column itself: typing filters by it anyway
+        });
+        tree.apply(tree.page());
+        assertEquals("cat.rank", text(field(field(tree.data, "item"), "price"), "quickFilter"));
+        assertFalse(own(field(field(tree.data, "cat"), "rank"), "quickFilter"));
+    }
+
+    // whether a cell of a grid's column is shown apart where its value is the row above's, as the platform's grid shows
+    // it (the property's design, else the user's setting, as the server resolves it): the column says it, one that is
+    // not says nothing; a tree's column never, as the platform's tree shows none
+    public void testAGridsColumnSaysWhetherItShowsTheRowAbovesValueApart() {
+        Fixture f = new Fixture(r -> r.quantity.highlightDuplicateValue = true);
+        f.projection.flush();
+        assertTrue(flag(field(f.node(), "quantity"), "highlightDuplicate"));
+        assertFalse(own(field(f.node(), "price"), "highlightDuplicate"));
+        TreeFixture tree = new TreeFixture(fixture -> fixture.column(63, "price", fixture.item).highlightDuplicateValue = true);
+        tree.apply(tree.page());
+        assertFalse(own(field(field(tree.data, "item"), "price"), "highlightDuplicate"));
     }
     // ... and ACTIVATE PROPERTY of one of its columns: the current column, as the platform's grid makes it - its entry
     // says it, the form is told the active property, the range of columns stays; a column the form does not show now

@@ -32,7 +32,7 @@ public class UiReactOrdersIT extends UiTest {
         Locator orders = form.locator(".ui-ror-orders"), rows = form.locator(".ui-ror-row");
         assertThat(orders).hasText("price asc, name desc");
         assertThat(rows).hasText(new String[] {"Banana " + s + "|9", "Apple " + s + "|5", "Cherry " + s + "|1"});
-        assertThat(form.locator(".ui-ror-nosort")).hasText("name false, price true, qty false");
+        assertThat(form.locator(".ui-ror-nosort")).hasText("name absent, price true, qty absent");
         assertThat(form.locator(".ui-ror-properties")).hasText("name, price, qty");
         assertThat(form.locator(".ui-ror-other")).hasText("no orders, no rows, properties pPrice, members pPrice");
 

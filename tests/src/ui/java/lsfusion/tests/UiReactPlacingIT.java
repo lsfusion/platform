@@ -212,7 +212,7 @@ public class UiReactPlacingIT extends UiTest {
         assertThat(note).isVisible();
         assertShows(note, "shown note");
 
-        assertThat(form.locator(".ui-rpl-go-entry")).hasText("nothing");
+        assertThat(form.locator(".ui-rpl-go-entry")).hasText("kind");
         Locator go = form.locator(".ui-rpl-go button");
         assertThat(go).hasText("Go");
         go.click();

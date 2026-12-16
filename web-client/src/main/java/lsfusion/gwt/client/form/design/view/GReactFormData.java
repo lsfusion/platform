@@ -2282,12 +2282,15 @@ public class GReactFormData {
                 changeSelectionColumns.add(new GGridTable.ColumnSelection(column.property, GGroupObjectValue.EMPTY, set));
         }
         // what a column's entry says of it: whether it is the current one, and whether the range selected holds it - a
-        // cell is selected where its row and its column both are
+        // cell is selected where its row and its column both are -, and whether a cell of it is shown apart where its
+        // value is the one of the row above, as the platform's grid shows it (GGridTable.highlightDuplicateValue): the
+        // property's design, else the user's setting, as the server resolves it - a tree shows none
         @Override
         void emitColumn(JavaScriptObject entry, ReactColumnPropertyEntry column) {
             int index = getColumns().indexOf(column);
             setField(entry, "current", index == currentColumn);
             setField(entry, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
+            setFlag(entry, "highlightDuplicate", column.property.highlightDuplicateValue());
         }
         // ===== its clipboard. The cells are rows in columns, each side its own: the rows selected, the server's, while
         // the view shows one as selected (hasRowSelection), else the current row; the columns of the range, else the
@@ -2899,6 +2902,15 @@ public class GReactFormData {
         void shownChanged() {
             updateEntry();
         }
+        // ... under its name, saying which of its group's entries it is - its kind's (getKind) -, beside what it says
+        @Override
+        void writeEntry(JavaScriptObject entry) {
+            setField(entry, "kind", getKind());
+            super.writeEntry(entry);
+        }
+        // which entry of its group it is: a column of the group's rows ('column'), drawn in each row, or one of the
+        // group's own, drawn once for its current object - a panel property, a toolbar's, the empty group's ('panel')
+        abstract String getKind();
         // what a new row carries of it: a column's cell; nothing of a panel entry or of a platform-drawn property's, whose cells
         // the platform draws
         void fillRow(JavaScriptObject row, GGroupObjectValue key) {
@@ -2917,9 +2929,10 @@ public class GReactFormData {
             super(node, property);
             contextMenu = getContextMenu(property);
         }
-        // what the property is, and the events of its context menu its member runs
+        // what the property is, what a change of it does and the events of its context menu, which its member runs
         void emitFacts(JavaScriptObject entry) {
             emitPropertyFacts(entry, property, GValueFormat.JS);
+            emitChangeFacts(entry, property);
             emitPresent(entry, "contextMenu", contextMenu);
         }
         // its values, as the server sends them: it arrives with the first whole delivery and is rebuilt then whole;
@@ -3103,6 +3116,9 @@ public class GReactFormData {
             emitCell(entry, readers, GGroupObjectValue.EMPTY);
             emitFacts(entry);
         }
+        String getKind() {
+            return "panel";
+        }
         // its one cell, keyed by its column objects: what is dropped is the groups' current objects
         GGroupObjectValue getCellKey(GGroupObjectValue fullCurrentKey) {
             return property.filterColumnKeys(fullCurrentKey);
@@ -3149,13 +3165,17 @@ public class GReactFormData {
         public void focusProperty(GPropertyDraw property) {
             rowsPart.activateColumn(this);
         }
-        // the column: its attributes, what the property is, how the platform's grid lays it out, and what its rows say
-        // of it (emitColumn)
+        // the column: its attributes, what the property is, how the platform's grid lays it out, what typing on it
+        // filters by, and what its rows say of it (emitColumn)
         void emit(JavaScriptObject entry) {
             emitAttributes(entry, columnReaders, GGroupObjectValue.EMPTY, property);
             emitFacts(entry);
             emitLayout(entry);
+            emitPresent(entry, "quickFilter", getQuickFilterName(property));
             rowsPart.emitColumn(entry, this);
+        }
+        String getKind() {
+            return "column";
         }
         // ... its layout in the platform's grid, the design resolved as the grid resolves it: the width of a value -
         // charWidth / valueWidth, else its type's -, as a CSS length, which follows the font as the grid's does
@@ -3278,12 +3298,15 @@ public class GReactFormData {
     }
     // ... a panel or empty-group one's: keyed by its integration name on its group's node, where a panel property React
     // draws is, and carried by name with them. A <Platform> places it by the same name (getName), and hides its host by
-    // this entry (ViewState.entryOf): it says whether the form shows it - all that an action's says
+    // this entry (ViewState.entryOf): it says whether the form shows it - all that an action's says, beside its kind
     private abstract class PlatformPanelEntry extends PlatformPropertyEntry {
         PlatformPanelEntry(Node node, GPropertyDraw property, PlatformProperty platform) {
             super(node, property, platform);
         }
         void emit(JavaScriptObject entry) {
+        }
+        String getKind() {
+            return "panel";
         }
     }
     // ... a property's: its labels too - caption, image and comment, the platform drawing none of them
@@ -3323,8 +3346,12 @@ public class GReactFormData {
         PlatformColumnEntry(RowsPart rowsPart, GPropertyDraw property, PlatformProperty platform) {
             super(rowsPart.node, property, platform);
         }
+        // what the property is - not what a change of it does: no call reaches it, the platform's cell changes it
         void emit(JavaScriptObject entry) {
             emitPropertyFacts(entry, property, GValueFormat.JS);
+        }
+        String getKind() {
+            return "column";
         }
     }
     // ... a property's: its labels too - caption, image, footer and comment
@@ -4808,6 +4835,18 @@ public class GReactFormData {
     // them and a list a view states is sent, each group's its own
     private static String getListName(GGridProperty table, GPropertyDraw property) {
         return table.match(grid -> property.integrationSID, tree -> getName(property));
+    }
+    // ... and the property typing on a column filters by, where it is not the column itself (QUICKFILTER: the platform's
+    // grid starts its condition on it, GGridPropertyTable), named so: none where the table's `filters` cannot name it -
+    // a property of no group of the table, one no condition can be on (isProjectableCondition), or one whose name its
+    // group draws twice, which a condition naming it is refused for (readOneProperty)
+    private String getQuickFilterName(GPropertyDraw column) {
+        GPropertyDraw filter = column.quickFilterProperty;
+        if (filter == null || filter == column || !isProjectableCondition(filter)
+                || form.countPropertyDraws(filter.groupObject, filter.integrationSID) != 1)
+            return null;
+        GGridProperty table = column.groupObject.getDrawComponent();
+        return table.getGroups().contains(filter.groupObject) ? getListName(table, filter) : null;
     }
     // ... and the property such a name names: the group's one property of that name; a tree's group the one its name
     // starts with (readGroupProperty)

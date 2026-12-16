@@ -202,7 +202,7 @@ not name.
 #### The `noSort` attribute {#no-sort}
 
 Each property says whether a view should offer sorting by it: `data.<group>.<property>.noSort` is `true` for a
-property whose design says so:
+property whose design says so, and absent for any other:
 
 ```lsf
 DESIGN orders {

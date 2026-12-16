@@ -57,15 +57,13 @@ const UIRT_CSS = `
 
 // ===== what a column is
 
-// GAP: nothing says whether an entry of the node is a column of the rows or a panel property / a toolbar action of
-// the group - a panel one carries its `value` on the entry itself, which is the only tell, and it fails for a panel
-// property the platform draws (no `value` either): this fixture has none
+// an entry of the node is a column of the rows, or a panel property / a toolbar action of the group: its `kind` says
 function uiRtIsColumn(entry) {
-    return entry != null && !('value' in entry);
+    return entry != null && entry.kind === 'column';
 }
 
-// an action's column is one of the selection as a property's (`current`, `selected`), its `type` 'string' and its
-// cell's value the string 'true': what tells it is its entry's `action`
+// an action's column is one of the selection as a property's (`current`, `selected`), with no `type` and no value in
+// its cells: what tells it is its entry's `action`
 function uiRtColumns(node) {
     const columns = [];
     for (const name of node.properties) {
@@ -75,6 +73,20 @@ function uiRtColumns(node) {
         columns.push({ name, entry, action: entry.action === true });
     }
     return columns;
+}
+
+// the condition typing on a column states: on the property its entry names (QUICKFILTER), else on the column itself,
+// the text read as that property's value - none for a text that is no value of it (a condition with no value would
+// take the property's condition off)
+function uiRtQuickCondition(node, column, text) {
+    const property = column.entry.quickFilter || column.name;
+    const parsed = uiRtParse(text, (node[property] || column.entry).type);
+    return 'error' in parsed ? null : { property, value: parsed.value };
+}
+
+// whether a change asks first: the question is there, an empty one too
+function uiRtConfirmed(entry) {
+    return !('askConfirm' in entry) || window.confirm(entry.askConfirm);
 }
 
 // GAP: a DATE, a DATETIME and a TIME all come as `type: 'date'` with a Date value: the kind is guessed from the
@@ -400,7 +412,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
             },
             exec(row, column) {
                 const entry = column.entry;
-                if (entry.askConfirm && !window.confirm(entry.askConfirmMessage || 'Are you sure?'))
+                if (!uiRtConfirmed(entry))
                     return;
                 live.current.member[column.name].exec(row).catch(() => {});
             },
@@ -409,7 +421,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
                 if (move !== 'leave') outer.current.focus({ preventScroll: true });
                 const entry = column.entry, cell = row[column.name];
                 const same = !cell.select && (value === cell.value || (value instanceof Date && cell.value instanceof Date && +value === +cell.value));
-                if (!same && !(entry.askConfirm && !window.confirm(entry.askConfirmMessage || 'Are you sure?')))
+                if (!same && uiRtConfirmed(entry))
                     live.current.member[column.name].change(value, row).catch(() => {});
             },
             cancel() {
@@ -707,7 +719,7 @@ function UiRtGrid({ data, controller }) {
         add: replace => { if (replace) form.resetFilters(group); form.addFilter(group); },
         reset: () => form.resetFilters(group),
         hasConditions: () => false,
-        quick: (column, text) => form.changeFilters(group, { property: column.name, value: uiRtParse(text, column.entry.type).value })
+        quick: (column, text) => { const condition = uiRtQuickCondition(data, column, text); if (condition) form.changeFilters(group, condition); }
     }, [group, form]);
     // GAP: a group's CUSTOM is sized by what it draws, inside the platform's own scrolling box of the table: a view
     // that scrolls its rows itself (useSeekOnScroll asks for a box of the view's own) has to find that box and take
@@ -772,7 +784,7 @@ function UiRtBox({ data, controller }) {
         add: replace => controller.batch(() => { if (replace) member.resetFilters(); member.addFilter(); }),
         reset: () => hasControls ? member.resetFilters() : member.filters.change([]),
         hasConditions: () => hasConditions && node.filters.length > 0,
-        quick: (column, text) => { if (hasConditions) member.filters.change({ property: column.name, value: uiRtParse(text, column.entry.type).value }); }
+        quick: (column, text) => { const condition = hasConditions && uiRtQuickCondition(node, column, text); if (condition) member.filters.change(condition); }
     }, [member, hasControls, hasConditions, node.filters]);
     const current = node.properties.find(name => uiRtIsColumn(node[name]) && node[name].current);
     // the group's own panel properties and toolbar actions: drawn as buttons and values over the table
@@ -781,10 +793,9 @@ function UiRtBox({ data, controller }) {
         <div className="uirt-bar">
             {panel.map(name => {
                 const entry = node[name];
-                // GAP: an action among the panel properties is told only by its value, the string 'true'
-                return entry.type === 'string' && entry.value === 'true'
+                return entry.action
                     ? <button key={name} className="uirt-action" data-name={name} disabled={!!entry.disabled || !!entry.readOnly || !!entry.loading}
-                              onClick={() => { if (!entry.askConfirm || window.confirm(entry.askConfirmMessage || 'Are you sure?')) member[name].exec().catch(() => {}); }}>
+                              onClick={() => { if (uiRtConfirmed(entry)) member[name].exec().catch(() => {}); }}>
                         <Caption value={entry.caption}/></button>
                     : <span key={name} data-name={name}><Caption value={entry.caption}/>: {uiRtFormat(entry.value, entry.type)}</span>;
             })}

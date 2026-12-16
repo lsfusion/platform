@@ -67,7 +67,7 @@ Beside its members and `batch`, the controller includes `form`, the [form's cont
 
 <a className="lsdoc-anchor" id="confirmation"/>
 
-A member's `change` and `exec` do not ask the confirmation a property's design asks for (`CONFIRM` on an action, `askConfirm` in the design): the platform's own editor and button ask it, a view's call goes straight to the server. The property's entry says whether to ask, and what — `askConfirm` and `askConfirmMessage` ([display options](React_projection.md#display-options)) —, so a view that wants the question asks it before it calls.
+A member's `change` and `exec` do not ask the confirmation a property's design asks for (`CONFIRM` on an action, `askConfirm` in the design): the platform's own editor and button ask it, a view's call goes straight to the server. The property's entry says the question where the design asks one — `askConfirm` ([display options](React_projection.md#display-options)) —, so a view that wants it asks it before it calls.
 
 #### Members and entries {#members-and-entries}
 

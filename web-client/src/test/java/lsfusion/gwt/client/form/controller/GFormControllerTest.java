@@ -961,6 +961,29 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("", drift(state, nodes,
                 "list,orders,filter,filters,filterProperties,filtersManual,filtersPending,manual,updatePending,listView,listViews"));
     }
+    // the form's state says which entry of its group a property's is, as a React view's entry says it - a column of
+    // the group's rows here -; an action's says it is one, with no kind of a value, as it has none, but the kind of the
+    // value its change asks for (an action's INPUT), which the agent's call gives it, and the question its change asks
+    // first, the message itself
+    public void testTheStateSaysWhatAnEntryIsAndWhatAnActionsChangeTakes() {
+        ColumnsForm columns = new ColumnsForm("a", "run");
+        GPropertyDraw run = columns.property("run");
+        run.valueType = run.cellType = GActionType.instance;
+        run.hasChangeAction = true;
+        run.externalChangeType = new GStringType(GExtInt.UNLIMITED, false, false);
+        run.askConfirm = true;
+        run.askConfirmMessage = "Run it?";
+        JavaScriptObject properties = field(field(field((JavaScriptObject) call(columns.controller.controller, "state"), "groups"), "r"), "properties");
+        assertEquals("\"column\"", jsonStringify(field(field(properties, "a"), "kind")));
+        assertNull(jsonStringify(field(field(properties, "a"), "askConfirm"))); // asks nothing: says nothing
+        JavaScriptObject entry = field(properties, "run");
+        assertEquals("\"column\"", jsonStringify(field(entry, "kind")));
+        assertEquals("true", jsonStringify(field(entry, "action")));
+        assertNull(jsonStringify(field(entry, "type")));
+        assertEquals("\"string\"", jsonStringify(field(entry, "changeType")));
+        assertEquals("\"Run it?\"", jsonStringify(field(entry, "askConfirm")));
+        assertNull(jsonStringify(field(entry, "askConfirmMessage")));
+    }
     // the nodes of a group in the views that draw its parts: the rows' view, and the board
     private static native JavaScriptObject viewNodes(GFormController controller, GGrid grid, Object board) /*-{
         var projection = controller.@lsfusion.gwt.client.form.controller.GFormController::reactData;
@@ -997,7 +1020,9 @@ public class GFormControllerTest extends GWTTestCase {
             sticky: "the same",
             align: "the same",
             focusable: "the same",
-            contextMenu: "the events of its context menu a view's member runs (exec): the page's tools take no event"
+            contextMenu: "the events of its context menu a view's member runs (exec): the page's tools take no event",
+            quickFilter: "what typing on the column filters by, for a view's own keys: the page's tools state conditions by name",
+            highlightDuplicate: "how the platform's grid shows a cell of the row above's value, for a view's own drawing: no call takes it"
         };
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };

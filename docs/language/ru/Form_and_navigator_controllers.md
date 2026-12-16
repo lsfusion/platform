@@ -291,13 +291,13 @@ controller.form.state();
 // {
 //   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Счёт', current: true,
 //   properties: {
-//     total: { value: 120, readOnly: true, caption: 'Итого', type: 'number', askConfirm: false },
-//     note: { value: 'Перезвонить', pending: true, caption: 'Примечание', type: 'string', askConfirm: false, component: 'details' }
+//     total: { value: 120, readOnly: true, caption: 'Итого', kind: 'panel', type: 'number' },
+//     note: { value: 'Перезвонить', pending: true, caption: 'Примечание', kind: 'panel', type: 'string', component: 'details' }
 //   },
 //   components: { main: { caption: 'Основное', active: true }, lines: { caption: 'Строки', active: false }, details: { caption: 'Подробно', collapsed: false, parent: 'lines' } },
 //   groups: {
 //     l: {
-//       properties: { name: { caption: 'Товар', type: 'string', askConfirm: false, noSort: false, notNull: true }, ... },
+//       properties: { name: { caption: 'Товар', kind: 'column', type: 'string', notNull: true }, ... },
 //       current: { key: 17, objectValues: { l: 17 }, current: true, cells: { name: { value: 'Молоко', readOnly: true }, ... } },
 //       rowCount: 3,
 //       rows: [{ key: 17, objectValues: { l: 17 }, current: true, cells: { ... } }, { key: 18, objectValues: { l: 18 }, cells: { ... } }, ...],
