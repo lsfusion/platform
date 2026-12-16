@@ -156,25 +156,14 @@ public class GGroupObject implements Serializable, HasNativeSID {
         return parent != null && last;
     }
 
-    public static ArrayList<GGroupObjectValue> mergeGroupValues(LinkedHashMap<GGroupObject, ArrayList<GGroupObjectValue>> groupObjectColumnKeys) {
-        if (groupObjectColumnKeys.size() == 1) {
-            return groupObjectColumnKeys.values().iterator().next();
-        }
-
-        // the product of the column groups' keys, as the server joins their rows (FormInstance.queryPropertyObjectValues):
-        // none where a group has none, the key of no objects where there is no group
-        ArrayList<GGroupObjectValue> propColumnKeys = GGroupObjectValue.SINGLE_EMPTY_KEY_LIST;
-        for (ArrayList<GGroupObjectValue> groupColumnKeys : groupObjectColumnKeys.values()) {
-            ArrayList<GGroupObjectValue> newPropColumnKeys = new ArrayList<>();
-            for (GGroupObjectValue propColumnKey : propColumnKeys) {
-                for (GGroupObjectValue groupObjectKey : groupColumnKeys) {
-                    newPropColumnKeys.add(GGroupObjectValue.getFullKey(propColumnKey, groupObjectKey));
-                }
-            }
-            propColumnKeys = newPropColumnKeys;
-        }
-
-        return propColumnKeys;
+    // the product of two lists of keys, as the server joins rows (FormInstance.queryPropertyObjectValues): each key of
+    // the first with each of the second, in their order - a new list, none where either has none
+    public static ArrayList<GGroupObjectValue> mergeGroupValues(ArrayList<GGroupObjectValue> keys, ArrayList<GGroupObjectValue> groupKeys) {
+        ArrayList<GGroupObjectValue> merged = new ArrayList<>();
+        for (GGroupObjectValue key : keys)
+            for (GGroupObjectValue groupKey : groupKeys)
+                merged.add(GGroupObjectValue.getFullKey(key, groupKey));
+        return merged;
     }
 
     public GGroupObjectValue filterRowKeys(GGroupObjectValue fullCurrentKey) {

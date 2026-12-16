@@ -1014,20 +1014,18 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return valueShrinkVert;
     }
 
+    // the keys of its columns: the product of the rows of its column groups in a grid - one in a panel keys no column -,
+    // none while the form has not got the rows of one of them, the key of no objects where there is no such group. A new
+    // list of a column group: the form's list of its rows is the one the platform's table changes in place, adding and
+    // removing a row before the server answers (GGridTable.modifyGroupObject), which the keys handed out are compared
+    // with
     public static ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property, NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> currentGridObjects) {
         ArrayList<GGroupObjectValue> columnKeys = GGroupObjectValue.SINGLE_EMPTY_KEY_LIST;
-        if (property.columnGroupObjects != null) {
-            // of its column groups in a grid - one in a panel keys no column -, none while the form has not got the rows
-            // of one of them
-            LinkedHashMap<GGroupObject, ArrayList<GGroupObjectValue>> groupColumnKeys = new LinkedHashMap<>();
-            for (GGroupObject columnGroupObject : property.getColumnGroupObjectsInGrid()) {
-                ArrayList<GGroupObjectValue> columnGroupKeys = currentGridObjects.get(columnGroupObject);
-                if (columnGroupKeys == null)
-                    return new ArrayList<>();
-                groupColumnKeys.put(columnGroupObject, columnGroupKeys);
-            }
-
-            columnKeys = GGroupObject.mergeGroupValues(groupColumnKeys);
+        for (GGroupObject columnGroupObject : property.getColumnGroupObjectsInGrid()) {
+            ArrayList<GGroupObjectValue> rowKeys = currentGridObjects.get(columnGroupObject);
+            if (rowKeys == null)
+                return new ArrayList<>();
+            columnKeys = GGroupObject.mergeGroupValues(columnKeys, rowKeys);
         }
         return columnKeys;
     }

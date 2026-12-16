@@ -201,13 +201,7 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
         // drawn per ROW - the rows' own list, as it is, where the property is not grouped in columns - and, of a
         // property grouped in COLUMNS, per column in each
         ArrayList<GGroupObjectValue> rowKeys = getRowKeys();
-        if (columnKeys.equals(GGroupObjectValue.SINGLE_EMPTY_KEY_LIST))
-            return rowKeys;
-        ArrayList<GGroupObjectValue> rendererKeys = new ArrayList<>();
-        for (GGroupObjectValue rowKey : rowKeys)
-            for (GGroupObjectValue columnKey : columnKeys)
-                rendererKeys.add(GGroupObjectValue.getFullKey(rowKey, columnKey));
-        return rendererKeys;
+        return columnKeys.equals(GGroupObjectValue.SINGLE_EMPTY_KEY_LIST) ? rowKeys : GGroupObject.mergeGroupValues(rowKeys, columnKeys);
     }
 
     @Override

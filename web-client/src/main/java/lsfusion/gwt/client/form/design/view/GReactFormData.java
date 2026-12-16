@@ -3108,10 +3108,7 @@ public class GReactFormData {
             ArrayList<GGroupObjectValue> columnKeys = verbs.getColumnKeys(property);
             if (columnKeys.equals(this.columnKeys))
                 return !shown;
-            // a copy: of one column group the form's list of its rows is the one its table has, the platform's, which
-            // adds and removes a row in it before the server answers (GGridTable.modifyGroupObject) - the next delivery
-            // would be compared with the list as it is then
-            this.columnKeys = new ArrayList<>(columnKeys);
+            this.columnKeys = columnKeys;
             return true;
         }
     }

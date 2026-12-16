@@ -3915,6 +3915,26 @@ public class GFormControllerTest extends GWTTestCase {
         controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
         assertEquals("7,8", rowsColumns(controller, rows.group, "qty"));
     }
+    // ... and so is the platform's table: the keys of a property's columns it keeps, which the answer's are compared with,
+    // are no list its column group's table changes in place
+    public void testThePlatformsTableIsGivenTheColumnOfARowItsColumnGroupAddedBeforeTheServer() {
+        GForm form = form("columnsAdded");
+        form.sessionID = "columnsAdded" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 85, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        GFormController controller = platformColumns(form, d, i, qty);
+        GGridTable items = platformGridView(controller, i);
+        GGroupObjectValue d1 = new GGroupObjectValue(60, 1), d2 = new GGroupObjectValue(60, 2), d3 = new GGroupObjectValue(60, 3);
+        assertTrue(items.getGridColumnIndex(qty, d2) >= 0);
+
+        controller.getGroupController(d).modifyGroupObject(d3, true, -1);
+        GFormChanges answer = new GFormChanges();
+        answer.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d2, d3)));
+        answer.properties.put(qty, new NativeHashMap<>());
+        controller.applyRemoteChanges(answer, 1);
+        assertTrue(items.getGridColumnIndex(qty, d3) >= 0);
+    }
     // the keys of the columns of a property's entry, as the view of its group's grid is given them now
     private static native String rowsColumns(GFormController controller, GGroupObject group, String property) /*-{
         var projection = controller.@lsfusion.gwt.client.form.controller.GFormController::reactData;
