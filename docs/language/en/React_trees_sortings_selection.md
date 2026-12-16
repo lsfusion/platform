@@ -345,8 +345,8 @@ The selection is the view's that draws the rows. Another container changes it th
 
 Where the platform's table draws the rows, the same calls change the table's own selection. The table can make a
 visible column current when the user can move to it. For a property grouped in columns, pass `{property, column}`
-with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes). A name and a column that
-two properties of the table match are refused; give the properties explicit EXTIDs.
+with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes). A name that two properties
+of the group carry is refused; give the properties explicit EXTIDs.
 
 While the table shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused,
 as they are for a group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.

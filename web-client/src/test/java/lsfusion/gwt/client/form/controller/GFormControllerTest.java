@@ -4991,11 +4991,10 @@ public class GFormControllerTest extends GWTTestCase {
                 .contains("'qty' is no column of 'i' to make current"));
         assertEquals(items.getGridColumnIndex(qty, GGroupObjectValue.getFullKey(d1, s2)), items.getSelectedColumn());
     }
-    // a name the platform's table draws on two properties - one grouped in COLUMNS, one not - is told by the column
-    // named beside it, whichever is drawn first: the name alone names the column of the one not grouped, {property,
-    // column} that column of the other. A name and a column two properties fit alike - two grouped in COLUMNS, two not
-    // grouped - are refused, the current column as it was
-    public void testACallTellsPropertiesOfOneNameInThePlatformsTableByTheColumn() {
+    // a name the group carries on two properties names no column of the platform's table, as it names no property of a
+    // state: refused whether it is named alone or with a column - one of them grouped in COLUMNS and one not, both
+    // grouped, neither -, the current column as it was. A name the group carries once names its column
+    public void testACallRefusesANameTheGroupCarriesOnTwoProperties() {
         GForm form = form("columnsNamed");
         form.sessionID = "columnsNamed" + (++asksForms);
         GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
@@ -5003,31 +5002,29 @@ public class GFormControllerTest extends GWTTestCase {
         GPropertyDraw qtyInColumns = column(form, 84, "qtyInColumns", i), qty = column(form, 85, "qtyAlone", i),
                 sum = column(form, 86, "sumAlone", i), sumInColumns = column(form, 87, "sumInColumns", i),
                 bothInColumns = column(form, 88, "bothInColumns", i), bothAgain = column(form, 89, "bothAgain", i),
-                twice = column(form, 90, "twice", i), twiceAgain = column(form, 91, "twiceAgain", i);
+                twice = column(form, 90, "twice", i), twiceAgain = column(form, 91, "twiceAgain", i), once = column(form, 92, "once", i);
         for (GPropertyDraw property : Arrays.asList(qtyInColumns, sumInColumns, bothInColumns, bothAgain))
             property.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
         qtyInColumns.integrationSID = qty.integrationSID = "qty";
         sum.integrationSID = sumInColumns.integrationSID = "sum";
         bothInColumns.integrationSID = bothAgain.integrationSID = "both";
         twice.integrationSID = twiceAgain.integrationSID = "twice";
-        GFormController controller = platformColumns(form, d, i, qtyInColumns, qty, sum, sumInColumns, bothInColumns, bothAgain, twice, twiceAgain);
+        GFormController controller = platformColumns(form, d, i, qtyInColumns, qty, sum, sumInColumns, bothInColumns, bothAgain, twice, twiceAgain, once);
         JavaScriptObject js = controller.controller;
         GGridTable items = platformGridView(controller, i);
         GGroupObjectValue d2 = new GGroupObjectValue(60, 2);
         String inD2 = d2.toKeyString(form);
 
-        for (GPropertyDraw[] named : new GPropertyDraw[][] {{qty, qtyInColumns}, {sum, sumInColumns}}) { // not grouped, grouped
-            call(js, "changeColumn", "i", named[0].integrationSID);
-            assertEquals(items.getGridColumnIndex(named[0], GGroupObjectValue.EMPTY), items.getSelectedColumn());
-            call(js, "changeColumn", "i", parse("{\"property\": \"" + named[1].integrationSID + "\", \"column\": \"" + inD2 + "\"}"));
-            assertEquals(items.getGridColumnIndex(named[1], d2), items.getSelectedColumn());
-        }
-        int current = items.getSelectedColumn();
-        String ambiguous = "' is drawn more than once on group 'i', so this name does not say which of them is meant; give them explicit EXTIDs";
-        assertEquals("controller.form.changeColumn('i'): 'both" + ambiguous,
-                refusalOf(() -> call(js, "changeColumn", "i", parse("{\"property\": \"both\", \"column\": \"" + inD2 + "\"}"))));
-        assertEquals("controller.form.changeColumn('i'): 'twice" + ambiguous, refusalOf(() -> call(js, "changeColumn", "i", "twice")));
+        call(js, "changeColumn", "i", "once");
+        int current = items.getGridColumnIndex(once, GGroupObjectValue.EMPTY);
         assertEquals(current, items.getSelectedColumn());
+        String ambiguous = "' is drawn more than once on group 'i', so this name does not say which of them is meant; give them explicit EXTIDs";
+        for (String name : Arrays.asList("qty", "sum", "both", "twice")) {
+            assertEquals("controller.form.changeColumn('i'): '" + name + ambiguous, refusalOf(() -> call(js, "changeColumn", "i", name)));
+            assertEquals("controller.form.changeColumn('i'): '" + name + ambiguous,
+                    refusalOf(() -> call(js, "changeColumn", "i", parse("{\"property\": \"" + name + "\", \"column\": \"" + inD2 + "\"}"))));
+            assertEquals(current, items.getSelectedColumn());
+        }
     }
     // a form whose group i's rows the platform's table draws - i1 the current one -, beside d with two rows, d1 the
     // current one, and these properties of i, all with no values yet: each a column of the table, one grouped in

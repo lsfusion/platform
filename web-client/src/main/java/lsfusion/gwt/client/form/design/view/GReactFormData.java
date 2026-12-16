@@ -4178,41 +4178,24 @@ public class GReactFormData {
         });
     }
     private static final String GRID_COLUMN_FIELDS = "property,column";
-    // the column a call names: its property by its name - the name itself, or {property, column}, which a property
-    // grouped in COLUMNS has to be named by, its `column` named as a row is (readColumn) -, read with the column at once,
-    // whoever draws the rows: one the user can move to, the one alone that fits - the platform's table may draw two
-    // properties by one name
+    // the column a call names, whoever draws the rows: its property - the group's one property of the name, as a state
+    // names one (readOneProperty) -, by the name itself, or by {property, column}, which a property grouped in COLUMNS
+    // has to be named by, its `column` named as a row is (readColumn); one the user can move to
     private int readGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, JavaScriptObject target) {
         boolean string = isJSString(target);
         if (!string && !isJSObject(target))
             throw refusal(errorPrefix + "takes the name of the column, as a string, or {property, column}");
         String name = string ? JSValueConverter.toString(target) : readAuthorObject(errorPrefix, target, "a column", GRID_COLUMN_FIELDS);
+        GPropertyDraw property = readOneProperty(form, errorPrefix, group, name);
         JavaScriptObject column = string ? null : getOwnField(target, COLUMN);
-        boolean named = !GwtClientUtils.isUndefinedOrNull(column);
-        NativeSIDMap<GPropertyDraw, Predicate<GGroupObjectValue>> columns = new NativeSIDMap<>(); // read once per property of the name
-        int found = -1;
-        for (int i = 0, size = grid.getColumnCount(); i < size; i++) {
-            GPropertyDraw property = grid.getProperty(i);
-            if (!name.equals(property.integrationSID) || !grid.isFocusable(i) || property.hasColumnGroupObjects() != named)
-                continue;
-            if (named) {
-                Predicate<GGroupObjectValue> isColumn = columns.get(property);
-                if (isColumn == null) {
-                    isColumn = readColumn(property, column, form);
-                    columns.put(property, isColumn);
-                }
-                if (!isColumn.test(grid.getColumnKey(i)))
-                    continue;
-            }
-            if (found >= 0)
-                throw refusal(errorPrefix + "'" + name + "' is drawn more than once on group '" + group.getSID()
-                        + "', so this name does not say which of them is meant; give them explicit EXTIDs");
-            found = i;
+        if (property != null && property.hasColumnGroupObjects() != GwtClientUtils.isUndefinedOrNull(column)) {
+            Predicate<GGroupObjectValue> isColumn = property.hasColumnGroupObjects() ? readColumn(property, column, form) : null;
+            for (int i = 0, size = grid.getColumnCount(); i < size; i++)
+                if (grid.getProperty(i) == property && grid.isFocusable(i) && (isColumn == null || isColumn.test(grid.getColumnKey(i))))
+                    return i;
         }
-        if (found < 0)
-            throw refusal(errorPrefix + "'" + name + "' is no column of '" + group.getSID() + "' to make current: a property or action drawn in its rows"
-                    + " now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now");
-        return found;
+        throw refusal(errorPrefix + "'" + name + "' is no column of '" + group.getSID() + "' to make current: a property or action drawn in its rows"
+                + " now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now");
     }
     private JavaScriptObject selectGridAll(GGroupObject group, GGridSelectionController grid) {
         int columnCount = grid.getColumnCount();
