@@ -503,13 +503,15 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
     // declares its own attribute field name + converter (getAttributeField / getAttributeConverter), so GReactFormData iterates generically.
     // (showIf/changeKey/changeMouse are NOT presentation and are omitted; entries may be null and are skipped. Nor is
     // the loading reader: whether a cell is loading is its entry's to say (GReactFormData.ReactPropertyEntry.isLoading),
-    // as it is a platform's cell's (ActionOrPropertyValue.isLoading))
+    // as it is a platform's cell's (ActionOrPropertyValue.isLoading)). Nor, of a property grouped in COLUMNS, whether
+    // its values are held back: the server sends it once for all its columns, at the empty key, so its entry says it
+    // (GReactFormData.ReactPropertyEntry.emitHeldBack, GFormState.writeColumns), not a column)
     public GPropertyReader[] getPresentationReaders() {
         return new GPropertyReader[] {
                 captionReader, readOnlyReader, backgroundReader, foregroundReader, imageReader, footerReader,
                 commentReader, placeholderReader, patternReader, regexpReader,
                 regexpMessageReader, tooltipReader, valueTooltipReader, propertyCustomOptionsReader, defaultValueReader,
-                pendingReader
+                hasColumnGroupObjects() ? null : pendingReader
         };
     }
 

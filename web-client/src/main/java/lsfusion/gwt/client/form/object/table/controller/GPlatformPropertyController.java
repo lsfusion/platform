@@ -39,7 +39,7 @@ public abstract class GPlatformPropertyController implements GReactFormData.Plat
     // null for none: what React's rows answer of a platform-drawn column's cell (GReactFormData.PlatformPropertyEntry),
     // and what a call's pick of a selection is made against (GFormController.classicChangeProperty)
     public abstract PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
-    public abstract PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey);
+    public abstract PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key);
 
     // ===== the platform's side of the form's controller of a property (GPropertyController): its values into its
     // view, for the columns the grids show now; any reader of it by that reader's own update of this controller; its

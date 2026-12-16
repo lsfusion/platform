@@ -29,9 +29,9 @@ public interface GPropertyController {
     // ... and the value of a cell - the server's, the client's own on top -, null for none: what a change a call makes is
     // made against - of a selection, the options it picks among (GFormController.classicChangeProperty)
     PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey);
-    // ... and what a reader of the property brings for that cell - of a reader of the column (isColumnAttribute), for
-    // its column -, null for none
-    PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey);
+    // ... and what a reader of the property brings, at the key the reader is read over - a cell's, a column's of a
+    // reader of the column (isColumnAttribute) -, as the view of it keeps it (GTableView.getAttribute): null for none
+    PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key);
     // its own values, the property being the reader of them
     void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial);
     // what labels it: its caption, image, comment, footer (GExtraLabelReader)
@@ -77,7 +77,7 @@ public interface GPropertyController {
         public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
             return null;
         }
-        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
+        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
             return null;
         }
         public void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {

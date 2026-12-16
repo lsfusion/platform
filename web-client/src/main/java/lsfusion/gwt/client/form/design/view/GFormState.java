@@ -191,7 +191,7 @@ public class GFormState {
     // of it with none runs it
     private JavaScriptObject writePanelEntry(GPropertyDraw property) {
         JavaScriptObject entry = newObject();
-        GPropertyReader[] readers = getColumnReaders(property, present(property.getPresentationReaders()));
+        GPropertyReader[] readers = present(property.getPresentationReaders());
         writeColumns(entry, property, form.getColumnKeys(property), (cell, columnKey) -> writeCell(cell, property, GGroupObjectValue.EMPTY, columnKey, readers));
         setField(entry, "kind", "panel");
         writeFacts(entry, property, getPlace(property.getDrawComponent()));
@@ -201,7 +201,7 @@ public class GFormState {
         JavaScriptObject entry = newObject();
         GPropertyDraw property = column.property;
         GPropertyController controller = form.getPropertyController(property);
-        GPropertyReader[] readers = getColumnReaders(property, getReaders(property, true));
+        GPropertyReader[] readers = getReaders(property, true);
         writeColumns(entry, property, column.columnKeys, (target, columnKey) -> emitCellAttributes(target, property, readers,
                 reader -> controller.getAttributeAt(property, reader, columnKey), GValueFormat.JSON));
         setField(entry, "kind", "column");
@@ -231,19 +231,6 @@ public class GFormState {
             push(columns, column);
         }
         setField(entry, "columns", columns);
-    }
-    // ... the readers of each of its columns: all but, of a property grouped in COLUMNS, its mark of the values held
-    // back. Read through the property's controller, the mark is the empty key's for any column (GPendingReader.
-    // getColumnKey), so every column would say it; its entry says it once (writeColumns), as a React view's entry
-    // does, whose columns read their attributes at their own keys, where the mark is not
-    private static GPropertyReader[] getColumnReaders(GPropertyDraw property, GPropertyReader[] readers) {
-        if (!property.hasColumnGroupObjects())
-            return readers;
-        ArrayList<GPropertyReader> columnReaders = new ArrayList<>();
-        for (GPropertyReader reader : readers)
-            if (reader != property.pendingReader)
-                columnReaders.add(reader);
-        return columnReaders.toArray(new GPropertyReader[0]);
     }
     // ... what the property is, what a change of it does - the agent changes it, but not one grouped in COLUMNS, whose
     // column its changeProperty names none of (GReactFormData.readClassicProperty) -, and the kind of the value a change

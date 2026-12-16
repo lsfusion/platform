@@ -3131,7 +3131,8 @@ public class GReactFormData {
             emitPresent(entry, "contextMenu", contextMenu);
         }
         // whether the server holds back the values of a property grouped in COLUMNS: the property's, sent once under the
-        // empty key for all its columns (GPendingReader), so said by its entry - by a column's key it is read as none
+        // empty key for all its columns (GPendingReader), so said by its entry - no column is read for it
+        // (GPropertyDraw.getPresentationReaders)
         void emitHeldBack(JavaScriptObject entry) {
             if (property.hasColumnGroupObjects())
                 emitAttribute(entry, property.pendingReader, values.get(property.pendingReader, GGroupObjectValue.EMPTY), property, GValueFormat.JS);
@@ -3265,11 +3266,10 @@ public class GReactFormData {
             GGroupObjectValue cellKey = getCellKey(fullCurrentKey);
             return cellKey != null ? getValueAt(cellKey) : null;
         }
-        // ... and what a reader of it brings there - a reader of the column, for the column -, as it is drawn (emitCell,
-        // the column's emit)
-        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
-            GGroupObjectValue key = reader.isColumnAttribute(property) ? reader.getColumnKey(property, fullCurrentKey) : getCellKey(fullCurrentKey);
-            return key != null ? values.get(reader, key) : null;
+        // ... and what a reader of it brings, at the reader's key - a cell's, a column's of a reader of the column -, as it
+        // is drawn (emitCell, the column's emit)
+        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
+            return values.get(reader, key);
         }
         // the key of its cell for the edited one, which is what setLoadingValueAt RETURNS: the caller keys the pending
         // change / loading requests by it, comparing them with the keys the server's own delta carries.
@@ -3502,10 +3502,10 @@ public class GReactFormData {
         public PValue getValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
             return platform.getValueAt(property, fullCurrentKey);
         }
-        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
+        public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
             if (values.get(reader) != null)
-                return values.get(reader, reader.getColumnKey(property, fullCurrentKey));
-            return platform.getAttributeAt(property, reader, fullCurrentKey);
+                return values.get(reader, key);
+            return platform.getAttributeAt(property, reader, key);
         }
         public boolean isPropertyShown(GPropertyDraw property) {
             return platform.isPropertyShown(property);

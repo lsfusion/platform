@@ -7568,6 +7568,25 @@ public class GReactFormDataTest extends GWTTestCase {
         assertFalse(flag(field(f.node(), "kindLimit"), "pending"));
     }
 
+    // ... and so it is of one whose column groups are all in PANEL, which has one column, of the empty key - the key the
+    // server sends it under: said by its entry, and by no column
+    public void testAPropertyInColumnsOfAPanelGroupSaysOnItsEntryAloneThatItsValuesAreHeldBack() {
+        Fixture f = Fixture.withColumns();
+        f.kinds.viewType = GClassViewType.PANEL;
+        GFormChanges held = new GFormChanges();
+        put(held, f.perKind, f.one, 1);
+        put(held, f.kindLimit, GGroupObjectValue.EMPTY, 2);
+        put(held, f.perKind.pendingReader, GGroupObjectValue.EMPTY, true);
+        put(held, f.kindLimit.pendingReader, GGroupObjectValue.EMPTY, true);
+        f.apply(held);
+        for (String name : Arrays.asList("perKind", "kindLimit")) {
+            JavaScriptObject entry = field(f.node(), name);
+            assertTrue(name, flag(entry, "pending"));
+            assertEquals(name, 1, length(field(entry, "columns")));
+            assertFalse(name, has(at(field(entry, "columns"), 0), "pending"));
+        }
+    }
+
     // a cell's value and what it is drawn with change that cell alone, in its row; what is read by the column, the
     // column's entry, no row touched
     public void testACellOfAColumnChangesAloneAndAColumnsCaptionTouchesNoRow() {

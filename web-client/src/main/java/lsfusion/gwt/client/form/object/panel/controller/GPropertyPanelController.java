@@ -368,16 +368,12 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         GGroupObjectValue rendererKey = panelController.getRendererKey(property, fullCurrentKey);
         return rendererKey != null && values != null ? values.get(rendererKey) : null;
     }
-    // ... and what a reader brings for it, by the key the reader is read over: a column's reader by the column's key
-    // alone, with no renderer - a row's panel, where the platform draws a property in rows React draws, has none for
-    // the column (GReactFormData.PlatformPropertyEntry) -, a cell's as its renderer reads it (readAttribute)
-    public PValue getAttributeAt(GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
-        if (reader.isColumnAttribute(property)) {
-            NativeHashMap<GGroupObjectValue, PValue> values = attribute(reader);
-            return values != null ? values.get(reader.getColumnKey(property, fullCurrentKey)) : null;
-        }
-        GGroupObjectValue rendererKey = panelController.getRendererKey(property, fullCurrentKey);
-        return rendererKey != null ? readAttribute(reader, rendererKey) : null;
+    // ... and what a reader brings for it, at the key the reader is read over: a cell's, a column's reader's the column's,
+    // with no renderer for it - a row's panel, where the platform draws a property in rows React draws, has none for
+    // the column (GReactFormData.PlatformPropertyEntry)
+    public PValue getAttributeAt(GPropertyReader reader, GGroupObjectValue key) {
+        NativeHashMap<GGroupObjectValue, PValue> values = attribute(reader);
+        return values != null ? values.get(key) : null;
     }
 
     @Override
