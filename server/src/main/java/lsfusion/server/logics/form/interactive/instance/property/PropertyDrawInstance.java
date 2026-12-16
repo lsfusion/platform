@@ -126,11 +126,11 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         PropertyObjectInstance<X> valueProperty = (PropertyObjectInstance<X>) getValueProperty();
 
         InputPropertyValueList<X> list;
-        if(useFilters > 0)
+        if(toDraw != null && useFilters > 0)
             valueProperty = FilterInstance.ifCached(valueProperty, toDraw.getFilters(GroupObjectInstance.NOVIEWUSERFILTER(this), false));
 
         list = (InputPropertyValueList<X>) valueProperty.getInputValueList(toDraw, rMapObjects, valuesGetter, useFilters == 2);
-        if(list == null && useFilters <= 0) // trying to use filters
+        if(list == null && toDraw != null && useFilters <= 0) // trying to use filters
             return getInputValueList(valuesGetter, rMapObjects, 1);
 
         return list;

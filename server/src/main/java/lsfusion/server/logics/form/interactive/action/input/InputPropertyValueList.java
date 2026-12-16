@@ -53,7 +53,9 @@ public class InputPropertyValueList<P extends PropertyInterface> extends InputVa
         ImRevMap<P, KeyExpr> innerKeys = KeyExpr.getMapKeys(getInterfaces());
         ImMap<P, Expr> innerExprs = MapFact.addExcl(innerKeys, DataObject.getMapExprs(mapValues));
 
-        return new InputListExpr<>(innerKeys, property.mapExpr(innerExprs, modifier), getOrderExprs(modifier, innerExprs, asyncMode));
+        // With all objects fixed there is at most one value and no row key to order it by.
+        return new InputListExpr<>(innerKeys, property.mapExpr(innerExprs, modifier),
+                innerKeys.isEmpty() ? MapFact.EMPTYORDER() : getOrderExprs(modifier, innerExprs, asyncMode));
     }
 
     private ImSet<P> getInterfaces() {

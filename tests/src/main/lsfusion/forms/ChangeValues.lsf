@@ -15,25 +15,25 @@ FORM cvForm 'Change values'
 ;
 
 cvValues = DATA LOCAL STRING ();
-cvReadChangeValues INTERNAL 'lsfusion.tests.ReadChangeValuesAction' (STRING, STRING);
+cvReadValues INTERNAL 'lsfusion.tests.ReadChangeValuesAction' (STRING, STRING, STRING);
 
 testChangeValuesOfReadOnly 'A property that cannot be changed is offered no values for a change' () {
     SHOW cvForm NOWAIT {
-        cvReadChangeValues('cvReadOnly', 'a');
+        cvReadValues('cvReadOnly', 'a', 'change');
         assertEquals(cvValues(), 'CANCELED', 'the values for a change of a READONLY property were ' + cvValues());
     };
 }
 
 testChangeValuesOfActionWithNoInput 'A property changed by an action that inputs nothing is offered no values for a change' () {
     SHOW cvForm NOWAIT {
-        cvReadChangeValues('cvMessage', 'a');
+        cvReadValues('cvMessage', 'a', 'change');
         assertEquals(cvValues(), 'CANCELED', 'the values for a change by an action that inputs nothing were ' + cvValues());
     };
 }
 
 testChangeValuesOfInputWithNoList 'A property changed by an input with no list is offered no values for a change' () {
     SHOW cvForm NOWAIT {
-        cvReadChangeValues('cvInput', 'a');
+        cvReadValues('cvInput', 'a', 'change');
         assertEquals(cvValues(), 'CANCELED', 'the values for a change by an input with no list were ' + cvValues());
     };
 }
@@ -42,7 +42,35 @@ testChangeValuesOfPlain 'A property changed by its own input is offered its valu
     cvName() <- 'abc';
     APPLY; // the values come from the database: a change the session has not applied is not among them
     SHOW cvForm NOWAIT {
-        cvReadChangeValues('cvPlain', 'a');
+        cvReadValues('cvPlain', 'a', 'change');
         assertEquals(cvValues(), 'abc', 'the values for a change of a plain property were ' + cvValues());
+    };
+}
+
+// With no row group there are no group filters and the row key of an objects suggestion is empty.
+testObjectsOfFormProperty () {
+    cvName() <- 'abc';
+    SHOW cvForm NOWAIT {
+        cvReadValues('cvPlain', '', 'objects');
+        assertEquals(cvValues(), 'abc', 'objects of a form property were ' + cvValues());
+    };
+}
+
+cvColumnName = DATA STRING (INTEGER);
+FORM cvColumns
+    OBJECTS c = INTEGER
+    PROPERTIES(c) cvColumn = cvColumnName COLUMNS (c)
+    FILTERS cvColumnName(c)
+;
+
+// The column is fixed even when it is the only object of the property.
+testValuesOfColumnProperty () {
+    cvColumnName(1) <- 'first';
+    cvColumnName(2) <- 'second';
+    SHOW cvColumns OBJECTS c = 2 NOWAIT {
+        cvReadValues('cvColumn', '', 'values');
+        assertEquals(cvValues(), 'second', 'values of the second column were ' + cvValues());
+        cvReadValues('cvColumn', '', 'objects');
+        assertEquals(cvValues(), 'second', 'objects of the second column were ' + cvValues());
     };
 }

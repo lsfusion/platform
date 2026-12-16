@@ -152,7 +152,7 @@ public class PropertyObjectInstance<P extends PropertyInterface> extends ActionO
 
     public <X extends PropertyInterface> InputPropertyValueList<?> getInputValueList(GroupObjectInstance toDraw, Result<ImRevMap<P, ObjectInstance>> innerMapping, Function<PropertyObjectInterfaceInstance, ObjectValue> valuesGetter, boolean useFilters) {
         // splitting to grid and not grid objects
-        SFunctionSet<PropertyObjectInterfaceInstance> gridObjects = value -> (value instanceof ObjectInstance && toDraw.objects.contains((ObjectInstance) value));
+        SFunctionSet<PropertyObjectInterfaceInstance> gridObjects = value -> toDraw != null && value instanceof ObjectInstance && toDraw.objects.contains((ObjectInstance) value);
         ImMap<P, PropertyObjectInterfaceInstance> outerMapping = mapping.filterFnValues(new NotFunctionSet<>(gridObjects));
 
         InputPropertyListEntity<X, P> inputList = (InputPropertyListEntity<X, P>) property.getInputList(getParamExprs(property, outerMapping), innerMapping != null || useFilters);

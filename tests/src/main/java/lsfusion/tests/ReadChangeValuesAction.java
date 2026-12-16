@@ -14,33 +14,27 @@ import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
 import java.sql.SQLException;
-import java.util.Iterator;
 
-// the values a client is offered for a change of a property of the form the action runs in, asked for as the client
-// asks while the user types into the property (RemoteForm.getAsyncValues) - what a custom view's getValues 'change'
-// reads. They are written into cvValues one per line, or CANCELED, which is what the client is answered with when
-// there is no list to offer
+// What a custom view's getValues reads from the open form, one value per line or CANCELED for no list.
 public class ReadChangeValuesAction extends InternalAction {
-    private final ClassPropertyInterface propertyInterface;
-    private final ClassPropertyInterface valueInterface;
 
     public ReadChangeValuesAction(ScriptingLogicsModule LM, ValueClass... classes) {
         super(LM, classes);
-        Iterator<ClassPropertyInterface> interfaces = getOrderInterfaces().iterator();
-        propertyInterface = interfaces.next();
-        valueInterface = interfaces.next();
     }
 
     @Override
     public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         FormInstance form = context.getFormInstance(false, true);
-        Async[] asyncs = form.getAsyncValues(form.getPropertyDraw((String) context.getKeyValue(propertyInterface).getValue()),
-                MapFact.EMPTY(), ServerResponse.CHANGE, (String) context.getKeyValue(valueInterface).getValue(), 20, false,
-                () -> true, form.context, context.stack);
+        String mode = (String) getParam(2, context);
+        Async[] asyncs = form.getAsyncValues(form.getPropertyDraw((String) getParam(0, context)),
+                MapFact.EMPTY(), mode, (String) getParam(1, context), 20, false, () -> true, form.context, context.stack);
 
         StringBuilder values = new StringBuilder();
-        for (Async async : asyncs)
+        for (Async async : asyncs) {
+            if (ServerResponse.OBJECTS.equals(mode) && !MapFact.EMPTY().equals(async.key))
+                throw new RuntimeException("Expected an empty row key, got " + async.key);
             values.append(values.length() > 0 ? "\n" : "").append(async == Async.CANCELED ? "CANCELED" : async.displayString);
+        }
         try {
             findProperty("cvValues[]").change(values.toString(), context);
         } catch (ScriptingErrorLog.SemanticErrorException e) {
