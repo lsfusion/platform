@@ -1349,8 +1349,7 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                         else
                             orderSeeks = (SeekOrderObjects) seeks;
 
-                        if (!orders.starts(orderSeeks.values.keys())) // если не "хватает" спереди ключей, дочитываем
-                            orderSeeks = orderSeeks.readValues(sql, env, modifier, baseClass, reallyChanged);
+                        orderSeeks = readOrderValues(orderSeeks, sql, env, modifier, baseClass, reallyChanged);
 
                         if (direction == DIRECTION_CENTER) { // оптимизируем если HOME\END, то читаем одним запросом
                             if (orderSeeks.values.isEmpty()) {
@@ -1449,8 +1448,17 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
     }
 
     public ImOrderMap<ImMap<ObjectInstance, DataObject>, ImMap<OrderInstance, ObjectValue>> seekObjects(SQLSession sql, QueryEnvironment env, Modifier modifier, BaseClass baseClass, int readSize) throws SQLException, SQLHandledException {
-        SeekOrderObjects orderSeeks = new SeekOrderObjects(keys.getValue(keys.indexOf(getGroupObjectValue())), false);
+        ImMap<OrderInstance, ObjectValue> orderKey = keys.get(getGroupObjectValue());
+        SeekOrderObjects orderSeeks = orderKey != null ? new SeekOrderObjects(orderKey, false) :
+                readOrderValues(SEEK_PREV(), sql, env, modifier, baseClass, null); // keys are not read for a panel (and may not have the current object)
         return orderSeeks.executeOrders(sql, env, modifier, baseClass, readSize, true, null);
+    }
+
+    private SeekOrderObjects readOrderValues(SeekOrderObjects orderSeeks, SQLSession sql, QueryEnvironment env, Modifier modifier, BaseClass baseClass, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
+        if (!orders.starts(orderSeeks.values.keys())) // if there are not enough keys at the front, we read on
+            return orderSeeks.readValues(sql, env, modifier, baseClass, reallyChanged);
+
+        return orderSeeks;
     }
 
     public ImOrderSet<ImMap<ObjectInstance, DataObject>> createObjects(DataSession session, FormInstance form, int quantity, ExecutionStack stack) throws SQLException, SQLHandledException {
