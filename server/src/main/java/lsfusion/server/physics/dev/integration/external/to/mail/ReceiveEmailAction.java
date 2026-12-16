@@ -16,6 +16,8 @@ import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 import org.apache.log4j.Logger;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import static lsfusion.base.BaseUtils.trim;
 import static lsfusion.base.BaseUtils.trimToEmpty;
@@ -59,6 +61,9 @@ public class ReceiveEmailAction extends InternalAction {
             if(accountResult.isEmpty())
                 logError(context, localize("{mail.disabled}"));
 
+            // an error in one account should not stop receiving mail for the others, so the failed accounts are reported after the loop
+            List<String> failedAccounts = new ArrayList<>();
+            Exception firstFailure = null;
             for (int i = 0, size = accountResult.size(); i < size; i++) {
                 String user = null;
                 try {
@@ -67,7 +72,7 @@ public class ReceiveEmailAction extends InternalAction {
                     String receiveHost = trim((String) accountValues.get("receiveHostAccount").getValue());
                     if (receiveHost == null) {
                         logError(context, localize("{mail.pop3.host.not.specified.letters.will.not.be.received}"));
-                        return;
+                        continue;
                     }
                     Integer receivePort = (Integer) accountValues.get("receivePortAccount").getValue();
                     user = trimToEmpty((String) accountValues.get("nameAccount").getValue());
@@ -86,9 +91,13 @@ public class ReceiveEmailAction extends InternalAction {
                 } catch (Exception e) {
                     String message = localize("{mail.failed.to.receive.mail}") + ", account: " + user;
                     logger.error(message, e);
-                    throw new RuntimeException(message, e);
+                    failedAccounts.add(user);
+                    if (firstFailure == null)
+                        firstFailure = e;
                 }
             }
+            if (firstFailure != null)
+                throw new RuntimeException(localize("{mail.failed.to.receive.mail}") + ", accounts: " + String.join(", ", failedAccounts), firstFailure);
         } else {
             logger.info("Email Server disabled, change serverComputer() to enable");
         }
