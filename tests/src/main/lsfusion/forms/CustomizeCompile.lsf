@@ -22,6 +22,13 @@ testCcFormCodeErrorLine () {
     assertTrue(extendCodeError() LIKE '%NSNAME:2:%ccNoSuchProperty%', 'The error on the second line of the form code names another: ' + (OVERRIDE extendCodeError(), 'nothing'));
 }
 
+// a form's code embedding the form into itself - FORMS of the form's name, which there is the code's copy - is an error
+// of the code: the compile copied the form into itself and failed with an internal error
+testCcFormCodeEmbedsItself () {
+    compileFormExtendCode(ccFormName(), NULL, 'EXTEND FORM ccForm EXTEND FORMS ccForm;');
+    assertTrue(extendCodeError() LIKE '%can\'t embed form %ccForm\', which is or embeds %ccForm\'%', 'The form code embedding the form into itself was not refused: ' + (OVERRIDE extendCodeError(), 'nothing'));
+}
+
 testCcFormCode () {
     compileFormExtendCode(ccFormName(), NULL, ccBadFormCode());
     assertTrue(extendCodeError() LIKE '%ccNoSuchProperty%', 'The error of the form code should name the missing property');

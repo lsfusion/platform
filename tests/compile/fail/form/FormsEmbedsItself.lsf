@@ -1,0 +1,11 @@
+MODULE FormsEmbedsItself;
+
+REQUIRE System;
+
+// FORMS of the form itself, or of a form made of it, would make the form contain itself: the compiler copied the form
+// into itself and failed (an assertion, without assertions a stack overflow later) instead of an error at the entry
+FORM formsEmbedsItself;
+EXTEND FORM formsEmbedsItself EXTEND FORMS formsEmbedsItself;
+
+FORM formsEmbedsItselfOuter FORMS formsEmbedsItself;
+EXTEND FORM formsEmbedsItself FORMS formsEmbedsItselfOuter;

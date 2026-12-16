@@ -322,6 +322,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("can't move component '%s' to it's subcomponent '%s'", movingComponent, movedToComponent));
     }
 
+    public void emitFormEmbedsItselfError(ScriptParser parser, String formName, String addFormName) throws SemanticErrorException {
+        emitSimpleError(parser, format("form '%s' can't embed form '%s', which is or embeds '%s'", formName, addFormName, formName));
+    }
+
     public void emitRemoveMainContainerError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "can't remove main container");
     }

@@ -86,6 +86,8 @@ public class ScriptingFormEntity {
     public void addScriptingForm(boolean extend, String addFormName, String renameForm, Map<String, String> objectsMapping, Map<String, String> propertiesMapping,
                                  Map<String, String> filterGroupsMapping, Map<String, String> componentsMapping, Version version) throws ScriptingErrorLog.SemanticErrorException {
         FormEntity addForm = LM.findForm(addFormName);
+        if(addForm.isOrHasExEntity(form))
+            LM.getErrLog().emitFormEmbedsItselfError(LM.getParser(), form.getCanonicalName(), addForm.getCanonicalName());
         FormView addFormView = addForm.view;
 
         ObjectMapping mapping = new ObjectMapping(form, addForm, renameForm, objectsMapping, propertiesMapping, filterGroupsMapping, componentsMapping, extend, version);

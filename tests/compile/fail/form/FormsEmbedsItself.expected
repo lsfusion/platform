@@ -1,0 +1,2 @@
+FormsEmbedsItself:8:44 form 'FormsEmbedsItself.formsEmbedsItself' can't embed form 'FormsEmbedsItself.formsEmbedsItself', which is or embeds 'FormsEmbedsItself.formsEmbedsItself'
+FormsEmbedsItself:11:37 form 'FormsEmbedsItself.formsEmbedsItself' can't embed form 'FormsEmbedsItself.formsEmbedsItselfOuter', which is or embeds 'FormsEmbedsItself.formsEmbedsItself'
