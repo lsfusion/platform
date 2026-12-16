@@ -2917,6 +2917,32 @@ public class GFormControllerTest extends GWTTestCase {
             takeDown(placement); // ... and with it what the tree drawn again asked to tell the server, which is not there
         }
     }
+    // ... and two <Platform>s given one element - their refs merged - each take their own view down: a host's cleanup
+    // undoes the placement of its own name
+    public void testTwoPlatformsGivenOneElementEachTakeTheirOwnViewDown() {
+        GForm form = form("merged");
+        GContainer board = container(2, "board", form.mainContainer), first = container(3, "first", board), second = container(4, "second", board);
+        board.custom = "Board"; board.react = true; // NEW board { custom = 'Board'; NEW first { custom = NULL; } NEW second { custom = NULL; } }
+        first.platformDrawn = true;
+        second.platformDrawn = true;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = new GFormController(null, null, formContainer(), form, false, "merged", 0, null);
+        JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
+        Element host = Document.get().createDivElement();
+        try {
+            place(placement, "first", host, null, null);
+            Node firstView = host.getChild(0);
+            place(placement, "second", host, null, null);
+            assertEquals(2, host.getChildCount());
+            unplace(placement, "first", host, null);
+            assertEquals(1, host.getChildCount());
+            assertNotSame(firstView, host.getChild(0));
+            unplace(placement, "second", host, null);
+            assertEquals(0, host.getChildCount());
+        } finally {
+            takeDown(placement);
+        }
+    }
     // what a React container's view hands its component's tree to place with and to be told by (ReactRoot's context)
     private static native JavaScriptObject placement(Object view) /*-{
         return view.@lsfusion.gwt.client.form.design.view.ReactContainerView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view;
