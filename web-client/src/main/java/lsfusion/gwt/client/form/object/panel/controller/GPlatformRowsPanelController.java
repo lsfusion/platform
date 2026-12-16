@@ -210,16 +210,10 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
     }
 
     @Override
-    public GGroupObjectValue getFocusKey(ArrayList<GGroupObjectValue> keys) {
+    public GGroupObjectValue getFocusRow() {
         // focus belongs to the CURRENT row, never to whichever row happened to be placed first - and the projection
-        // already knows which that is, including right after the view changed it optimistically. In its first column,
-        // as in the form's panel
-        GGroupObjectValue rowKey = formController.getGroupController(group).getSelectedKey();
-        if (rowKey != null)
-            for (GGroupObjectValue key : keys)
-                if (rowKey.equals(getRowKey(key)))
-                    return key;
-        return null;
+        // already knows which that is, including right after the view changed it optimistically
+        return formController.getGroupController(group).getSelectedKey();
     }
 
     // ---- hosts, registered by the react view as it renders rows ----

@@ -79,11 +79,11 @@ public abstract class PanelRenderer {
         return value.rowKey;
     }
 
-    // the key its controller files it under. Not another key: by the strategy's contract a renderer has a ROW only when
-    // it is drawn per row, and then the key is the row's - with the column's, of a property grouped in COLUMNS, the
-    // cell's key -; otherwise the column is
+    // the key its controller files it under: its value's (ActionOrPropertyValue.getFullKey). By the strategy's contract a
+    // renderer has a ROW only when it is drawn per row, and then the key is the row's - with the column's, of a property
+    // grouped in COLUMNS, the cell's key -; otherwise the column is
     public GGroupObjectValue getRendererKey() {
-        return value.rowKey != null ? GGroupObjectValue.getFullKey(value.rowKey, value.columnKey) : value.columnKey;
+        return value.getFullKey();
     }
 
     public abstract ComponentViewWidget getComponentViewWidget();

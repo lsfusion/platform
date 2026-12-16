@@ -4530,19 +4530,22 @@ public class GFormControllerTest extends GWTTestCase {
     private static Widget rowWidget(GPlatformRowsPanelController panel, GPropertyDraw property, GGroupObjectValue key) {
         return rowRenderer(panel, property, key).getComponentViewWidget().getShowingWidget();
     }
-    // focus follows the group's current row, whether the server or the React side chooses it, regardless of key order
+    // focus - and the property's bindings with it - follows the group's current row, whether the server or the React
+    // side chooses it: that row's renderer takes them
     public void testARowPanelFocusFollowsTheCurrentRow() {
         RowsForm rows = new RowsForm();
         GFormController controller = rows.controller();
         GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
-        ArrayList<GGroupObjectValue> reversed = new ArrayList<>(Arrays.asList(rows.two, rows.one));
-        assertEquals(rows.one, panel.getFocusKey(reversed));
+        assertEquals(rows.one, panel.getFocusRow());
+        assertSame(rowWidget(panel, rows.qty, rows.one), panel.getBindingWidget(rows.qty));
         GFormChanges current = new GFormChanges();
         current.objects.put(rows.group, rows.two);
         controller.applyRemoteChanges(current, 1);
-        assertEquals(rows.two, panel.getFocusKey(new ArrayList<>(Arrays.asList(rows.one, rows.two))));
+        assertEquals(rows.two, panel.getFocusRow());
+        assertSame(rowWidget(panel, rows.qty, rows.two), panel.getBindingWidget(rows.qty));
         controller.getGroupController(rows.group).changeCurrentKey(rows.one);
-        assertEquals(rows.one, panel.getFocusKey(reversed));
+        assertEquals(rows.one, panel.getFocusRow());
+        assertSame(rowWidget(panel, rows.qty, rows.one), panel.getBindingWidget(rows.qty));
     }
     // optimistic rows live in GReactFormData before any server answer; publishing their add and delete also reconciles
     // the platform's renderers, without replacing those of the rows that stay
@@ -4564,7 +4567,7 @@ public class GFormControllerTest extends GWTTestCase {
             panel.place("i.qty", rows.three, rows.qty, hostThree.getElement());
             assertTrue(hostThree.getElement().isOrHasChild(rowValue(added).getElement()));
             assertNull(rowValue(added).getValue()); // the server has sent no value for the optimistic row
-            assertEquals(rows.three, panel.getFocusKey(new ArrayList<>(Arrays.asList(rows.one, rows.two, rows.three))));
+            assertEquals(rows.three, panel.getFocusRow());
             assertSame(one, assertRowRenderer(controller, rows, rows.one, hostOne, 1));
             assertSame(two, assertRowRenderer(controller, rows, rows.two, hostTwo, 2));
 

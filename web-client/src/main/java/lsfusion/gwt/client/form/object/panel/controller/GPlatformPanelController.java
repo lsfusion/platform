@@ -91,8 +91,9 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     // a hidden property with no binding to carry
     public abstract boolean isSingleRenderer(GPropertyDraw property);
 
-    // the key that focus goes to, or null when there is nothing to focus
-    public abstract GGroupObjectValue getFocusKey(ArrayList<GGroupObjectValue> keys);
+    // the row of the renderers focus goes to, the first of them drawn (GPropertyPanelController.getFocusRenderer): null of
+    // renderers with no row of their own (getRowKey)
+    public abstract GGroupObjectValue getFocusRow();
 
     @Override
     public void updateLoadings(GLoadingReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {

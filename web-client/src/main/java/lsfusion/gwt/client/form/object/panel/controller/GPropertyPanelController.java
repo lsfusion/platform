@@ -261,20 +261,21 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     public void onBinding(Event event) {
         getFocusRenderer().onBinding(event);
     }
-    // the renderer focus goes to, and the property's keys with it: the one there is, or the one of the key the panel
-    // says among those drawn - the first column, or the CURRENT row's -: a column its SHOWIF hides has no renderer;
-    // null where there is none
+    // the renderer focus goes to, and the property's keys with it: the one there is, or the first drawn - a column its
+    // SHOWIF hides has none - of the row the panel says, the CURRENT one, any where its renderers have no row; null
+    // where there is none
     private PanelRenderer getFocusRenderer() {
         if (renderers == null || renderers.isEmpty())
             return null;
         if (rendererKeys == null)
             return renderers.firstValue();
-        ArrayList<GGroupObjectValue> drawnKeys = new ArrayList<>();
-        for (GGroupObjectValue rendererKey : rendererKeys)
-            if (renderers.containsKey(rendererKey))
-                drawnKeys.add(rendererKey);
-        GGroupObjectValue focusKey = panelController.getFocusKey(drawnKeys);
-        return focusKey != null ? renderers.get(focusKey) : null;
+        GGroupObjectValue focusRow = panelController.getFocusRow();
+        for (GGroupObjectValue rendererKey : rendererKeys) {
+            PanelRenderer renderer = renderers.get(rendererKey);
+            if (renderer != null && GwtSharedUtils.nullEquals(focusRow, panelController.getRowKey(rendererKey)))
+                return renderer;
+        }
+        return null;
     }
 
     @Override
@@ -322,14 +323,11 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         return showIfs == null || PValue.getBooleanValue(showIfs.get(columnKey));
     }
 
-    // the keys the property is drawn for: the panel controller turns the server's column keys into them
+    // the keys the property is drawn for: the panel controller turns the server's column keys into them - and whether
+    // these are different keys from the ones the renderers stand for, so a caller that reconciles on key changes can
+    // tell them from the far more common update that only carried values
     public boolean updateKeys(ArrayList<GGroupObjectValue> columnKeys) {
-        return setRendererKeys(panelController.getRendererKeys(columnKeys));
-    }
-
-    // returns whether these are different keys from the ones the renderers stand for, so a caller that reconciles on
-    // key changes can tell them from the far more common update that only carried values
-    public boolean setRendererKeys(ArrayList<GGroupObjectValue> rendererKeys) {
+        ArrayList<GGroupObjectValue> rendererKeys = panelController.getRendererKeys(columnKeys);
         if (GwtSharedUtils.nullEquals(this.rendererKeys, rendererKeys))
             return false;
 

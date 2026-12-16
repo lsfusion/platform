@@ -98,7 +98,7 @@ public final class GPlatformFormPanelController extends GPlatformPanelController
     }
 
     @Override
-    public GGroupObjectValue getFocusKey(ArrayList<GGroupObjectValue> keys) {
-        return keys != null && !keys.isEmpty() ? keys.get(0) : null;
+    public GGroupObjectValue getFocusRow() {
+        return null; // its renderers have no row: the first column's gets the focus
     }
 }
