@@ -12,7 +12,6 @@ import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.async.GAsyncEventExec;
 import lsfusion.gwt.client.form.property.async.GAsyncInput;
-import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 
 import java.util.ArrayList;
@@ -64,6 +63,21 @@ public class GPropertyProjection {
     public static String getTypeName(GPropertyDraw property, GValueFormat format) {
         return property.select != null ? "string" : format.getTypeName(property.getRenderType(RendererType.SIMPLE));
     }
+    // ... and what a change of it is - the call a view makes for what the platform's cell does on it: a value given
+    // ('input', change(value)) - typed against the list of values the platform suggests ('list', getValues(text,
+    // {mode: 'change'}), then change(value)) -, or the change run with none ('exec', exec(): a form opened, an action
+    // run); none where it has no change, nor where no call can make it: an action that asks a value first, which no
+    // call can give. A value is given where the change takes one as a call gives it (externalChangeType, by which
+    // change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send
+    public static String getChangeKind(GPropertyDraw property) {
+        if (!property.hasChangeAction)
+            return null;
+        if (property.getExternalChangeType() == null)
+            return "exec";
+        if (property.isAction())
+            return null;
+        return property.getInputList() != null ? "list" : "input";
+    }
     public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
         setField(entry, "type", getTypeName(property, format));
         // ... and the class of its value as the language spells it: NUMERIC[14,2], DATE, TBOOLEAN, a custom class's name
@@ -71,20 +85,7 @@ public class GPropertyProjection {
         // whether it is an action - which a change runs, the platform drawing it as a button: there while it is
         if (property.isAction())
             setField(entry, "action", true);
-        // what a change of it is - the call a view makes for what the platform's cell does on it: a value given
-        // ('input', change(value)) - typed against the list of values the platform suggests ('list', getValues(text,
-        // {mode: 'change'}), then change(value)) -, or the change run with none ('exec', exec(): a form opened, an action
-        // run); none where it has no change, nor where no call can make it: an action that asks a value first, which no
-        // call can give. A value is given where the change takes one as a call gives it (externalChangeType, by which
-        // change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send
-        if (property.hasChangeAction) {
-            boolean takesValue = property.getExternalChangeType() != null;
-            if (!takesValue || !property.isAction()) {
-                GAsyncEventExec asyncExec = property.getAsyncEventExec(GEditBindingMap.CHANGE);
-                setField(entry, "change", !takesValue ? "exec"
-                        : asyncExec instanceof GAsyncInput && ((GAsyncInput) asyncExec).inputList != null ? "list" : "input");
-            }
-        }
+        emitPresent(entry, "change", getChangeKind(property));
         // whether a change of it - for an action, running it - asks the user first (CONFIRM, the design's askConfirm),
         // and with what: the platform's own editor and button ask, a view's call does not, so a view asks itself
         setField(entry, "askConfirm", property.askConfirm);
