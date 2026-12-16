@@ -286,8 +286,8 @@ The form sees this selection as it sees the selection in the platform's table: t
 is the active property ([`ACTIVE PROPERTY`](ACTIVE_operator.md)), and the form's
 [`SELECT` and `SELECT PROPERTY` events](Event_block.md) occur.
 
-A column the form does not show now — its entry is `hidden` — cannot be made current, and a name that is not a column
-is refused. A group of a tree has no selection: its `change` takes a row only, with no `selection` but `'keep'`.
+A column the form does not show now — its entry is `hidden` — cannot be made current, nor can one the grid's keys skip —
+its entry's [`focusable`](React_projection.md#column-layout) is `false` —, and a name that is not a column is refused. A group of a tree has no selection: its `change` takes a row only, with no `selection` but `'keep'`.
 `useSeekOnScroll` moves the current row with `'keep'`, as a scroll of the platform's table
 leaves its selection.
 

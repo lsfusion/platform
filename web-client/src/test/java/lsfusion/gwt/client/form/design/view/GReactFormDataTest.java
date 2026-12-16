@@ -6977,7 +6977,8 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // ... and what it does not take is refused, saying why, with nothing handed to the form: a column that is none of
-    // the grid's - a panel property, an action, an unknown name, no name -, one the form does not show now, a selection
+    // the grid's - a panel property, an action, an unknown name, no name -, one the form does not show now, one the
+    // grid's keys skip, a selection
     // or an edge that is none; and an edge or a selection asked of a group that is no grid a view draws - a tree's
     // group, by its member and by the form's controller, the platform's rows by the form's controller
     public void testAGridsSelectionRefusesWhatItDoesNotTake() {
@@ -6994,6 +6995,12 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("controller.items.properties.change(): takes the name of the column, as a string", refusedWith(properties, "change", parse("5")));
         f.apply(drop(f.price));
         assertRefusal("controller.items.properties.change(): 'price' is not shown by the form now", refusedWith(properties, "change", "price"));
+        // a column the grid's keys skip, which the platform's grid does not make current either (GGridTable.readColumn)
+        Fixture skipped = new Fixture(fixture -> fixture.quantity.focusable = false);
+        int skippedEdits = skipped.edits.size();
+        assertEquals("controller.items.properties.change(): 'quantity' is a column the grid's keys skip (focusable = FALSE): it is not made current",
+                refusedWith(field(field(skipped.sa.controller, "items"), "properties"), "change", "quantity"));
+        assertEquals(skippedEdits, skipped.edits.size());
         assertEquals("controller.items.properties.change(): 'selection' must be 'start', 'extend' or 'keep'",
                 refusedWith(properties, "change", "quantity", parse("{\"selection\": \"all\"}")));
         assertRefusal("controller.items.change(): unknown field 'column'", refusedWith(items, "change", f.row("1"), parse("{\"column\": \"price\"}")));

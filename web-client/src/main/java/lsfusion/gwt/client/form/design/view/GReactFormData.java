@@ -2158,13 +2158,17 @@ public class GReactFormData {
             String errorPrefix = controllerPrefix(surface);
             return changeGridColumn(errorPrefix, node.group, this, name, options);
         }
-        // the column a call names, one the form shows now, by the name its entry has on the group's node
+        // the column a call names, one the form shows now and the grid's keys do not skip (focusable = FALSE), as the
+        // platform's grid takes one (GGridTable.readColumn), by the name its entry has on the group's node
         @Override
         public int readColumn(String errorPrefix, String name) {
             ArrayList<ReactColumnPropertyEntry> columns = getColumns();
             for (int i = 0; i < columns.size(); i++)
                 if (columns.get(i).name.equals(name)) {
-                    columns.get(i).checkShown(errorPrefix);
+                    ReactColumnPropertyEntry column = columns.get(i);
+                    column.checkShown(errorPrefix);
+                    if (!GGridPropertyTable.isFocusable(column.property))
+                        throw refusal(errorPrefix + "'" + name + "' is a column the grid's keys skip (focusable = FALSE): it is not made current");
                     return i;
                 }
             throw refusal(errorPrefix + (name == null ? "takes the name of the column, as a string"
