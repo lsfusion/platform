@@ -476,9 +476,14 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         boolean mcp = isMCP(options);
         return runControllerRequest(stack, (env, context) -> {
             dropResult(la.action, env, getControllerBL().LM); // persistent (form) session may carry a stale result; harmless no-op on a fresh (navigator) session
-            ExternalRequest.Param[] toolParams = mcp ? readMCPParams(params) : null;
-            la.execute(env, stack, mcp ? CallHTTPAction.getParams(env.getSession(), la, toolParams) : bindParams(env, la, params));
-            return mcp ? readMCPResult(env, la.action, context, getUnboundNote(la, toolParams.length)) : readControllerResult(env, la.action, context);
+            if (mcp) {
+                ExternalRequest.Param[] toolParams = readMCPParams(params);
+                la.execute(env, stack, CallHTTPAction.getParams(env.getSession(), la, toolParams));
+                return readMCPResult(env, la.action, context, getUnboundNote(la, toolParams.length));
+            } else {
+                la.execute(env, stack, bindParams(env, la, params));
+                return readControllerResult(env, la.action, context);
+            }
         });
     }
 
