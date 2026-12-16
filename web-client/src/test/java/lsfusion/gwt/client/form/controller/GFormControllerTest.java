@@ -4120,6 +4120,30 @@ public class GFormControllerTest extends GWTTestCase {
             RootPanel.get().remove(hostOne); RootPanel.get().remove(hostTwo);
         }
     }
+    // Suggestions for the second row's editor must keep both its row and its column while the first row is current.
+    public void testARowRendererLooksUpItsOwnCell() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        rows.deliver();
+        GFormController controller = rows.controller();
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7), eight = new GGroupObjectValue(90, 8);
+        controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
+        GGroupObjectValue cell = GGroupObjectValue.getFullKey(rows.two, eight);
+        ActionOrPropertyPanelValue editor = rowValue(rowRenderer(controller.getRowsPanelController(rows.qty), rows.qty, cell));
+        server = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof GetPriorityAsyncValues || action instanceof GetAsyncValues;
+            }
+        };
+        editor.getAsyncValues("2", GEditBindingMap.CHANGE, controller.getJSCallback(null, null), 0);
+        server.callbacks.get(0).onSuccess(new ListResult(null)); // retry the same lookup on the form's queue
+        server.callbacks.get(1).onSuccess(new ListResult(new ArrayList<>(Collections.singletonList(GAsync.CANCELED))));
+        assertEquals(cell, ((GetPriorityAsyncValues) server.actions.get(0)).columnKey);
+        assertEquals(cell, ((GetAsyncValues) server.actions.get(1)).columnKey);
+        assertEquals(rows.one, controller.getGroupController(rows.group).getSelectedKey());
+    }
+
     // Cancelling an async input reports no request, so the platform must leave no loading mark behind.
     public void testACancelledAsyncInputReportsNoRequestWithoutLoading() {
         RowsForm rows = new RowsForm();

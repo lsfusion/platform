@@ -211,6 +211,27 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // ... and into the selection the platform draws in a row a React view places it in: that row's value, though
+    // another row is the current one - the cell of the editor, not of the current object
+    @Test
+    public void aValuePastedIntoASelectionPlacedInARow() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectPlaced");
+        view.waitFor("data.o.list.length === 2 && data.o.list[0].current");
+        Locator rows = form.locator(".ui-select-row");
+        Locator editor = rows.nth(1).locator(".panel-renderer-value");
+        idle();
+        editor.evaluate("e => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', 'Lost');"
+                + " e.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true})); }");
+        assertThat(rows.nth(1).getByLabel("Lost", new Locator.GetByLabelOptions().setExact(true))).isChecked();
+        assertThat(rows.nth(0).getByLabel("New", new Locator.GetByLabelOptions().setExact(true))).isChecked();
+        assertEquals(true, view.value("data.o.list[0].current"));
+        save(form);
+        check("UiSelect.uiSelectCheckStatus", orders[1], "Lost");
+        check("UiSelect.uiSelectCheckStatus", orders[0], "New");
+        close(form);
+    }
+
     // the current cell of a selection copied, no row selected: its value, as the server copies the rows selected - not
     // the options the cell holds
     @Test

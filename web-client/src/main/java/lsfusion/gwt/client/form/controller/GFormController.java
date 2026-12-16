@@ -2098,10 +2098,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 String sCell = i < sRow.size() ? sRow.get(i) : null;
                 String pCell = i < pRow.size() ? pRow.get(i) : null;
 
-                GType externalType = property.getPasteChangeType();
-                if (externalType == null)
-                    externalType = property.getPasteType();
-                valueRow.add(PValue.convertFileValueBack(property.parsePaste(sCell, externalType, pCell)));
+                valueRow.add(parsePasteCell(property, sCell, pCell));
                 rawValueRow.add(sCell);
             }
             values.add(valueRow);
@@ -2161,12 +2158,28 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
     }
 
+    // a cell's pasted text as the server takes it, of a table pasted or of one cell: parsed by the type the property's
+    // change takes a paste in, else by its paste type, and put as the server reads it (PValue.convertFileValueBack)
+    private static Serializable parsePasteCell(GPropertyDraw property, String text, String pattern) {
+        GType type = property.getPasteChangeType();
+        return PValue.convertFileValueBack(property.parsePaste(text, type != null ? type : property.getPasteType(), pattern));
+    }
+
+    // The grid and the form panel edit the current object. A panel editor of a list property has its own row,
+    // so a column alone cannot address its cell for a paste or a lookup.
+    private static boolean isRowPanel(EditContext editContext) {
+        return editContext.isPanel() && editContext.getProperty().isList;
+    }
+
     public void pasteValue(ExecuteEditContext editContext, String sValue, boolean forceGroupChange) {
         GPropertyDraw property = editContext.getProperty();
         GType externalType = property.getPasteChangeType();
         String pattern = editContext.getUpdateContext().getPattern();
         if(externalType != null) {
             changeProperty(editContext, property.parsePaste(sValue, externalType, pattern), forceGroupChange, GEventSource.PASTE, null);
+        } else if (isRowPanel(editContext)) {
+            Serializable value = parsePasteCell(property, sValue, pattern); // before the key, which sends what waits
+            syncResponseDispatch(new PasteValue(property.ID, getFullCurrentKey(property, editContext.getFullKey()), value, sValue));
         } else {
             ArrayList<GPropertyDraw> propertyList = new ArrayList<>();
             propertyList.add(property);
@@ -3865,7 +3878,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public void getAsyncValues(String value, EditContext editContext, String actionSID, AsyncCallback<GAsyncResult> callback, int increaseValuesNeededCount) {
-        getAsyncValues(value, editContext.getProperty(), editContext.getColumnKey(), actionSID, callback, increaseValuesNeededCount);
+        GGroupObjectValue key = isRowPanel(editContext) ? editContext.getFullKey() : editContext.getColumnKey();
+        getAsyncValues(value, editContext.getProperty(), key, actionSID, callback, increaseValuesNeededCount);
     }
 
     public static class GAsyncResult {

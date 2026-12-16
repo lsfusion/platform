@@ -31,6 +31,7 @@ FORM uiRcBoard 'Columns'
     PROPERTIES(i) READONLY name = uiRcName
     PROPERTIES(i, k) qty = uiRcQty COLUMNS (k) HEADER uiRcKindName(k) SHOWIF NOT uiRcKindHidden(k) APPLY
     PROPERTIES(i, k) note = uiRcNote NOCUSTOM COLUMNS (k) APPLY
+    PROPERTIES(i, k) stamp = uiRcNote NOCUSTOM COLUMNS (k) ON CHANGE { uiRcNote(i, k) <- 999; APPLY; }
     PROPERTIES() uiRcHideA
     FILTERS uiRcShown(i)
     ORDERS name

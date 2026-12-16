@@ -11,6 +11,7 @@ function UiRcBoard(props) {
             <span className="ui-rc-name">{row.name.value}</span>
             {qty.columns.map(c => <span key={c.key} className="ui-rc-qty">{String(row.qty[c.key].value)}</span>)}
             {note.columns.map(c => <Platform key={c.key} name="i.note" row={row} column={c} className="ui-rc-note"/>)}
+            {data.i.stamp.columns.map(c => <Platform key={c.key} name="i.stamp" row={row} column={c} className="ui-rc-stamp"/>)}
         </div>)}
     </div>;
 }

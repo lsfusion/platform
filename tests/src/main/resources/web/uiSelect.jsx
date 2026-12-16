@@ -1,9 +1,11 @@
 // the React views of UiSelect.lsf, which UiSelectIT drives in the browser - no build: the server transforms them when it
 // serves them
 
-// a React view placing what the platform draws: the panel's selections and, per row, the row's
+// a React view placing what the platform draws: the panel's selections and, per row, the row's; it hands on what it is
+// given as it draws, window.uiSelectData, for the test to read
 function UiSelectPlaced(props) {
     const { Platform } = window.lsfusion;
+    window.uiSelectData = props.data;
     return <div>
         <div className="ui-select-panel"><Platform name="o.panelStatus"/></div>
         <div className="ui-select-fn"><Platform name="o.fnStatus"/></div>

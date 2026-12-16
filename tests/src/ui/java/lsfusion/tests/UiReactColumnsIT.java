@@ -72,6 +72,26 @@ public class UiReactColumnsIT extends UiTest {
         close(form);
     }
 
+    // Pasting into an editor whose ON CHANGE takes no input must run it for that cell, even off the current row.
+    @Test
+    public void pasteRunsChangeForTheEditorsCell() throws Exception {
+        String s = seed();
+        Locator form = open("UiReactColumns.uiRc", "UiReactColumns.uiRcBoard");
+        board.waitFor("data.i.list[0].current");
+        Locator rows = form.locator(".ui-rc-row");
+        Locator editor = rows.nth(1).locator(".ui-rc-stamp .panel-renderer-value").nth(1);
+        assertThat(editor).hasText("122");
+        idle();
+        editor.focus();
+        editor.evaluate("e => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', '345');"
+                + " e.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true})); }");
+        assertThat(form.locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"111", "112", "121", "999"});
+        check("UiReactColumns.uiRcCheckNote", s + "-2", s + "-B", "999");
+        check("UiReactColumns.uiRcCheckNote", s + "-1", s + "-B", "112");
+        assertEquals(true, board.value("data.i.list[0].current"));
+        close(form);
+    }
+
     // the form's state gives a property grouped in COLUMNS by column, as the page's tool reads it: each column's key -
     // the one the page shows on it, lsfusion-column - and its objects' values, a row's cells per column, and a column
     // its SHOWIF hides `hidden`, with no values; a call names a column by its objects' values too
