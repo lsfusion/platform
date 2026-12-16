@@ -538,20 +538,22 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
     public static class SelectorAction implements ActionObjectSelector<SelectorAction> {
 
-        private final Function<FormInstanceContext, ActionObjectEntity<?>> getAction;
+        private final PropertyDrawEntity<?, ?> property;
 
-        public SelectorAction(Function<FormInstanceContext, ActionObjectEntity<?>> getAction) {
-            this.getAction = getAction;
+        public SelectorAction(PropertyDrawEntity<?, ?> property) {
+            this.property = property;
         }
 
         @Override
         public ActionObjectEntity<?> getAction(FormInstanceContext context) {
-            return getAction.apply(context);
+            return property.getSelectorAction(context);
         }
 
+        // the selector action is built from the property draw and the form (its toDraw object, filters), so in a copied / extended form
+        // it has to be built by the copied property draw, not by the source one (whose objects are not in the copied form)
         @Override
         public SelectorAction get(ObjectMapping mapping) {
-            return new SelectorAction(formInstanceContext -> mapping.get((ActionObjectEntity) getAction.apply(formInstanceContext)));
+            return new SelectorAction(mapping.get((PropertyDrawEntity) property));
         }
     }
 

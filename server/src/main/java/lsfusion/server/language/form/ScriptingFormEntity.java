@@ -614,7 +614,7 @@ public class ScriptingFormEntity {
         Boolean isSelector = options.getSelector();
         boolean hasSelector = isSelector != null && isSelector;
         if (hasSelector)
-            property.setSelectorAction(new PropertyDrawEntity.SelectorAction(property::getSelectorAction), version);
+            property.setSelectorAction(new PropertyDrawEntity.SelectorAction(property), version);
 
         Map<String, ActionObjectEntity> eventActions = options.getEventActions();
         if (eventActions != null)
