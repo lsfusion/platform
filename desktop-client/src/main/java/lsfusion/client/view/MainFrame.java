@@ -6,6 +6,7 @@ import lsfusion.base.BaseUtils;
 import lsfusion.base.SystemUtils;
 import lsfusion.client.SplashScreen;
 import lsfusion.client.base.log.ClientLoggers;
+import lsfusion.client.base.view.LockableUI;
 import lsfusion.client.base.view.SwingDefaults;
 import lsfusion.client.controller.DarkModeDetector;
 import lsfusion.client.controller.MainController;
@@ -39,9 +40,6 @@ import lsfusion.interop.navigator.NavigatorInfo;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
 import lsfusion.interop.session.ExternalRequest;
 import org.apache.log4j.Logger;
-import org.jdesktop.jxlayer.JXLayer;
-import org.jdesktop.jxlayer.plaf.effect.BufferedImageOpEffect;
-import org.jdesktop.jxlayer.plaf.ext.LockableUI;
 
 import javax.swing.*;
 import javax.swing.plaf.FontUIResource;
@@ -385,11 +383,11 @@ public abstract class MainFrame extends JFrame {
 
         add(content);
 
-        lockableUI = new LockableUI(new BufferedImageOpEffect(
+        lockableUI = new LockableUI(
                 new ConvolveOp(new Kernel(1, 1, new float[]{0.5f}), ConvolveOp.EDGE_NO_OP, null),
-                new ConvolveOp(new Kernel(3, 3, new float[]{1/14f, 2/14f, 1/14f, 2/14f, 2/14f, 2/14f, 1/14f, 2/14f, 1/14f}), ConvolveOp.EDGE_NO_OP, null)));
+                new ConvolveOp(new Kernel(3, 3, new float[]{1/14f, 2/14f, 1/14f, 2/14f, 2/14f, 2/14f, 1/14f, 2/14f, 1/14f}), ConvolveOp.EDGE_NO_OP, null));
 
-        JXLayer layer = new JXLayer(getContentPane(), lockableUI);
+        JLayer<Container> layer = new JLayer<>(getContentPane(), lockableUI);
         layer.setFocusable(false);
 
         setContentPane(layer);

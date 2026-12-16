@@ -10,9 +10,6 @@ import bibliothek.gui.dock.control.focus.DefaultFocusRequest;
 import lsfusion.client.form.controller.FormsController;
 import lsfusion.client.form.view.ClientFormDockable;
 import lsfusion.client.navigator.controller.AsyncFormController;
-import org.jdesktop.jxlayer.JXLayer;
-import org.jdesktop.jxlayer.plaf.effect.BufferedImageOpEffect;
-import org.jdesktop.jxlayer.plaf.ext.LockableUI;
 
 import javax.swing.*;
 import java.awt.*;
@@ -27,7 +24,7 @@ public abstract class ClientDockable extends DefaultMultipleCDockable {
 
     private Container contentContainer;
     private LockableUI contentLayerUI;
-    private JXLayer contentLayer;
+    private JLayer<Container> contentLayer;
     private Component defaultComponent;
     private ClientDockable blockingDockable;
 
@@ -93,7 +90,7 @@ public abstract class ClientDockable extends DefaultMultipleCDockable {
     protected void setContent(Container contentContainer) {
         this.contentContainer = contentContainer;
         this.contentLayerUI = new ShadowLayerUI();
-        this.contentLayer = new JXLayer(contentContainer, contentLayerUI);
+        this.contentLayer = new JLayer<>(contentContainer, contentLayerUI);
         contentLayer.setFocusable(false);
         contentLayer.addMouseListener(new MouseAdapter() {
             @Override
@@ -112,13 +109,11 @@ public abstract class ClientDockable extends DefaultMultipleCDockable {
     public void blockView() {
         closeAction.setEnabled(false);
         contentLayerUI.setLocked(true);
-        contentLayer.updateUI();
     }
 
     public void unblockView() {
         closeAction.setEnabled(true);
         contentLayerUI.setLocked(false);
-        contentLayer.updateUI();
 
         requestFocusInWindow();
     }
@@ -159,7 +154,7 @@ public abstract class ClientDockable extends DefaultMultipleCDockable {
 
         public ShadowLayerUI() {
             // scales the colour bands and keeps alpha, the last band of the layer's TYPE_INT_ARGB buffer
-            super(new BufferedImageOpEffect(new RescaleOp(new float[]{opacity, opacity, opacity, 1f}, new float[4], null)));
+            super(new RescaleOp(new float[]{opacity, opacity, opacity, 1f}, new float[4], null));
         }
     }
 
