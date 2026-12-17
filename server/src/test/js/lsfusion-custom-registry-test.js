@@ -430,6 +430,18 @@ const useFormStore = () => {
 const Row = function Row() {};
 const drawRow = (element) => element.type(element.props); // the wrapper is memo(fn), and the double's memo is fn itself
 
+// Rows this view does not draw are a mistake in the view. Each helper names the group or says how to supply it.
+const rejects = (name, draw, example = 'group="o"') => {
+    for (const group of ['p', 'q', 'k', undefined]) {
+        let thrown;
+        try { draw(group); } catch (e) { thrown = e; }
+        const expected = group === undefined
+            ? name + ' is given no group, so it has no rows to draw: name the group, as ' + example
+            : name + " is given the group '" + group + "', whose rows this view does not draw";
+        check(name + ' rejects group ' + group, thrown && thrown.message === expected, String(thrown));
+    }
+};
+
 console.log('List');
 {
     const w = load(); useFormStore();
@@ -462,18 +474,7 @@ console.log('List');
     const after = w.lsfusion.List({ group: 'o', component: Row });
     check('listSimple changes nothing', after.length === 3 && after[0].type === all[0].type);
 
-    // rows this view does not draw: a mistake in the view, not a state to draw - List throws, naming the group
-    for (const group of ['p', 'q', 'k']) {
-        let thrown = null;
-        try { w.lsfusion.List({ group, component: Row }); } catch (e) { thrown = e; }
-        check("<List> over rows not drawn here throws: '" + group + "'", thrown !== null
-            && thrown.message === "<List> is given the group '" + group + "', whose rows this view does not draw",
-            String(thrown));
-    }
-    let nameless = null;
-    try { w.lsfusion.List({ component: Row }); } catch (e) { nameless = e; }
-    check('a <List> with no group throws, saying so', nameless !== null && nameless.message.indexOf('no group') > 0,
-        String(nameless));
+    rejects('<List>', group => w.lsfusion.List({ group, component: Row }));
 
     // ... but where the view is given one group's node itself - the component of a group's CUSTOM -: its rows
     makeReact.__ctxValue = { view: null, store: { subscribe: () => () => {}, getSnapshot: () => formSnapshot.o } };
@@ -485,20 +486,14 @@ console.log('List');
 console.log('BucketScope');
 {
     const w = load(); useFormStore();
-    const scope = w.lsfusion.BucketScope({ group: 'o', bucketOf: (row) => row.n % 2, children: 'CELLS' });
+    const bucketOf = row => row.n % 2;
+    const scope = w.lsfusion.BucketScope({ group: 'o', bucketOf, children: 'CELLS' });
     check('a BucketScope over rows drawn here provides its index', scope.type && scope.type.__provider
         && scope.children[0] === 'CELLS', JSON.stringify(scope));
     check('...bucketed out of the store by the group', scope.props.value.getBucket('1').join() === '1,3'
         && scope.props.value.getBucket('0').join() === '2', JSON.stringify(scope.props.value.getBucket('1')));
 
-    let bad = null;
-    try { w.lsfusion.BucketScope({ group: 'p', bucketOf: () => 'x', children: 'CELLS' }); } catch (e) { bad = e; }
-    check('a BucketScope over rows not drawn here throws', bad !== null
-        && bad.message === "<BucketScope> is given the group 'p', whose rows this view does not draw", String(bad));
-    let named = null;
-    try { w.lsfusion.BucketScope({ group: 'k', bucketOf: () => 'x', children: 'CELLS' }); } catch (e) { named = e; }
-    check("...and over a node whose panel property is named 'keys'", named !== null
-        && named.message === "<BucketScope> is given the group 'k', whose rows this view does not draw", String(named));
+    rejects('<BucketScope>', group => w.lsfusion.BucketScope({ group, bucketOf }));
 }
 
 // ---- useShown ----------------------------------------------------------------------------------------------------
@@ -627,36 +622,39 @@ console.log('useSeekOnScroll');
         w.getComputedStyle = (e) => ({ overflowY: e.overflowY });
         w.Node = { DOCUMENT_POSITION_FOLLOWING: 4 };
         w.setTimeout = (fn, ms) => timers.push({ fn, due: now + (ms || 0) });
-        w.requestAnimationFrame = (fn) => timers.push({ fn, due: now });
+        w.requestAnimationFrame = fn => w.setTimeout(fn, 0);
         w.innerHeight = 100;
         w.clearTimeout = w.cancelAnimationFrame = (id) => { if (id) timers[id - 1] = null; };
-        w.IntersectionObserver = function (callback, options) {
-            w.__observer = this;
-            this.callback = callback;
-            this.steps = options.threshold;
-            this.rows = new Map();
+        class Observer {
+            constructor(callback) { this.callback = callback; this.rows = new Map(); }
+            observe(el) { if (!this.rows.has(el)) this.rows.set(el, null); }
+            unobserve(el) { this.rows.delete(el); }
+            disconnect() { this.rows.clear(); }
+        }
+        w.IntersectionObserver = class extends Observer {
+            constructor(callback, options) {
+                super(callback);
+                this.steps = options.threshold;
+                w.__observer = this;
+            }
         };
-        w.IntersectionObserver.prototype.observe = function (el) { if (!this.rows.has(el)) this.rows.set(el, null); };
-        w.IntersectionObserver.prototype.unobserve = function (el) { this.rows.delete(el); };
-        w.IntersectionObserver.prototype.disconnect = function () { this.rows.clear(); };
-        const run = () => {
-            for (let i = 0; i < timers.length; i++) { const t = timers[i]; if (t) { timers[i] = null; t.fn(); } }
+        const run = (until = Infinity) => {
+            for (let i = 0; i < timers.length; i++) {
+                const t = timers[i];
+                if (t && t.due <= until) { timers[i] = null; t.fn(); }
+            }
         };
-        run.after = (ms) => {
-            now += ms;
-            for (let i = 0; i < timers.length; i++) { const t = timers[i]; if (t && t.due <= now) { timers[i] = null; t.fn(); } }
-        };
+        run.after = ms => run(now += ms);
         return run;
     };
-    const changed = { then: resolve => resolve() };
     // the group's controller: it notes each seek, and `answer()` - a request done at once by default - is its promise
-    const seeker = (seeks, answer) => ({ change: (row, options) => {
-        check('a seek keeps the selection', options && options.selection === 'keep');
-        seeks.push(row.key);
-        return answer ? answer() : changed;
-    } });
-    const viewIn = (root, group, answer) => {
-        const listeners = new Set(), seeks = [], member = seeker(seeks, answer);
+    const viewIn = (root, group, answer = () => ({ then: resolve => resolve() })) => {
+        const listeners = new Set(), seeks = [];
+        const member = { change(row, options) {
+            check('a seek keeps the selection', options && options.selection === 'keep');
+            seeks.push(row.key);
+            return answer();
+        } };
         let snapshot, keys;
         return {
             element: root, view: null, group, seeks, controller: group ? { [group]: member } : member,
@@ -683,16 +681,17 @@ console.log('useSeekOnScroll');
         if (context && context.store) context.store.update(rows);
         return render(hook, () => w.lsfusion.useSeekOnScroll(context && context.group, options));
     };
-    // a mounted card view over five rows, the first one current; `scroller` says where the rows scroll
-    const mount = (w, rootOf) => {
+    // a mounted card view over five rows, the first one current; `box` holds the rows
+    const mount = (root = node(), box = node(root, scrolling), group = 'o') => {
+        const w = load(), run = browser(w);
+        const context = root && viewIn(root, group);
         const rowNodes = [], rows = [];
-        const { rowsIn, context } = rootOf();
         for (let k = 1; k <= 5; k++) {
-            rowNodes.push(node(rowsIn));
+            rowNodes.push(node(box));
             rows.push({ key: String(k), current: k === 1 });
         }
         const hook = instance();
-        const view = { rowNodes, rows, seeks: context ? context.seeks : [], options: undefined };
+        const view = { w, run, box, rowNodes, rows, seeks: context ? context.seeks : [] };
         view.draw = () => {
             const seekRef = follow(w, hook, context, rows.slice(), view.options);
             rows.forEach((row, i) => seekRef(row)(rowNodes[i])); // the commit hands the refs...
@@ -703,9 +702,9 @@ console.log('useSeekOnScroll');
     };
     // the user scrolls: the current row leaves the screen, the third and the fourth are on it - the observer only
     // says that something crossed, the hook measures what is on screen
-    const scrollAway = (w, view, run) => {
-        [-20, -10, 40, 50, 150].forEach((top, i) => { view.rowNodes[i].rect = { top, bottom: top + 10 }; });
-        w.__observer.callback([{ target: view.rowNodes[0] }]);
+    const scrollAway = ({ w, rowNodes, run }) => {
+        [-20, -10, 40, 50, 150].forEach((top, i) => { rowNodes[i].rect = { top, bottom: top + 10 }; });
+        w.__observer.callback([{ target: rowNodes[0] }]);
         run();
     };
     // a click elsewhere makes the last row current, and it is below what the scroller shows
@@ -718,18 +717,7 @@ console.log('useSeekOnScroll');
 
     {
         const w = load(); useFormStore();
-        for (const group of ['p', 'q', 'k']) {
-            let thrown = null;
-            try { w.lsfusion.useSeekOnScroll(group); } catch (e) { thrown = e; }
-            check("useSeekOnScroll over rows not drawn here throws: '" + group + "'", thrown !== null
-                && thrown.message === "useSeekOnScroll is given the group '" + group + "', whose rows this view does not draw",
-                String(thrown));
-        }
-        let nameless = null;
-        try { w.lsfusion.useSeekOnScroll(); } catch (e) { nameless = e; }
-        check('useSeekOnScroll in a container says how to name the group', nameless !== null
-            && nameless.message === "useSeekOnScroll is given no group, so it has no rows to draw: name the group, as useSeekOnScroll('o')",
-            String(nameless));
+        rejects('useSeekOnScroll', w.lsfusion.useSeekOnScroll, "useSeekOnScroll('o')");
     }
     {
         const w = load(), hook = instance(), context = viewIn(node(null), 'o');
@@ -738,23 +726,13 @@ console.log('useSeekOnScroll');
             follow(w, hook, context, []) === seekRef);
     }
     {
-        const w = load(), run = browser(w);
-        const view = mount(w, () => {
-            const root = node(null);
-            return { rowsIn: node(root, scrolling), context: viewIn(root) };
-        });
-        scrollAway(w, view, run);
+        const view = mount(undefined, undefined, null);
+        scrollAway(view);
         check("a group's CUSTOM follows its own rows without naming the group", view.seeks.join() === '3', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        let box;
-        const view = mount(w, () => {
-            const root = node(null);
-            box = node(root, scrolling);
-            return { rowsIn: box, context: viewIn(root, 'o') };
-        });
-        scrollAway(w, view, run);
+        const view = mount(), { w, box } = view;
+        scrollAway(view);
         check('rows scrolling in a box of the view: current is reseated on the edge it left through',
             view.seeks.join() === '3', view.seeks.join());
         check("...and the box's own anchoring is leased away while the hook's holds", box.style.overflowAnchor === 'none');
@@ -763,13 +741,7 @@ console.log('useSeekOnScroll');
         check('...with nothing in the console', w.__errors.length === 0, JSON.stringify(w.__errors));
     }
     {
-        const w = load(), run = browser(w);
-        let box;
-        const view = mount(w, () => {
-            const root = node(null);
-            box = node(root, scrolling);
-            return { rowsIn: box, context: viewIn(root, 'o') };
-        });
+        const view = mount(), { w, run, box } = view;
         const late = w.__observer; // the browser has a notice of the observer ready ...
         view.options = { enabled: false }; // ... when the view turns the tracking off
         view.draw();
@@ -780,11 +752,7 @@ console.log('useSeekOnScroll');
             && box.style.overflowAnchor === undefined, view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        const view = mount(w, () => {
-            const root = node(null);
-            return { rowsIn: node(root, scrolling), context: viewIn(root, 'o') };
-        });
+        const view = mount(), { w, run } = view;
         view.rowNodes[3].parentElement = node(null); // the fourth card drawn through a portal, outside the view
         currentBelow(view);
         [10, 20, 30, 60, 150].forEach((top, i) => { view.rowNodes[i].rect = { top, bottom: top + 10 }; });
@@ -794,15 +762,9 @@ console.log('useSeekOnScroll');
             view.seeks.join());
     }
     {
-        const w = load();
-        browser(w);
-        let box, top = 0, writes = 0;
-        const view = mount(w, () => {
-            const root = node(null);
-            box = node(root, scrolling);
-            return { rowsIn: box, context: viewIn(root, 'o') };
-        });
-        Object.defineProperty(box, 'scrollTop', { get: () => top, set: (v) => { writes++; top = v; } });
+        const view = mount();
+        let top = 0, writes = 0;
+        Object.defineProperty(view.box, 'scrollTop', { get: () => top, set: (v) => { writes++; top = v; } });
         view.rows[0] = { key: '1', current: false };
         view.rows[2] = { key: '3', current: true }; // a click on the third row, on screen
         view.rowNodes[2].rect = { top: 20, bottom: 30 };
@@ -811,45 +773,31 @@ console.log('useSeekOnScroll');
             + ' would stop', writes === 0, writes);
     }
     {
-        const w = load(), run = browser(w);
-        let root;
-        const view = mount(w, () => {
-            root = node(null, scrolling); // the element the view is mounted in is the view's own, scrolling included
-            return { rowsIn: root, context: viewIn(root, 'o') };
-        });
-        scrollAway(w, view, run);
+        const root = node(null, scrolling); // the element the view is mounted in is the view's own, scrolling included
+        const view = mount(root, root);
+        scrollAway(view);
         check('rows scrolling in the element the view is mounted in: the hook follows them', view.seeks.join() === '3'
             && root.style.overflowAnchor === 'none', view.seeks.join());
     }
     {
-        const w = load(), run = browser(w);
-        let above;
-        const view = mount(w, () => {
-            above = node(null, scrolling); // a platform container, or a box another view shares
-            const root = node(above);
-            return { rowsIn: root, context: viewIn(root, 'o') };
-        });
-        scrollAway(w, view, run);
+        const above = node(null, scrolling); // a platform container, or a box another view shares
+        const root = node(above);
+        const view = mount(root, root), { w } = view;
+        scrollAway(view);
         check('rows scrolling only above the view: no seek is issued', view.seeks.length === 0, view.seeks.join());
         check('...nothing is written above the view', above.style.overflowAnchor === undefined && above.scrollTop === 0,
             JSON.stringify(above.style) + ' ' + above.scrollTop);
         check('...and the hook says why', w.__errors.length === 1
             && w.__errors[0].indexOf('useSeekOnScroll does nothing here') > 0, JSON.stringify(w.__errors));
-        scrollAway(w, view, run);
+        scrollAway(view);
         currentBelow(view);
         check('...a current moved from outside is not scrolled into view by anything above it', above.scrollTop === 0,
             above.scrollTop);
         check('...and it is said once', w.__errors.length === 1, JSON.stringify(w.__errors));
     }
     {
-        const w = load();
-        browser(w);
-        let above;
-        const view = mount(w, () => {
-            above = node(null, scrolling);
-            const root = node(above);
-            return { rowsIn: root, context: viewIn(root, 'o') };
-        });
+        const above = node(null, scrolling), root = node(above);
+        const view = mount(root, root), { w } = view;
         check('rows scrolling only above the view, all on screen: the hook says nothing', w.__errors.length === 0,
             JSON.stringify(w.__errors));
         currentBelow(view);
@@ -858,23 +806,17 @@ console.log('useSeekOnScroll');
             && w.__errors[0].indexOf('useSeekOnScroll does nothing here') > 0, JSON.stringify(w.__errors));
     }
     {
-        const w = load(), run = browser(w);
-        let portal;
-        const view = mount(w, () => {
-            const root = node(null);
-            portal = node(null, scrolling); // a portal's box: outside the element the view is mounted in
-            return { rowsIn: portal, context: viewIn(root, 'o') };
-        });
-        scrollAway(w, view, run);
+        const portal = node(null, scrolling); // a portal's box: outside the element the view is mounted in
+        const view = mount(node(), portal), { w } = view;
+        scrollAway(view);
         check('rows a portal draws outside the view: no seek is issued, nothing is written', view.seeks.length === 0
             && portal.style.overflowAnchor === undefined && portal.scrollTop === 0, view.seeks.join());
         check('...and the hook says why', w.__errors.length === 1
             && w.__errors[0].indexOf('what scrolls them is outside it') > 0, JSON.stringify(w.__errors));
     }
     {
-        const w = load(), run = browser(w);
-        const view = mount(w, () => ({ rowsIn: node(null, scrolling), context: null }));
-        scrollAway(w, view, run);
+        const view = mount(null), { w } = view;
+        scrollAway(view);
         check('a hook outside the view the platform draws does nothing, and says so', view.seeks.length === 0
             && w.__errors.length === 1 && w.__errors[0].indexOf('outside the view') > 0, JSON.stringify(w.__errors));
     }
@@ -974,10 +916,10 @@ console.log('useSeekOnScroll');
                  at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
                  hide: (on) => { hidden = on; } };
     };
-    // a page of 50, rows 1..150 read, the first one current, the view drawn
-    const opened = (shape) => {
+    // by default a page of 50, rows 1..150 read, the first one current, the view drawn
+    const opened = (shape = {}) => {
         const view = windowed(shape);
-        view.show(1, 150, 1);
+        view.show(1, shape.count || 150, shape.current || 1);
         view.frame();
         return view;
     };
@@ -1090,9 +1032,7 @@ console.log('useSeekOnScroll');
     }
     {
         // the view's own sticky header covers the box's first 20px
-        const view = windowed({ options: { inset: { top: 20 } } });
-        view.show(1, 150, 3);
-        view.frame();
+        const view = opened({ current: 3, options: { inset: { top: 20 } } });
         view.scrollTo(115); // rows 12 and 13 under the header, row 14 half under it
         check('a sticky header inside the box: a row under it is off screen, the current reseated below it',
             view.seeks.join() === '15', view.seeks.join());
