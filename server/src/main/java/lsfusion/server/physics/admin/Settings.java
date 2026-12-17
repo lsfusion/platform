@@ -1235,11 +1235,12 @@ public class Settings implements Cloneable {
     // a long report held its dead rows
     private boolean vacuumTempTablesKeepPages = true;
     // a temporary table filled again is analyzed only when the statistics of its row count (see statDegree) differ from the ones at its last ANALYZE since its storage was reset, or the
-    // fill is the copy SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, after every fill. What it saves is the ANALYZE of a table emptied
-    // with DELETE - outside a transaction where deleteFromInsteadOfTruncateForTempTablesThreshold is raised, each a transaction of its own and a catalog change for a logical decoder,
-    // and inside one ; a TRUNCATE resets the storage, so a fill after one is analyzed all the same. Off by default : the tables are shared by shape, so a skipped ANALYZE leaves the
-    // distribution of the values of whichever owner had the table at the last one - its share of NULLs, say, which can take a join's estimate down to a row - and inside a transaction,
-    // where a table is emptied with DELETE by default, that would reach every installation
+    // rows its emptyings left dead since have grown the planner's estimate of its rows to statDegree times them (counted by rows, the planner's by pages), or the fill is the copy
+    // SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, after every fill. What it saves is the ANALYZE of a table emptied with DELETE -
+    // outside a transaction where deleteFromInsteadOfTruncateForTempTablesThreshold is raised, each a transaction of its own and a catalog change for a logical decoder, and inside one ;
+    // a TRUNCATE resets the storage, so a fill after one is analyzed all the same. Off by default : the tables are shared by shape, so a skipped ANALYZE leaves the distribution of the
+    // values of whichever owner had the table at the last one - its share of NULLs, say, which can take a join's estimate down to a row - and inside a transaction, where a table is
+    // emptied with DELETE by default, that would reach every installation
     private boolean analyzeTempTablesOnStatChange = false;
 
     // hand out a table from a pool the whole node shares, instead of creating a temporary one : creating a table takes a lock that suppresses the fast path of the lock manager for the whole

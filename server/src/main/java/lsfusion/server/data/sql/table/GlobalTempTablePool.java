@@ -65,6 +65,7 @@ public class GlobalTempTablePool {
         private long freedStamp; // the moment its emptiness dates from - ordered against the start of a transaction, so a snapshot based one can tell whether it was already empty when it started
         private long deadRows; // what the emptyings left behind since its storage was last reset - the node's count, not any one connection's, since the slot moves between them
         private long analyzedRows; // the rows its table had at its last ANALYZE since its storage was last reset, 0 for none - see SQLTemporaryPool.analyzedRows
+        private long analyzedDeadRows; // the rows its emptyings had left dead by then
 
         private Slot(TemporaryTableStruct struct, DataAdapter.Server server, long freedStamp) {
             this.struct = struct;
@@ -89,10 +90,16 @@ public class GlobalTempTablePool {
         Slot slot = slots.get(table);
         return slot != null ? slot.analyzedRows : 0;
     }
-    public synchronized void setAnalyzedRows(String table, long rows) {
+    public synchronized long getAnalyzedDeadRows(String table) {
         Slot slot = slots.get(table);
-        if(slot != null)
+        return slot != null ? slot.analyzedDeadRows : 0;
+    }
+    public synchronized void setAnalyzedRows(String table, long rows, long dead) {
+        Slot slot = slots.get(table);
+        if(slot != null) {
             slot.analyzedRows = rows;
+            slot.analyzedDeadRows = dead;
+        }
     }
     // a TRUNCATE, a VACUUM or a move to another server : what the emptyings left dead is gone (save, after a VACUUM, the rows an older snapshot on the server still holds - see
     // SQLSession.truncateSession), and what an ANALYZE wrote into pg_class with it
@@ -101,6 +108,7 @@ public class GlobalTempTablePool {
         if(slot != null) {
             slot.deadRows = 0;
             slot.analyzedRows = 0;
+            slot.analyzedDeadRows = 0;
         }
     }
 

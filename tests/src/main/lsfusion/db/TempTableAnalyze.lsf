@@ -5,10 +5,12 @@ REQUIRE TestUtils, Service;
 // A temporary table was analyzed after every fill, and on postgres ANALYZE rewrites the table's rows of pg_statistic :
 // outside a transaction a catalog change of its own that a logical decoder has to track, for fills that are nearly all
 // of a row or two. With analyzeTempTablesOnStatChange on a fill is analyzed only when it needs new statistics : the statistics
-// of its row count differ from the ones at the table's last ANALYZE since its storage was reset. What the test holds,
-// with the default statDegree 5, with temporary tables and with the node's pool : a table emptied with DELETE and
-// filled again with two rows instead of one (the same statistics) is not analyzed again, one filled with three (the
-// next ones) is. The values come from data, so that the tables have a shape of their own - a column of STRING[37] -
+// of its row count differ from the ones at the table's last ANALYZE since its storage was reset, or the rows its emptyings
+// left dead have raised the planner's estimate - the row count of that ANALYZE scaled by the pages, which grow with the
+// rows and the dead ones alike - to statDegree times the rows. What the test holds, with the default statDegree 5, with
+// temporary tables and with the node's pool : a table emptied with DELETE and filled again with one row, up to four with
+// the dead ones (an estimate under five rows), is not analyzed again ; with five it is ; filled with three rows (the next
+// statistics of its row count), it is again. The values come from data, so that the tables have a shape of their own - a column of STRING[37] -
 // which is what pg_statistic is read by, and so that the fills go to one table of that shape : the data is STRING[30],
 // so that the tables its own changes are written to are not of that shape, and the node's pool, which hands out the free
 // table of a shape that has waited longest, has only the one. A temporary table is read on the session's own connection,
@@ -18,13 +20,15 @@ REQUIRE TestUtils, Service;
 CLASS TtaItem;
 ttaName = DATA STRING[30] (TtaItem);
 ttaInOne = DATA BOOLEAN (TtaItem);
-ttaInTwo = DATA BOOLEAN (TtaItem);
 ttaInThree = DATA BOOLEAN (TtaItem);
 ttaHold = DATA LOCAL INTEGER (TtaItem);
 ttaZero = DATA LOCAL STRING[37] (TtaItem);
 ttaOne = DATA LOCAL STRING[37] (TtaItem);
 ttaTwo = DATA LOCAL STRING[37] (TtaItem);
 ttaThree = DATA LOCAL STRING[37] (TtaItem);
+ttaFour = DATA LOCAL STRING[37] (TtaItem);
+ttaFive = DATA LOCAL STRING[37] (TtaItem);
+ttaSix = DATA LOCAL STRING[37] (TtaItem);
 
 ttaFile = DATA LOCAL FILE ();
 ttaRead = DATA LOCAL STRING (INTEGER);
@@ -56,19 +60,27 @@ ttaCheck (STRING pool) {
                 popSetting('vacuumTempTablesDeadRowsThreshold'); // the settings are a stack : a frame left here would be popped for another one below
             }
 
-            ttaOne(TtaItem i) <- ttaName(i) WHERE ttaInOne(i); // one row : read back, the table given back emptied with DELETE
+            ttaOne(TtaItem i) <- ttaName(i) WHERE ttaInOne(i); // one row : analyzed, read back, the table given back emptied with DELETE - one row dead
             ttaReadStatistics(pool);
             LOCAL before = STRING ();
             before() <- ttaStatistics();
 
-            ttaTwo(TtaItem i) <- ttaName(i) WHERE ttaInTwo(i); // the same table, two rows : kept
+            // the same table, one row each time : two, three and four rows with the dead ones, the planner's estimate two, three and four times the row - under 5. Each given back,
+            // one more row dead
+            ttaTwo(TtaItem i) <- ttaName(i) WHERE ttaInOne(i);
+            ttaThree(TtaItem i) <- ttaName(i) WHERE ttaInOne(i);
+            ttaFour(TtaItem i) <- ttaName(i) WHERE ttaInOne(i);
             ttaReadStatistics(pool);
-            assertTrue(ttaStatistics() == before(), 'pool ' + pool + ' : a table filled again with two rows instead of one, the same statistics, was analyzed again : ' + (OVERRIDE before(), 'none') + ' before, ' + (OVERRIDE ttaStatistics(), 'none') + ' after');
+            assertTrue(ttaStatistics() == before(), 'pool ' + pool + ' : a table filled again with one row, up to four with the dead ones, an estimate under 5 times the row, was analyzed again : ' + (OVERRIDE before(), 'none') + ' before, ' + (OVERRIDE ttaStatistics(), 'none') + ' after');
 
-            ttaTwo(TtaItem i) <- NULL; // given back emptied with DELETE
-            ttaThree(TtaItem i) <- ttaName(i) WHERE ttaInThree(i); // the same table, three rows : the next statistics
+            ttaFive(TtaItem i) <- ttaName(i) WHERE ttaInOne(i); // one row, five with the four dead ones : the estimate 5 times the row. Given back, five rows dead
             ttaReadStatistics(pool);
-            assertFalse(ttaStatistics() == before(), 'pool ' + pool + ' : a table filled again with three rows, other statistics, was not analyzed again');
+            assertFalse(ttaStatistics() == before(), 'pool ' + pool + ' : a table filled again with one row, five with the four dead ones, an estimate 5 times the row, was not analyzed again');
+
+            before() <- ttaStatistics();
+            ttaSix(TtaItem i) <- ttaName(i) WHERE ttaInThree(i); // three rows, eight with the five dead ones against five at the last ANALYZE - an estimate of 1.6 : the next statistics of its row count alone
+            ttaReadStatistics(pool);
+            assertFalse(ttaStatistics() == before(), 'pool ' + pool + ' : a table filled again with three rows instead of one, other statistics, was not analyzed again');
         }
     } FINALLY {
         popSetting('analyzeTempTablesOnStatChange');
@@ -78,11 +90,11 @@ ttaCheck (STRING pool) {
     }
 }
 
-testTtaRefillNotAnalyzed 'A temporary table filled again with a row count of the same statistics is not analyzed again, one of other statistics is, a table of the node pool as well' () {
+testTtaRefillNotAnalyzed 'A temporary table filled again is not analyzed again while its row count keeps its statistics and the dead rows keep the estimate under statDegree times its rows, and is once either does not, a table of the node pool as well' () {
     NEWSESSION {
         DELETE TtaItem i WHERE i IS TtaItem;
-        NEW i = TtaItem { ttaName(i) <- 'first'; ttaInOne(i) <- TRUE; ttaInTwo(i) <- TRUE; ttaInThree(i) <- TRUE; }
-        NEW i = TtaItem { ttaName(i) <- 'second'; ttaInTwo(i) <- TRUE; ttaInThree(i) <- TRUE; }
+        NEW i = TtaItem { ttaName(i) <- 'first'; ttaInOne(i) <- TRUE; ttaInThree(i) <- TRUE; }
+        NEW i = TtaItem { ttaName(i) <- 'second'; ttaInThree(i) <- TRUE; }
         NEW i = TtaItem { ttaName(i) <- 'third'; ttaInThree(i) <- TRUE; }
         APPLY;
     }

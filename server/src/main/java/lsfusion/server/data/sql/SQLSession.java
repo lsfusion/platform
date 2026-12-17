@@ -1456,11 +1456,14 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
     private long getAnalyzedRows(String table) {
         return GlobalTempTablePool.isPoolName(table) ? adapter.tempTablePool.getAnalyzedRows(table) : privateConnection.temporary.getAnalyzedRows(table);
     }
-    private void setAnalyzedRows(String table, long rows) {
+    private long getAnalyzedDeadRows(String table) {
+        return GlobalTempTablePool.isPoolName(table) ? adapter.tempTablePool.getAnalyzedDeadRows(table) : privateConnection.temporary.getAnalyzedDeadRows(table);
+    }
+    private void setAnalyzedRows(String table, long rows, long dead) {
         if(GlobalTempTablePool.isPoolName(table))
-            adapter.tempTablePool.setAnalyzedRows(table, rows);
+            adapter.tempTablePool.setAnalyzedRows(table, rows, dead);
         else
-            privateConnection.temporary.setAnalyzedRows(table, rows);
+            privateConnection.temporary.setAnalyzedRows(table, rows, dead);
     }
     // what makes a table interchangeable with another, from whichever pool the name came : null for a name its pool no longer owns, which is what a migration reads as nothing to move
     private TemporaryTableStruct getStruct(String table) {
@@ -1999,12 +2002,16 @@ public class SQLSession extends MutableClosedObject<OperationOwner> implements A
     // ANALYZE of no rows writes no pg_statistic, so it takes no transaction id of its own - outside a transaction no catalog change for a logical decoder
     public void analyzeFilledSessionTable(String table, FillTemporaryTable fill, long rows, OperationOwner owner) throws SQLException, SQLHandledException {
         long last = getAnalyzedRows(table);
+        long dead = getDeadRows(table);
+        // the planner's estimate : the rows of that ANALYZE per its pages times the pages now, which grow with the rows and the dead ones alike. It never falls under the rows by a step
+        // of their statistics - the dead rows only grow until the storage is reset -, so only its growth is checked
         if(Settings.get().isAnalyzeTempTablesOnStatChange() && last > 0 && (rows == 0 || !fill.refreshesStatistics()
-                && TemporaryTableStruct.getDBStatistics(rows).equals(TemporaryTableStruct.getDBStatistics(last))))
+                && TemporaryTableStruct.getDBStatistics(rows).equals(TemporaryTableStruct.getDBStatistics(last))
+                && (double) last * (dead + rows) / (getAnalyzedDeadRows(table) + last) < (double) rows * Settings.get().getStatDegree()))
             return;
 
         analyzeSessionTable(table, owner);
-        setAnalyzedRows(table, rows);
+        setAnalyzedRows(table, rows, dead);
     }
 
     public void analyzeSessionTable(String table, OperationOwner owner) throws SQLException, SQLHandledException {
