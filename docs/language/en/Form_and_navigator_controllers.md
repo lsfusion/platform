@@ -174,21 +174,22 @@ A call made while the close is still being processed — the client has taken th
 
 To change what another container or the platform draws outside the view's [projection](React_projection.md#container-projection), use the form controller, `controller.form`. It checks the names passed as strings at the time of the call.
 
-Each of its methods does what a view's member does — the same arguments after the names, the same checks and refusals, a refusal quoting the form's call (`controller.form.changeOrders('i'): order 0: unknown property 'x' of object group 'i'`) — to the form's state, whoever draws it:
+Where a method corresponds to a view's member, it does what that member does — the same arguments after the names, the same checks and refusals, a refusal quoting the form's call (`controller.form.changeOrders('i'): order 0: unknown property 'x' of object group 'i'`) — to the form's state, whoever draws it:
 
 - a container that draws the part shows the change before the call returns, as a call of its own member would;
 - the platform's table, tree, toolbar or filter panel shows it as it shows the form's own edits.
 
-A call made in a [batch](#batch) goes with it; one that asks the server is refused there, as a member's is. Each returns what its member returns, but `getStatistics`: its `mostFrequent`, `min` and `max` are as the [form's state](#state) gives a value — a date as its ISO string, not a `Date`.
+A call made in a [batch](#batch) goes with it; one that asks the server is refused there, as a member's is. A method with a corresponding member returns what that member returns, except for `getStatistics`: its `mostFrequent`, `min` and `max` are as the [form's state](#state) gives a value — a date as its ISO string, not a `Date`.
 
-| method | does what this member does | named by |
+| method | corresponding member or effect | named by |
 | --- | --- | --- |
 | `changeObject(group, row[, {selection}])` | `<group>.change(row[, {selection}])` | a group's SID |
 | `changeColumn(group, column[, {selection}])` / `selectAll(group)` | `<group>.properties.change(column[, {selection}])` / `<group>.selectAll()` — the [selection](React_trees_sortings_selection.md#selection) of the rows another container draws, or of the platform's table | the SID of a list group not in a tree |
 | `copy(group)` / `paste(group, text)` | `<group>.copy()` / `<group>.paste(text)` — the [clipboard](React_trees_sortings_selection.md#clipboard) of the rows another container draws, or of the platform's table | the SID of a list group not in a tree |
 | `expand(group, row)` / `collapse(group, row)` / `expandAll(group)` / `collapseAll(group)` | `<group>.expand(row)` / `.collapse(row)` / `.expandAll()` / `.collapseAll()` | the SID of a group of a tree |
 | `expandCurrent(tree)` / `expandTree(tree)` | `<tree>.expandCurrent()` / its toolbar's `expandTree()` | a tree's name |
-| `changeOrders(table, order)` / `changeOrders(table, orders)` | `<table>.orders.change(…)` | a list group's SID, or a tree's name |
+| `changeOrders(table, order)` / `changeOrders(table, orders)` | [`<table>.orders.change(…)`](React_trees_sortings_selection.md#orders-change) — an array replaces only the sortings the view can list, in priority order within each group | a list group's SID, or a tree's name |
+| `resetOrders(table)` | remove all user sortings, including those the view cannot list. Returns the request's `Promise` | a list group's SID, or a tree's name |
 | `changeFilters(table, condition)` / `changeFilters(table, conditions)` | `<table>.filters.change(…)` ([user filters](React_filters_and_toolbar.md#filters)) | a list group's SID, or a tree's name |
 | `changeFilter(property, value[, options])` | `<group>.filter.<property>.change(value[, options])` — the condition of the property's [filter](React_filters_and_toolbar.md#property-filters) | `'<group>.<property>'` |
 | `addFilter(table)` / `applyFilters(table)` / `resetFilters(table)` | the [filter controls](React_filters_and_toolbar.md#filter-controls)' `addFilter()` / `applyFilters()` / `resetFilters()` | a list group's SID, or a tree's name |
@@ -368,7 +369,9 @@ A field the filter does not know, a group the form does not have and a window th
 
 In addition to the [value format requirements](#value-formats), three restrictions apply. A call refuses a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
 
-The state omits properties without a unique name in their group, such as a property drawn twice under one name or one with `NOEXTID`. It also omits their sortings and filter conditions. Passing the state's arrays to `changeOrders` or `changeFilters` can therefore remove omitted sortings or conditions. When passing back [sortings and conditions on columns](React_trees_sortings_selection.md#columns), remove entries for columns that are gone. Keep entries with `column: ''` for the current objects of the column groups.
+The state omits properties with `NOEXTID`. Passing `orders` back to `changeOrders` or `filters` to `changeFilters` keeps the sortings and conditions on those properties in place.
+
+The state also omits a property whose integration name is empty, contains a dot or occurs twice in its group. If this is the only reason for the omission, passing the array back removes the sorting or condition on that property. When passing back [sortings and conditions on columns](React_trees_sortings_selection.md#columns), remove entries for columns that are gone. Keep entries with `column: ''` for the current objects of the column groups.
 
 ### Batch {#batch}
 

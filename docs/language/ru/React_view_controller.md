@@ -32,7 +32,7 @@ title: 'Контроллер представления React'
 | `<group>.copy()` | текст выделенных ячеек для [буфера обмена](React_trees_sortings_selection.md#clipboard) — только там, где рисуются строки группы вне дерева | `Promise` |
 | `<group>.paste(text)` | вставляет текст в выделенные ячейки — только там, где рисуются строки группы вне дерева | `Promise` |
 | `<group>.orders.change(order)` | меняет одну из [сортировок](React_trees_sortings_selection.md#orders) группы, сохраняя остальные и их приоритет. Член доступен там, где представление рисует `ORDERS(<group>)`, а по умолчанию — там, где оно рисует строки. Для дерева вызов имеет вид `<tree>.orders.change(order)`, а имена свойств — `<group>.<property>` | `Promise` |
-| `<group>.orders.change(orders)` | массив заявляет их все, его порядок — приоритет | `Promise` |
+| `<group>.orders.change(orders)` | массив [заменяет перечисленные в `orders` сортировки](React_trees_sortings_selection.md#orders-change) в порядке приоритета внутри каждой группы. Остальные сортировки сохраняют свои места | `Promise` |
 | `<group>.<property>.change(value[, row[, column]])` | задаёт значение для текущего объекта или указанной строки | `Promise` |
 | `<group>.<property>.exec([row[, column]][, {event}])` | выполняет событие изменения свойства или действие для текущего объекта или указанной строки; с `event` — другое событие свойства: одно из его [`contextMenu`](React_projection.md#option-list) — `groupChange`, `editObject`, его действия — или `change` | `Promise` |
 | `<group>.<property>.getValues(value[, row[, column]][, {mode, count}])` | ограниченный список подсказок с сервера | `Promise` |
@@ -57,7 +57,7 @@ controller.o.note.change('checked');   // текущая строка групп
 controller.o.sum.change(100, row);     // ... переданная строка
 controller.o.edit.exec(row);           // действие: выполнить на этой строке
 controller.o.change(row);              // текущий объект группы
-controller.o.orders.change([]);        // её сортировки: массив заявляет их все — здесь ни одной
+controller.o.orders.change([]);        // снять сортировки, перечисленные в data.o.orders
 controller.o.filters.change({property: 'name', value: 'an'});   // одно условие — оно ложится в data.o.filters
 controller.o.customer.getValues(text, {mode: 'objects'});   // Promise его подсказок
 controller.total.change(500);          // свойство пустой группы

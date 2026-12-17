@@ -4153,7 +4153,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(columns(f.quantity, f.price), new ArrayList<>(f.sorted.keySet())); // the array's order
         assertEquals(Boolean.FALSE, f.sorted.get(column(f.quantity)));
         assertEquals(Boolean.TRUE, f.sorted.get(column(f.price)));
-        callChange(orders, parse("[]")); // the whole list: none
+        callChange(orders, parse("[]")); // both sortings are listed
         assertEquals(0, f.sorted.size());
         int before = f.sortedCalls;
         callChange(orders, parse("[]")); // the same list is sent again even where nothing changes on the page
@@ -4199,21 +4199,39 @@ public class GReactFormDataTest extends GWTTestCase {
         callChange(orders, parse("{\"property\": \"quantity\"}"));
         assertEquals(1, f.sortedCalls);
         assertEquals(0, f.sorted.size());
+        f.reportOrders(held);
+        callChange(orders, parse("[]")); // orders lists the noSort sorting even though orderProperties omits the property
+        assertTrue(f.sorted.isEmpty());
     }
 
-    // one order never touches the sortings it does not name, those the projection leaves out included (one on a
-    // property with no name); the array states the whole list
-    public void testOneSortingKeepsWhatItDoesNotName() {
+    // A single order and an array both keep sortings the view cannot list (NOEXTID) with their directions; a sorting
+    // on a column of a property grouped in COLUMNS is listed by its `column` and replaced as any other. The array
+    // fills the listed places in order, then adds any extra orders after the last such place.
+    public void testSortingChangesKeepUnlistedSortingsInPlace() {
         Fixture f = Fixture.withPlatformProperties();
+        Column unnamed = column(f.platformUnnamed), grouped = new Column(f.platformInColumns, f.one);
         LinkedHashMap<Column, Boolean> held = new LinkedHashMap<>();
-        held.put(column(f.platformUnnamed), true);
         held.put(column(f.price), true);
+        held.put(unnamed, false);
+        held.put(column(f.quantity), true);
+        held.put(grouped, true);
         f.reportOrders(held);
-        JavaScriptObject orders = field(field(f.sa.controller, "items"), "orders");
+        f.projection.flush();
+        JavaScriptObject orders = member(f.sa, "items", "orders");
+        callChange(orders, field(f.node(), "orders"));
+        assertEquals(new ArrayList<>(held.entrySet()), new ArrayList<>(f.sorted.entrySet()));
         callChange(orders, parse("{\"property\": \"price\", \"desc\": true}"));
-        assertEquals(columns(f.platformUnnamed, f.price), new ArrayList<>(f.sorted.keySet()));
-        callChange(orders, parse("[{\"property\": \"price\", \"desc\": true}]"));
-        assertEquals(columns(f.price), new ArrayList<>(f.sorted.keySet()));
+        assertEquals(new ArrayList<>(held.keySet()), new ArrayList<>(f.sorted.keySet()));
+        callChange(orders, parse("[{\"property\": \"quantity\", \"desc\": true}, {\"property\": \"price\", \"desc\": false},"
+                + " {\"property\": \"panel\", \"desc\": true}]"));
+        assertEquals(Arrays.asList(column(f.quantity), unnamed, column(f.price), column(f.panel)), new ArrayList<>(f.sorted.keySet()));
+        assertEquals(Boolean.FALSE, f.sorted.get(unnamed));
+
+        callChange(orders, parse("[]"));
+        assertEquals(Collections.singletonList(unnamed), new ArrayList<>(f.sorted.keySet()));
+        assertEquals(0, length(field(f.node(), "orders")));
+        assertSame(f.requestPromise, call(field(f.sa.controller, "form"), "resetOrders", "items"));
+        assertTrue(f.sorted.isEmpty());
     }
 
     // `desc` is read once: a getter answering differently the second time does not decide the direction
@@ -4666,8 +4684,8 @@ public class GReactFormDataTest extends GWTTestCase {
 
     // a tree's sortings are the tree's too, as its user filters are: one part on the tree's node where its rows are
     // drawn, data.<tree>.orders - the sortings of all its groups, group by group, top down, each property named by its
-    // group's name and its own -, and a list its member states is the tree's, each group's its own, a group none of it
-    // names sorted by nothing. The groups' nodes carry none of it
+    // group's name and its own -, and a list its member states is the tree's, each group's its own. The groups'
+    // nodes carry none of it
     public void testATreesSortingsAreOnTheTreesNode() {
         TreeFixture f = new TreeFixture(fixture -> {
             fixture.column(63, "price", fixture.item);
@@ -4705,6 +4723,31 @@ public class GReactFormDataTest extends GWTTestCase {
         // a name with no group, or a group of no such tree, names nothing
         assertTrue(refusesChange(member, parse("{\"property\": \"price\", \"desc\": true}")));
         assertTrue(refusesChange(member, parse("{\"property\": \"other.price\", \"desc\": true}")));
+    }
+
+    // The form's array names only the lower group. The upper one loses its listed sorting alone, in the same request.
+    public void testAnOrdersArrayKeepsUnlistedSortingsOfAnOmittedTreeGroup() {
+        TreeFixture f = new TreeFixture(tree -> {
+            tree.column(63, "price", tree.item);
+            tree.column(64, "rank", tree.cat);
+            property(tree.form, 65, "unnamed", tree.cat, false, tree.form.mainContainer).integrationSID = null; // NOEXTID
+        });
+        f.apply(f.page());
+        Column unnamed = column(byName(f.form, "unnamed"));
+        LinkedHashMap<Column, Boolean> cats = new LinkedHashMap<>();
+        cats.put(column(byName(f.form, "rank")), true);
+        cats.put(unnamed, false);
+        GUserOrdersController model = f.controllers.userOrders.get(f.cat);
+        model.updateOrders(f.cat, cats);
+        JavaScriptObject form = field(f.sa.controller, "form");
+        assertSame(f.verbs.requestPromise, call(form, "changeOrders", "t", parse("[{\"property\": \"item.price\", \"desc\": false}]")));
+        assertEquals(Collections.singletonList("cat item null desc price"), f.verbs.sorted); // a NOEXTID property: no integration SID
+        assertEquals(Collections.singletonMap(unnamed, false), model.getOrders(f.cat));
+        JavaScriptObject listed = field(field(f.data, "t"), "orders");
+        assertEquals(1, length(listed));
+        assertEquals("item.price", text(at(listed, 0), "property"));
+        call(form, "resetOrders", "t");
+        assertEquals("cat item", lastOf(f.verbs.sorted));
     }
 
     // a tree's groups share one FILTERS box, and its user filters are the tree's: one part on the tree's node,

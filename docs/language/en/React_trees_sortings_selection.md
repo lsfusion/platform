@@ -182,7 +182,9 @@ The [form controller](Form_and_navigator_controllers.md#across-containers) can c
 
 `controller.<group>.orders.change(order)` changes **one** sorting. A sorting by a property or one of its columns keeps its priority when its direction changes. A new sorting goes at the end of the list. An entry without `desc` removes the sorting it names.
 
-`controller.<group>.orders.change(orders)` takes an array that replaces the whole list. It removes any sortings omitted from the array.
+`controller.<group>.orders.change(orders)` replaces only the sortings that `orders` can list, as with [user filters](React_filters_and_toolbar.md#replacing-the-list). The other sortings keep their places. The entries in the array take the places of the listed sortings in priority order. If the array is shorter, the remaining listed sortings are removed. Extra entries go after the last sorting replaced, or at the end of the list if there were no listed sortings.
+
+`controller.g.orders.change([])` removes the sortings listed in `data.g.orders`. To remove all the group's user sortings, including those omitted from the list, call `controller.form.resetOrders('g')`.
 
 The controller refuses an unknown property, a column that the property does not have, and a list that names the same
 property and column twice. A property grouped in columns requires `column`. Every other property is named by
@@ -201,7 +203,7 @@ Both lists name each property by its group's name and its own, as in `c.name`. T
 
 By default, the view that draws the tree's rows gets `controller.<tree>.orders.change(...)`. If the design places `ORDERS(TREE t)`, only the view that draws this editor gets the member.
 
-A single entry changes one sorting in its group. An array replaces the tree's whole list. Each group gets the entries for its own properties. A group with no entries in the array loses all its sortings.
+A single entry changes one sorting in its group. An array replaces each group's listed sortings with the entries for its own properties. A group with no entries in the array loses only its listed sortings. `controller.form.resetOrders('t')` clears the user sortings of all groups in tree `t`.
 
 As with user filters, the controller sends all the groups' lists in one request. The request's `Promise` is rejected if sorting fails for any group.
 
@@ -222,8 +224,7 @@ current object leaves it as it was — so a view can compare it across renders a
 
 A sorting on a property with no integration SID (`NOEXTID`) is omitted, with a message in the console.
 
-Passing `data.<group>.orders` back through the array form removes that sorting. Changing a single sorting leaves the
-others in place.
+Passing `data.<group>.orders` back to `orders.change` keeps such a sorting in place, with its direction.
 
 #### The `noSort` attribute {#no-sort}
 

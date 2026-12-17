@@ -32,7 +32,7 @@ Optional arguments are bracketed.
 | `<group>.copy()` | the text of the selected cells, for the [clipboard](React_trees_sortings_selection.md#clipboard) — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.paste(text)` | paste a text into the selected cells — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.orders.change(order)` | change one of the group's [sortings](React_trees_sortings_selection.md#orders), preserving the others and their priority. The member is available where the view draws `ORDERS(<group>)`, or with the rows by default. For a tree, use `<tree>.orders.change(order)` and name properties as `<group>.<property>` | `Promise` |
-| `<group>.orders.change(orders)` | an array states them all, its order being the priority | `Promise` |
+| `<group>.orders.change(orders)` | an array [replaces the listed sortings](React_trees_sortings_selection.md#orders-change) in priority order within each group. Unlisted sortings keep their places | `Promise` |
 | `<group>.<property>.change(value[, row[, column]])` | set the value on the current object or on a given row | `Promise` |
 | `<group>.<property>.exec([row[, column]][, {event}])` | run the property's change event or the action on the current object or on a given row; with `event`, another event of the property: one of its [`contextMenu`](React_projection.md#option-list) — `groupChange`, `editObject`, its actions — or `change` | `Promise` |
 | `<group>.<property>.getValues(value[, row[, column]][, {mode, count}])` | a capped server suggestion list | `Promise` |
@@ -57,7 +57,7 @@ controller.o.note.change('checked');   // the current row of group `o`
 controller.o.sum.change(100, row);     // ... a given row
 controller.o.edit.exec(row);           // an action: run it on that row
 controller.o.change(row);              // the group's current object
-controller.o.orders.change([]);        // its sortings: an array states them all — here, none
+controller.o.orders.change([]);        // remove the sortings listed in data.o.orders
 controller.o.filters.change({property: 'name', value: 'an'});   // one condition — data.o.filters is where it lands
 controller.o.customer.getValues(text, {mode: 'objects'});   // the Promise of its suggestions
 controller.total.change(500);          // a property of the empty group

@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.form.filter.user;
 
 import lsfusion.gwt.client.base.GwtClientUtils;
+import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
@@ -515,20 +516,7 @@ public final class GUserFiltersController {
         }
 
         Set<GUserFilter> places = new HashSet<>(replaced);
-        ArrayList<GUserFilter> result = new ArrayList<>();
-        int next = 0, after = -1;
-        for (GUserFilter entry : entries)
-            if (places.contains(entry)) {
-                if (next < matched.length) {
-                    result.add(matched[next++]);
-                    after = result.size();
-                }
-            } else
-                result.add(entry);
-        if (after < 0)
-            after = result.size();
-        for (int i = next; i < matched.length; i++)
-            result.add(after++, matched[i]);
+        ArrayList<GUserFilter> result = GwtSharedUtils.replaceElements(entries, places::contains, Arrays.asList(matched));
         Set<GGroupObject> replacedGroups = new HashSet<>();
         for (GUserFilter entry : replaced)
             replacedGroups.add(entry.condition.groupObject);

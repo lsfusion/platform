@@ -1,9 +1,11 @@
 package lsfusion.gwt.client.form.order.user;
 
+import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
+import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 // THE FORM'S CONTROLLER OF A TABLE'S USER ORDERS - a grid's group, or a tree's groups, one list for all -: one model,
 // whoever draws them and whoever states them. It holds each group's sortings in their priority order, true - ascending.
@@ -123,14 +126,22 @@ public final class GUserOrdersController {
         applyOrders(sent, setOrders(group, next));
     }
 
-    // ... an array states the whole list: a group none of it names is sorted by nothing then
+    // ... the whole table's list, or just the sortings the writer can name. Each group fills its own places,
+    // so even a group the array leaves out keeps the sortings the writer cannot name.
     public void changeOrders(LinkedHashMap<Column, Boolean> stated) {
+        changeOrders(stated, property -> true);
+    }
+    public void changeOrders(LinkedHashMap<Column, Boolean> stated, Predicate<GPropertyDraw> nameable) {
         boolean changed = false;
         for (GGroupObject group : groups) {
-            LinkedHashMap<Column, Boolean> next = new LinkedHashMap<>();
+            List<Map.Entry<Column, Boolean>> replacements = new ArrayList<>();
             for (Map.Entry<Column, Boolean> order : stated.entrySet())
                 if (order.getKey().property.groupObject == group)
-                    next.put(order.getKey(), order.getValue());
+                    replacements.add(order);
+            LinkedHashMap<Column, Boolean> next = new LinkedHashMap<>();
+            for (Map.Entry<Column, Boolean> order : GwtSharedUtils.replaceElements(getOrders(group).entrySet(),
+                    entry -> nameable.test(entry.getKey().property), replacements))
+                next.put(order.getKey(), order.getValue());
             changed |= setOrders(group, next);
         }
         applyOrders(groups, changed);

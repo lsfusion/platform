@@ -1304,7 +1304,7 @@ public class GReactFormData {
     }
 
     // ===== A TABLE'S LIST - its sortings (OrdersTableList), its user filters' conditions (FiltersTableList) -: what an
-    // item of it is and what its property can be (canList), and what a call states - all of it, by an array, or one
+    // item of it is and what its property can be (canList), and what a call states - all it can list, by an array, or one
     // item, merged into the rest -, whoever makes the call: a view's member, where it draws the list (ListPart), or the
     // form's controller, by the table's name (CONTROLLER.FORM: changeOrders, changeFilters). An item names its property
     // as the table's lists name it (getListName). Each list goes to the table's model of it (GUserOrdersController,
@@ -1355,7 +1355,7 @@ public class GReactFormData {
     // not by a member: a state is data, written in the shape the projection publishes it (readColumn) - and handed
     // to the table's user orders (GUserOrdersController). An order is {property, column, desc}, the SAME shape `orders`
     // projects and, but for `column`, the .lsf ORDER operator reads. One with no `desc` takes the sorting on that
-    // column off. An array states them all, its order being each group's priority
+    // column off. An array replaces the sortings the view can list, in priority order within each group.
     private final class OrdersTableList extends TableList {
         OrdersTableList() {
             super("orders", "an order", ORDER_FIELDS, "sorted");
@@ -1388,7 +1388,7 @@ public class GReactFormData {
                 if (ascending != null)
                     result.put(column, ascending);
             }
-            return verbs.changeUserOrders(table.getGroups(), () -> tableOrders.get(table).changeOrders(result));
+            return verbs.changeUserOrders(table.getGroups(), () -> tableOrders.get(table).changeOrders(result, this::canList));
         }
         // ... one order merged into the table's sortings, those an earlier call of a batch stated too
         @Override
@@ -4327,6 +4327,10 @@ public class GReactFormData {
     private JavaScriptObject changeOrders(String surface, String name, JavaScriptObject orders) {
         return ordersList.change(surface, readTable(controllerPrefix(surface), name), orders);
     }
+    private JavaScriptObject resetOrders(String surface, String name) {
+        GGridProperty table = readTable(controllerPrefix(surface), name);
+        return verbs.changeUserOrders(table.getGroups(), () -> tableOrders.get(table).changeOrders(new LinkedHashMap<>()));
+    }
     // ... a filter group's filter selected
     private JavaScriptObject changeFilterGroup(String surface, String name, Object index) {
         return selectFilter(surface, readFilterGroup(controllerPrefix(surface), name), index);
@@ -4815,6 +4819,9 @@ public class GReactFormData {
         };
         controller.changeOrders = function (table, orders) {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeOrders(*)(surface('changeOrders', table), name(table), orders);
+        };
+        controller.resetOrders = function (table) {
+            return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::resetOrders(*)(surface('resetOrders', table), name(table));
         };
         controller.changeFilterGroup = function (filterGroup, index) {
             return projection.@lsfusion.gwt.client.form.design.view.GReactFormData::changeFilterGroup(*)(surface('changeFilterGroup', filterGroup), name(filterGroup), index === undefined ? null : index);

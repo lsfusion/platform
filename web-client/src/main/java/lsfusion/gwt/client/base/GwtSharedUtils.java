@@ -12,6 +12,7 @@ import lsfusion.gwt.client.base.jsni.NativeStringMap;
 import lsfusion.gwt.client.view.MainFrame;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class GwtSharedUtils {
@@ -202,6 +203,26 @@ public class GwtSharedUtils {
         } else {
             keyValues.put(key, values);
         }
+    }
+
+    // Fill the selected places in order. Extra elements follow the last such place, or go at the end if
+    // there was none, so the elements outside the selection keep their places.
+    public static <T> ArrayList<T> replaceElements(Iterable<T> elements, Predicate<T> replace, List<T> replacements) {
+        ArrayList<T> result = new ArrayList<>();
+        int next = 0, after = -1;
+        for (T element : elements)
+            if (replace.test(element)) {
+                if (next < replacements.size()) {
+                    result.add(replacements.get(next++));
+                    after = result.size();
+                }
+            } else
+                result.add(element);
+        if (after < 0)
+            after = result.size();
+        for (int i = next; i < replacements.size(); i++)
+            result.add(after++, replacements.get(i));
+        return result;
     }
 
     public static <T> boolean containsAny(Collection<T> collection, Collection<T> contained) {

@@ -22,9 +22,9 @@ public class UiReactOrdersIT extends UiTest {
 
     // the sortings of the rows a React view draws (#1859): the form's own, which name a property the view may not
     // sort by, as each property says; one sorting with no direction takes such a one off, a new one is appended, a
-    // sorted one keeps its place when its direction changes, an array states the whole list - the rows following
-    // each -, and the list keeps its identity while the sortings stay as they are. Of the group whose rows the platform
-    // draws the view has a panel property alone: no sortings, no rows, no member to sort it with
+    // sorted one keeps its place when its direction changes, an array keeps the sortings the view cannot name.
+    // The rows follow each change and the list keeps its identity while the sortings stay as they are. Of the group
+    // whose rows the platform draws the view has a panel property alone: no sortings, no rows, no member to sort it with
     @Test
     public void aViewSortsTheRowsItDraws() throws Exception {
         String s = seed();
