@@ -81,8 +81,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // (dispatchServerFailed)
     private final NativeHashMap<Long, RequestPromise> requestPromises = new NativeHashMap<>();
     public static class RequestPromise extends PendingPromise {
-        // ... made for the agent's call running here, if any (runningOperation): what the request's action waits for the
-        // user to do is told to that call (setWait)
+        // ... made for the agent's call running here, if any (runningOperation): what the request's answer shows the user
+        // to close is told to that call (shown)
         private final JavaScriptObject operation;
         // ... settled with nothing - a view's call -, or with what the terminal action of a controller's call keeps for
         // it (GControllerResultAction, GControllerExceptionAction): the action done is not the request done - the form
@@ -94,22 +94,41 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             this.operation = operation;
         }
     }
-    // THE AGENT'S CALL RUNNING HERE NOW, if any - its operation (WebMCP) -, which a request made here is made for, as
-    // is a question the client asks here before it sends one (GFormController.asyncCloseFormConfirmed). A call runs in
-    // one place - the form its `form` names, else the navigator - and up to its requests at once (runOperation): a
+    // THE AGENT'S CALL RUNNING HERE NOW, if any - its operation (WebMCP) -, which a request made here is made for. A call
+    // runs in one place - the form its `form` names, else the navigator - and up to its requests at once (runOperation): a
     // request made elsewhere while it runs - by a view's code the call runs, through another form's controller - is not
     // the call's, which does not wait for it
     private JavaScriptObject runningOperation;
     public JavaScriptObject runOperation(JavaScriptObject operation, JavaScriptObject run) {
-        runningOperation = operation;
+        JavaScriptObject handled = handledOperation;
+        runningOperation = handledOperation = operation;
         try {
             return call(run);
         } finally {
             runningOperation = null;
+            handledOperation = handled;
         }
     }
-    public JavaScriptObject getRunningOperation() {
-        return runningOperation;
+    // THE AGENT'S CALL THE CLIENT HANDLES NOW, if any - its operation -: the call it runs (runOperation), the one whose
+    // request's answer it dispatches (dispatchServerResponse) or whose request's failure it shows (dispatchServerFailed)
+    private static JavaScriptObject handledOperation;
+    private static void handle(JavaScriptObject operation, Runnable run) {
+        JavaScriptObject handled = handledOperation;
+        handledOperation = operation;
+        try {
+            run.run();
+        } finally {
+            handledOperation = handled;
+        }
+    }
+    // ... and what it shows the user meanwhile, for the user to close - a dialog answered by its options
+    // (DialogModalWindow.getOptions), a form the action waits for (execute(GFormAction)) -: told to that call, whether the
+    // action waits for it or not, the user being shown what the call did, and so the call, till it is closed (the
+    // Runnable returned)
+    public static Runnable shown(JavaScriptObject wait) {
+        JavaScriptObject operation = handledOperation;
+        WebMCP.tell(operation, wait);
+        return () -> WebMCP.end(operation, wait);
     }
     public RequestPromise newRequestPromise() {
         return new RequestPromise(runningOperation);
@@ -153,13 +172,12 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         RequestPromise promise = requestPromises.get(requestIndex);
         return promise != null ? promise.operation : null;
     }
-    // ... what the dispatch paused asks the user to do (WebMCP.formWait, WebMCP.boxWait), set as what the call of
-    // the request dispatched waits for - null once it goes on. A call whose request waits behind it is not told it as
-    // its own, nor answers it: it answers as one that takes long, saying what it waits behind (getWait)
+    // ... what the dispatch paused asks the user to do (WebMCP.formWait, WebMCP.dialogWait) - null once it goes on. A
+    // call whose request waits behind it is not told it as its own, nor answers it: it answers as one that takes long,
+    // saying what it waits behind (getWait)
     private JavaScriptObject wait;
     private void setWait(JavaScriptObject wait) {
         this.wait = wait;
-        WebMCP.tell(getOperation(getDispatchingIndex()), wait);
     }
     public JavaScriptObject getWait() {
         return wait;
@@ -210,11 +228,11 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         assert !dispatchingPaused;
         onServerInvocationResponse(response);
 
-        dispatchResponse(response, null, null, continueIndex, onDispatchFinished, onRequestFinished);
+        handle(getOperation(response.requestIndex), () -> dispatchResponse(response, null, null, continueIndex, onDispatchFinished, onRequestFinished));
     }
     public void continueDispatchResponse(Object actionResult, Throwable actionThrowable) {
         assert dispatchingPaused;
-        dispatchResponse(null, actionResult, actionThrowable, -1, null, null);
+        handle(getOperation(currentResponse.requestIndex), () -> dispatchResponse(null, actionResult, actionThrowable, -1, null, null));
     }
 
     // only the last action's result goes to the server, which waits for it; a delayed action before it can pause too (a
@@ -227,7 +245,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             response = currentResponse;
             onDispatchFinished = currentOnDispatchFinished;
             onRequestFinished = currentOnRequestFinished;
-            // the action waits no more, so neither does the call of its request - for the user, if it did
+            // the action waits no more: nothing to wait behind
             setWait(null);
 
             currentActionIndex = -1;
@@ -332,9 +350,11 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
     public void dispatchServerFailed(ExceptionResult exceptionResult, Runnable onRequestFinished) {
         onServerInvocationFailed(exceptionResult);
+        // the box saying why is shown for the agent's call the request was made for, if it was, as its answer is
+        JavaScriptObject operation = getOperation(exceptionResult.requestIndex);
         failRequest(exceptionResult.requestIndex, exceptionResult.throwable.getMessage());
 
-        showErrorMessage(exceptionResult.throwable, getPopupOwner()); // need this before to have editContext filled
+        handle(operation, () -> showErrorMessage(exceptionResult.throwable, getPopupOwner())); // need this before to have editContext filled
 
         dispatchFailed(onRequestFinished);
     }
@@ -394,11 +414,19 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     public void execute(GFormAction action) {
         boolean waits = action.showFormType.isModal() && action.syncType;
         executeAsyncNoResult(waits, onResult -> {
-            FormContainer formContainer = getFormsController().openForm(getAsyncFormController(getDispatchingIndex()), action.form, action.showFormType, action.activateType, action.syncType, action.formId, getOpenContext(action), canShowDockedModal(), onResult);
-            // the form the action waits for, by its address on the page - not one whose placeholder the user closed
-            // before it came: that one is closed as it comes, never shown
-            if (waits && !formContainer.isAsyncHidden())
-                setWait(WebMCP.formWait(action.form.sID, action.formId, formContainer.getDockedWindow()));
+            Result<Runnable> closed = new Result<>();
+            FormContainer formContainer = getFormsController().openForm(getAsyncFormController(getDispatchingIndex()), action.form, action.showFormType, action.activateType, action.syncType, action.formId, getOpenContext(action), canShowDockedModal(), throwable -> {
+                if (closed.result != null)
+                    closed.result.run();
+                onResult.accept(throwable);
+            });
+            // the form the action waits for, by its address on the page, till it is closed (shown) - not one whose
+            // placeholder the user closed before it came: that one is closed as it comes, never shown
+            if (waits && !formContainer.isAsyncHidden()) {
+                JavaScriptObject wait = WebMCP.formWait(action.form.sID, action.formId, formContainer.getDockedWindow());
+                closed.set(shown(wait));
+                setWait(wait);
+            }
         });
     }
 
@@ -451,7 +479,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             executeAsyncNoResult(action.syncType, onResult -> {
                 DialogBoxHelper.MessageBox box = DialogBoxHelper.showMessageBox(action.caption, GLog.toPrintMessage(message, image, action.data, action.titles), backgroundClass, getPopupOwner(), chosenOption -> onResult.accept(null));
                 if (action.syncType)
-                    setWait(WebMCP.boxWait("message", action.caption, action.textMessage, box));
+                    setWait(WebMCP.dialogWait(box));
             });
 
             ifNotFocused = true;
@@ -472,7 +500,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         return executeAsyncResult(onResult -> {
             DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox(action.caption, EscapeUtils.toHTML(action.message, StaticImage.MESSAGE_WARN), action.cancel, action.timeout, action.initialValue, getPopupOwner(),
                     chosenOption -> onResult.accept(chosenOption.asInteger(), null));
-            setWait(WebMCP.boxWait("question", action.caption, action.message, box));
+            setWait(WebMCP.dialogWait(box));
         });
     }
 

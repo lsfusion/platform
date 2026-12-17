@@ -49,6 +49,25 @@ uiWebMCPAskCrash 'Ask, then crash' () {
         uiWebMCPCrash();
 }
 
+// ... and an order, which the server does not save without its kind - NONULL, as a document is not saved without its
+// type: an apply of one with no kind breaks the constraint, whose message the user is shown, and cancels. A rush
+// order's apply shows a warning, and cancels nothing. Their list, where the user saves what was added
+CLASS UiWebMCPOrder 'Order';
+uiWebMCPOrderKind 'Kind' = DATA STRING[20] (UiWebMCPOrder) NONULL;
+uiWebMCPOrderCount 'Orders' () = GROUP SUM 1 IF UiWebMCPOrder o IS UiWebMCPOrder;
+WHEN SET(uiWebMCPOrderKind(UiWebMCPOrder o) = 'rush') DO
+    MESSAGE 'A rush order' NOWAIT WARN;
+
+FORM uiWebMCPOrders 'WebMCP orders'
+    OBJECTS o = UiWebMCPOrder
+    PROPERTIES(o) kind = uiWebMCPOrderKind
+;
+
+uiWebMCPDropOrders () {
+    DELETE UiWebMCPOrder o WHERE o IS UiWebMCPOrder;
+    APPLY;
+}
+
 // ... and a form that asks once it closes: a question of the close's own request
 FORM uiWebMCPClosing 'WebMCP closing'
     PROPERTIES() uiWebMCPNote
@@ -240,6 +259,7 @@ NAVIGATOR {
         NEW uiWebMCPPairs;
         NEW uiWebMCPNumbers;
         NEW uiWebMCPClosing;
+        NEW uiWebMCPOrders;
         NEW uiWebMCPItem;
         NEW uiWebMCPChrome;
         NEW uiWebMCPTabList;

@@ -158,10 +158,11 @@ public class DialogBoxHelper {
             return optionButton;
         }
         
-        // the box's options, and one chosen as its button chooses it - by an agent too (WebMCP.boxWait)
+        @Override
         public OptionType[] getOptions() {
             return options;
         }
+        @Override
         public void hide(final OptionType option) {
             hide();
             if (closeCallback != null) {

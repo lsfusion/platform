@@ -3,6 +3,7 @@ package lsfusion.gwt.client.form.controller;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArrayString;
 import lsfusion.gwt.client.base.view.DialogBoxHelper;
+import lsfusion.gwt.client.base.view.DialogModalWindow;
 
 import java.util.function.IntConsumer;
 
@@ -57,28 +58,42 @@ public class WebMCP {
         var BUDGET = 10000, KEPT = 50;
         var operations = Object.create(null), done = [], lastOperation = 0;
         function operate(name, run) {
-            var operation = { name: name, wait: null, told: null, behind: null, done: false, answer: undefined, listeners: [] };
-            operation.tell = function (wait) { // what it waits for now, if anything
-                if (wait == null)
-                    operation.wait = operation.told = null;
-                else if (!operation.done) {
-                    operation.wait = wait;
+            var operation = { name: name, waits: [], told: null, behind: null, ran: false, answer: undefined, listeners: [] };
+            // WHAT IT WAITS FOR: each wait told (tell) until it is over (end) - what the client shows the user to close
+            // while it handles the call (GwtActionDispatcher.shown), which may outlive the run, several at once -, each in
+            // turn, the first one told not over yet being what it waits for now (waitOf). It is done once it has run and
+            // waits for nothing (isDone)
+            operation.tell = function (wait) {
+                if (!isDone(operation)) {
+                    operation.waits.push(wait);
                     changed(operation);
                 }
             };
+            operation.end = function (wait) {
+                var index = operation.waits.indexOf(wait);
+                if (index >= 0) {
+                    operation.waits.splice(index, 1);
+                    settle();
+                }
+            };
+            function settle() {
+                if (isDone(operation)) {
+                    operation.told = operation.behind = null; // the form it ran in let go: the operation is kept
+                    if (operation.id != null) { // its answer is to be asked for: kept, the last KEPT of the operations done
+                        done.push(operation);
+                        if (done.length > KEPT)
+                            delete operations[done.shift().id];
+                    }
+                }
+                changed(operation);
+            }
             var running = answered(name, function () {
                 return run(operation); // ... told so where the call runs (inOperationContext)
             });
             running.then(function (answer) {
-                operation.done = true;
-                operation.wait = operation.told = operation.behind = null; // the form it ran in let go: the operation is kept
+                operation.ran = true;
                 operation.answer = answer;
-                if (operation.id != null) { // its answer is to be asked for: kept, the last KEPT of the operations done
-                    done.push(operation);
-                    if (done.length > KEPT)
-                        delete operations[done.shift().id];
-                }
-                changed(operation);
+                settle();
             });
             return answerOf(operation);
         }
@@ -86,6 +101,12 @@ public class WebMCP {
             operation.listeners.slice().forEach(function (listener) {
                 listener();
             });
+        }
+        function waitOf(operation) {
+            return operation.waits.length > 0 ? operation.waits[0] : null;
+        }
+        function isDone(operation) {
+            return operation.ran && operation.waits.length === 0;
         }
         // ... what is answered of an operation: its run's answer once it is done; before, what it waits for as soon as
         // that is not told yet - at the call, the first wait; asked again (lsfusion_operation), the next one, which an
@@ -102,9 +123,10 @@ public class WebMCP {
                     resolve(value);
                 }
                 function check() {
-                    if (operation.done)
+                    var wait = waitOf(operation);
+                    if (isDone(operation))
                         answer(operation.answer);
-                    else if (operation.wait != null && operation.wait !== operation.told)
+                    else if (wait != null && wait !== operation.told)
                         answer(interim(operation));
                 }
                 operation.listeners.push(check);
@@ -117,11 +139,11 @@ public class WebMCP {
         function interim(operation) {
             if (operation.id == null)
                 operations[operation.id = String(++lastOperation)] = operation;
-            operation.told = operation.wait;
-            var answer = { operation: operation.id, status: operation.wait != null ? 'waiting' : 'running' };
+            var wait = operation.told = waitOf(operation);
+            var answer = { operation: operation.id, status: wait != null ? 'waiting' : 'running' };
             var again = " lsfusion_operation with this `operation` gives its answer; calling " + operation.name + " again would run it again.";
-            if (operation.wait != null) {
-                answer.waiting = operation.wait.waiting;
+            if (wait != null) {
+                answer.waiting = wait.waiting;
                 answer.note = "The call is not done: it waits for the user to do what `waiting` says." + again;
             } else {
                 var behind = operation.behind != null ? operation.behind() : null;
@@ -135,7 +157,7 @@ public class WebMCP {
             return answer;
         }
         // ... and the answer lsfusion_operation gives of the operation it names: what answerOf gives - with an answer,
-        // after the wait the operation told is answered, in the user's place: the box's option chosen, as its button
+        // after the wait the operation told is answered, in the user's place: the dialog's option chosen, as its button
         // chooses it. A form the action waits for is answered by closing it, as the user does: it has no answer
         function answerOperation(args) {
             checkFields(args, ['operation', 'answer'], "the call");
@@ -145,9 +167,9 @@ public class WebMCP {
             if (operation === undefined)
                 throw new Error("no operation `" + args.operation + "` on this page: an operation is the `operation` of a call's answer, and the page loaded again has none of the ones before");
             if (args.answer !== undefined) {
-                var wait = operation.wait;
+                var wait = waitOf(operation);
                 if (wait == null)
-                    throw new Error("operation `" + operation.id + "` waits for no answer: " + (operation.done ? "it is done, lsfusion_operation without `answer` gives its answer" : "it runs"));
+                    throw new Error("operation `" + operation.id + "` waits for no answer: " + (isDone(operation) ? "it is done, lsfusion_operation without `answer` gives its answer" : "it runs"));
                 if (wait !== operation.told) // what it waited for when it was told has been answered, by the user
                     throw new Error("operation `" + operation.id + "` waits for what it has not told yet: lsfusion_operation without `answer` tells it");
                 if (wait.choose == null)
@@ -521,7 +543,7 @@ public class WebMCP {
         // an operation itself - it answers within BUDGET
         registerTool({
             name: 'lsfusion_operation',
-            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says; `running`, it takes long - with `behind`, it waits behind another action, which waits for the user to do what `behind` says, without `answers`: that wait is answered through the `operation` of the call that told it as its `waiting`, one no call told only on the page. Once the call is done, its own answer, a failure too; until then its `status` again, as soon as the action waits for something new (an answered action may wait again) or after some seconds. With `answer`, one of `waiting.answers`, it answers the question or the message in the user's place, and the action goes on with it: give the answer the user decided. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the done ones the last " + KEPT + ".",
+            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says; `running`, it takes long - with `behind`, it waits behind another action, which waits for the user to do what `behind` says, without `answers`: that wait is answered through the `operation` of the call that told it as its `waiting`, one no call told only on the page. Once the call is done, its own answer, a failure too; until then its `status` again, as soon as the call waits for something new (an answered action may wait again) or after some seconds. With `answer`, one of `waiting.answers`, it answers the question or the message in the user's place, and the call goes on with it: give the answer the user decided. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the done ones the last " + KEPT + ".",
             inputSchema: {
                 type: 'object',
                 properties: {
@@ -679,17 +701,20 @@ public class WebMCP {
         };
     }-*/;
 
-    // THE OPERATION OF AN AGENT'S CALL (GwtActionDispatcher.runningOperation) told what its call waits for the user to
-    // do now (formWait, boxWait) - an action's pause, or a question the client asks before it sends the request
-    // (GFormController.asyncCloseFormConfirmed) -, null once it waits no more
+    // THE OPERATION OF AN AGENT'S CALL told what the client shows the user to close while it handles the call
+    // (GwtActionDispatcher.shown) - formWait, dialogWait -, until it is closed (end)
     public static native void tell(JavaScriptObject operation, JavaScriptObject wait)/*-{
         if (operation != null)
             operation.tell(wait);
     }-*/;
+    public static native void end(JavaScriptObject operation, JavaScriptObject wait)/*-{
+        if (operation != null)
+            operation.end(wait);
+    }-*/;
 
-    // WHAT AN ACTION WAITS FOR THE USER TO DO, as the call's operation is told it (tell):
-    // `waiting`, as the call says it, and for what the user answers, how the agent answers it, `choose`. A form opened,
-    // by the address the tools take it at
+    // WHAT THE USER IS TO DO, as the call's operation is told it (tell): `waiting`, as the call says it, and for what
+    // the user answers, how the agent answers it, `choose`. A form the action waits for, by the address the tools take
+    // it at
     public static native JavaScriptObject formWait(String name, String label, String window)/*-{
         var form = {};
         if (name != null) form.name = name;
@@ -697,16 +722,17 @@ public class WebMCP {
         if (window != null) form.window = window;
         return { waiting: { form: form } };
     }-*/;
-    // ... a question, a message: its text, after the caption, and the names of the box's options, the answers - the
-    // agent's, one of them, chooses its option as its button does
-    public static JavaScriptObject boxWait(String kind, String caption, String text, DialogBoxHelper.MessageBox box) {
-        DialogBoxHelper.OptionType[] options = box.getOptions();
+    // ... a dialog answered by its options: a question, if it has several, else a message - its text after its caption,
+    // and the names of its options, the answers: the agent's, one of them, chooses its option as its button does
+    public static JavaScriptObject dialogWait(DialogModalWindow dialog) {
+        DialogBoxHelper.OptionType[] options = dialog.getOptions();
         JsArrayString answers = JavaScriptObject.createArray().cast();
         for (DialogBoxHelper.OptionType option : options)
             answers.push(option.name().toLowerCase());
-        return boxWait(kind, caption == null || caption.isEmpty() ? text : caption + ": " + text, answers, index -> box.hide(options[index]));
+        String caption = dialog.getCaption(), text = dialog.getText();
+        return dialogWait(options.length > 1 ? "question" : "message", caption == null || caption.isEmpty() ? text : caption + ": " + text, answers, index -> dialog.hide(options[index]));
     }
-    private static native JavaScriptObject boxWait(String kind, String text, JsArrayString answers, IntConsumer choose)/*-{
+    private static native JavaScriptObject dialogWait(String kind, String text, JsArrayString answers, IntConsumer choose)/*-{
         var waiting = {};
         waiting[kind] = text;
         waiting.answers = answers;

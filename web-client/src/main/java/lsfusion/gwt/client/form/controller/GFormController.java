@@ -2507,21 +2507,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return new PopupOwner(getWidget());
     }
     // a close the user is asked about first if the form has unsaved changes: runnable once they say yes, onCancel once
-    // they say no. The agent's call closing it, if one does (GwtActionDispatcher.runningOperation), is told the question,
-    // and goes on with the answer, the user's or its own: the close's request takes the call's Promise (close,
-    // changeProperty), and the call with it
+    // they say no. The agent's call closing it, if one does, waits for the question (GwtActionDispatcher.shown), and goes
+    // on with the answer, the user's or its own: the close's request takes the call's Promise (close, changeProperty),
+    // and the call with it
     public void asyncCloseFormConfirmed(Runnable runnable, Runnable onCancel) {
         if(needConfirm) {
-            JavaScriptObject operation = actionDispatcher.getRunningOperation();
-            String question = messages.doYouReallyWantToCloseForm();
-            DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox("lsFusion", question, getPopupOwner(), chosenOption -> {
-                WebMCP.tell(operation, null);
+            DialogBoxHelper.showConfirmBox("lsFusion", messages.doYouReallyWantToCloseForm(), getPopupOwner(), chosenOption -> {
                 if(chosenOption == DialogBoxHelper.OptionType.YES) {
                     runnable.run();
                 } else
                     onCancel.run();
             });
-            WebMCP.tell(operation, WebMCP.boxWait("question", "lsFusion", question, box));
         } else {
             runnable.run();
         }

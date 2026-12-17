@@ -84,6 +84,11 @@ public class ErrorDialog extends DialogModalWindow {
     }
 
     @Override
+    public DialogBoxHelper.OptionType[] getOptions() {
+        return new DialogBoxHelper.OptionType[] {DialogBoxHelper.OptionType.CLOSE};
+    }
+
+    @Override
     public void show(PopupOwner popupOwner) {
         super.show(popupOwner);
 

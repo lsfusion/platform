@@ -246,8 +246,11 @@ public class UiWebMCPIT extends UiTest {
         assertThat(note).hasValue(draft);
         assertEquals(draft, call("lsfusion_eval", "{\"script\":\"" + read + "\",\"form\":{}}", VALUES));
         assertEquals(saved, call("lsfusion_eval", "{\"script\":\"" + read + "\"}", VALUES));
-        // ... a message of the script is the user's to see, so the answer has none
-        assertEquals(saved + " | none", call("lsfusion_eval", "{\"script\":\"run() { MESSAGE 'said' NOWAIT; RETURN UiWebMCP.uiWebMCPNote(); }\"}",
+        // ... a message of the script is shown to the user - one shown NOWAIT too, which the call waits for till it is
+        // closed -, so the answer has none
+        String[] said = interim(8, "lsfusion_eval", "{\"script\":\"run() { MESSAGE 'said' NOWAIT; RETURN UiWebMCP.uiWebMCPNote(); }\"}");
+        assertAsks(said, "message", "said", "[\"close\"]");
+        assertEquals(saved + " | none", call(OPERATION_TOOL, operation(said[1], "close"),
                 "answer => (" + VALUES + ")(answer) + ' | ' + (answer.messages ? answer.messages.join() : 'none')"));
         assertTrue(onServer.toString(), onServer.isEmpty()); // the server ran none of them
     }
@@ -685,10 +688,14 @@ public class UiWebMCPIT extends UiTest {
 
     // several calls of methods of the form the user is in, in one: `methodsAndArgs` is a method's name, then its arguments
     private String callFormMethods(String... methodsAndArgs) {
+        return call(CLIENT_TOOL, formMethods(methodsAndArgs));
+    }
+    // ... the call's arguments
+    private static String formMethods(String... methodsAndArgs) {
         List<String> calls = new ArrayList<>();
         for (int i = 0; i < methodsAndArgs.length; i += 2)
             calls.add("{\"method\":\"" + methodsAndArgs[i] + "\",\"args\":" + methodsAndArgs[i + 1] + "}");
-        return call(CLIENT_TOOL, "{\"batch\":[" + String.join(",", calls) + "],\"form\":{}}");
+        return "{\"batch\":[" + String.join(",", calls) + "],\"form\":{}}";
     }
 
     // several calls in one, `batch`: made in the form's batch, their changes sent in one request in their order, each
@@ -751,13 +758,16 @@ public class UiWebMCPIT extends UiTest {
                 && thrown.endsWith(". The calls before it were made, in one request. The calls after it were not made."));
         assertThat(names).hasText(new String[] {"c", "b", "a"});
 
-        // a request the server fails: what it made before the failure stays done
-        String failed = callFormMethods(
+        // a request the server fails: what it made before the failure stays done. The box saying why is shown to the user,
+        // and the call waits for it till it is closed, its answer the failure then
+        String[] failing = interim(8, CLIENT_TOOL, formMethods(
                 "changeProperty", "{\"property\":\"uiWebMCPNote\",\"value\":\"before the failure\"}",
-                "changeProperty", "{\"property\":\"uiWebMCPCrash\"}");
+                "changeProperty", "{\"property\":\"uiWebMCPCrash\"}"));
+        assertFailureShown(failing, "uiWebMCPCrash: the action failed");
+        String failed = call(OPERATION_TOOL, operation(failing[1], "close"));
         assertTrue(failed, failed.startsWith(error + "The server failed the calls' request: ") && failed.contains("uiWebMCPCrash: the action failed")
                 && failed.endsWith(". What the server made before the failure stays done, nothing is taken back."));
-        closeDialog("uiWebMCPCrash: the action failed");
+        assertThat(dialog("uiWebMCPCrash: the action failed")).hasCount(0);
         reported("uiWebMCPCrash: the action failed");
         assertEquals("before the failure", call("lsfusion_eval", "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPNote(); }\",\"form\":{}}", VALUES));
     }
@@ -1657,6 +1667,11 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(String.join(" | ", interim), "waiting", interim[0]);
         assertTrue(interim[2], interim[2].startsWith("{\"" + kind + "\":\"") && interim[2].endsWith(text + "\",\"answers\":" + answers + "}"));
     }
+    // ... that it waits for the user to close the box saying why a request of the call failed
+    private static void assertFailureShown(String[] interim, String failure) {
+        assertEquals(String.join(" | ", interim), "waiting", interim[0]);
+        assertTrue(interim[2], interim[2].startsWith("{\"message\":\"") && interim[2].contains(failure) && interim[2].endsWith("\",\"answers\":[\"close\"]}"));
+    }
     // ... and lsfusion_operation's arguments, the operation's answer asked for, with the answer given, if it is
     private static String operation(String operation) {
         return "{\"operation\":\"" + operation + "\"}";
@@ -1747,7 +1762,8 @@ public class UiWebMCPIT extends UiTest {
     // ... and a question the client asks itself, before any request: closing a form whose changes are not saved - the
     // form's close button pressed by the agent, lsfusion_client's `close` -, the call answers it as it does an
     // action's, and goes on with the answer as the call: a no leaves the form open, the call done; after a yes, the
-    // question the close's request asks is the call's next
+    // question the close's request asks is the call's next. The question asked as the answer of the call's request is
+    // dispatched - a CLOSE FORM its action runs - is the call's as well
     @Test
     public void aCallClosingAChangedFormAnswersTheClientsQuestion() throws Exception {
         loadWithAgent();
@@ -1759,6 +1775,12 @@ public class UiWebMCPIT extends UiTest {
         assertAsks(pressed, "question", question, "[\"yes\",\"no\"]");
         answerDialog(question, "No");
         assertEquals("{}", call(OPERATION_TOOL, operation(pressed[1])));
+        assertThat(form).isVisible();
+
+        String[] closing = interim(8, "lsfusion_eval", "{\"script\":\"run() { CLOSE FORM UiWebMCP.uiWebMCPClosing; }\"}");
+        assertAsks(closing, "question", question, "[\"yes\",\"no\"]");
+        assertEquals("", call(OPERATION_TOOL, operation(closing[1], "no"), VALUES));
+        assertThat(dialog(question)).hasCount(0);
         assertThat(form).isVisible();
 
         String[] asked = interim(8, CLIENT_TOOL, formMethod("close", "{}"));
@@ -1784,6 +1806,81 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("7", call(OPERATION_TOOL, operation(asked[1], "yes"), VALUES));
         assertThat(dialog("After?")).hasCount(0);
         assertEquals("asked after", formNote());
+    }
+
+    // a message the call's action shows NOWAIT - as the server shows a constraint an apply breaks, cancelling the apply -
+    // pauses nothing, but the call waits for it till it is closed: the user is shown what the call did, and so is the
+    // agent. A script applying a session of its own that the constraint cancels answers that it waits for the
+    // constraint's message, the answer the agent closes it with being the script's own answer - here, what it read of the
+    // cancel -, and nothing is saved; a warning an apply shows, cancelling nothing, is waited for as well, here till the
+    // user closes it, and the order is saved. A message the log takes (`LOG`, `INFO`), shown in no dialog, is not waited
+    // for
+    @Test
+    public void aCallWaitsForTheMessageAFailedApplyShows() throws Exception {
+        exec("UiWebMCP.uiWebMCPDropOrders");
+        loadWithAgent();
+        String[] failed = interim(8, "lsfusion_eval", "{\"script\":\"run() { NEWSESSION { NEW o = UiWebMCP.UiWebMCPOrder { } APPLY; RETURN 'applied: ' + (IF canceled() THEN 'canceled' ELSE 'ok'); } }\"}");
+        assertNotSet(failed);
+        assertEquals("applied: canceled", call(OPERATION_TOOL, operation(failed[1], "close"), VALUES));
+        assertThat(dialog(NOT_SET)).hasCount(0);
+        assertEquals("0", orders());
+
+        String[] warned = interim(8, "lsfusion_eval", "{\"script\":\"run() { NEWSESSION { NEW o = UiWebMCP.UiWebMCPOrder { UiWebMCP.uiWebMCPOrderKind(o) <- 'rush'; } APPLY; } RETURN UiWebMCP.uiWebMCPOrderCount(); }\"}");
+        assertAsks(warned, "message", "A rush order", "[\"close\"]");
+        closeDialog("A rush order");
+        assertEquals("1", call(OPERATION_TOOL, operation(warned[1]), VALUES));
+
+        // ... and three messages at once - of three types, which the server does not join into one -, each in turn, in
+        // the order they were shown: the agent's answer is to the one the call told, the next one shown after it the one
+        // the call tells next
+        String[] first = interim(8, "lsfusion_eval", "{\"script\":\"run() { MESSAGE 'First said' NOWAIT; MESSAGE 'Second said' NOWAIT WARN; MESSAGE 'Third said' NOWAIT SUCCESS; RETURN 2; }\"}");
+        assertAsks(first, "message", "First said", "[\"close\"]");
+        for (String said : new String[] {"First said", "Second said", "Third said"}) // shown at once
+            assertThat(dialog(said)).isVisible();
+        assertAsks(interim(5, OPERATION_TOOL, operation(first[1], "close")), "message", "Second said", "[\"close\"]");
+        assertThat(dialog("First said")).hasCount(0);
+        assertAsks(interim(5, OPERATION_TOOL, operation(first[1], "close")), "message", "Third said", "[\"close\"]");
+        assertThat(dialog("Second said")).hasCount(0);
+        assertEquals("2", call(OPERATION_TOOL, operation(first[1], "close"), VALUES));
+        assertThat(dialog("Third said")).hasCount(0);
+        assertEquals("3", call("lsfusion_eval", "{\"script\":\"run() { MESSAGE 'Logged' INFO NOWAIT; MESSAGE 'Logged too' LOG NOWAIT; RETURN 3; }\"}", VALUES));
+    }
+
+    // ... and so does a save of a form's session that the constraint cancels - the form's Save pressed through
+    // lsfusion_client, or its action run by lsfusion_exec, as a click runs it -: nothing is saved. Once the order has its
+    // kind, the save answers at once
+    @Test
+    public void aSaveOfAFormTheConstraintCancelsWaitsForItsMessage() throws Exception {
+        exec("UiWebMCP.uiWebMCPDropOrders");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPOrders");
+        // a run's first form opens slowly on the server just started
+        assertThat(form.locator("button[lsfusion-container='PROPERTY(formApply())']")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
+        assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { NEW o = UiWebMCP.UiWebMCPOrder { } }\",\"form\":{}}", VALUES));
+        String[] pressed = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"formApply\"}"));
+        assertNotSet(pressed);
+        assertEquals("{}", call(OPERATION_TOOL, operation(pressed[1], "close")));
+        String[] run = interim(8, "lsfusion_exec", "{\"action\":\"System.formApply\",\"form\":{}}");
+        assertNotSet(run);
+        assertEquals("", call(OPERATION_TOOL, operation(run[1], "close"), VALUES));
+        assertEquals("0", orders());
+
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"o.kind\",\"value\":\"plain\"}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"formApply\"}"));
+        assertEquals("1", orders());
+    }
+
+    // ... the call waiting for the message of the order's constraint, shown to the user - its text, and the table of
+    // the orders that break it, as the user reads them -, and the orders saved
+    private static final String NOT_SET = " is not set";
+    private void assertNotSet(String[] interim) {
+        assertEquals(String.join(" | ", interim), "waiting", interim[0]);
+        assertTrue(interim[2], interim[2].startsWith("{\"message\":\"lsFusion: Property ") && interim[2].contains(NOT_SET + "\\nOrder (ID)\\n")
+                && interim[2].endsWith("\",\"answers\":[\"close\"]}"));
+        assertThat(dialog(NOT_SET)).isVisible();
+    }
+    private String orders() {
+        return call("lsfusion_eval", "{\"script\":\"run() { RETURN OVERRIDE UiWebMCP.uiWebMCPOrderCount(), 0; }\"}", VALUES);
     }
 
     // ... that it runs, held up behind another action that waits for the user: what that action waits for, a question
@@ -1851,15 +1948,17 @@ public class UiWebMCPIT extends UiTest {
 
     // an exec of the navigator whose action asks, and fails once answered: the call is told the question - the
     // navigator's controller knows the call its exec is for -, and its answer is the failure, which the server sends
-    // to the request's continuation: the navigator's controller rejects the exec's Promise then too, as a form's does
+    // to the request's continuation: the navigator's controller rejects the exec's Promise then too, as a form's does.
+    // The box saying why is the call's to wait for till it is closed, as its request's is
     @Test
     public void aNavigatorCallFailingAfterItsQuestionAnswersTheFailure() {
         loadWithAgent();
         String[] asked = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
         assertAsks(asked, "question", "Crash?", "[\"yes\",\"no\"]");
-        String failed = call(OPERATION_TOOL, operation(asked[1], "yes"));
+        assertFailureShown(interim(8, OPERATION_TOOL, operation(asked[1], "yes")), "uiWebMCPCrash: the action failed");
+        String failed = call(OPERATION_TOOL, operation(asked[1], "close"));
         assertTrue(failed, failed.startsWith("lsfusion_exec error: ") && failed.contains("uiWebMCPCrash: the action failed"));
-        closeDialog("uiWebMCPCrash: the action failed");
+        assertThat(dialog("uiWebMCPCrash: the action failed")).hasCount(0);
         reported("uiWebMCPCrash: the action failed");
     }
 

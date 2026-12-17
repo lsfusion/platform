@@ -10,6 +10,8 @@ import lsfusion.gwt.client.base.BaseImage;
 import lsfusion.gwt.client.base.FocusUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.ImageHtmlOrTextType;
+import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
+import lsfusion.gwt.client.form.controller.WebMCP;
 import lsfusion.gwt.client.form.event.GKeyStroke;
 import lsfusion.gwt.client.view.MainFrame;
 
@@ -25,6 +27,8 @@ public class DialogModalWindow extends ModalWindow {
     public DialogModalWindow(String caption, boolean resizable, ModalWindowSize size, String backgroundClass) {
         super(resizable, true, size);
 
+        this.caption = caption;
+
         GwtClientUtils.addClassName(getBody().getElement(), "dialog-modal-body");
 
         dialog.getElement().setTabIndex(-1); // to be able to move the focus to the dialog itself when there is nothing focusable inside it (isTabFocusable keeps it out of the tab order)
@@ -34,6 +38,27 @@ public class DialogModalWindow extends ModalWindow {
 
         BaseImage.initImageText(getTitleWidget(), caption, null, ImageHtmlOrTextType.FORM);
     }
+
+    // WHAT THE DIALOG SAYS, its caption and its text as the user reads it, and THE OPTIONS IT IS ANSWERED BY, if it is - a
+    // message's, a question's -, one chosen as its button chooses it (hide). Such a dialog, shown while the client handles
+    // an agent's call, is a wait of that call till it is closed (WebMCP.dialogWait, GwtActionDispatcher.shown); one that
+    // asks for a value (a class) or asks nothing (a busy one) has no options
+    private final String caption;
+    public String getCaption() {
+        return caption;
+    }
+    // ... the text without the soft hyphen the page puts into a caption's first word to wrap it (utils.js fixHyphens),
+    // nor the blank lines between its blocks - a table's rows and cells too, a MESSAGE's data
+    public String getText() {
+        return getBody().getElement().getPropertyString("innerText").replace("\u00AD", "").replaceAll("\n\\s*", "\n").trim();
+    }
+    public DialogBoxHelper.OptionType[] getOptions() {
+        return null;
+    }
+    public void hide(DialogBoxHelper.OptionType option) {
+        hide();
+    }
+    private Runnable closed;
 
     private Element focusedElement;
 
@@ -48,6 +73,9 @@ public class DialogModalWindow extends ModalWindow {
 
         if (previewRegistration == null)
             previewRegistration = Event.addNativePreviewHandler(DialogModalWindow::previewNativeEvent);
+
+        if (getOptions() != null)
+            closed = GwtActionDispatcher.shown(WebMCP.dialogWait(this));
     }
 
     private static boolean hasShownDialog() {
@@ -110,5 +138,10 @@ public class DialogModalWindow extends ModalWindow {
             previewRegistration = null;
         }
         MainFrame.setModalPopup(anyShown);
+
+        if (closed != null) {
+            closed.run();
+            closed = null;
+        }
     }
 }

@@ -8,6 +8,8 @@ import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GConfirmAction;
 import lsfusion.gwt.client.action.GControllerResultAction;
+import lsfusion.gwt.client.action.GMessageAction;
+import lsfusion.gwt.client.action.GMessageType;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.classes.GType;
@@ -202,6 +204,45 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         assertEquals(((NavigatorRequestAction<?>) sent.get(1)).requestIndex, ((NavigatorRequestAction<?>) sent.get(4)).lastReceivedRequestIndex);
     }
 
+    // a message shown NOWAIT - as a constraint an apply broke is - pauses no dispatching: the exec settles with what its
+    // action returned, and so does the next request's. But the agent's call the request is made for waits for it till it
+    // is closed, here by its answer: the user is shown what the call did, and so is the call
+    public void testAMessageShownNoWaitIsWaitedForTillItIsClosed() {
+        List<Object> settled = settled(exec("Test.saves", asking), exec("Test.other"));
+
+        answer(0, false, new GMessageAction("Property Kind is not set", "Property Kind is not set", "lsFusion", new ArrayList<>(), new ArrayList<>(), GMessageType.WARN, false), result(1));
+        assertEquals("lsFusion: Property Kind is not set", message(asking));
+        answer(1, false, result(2));
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertSettled(settled, 1.0, 2.0);
+            assertEquals("lsFusion: Property Kind is not set", message(asking));
+            choose(asking, 0); // close
+            assertNull(message(asking));
+            finishTest();
+        });
+    }
+
+    // ... and so does a request of the call that fails: the call's answer is the failure, the box saying why is shown to
+    // the user, and the call waits for it till it is closed
+    public void testAFailedRequestsErrorIsWaitedForTillItIsClosed() {
+        List<Object> settled = settled(exec("Test.fails", asking));
+
+        answers.get(0).onFailure(new RuntimeException("the server failed"));
+        String shown = message(asking);
+        assertTrue(shown, shown != null && shown.contains("the server failed"));
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertEquals("the server failed", settled.get(0));
+            choose(asking, 0); // close
+            assertNull(message(asking));
+            assertFalse(GFormControllerTest.closeDialog("the server failed"));
+            finishTest();
+        });
+    }
+
     // a call runs in one place - here, the navigator -: a request made elsewhere while it runs - by a view's code the
     // call runs, through another form's controller - is not the call's, which does not wait for it, so what its action
     // asks the user is not told to the call; a request made here is the call's, and one made after it ran no call's
@@ -242,19 +283,29 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     private static native JavaScriptObject operationOf(GwtActionDispatcher.RequestPromise promise) /*-{
         return promise.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher.RequestPromise::operation;
     }-*/;
-    // an agent's call: what it is told its action waits for the user to do now (WebMCP.tell), null when nothing
+    // an agent's call: what it is told its action waits for the user to do (WebMCP.tell) till that is over (WebMCP.end),
+    // each in turn - the first one not over is what it waits for now
     private static native JavaScriptObject operation() /*-{
-        var operation = { wait: null };
-        operation.tell = function (wait) { operation.wait = wait; };
+        var operation = { waits: [] };
+        operation.tell = function (wait) { operation.waits.push(wait); };
+        operation.end = function (wait) {
+            var index = operation.waits.indexOf(wait);
+            if (index >= 0)
+                operation.waits.splice(index, 1);
+        };
         return operation;
     }-*/;
     // the question its action asks now, null when none
     private static native String question(JavaScriptObject operation) /*-{
-        return operation.wait ? operation.wait.waiting.question : null;
+        return operation.waits.length > 0 ? operation.waits[0].waiting.question : null;
     }-*/;
-    // ... answered with the answer of that index, as the user answers it - its button (WebMCP.boxWait)
+    // ... the message shown to the user that it waits for now, null when none
+    private static native String message(JavaScriptObject operation) /*-{
+        return operation.waits.length > 0 ? operation.waits[0].waiting.message : null;
+    }-*/;
+    // ... answered with the answer of that index, as the user answers it - its button (WebMCP.dialogWait)
     private static native void choose(JavaScriptObject operation, int index) /*-{
-        operation.wait.choose(index);
+        operation.waits[0].choose(index);
     }-*/;
     // what each call settles with, in order, filled as they settle
     private static List<Object> settled(JavaScriptObject... calls) {

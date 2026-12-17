@@ -419,9 +419,10 @@ public class GFormControllerTest extends GWTTestCase {
     }
 
     // what the client's page gives it and a test's page does not (webapp/static/js/utils.js): its text and element
-    // helpers the layout calls as it builds the views - here doing nothing, or answering as for plain text: nothing
-    // here reads a caption -, and jQuery UI, which a modal window is made draggable and resizable with (ModalWindow),
-    // its plugins on $.fn too, as jQuery has them: the window uses them only if they are there (#2053)
+    // helpers the layout calls as it builds the views - here doing nothing, or answering as for plain text, a caption
+    // set as its text: a dialog's text is what an agent's call waiting for it is told (WebMCP.dialogWait) -, and jQuery
+    // UI, which a modal window is made draggable and resizable with (ModalWindow), its plugins on $.fn too, as jQuery
+    // has them: the window uses them only if they are there (#2053)
     public static native void installPageHelpers() /*-{
         var noop = function () { };
         var jQueryUI = {draggable: noop, resizable: noop};
@@ -433,12 +434,13 @@ public class GFormControllerTest extends GWTTestCase {
                 get: function () { return $doc.documentElement.contains(this); }
             });
         var helpers = {
-            initCaptionHtmlOrText: noop, setCaptionHtmlOrText: noop, setCaptionNodeText: noop, initDataHtmlOrText: noop,
+            initCaptionHtmlOrText: noop, setCaptionHtmlOrText: function (element, value) { element.textContent = value; },
+            setCaptionNodeText: noop, initDataHtmlOrText: noop,
             setDataHtmlOrText: noop, clearDataHtmlOrText: noop, initHtmlOrText: noop, clearHtmlOrText: noop,
             setHtmlOrText: noop, setNodeText: noop, fixHyphens: noop, setAttributeOrStyle: noop,
             removeAttributeOrStyle: noop, setGlobalClassName: noop, setReadonlyNative: noop, setReadonlyClass: noop,
             setReadonlyHeur: noop, setReadonlyType: noop, setDisabledNative: noop, setDisabledClass: noop,
-            setDisabledType: noop, addShowCollapsedContainerEvent: noop,
+            setDisabledType: noop, addShowCollapsedContainerEvent: noop, showFocusNotification: noop,
             containsHtmlTag: function () { return false; },
             hasLongStringWithoutSpacesAndHTMLTags: function () { return false; },
             createPlainObject: function () { return {}; },
