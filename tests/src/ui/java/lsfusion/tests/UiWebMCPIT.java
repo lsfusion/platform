@@ -1642,7 +1642,7 @@ public class UiWebMCPIT extends UiTest {
     }
 
     // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON - and what
-    // it waits behind
+    // it waits behind -, its note
     private String[] interim(int seconds, String tool, String arguments) {
         return callWithin(seconds, tool, arguments, INTERIM).split(" \\| ");
     }
@@ -1650,7 +1650,7 @@ public class UiWebMCPIT extends UiTest {
         return within(seconds, started, "([started, ms]) => Promise.race([" + answer("window[started]", INTERIM) + ", " + TIMEOUT + "])",
                 Arrays.asList(started, seconds * 1000)).split(" \\| ");
     }
-    private static final String INTERIM = "answer => [answer.status, answer.operation, JSON.stringify(answer.waiting), JSON.stringify(answer.behind)].join(' | ')";
+    private static final String INTERIM = "answer => [answer.status, answer.operation, JSON.stringify(answer.waiting), JSON.stringify(answer.behind), answer.note].join(' | ')";
     // ... that it waits for the user to answer a question or a message - its text, after the caption, the box's
     // answers
     private static void assertAsks(String[] interim, String kind, String text, String answers) {
@@ -1790,7 +1790,7 @@ public class UiWebMCPIT extends UiTest {
     // or a message by its text after the caption, with no answers
     private static void assertBehind(String[] interim, String kind, String text) {
         assertEquals(String.join(" | ", interim), "running", interim[0]);
-        assertTrue(String.join(" | ", interim), interim.length == 4 && interim[3].startsWith("{\"" + kind + "\":\"") && interim[3].endsWith(text + "\"}"));
+        assertTrue(String.join(" | ", interim), interim.length == 5 && interim[3].startsWith("{\"" + kind + "\":\"") && interim[3].endsWith(text + "\"}"));
     }
 
     // a call held up by a question another call's action asks in the same form - its request waits behind that one's -
@@ -1820,8 +1820,9 @@ public class UiWebMCPIT extends UiTest {
 
     // ... and a call held up by a wait the user started - a form the user's click opened, the click's action waiting
     // until it is closed -: it says what it waits behind as well, the form by its address, which it has no answer to -
-    // a change and a read alike, the read's Promise being no request's of a view; the user closes the form, and the
-    // calls are done
+    // a change and a read alike, the read's Promise being no request's of a view -, its note saying what becomes of it:
+    // it has been sent and runs whatever is answered there, maybe already, and it cannot be taken back; the user closes
+    // the form, and the calls are done
     @Test
     public void aCallHeldUpByTheUsersWaitSaysWhatItWaitsBehind() throws Exception {
         openItems();
@@ -1837,6 +1838,10 @@ public class UiWebMCPIT extends UiTest {
             assertEquals(String.join(" | ", heldUp), "running", heldUp[0]);
             assertEquals(behind, heldUp[3]);
         }
+        assertEquals("The call is not done: it waits behind another action, which waits for the user to do what `behind` says."
+                + " The call has been sent and cannot be taken back; whatever is answered there, it runs, and may have run already."
+                + " This call does not answer it: where another call answered with it as its `waiting`, that call's `operation` does."
+                + " lsfusion_operation with this `operation` gives its answer; calling " + CLIENT_TOOL + " again would run it again.", change[4]);
         assertEquals(OPERATION_TOOL + " error: operation `" + change[1] + "` waits for no answer: it runs", call(OPERATION_TOOL, operation(change[1], "yes")));
         close(other);
         assertEquals("{}", call(OPERATION_TOOL, operation(change[1])));

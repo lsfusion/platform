@@ -113,7 +113,7 @@ public class WebMCP {
         }
         // ... the answer of an operation that is not done: the operation to ask for its answer, and what it waits for -
         // or, held up behind another action that waits for the user, what that action waits for, which is not the
-        // call's to answer (inOperationContext)
+        // call's to answer (inOperationContext): its request is sent, and runs whatever is answered there
         function interim(operation) {
             if (operation.id == null)
                 operations[operation.id = String(++lastOperation)] = operation;
@@ -128,7 +128,7 @@ public class WebMCP {
                 if (behind != null) {
                     answer.behind = Object.assign({}, behind.waiting);
                     delete answer.behind.answers;
-                    answer.note = "The call is not done: it waits behind another action, which waits for the user to do what `behind` says. This call does not answer it: where another call answered with it as its `waiting`, that call's `operation` does." + again;
+                    answer.note = "The call is not done: it waits behind another action, which waits for the user to do what `behind` says. The call has been sent and cannot be taken back; whatever is answered there, it runs, and may have run already. This call does not answer it: where another call answered with it as its `waiting`, that call's `operation` does." + again;
                 } else
                     answer.note = "The call is not done: it takes long." + again;
             }
