@@ -522,7 +522,8 @@
         // something else (a platform container, a box another view shares, the page, a portal's) - and rows that
         // scroll only there leave the hook inert, which it says once, in the console.
         // options (React_rendering.md#seek-on-scroll): enabled (true), threshold (0.6), inset ({top, bottom} px),
-        // settle (250ms), onSeek(row). Only `enabled` starts the hook anew: the rest is read as it is when needed.
+        // settle (250ms), onSeek(row). Only `enabled` and the group start the hook anew: the rest is read as the last
+        // commit left it, when needed.
         ns.useSeekOnScroll = function (group, options) {
             var opts = options || {};
             var enabled = opts.enabled == null ? true : !!opts.enabled;
@@ -536,19 +537,16 @@
             var st = React.useRef(null);
             var saidInert = React.useRef(false);
             var owner = st.current || (st.current = { refs: new Map(), opts: null, active: null });
-            var root = context && context.element; // the element the root is mounted in: nothing above it is ours
-            var member = drawn && (isGroupName(group) ? context.controller[group] : context.controller);
-            owner.opts = opts; // read latest from the observer callbacks, no re-subscribe
-            if (owner.active) {
-                owner.active.root = root;
-                owner.active.member = member;
-                owner.active.rebase();
-            }
+            if (owner.active) owner.active.rebase();
+            // A render React discards must not change the options a scroll or a request in flight uses.
+            React.useLayoutEffect(function () { owner.opts = opts; });
 
-            React.useEffect(function () {
+            // A frame of the old tracking must not run after the commit that turns it off or changes the group.
+            React.useLayoutEffect(function () {
                 if (!enabled) return undefined;
-                var current = null, asked, anchor, raf, settle;
-                var flight = false, again = false;
+                var root = context && context.element; // the element the root is mounted in: nothing above it is ours
+                var node, current, asked, anchor, raf, settle;
+                var flight = false, again = false, shift = false, needsReveal = false, measure = false;
 
                 // The browser may already have a notice ready when tracking stops. No pending continuation
                 // of this run may cross into the next one.
@@ -572,7 +570,7 @@
                 var inert = function () {
                     if (saidInert.current) return;
                     saidInert.current = true;
-                    window.console.error("lsFusion custom view: useSeekOnScroll does nothing here: " + (active.root
+                    window.console.error("lsFusion custom view: useSeekOnScroll does nothing here: " + (root
                         ? "the rows do not scroll inside the element this view is drawn in - what scrolls them is outside it"
                           + " (a platform container, a box shared with another view, the page, a portal's box), and nothing"
                           + " outside that element is this view's to move. Give the rows a scrolling box of the view's own"
@@ -625,7 +623,7 @@
                     if (!el || !el.isConnected) return;
                     var sc = anchor.scroller;
                     // The layout moved the row elsewhere: the anchor is stale.
-                    if (boxesOf(el, active.root).scroller !== sc) { dropAnchor(); return; }
+                    if (boxesOf(el, root).scroller !== sc) { dropAnchor(); return; }
                     var top = layoutTop(sc, el), delta = top - anchor.top;
                     // the browser may already have clamped the scroll to fit a shorter window: correct from where the
                     // eye left the row in the old window then; otherwise from where the scroll is - a scroll since is the
@@ -635,17 +633,14 @@
                     anchor.scrollTop = sc.scrollTop;
                     anchor.top = top;
                 };
-                // the correction due for the rows mounted or gone, made now rather than in the next frame: whatever
-                // measures the rows or moves the scroll first must see them where the eye left them
-                var correctNow = function () {
-                    if (raf != null) { cancelAnimationFrame(raf); raf = null; compensate(); }
-                };
                 // a shift that came while no correction was due - a row grown above, an image loaded - was for the eye to
                 // see, not for the hook to undo later: while nothing is due, the anchor's base is the layout as it is now,
-                // read as the view renders (before the commit the render may bring) and as the box scrolls
+                // read before a publication or the view's own render reaches the DOM, and as the box scrolls. Only rows
+                // mounted, gone or put in another order owe a correction (`shift`), as the grid keeps its selected row's
+                // place only when its rows change, not their values
                 var rebase = function () { // (a row not displayed - under a display:none - has no layout to read)
                     var held = anchor && owner.refs.get(anchor.key), el = held && held.el;
-                    if (!el || !isDisplayed(el) || raf != null) return;
+                    if (shift || !el || !isDisplayed(el)) return;
                     anchor.top = layoutTop(anchor.scroller, el);
                     anchor.scrollTop = anchor.scroller.scrollTop;
                 };
@@ -665,35 +660,40 @@
                 };
                 var io = new IntersectionObserver(whileActive(schedule), { threshold: steps });
                 // the elements mounted before enabling
-                owner.refs.forEach(function (held) { if (held.el) io.observe(held.el); });
+                owner.refs.forEach(function (held) { io.observe(held.el); });
 
-                var currentEntry = function () { // the current row's entry, with the freshest row object
-                    var found = null;
-                    owner.refs.forEach(function (held) { if (held.el && held.row.current) found = held; });
-                    return found;
+                // While the rows are in transition the last current may still be drawn, with none in the rows read.
+                var currentEntry = function () {
+                    var row = node.byKey[current];
+                    return row && row.current && owner.refs.get(current);
                 };
                 var evaluate = function () {
                     if (flight) { again = true; return; } // the answer may keep the same rows, with no crossing
-                    correctNow(); // a request finishing between an answer's commit and its frame
+                    // The store publishes before React commits the rows. A timer or a request can finish in between,
+                    // when a measure would still find the old rows at the edge.
+                    if (raf != null) { measure = true; return; }
+                    if (!store) { inert(); return; }
                     var cur = currentEntry();
                     if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
-                    var scroller = boxesOf(cur.el, active.root).scroller, sight = sightOf(scroller);
+                    var scroller = boxesOf(cur.el, root).scroller, sight = sightOf(scroller);
                     if (inSight(cur.el, sight)) return; // current on screen: scrolling seeks NOTHING
                     // no seek without a scroller of the view's own: a box above would be left jumping on the shift
                     if (!scroller) { inert(); return; }
                     // the native exit rule: reseat current on the visible edge it left through
                     var first = null, last = null;
                     owner.refs.forEach(function (held) {
-                        if (!held.el || !inSight(held.el, sight)) return;
+                        if (!inSight(held.el, sight)) return;
                         if (!first || precedes(held.el, first.el)) first = held;
                         if (!last || precedes(last.el, held.el)) last = held;
                     });
                     if (!first) return;
-                    var target = precedes(cur.el, first.el) ? first : last, row = target.row;
+                    var target = precedes(cur.el, first.el) ? first : last;
                     if (!scroller.contains(target.el)) { inert(); return; } // a row a portal draws: not the box's to shift
                     // never re-ask the one in question - it is let go by its LANDING, not here: a mid-flight scroll
                     // reversal must not reclassify our own seek's arrival as an external one
-                    if (asked === row.key) return;
+                    if (asked === target.key) return;
+                    var row = node.byKey[target.key];
+                    if (!row) return; // the view may defer drawing the new rows past the frame
                     setAnchor(row.key, target.el, scroller); // the new current holds its on-screen place through the coming shift
                     asked = row.key;
                     flight = true;
@@ -706,29 +706,18 @@
                         finish();
                     };
                     // The client shows the new current at once; only the request's completion lets another seek through.
-                    active.member.change(row, {selection: 'keep'}) // the scroll leaves the selection as it was
+                    member.change(row, {selection: 'keep'}) // the scroll leaves the selection as it was
                         .then(whileActive(finish), whileActive(fail));
                     if (owner.opts.onSeek) owner.opts.onSeek(row);
                 };
 
-                // the outside-change half: current moved NOT through this hook (a click on another row, a programmatic
-                // seek) - bring it into view, the way the grid follows its selection; our own seek is only bookkept
-                var follow = function () {
-                    var cur = currentEntry(), key = cur ? cur.row.key : null;
-                    if (key === current) return;
-                    current = key;
-                    if (!cur) return; // rows in transition: a seek asked may still land
-                    // a current that lands settles the seek asked: one that is not ours has overtaken it, and ours will
-                    // not land
-                    var ours = key === asked;
-                    asked = null;
-                    if (ours) return; // our seek landed
-                    // the shift this commit made is corrected for first, as the grid keeps its viewport before it shows the
-                    // new selection: left to the next frame, that correction would take the view away from the row shown
-                    // below. Only rows mounted or unmounted have one due: a shift that came otherwise - a row grown above -
-                    // was never corrected, and is not this move's to correct
-                    correctNow();
-                    var sc = boxesOf(cur.el, active.root).scroller, r = cur.el.getBoundingClientRect(), b = sightOf(sc);
+                // A current moved from outside (a click on another row, a programmatic seek) is brought into view,
+                // the way the grid follows its selection. If the row is still to be drawn, its mount will try again.
+                var reveal = function () {
+                    var cur = currentEntry();
+                    if (!cur) return;
+                    needsReveal = false;
+                    var sc = boxesOf(cur.el, root).scroller, r = cur.el.getBoundingClientRect(), b = sightOf(sc);
                     var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
                     // nothing of the view's own scrolls the row: if it is out of sight, the hook cannot bring it in
                     if (!sc) { dropAnchor(); if (by) inert(); return; }
@@ -740,15 +729,25 @@
                     // under the box would take the row clicked away from where it was clicked
                     setAnchor(current, cur.el, sc);
                 };
+                // The grid keeps its viewport before it shows the new selection. A correction left until after the
+                // move would take the view away from the row just shown.
+                var follow = whileActive(function () {
+                    raf = null;
+                    if (shift) { shift = false; compensate(); }
+                    if (needsReveal) reveal();
+                    if (measure) { measure = false; evaluate(); }
+                });
+                var scheduleFrame = function () {
+                    if (raf == null) raf = requestAnimationFrame(follow);
+                };
 
                 var shifted = function (prev, el) {
                     if (prev) io.unobserve(prev);
                     if (el) io.observe(el);
-                    if (anchor && raf == null)
-                        raf = requestAnimationFrame(whileActive(function () { raf = null; compensate(); }));
+                    shift = true;
+                    scheduleFrame();
                 };
-                var active = owner.active = { rebase: rebase, shifted: shifted, follow: follow,
-                                              root: root, member: member };
+                var active = owner.active = { rebase: rebase, shifted: shifted };
                 // Scrolling can cross the hook's threshold between two of the observer's steps. Capture it from
                 // boxes inside the view too: their scroll events do not bubble.
                 var onScroll = function (event) {
@@ -757,28 +756,58 @@
                     schedule();
                 };
                 if (root) root.addEventListener('scroll', onScroll, true);
+                // the view's projection tells of every change of the group's rows and current, whoever draws the rows
+                // - a <List> draws them without the hook's owner rendering - and of each one apart, where one render
+                // would draw two moves at once and hide the landing of the hook's own seek. It tells before React
+                // renders the change, so the layout read here is the one the change's commit will move
+                var onStore = function () {
+                    var next = nodeOf(store.getSnapshot(), group);
+                    if (next === node) return;
+                    rebase();
+                    if (!node || next.list !== node.list) {
+                        var row = next.list.find(function (row) { return row.current === true; });
+                        // A current that lands settles the seek asked. One that is not ours has overtaken it, and
+                        // ours will not land. A re-read with no current says nothing of a move: forgetting the key
+                        // would take the same current for a move from outside and pull the box back to it.
+                        if (row && row.key !== current) {
+                            current = row.key;
+                            needsReveal = current !== asked;
+                            asked = null;
+                        }
+                    }
+                    // a reorder of the same rows keeps every element mounted, so no ref callback tells of it
+                    if (!node || next.keys !== node.keys) shift = true;
+                    node = next;
+                    // a commit is coming either way, and nothing may measure the rows before it
+                    scheduleFrame();
+                };
+                var member, unsubscribe;
+                if (store) {
+                    member = isGroupName(group) ? context.controller[group] : context.controller;
+                    unsubscribe = store.subscribe(whileActive(onStore));
+                    onStore(); // On enable, show the standing current before following the scroll.
+                }
                 return function () {
                     owner.active = null;
+                    if (unsubscribe) unsubscribe();
                     if (raf != null) cancelAnimationFrame(raf);
                     clearTimeout(settle);
                     if (root) root.removeEventListener('scroll', onScroll, true);
                     io.disconnect();
                     dropAnchor();
                 };
-            }, [enabled]);
-            React.useEffect(function () {
-                if (owner.active) owner.active.follow(); // on enable, show the standing current before following the scroll
-            });
+            }, [enabled, store, group]);
 
-            // one ref callback per row KEY, held so a re-render does not detach/re-attach every element; the row
-            // object itself is refreshed on each call (it is rebuilt whenever its values change). Mounts and unmounts
-            // are also the signal that the layout under the scroller changed: one correction per commit, after it.
+            // one ref callback per mounted row KEY, held so a re-render does not detach/re-attach every element; a row
+            // not mounted yet gets a new one, which the entry keeps once React hands it the element - a render React
+            // throws away hands nothing, and leaves no entry behind. Mounts and unmounts can shift the rows, and the
+            // current row may still be waiting for its element.
             // The function itself is the same from one render to the next: a new one would redraw every memoized row
             // it is passed to
             var seekRef = React.useCallback(function (row) {
                 var key = row.key, held = owner.refs.get(key);
                 if (!held) {
-                    held = { el: null, row: null, cb: function (el) {
+                    held = { el: null, key: key, cb: function (el) {
                         var prev = held.el;
                         held.el = el;
                         // a row drawn anew under its key: React lets the old element go and hands the new one to this
@@ -787,9 +816,7 @@
                         else owner.refs.delete(key);
                         if (owner.active) owner.active.shifted(prev, el);
                     } };
-                    owner.refs.set(key, held);
                 }
-                held.row = row;
                 return held.cb;
             }, []);
             if (store) checkRowsDrawn('useSeekOnScroll', "useSeekOnScroll('o')", group, drawn);
