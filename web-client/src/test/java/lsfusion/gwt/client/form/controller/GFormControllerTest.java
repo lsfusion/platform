@@ -1019,7 +1019,6 @@ public class GFormControllerTest extends GWTTestCase {
             flex: "the same",
             sticky: "the same",
             align: "the same",
-            focusable: "the same",
             contextMenu: "the events of its context menu a view's member runs (exec): the page's tools take no event",
             quickFilter: "what typing on the column filters by, for a view's own keys: the page's tools state conditions by name",
             highlightDuplicate: "how the platform's grid shows a cell of the row above's value, for a view's own drawing: no call takes it"
@@ -3147,6 +3146,10 @@ public class GFormControllerTest extends GWTTestCase {
             assertEquals("a..d", columns.range());
             assertEquals("a", columns.selected());
 
+            // ... a column the grid's keys skip, which the form's state says, as a React view's entry does
+            JavaScriptObject columnsState = field(field(field((JavaScriptObject) call(form, "state"), "groups"), "r"), "properties");
+            assertEquals("false", jsonStringify(field(field(columnsState, "d"), "focusable")));
+            assertNull(jsonStringify(field(field(columnsState, "a"), "focusable")));
             String refusal = "' is no column of 'r' to make current: a property the table shows in its rows now, focusable and not grouped in columns";
             assertEquals("controller.form.changeColumn('r'): 'd" + refusal, refusalOf(() -> call(form, "changeColumn", "r", "d")));
             assertEquals("controller.form.changeColumn('r'): 'x" + refusal, refusalOf(() -> call(form, "changeColumn", "r", "x")));

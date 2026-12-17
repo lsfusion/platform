@@ -3181,8 +3181,9 @@ public class GReactFormData {
         // charWidth / valueWidth, else its type's -, as a CSS length, which follows the font as the grid's does
         // (GGridPropertyTable.getColumnBaseWidth); the share of the free width it takes, where it takes one; whether it
         // stays in sight on a sideways scroll; the value's alignment - the design's, else its type's -, where it is not
-        // the start; and whether the grid's keys skip it. Each is absent at its default, the width having none. No
-        // reader brings any of it: the language has no option of these that depends on the data
+        // the start; and whether the grid's keys skip it (emitFocusable, the form's state's too). Each is absent at its
+        // default, the width having none. No reader brings any of it: the language has no option of these that depends
+        // on the data
         void emitLayout(JavaScriptObject entry) {
             setField(entry, "width", property.getValueWidth(null, true, true).getString());
             double flex = property.getFlex(RendererType.GRID);
@@ -3192,8 +3193,7 @@ public class GReactFormData {
             GFlexAlignment align = property.getHorzTextAlignment();
             if (align != GFlexAlignment.START)
                 setField(entry, "align", align.name().toLowerCase());
-            if (!GGridPropertyTable.isFocusable(property))
-                setField(entry, "focusable", false);
+            emitFocusable(entry, property);
         }
         void writeCell(GGroupObjectValue key) {
             JavaScriptObject row = rowsPart.editRow(key);

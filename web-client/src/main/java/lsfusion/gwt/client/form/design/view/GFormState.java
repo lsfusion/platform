@@ -201,6 +201,7 @@ public class GFormState {
         emitCellAttributes(entry, property, getReaders(property, true), reader -> controller.getAttributeAt(property, reader, GGroupObjectValue.EMPTY), GValueFormat.JSON);
         setField(entry, "kind", "column");
         writeFacts(entry, property, column.place);
+        emitFocusable(entry, property);
         return entry;
     }
     // ... what the property is, what a change of it does - the agent changes it -, and the kind of the value a change

@@ -4,6 +4,7 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
 import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
 import lsfusion.gwt.client.form.property.GGroupAttributeScope;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
@@ -134,6 +135,14 @@ public class GPropertyProjection {
     public static boolean asksInput(GPropertyDraw property, String actionSID) {
         GAsyncEventExec asyncExec = property.getAsyncEventExec(actionSID);
         return asyncExec instanceof GAsyncInput && ((GAsyncInput) asyncExec).changeType != null;
+    }
+
+    // whether the keys of the grid a column is in skip it (focusable = FALSE): a call that makes the current column -
+    // changeColumn, a React view's properties.change - is refused it, as the platform's grid takes no such column
+    // (GGridTable.readColumn): of a column, a React view's entry and the form's state's, there while they do
+    public static void emitFocusable(JavaScriptObject entry, GPropertyDraw property) {
+        if (!GGridPropertyTable.isFocusable(property))
+            setField(entry, "focusable", false);
     }
 
     public static void emitHidden(JavaScriptObject entry, boolean shown) {
