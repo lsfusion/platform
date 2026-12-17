@@ -235,6 +235,11 @@ A property grouped in columns (`COLUMNS (k)`) has one column for each row of its
   `row.qty[column.key]` contains `value`, `readOnly`, `background`, `loading` and the other cell attributes.
 - Each element of a panel property's `columns` contains its own `value` and the cell attributes of a panel property.
 - `pending` is the property's own, on its entry: the server holds back the values of all its columns at once.
+- Of a property the platform draws in the view's part, the rows have no cells, its `columns` no `value` and its
+  entry no `pending`: the platform draws its cells ([an lsFusion editor in every row](React_platform_components.md#live-editor)).
+  Its `columns` give each column what names it and the labels React draws of it — `caption`, `image`, `comment`, a
+  list one's `footer`; an action's give no labels, its buttons' faces being the platform's, and a panel action,
+  placed whole, has no `columns` at all.
 
 The columns update when the rows of the column groups change. The projection omits a column hidden by its `SHOWIF`
 from `columns` and omits its cells from the rows.
