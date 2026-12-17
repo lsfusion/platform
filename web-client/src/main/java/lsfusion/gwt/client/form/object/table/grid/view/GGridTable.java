@@ -46,6 +46,7 @@ import lsfusion.gwt.client.form.view.Column;
 import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 import static java.lang.Boolean.TRUE;
 import static java.lang.String.valueOf;
@@ -676,21 +677,24 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         return null;
     }
 
+    // Filters offer every key of each property. Orders follow the displayed columns, where preferences can
+    // hide or move a property and COLUMNS can interleave the keys of several properties.
     @Override
-    public List<Pair<lsfusion.gwt.client.form.view.Column, String>> getFilterColumns() {
-        List<Pair<lsfusion.gwt.client.form.view.Column, String>> result = new ArrayList<>();
-        for(GPropertyDraw property : properties)
-            for(GGroupObjectValue columnKey : columnKeys.get(property))
-                result.add(getFilterColumn(property, columnKey));
-        return result;
+    public List<Pair<Column, String>> getFilterColumns() {
+        return getColumns(properties.size(), properties::get, i -> columnKeys.get(properties.get(i)));
     }
 
     @Override
-    public List<Pair<lsfusion.gwt.client.form.view.Column, String>> getOrderColumns() {
-        List<Pair<lsfusion.gwt.client.form.view.Column, String>> result = new ArrayList<>();
-        for (int i = 0; i < getColumnCount(); i++) {
-            GridColumn column = getGridColumn(i);
-            result.add(getFilterColumn(column.property, column.columnKey));
+    public List<Pair<Column, String>> getOrderColumns() {
+        return getColumns(getColumnCount(), this::getProperty, i -> Collections.singletonList(getColumnKey(i)));
+    }
+
+    private List<Pair<Column, String>> getColumns(int count, IntFunction<GPropertyDraw> propertyAt, IntFunction<List<GGroupObjectValue>> keysAt) {
+        List<Pair<Column, String>> result = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            GPropertyDraw property = propertyAt.apply(i);
+            for (GGroupObjectValue columnKey : keysAt.apply(i))
+                result.add(getFilterColumn(property, columnKey));
         }
         return result;
     }

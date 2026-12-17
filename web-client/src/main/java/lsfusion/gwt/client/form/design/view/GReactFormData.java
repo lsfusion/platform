@@ -526,7 +526,7 @@ public class GReactFormData {
             if (view != null)
                 userFilters.addView(view);
         }
-        GFilterInputController input = reactOrPlatform(filtersScope(table.filtersContainer), state -> {
+        GFilterInputController input = reactOrPlatform(filtersScope(table), state -> {
             userFilters.addView(new FiltersPart(state.getOrCreateTableNode(table), table, userFilters));
             return new ReactFilterInputController(rows, toggle, userFilters);
         }, () -> platform.addBox(table.filtersContainer, userFilters));
@@ -1286,7 +1286,7 @@ public class GReactFormData {
         @Override
         void initialize() {
             super.initialize();
-            setField(node.edit(), "filterProperties", getFilterProperties(form, table, GReactFormData::isProjectableCondition, GValueFormat.JS));
+            setField(node.edit(), "filterProperties", getFilterProperties(form, table, list::canList, GValueFormat.JS));
         }
         // the table's user filters changed, whoever changed them - the server, a writer, the platform's input -: a view
         // shows their working list, a change waiting for the apply in the manual apply mode too
@@ -1950,10 +1950,10 @@ public class GReactFormData {
         }
         Column getSelectedFilterColumn() {
             GridColumn current = getCurrentColumn();
-            if (current != null && isFilterColumn(current.entry))
+            if (current != null && current.entry.isFilterColumn())
                 return new Column(current.entry.property, current.columnKey);
             for (PropertyEntry propertyEntry : node.properties)
-                if (isFilterColumn(propertyEntry)) {
+                if (propertyEntry.isFilterColumn()) {
                     GGroupObjectValue columnKey = propertyEntry.getFirstColumnKey();
                     if (columnKey != null) // none of a property in columns the form shows no column of
                         return new Column(propertyEntry.property, columnKey);
@@ -1973,33 +1973,9 @@ public class GReactFormData {
                     return propertyEntry;
             return null;
         }
-        List<Pair<Column, String>> getFilterColumns() {
-            List<Pair<Column, String>> columns = new ArrayList<>();
-            for (PropertyEntry propertyEntry : node.properties)
-                if (isFilterColumn(propertyEntry)) { // by the caption it is shown with, as a grid's column is
-                    GPropertyDraw property = propertyEntry.property;
-                    NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? propertyEntry.values.get(property.captionReader) : null;
-                    for (GGroupObjectValue columnKey : propertyEntry.getViewColumnKeys())
-                        columns.add(property.getFilterColumn(columnKey, property.getCaption(captions, columnKey)));
-                }
-            return columns;
-        }
-        List<Pair<Column, String>> getOrderColumns() {
-            List<Pair<Column, String>> columns = new ArrayList<>();
-            for (PropertyEntry propertyEntry : node.properties)
-                if (propertyEntry.property.isList && propertyEntry.isShown()) {
-                    GPropertyDraw property = propertyEntry.property;
-                    NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? propertyEntry.values.get(property.captionReader) : null;
-                    columns.add(property.getFilterColumn(GGroupObjectValue.EMPTY, property.getCaption(captions, GGroupObjectValue.EMPTY)));
-                }
-            return columns;
-        }
         // the current column of these rows, if any - a grid's (GridRowsPart); a tree's rows have none
         GridColumn getCurrentColumn() {
             return null;
-        }
-        private boolean isFilterColumn(PropertyEntry propertyEntry) {
-            return propertyEntry.property.isList && propertyEntry.isShown() && propertyEntry.property.canBeFiltered();
         }
         // the rows as the SERVER sends them. The values of rows that have left need no forgetting: the server re-reads
         // every property of a grid whose keys changed, and each delivery replaces what was kept
@@ -2741,15 +2717,23 @@ public class GReactFormData {
             return rowsParts.get(property.groupObject).getSelectedValue(property, columnKey);
         }
         public List<Pair<Column, String>> getFilterColumns() {
-            List<Pair<Column, String>> columns = new ArrayList<>();
-            for (GGroupObject group : node.groups)
-                columns.addAll(rowsParts.get(group).getFilterColumns());
-            return columns;
+            return getColumns(PropertyEntry::isFilterColumn);
         }
         public List<Pair<Column, String>> getOrderColumns() {
+            return getColumns(PropertyEntry::isShownColumn);
+        }
+        // Each group's columns in the form's order - of a property grouped in COLUMNS each column the form shows of it
+        // (getViewColumnKeys) -, with the captions the rows show, as in the platform's grid.
+        private List<Pair<Column, String>> getColumns(Predicate<PropertyEntry> include) {
             List<Pair<Column, String>> columns = new ArrayList<>();
             for (GGroupObject group : node.groups)
-                columns.addAll(rowsParts.get(group).getOrderColumns());
+                for (PropertyEntry entry : rowsParts.get(group).node.properties)
+                    if (include.test(entry)) {
+                        GPropertyDraw property = entry.property;
+                        NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? entry.values.get(property.captionReader) : null;
+                        for (GGroupObjectValue columnKey : entry.getViewColumnKeys())
+                            columns.add(property.getFilterColumn(columnKey, property.getCaption(captions, columnKey)));
+                    }
             return columns;
         }
         public boolean focusFirstWidget(FocusUtils.Reason reason) {
@@ -3059,6 +3043,12 @@ public class GReactFormData {
         }
         public boolean isShown() {
             return shown;
+        }
+        boolean isShownColumn() {
+            return property.isList && isShown();
+        }
+        boolean isFilterColumn() {
+            return isShownColumn() && property.canBeFiltered();
         }
         // the form drops the property: it is not shown till a whole delivery shows it again
         void hide() {
@@ -3712,10 +3702,9 @@ public class GReactFormData {
             return rowsScope(((GPropertyDraw) component).groupObject);
         return component.sID != null ? placed(component) : null;
     }
-    // where what a FILTERS box holds is drawn - the box's part being its content -: the React view built here that
-    // draws it, null elsewhere (mirrors FormView.filtersScope)
-    private GComponent filtersScope(GContainer box) {
-        return box != null ? drawn(box) : null;
+    // where what the table's FILTERS box holds is drawn (mirrors FormView.filtersScope)
+    private GComponent filtersScope(GGridProperty table) {
+        return table.filtersContainer != null ? componentScope(table.filtersContainer) : null;
     }
     // ... where a FILTER GROUP is drawn as a part of its group: one with filters - one with none has no view -, of a
     // group - none has no node of its own to go on (mirrors FormView.filterGroupScope)
@@ -3728,11 +3717,10 @@ public class GReactFormData {
     // where the component's content is: the React view it stands in, or its own, whoever draws the group's conditions
     // -, of a group with user filters; none where the platform draws it (mirrors FormView.filterScope)
     private GComponent filterScope(GFilter filter) {
-        return hasUserFilters(filter.property.groupObject) ? drawn(filter) : null;
+        return hasTable(filter.property.groupObject) ? drawn(filter) : null;
     }
-    // ... whether a group HAS user filters: a list's group's and a tree's - none in PANEL view, as the platform shows
-    // none for it (mirrors FormView.hasUserFilters)
-    private static boolean hasUserFilters(GGroupObject group) {
+    // ... whether the group has a table with user filters and sortings (mirrors FormView.hasTable)
+    private static boolean hasTable(GGroupObject group) {
         return group.isInTree() || group.viewType.isList();
     }
     // ... where the FILTERCONTROLS of a table or a tree is drawn as a part of its table - of a list's grid, or of a
@@ -5113,48 +5101,40 @@ public class GReactFormData {
         return member;
     }-*/;
 
-    // what a sorting can be on, beside the sortings in a view (OrdersPart) and in the form's state (GFormState):
-    // the properties the list can name, wherever they are drawn, except those the design forbids sorting by.
-    // Group by group, in the form's order, with the same names and captions as in filterProperties.
-    static JavaScriptObject getOrderProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed) {
+    // The properties a table's lists can name in a view and in the form's state, wherever they are drawn,
+    // group by group in the form's order. Each editor adds what it needs beside the name and design caption.
+    private static JavaScriptObject getListProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> include,
+                                                      BiConsumer<JavaScriptObject, GPropertyDraw> write) {
         JavaScriptObject properties = emptyArray();
         for (GGroupObject group : table.getGroups())
             for (GPropertyDraw property : form.propertyDraws)
-                if (property.groupObject == group && listed.test(property) && !property.noSort) {
+                if (property.groupObject == group && include.test(property)) {
                     JavaScriptObject entry = newObject();
                     setField(entry, "property", getListName(table, property));
                     setFieldOrNull(entry, "caption", property.caption);
+                    write.accept(entry, property);
                     push(properties, entry);
                 }
         return properties;
     }
 
-    // what a condition of user filters can be on - FILTERS(g)'s or FILTERS(TREE t)'s, beside its conditions
-    // (FiltersPart): the properties of its groups a condition can be stated on - one the caller's `filters` lists
-    // (isProjectableCondition), but a file, whose condition a view can take off and not state (readFilterCondition) -,
-    // wherever they are drawn, group by group, in the form's order, named as `filters` names them, each with what a
-    // condition editor is built of - its caption in the design, the type of a condition's value (the FILTER type, by
-    // which `value` is read and written), the comparisons the platform's own filter editor offers, in the spelling
-    // `filters` uses, and the one it starts with (the design's, which need not be one of them)
-    // - and the form's state's (GFormState), of the properties it names
+    // A sorting can be listed even where the design forbids sorting by its property.
+    static JavaScriptObject getOrderProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed) {
+        return getListProperties(form, table, property -> listed.test(property) && !property.noSort, (entry, property) -> {});
+    }
+
+    // A file's condition a view can take off but not state (readFilterCondition). The editor takes the FILTER
+    // type, the comparisons the platform offers, and the default, which need not be one of them.
     static JavaScriptObject getFilterProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed, GValueFormat format) {
-        JavaScriptObject properties = emptyArray();
-        for (GGroupObject group : table.getGroups())
-            for (GPropertyDraw property : form.propertyDraws)
-                if (property.groupObject == group && listed.test(property)
-                        && !(property.getFilterBaseType().getDataType() instanceof GFileType)) {
-                    JavaScriptObject entry = newObject();
-                    setField(entry, "property", getListName(table, property));
-                    setFieldOrNull(entry, "caption", property.caption);
+        return getListProperties(form, table, property -> listed.test(property) && !(property.getFilterBaseType().getDataType() instanceof GFileType),
+                (entry, property) -> {
                     setField(entry, "type", format.getTypeName(property.getFilterBaseType()));
                     JavaScriptObject compares = emptyArray();
-                    for (GCompare compare : property.getFilterCompares()) // the editor's list as it is: the default is
-                        push(compares, compare.toString());               // not added to it
+                    for (GCompare compare : property.getFilterCompares())
+                        push(compares, compare.toString());
                     setField(entry, "compares", compares);
                     setField(entry, "defaultCompare", property.getDefaultCompare().toString());
-                    push(properties, entry);
-                }
-        return properties;
+                });
     }
 
     // the condition a cell starts where a view draws the conditions (ReactFilterInputController.addCondition): the
@@ -5359,9 +5339,9 @@ public class GReactFormData {
     // a property named as the CLASSIC changeProperty names one - the grid view's, which names the whole form (#1655),
     // the form's controller's -: "groupSID.integrationSID" for a property of an object group, a bare integration SID
     // for one of the empty group, as a view has it everywhere (getName) - so the name alone says the group, and neither
-    // the row passed nor the rest of the form is asked. A qualified name splits at its LAST dot: a property's
-    // integration SID never carries one, so everything before the last dot is the group - a group of several objects
-    // is named by its SID, all of them joined with dots (`OBJECTS d = X, t = Y` is `d.t`). Every author mistake is
+    // the row passed nor the rest of the form is asked. A qualified name splits at its LAST dot so a group of
+    // several objects can be named by its SID (`OBJECTS d = X, t = Y` is `d.t`). Unlike readGroupProperty, this
+    // reads only the part after that dot as the property's integration SID. Every author mistake is
     // refused: an unknown group, a name drawn twice on its group (readOneProperty), a missing property - a bare name
     // an object group draws is told to take its group
     public static GPropertyDraw readFormProperty(GForm form, String errorPrefix, String name) {

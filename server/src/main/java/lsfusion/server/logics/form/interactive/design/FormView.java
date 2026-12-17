@@ -429,7 +429,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // createFilterControlsController, createGridToolbarController, createTreeToolbarController)
     private void addTableScopes(List<ComponentView> scopes, GridPropertyView<?, ?> table) {
         addScope(scopes, componentScope(table));
-        addScope(scopes, filtersScope(table.filtersContainer));
+        addScope(scopes, filtersScope(table));
         addScope(scopes, filterControlsScope(table));
         addScope(scopes, ordersScope(table));
         addScope(scopes, toolbarScope(table));
@@ -444,28 +444,18 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     private boolean hasEntry(PropertyDrawView property) {
         return property.entity.getIntegrationSID() != null;
     }
-    // the group's FILTERS box: its grid's, or its tree's - one box for all the tree's groups
-    private ContainerView getFiltersContainer(GroupObjectEntity group) {
-        return getDrawComponent(group).filtersContainer;
+    // the table whose user filters and sortings name the group's properties: its grid, or the tree for all its
+    // groups. A group in PANEL view has neither (GFormController.initializeTable)
+    private GridPropertyView<?, ?> getTable(GroupObjectEntity group) {
+        return hasTable(group) ? getDrawComponent(group) : null;
     }
-    // where what a FILTERS box holds is drawn - the box's part being its content -: the React view that draws it, null
-    // elsewhere (mirrors GReactFormData.filtersScope)
-    private ComponentView filtersScope(ContainerView box) {
-        return box.getContentReactPlace();
-    }
-    // ... and where a GROUP's user filters are drawn as a part: what its FILTERS box holds - its grid's, or its tree's,
-    // one box for all the tree's groups -; none of a group in PANEL view, whose user filters nothing shows, as the
-    // platform shows none for it (mirrors where GFormController.initializeTable asks GReactFormData for that part, and
-    // initializeControllers gives a group in PANEL view none)
-    private ComponentView userFiltersScope(GroupObjectEntity group) {
-        if (!hasUserFilters(group))
-            return null;
-        return filtersScope(getFiltersContainer(group));
-    }
-    // ... whether a group HAS user filters: a list's group's and a tree's - none in PANEL view, as the platform shows
-    // none for it (mirrors GReactFormData.hasUserFilters)
-    private static boolean hasUserFilters(GroupObjectEntity group) {
+    // ... whether the group has such a table (mirrors GReactFormData.hasTable)
+    private static boolean hasTable(GroupObjectEntity group) {
         return group.isInTree() || group.getViewType().isList();
+    }
+    // where what the table's FILTERS box holds is drawn (mirrors GReactFormData.filtersScope)
+    private ComponentView filtersScope(GridPropertyView<?, ?> table) {
+        return componentScope(table.filtersContainer);
     }
     // ... where a FILTER GROUP is drawn as a part of its group: one with filters - one with none has no view -, of a
     // group - none has no node of its own to go on -, named on its group's node there by its own name (mirrors
@@ -486,11 +476,11 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     }
     // ... and where such a FILTER is drawn as a part of its group - as what a FILTERS box holds is (filtersScope), where
     // the component's content is: the React view it stands in, or its own, whoever draws the group's conditions -, of a
-    // group with user filters (userFiltersScope), named on its group's node there under `filter` by its property's
+    // group with a table (getTable), named on its group's node there under `filter` by its property's
     // integration name, as a filter group is by its own name; none where the platform draws it - its row of it, a view
     // of the group's user filters too (mirrors GReactFormData.filterScope)
     private ComponentView filterScope(FilterView filter) {
-        return hasUserFilters(filter.property.entity.getToDraw(entity)) ? filter.getContentReactPlace() : null;
+        return hasTable(filter.property.entity.getToDraw(entity)) ? filter.getContentReactPlace() : null;
     }
     // ... where the FILTERCONTROLS of a table or a tree is drawn as a part of its table - a list's grid
     // (getListGrid), or a tree, one for all its groups (mirrors GReactFormData.filterControlsScope)
@@ -548,7 +538,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         if (grid != null) {
             if (rowsScope(group) == scope || ordersScope(grid) == scope)
                 reserved = ArrayUtils.addAll(reserved, ORDERS_PART_NAMES);
-            if (filtersScope(grid.filtersContainer) == scope)
+            if (filtersScope(grid) == scope)
                 reserved = ArrayUtils.addAll(reserved, FILTERS_PART_NAMES);
             if (filterControlsScope(grid) == scope)
                 reserved = ArrayUtils.addAll(reserved, FILTER_CONTROLS_PART_NAMES);
@@ -931,14 +921,15 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     private void checkReactFilterComponents() {
         for (GroupObjectView groupObject : getGroupObjectsIt()) {
             GroupObjectEntity group = groupObject.entity;
-            ComponentView conditions = userFiltersScope(group);
+            GridPropertyView<?, ?> table = getTable(group);
+            ComponentView conditions = table != null ? filtersScope(table) : null;
             for (FilterView filter : getFilterComponents(group)) {
                 if (!filter.isInForm())
                     continue;
                 String filterPrefix = formErrorPrefix() + "'" + filter.getSID() + "' ";
                 ComponentView drawn = componentScope(filter);
                 if (drawn != null) { // React draws it
-                    if (!hasUserFilters(group))
+                    if (table == null)
                         throw new IllegalStateException(filterPrefix + "is drawn by the React view of '" + drawn.getSID()
                                 + "' as a part of object group '" + group.getSID() + "', which is in PANEL view and has no"
                                 + " user filters - the platform shows it none either; take the filter out of the view");
@@ -954,7 +945,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
                                 + "' " + noCondition);
                     checkProjectedName(integrationSID, "the property of " + filter.getSID());
                 } else if (filter.getReactPlace() != null || conditions != null) { // the platform draws it, React taking part
-                    if (!hasUserFilters(group))
+                    if (table == null)
                         throw new IllegalStateException(filterPrefix + (filter.getReactPlace() != null
                                 ? "is given custom = NULL in the React view of '" + filter.getReactPlace().getSID() + "', for the"
                                   + " platform's filter panel of object group '" + group.getSID() + "' to draw it, but there is"
@@ -1082,10 +1073,9 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
             String source = "tree '" + name + "'";
             for (ComponentView scope : getTreeScopes(tree))
                 claimProjectionName(inScope(nodeNames, scope), null, name, source, getReservedNodeNames(null, scope));
-            // ... but a sorting or a condition of its user filters names a property by its group's name, one word -
-            // read up to its first dot (GReactFormData.TreeNode.readPropertyName) -, whether or not a view draws a
-            // part of the group itself
-            if (filtersScope(tree.filtersContainer) != null || ordersScope(tree) != null)
+            // ... but the tree's sortings and filter conditions prefix a property name with the group's name and a
+            // dot (GReactFormData.readGroupProperty), even where no view draws a part of the group itself
+            if (filtersScope(tree) != null || ordersScope(tree) != null)
                 for (GroupObjectEntity group : tree.entity.getGroups())
                     checkProjectedGroupSID(group);
         }
@@ -1150,10 +1140,10 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         // once the names are claimed, so a name two projected properties share on one node is told as that
         for (GroupObjectView groupObject : getGroupObjectsIt()) {
             GroupObjectEntity group = groupObject.entity;
-            GridView grid = getListGrid(group);
-            if (rowsScope(group) != null || userFiltersScope(group) != null
-                    || grid != null && (toolbarScope(grid) != null || ordersScope(grid) != null)
-                    || group.isInTree() && ordersScope(get(group.treeGroup)) != null
+            GridPropertyView<?, ?> table = getTable(group);
+            if (rowsScope(group) != null
+                    || table != null && (filtersScope(table) != null || ordersScope(table) != null
+                            || !group.isInTree() && toolbarScope(table) != null)
                     || getFilterComponents(group).stream().anyMatch(filter -> filterScope(filter) != null))
                 checkStateNames(group);
         }
