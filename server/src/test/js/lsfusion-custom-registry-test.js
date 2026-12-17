@@ -715,10 +715,10 @@ console.log('useSeekOnScroll');
         view.draw();
         return view;
     };
-    // the user scrolls: the current row leaves the screen, the third and the fourth are on it - the observer only
-    // says that something crossed, the hook measures what is on screen
-    const scrollAway = ({ w, rowNodes, run }) => {
-        [-20, -10, 40, 50, 150].forEach((top, i) => { rowNodes[i].rect = { top, bottom: top + 10 }; });
+    // the observer only says that something crossed, the hook measures what is on screen (by default the third
+    // and the fourth rows, the current gone above)
+    const scrollAway = ({ w, rowNodes, run }, tops = [-20, -10, 40, 50, 150]) => {
+        tops.forEach((top, i) => { rowNodes[i].rect = { top, bottom: top + 10 }; });
         w.__observer.callback([{ target: rowNodes[0] }]);
         run();
     };
@@ -780,14 +780,14 @@ console.log('useSeekOnScroll');
             && box.style.overflowAnchor === undefined, view.seeks.join());
     }
     {
-        const view = mount(), { w, run } = view;
+        const view = mount(), { w } = view;
         view.rowNodes[3].parentElement = node(null); // the fourth card drawn through a portal, outside the view
         currentBelow(view);
-        [10, 20, 30, 60, 150].forEach((top, i) => { view.rowNodes[i].rect = { top, bottom: top + 10 }; });
-        w.__observer.callback([{ target: view.rowNodes[4] }]);
-        run();
+        for (let i = 0; i < 3; i++) scrollAway(view, [10, 20, 30, 60, 150]);
         check('the edge row a portal draws outside the box: no seek is issued', view.seeks.length === 0,
             view.seeks.join());
+        check('...the edge stays outside the box over several measures: the hook says why only once',
+            w.__errors.length === 1 && w.__errors[0].indexOf('what scrolls them is outside it') > 0, JSON.stringify(w.__errors));
     }
     {
         const view = mount();
@@ -808,6 +808,14 @@ console.log('useSeekOnScroll');
             && root.style.overflowAnchor === 'none', view.seeks.join());
     }
     {
+        const root = node(), box = node(root, { overflowY: 'auto' });
+        const view = mount(root, box), { w } = view;
+        root.rect = box.rect = { top: 150, bottom: 250 };
+        scrollAway(view, [150, 160, 170, 180, 190]);
+        check('the page took the whole view below the window, the rows still fit their box: no message and no seek',
+            w.__errors.length === 0 && view.seeks.length === 0, JSON.stringify(w.__errors) + ' ' + view.seeks.join());
+    }
+    {
         const above = node(null, scrolling); // a platform container, or a box another view shares
         const root = node(above);
         const view = mount(root, root), { w } = view;
@@ -822,6 +830,13 @@ console.log('useSeekOnScroll');
         check('...a current moved from outside is not scrolled into view by anything above it', above.scrollTop === 0,
             above.scrollTop);
         check('...and it is said once', w.__errors.length === 1, JSON.stringify(w.__errors));
+        Object.assign(root, scrolling);
+        w.__resized(root);
+        const shown = root.scrollTop === 60 && w.__errors.length === 1;
+        root.clientHeight = root.scrollHeight;
+        w.__resized(root);
+        check('...once the view has shown the current itself, scrolling only above it is reported again',
+            shown && w.__errors.length === 2 && w.__errors[1] === w.__errors[0], root.scrollTop + ' ' + JSON.stringify(w.__errors));
     }
     {
         const above = node(null, scrolling), root = node(above);
@@ -841,6 +856,21 @@ console.log('useSeekOnScroll');
             && portal.style.overflowAnchor === undefined && portal.scrollTop === 0, view.seeks.join());
         check('...and the hook says why', w.__errors.length === 1
             && w.__errors[0].indexOf('what scrolls them is outside it') > 0, JSON.stringify(w.__errors));
+        view.options = { enabled: false };
+        view.draw();
+        view.options = { enabled: true };
+        view.draw();
+        check('...enabling the hook again reports the same mistake', w.__errors.length === 2 && w.__errors[1] === w.__errors[0],
+            JSON.stringify(w.__errors));
+    }
+    {
+        const portal = node(null, { overflowY: 'auto', clientHeight: 300, scrollHeight: 500, rect: { top: 300, bottom: 600 } });
+        const view = mount(node(), portal), { w } = view;
+        w.innerHeight = 900;
+        portal.scrollTop = 200;
+        scrollAway(view, [100, 200, 300, 400, 590]);
+        check("the portal's box clips the current while all the rows fit inside the window: the hook says why",
+            w.__errors.length === 1 && w.__errors[0].indexOf('what scrolls them is outside it') > 0, JSON.stringify(w.__errors));
     }
     {
         const view = mount(null), { w } = view;

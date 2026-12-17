@@ -518,9 +518,10 @@
         // the current one is only by its element.
         // ONE hook per scrolling element: two instances above one scroller would fight over its correction.
         // The scroller is the view's OWN: the hook writes its position and leases its scroll anchoring away, so the
-        // walk up from a row ends at the element the view's root is mounted in - every box outside it belongs to
+        // search for it ends at the element the view's root is mounted in - every box outside it belongs to
         // something else (a platform container, a box another view shares, the page, a portal's) - and rows that
-        // scroll only there leave the hook inert, which it says once, in the console.
+        // scroll only there leave the hook inert. It says so once in the console until it works in a box of its own
+        // or starts anew.
         // options (React_rendering.md#seek-on-scroll): enabled (true), threshold (0.6), inset ({top, bottom} px),
         // settle (250ms), onSeek(row). Only `enabled` and the group start the hook anew: the rest is read as the last
         // commit left it, when needed.
@@ -535,7 +536,6 @@
                 return rowKeysOf(store && store.getSnapshot(), group) !== undefined;
             });
             var st = React.useRef(null);
-            var saidInert = React.useRef(false);
             var owner = st.current || (st.current = { refs: new Map(), opts: null, active: null });
             if (owner.active) owner.active.rebase();
             // A render React discards must not change the options a scroll or a request in flight uses.
@@ -547,7 +547,7 @@
                 var root = context && context.element; // the element the root is mounted in: nothing above it is ours
                 var node, current, asked, anchor, lastScroll, observed, raf, settle;
                 var flight = false, shift = false, needsReveal = false, resized = false, measure = false;
-                var scrolling = false;
+                var scrolling = false, saidInert = false;
 
                 // The browser may already have a notice ready when tracking stops. No pending continuation
                 // of this run may cross into the next one.
@@ -555,11 +555,11 @@
                     return function () { if (owner.active === active) fn(); };
                 };
 
-                // the nearest box set to scroll the row, up to the root's element and no further (a row outside it - a
-                // portal's - has none). Watch it even while the rows fit: it may shrink without the root changing size.
+                // Watch the nearest box set to scroll the row even while the rows fit: it may shrink without the root
+                // changing size. Only to tell what scrolls them outside the view do we look past the root.
                 var boxesOf = function (el, root) {
                     var boxes = {};
-                    if (!el || !root || !root.contains(el)) return boxes;
+                    if (!el || (root && !root.contains(el))) return boxes;
                     while (el !== root && (el = el.parentElement)) {
                         var y = getComputedStyle(el).overflowY;
                         if (y !== 'auto' && y !== 'scroll') continue;
@@ -569,10 +569,18 @@
                     }
                     return boxes;
                 };
-                // what the hook does when the scroll it would follow is not the view's own: nothing, and it says so once
-                var inert = function () {
-                    if (saidInert.current) return;
-                    saidInert.current = true;
+                var inert = function (el) {
+                    if (saidInert) return;
+                    // Only a current with no scroller of the view's own is in doubt. A hook outside the view and
+                    // an edge row outside the current's box are always mistakes.
+                    if (el) {
+                        // If the rows fit, the page may just have moved the whole view. Start at the row: a portal's
+                        // box can clip the current well inside the window.
+                        var sc = boxesOf(el).scroller, rows = edges();
+                        var height = rows.last.el.getBoundingClientRect().bottom - rows.first.el.getBoundingClientRect().top;
+                        if (height <= (sc ? sc.clientHeight : window.innerHeight)) return;
+                    }
+                    saidInert = true;
                     window.console.error("lsFusion custom view: useSeekOnScroll does nothing here: " + (root
                         ? "the rows do not scroll inside the element this view is drawn in - what scrolls them is outside it"
                           + " (a platform container, a box shared with another view, the page, a portal's box), and nothing"
@@ -580,10 +588,8 @@
                         : "it is outside the view the platform draws, so it has no scrolling of that view to follow"));
                 };
                 // the part of the page the rows are seen in: the scroller's client box - not the strip of its horizontal
-                // scrollbar - less the inset the view's own sticky header and footer cover; or the window, where nothing of
-                // the view's own scrolls them
+                // scrollbar - less the inset the view's own sticky header and footer cover
                 var sightOf = function (scroller) {
-                    if (!scroller) return { top: 0, bottom: window.innerHeight };
                     var inset = owner.opts.inset || {};
                     var top = scroller.getBoundingClientRect().top + scroller.clientTop;
                     return { top: top + (inset.top || 0), bottom: top + scroller.clientHeight - (inset.bottom || 0) };
@@ -597,6 +603,15 @@
                 var precedes = function (a, b) { // reading order = DOM order
                     return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
                 };
+                var edges = function (sight) {
+                    var first = null, last = null;
+                    owner.refs.forEach(function (held) {
+                        if (sight && !inSight(held.el, sight)) return;
+                        if (!first || precedes(held.el, first.el)) first = held;
+                        if (!last || precedes(last.el, held.el)) last = held;
+                    });
+                    return { first: first, last: last };
+                };
                 // the element's LAYOUT position inside the scroller: rect difference + scrollTop cancels the scrolling out,
                 // so it changes only when the content above it changes - exactly the shift the correction must undo.
                 var layoutTop = function (scroller, el) {
@@ -609,6 +624,9 @@
                     if (anchor) { anchor.scroller.style.overflowAnchor = anchor.prevOverflowAnchor; anchor = null; }
                 };
                 var setAnchor = function (key, el, scroller) {
+                    // Until we seek or show a row here, a portal may still draw the edge outside the current's box
+                    // at every measure.
+                    saidInert = false;
                     if (!anchor || anchor.scroller !== scroller) {
                         dropAnchor();
                         anchor = { scroller: scroller, prevOverflowAnchor: scroller.style.overflowAnchor };
@@ -650,6 +668,7 @@
                     // user's, and stays
                     var now = sc.scrollTop, clamped = now < anchor.scrollTop && now >= sc.scrollHeight - sc.clientHeight - 1;
                     anchor.scrollTop = delta !== 0 ? setScrollTop(sc, (clamped ? anchor.scrollTop : now) + delta) : now;
+                    if (anchor.scrollTop !== now) saidInert = false;
                     anchor.top = top;
                 };
                 // a shift that came while no correction was due - a row grown above, an image loaded - was for the eye to
@@ -721,20 +740,13 @@
                 };
                 var evaluate = function (cur, scroller) {
                     if (!store) { inert(); return; }
-                    if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
+                    if (!scroller) return; // no current yet, or only a box above the view that would jump on the shift
                     var sight = sightOf(scroller);
                     if (inSight(cur.el, sight)) return; // current on screen: scrolling seeks NOTHING
-                    // no seek without a scroller of the view's own: a box above would be left jumping on the shift
-                    if (!scroller) { inert(); return; }
                     // the native exit rule: reseat current on the visible edge it left through
-                    var first = null, last = null;
-                    owner.refs.forEach(function (held) {
-                        if (!inSight(held.el, sight)) return;
-                        if (!first || precedes(held.el, first.el)) first = held;
-                        if (!last || precedes(last.el, held.el)) last = held;
-                    });
-                    if (!first) return;
-                    var target = precedes(cur.el, first.el) ? first : last;
+                    var rows = edges(sight);
+                    if (!rows.first) return;
+                    var target = precedes(cur.el, rows.first.el) ? rows.first : rows.last;
                     if (!scroller.contains(target.el)) { inert(); return; } // a row a portal draws: not the box's to shift
                     // never re-ask the one in question - it is let go by its LANDING, not here: a mid-flight scroll
                     // reversal must not reclassify our own seek's arrival as an external one
@@ -765,15 +777,13 @@
                 var reveal = function (cur, sc) {
                     if (!cur) return;
                     needsReveal = false;
-                    var r = cur.el.getBoundingClientRect(), b = sightOf(sc);
-                    var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
-                    // nothing of the view's own scrolls the row: if it is out of sight, the hook cannot bring it in
                     if (!sc) {
                         // A resize while the rows fit still leaves the box holding the same current for when they grow.
                         if (anchor && anchor.key !== current) dropAnchor();
-                        if (by) inert();
                         return;
                     }
+                    var r = cur.el.getBoundingClientRect(), b = sightOf(sc);
+                    var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
                     // adjust ONLY the chosen scroller (scrollIntoView would also move any ancestor it liked), into what it
                     // shows of the rows ...
                     if (by) setScrollTop(sc, sc.scrollTop + by); // even writing the same position would stop a smooth scroll
@@ -802,6 +812,7 @@
                     if (userScrolled(sc)) scrolling = true;
                     compensate(cur, sc);
                     shift = false;
+                    if (cur && !sc) inert(cur.el);
                     // A resize waits for the seek's answer, as does a measure. A scroll since takes precedence:
                     // leave the edge the user scrolled to for that measure.
                     if (resized && !flight) {

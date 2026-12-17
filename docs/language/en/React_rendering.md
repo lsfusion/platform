@@ -139,7 +139,7 @@ The rows delivered for the new position replace `list`, and everything built fro
 
 The hook moves the scroll position of that box and switches off the browser's own scroll anchoring there, so it touches nothing outside the element the view is drawn in: everything there — a platform container, a box another view shares, the page, a portal's box — belongs to something else.
 
-Rows that scroll only in such an element leave the hook doing nothing at all — no seek, and no scroll into view of a current moved out of sight — and it says so once in the console. Give the rows a scrolling box of the view's own — a bounded height and `overflow: auto`.
+Rows that scroll only in such an element leave the hook doing nothing at all — no seek, and no scroll into view of a current moved out of sight — and it says so in the console, once each time it comes to that. Rows that are not taller than what shows them are not such rows: something outside has only moved the whole view out of sight — the page scrolled while the view's own box does not overflow yet —, and the hook says nothing. Give the rows a scrolling box of the view's own — a bounded height and `overflow: auto`.
 
 ### Image rendering {#image}
 
