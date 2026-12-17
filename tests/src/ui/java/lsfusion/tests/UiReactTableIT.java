@@ -299,6 +299,59 @@ public class UiReactTableIT extends UiTest {
         });
     }
 
+    // a right click on a cell whose property has a context menu (ON CONTEXTMENU) makes the cell current and shows the
+    // menu's events; one picked runs on that row
+    @Test
+    public void theContextMenuRunsOnItsRow() throws Exception {
+        onBoth(form -> {
+            Locator name = cell(form, "number", 5, "name");
+            name.click(new Locator.ClickOptions().setButton(com.microsoft.playwright.options.MouseButton.RIGHT));
+            current(5, "name");
+            Locator item = form.locator(".uirt-menu div").filter(new Locator.FilterOptions().setHasText("Menu action"));
+            item.click();
+            assertEquals(0, form.locator(".uirt-menu").count());
+            page.waitForFunction("form => { const e = document.querySelector(\"[lsfusion-form='\" + form + \"'] [lsfusion-container='PROPERTY(log)']\");"
+                    + " const i = e && e.querySelector('input'); return !!e && (i ? i.value : e.textContent.trim()) === 'menu 5'; }",
+                    form.getAttribute("lsfusion-form"));
+        });
+    }
+
+    // a column whose design asks it (highlightDuplicate) shows a value apart where it is the one of the row above - not
+    // in the current row: the items sorted by the status, the statuses repeat
+    @Test
+    public void aDuplicateValueIsShownApart() throws Exception {
+        onBoth(form -> {
+            view.waitFor("node.status.highlightDuplicate === true && !node.name.highlightDuplicate");
+            form.locator("th[data-col='status']").dblclick();
+            view.waitFor("JSON.stringify(node.orders) === JSON.stringify([{property: 'status', desc: false}]) && rows.length > 10"
+                    + " && rows.every((r, i) => i === 0 || rows[i - 1].status.value <= r.status.value)");
+            String dup = "(r, i) => i > 0 && !r.current && rows[i - 1].status.value === r.status.value";
+            String drawn = "r => table.querySelector(\"tr[data-key='\" + r.key + \"'] td[data-col='status']\").classList.contains('uirt-dup')";
+            view.waitFor("rows.filter(" + dup + ").length > 5 && rows.every((r, i) => (" + drawn + ")(r) === (" + dup + ")(r, i))");
+            view.waitFor("!(" + drawn + ")(cur) && !table.querySelector(\"td.uirt-dup:not([data-col='status'])\")");
+        });
+    }
+
+    // typing on a cell that cannot be changed filters the rows by the property its design names for the column
+    // (QUICKFILTER): on the amount, by the name - the platform's user filter in the BOX view, the view's own view filter
+    // in the group's CUSTOM, where the platform's F3 and quick filter are not
+    @Test
+    public void typingOnAColumnFiltersByItsQuickFilter() throws Exception {
+        onBoth(form -> {
+            view.waitFor("node.amount.quickFilter === 'name' && !('quickFilter' in node.name)");
+            go(form, 3, "name"); // an item named as the text typed: a case-sensitive string is filtered by equality
+            startEdit("7", "7", "");
+            press("Enter");
+            view.waitFor("at(3).name.value === '7'");
+            go(form, 5, "amount");
+            press("7");
+            view.waitFor("conditions.length === 1 && conditions[0].property === 'name' && conditions[0].value === '7'");
+            view.waitFor("rows.length === 1 && num(rows[0]) === 3");
+            press("Escape");
+            view.waitFor("conditions.length === 0 && rows.length > 60");
+        });
+    }
+
     // the BOX view's own toolbar and filter controls: the count and the sum of the current column (getStatistics), F3
     // adds a condition with the current cell's value, Shift+F3 resets them
     @Test

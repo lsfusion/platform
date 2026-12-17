@@ -54,14 +54,15 @@ uiRtAdd 'Add' () {
 uiRtDelete 'Delete' (UiRtItem i) { DELETE i; }
 
 // the properties of an items form: the columns of mixed types, a column a checkbox of the form hides, per-cell
-// colors and read-only cells, a footer, an action in each row and actions in the toolbar
+// colors and read-only cells, a footer, an action in each row and actions in the toolbar; typing on the amount filters
+// by the name (QUICKFILTER), and a status the same as the row's above is shown apart (highlightDuplicate)
 META uiRtItems(form)
     EXTEND FORM form
         PROPERTIES(i) READONLY number = uiRtNumber
         PROPERTIES(i) name = uiRtName ON CONTEXTMENU uiRtMenu(i), category = uiRtNameCategory, status = uiRtCaptionStatus,
                       price = uiRtPrice READONLYIF uiRtStatus(i) = UiRtStatus.closed,
                       quantity = uiRtQuantity FOOTER (GROUP SUM uiRtQuantity(UiRtItem j) IF [ FILTER form.i](j))
-        PROPERTIES(i) READONLY amount = uiRtAmount BACKGROUND RGB(255, 224, 224) IF uiRtAmount(i) > 50000
+        PROPERTIES(i) READONLY amount = uiRtAmount QUICKFILTER name BACKGROUND RGB(255, 224, 224) IF uiRtAmount(i) > 50000
         PROPERTIES(i) date = uiRtDate, created = uiRtCreated, time = uiRtTime, active = uiRtActive,
                       checked = uiRtChecked, color = uiRtColor, rating = uiRtRating, site = uiRtSite,
                       note = uiRtNote SHOWIF uiRtShowNote()
@@ -72,6 +73,9 @@ META uiRtItems(form)
         FILTERS uiRtShown(i)
         ORDERS number
     ;
+    DESIGN form {
+        PROPERTY(status) { highlightDuplicate = TRUE; }
+    }
 END
 
 FORM uiRtItemsPlatform 'Items: the platform grid'
