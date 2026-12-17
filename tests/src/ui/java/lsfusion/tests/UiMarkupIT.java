@@ -24,6 +24,7 @@ public class UiMarkupIT extends UiTest {
 
     private static final String IMAGE = "<img src=\"data:image/png,x\" onerror=\"window.uiMarkupRan=1\">";
     private static final String VALUE = "<b>bold</b>" + IMAGE + "<img src=\"/uiMarkupImage.png\">";
+    private static final String NAME = "cherry <i>it</i> " + IMAGE + " tart";
 
     @Test
     public void markupFromDataIsDrawnSanitized() throws Exception {
@@ -89,5 +90,57 @@ public class UiMarkupIT extends UiTest {
         } finally {
             site.stop(0);
         }
+    }
+
+    // a text input's suggestion of a value with markup is drawn in the rich text editor's formats only - with no search
+    // text and with one, its match in bold -, a suggestion of an html value too
+    @Test
+    public void aSuggestionIsDrawnInTheEditorsFormatsOnly() throws Exception {
+        Locator form = openInputs();
+        Locator search = form.locator("[lsfusion-container='PROPERTY(plain)'] input");
+        Locator suggestion = page.locator(".lsf-dropdown:visible li.dropdown-item");
+        search.click();
+        assertThat(suggestion.locator("i")).hasText("it");
+        assertThat(suggestion.locator("img[src='data:image/png,x']")).hasCount(1);
+        assertNoEventAttribute(suggestion);
+
+        // with a search text a suggestion is the part of the value around the match (ts_headline)
+        search.pressSequentially("cherry");
+        assertThat(suggestion.locator("b")).hasText("cherry");
+        assertNoEventAttribute(suggestion);
+
+        press(search, "Escape");
+        assertThat(suggestion).hasCount(0);
+        form.locator("[lsfusion-container='PROPERTY(formatted)'] input").click();
+        assertThat(suggestion.locator("i")).hasText("it");
+    }
+
+    // a multi-select input draws a string name as text, as an option and as a picked item
+    @Test
+    public void aMultiSelectInputShowsStringNamesAsText() throws Exception {
+        Locator form = openInputs();
+        Locator input = form.locator("[lsfusion-container='PROPERTY(uiMarkupChoices())'] .selectize-input");
+        input.locator("input").click();
+        Locator option = page.locator(".selectize-dropdown:visible [data-selectable]");
+        assertPlainName(option, NAME);
+        option.click();
+        assertPlainName(input.locator(".item"), NAME);
+    }
+
+    private Locator openInputs() throws Exception {
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        return open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupInputs");
+    }
+
+    private void assertNoEventAttribute(Locator item) {
+        assertThat(item.locator("img[onerror]")).hasCount(0);
+        assertEquals("the markup's event attribute took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
+    }
+
+    private void assertPlainName(Locator item, String text) {
+        assertThat(item).isVisible();
+        assertThat(item.locator("img, i")).hasCount(0);
+        assertThat(item).containsText(text);
+        assertEquals("the markup's event attribute took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
     }
 }

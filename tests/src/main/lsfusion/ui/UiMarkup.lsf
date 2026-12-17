@@ -3,7 +3,8 @@ MODULE UiMarkup;
 REQUIRE TestUtils, Chat;
 
 // one value the test sets, drawn as a rich text, as a chat message and the input of the next one; a rich text with a
-// link, edited
+// link, edited; and a name the test seeds, suggested by text inputs - of its string and of an html value - and offered
+// by a multi-select input
 
 uiMarkupValue 'Value' = DATA TEXT ();
 uiMarkupRich 'Rich text' = DATA RICHTEXT ();
@@ -28,10 +29,32 @@ FORM uiMarkupForm 'Markup'
     PROPERTIES() uiMarkupLink, uiMarkupMessage CUSTOM 'chatMessageRender', uiMarkupInputMessage CUSTOM 'chatMessageInputRender'
 ;
 
+CLASS UiMarkupOption 'Option';
+uiMarkupOptionName 'Name' = DATA STRING[150] (UiMarkupOption);
+uiMarkupHtmlName (UiMarkupOption o) = HTMLTEXT('<i>it</i>' IF uiMarkupOptionName(o));
+uiMarkupSearch = DATA LOCAL STRING[150] ();
+uiMarkupSelected = DATA LOCAL BOOLEAN (UiMarkupOption);
+uiMarkupChoices 'Choices' () = GROUP CONCAT uiMarkupOptionName(UiMarkupOption o) IF uiMarkupSelected(o), ', ' ORDER uiMarkupOptionName(o), o;
+
+FORM uiMarkupInputs 'Input lists'
+    PROPERTIES() plain 'Name' = uiMarkupSearch NOSELECT
+                     ON CHANGE { INPUT s = uiMarkupSearch() CHANGE LIST uiMarkupOptionName(UiMarkupOption o); },
+                 formatted 'HTML' = uiMarkupSearch NOSELECT
+                     ON CHANGE { INPUT s = uiMarkupSearch() CHANGE LIST uiMarkupHtmlName(UiMarkupOption o); },
+                 uiMarkupChoices SELECT 'input'
+;
+
 NAVIGATOR {
     NEW FOLDER uiMarkup 'UI markup' WINDOW toolbar {
         NEW uiMarkupForm;
+        NEW uiMarkupInputs;
     }
+}
+
+uiMarkupSeedOption (STRING[150] name) {
+    IF NOT (GROUP SUM 1 IF uiMarkupOptionName(UiMarkupOption o) = name) THEN
+        NEW o = UiMarkupOption { uiMarkupOptionName(o) <- name; }
+    APPLY;
 }
 
 uiMarkupSetLink (TEXT value) {
