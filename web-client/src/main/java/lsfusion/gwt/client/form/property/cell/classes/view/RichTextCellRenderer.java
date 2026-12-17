@@ -110,8 +110,8 @@ public class RichTextCellRenderer extends CellRenderer {
                 var link = links[i];
                 if (link.onclick == null) {
                     link.onclick = function (e) {
-                        if (e.ctrlKey)
-                            window.open(this.href, "_blank");
+                        if (e.ctrlKey) // with no opener or referrer
+                            window.open(this.href, "_blank", "noopener,noreferrer");
                     }
                 }
             }
