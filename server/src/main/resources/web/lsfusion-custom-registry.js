@@ -527,254 +527,273 @@
             var opts = options || {};
             var enabled = opts.enabled == null ? true : !!opts.enabled;
             var context = React.useContext(Ctx);
-            var store = context ? context.store : null;
+            var store = context && context.store;
             // whether the group's rows are drawn here, not the rows themselves - a change of the rows does not redraw the
             // hook's owner (BucketScope asks the same)
             var drawn = React.useSyncExternalStore(store ? store.subscribe : unsubscribed, function () {
                 return rowKeysOf(store && store.getSnapshot(), group) !== undefined;
             });
             var st = React.useRef(null);
-            if (st.current == null)
-                st.current = { io: null, refs: new Map(), settle: null, raf: null, flight: null,
-                               asked: null, anchor: null, lastCurrentKey: null, saidInert: false };
-            var t = st.current;
-            t.opts = opts; // read latest from the observer callbacks, no re-subscribe
-            t.root = context ? context.element : null; // the element the root is mounted in: nothing above it is ours
-
-            // the nearest element that scrolls the row, up to the root's element and no further (a row outside it - a
-            // portal's - has none)
-            var scrollerOf = function (el) {
-                var root = t.root;
-                if (!root || !root.contains(el)) return null;
-                for (var p = el.parentElement; p; p = p.parentElement) {
-                    var o = getComputedStyle(p).overflowY;
-                    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
-                    if (p === root) break;
-                }
-                return null;
-            };
-            // what the hook does when the scroll it would follow is not the view's own: nothing, and it says so once
-            var inert = function () {
-                if (t.saidInert) return;
-                t.saidInert = true;
-                window.console.error("lsFusion custom view: useSeekOnScroll does nothing here: " + (t.root
-                    ? "the rows do not scroll inside the element this view is drawn in - what scrolls them is outside it"
-                      + " (a platform container, a box shared with another view, the page, a portal's box), and nothing"
-                      + " outside that element is this view's to move. Give the rows a scrolling box of the view's own"
-                    : "it is outside the view the platform draws, so it has no scrolling of that view to follow"));
-            };
-            // the part of the page the rows are seen in: the scroller's client box - not the strip of its horizontal
-            // scrollbar - less the inset the view's own sticky header and footer cover; or the window, where nothing of
-            // the view's own scrolls them
-            var sightOf = function (scroller) {
-                if (!scroller) return { top: 0, bottom: window.innerHeight };
-                var inset = t.opts.inset || {};
-                var top = scroller.getBoundingClientRect().top + scroller.clientTop;
-                return { top: top + (inset.top || 0), bottom: top + scroller.clientHeight - (inset.bottom || 0) };
-            };
-            var inSight = function (el, sight) { // some of the row shows, and at least the threshold's share of it
-                var r = el.getBoundingClientRect();
-                var seen = Math.min(r.bottom, sight.bottom) - Math.max(r.top, sight.top);
-                var threshold = t.opts.threshold == null ? 0.6 : t.opts.threshold;
-                return seen > 0 && seen / (r.bottom - r.top) >= threshold;
-            };
-            var precedes = function (a, b) { // reading order = DOM order
-                return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
-            };
-            // the element's LAYOUT position inside the scroller: rect difference + scrollTop cancels the scrolling out,
-            // so it changes only when the content above it changes - exactly the shift the correction must undo.
-            var layoutTop = function (scroller, el) {
-                return el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-            };
-            // the anchor is ONE invariant: this row, at this layout position, in this scroller (whose own anchoring is
-            // leased away while ours holds). Dropping it restores what the lease took. It holds the row by its KEY and
-            // reads the element when it corrects: a view may draw the row anew under the same key.
-            var dropAnchor = function () {
-                var a = t.anchor;
-                if (a) { a.scroller.style.overflowAnchor = a.prevOverflowAnchor; t.anchor = null; }
-            };
-            var setAnchor = function (key, el, scroller) {
-                if (!t.anchor || t.anchor.scroller !== scroller) {
-                    dropAnchor();
-                    t.anchor = { scroller: scroller, prevOverflowAnchor: scroller.style.overflowAnchor };
-                    // OURS is the only anchoring here: the browser's own would correct the same removal a second
-                    // time (measured: overshooting the scroller to 0 and killing the scroll entirely)
-                    scroller.style.overflowAnchor = 'none';
-                }
-                t.anchor.key = key;
-                t.anchor.top = layoutTop(scroller, el);
-                t.anchor.scrollTop = scroller.scrollTop;
-            };
-            var compensate = function () {
-                var a = t.anchor, held = a && t.refs.get(a.key), el = held && held.el;
-                if (!el || !el.isConnected) return;
-                var sc = a.scroller;
-                if (scrollerOf(el) !== sc) { dropAnchor(); return; } // the layout moved it elsewhere: stale
-                var top = layoutTop(sc, el), delta = top - a.top;
-                // the browser may already have clamped the scroll to fit a shorter window: correct from where the
-                // eye left the row in the old window then; otherwise from where the scroll is - a scroll since is the
-                // user's, and stays
-                var now = sc.scrollTop, clamped = now < a.scrollTop && now >= sc.scrollHeight - sc.clientHeight - 1;
-                if (delta !== 0) sc.scrollTop = (clamped ? a.scrollTop : now) + delta;
-                a.top = top;
-                a.scrollTop = sc.scrollTop;
-            };
-            // the correction due for the rows mounted or gone, made now rather than in the next frame: whatever
-            // measures the rows or moves the scroll first must see them where the eye left them
-            var correctNow = function () {
-                if (t.raf != null) { cancelAnimationFrame(t.raf); t.raf = null; compensate(); }
-            };
-            // a shift that came while no correction was due - a row grown above, an image loaded - was for the eye to
-            // see, not for the hook to undo later: while nothing is due, the anchor's base is the layout as it is now,
-            // read as the view renders (before the commit the render may bring) and as the box scrolls
-            var rebase = function () { // (a row not displayed - under a display:none - has no layout to read)
-                var a = t.anchor, held = a && t.refs.get(a.key), el = held && held.el;
-                if (!el || !isDisplayed(el) || t.raf != null) return;
-                a.top = layoutTop(a.scroller, el);
-                a.scrollTop = a.scroller.scrollTop;
-            };
-            rebase();
-            var currentEntry = function () { // the current row's entry, with the freshest row object
-                var found = null;
-                t.refs.forEach(function (held) { if (held.el && held.row.current) found = held; });
-                return found;
-            };
+            var saidInert = React.useRef(false);
+            var owner = st.current || (st.current = { refs: new Map(), opts: null, active: null });
+            var root = context && context.element; // the element the root is mounted in: nothing above it is ours
+            var member = drawn && (isGroupName(group) ? context.controller[group] : context.controller);
+            owner.opts = opts; // read latest from the observer callbacks, no re-subscribe
+            if (owner.active) {
+                owner.active.root = root;
+                owner.active.member = member;
+                owner.active.rebase();
+            }
 
             React.useEffect(function () {
                 if (!enabled) return undefined;
+                var current = null, asked, anchor, raf, settle;
+                var flight = false, again = false;
+
+                // The browser may already have a notice ready when tracking stops. No pending continuation
+                // of this run may cross into the next one.
+                var whileActive = function (fn) {
+                    return function () { if (owner.active === active) fn(); };
+                };
+
+                // the nearest element that scrolls the row, up to the root's element and no further (a row outside it - a
+                // portal's - has none)
+                var boxesOf = function (el, root) {
+                    var boxes = {};
+                    if (!el || !root || !root.contains(el)) return boxes;
+                    while (el !== root && (el = el.parentElement)) {
+                        var y = getComputedStyle(el).overflowY;
+                        if (y !== 'auto' && y !== 'scroll') continue;
+                        if (el.scrollHeight > el.clientHeight) { boxes.scroller = el; break; }
+                    }
+                    return boxes;
+                };
+                // what the hook does when the scroll it would follow is not the view's own: nothing, and it says so once
+                var inert = function () {
+                    if (saidInert.current) return;
+                    saidInert.current = true;
+                    window.console.error("lsFusion custom view: useSeekOnScroll does nothing here: " + (active.root
+                        ? "the rows do not scroll inside the element this view is drawn in - what scrolls them is outside it"
+                          + " (a platform container, a box shared with another view, the page, a portal's box), and nothing"
+                          + " outside that element is this view's to move. Give the rows a scrolling box of the view's own"
+                        : "it is outside the view the platform draws, so it has no scrolling of that view to follow"));
+                };
+                // the part of the page the rows are seen in: the scroller's client box - not the strip of its horizontal
+                // scrollbar - less the inset the view's own sticky header and footer cover; or the window, where nothing of
+                // the view's own scrolls them
+                var sightOf = function (scroller) {
+                    if (!scroller) return { top: 0, bottom: window.innerHeight };
+                    var inset = owner.opts.inset || {};
+                    var top = scroller.getBoundingClientRect().top + scroller.clientTop;
+                    return { top: top + (inset.top || 0), bottom: top + scroller.clientHeight - (inset.bottom || 0) };
+                };
+                var inSight = function (el, sight) { // some of the row shows, and at least the threshold's share of it
+                    var r = el.getBoundingClientRect();
+                    var seen = Math.min(r.bottom, sight.bottom) - Math.max(r.top, sight.top);
+                    var threshold = owner.opts.threshold == null ? 0.6 : owner.opts.threshold;
+                    return seen > 0 && seen / (r.bottom - r.top) >= threshold;
+                };
+                var precedes = function (a, b) { // reading order = DOM order
+                    return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+                };
+                // the element's LAYOUT position inside the scroller: rect difference + scrollTop cancels the scrolling out,
+                // so it changes only when the content above it changes - exactly the shift the correction must undo.
+                var layoutTop = function (scroller, el) {
+                    return el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+                };
+                // the anchor is ONE invariant: this row, at this layout position, in this scroller (whose own anchoring is
+                // leased away while ours holds). Dropping it restores what the lease took. It holds the row by its KEY and
+                // reads the element when it corrects: a view may draw the row anew under the same key.
+                var dropAnchor = function () {
+                    if (anchor) { anchor.scroller.style.overflowAnchor = anchor.prevOverflowAnchor; anchor = null; }
+                };
+                var setAnchor = function (key, el, scroller) {
+                    if (!anchor || anchor.scroller !== scroller) {
+                        dropAnchor();
+                        anchor = { scroller: scroller, prevOverflowAnchor: scroller.style.overflowAnchor };
+                        // OURS is the only anchoring here: the browser's own would correct the same removal a second
+                        // time (measured: overshooting the scroller to 0 and killing the scroll entirely)
+                        scroller.style.overflowAnchor = 'none';
+                    }
+                    anchor.key = key;
+                    anchor.top = layoutTop(scroller, el);
+                    anchor.scrollTop = scroller.scrollTop;
+                };
+                var compensate = function () {
+                    if (!anchor) return;
+                    var held = owner.refs.get(anchor.key), el = held && held.el;
+                    if (!el || !el.isConnected) return;
+                    var sc = anchor.scroller;
+                    // The layout moved the row elsewhere: the anchor is stale.
+                    if (boxesOf(el, active.root).scroller !== sc) { dropAnchor(); return; }
+                    var top = layoutTop(sc, el), delta = top - anchor.top;
+                    // the browser may already have clamped the scroll to fit a shorter window: correct from where the
+                    // eye left the row in the old window then; otherwise from where the scroll is - a scroll since is the
+                    // user's, and stays
+                    var now = sc.scrollTop, clamped = now < anchor.scrollTop && now >= sc.scrollHeight - sc.clientHeight - 1;
+                    if (delta !== 0) sc.scrollTop = (clamped ? anchor.scrollTop : now) + delta;
+                    anchor.scrollTop = sc.scrollTop;
+                    anchor.top = top;
+                };
+                // the correction due for the rows mounted or gone, made now rather than in the next frame: whatever
+                // measures the rows or moves the scroll first must see them where the eye left them
+                var correctNow = function () {
+                    if (raf != null) { cancelAnimationFrame(raf); raf = null; compensate(); }
+                };
+                // a shift that came while no correction was due - a row grown above, an image loaded - was for the eye to
+                // see, not for the hook to undo later: while nothing is due, the anchor's base is the layout as it is now,
+                // read as the view renders (before the commit the render may bring) and as the box scrolls
+                var rebase = function () { // (a row not displayed - under a display:none - has no layout to read)
+                    var held = anchor && owner.refs.get(anchor.key), el = held && held.el;
+                    if (!el || !isDisplayed(el) || raf != null) return;
+                    anchor.top = layoutTop(anchor.scroller, el);
+                    anchor.scrollTop = anchor.scroller.scrollTop;
+                };
+
                 // the observer only says that a row has come into sight or gone out of it, by a step of what it shows of
                 // the row: what is on screen is measured when the rows on screen are settled (evaluate)
                 var steps = [];
                 for (var i = 0; i <= 20; i++) steps.push(i / 20);
                 // A trigger does not put a pending measure off: waiting for a scroll to end can run into the last
-                // row read before the hook seeks. One of an observer already let go is let go too: the browser may
-                // have had its notice ready when the tracking was turned off
+                // row read before the hook seeks.
                 var schedule = function () {
-                    if (t.io === io && t.settle == null)
-                        t.settle = setTimeout(function () { t.settle = null; t.evaluate(); }, t.opts.settle == null ? 250 : t.opts.settle);
+                    if (settle == null)
+                        settle = setTimeout(whileActive(function () {
+                            settle = null;
+                            evaluate();
+                        }), owner.opts.settle == null ? 250 : owner.opts.settle);
                 };
-                var io = new IntersectionObserver(schedule, { threshold: steps });
-                t.io = io;
+                var io = new IntersectionObserver(whileActive(schedule), { threshold: steps });
                 // the elements mounted before enabling
-                t.refs.forEach(function (held) { if (held.el) io.observe(held.el); });
+                owner.refs.forEach(function (held) { if (held.el) io.observe(held.el); });
+
+                var currentEntry = function () { // the current row's entry, with the freshest row object
+                    var found = null;
+                    owner.refs.forEach(function (held) { if (held.el && held.row.current) found = held; });
+                    return found;
+                };
+                var evaluate = function () {
+                    if (flight) { again = true; return; } // the answer may keep the same rows, with no crossing
+                    correctNow(); // a request finishing between an answer's commit and its frame
+                    var cur = currentEntry();
+                    if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
+                    var scroller = boxesOf(cur.el, active.root).scroller, sight = sightOf(scroller);
+                    if (inSight(cur.el, sight)) return; // current on screen: scrolling seeks NOTHING
+                    // no seek without a scroller of the view's own: a box above would be left jumping on the shift
+                    if (!scroller) { inert(); return; }
+                    // the native exit rule: reseat current on the visible edge it left through
+                    var first = null, last = null;
+                    owner.refs.forEach(function (held) {
+                        if (!held.el || !inSight(held.el, sight)) return;
+                        if (!first || precedes(held.el, first.el)) first = held;
+                        if (!last || precedes(last.el, held.el)) last = held;
+                    });
+                    if (!first) return;
+                    var target = precedes(cur.el, first.el) ? first : last, row = target.row;
+                    if (!scroller.contains(target.el)) { inert(); return; } // a row a portal draws: not the box's to shift
+                    // never re-ask the one in question - it is let go by its LANDING, not here: a mid-flight scroll
+                    // reversal must not reclassify our own seek's arrival as an external one
+                    if (asked === row.key) return;
+                    setAnchor(row.key, target.el, scroller); // the new current holds its on-screen place through the coming shift
+                    asked = row.key;
+                    flight = true;
+                    var finish = function () {
+                        flight = false;
+                        if (again) { again = false; evaluate(); }
+                    };
+                    var fail = function () { // a seek that failed before it landed may be asked again
+                        if (asked === row.key) asked = null;
+                        finish();
+                    };
+                    // The client shows the new current at once; only the request's completion lets another seek through.
+                    active.member.change(row, {selection: 'keep'}) // the scroll leaves the selection as it was
+                        .then(whileActive(finish), whileActive(fail));
+                    if (owner.opts.onSeek) owner.opts.onSeek(row);
+                };
+
+                // the outside-change half: current moved NOT through this hook (a click on another row, a programmatic
+                // seek) - bring it into view, the way the grid follows its selection; our own seek is only bookkept
+                var follow = function () {
+                    var cur = currentEntry(), key = cur ? cur.row.key : null;
+                    if (key === current) return;
+                    current = key;
+                    if (!cur) return; // rows in transition: a seek asked may still land
+                    // a current that lands settles the seek asked: one that is not ours has overtaken it, and ours will
+                    // not land
+                    var ours = key === asked;
+                    asked = null;
+                    if (ours) return; // our seek landed
+                    // the shift this commit made is corrected for first, as the grid keeps its viewport before it shows the
+                    // new selection: left to the next frame, that correction would take the view away from the row shown
+                    // below. Only rows mounted or unmounted have one due: a shift that came otherwise - a row grown above -
+                    // was never corrected, and is not this move's to correct
+                    correctNow();
+                    var sc = boxesOf(cur.el, active.root).scroller, r = cur.el.getBoundingClientRect(), b = sightOf(sc);
+                    var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
+                    // nothing of the view's own scrolls the row: if it is out of sight, the hook cannot bring it in
+                    if (!sc) { dropAnchor(); if (by) inert(); return; }
+                    // adjust ONLY the chosen scroller (scrollIntoView would also move any ancestor it liked), into what it
+                    // shows of the rows ...
+                    if (by) sc.scrollTop += by; // a write, even of the same position, would stop a smooth scroll going on
+                    // ... and the new current holds its place from there on, as the row the hook seeks does: the move may
+                    // make the server read the next page - a click near the edge of the rows read -, and the rows shifting
+                    // under the box would take the row clicked away from where it was clicked
+                    setAnchor(current, cur.el, sc);
+                };
+
+                var shifted = function (prev, el) {
+                    if (prev) io.unobserve(prev);
+                    if (el) io.observe(el);
+                    if (anchor && raf == null)
+                        raf = requestAnimationFrame(whileActive(function () { raf = null; compensate(); }));
+                };
+                var active = owner.active = { rebase: rebase, shifted: shifted, follow: follow,
+                                              root: root, member: member };
                 // Scrolling can cross the hook's threshold between two of the observer's steps. Capture it from
                 // boxes inside the view too: their scroll events do not bubble.
-                var root = t.root;
                 var onScroll = function (event) {
                     // (until a window shift has been corrected, a scroll can be the browser clamping the new window)
-                    if (t.anchor && event.target === t.anchor.scroller) rebase();
+                    if (anchor && event.target === anchor.scroller) rebase();
                     schedule();
                 };
                 if (root) root.addEventListener('scroll', onScroll, true);
-                return function () { // every pending continuation belongs to THIS lifecycle: none may cross into the next
-                    clearTimeout(t.settle); t.settle = null;
-                    t.flight = null; t.asked = null;
+                return function () {
+                    owner.active = null;
+                    if (raf != null) cancelAnimationFrame(raf);
+                    clearTimeout(settle);
                     if (root) root.removeEventListener('scroll', onScroll, true);
-                    io.disconnect(); t.io = null;
+                    io.disconnect();
                     dropAnchor();
-                    t.lastCurrentKey = null; // on re-enable the standing current is news again: it syncs, not seeks
                 };
             }, [enabled]);
-
-            t.evaluate = function () {
-                if (t.flight) { t.flight.again = true; return; } // the answer may keep the same rows, with no crossing
-                correctNow(); // a request finishing between an answer's commit and its frame
-                var cur = currentEntry();
-                if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
-                var scroller = scrollerOf(cur.el), sight = sightOf(scroller);
-                if (inSight(cur.el, sight)) return; // current on screen: scrolling seeks NOTHING
-                // no seek without a scroller of the view's own: a box above would be left jumping on the shift
-                if (!scroller) { inert(); return; }
-                // the native exit rule: reseat current on the visible edge it left through
-                var first = null, last = null;
-                t.refs.forEach(function (held) {
-                    if (!held.el || !inSight(held.el, sight)) return;
-                    if (!first || precedes(held.el, first.el)) first = held;
-                    if (!last || precedes(last.el, held.el)) last = held;
-                });
-                if (!first) return;
-                var target = precedes(cur.el, first.el) ? first : last, row = target.row;
-                if (!scroller.contains(target.el)) { inert(); return; } // a row a portal draws: not the box's to shift
-                // never re-ask the one in question - it is let go by its LANDING, not here: a mid-flight scroll
-                // reversal must not reclassify our own seek's arrival as an external one
-                if (t.asked === row.key) return;
-                setAnchor(row.key, target.el, scroller); // the new current holds its on-screen place through the coming shift
-                t.asked = row.key;
-                var flight = t.flight = { again: false };
-                var finish = function () {
-                    if (t.flight !== flight) return;
-                    t.flight = null;
-                    if (flight.again) t.evaluate();
-                };
-                var fail = function () { // a seek that failed before it landed may be asked again
-                    if (t.flight === flight && t.asked === row.key) t.asked = null;
-                    finish();
-                };
-                // The client shows the new current at once; only the request's completion lets another seek through.
-                var groupController = isGroupName(group) ? context.controller[group] : context.controller;
-                groupController.change(row, {selection: 'keep'}).then(finish, fail); // the scroll leaves the selection as it was
-                if (t.opts.onSeek) t.opts.onSeek(row);
-            };
-
-            // the outside-change half: current moved NOT through this hook (a click on another row, a programmatic
-            // seek) - bring it into view, the way the grid follows its selection; our own seek is only bookkept
             React.useEffect(function () {
-                if (!enabled) return undefined; // on enable, show the standing current before following the scroll
-                var cur = currentEntry(), key = cur ? cur.row.key : null;
-                if (key === t.lastCurrentKey) return undefined;
-                t.lastCurrentKey = key;
-                if (!cur) return undefined; // rows in transition: a seek asked may still land
-                // a current that lands settles the seek asked: one that is not ours has overtaken it, and ours will
-                // not land
-                var ours = key === t.asked;
-                t.asked = null;
-                if (ours) return undefined; // our seek landed
-                // the shift this commit made is corrected for first, as the grid keeps its viewport before it shows the
-                // new selection: left to the next frame, that correction would take the view away from the row shown
-                // below. Only rows mounted or unmounted have one due: a shift that came otherwise - a row grown above -
-                // was never corrected, and is not this move's to correct
-                correctNow();
-                var sc = scrollerOf(cur.el), r = cur.el.getBoundingClientRect(), b = sightOf(sc);
-                var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
-                // nothing of the view's own scrolls the row: if it is out of sight, the hook cannot bring it in
-                if (!sc) { dropAnchor(); if (by) inert(); return undefined; }
-                // adjust ONLY the chosen scroller (scrollIntoView would also move any ancestor it liked), into what it
-                // shows of the rows ...
-                if (by) sc.scrollTop += by; // a write, even of the same position, would stop a smooth scroll going on
-                // ... and the new current holds its place from there on, as the row the hook seeks does: the move may
-                // make the server read the next page - a click near the edge of the rows read -, and the rows shifting
-                // under the box would take the row clicked away from where it was clicked
-                setAnchor(key, cur.el, sc);
-                return undefined;
+                if (owner.active) owner.active.follow(); // on enable, show the standing current before following the scroll
             });
-
-            if (store) checkRowsDrawn('useSeekOnScroll', "useSeekOnScroll('o')", group, drawn);
 
             // one ref callback per row KEY, held so a re-render does not detach/re-attach every element; the row
             // object itself is refreshed on each call (it is rebuilt whenever its values change). Mounts and unmounts
             // are also the signal that the layout under the scroller changed: one correction per commit, after it.
             // The function itself is the same from one render to the next: a new one would redraw every memoized row
             // it is passed to
-            if (!t.seekRef) t.seekRef = function (row) {
-                var key = row.key;
-                var held = t.refs.get(key);
+            var seekRef = React.useCallback(function (row) {
+                var key = row.key, held = owner.refs.get(key);
                 if (!held) {
                     held = { el: null, row: null, cb: function (el) {
-                        if (held.el && t.io) t.io.unobserve(held.el);
+                        var prev = held.el;
                         held.el = el;
                         // a row drawn anew under its key: React lets the old element go and hands the new one to this
                         // same callback, which keeps the key's entry
-                        if (el) { t.refs.set(key, held); if (t.io) t.io.observe(el); }
-                        else t.refs.delete(key);
-                        if (t.anchor && t.raf == null)
-                            t.raf = requestAnimationFrame(function () { t.raf = null; compensate(); });
+                        if (el) owner.refs.set(key, held);
+                        else owner.refs.delete(key);
+                        if (owner.active) owner.active.shifted(prev, el);
                     } };
-                    t.refs.set(key, held);
+                    owner.refs.set(key, held);
                 }
                 held.row = row;
                 return held.cb;
-            };
-            return t.seekRef;
+            }, []);
+            if (store) checkRowsDrawn('useSeekOnScroll', "useSeekOnScroll('o')", group, drawn);
+            return seekRef;
         };
 
         // <BucketScope>/useBucket/<Buckets>: the pivot/matrix analogue of <List> (bucketKey -> rowKey[] index with
