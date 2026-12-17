@@ -3,18 +3,33 @@ MODULE UiReactSeek;
 REQUIRE System, Utils, SystemEvents;
 
 // the form UiReactSeekIT works on in the browser - numbered items a React view (UiReactSeek.js) scrolls in a box of
-// its own, read with the server's default page size -, the ACTIVATEs it moves the current row with from outside the
-// view, and the actions that seed the items and aim the last ACTIVATE
+// its own, read with the server's default page size -, the ACTIVATEs that move the current row from outside the view,
+// and the actions that change which rows the view gets and in what order
 CLASS UiReactSeekItem 'Item';
 uiReactSeekNumber 'Number' = DATA INTEGER (UiReactSeekItem);
 uiReactSeekShown = DATA BOOLEAN (UiReactSeekItem); // only the items of the test that seeded last are shown
 uiReactSeekByNumber = GROUP AGGR UiReactSeekItem i WHERE uiReactSeekShown(i) BY uiReactSeekNumber(i);
 uiReactSeekAim = DATA INTEGER ();
 
+uiReactSeekFiltered = DATA LOCAL BOOLEAN ();
+uiReactSeekSetFilter 'Set filter' () { uiReactSeekFiltered() <- TRUE; }
+uiReactSeekDropFilter 'Drop filter' () { uiReactSeekFiltered() <- NULL; }
+uiReactSeekReverse 'Reverse' () {
+    LOCAL firstNumber = INTEGER ();
+    LOCAL lastNumber = INTEGER ();
+    firstNumber() <- uiReactSeekAim() - 2;
+    lastNumber() <- uiReactSeekAim() + 8;
+    uiReactSeekNumber(UiReactSeekItem i) <- firstNumber() + lastNumber() - uiReactSeekNumber(i)
+        WHERE uiReactSeekShown(i) AND uiReactSeekNumber(i) >= firstNumber() AND uiReactSeekNumber(i) <= lastNumber();
+}
+
 FORM uiReactSeekCards 'Seek cards'
     OBJECTS i = UiReactSeekItem
     PROPERTIES(i) READONLY number = uiReactSeekNumber
-    FILTERS uiReactSeekShown(i)
+    PROPERTIES(i) PANEL READONLY currentNumber = uiReactSeekNumber
+    PROPERTIES() setFilter = uiReactSeekSetFilter, dropFilter = uiReactSeekDropFilter, reverse = uiReactSeekReverse
+    FILTERS uiReactSeekShown(i), NOT uiReactSeekFiltered() OR
+        (uiReactSeekNumber(i) >= uiReactSeekAim() - 2 AND uiReactSeekNumber(i) <= uiReactSeekAim() + 2)
     ORDERS number
 ;
 
@@ -27,12 +42,21 @@ EXTEND FORM uiReactSeekCards
 ;
 
 DESIGN uiReactSeekCards {
-    NEW uiReactSeekView FIRST {
-        custom = 'UiReactSeekCards';
-        MOVE BOX(i);
-        MOVE PROPERTY(toLast);
-        MOVE PROPERTY(to400);
-        MOVE PROPERTY(toAim);
+    NEW uiReactSeekTabs FIRST {
+        tabbed = TRUE;
+        NEW uiReactSeekView {
+            caption = 'Cards';
+            custom = 'UiReactSeekCards';
+            MOVE BOX(i);
+            MOVE PROPERTY(toLast);
+            MOVE PROPERTY(to400);
+            MOVE PROPERTY(toAim);
+            MOVE PROPERTY(setFilter);
+            MOVE PROPERTY(dropFilter);
+            MOVE PROPERTY(reverse);
+        }
+        // The panel keeps the server reading the group while the cards are hidden.
+        NEW uiReactSeekDetail { caption = 'Current item'; MOVE PROPERTY(currentNumber); }
     }
 }
 
