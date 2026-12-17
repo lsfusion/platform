@@ -107,7 +107,8 @@ A view that lays rows out in their own order — a sequence of cards, a scrollin
 - while the current record is on screen, scrolling changes nothing;
 - when it leaves the visible area, the row at that edge becomes current, which also requests the next page;
 - a current record moved from outside — a click, a programmatic seek, a `SEEK` in an action — is scrolled into view instead;
-- on a page change, or when the rows read come in another order, the current row — whether the hook made it current or it was moved from outside — keeps its on-screen position, as far as the box can scroll, so the visible rows do not shift.
+- on a page change, or when the rows read come in another order, the current row — whether the hook made it current or it was moved from outside — keeps its on-screen position, as far as the box can scroll, so the visible rows do not shift;
+- while the view is hidden — in a tab that is not selected, in a collapsed container — nothing is measured, and a current record moved meanwhile is scrolled into view as soon as the view is shown.
 
 The hook takes the group object SID as [`List`](#rendering-rows) does, throwing for a group whose rows this view does not draw; a view of a group's `CUSTOM` names no group, and the hook follows the group whose rows it is given. It moves the group's current row through the view's own controller, `controller.<group>`, and learns of every change of the group's rows and current record from the view's projection, so the rules hold whichever component draws the rows — the one that calls the hook, `List`, or a row component of the view's own.
 

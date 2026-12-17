@@ -545,7 +545,7 @@
             React.useLayoutEffect(function () {
                 if (!enabled) return undefined;
                 var root = context && context.element; // the element the root is mounted in: nothing above it is ours
-                var node, current, asked, anchor, raf, settle;
+                var node, current, asked, anchor, observed, raf, settle;
                 var flight = false, again = false, shift = false, needsReveal = false, measure = false;
 
                 // The browser may already have a notice ready when tracking stops. No pending continuation
@@ -655,25 +655,32 @@
                     if (settle == null)
                         settle = setTimeout(whileActive(function () {
                             settle = null;
-                            evaluate();
+                            requestMeasure();
                         }), owner.opts.settle == null ? 250 : owner.opts.settle);
                 };
                 var io = new IntersectionObserver(whileActive(schedule), { threshold: steps });
                 // the elements mounted before enabling
                 owner.refs.forEach(function (held) { io.observe(held.el); });
+                // Shown again, the root or the current row alone is resized from nothing to its own size. The row
+                // may still be wholly out of sight, with no crossing to tell of its return. The resize lets the
+                // hook follow it after layout and before paint. An element of no size of its own gives no such
+                // notice, so the next frame or measure does it.
+                var ro = new ResizeObserver(whileActive(function () {
+                    if (raf != null) cancelAnimationFrame(raf);
+                    follow();
+                }));
+                if (root) ro.observe(root);
 
-                // While the rows are in transition the last current may still be drawn, with none in the rows read.
-                var currentEntry = function () {
-                    var row = node.byKey[current];
-                    return row && row.current && owner.refs.get(current);
+                // a measure is made by the frame step, never ahead of it: the store publishes before React commits the
+                // rows, and a timer or a request finishing in between would find the old rows at the edge; and a view
+                // hidden has no rows on screen to measure - the step waits until it is shown
+                var requestMeasure = function () {
+                    measure = true;
+                    if (raf == null) follow();
                 };
-                var evaluate = function () {
+                var evaluate = function (cur) {
                     if (flight) { again = true; return; } // the answer may keep the same rows, with no crossing
-                    // The store publishes before React commits the rows. A timer or a request can finish in between,
-                    // when a measure would still find the old rows at the edge.
-                    if (raf != null) { measure = true; return; }
                     if (!store) { inert(); return; }
-                    var cur = currentEntry();
                     if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
                     var scroller = boxesOf(cur.el, root).scroller, sight = sightOf(scroller);
                     if (inSight(cur.el, sight)) return; // current on screen: scrolling seeks NOTHING
@@ -699,7 +706,7 @@
                     flight = true;
                     var finish = function () {
                         flight = false;
-                        if (again) { again = false; evaluate(); }
+                        if (again) { again = false; requestMeasure(); }
                     };
                     var fail = function () { // a seek that failed before it landed may be asked again
                         if (asked === row.key) asked = null;
@@ -713,8 +720,7 @@
 
                 // A current moved from outside (a click on another row, a programmatic seek) is brought into view,
                 // the way the grid follows its selection. If the row is still to be drawn, its mount will try again.
-                var reveal = function () {
-                    var cur = currentEntry();
+                var reveal = function (cur) {
                     if (!cur) return;
                     needsReveal = false;
                     var sc = boxesOf(cur.el, root).scroller, r = cur.el.getBoundingClientRect(), b = sightOf(sc);
@@ -733,9 +739,19 @@
                 // move would take the view away from the row just shown.
                 var follow = whileActive(function () {
                     raf = null;
+                    // While the rows are in transition the last current may still be drawn, with none in the rows read.
+                    var row = node && node.byKey[current];
+                    var cur = row && row.current ? owner.refs.get(current) : null, el = cur && cur.el;
+                    if (el !== observed) {
+                        if (observed) ro.unobserve(observed);
+                        if (el) ro.observe(el);
+                        observed = el;
+                    }
+                    // Under a display:none even a row inside a box that still scrolls has no layout to follow.
+                    if ((root && !isDisplayed(root)) || (el && !isDisplayed(el))) return;
                     if (shift) { shift = false; compensate(); }
-                    if (needsReveal) reveal();
-                    if (measure) { measure = false; evaluate(); }
+                    if (needsReveal) reveal(cur);
+                    if (measure && !needsReveal) { measure = false; evaluate(cur); }
                 });
                 var scheduleFrame = function () {
                     if (raf == null) raf = requestAnimationFrame(follow);
@@ -793,6 +809,7 @@
                     if (raf != null) cancelAnimationFrame(raf);
                     clearTimeout(settle);
                     if (root) root.removeEventListener('scroll', onScroll, true);
+                    ro.disconnect();
                     io.disconnect();
                     dropAnchor();
                 };

@@ -613,7 +613,7 @@ console.log('useSeekOnScroll');
     }, own || {});
     const scrolling = { overflowY: 'auto', scrollHeight: 1000, clientHeight: 100, rect: { top: 0, bottom: 100 } };
 
-    // the browser around the hook: the observer it watches the rows with, and the timers it settles on
+    // the browser around the hook: the observers it watches the rows and the root with, and the timers it settles on
     // run() runs what is due, whatever it schedules on the way, all at once; run.after(ms) lets that much time pass
     // and runs only what has come due by then - a frame is due at once
     const browser = (w) => {
@@ -638,6 +638,14 @@ console.log('useSeekOnScroll');
                 w.__observer = this;
             }
         };
+        const resizes = [];
+        w.ResizeObserver = class extends Observer {
+            constructor(callback) {
+                super(callback);
+                resizes.push(el => { if (this.rows.has(el)) callback([{ target: el }]); });
+            }
+        };
+        w.__resized = el => resizes.forEach(notify => notify(el));
         const run = (until = Infinity) => {
             for (let i = 0; i < timers.length; i++) {
                 const t = timers[i];
@@ -838,27 +846,28 @@ console.log('useSeekOnScroll');
         const height = shape.height || 100, rowHeight = shape.rowHeight || 10;
         const client = shape.clientHeight || height, wide = shape.wide || 1;
         let options = shape.options;
-        const root = node(null);
-        const box = node(root, { overflowY: 'auto', clientHeight: client, rect: { top: 0, bottom: height } });
         let laid = [], top = 0, head = 0, scrolled = false, hidden = false;
+        const root = node(null, { getClientRects() { return hidden ? [] : [this.rect]; } });
+        const box = node(root, { overflowY: 'auto', clientHeight: client, rect: { top: 0, bottom: height } });
         const scrollTo = (v) => { // the browser keeps the scroll within the content
             const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - client));
             if (next !== top) { top = next; scrolled = true; }
         };
         Object.defineProperties(box, {
-            scrollHeight: { get: () => head + laid.length * rowHeight },
+            scrollHeight: { get: () => hidden ? 0 : head + laid.length * rowHeight },
             scrollTop: { get: () => hidden ? 0 : top, set: scrollTo },
         });
         const elements = new Map();
         const rowOf = (n) => {
             if (!elements.has(n)) {
                 const el = node(box, {
-                    getBoundingClientRect() { // under a display:none an element has no box
-                        if (hidden) return { top: 0, bottom: 0 };
-                        const at = head + laid.indexOf(this) * rowHeight - top;
-                        return { top: at, bottom: at + rowHeight };
+                    getClientRects() { // under a display:none an element has no box
+                        const i = laid.indexOf(this);
+                        if (hidden || this.hidden || i < 0) return [];
+                        const at = head + i * rowHeight - top;
+                        return [{ top: at, bottom: at + rowHeight }];
                     },
-                    getClientRects() { return hidden || !laid.includes(this) ? [] : [this.getBoundingClientRect()]; },
+                    getBoundingClientRect() { return this.getClientRects()[0] || { top: 0, bottom: 0 }; },
                     compareDocumentPosition(other) { return laid.indexOf(other) > laid.indexOf(this) ? 4 : 2; },
                 });
                 Object.defineProperty(el, 'isConnected', { get: () => laid.includes(el) });
@@ -924,7 +933,8 @@ console.log('useSeekOnScroll');
                  frame, cross, after: run.after,
                  scrollTo: (px) => { box.scrollTop = px; frame(); }, // the user scrolls there and the frame follows
                  at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
-                 hide: (on) => { hidden = on; } };
+                 hideRow: (n, on) => { rowOf(n).hidden = on; },
+                 hide: (on) => { hidden = on; }, resized: (n) => w.__resized(n == null ? root : rowOf(n)), errors: w.__errors };
     };
     // by default a page of 50, rows 1..150 read, the first one current, the view drawn
     const opened = (shape = {}) => {
@@ -960,6 +970,12 @@ console.log('useSeekOnScroll');
         return view;
     };
 
+    // The next frame must find the current in sight already, and its crossings must seek nothing more.
+    const checkShown = (what, view, current, top, seeks = '') => {
+        const at = view.at(current);
+        view.frame();
+        check(what, at === top && view.seeks.join() === seeks, at + ' ' + view.seeks.join());
+    };
     {
         const view = opened();
         view.publish(1, 150, 111);
@@ -988,6 +1004,14 @@ console.log('useSeekOnScroll');
         view.show([1, 2, 4, 5, 3, 6, 7, 8, 9, 10, 11, 12], 3);
         view.frame();
         check('a reorder that mounts no row keeps the current where it was on screen', view.at(3) === 20, view.at(3));
+        view.hide(true);
+        view.publish(1, 12, 3); // the same rows put back in their first order
+        view.frame();
+        view.hide(false);
+        view.publish(1, 12, 3); // values only: the new layout must not become the anchor's base
+        view.resized();
+        check('a reorder while hidden keeps the current in place even across a publication before the resize',
+            view.at(3) === 20, view.at(3));
     }
     {
         const view = soughtOnShift();
@@ -1271,6 +1295,57 @@ console.log('useSeekOnScroll');
         view.frame();
         check('rows mounted while the view is hidden: the row the hook holds stays where it was once it is shown again',
             view.at(111) === 0, view.at(111));
+    }
+    {
+        const view = soughtOnShift();
+        view.hide(true);
+        view.publish(51, 200, 200);
+        view.frame();
+        view.hide(false);
+        view.resized();
+        checkShown('a current moved from outside while hidden is shown before the first measure and not sought away from',
+            view, 200, 90, '111');
+    }
+    {
+        const view = opened({ height: 95 }); // half of row 10 shows: the observer sees it, below the hook's threshold
+        view.hideRow(10, true);
+        view.publish(1, 150, 10);
+        view.frame();
+        view.hideRow(10, false);
+        view.frame(); // the crossing alone asks for a measure
+        const at = view.at(10);
+        check('a current moved from outside onto a row hidden inside the scrolling box is shown and not sought away from',
+            at === 85 && view.seeks.length === 0, at + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        view.hideRow(1, true);
+        view.scrollTo(100);
+        const before = view.seeks.length;
+        view.hideRow(1, false);
+        view.resized(1); // wholly above the box: no crossing to ask for another measure
+        check('a scroll while the current alone is hidden seeks the edge only once the row is displayed again',
+            before === 0 && view.seeks.join() === '11', before + ' ' + view.seeks.join());
+    }
+    {
+        const view = soughtOnShift();
+        view.hideRow(111, true);
+        view.publish(101, 250, 111);
+        view.after(0); // the correction is due before any measure
+        view.hideRow(111, false);
+        view.resized(111);
+        check('a shift while the current alone is hidden keeps its place when the row is displayed again',
+            view.at(111) === 0, view.at(111));
+    }
+    {
+        const view = opened();
+        view.hide(true);
+        view.frame(); // the observer tells of the rows leaving the sight, and the settle passes
+        view.hide(false);
+        view.resized();
+        view.frame();
+        check('hiding the view and showing it again says nothing in the console and seeks nothing',
+            view.errors.length === 0 && view.seeks.length === 0, JSON.stringify(view.errors) + ' ' + view.seeks.join());
     }
 }
 
