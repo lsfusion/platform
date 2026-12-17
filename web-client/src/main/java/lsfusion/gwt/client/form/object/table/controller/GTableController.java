@@ -21,7 +21,7 @@ import java.util.List;
 // on - its column, and the row the table is on, -1 for none - and that cell's value; and what the platform's rows ask
 // besides: the columns a condition can be on and the focus taken back once they are applied. The conditions themselves
 // are the table's user filters' (GUserFiltersController), which send them
-public interface GTableController extends GUserOrdersController.View {
+public interface GTableController {
     GPropertyDraw getSelectedFilterProperty();
     GGroupObjectValue getSelectedColumnKey();
     // ... the two together: the column a new condition starts on, null for none - found once where the rows a React
@@ -43,8 +43,7 @@ public interface GTableController extends GUserOrdersController.View {
     // where React draws the rows
     void bindFilter(GFilterInputController filter);
 
-    // ... and the rows' view of the sortings - the platform's header or the part beside the rows React draws -,
-    // with the platform's ORDERS editor, where there is one, driven with the table as the filter input is
+    // ... and the platform's ORDERS editor, where the design places one, driven with the table as the filter input is
     void bindOrders(OrdersEditor editor);
 
     interface OrdersEditor extends GUserOrdersController.View {

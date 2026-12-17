@@ -18,33 +18,32 @@ public abstract class GGridSortableHeaderManager {
     }
 
     public void headerClicked(int columnIndex, boolean ctrlDown, boolean shiftDown) {
-        if (columnIndex != -1 && !(ignoreFirstColumn && columnIndex==0)) {
-            Column column = getColumn(columnIndex);
-            if (shiftDown) {
-                changeOrder(column, GOrder.REMOVE);
-            } else if (ctrlDown) {
-                if (getSortDirection(column) == null) {
-                    changeOrder(column, GOrder.ADD);
-                } else {
-                    changeOrder(column, GOrder.DIR);
-                }
-            } else {
-                changeOrder(column, GOrder.REPLACE);
-            }
-        }
+        if (columnIndex == -1 || ignoreFirstColumn && columnIndex == 0)
+            return;
+        Column column = getColumn(columnIndex);
+        GUserOrdersController orders = getUserOrders(column);
+        if (orders == null)
+            return;
+        GOrder change = GOrder.REPLACE;
+        if (shiftDown)
+            change = GOrder.REMOVE;
+        else if (ctrlDown)
+            change = orders.getDirection(column) == null ? GOrder.ADD : GOrder.DIR;
+        orders.changeHeaderOrder(column, change);
     }
 
-    public final Boolean getSortDirection(int column) {
-        return getSortDirection(getColumn(column));
+    public final Boolean getSortDirection(int index) {
+        Column column = getColumn(index);
+        GUserOrdersController orders = getUserOrders(column);
+        return orders != null ? orders.getDirection(column) : null;
     }
 
-    private Boolean getSortDirection(Column column) {
-        return column != null ? userOrders.apply(column.property.groupObject).getDirection(column) : null;
-    }
-
-    public final void changeOrder(Column column, GOrder change) {
-        if (column != null) // a tree's expand column has no property
-            userOrders.apply(column.property.groupObject).changeHeaderOrder(column, change);
+    // A tree's expand column has no property. With ORDERS placed, the header has no sortings.
+    private GUserOrdersController getUserOrders(Column column) {
+        if (column == null)
+            return null;
+        GGroupObject group = column.property.groupObject;
+        return group.getDrawComponent().orders.isInForm() ? null : userOrders.apply(group);
     }
 
     // the column the header shows at an index, null for none

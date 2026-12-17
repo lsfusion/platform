@@ -158,9 +158,10 @@ public class UiReactOrdersIT extends UiTest {
         close(form);
     }
 
-    // with ORDERS(c) in the design only the editor sorts. The header shows what the editor adds and removes
+    // with ORDERS(c) in the design the editor alone shows and changes the sortings, as FILTERS does the user filters:
+    // the header shows no arrow and its double click sorts nothing, while the rows follow what the editor states
     @Test
-    public void onlyTheOrdersEditorChangesTheSortingShownInTheHeader() throws Exception {
+    public void onlyTheOrdersEditorShowsAndChangesTheSortings() throws Exception {
         String s = seed();
         List<String> sent = requests();
         Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorEditor");
@@ -174,10 +175,10 @@ public class UiReactOrdersIT extends UiTest {
         page.locator(".lsf-dropdown .dropdown-item:visible").filter(new Locator.FilterOptions().setHasText("Qty")).click();
         assertThat(chips).hasCount(1);
         assertThat(chips).containsText("Qty ▲");
-        assertArrows(form, "cQty asc");
+        assertArrows(form);
         assertThat(column(form, "cName")).hasText(new String[] {"Cherry " + s, "Apple " + s, "Banana " + s});
         header(form, "cQty").dblclick();
-        assertArrows(form, "cQty asc");
+        assertThat(chips).containsText("Qty ▲");
 
         chips.locator(".orders-remove").click();
         assertThat(chips).hasCount(0);

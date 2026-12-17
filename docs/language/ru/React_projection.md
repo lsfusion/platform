@@ -21,22 +21,22 @@ title: 'Проекция формы'
 
 | Компонент | Часть | Узел |
 | --- | --- | --- |
-| Грид группы, `GRID(<group>)`, или её дерево, `GRID(TREE <tree>)` | Строки и текущий объект, а у группы вне дерева с ними и [сортировки](React_trees_sortings_selection.md#orders) и `orderProperties` | `data.<group>` |
-| `ORDERS(<group>)` или `ORDERS(TREE <tree>)` | [Сортировки](React_trees_sortings_selection.md#orders) и `orderProperties` | `data.<group>` или `data.<tree>` |
+| Грид группы, `GRID(<group>)`, или её дерево, `GRID(TREE <tree>)` | Строки и текущий объект | `data.<group>` |
+| `ORDERS(<group>)` или `ORDERS(TREE <tree>)`, по умолчанию соответствующий `GRID` | [Сортировки](React_trees_sortings_selection.md#orders) в порядке приоритета (`orders`) и имена и подписи свойств, по которым можно сортировать (`orderProperties`) | `data.<group>` или `data.<tree>` |
 | Панельное свойство — которое рисует платформа, там, где его размещает представление | Свойство — которое рисует платформа, [записью, которая его подписывает](React_platform_components.md#placing) (запись действия, которое рисует платформа, указывает только его `kind` и показывает ли его форма: платформа рисует его заголовок и изображение на его кнопке) | `data.<group>`, у пустой группы — сам `data` |
 | То, что содержит `FILTERS(<group>)` | [Пользовательские фильтры](React_filters_and_toolbar.md#filters) | `data.<group>` |
 | `FILTERCONTROLS(<group>)` | [Управляющие элементы фильтров](React_filters_and_toolbar.md#filter-controls) | `data.<group>` |
 | `FILTERGROUP(<filterGroup>)` | [Группа фильтров](React_filters_and_toolbar.md#filter-groups) | `data.<group>` |
 | Фильтр по свойству, `FILTER(<property>)` | Условие [фильтра](React_filters_and_toolbar.md#property-filters) | `data.<group>`, в `filter` |
 | `TOOLBARSYSTEM(<group>)` | [Тулбар](React_filters_and_toolbar.md#toolbar) | `data.<group>` |
-| Дерево, `GRID(TREE <tree>)` | Текущая строка [дерева](React_trees_sortings_selection.md#trees), раскрытие его текущего узла, [сортировки](React_trees_sortings_selection.md#orders) и `orderProperties` | `data.<tree>` |
+| Дерево, `GRID(TREE <tree>)` | Текущая строка [дерева](React_trees_sortings_selection.md#trees) и команда раскрытия текущего узла | `data.<tree>` |
 | То, что содержит `FILTERS(TREE <tree>)`, `FILTERCONTROLS(TREE <tree>)`, `TOOLBARSYSTEM(TREE <tree>)` | Пользовательские фильтры [дерева](React_trees_sortings_selection.md#trees), его [управляющие элементы фильтров и тулбар](React_filters_and_toolbar.md#tree-toolbar) | `data.<tree>` |
 
-По умолчанию [`orders.change(...)`](React_trees_sortings_selection.md#orders-change) получает представление, которое рисует строки. Если в дизайне размещён `ORDERS`, этот член получает только представление, которое рисует редактор.
+Член [`orders.change(...)`](React_trees_sortings_selection.md#orders-change) есть только у представления, которое получает `orders` и `orderProperties`.
 
 У группы в виде `PANEL`, `TOOLBAR` или `POPUP` [узел без строк](#node-without-rows). Платформа не показывает для неё сортировки, пользовательские фильтры, управляющие элементы фильтров и тулбар.
 
-`data.<group>.properties` называет каждую запись СВОЙСТВА, которая есть в этом узле, показываемую или нет, в порядке формы, — а не всё, что на узле лежит: там есть и то, что определяет сама проекция (`list`, `byKey`, `keys`, `options`, `orders`, `orderProperties`), и это известно по имени, а не обнаруживается.
+`data.<group>.properties` называет каждую запись СВОЙСТВА, которая есть в этом узле, показываемую или нет, в порядке формы, — а не всё, что на узле лежит: там есть и то, что определяет сама проекция (`list`, `byKey`, `keys`, `options`), и это известно по имени, а не обнаруживается.
 
 #### Место компонента {#component-place}
 
@@ -50,14 +50,12 @@ title: 'Проекция формы'
 
 #### Узел со строками {#node-with-rows}
 
-Представление, которое рисует строки — грид лежит внутри кастомного контейнера, и ни у него самого, ни у контейнера между ними нет собственного представления, так что строки рисует React из `data`, а не платформа, — получает `props.data.<g>` равное `{ list, byKey, keys, options, orders, orderProperties, properties }` для этого SID группового объекта `g`, где:
+Если представление рисует строки группы `g`, узел `props.data.<g>` содержит `properties` и следующие поля. Так происходит, когда грид находится в контейнере React и ни у грида, ни у промежуточного контейнера нет собственного представления.
 
 - `list` — массив строк в порядке отображения. Число строк — это `list.length`.
 - `byKey` сопоставляет строковому ключу строки тот же объект строки. Ключи `byKey` — это данные приложения, поэтому он создаётся БЕЗ прототипа: строка с ключом `__proto__` лежит в нём обычной записью, а `byKey.hasOwnProperty` и прочие методы `Object.prototype` вызвать не на чем — читайте через `byKey[k]`, а проверяйте через `k in byKey` или `Object.keys(byKey)`.
 - `keys` — массив этих строковых ключей в том же порядке.
 - `options` — собственные [опции отображения](#display-options) группы.
-- `orders` перечисляет [сортировки](React_trees_sortings_selection.md#orders) группы в порядке приоритета.
-- `orderProperties` перечисляет имена и подписи свойств, по которым пользователь может сортировать. У [дерева](React_trees_sortings_selection.md#trees) оба списка находятся в узле дерева и отсутствуют в узлах его групп.
 
 Там, где представление рисует строки, `list`, `byKey` и `keys` присутствуют все: пока у группы нет строк — например, до прихода её первых строк, — они пусты, поэтому представление читает `props.data.<g>.list` напрямую, без проверки на отсутствующее поле.
 
@@ -76,7 +74,7 @@ title: 'Проекция формы'
 
 #### Узел без строк {#node-without-rows}
 
-Там, где представление не рисует строки, у узла нет `list`, `byKey`, `keys` и `options`. Любое из этих имён может занять панельное свойство группы. То же относится к `orders` и `orderProperties`, если представление не рисует `ORDERS(g)`.
+Там, где представление не рисует строки, панельное свойство может называться `list`, `byKey`, `keys` или `options`. Там, где представление не рисует сортировки, свойство может называться `orders` или `orderProperties`, в том числе в гриде, если `ORDERS(g)` рисует другое представление.
 
 В виде `PANEL`, `TOOLBAR` или `POPUP` сервер передаёт только текущий объект группы. Где бы ни находился узел группы, даже в контейнере с её гридом, у него нет `change(row)`. Помимо панельных свойств и групп фильтров, в узле есть `current` — текущий объект с полями строки `key`, `objects` и `objectValues` или `null`, если текущего объекта нет.
 
@@ -139,8 +137,8 @@ title: 'Проекция формы'
 | Строка | `key`, `current`, `objects`, `objectValues`, `background`, `foreground`, `selected` — у строки [дерева](React_trees_sortings_selection.md#trees) ещё и `parent`, `hasChildren`, `expanded`, `loading` |
 | Узел группы, где бы он ни был | `properties`, `change` |
 | Узел группы в виде `PANEL`, `TOOLBAR` или `POPUP`, где бы он ни был | `current` |
-| Узел группы там, где рисуются её строки | `list`, `byKey`, `keys`, `options`, а у группы вне дерева и `orders`, `orderProperties`, `viewFilters`, `selectAll`, `copy` и `paste` — у группы дерева `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
-| Узел группы в виде `LIST` там, где стоит `ORDERS(<group>)` | `orders`, `orderProperties` |
+| Узел группы там, где рисуются её строки | `list`, `byKey`, `keys`, `options`. Вне дерева также `viewFilters`, `selectAll`, `copy`, `paste`. В дереве также `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
+| Узел группы вне дерева там, где рисуется `ORDERS(<group>)`, по умолчанию там, где рисуется `GRID(<group>)` | `orders`, `orderProperties` |
 | Узел группы в виде `LIST` там, где стоит `FILTERS(<group>)` | `filters`, `filterProperties` |
 | Узел группы в виде `LIST` там, где стоит `FILTERCONTROLS(<group>)` | Имена [управляющих элементов фильтров](React_filters_and_toolbar.md#filter-controls): `addFilter`, `applyFilters`, `resetFilters`, `filtersPending`, `filtersManual` |
 | Узел группы в виде `LIST` там, где стоит `TOOLBARSYSTEM(<group>)`, если дизайн его не прячет (`visible = FALSE`) | Имена всех кнопок [тулбара](React_filters_and_toolbar.md#toolbar), что бы ни говорили флаги дизайна `show…`: `manual`, `updatePending`, `update`, `filterControlsVisible`, `listView`, `listViews`, `getStatistics`, `export` |
@@ -148,11 +146,11 @@ title: 'Проекция формы'
 | Узел группы там, где рисуется фильтр по её свойству, `FILTER(<property>)` | `filter` |
 | Верхний уровень, где узел пустой группы — это ещё и сам контроллер | То, что содержит [контроллер](React_view_controller.md) помимо членов: `form`, `batch` |
 
-В [собственном узле дерева](React_trees_sortings_selection.md#trees) имена `current` и `expandCurrent` зарезервированы там, где представление рисует строки, а `orders` и `orderProperties` — там, где оно рисует строки или `ORDERS(TREE t)`. Пользовательские фильтры дерева, управляющие элементы фильтров и тулбар тоже занимают свои имена в этом узле там, где их рисует представление. В контейнере, содержащем лишь панельное свойство группы, имён остальных частей нет, поэтому свойство с именем `list` там ничем не отклоняется.
+В [узле самого дерева](React_trees_sortings_selection.md#trees) имена `current` и `expandCurrent` зарезервированы там, где представление рисует строки. Имена `orders` и `orderProperties` зарезервированы там, где представление рисует `ORDERS(TREE t)`, по умолчанию там, где оно рисует `GRID(TREE t)`. Пользовательские фильтры дерева, управляющие элементы фильтров и тулбар тоже занимают свои имена в этом узле там, где их рисует представление.
 
 Имя поля `__proto__` зарезервировано во всех строках и узлах. Присваивание по этому имени заменяет прототип объекта. Объекта `meta` нет нигде.
 
-Форма, в которой проецируемый интеграционный SID занимает зарезервированное имя или два проецируемых элемента занимают одно имя на одном уровне данных, отклоняется с явной ошибкой при её построении. Как и форма, в которой группа, строки, `ORDERS` или пользовательские фильтры которой рисует представление или тулбар которой со статистикой рисует оно, имеет два свойства с одним именем где-либо на форме, в том числе на нарисованном платформой: [сортировка](React_trees_sortings_selection.md#orders), [условие](React_filters_and_toolbar.md#filters), `getStatistics` [тулбара](React_filters_and_toolbar.md#toolbar) называет свойство группы этим именем. Задайте одному из этих свойств явный `EXTID` или переименуйте его.
+При построении формы возникает ошибка, если проецируемый интеграционный SID зарезервирован или два элемента на одном уровне проекции имеют одно имя. Если React рисует строки группы, `ORDERS`, пользовательские фильтры или тулбар со статистикой, имена свойств должны быть уникальны и во всей группе, включая свойства, которые рисует платформа. [Сортировки](React_trees_sortings_selection.md#orders), [условия](React_filters_and_toolbar.md#filters) и `getStatistics` [тулбара](React_filters_and_toolbar.md#toolbar) обращаются к свойству по его имени в группе. Переименуйте свойство или задайте ему явный `EXTID`.
 
 На верхнем уровне SID групп, имена деревьев с проецируемой частью и свойства пустой группы занимают общее пространство имён контроллера. Например, группу и свойство уровня формы можно одновременно назвать `total` только в разных проекциях. Внутри группы имя свойства не может совпадать с именем члена, зарезервированным на этом узле.
 

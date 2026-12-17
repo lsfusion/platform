@@ -1164,7 +1164,7 @@ public class GReactFormDataTest extends GWTTestCase {
     // the platform's tree, as far as its toolbar asks it here: what it was asked to open, in order - the fixture asks
     // it nothing else -, what a view's part of the toolbar opens through members of its own, itself, and, for its
     // groups, the fixture's one recording table, as every group's controller and what shows their user orders
-    private static final class PlatformTreeDouble implements GTreeController {
+    private static final class PlatformTreeDouble implements GTreeController, GUserOrdersController.View {
         final ArrayList<String> asked;
         final RecordingTableController groups;
         PlatformTreeDouble(ArrayList<String> asked, RecordingTableController groups) { this.asked = asked; this.groups = groups; }
@@ -1278,7 +1278,7 @@ public class GReactFormDataTest extends GWTTestCase {
             }
             GFilterControlsToggle toggle = new GFilterControlsToggle(() -> { }, controls != null ? controls : GFilterControlsController.NONE, toolbar);
             GReactFormData.FiltersControllers tableFilters = projection.createFiltersControllers(table, rows, transport, toggle, GReactFormData.PlatformFilters.NONE);
-            GUserOrdersController tableOrders = projection.createOrdersController(table, rows, transport, model -> () -> { });
+            GUserOrdersController tableOrders = projection.createOrdersController(table, transport, () -> (GUserOrdersController.View) rows, model -> () -> { });
             for (GGroupObject group : table.getGroups())
                 initializeGroupControllers(group, rows.getGroupController(group), tableOrders, tableFilters.userFilters);
         }
@@ -3347,18 +3347,20 @@ public class GReactFormDataTest extends GWTTestCase {
         assertFalse(own(f.row(f.cat, f.c2), "loading"));
     }
 
-    // where the rows are drawn the node carries the group's sortings - always, empty while sorted by nothing - and a
-    // container holding only a panel property of the group has none
-    public void testSortingsAreOnTheNodeWhereTheRowsAre() {
+    // By default the rows have both lists and the change member. A panel property alone gets none of them.
+    public void testUnplacedOrdersAreProjectedWithTheRows() {
         Fixture f = new Fixture();
-        assertEquals(0, length(field(f.node(), "orders"))); // always there, empty while sorted by nothing
-        assertNotNull(field(member(f.sa, "items", "orders"), "change"));
-        assertNull(field(field(f.snapshots[1], "items"), "orders")); // b holds a panel property of the group, no rows
+        assertEquals(0, length(field(f.node(), "orders")));
+        assertEquals(3, length(field(f.node(), "orderProperties")));
+        assertEquals("function", typeOf(member(f.sa, "items", "orders"), "change"));
+        JavaScriptObject panel = field(f.snapshots[1], "items");
+        assertFalse(own(panel, "orders"));
+        assertFalse(own(panel, "orderProperties"));
+        assertFalse(own(field(f.sb.controller, "items"), "orders"));
     }
 
-    // only the view drawing ORDERS gets the member. Both it and the rows get the list and the sortable properties,
-    // and both see the server's reports and optimistic changes
-    public void testOrdersAreProjectedWhereTheirComponentAndRowsAreDrawn() {
+    // Separate views draw GRID and ORDERS. Only the editor gets both lists and the change member.
+    public void testPlacedOrdersAreProjectedOnlyWhereTheirComponentIsDrawn() {
         Fixture f = new Fixture(fixture -> {
             fixture.ordersIn(fixture.c);
             fixture.quantity.noSort = true;
@@ -3376,17 +3378,17 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("panel", text(at(properties, 1), "property"));
         assertTrue(isNullField(at(properties, 1), "caption"));
         assertEquals("perColumn", text(at(properties, 2), "property")); // a sorting names one of its columns
-        assertEquals(length(properties), length(field(f.node(), "orderProperties")));
+        assertFalse(own(f.node(), "orders"));
+        assertFalse(own(f.node(), "orderProperties"));
         assertFalse(own(field(f.snapshots[1], "items"), "orderProperties"));
         LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
         orders.put(column(f.price), true);
         f.reportOrders(orders);
         f.projection.flush();
         assertEquals("price", text(at(field(field(f.snapshots[2], "items"), "orders"), 0), "property"));
-        assertTrue(isFalse(at(field(f.node(), "orders"), 0), "desc"));
+        assertFalse(own(f.node(), "orders"));
         assertSame(f.requestPromise, callChange(member(f.sc, "items", "orders"), parse("{\"property\": \"price\", \"desc\": true}")));
         f.projection.flush();
-        assertTrue(flag(at(field(f.node(), "orders"), 0), "desc"));
         assertTrue(flag(at(field(field(f.snapshots[2], "items"), "orders"), 0), "desc"));
         assertSame(properties, field(field(f.snapshots[2], "items"), "orderProperties"));
     }
@@ -3403,25 +3405,59 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         assertEquals("price", text(at(field(field(f.snapshots[2], "items"), "orders"), 0), "property"));
         assertEquals(1, f.userOrdersController().getOrders(f.group).size());
+
+        GReactFormData.GroupViewState view = f.projection.addGroupView(f.group.grid, f.controllers.formController, data -> {}, rows -> null);
+        JavaScriptObject node = view.getData();
+        assertFalse(own(node, "orders"));
+        assertFalse(own(node, "orderProperties"));
+        assertFalse(own(view.controller, "orders"));
     }
 
-    // one part when both scopes coincide, rather than two writers of orders and its member on the same node
-    public void testOrdersInTheRowsScopeHaveOnePart() {
+    // A view drawing GRID and ORDERS together gets both parts on the same node.
+    public void testOrdersAndRowsInOneView() {
         Fixture f = new Fixture(fixture -> fixture.ordersIn(fixture.a));
-        assertEquals(Collections.singletonList(f.controllers.gridRows.get(f.group)), ordersViews(f.userOrdersController()));
+        JavaScriptObject list = field(f.node(), "list");
         assertEquals(3, length(field(f.node(), "orderProperties")));
-        assertNotNull(field(member(f.sa, "items", "orders"), "change"));
+        callChange(member(f.sa, "items", "orders"), parse("{\"property\": \"price\", \"desc\": true}"));
+        f.projection.flush();
+        assertEquals(1, f.sortedCalls);
+        assertSame(list, field(f.node(), "list"));
+        assertTrue(flag(at(field(f.node(), "orders"), 0), "desc"));
         assertNodeReserved("the orders with rows", f.node(), field(f.sa.controller, "items"), "price,quantity,panel",
                 ReactProjectionNames.NODE_OWN, ReactProjectionNames.GRID_PART, ReactProjectionNames.VIEW_FILTERS_PART,
                 ReactProjectionNames.SELECTION_PART, ReactProjectionNames.ORDERS_PART);
     }
 
-    private static native ArrayList<GUserOrdersController.View> ordersViews(GUserOrdersController orders) /*-{
-        return orders.@lsfusion.gwt.client.form.order.user.GUserOrdersController::views;
-    }-*/;
+    // A switch to a group's CUSTOM reads the model only when the grid owns the sortings. Otherwise
+    // both names are available to the group's columns, even with a sorting already in effect.
+    public void testGroupCustomReservesOnlyTheOrdersItShows() {
+        Fixture grid = new Fixture(Fixture::rowsByThePlatform);
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(column(grid.price), false);
+        grid.reportOrders(orders);
+        GReactFormData.GroupViewState view = grid.projection.addGroupView(grid.group.grid, grid.controllers.formController, data -> {}, rows -> null);
+        JavaScriptObject node = view.getData();
+        assertTrue(flag(at(field(node, "orders"), 0), "desc"));
+        assertEquals(3, length(field(node, "orderProperties")));
+        assertNotNull(field(field(view.controller, "orders"), "change"));
+
+        Fixture placed = new Fixture(f -> {
+            f.rowsByThePlatform();
+            f.ordersIn(f.c);
+            f.price.integrationSID = "orders";
+            f.quantity.integrationSID = "orderProperties";
+        });
+        orders = new LinkedHashMap<>();
+        orders.put(column(placed.price), false);
+        placed.reportOrders(orders);
+        view = placed.projection.addGroupView(placed.group.grid, placed.controllers.formController, data -> {}, rows -> null);
+        assertEquals("orders,orderProperties", join(field(view.getData(), "properties")));
+        assertNotNull(field(view.controller, "orderProperties"));
+        assertNotNull(field(view.controller, "orders"));
+    }
 
     // the component's own React CUSTOM draws its content; custom = NULL leaves the editor to the platform even
-    // inside a React scope, which keeps only its descriptor. The rows keep their own orders in either case.
+    // inside a React scope, which keeps only its descriptor. The rows get no sortings in either case.
     public void testOrdersUseTheirComponentsContentScope() {
         Fixture own = new Fixture(f -> {
             f.ordersIn(f.c);
@@ -3430,21 +3466,23 @@ public class GReactFormDataTest extends GWTTestCase {
         assertNotNull(field(field(own.ownData(own.group.grid.orders), "items"), "orders"));
         assertNotNull(field(member(own.ownStates.get(own.group.grid.orders), "items", "orders"), "change"));
         assertNull(member(own.sa, "items", "orders"));
+        assertFalse(own(own.node(), "orders"));
         assertNull(field(own.snapshots[2], "items"));
         Fixture platform = new Fixture(f -> {
             f.ordersIn(f.c);
             f.group.grid.orders.platformDrawn = true;
         });
         assertNull(field(platform.snapshots[2], "items"));
-        assertNotNull(field(platform.node(), "orders"));
+        assertFalse(own(platform.node(), "orders"));
         assertNull(member(platform.sa, "items", "orders"));
         assertSame(platform.requestPromise, call(field(platform.sa.controller, "form"), "changeOrders", "items",
                 parse("{\"property\": \"price\", \"desc\": true}")));
-        assertTrue(flag(at(field(platform.node(), "orders"), 0), "desc"));
+        assertEquals(Boolean.FALSE, platform.userOrdersController().getDirection(column(platform.price)));
     }
 
-    // an orders-only view beside a tree gets one list, grouped top down and named as its filters name properties
-    public void testOrdersOfATreeAreProjectedBesideItsRows() {
+    // an orders-only view beside a tree gets one list, grouped top down and named as its filters name properties; the
+    // view of the tree's rows gets none
+    public void testOrdersOfATreeAreProjectedOnlyWhereTheyArePlaced() {
         TreeFixture f = new TreeFixture(t -> {
             t.column(63, "rank", t.cat).caption = "Rank";
             t.column(64, "price", t.item).caption = "Price";
@@ -3461,11 +3499,11 @@ public class GReactFormDataTest extends GWTTestCase {
         f.controllers.userOrders.get(f.item).updateOrders(f.item, orders);
         f.projection.flush();
         assertEquals("item.price", text(at(field(field(f.sb.data, "t"), "orders"), 0), "property"));
-        assertEquals("item.price", text(at(field(field(f.data, "t"), "orders"), 0), "property"));
+        assertFalse(own(field(f.data, "t"), "orders"));
+        assertFalse(own(field(f.data, "t"), "orderProperties"));
         callChange(member(f.sb, "t", "orders"), parse("{\"property\": \"cat.rank\", \"desc\": false}"));
         f.projection.flush();
         assertEquals(2, length(field(field(f.sb.data, "t"), "orders")));
-        assertEquals(2, length(field(field(f.data, "t"), "orders")));
     }
 
     // the sortings the form hands their part - its own ORDERS in the first changes, then what the server reports - are
@@ -3486,7 +3524,6 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("price", text(at(sorted, 1), "property"));
         assertFalse(flag(at(sorted, 1), "desc"));
         assertSame(list, field(f.node(), "list")); // the rows for the new order come from the server, separately
-        assertNotSame(f.controller(f.group), f.controllers.gridRows.get(f.group)); // their part shows them, not the rows' part
         f.setValue(f.price, f.one, 11); // a value changes, the sortings do not: the same array
         f.projection.flush();
         assertSame(sorted, field(f.node(), "orders"));
@@ -4147,15 +4184,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(1, f.sent.size());
     }
 
-    // the member is where the rows are drawn: a draws them, b holds only a panel property of the group
-    public void testSortingsAreAMemberWhereTheRowsAre() {
-        Fixture f = new Fixture();
-        assertEquals("function", typeOf(field(field(f.sa.controller, "items"), "orders"), "change")); // a draws rows
-        assertEquals("undefined", typeOf(field(f.sb.controller, "items"), "orders")); // b holds a panel property only
-    }
-
-    // a call through the member is read where the rows are and handed to the form as the list it makes: a property by
-    // its group's name of it, `desc` turned into the client's ascending, the priority as given
+    // Resolve each property in its group, convert desc to ascending and preserve priority.
     public void testSortingsAreChangedThroughTheMember() {
         Fixture f = new Fixture();
         JavaScriptObject orders = field(field(f.sa.controller, "items"), "orders");
@@ -4698,10 +4727,8 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(0, f.sortedCalls);
     }
 
-    // a tree's sortings are the tree's too, as its user filters are: one part on the tree's node where its rows are
-    // drawn, data.<tree>.orders - the sortings of all its groups, group by group, top down, each property named by its
-    // group's name and its own -, and a list its member states is the tree's, each group's its own. The groups'
-    // nodes carry none of it
+    // The tree node lists all groups in tree order with qualified property names. Each group
+    // keeps its own priority order and has no sortings on its own node.
     public void testATreesSortingsAreOnTheTreesNode() {
         TreeFixture f = new TreeFixture(fixture -> {
             fixture.column(63, "price", fixture.item);
@@ -6577,7 +6604,7 @@ public class GReactFormDataTest extends GWTTestCase {
     // server takes for a scope - the toolbar's all of them, whatever its flags say - the corpus pins
     // (tests/compile/*/react)
     public void testEveryNameAPartWritesIsOneTheServerReservesThere() {
-        // the rows, with the sortings that go with them: every attribute of the group delivered, a row's and the node's
+        // The default grid includes the sortings. Deliver every attribute of the group and its rows.
         Fixture rows = new Fixture(fixture -> {
             fixture.group.rowBackgroundReader = new GRowBackgroundReader(10);
             fixture.group.rowForegroundReader = new GRowForegroundReader(10);
@@ -6609,8 +6636,7 @@ public class GReactFormDataTest extends GWTTestCase {
         for (GGroupObject group : Arrays.asList(tree.cat, tree.item)) {
             JavaScriptObject node = field(tree.data, group.getSID()), list = field(node, "list");
             assertNodeReserved("the rows of " + group.getSID(), node, field(tree.sa.controller, group.getSID()), "",
-                    ReactProjectionNames.NODE_OWN, ReactProjectionNames.GRID_PART, ReactProjectionNames.TREE_PART,
-                    ReactProjectionNames.ORDERS_PART);
+                    ReactProjectionNames.NODE_OWN, ReactProjectionNames.GRID_PART, ReactProjectionNames.TREE_PART);
             for (int i = 0; i < length(list); i++)
                 assertReserved("a row of " + group.getSID(), at(list, i), "", ReactProjectionNames.GRID_ROW,
                         ReactProjectionNames.TREE_ROW);

@@ -2932,6 +2932,60 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(Collections.singletonList(hidden), new ArrayList<>(model.getOrders(group).keySet()));
     }
 
+    // React owns the rows. Dropping and showing a column changes the platform's chips
+    // without the server sending the sortings again.
+    public void testAnOrdersEditorFollowsTheColumnsOfReactRows() {
+        GForm form = leafGridForm();
+        GGroupObject group = form.groupObjects.get(0);
+        placeOrders(group.grid);
+        GPropertyDraw price = form.propertyDraws.get(0);
+        GFormController controller = controllerApart(form);
+        GFormChanges shown = new GFormChanges();
+        shown.properties.put(price, new NativeHashMap<>());
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(new Column(price, GGroupObjectValue.EMPTY), true);
+        shown.userOrders.put(group, orders);
+        controller.applyRemoteChanges(shown, 1);
+        FlexPanel chips = orderChips(controller, group.grid);
+        assertEquals(1, chips.getWidgetCount());
+
+        GFormChanges hidden = new GFormChanges();
+        hidden.dropProperties.add(price);
+        controller.applyRemoteChanges(hidden, 2);
+        assertEquals(0, chips.getWidgetCount());
+
+        GFormChanges back = new GFormChanges();
+        back.properties.put(price, new NativeHashMap<>());
+        controller.applyRemoteChanges(back, 3);
+        assertEquals(1, chips.getWidgetCount());
+        assertSame(orders, controller.getUserOrdersController(group).getOrders(group));
+    }
+
+    // With ORDERS placed the header shows no direction. The same key matches the first row
+    // in the first column and the second row in the sorted column.
+    public void testQuickSearchUsesTheSortedColumnWithOrdersPlaced() {
+        ColumnsForm columns = new ColumnsForm(GFormControllerTest::placeOrders, "price", "qty");
+        GGroupObject group = columns.group;
+        GFormChanges changes = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> prices = new NativeHashMap<>(), quantities = new NativeHashMap<>();
+        prices.put(new GGroupObjectValue(group.ID, 1), PValue.getPValue(7));
+        quantities.put(new GGroupObjectValue(group.ID, 2), PValue.getPValue(7));
+        changes.properties.put(columns.property("price"), prices);
+        changes.properties.put(columns.property("qty"), quantities);
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(new Column(columns.property("qty"), GGroupObjectValue.EMPTY), false);
+        changes.userOrders.put(group, orders);
+        columns.controller.applyRemoteChanges(changes, 2);
+        GGridTable grid = columns.grid();
+        assertNull(grid.sortableHeaderManager.getSortDirection(1));
+        assertEquals(0, grid.getSelectedRow());
+        quickSearch(grid, Document.get().createKeyPressEvent(false, false, false, false, '7'));
+        assertEquals(1, grid.getSelectedRow());
+    }
+    private static native void quickSearch(GGridTable grid, NativeEvent key) /*-{
+        grid.@lsfusion.gwt.client.form.object.table.grid.view.GGridTable::quickSearch(*)(key);
+    }-*/;
+
     // A column offered by the open menu may have disappeared or acquired a descending sorting in the meantime.
     // Choosing it then leaves the server's sortings alone and sends no request.
     public void testAnOrdersMenuChecksItsColumnAgainWhenChosen() {

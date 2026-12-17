@@ -93,8 +93,10 @@ FORM items
 
 Компоненту передаётся его единственная группа, без имени над ней:
 
-- `data` — узел группы, такой же, какой контейнер, рисующий строки группы, получает под именем группы ([Чтение проекции](React_projection.md#reading)), — её строки (`data.list`, `data.byKey`, `data.keys`), записи её свойств, её [сортировки](React_trees_sortings_selection.md#orders), `orderProperties` и [фильтры представления](React_filters_and_toolbar.md#view-filters) и `OPTIONS` группы в `data.options`;
-- `controller` — [член](React_view_controller.md#members) группы: `change(row)`, `orders.change(...)` (только если `ORDERS(g)` не размещён), `viewFilters.change(...)` и член на каждое свойство, — с контроллером формы в `controller.form` и с `controller.batch`.
+- `data` — [узел группы](React_projection.md#reading). Он содержит строки (`data.list`, `data.byKey`, `data.keys`), записи свойств, [фильтры представления](React_filters_and_toolbar.md#view-filters) и `OPTIONS` группы в `data.options`.
+- `controller` — [член группы](React_view_controller.md#members). В нём доступны `change(row)`, `viewFilters.change(...)`, член для каждого свойства, `controller.form` и `controller.batch`.
+
+По умолчанию компонент также получает [сортировки](React_trees_sortings_selection.md#orders) в `data.orders`, список свойств для сортировки в `data.orderProperties` и член `controller.orders.change(...)`. Если в дизайне размещён `ORDERS(g)`, компонент их не получает и оба имени доступны колонкам.
 
 [`List`](React_rendering.md#rendering-rows) и [`BucketScope`](React_rendering.md#bucketing) там задаются без `group`. Свойство, которому форма задаёт собственное представление, — `NOCUSTOM` или функция отображения `CUSTOM`, — компонент не рисует, а размещает в каждой строке без имени группы, например [`<Platform name="quantity" row={row}/>`](React_platform_components.md#live-editor) или, для [сгруппированного свойства](React_trees_sortings_selection.md#columns), `<Platform name="quantity" row={row} column={column}/>`; ничего другого компонент не размещает.
 

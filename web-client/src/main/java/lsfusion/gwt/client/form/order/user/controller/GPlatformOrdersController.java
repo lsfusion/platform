@@ -27,7 +27,6 @@ public final class GPlatformOrdersController implements GTableController.OrdersE
         this.rows = rows;
         view = new GOrdersView(this);
         layout.addBaseComponent(orders, view, null);
-        rows.bindOrders(this);
     }
 
     // after the rows update too: the first delta builds their columns, and a later one may hide or rename one - the

@@ -66,6 +66,7 @@ import lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformComponentController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformPropertyController;
+import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformGridToolbarController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTreeToolbarController;
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
@@ -181,8 +182,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // views (getUserPreferences), and let go of when the form closes (destroyForm)
     private final NativeSIDMap<GGridProperty, GTableController> tableControllers = new NativeSIDMap<>();
     // ... the platform's among them, kept as they are made (platformTable): the platform's controller of a list
-    // property, which draws its column (getPlatformPropertyController) - none where React draws the rows
-    private final NativeSIDMap<GGridProperty, GPlatformPropertyController> platformTableControllers = new NativeSIDMap<>();
+    // property, which draws its column (getPlatformPropertyController), and its header, which shows the sortings where
+    // the design places no ORDERS - none where React draws the rows
+    private final NativeSIDMap<GGridProperty, GPlatformTableController<?, ?, ?>> platformTableControllers = new NativeSIDMap<>();
 
     // THE PLATFORM'S OWN, which React's parts need nothing like: its panels, which the form redraws once per delta
     // (update) and lets go of when it closes (destroyForm) - the per-row panels of each group whose rows React draws
@@ -1160,9 +1162,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 table.toolbar.showFilters ? new GPlatformFilterRows(this, rows, toggle) : GReactFormData.PlatformFilters.NONE);
         if (filters.input != null)
             rows.bindFilter(filters.input);
-        // ... and its USER ORDERS - their model, the rows' indicators and the editor where the design places it
-        GUserOrdersController userOrders = reactData.createOrdersController(table, rows, this,
-                model -> new GPlatformOrdersController(formLayout, table.orders, rows, model));
+        // ... and its USER ORDERS - their model, and what shows and edits them (GReactFormData.createOrdersController):
+        // the platform's table, its header, or the platform's ORDERS editor, bound to the rows as the filter input is
+        GUserOrdersController userOrders = reactData.createOrdersController(table, this, () -> platformTableControllers.get(table),
+                model -> {
+                    GPlatformOrdersController editor = new GPlatformOrdersController(formLayout, table.orders, rows, model);
+                    rows.bindOrders(editor);
+                    return editor;
+                });
         for (GGroupObject group : table.getGroups())
             initializeGroupControllers(group, rows.getGroupController(group), userOrders, filters.userFilters);
     }
@@ -1189,7 +1196,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return new Pair<>(rows, toolbar);
     }
     // ... the platform's table of either, as the projection answers that the platform draws the rows
-    private <R extends GPlatformPropertyController> R platformTable(GGridProperty table, R rows) {
+    private <R extends GPlatformTableController<?, ?, ?>> R platformTable(GGridProperty table, R rows) {
         platformTableControllers.put(table, rows);
         return rows;
     }

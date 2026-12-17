@@ -276,18 +276,13 @@ public class GReactFormData {
         return state;
     }
 
-    // ===== THE STATE OF A GROUP'S CUSTOM COMPONENT (GReactCustom) - a React component the platform's grid shows the
-    // group's rows with, as one of its views: a view's state as a React container's that draws those rows is, of the
-    // one group. The component is given the group's node as its data, and its controller is the group's member, with
-    // no name above them. Where a container draws the rows, these parts and entries are the form's controllers of the
-    // group, of its sortings and of its list properties; here those stay the platform's grid's, which tells its view
-    // what the form sends it as it tells any of its views, and the view hands that on to them (GReactCustom). No
-    // view of the form's (views): no design says it is there. A property has no entry where it is named as
-    // the node or a row names something of its own, or as a property before it is: the server refuses
-    // such a form only where the design says a view draws the rows (FormView.checkReactProjectionNames). The sortings
-    // start as the form has them
+    // A group's React CUSTOM is a view the platform grid can switch to at runtime (GReactCustom).
+    // It gets the group's node and member directly. The grid forwards the group's changes to its current
+    // view, including the sortings only when the design places no ORDERS. The server cannot check names
+    // for this view, so it leaves out columns with conflicting names.
     public final class GroupViewState extends ViewState {
         private final GGrid grid;
+        private final OrdersPart orders;
 
         // platformRows makes what draws, in each of these rows, the properties the form gives a view of their own -
         // the platform's, which the component places with <Platform name row/> as a view that draws the rows does -,
@@ -297,7 +292,10 @@ public class GReactFormData {
             this.grid = grid;
             GridTablePart table = createGridTablePart(grid);
             GridRowsPart rows = table.rowsParts.get(grid.groupObject);
+            orders = grid.orders.isInForm() ? null : new OrdersPart(table.node, grid);
             Set<String> taken = new HashSet<>(GROUP_VIEW_NAMES);
+            if (orders != null)
+                taken.addAll(Arrays.asList(ReactProjectionNames.ORDERS_PART.split(",")));
             PlatformProperty platform = null;
             for (GPropertyDraw property : form.propertyDraws)
                 if (property.groupObject == grid.groupObject && property.isList && hasEntry(property)) {
@@ -314,10 +312,13 @@ public class GReactFormData {
                     }
                 }
             initialize(formController);
-            // A switch to CUSTOM starts with the model's list. At form opening the grid is made before the
-            // model and starts empty, the first changes bringing its sortings as to any other view.
+            // The grid is built before its model at form opening. A later switch to CUSTOM reads the current list.
             if (tableOrders.containsKey(grid))
-                table.updateOrders();
+                updateOrders();
+        }
+        public void updateOrders() {
+            if (orders != null)
+                orders.updateOrders();
         }
         // the group's member is the controller itself: its verbs and its properties' members beside the form's
         // controller and the batch
@@ -338,9 +339,7 @@ public class GReactFormData {
             lastPublished = data;
             return getRows().node.published();
         }
-        // ===== what the grid's view hands what it is told on to, and answers what it is asked from: the grid's as a
-        // whole, which says the group's and what shows its sortings (GTableController), and a list property's - its
-        // entry here, nothing where it has none
+        // The grid forwards changes to the rows and to each list property's entry.
         public GTableController getTableController() {
             return tableParts.get(grid);
         }
@@ -364,7 +363,7 @@ public class GReactFormData {
         }
     }
     private static final List<String> GROUP_VIEW_NAMES = Arrays.asList(String.join(",", ReactProjectionNames.CONTROLLER, ReactProjectionNames.NODE_OWN,
-            ReactProjectionNames.GRID_PART, ReactProjectionNames.VIEW_FILTERS_PART, ReactProjectionNames.ORDERS_PART,
+            ReactProjectionNames.GRID_PART, ReactProjectionNames.VIEW_FILTERS_PART,
             ReactProjectionNames.SELECTION_PART, ReactProjectionNames.GRID_ROW, "__proto__").split(","));
     public GroupViewState addGroupView(GGrid grid, JavaScriptObject formController, Consumer<JavaScriptObject> publish, Function<Rows, PlatformProperty> platformRows) {
         return new GroupViewState(grid, formController, publish, platformRows);
@@ -372,9 +371,8 @@ public class GReactFormData {
 
     // ===== THE FORM'S CONTROLLER OF EACH OWNER, settled once, when every React view is there, from the platform's
     // controller of it (GFormController.initializeControllers): placement is design data. The groups first, as their
-    // tables are set up - what draws the rows gives each group's controller (GTableController.getGroupController)
-    // and shows the groups' user orders -, then the properties, in the form's order, the
-    // order of the names a node carries, then the components, then the filter groups
+    // tables are set up (GTableController.getGroupController), then the properties in the form's order,
+    // the order of the names a node carries, then the components, then the filter groups
     // ... of a property, ALL of it - its values and what labels it alike: an entry, keyed by its integration name on
     // the node of its group, where React draws it - NONE where it carries it by no name, the platform's own COUNT of a
     // list group, the pivot's: React keeps nothing of it (reactKeepsNothing); an entry over the platform's,
@@ -474,16 +472,13 @@ public class GReactFormData {
     public GFilterControlsController createFilterControlsController(GGridProperty table, Supplier<GFilterControlsController> platform) {
         return reactOrPlatform(filterControlsScope(table), state -> new FilterControlsPart(state.getOrCreateTableNode(table)), platform);
     }
-    // ... and the USER ORDERS of a table: their model, with the rows' indicators, and the editor where the design
-    // places ORDERS. Where one React view draws both, the rows' part of the sortings is the editor too
-    public GUserOrdersController createOrdersController(GGridProperty table, GTableController rows, GUserOrdersController.Transport transport,
-                                                        Function<GUserOrdersController, GUserOrdersController.View> platform) {
+    // The table's USER ORDERS have one view (ordersScope). The platform uses the header by default.
+    public GUserOrdersController createOrdersController(GGridProperty table, GUserOrdersController.Transport transport,
+                                                        Supplier<GUserOrdersController.View> header,
+                                                        Function<GUserOrdersController, GUserOrdersController.View> editor) {
         GUserOrdersController userOrders = new GUserOrdersController(table.getGroups(), transport);
-        userOrders.addView(rows);
-        GComponent scope = ordersScope(table);
-        if (scope != null ? scope != componentScope(table) : table.orders.isInForm())
-            userOrders.addView(reactOrPlatform(scope, state -> new OrdersPart(state.getOrCreateTableNode(table), table),
-                    () -> platform.apply(userOrders)));
+        userOrders.setView(reactOrPlatform(ordersScope(table), state -> new OrdersPart(state.getOrCreateTableNode(table), table),
+                () -> table.orders.isInForm() ? editor.apply(userOrders) : header.get()));
         tableOrders.put(table, userOrders);
         return userOrders;
     }
@@ -1140,11 +1135,8 @@ public class GReactFormData {
         }
     }
     private static final String FILTER = "filter";
-    // a TREE's node: data.<tree>, by the tree's name in the form - TREE t's t -, where what is the tree's, one for all
-    // its groups, goes: where React draws its rows, its grid's part - the tree's current row and its own verb -, as a
-    // group's node is where the group's rows are; and its user filters, its toolbar and its filter controls (GRID,
-    // FILTERS, TOOLBARSYSTEM and FILTERCONTROLS(TREE t)). Its groups have nodes of their own, which their rows and
-    // properties go on; a property is of a group, so this node carries none
+    // Each level's rows go on data.<group>.list. The tree's own parts share data.<tree>
+    // where drawn, so no property can take a name on this node.
     private final class TreeNode extends OwnerNode {
         final GTreeGroup tree;
 
@@ -1223,9 +1215,7 @@ public class GReactFormData {
             return false;
         }
     }
-    // a TABLE's USER ORDERS where React draws its rows or ORDERS: a part on the table's node in each distinct
-    // scope, over the same model (createOrdersController). Each keeps only what it publishes, the groups top
-    // down, each in its priority order. The list keeps its identity until the model changes
+    // The model replaces the list only when a group's sortings or their priority change.
     private final class OrdersPart extends ListPart implements GUserOrdersController.View {
         OrdersPart(OwnerNode node, GGridProperty table) {
             super(node, table, ordersList);
@@ -1236,16 +1226,7 @@ public class GReactFormData {
             super.initialize();
             setField(node.edit(), "orderProperties", getOrderProperties(form, table, list::canList));
         }
-        // the rows keep the list for their indicators. The member goes with ORDERS where placed, else with the rows
-        @Override
-        void putMember(JavaScriptObject ownerMember) {
-            if (!table.orders.isInForm() || node.state.scope == ordersScope(table))
-                super.putMember(ownerMember);
-        }
-        // `orders`, the sortings in the SAME shape the .lsf ORDER operator reads and writes: the property as the
-        // table's lists name it, and `desc`, the server's and the operator's spelling (the client keeps ascending). A
-        // sorting is named as a condition is, wherever its property is drawn - here, in another container, by the
-        // platform (readListName) -, so what a view reads it can hand back - one a sorting can name (canList)
+        // A group's CUSTOM can be built before its model, so look it up when the grid passes on the change.
         @Override
         public void updateOrders() {
             setField(node.edit(), list.field, writeOrders(table, tableOrders.get(table), this::isListed, form));
@@ -2663,13 +2644,9 @@ public class GReactFormData {
     // another (TreeTablePart)
     private abstract class TablePart<N extends OwnerNode, R extends RowsPart> extends Part<N> implements GTableController {
         final NativeSIDMap<GGroupObject, R> rowsParts = new NativeSIDMap<>(); // each group's, as it is made
-        // ... and the part of the table's user orders, beside it on the table's node, the sortings being the order the
-        // rows are drawn in
-        final OrdersPart orders;
 
-        TablePart(N node, GGridProperty table) {
+        TablePart(N node) {
             super(node);
-            orders = new OrdersPart(node, table);
         }
         // the rows' part of the group a condition starts on: the top group's - a grid's one group - but where the tree
         // has a current node (TreeTablePart)
@@ -2752,16 +2729,13 @@ public class GReactFormData {
         public GGroupController getGroupController(GGroupObject group) {
             return rowsParts.get(group);
         }
-        public void updateOrders() {
-            orders.updateOrders();
-        }
     }
     // ... of a GRID: its one group's rows' part, made with it (createGridController), and what the toolbar asks of a
     // grid's rows (GGridController) - no views, which only a table of the platform's has, and on the platform's toolbar
     // its buttons that need no table, which the toolbar makes: React's rows build nothing of the platform's
     private final class GridTablePart extends TablePart<GroupNode, GridRowsPart> implements GGridController {
         GridTablePart(GroupNode node) {
-            super(node, node.group.grid);
+            super(node);
         }
         public void addToolbarButtons(GGridController.Toolbar toolbar) {
             toolbar.addButtonsWithoutTable();
@@ -2790,7 +2764,7 @@ public class GReactFormData {
         boolean touched;
 
         TreeTablePart(TreeNode node) {
-            super(node, node.tree);
+            super(node);
         }
         // what it writes, there from the start: no current row yet
         @Override
@@ -3717,10 +3691,9 @@ public class GReactFormData {
     private GComponent filterControlsScope(GGridProperty table) {
         return componentScope(table.filterControls);
     }
-    // ... and where its ORDERS is drawn, an additional place for the table's sortings, whose rows keep their part
-    // wherever they are drawn (mirrors FormView.ordersScope)
+    // ORDERS if placed, otherwise GRID (mirrors FormView.ordersScope).
     private GComponent ordersScope(GGridProperty table) {
-        return componentScope(table.orders);
+        return componentScope(table.orders.isInForm() ? table.orders : table);
     }
     // ... and where its TOOLBARSYSTEM is, shown (mirrors FormView.toolbarScope)
     private GComponent toolbarScope(GGridProperty table) {

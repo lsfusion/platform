@@ -37,6 +37,7 @@ import lsfusion.gwt.client.form.object.table.view.GGridPropertyTableFooter;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTableHeader;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GGridSortableHeaderManager;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
@@ -118,7 +119,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         sortableHeaderManager = new GGridSortableHeaderManager(form::getUserOrdersController, false) {
             @Override
             protected Column getColumn(int column) {
-                return column >= 0 && column < getColumnCount() ? new Column(getProperty(column), getColumnKey(column)) : null;
+                return column >= 0 && column < getColumnCount() ? getGridColumn(column).getOrderColumn() : null;
             }
         };
     }
@@ -1090,9 +1091,10 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
             double currentTime = Duration.currentTimeMillis();
             lastQuickSearchPrefix = (lastQuickSearchTime + QUICK_SEARCH_MAX_DELAY < currentTime) ? valueOf(ch) : (lastQuickSearchPrefix + ch);
 
+            GUserOrdersController orders = form.getUserOrdersController(groupObject);
             int searchColumn = 0;
             for (int i = 0; i < getColumnCount(); ++i) {
-                if (sortableHeaderManager.getSortDirection(i) != null) {
+                if (orders.getDirection(getGridColumn(i).getOrderColumn()) != null) {
                     searchColumn = i;
                     break;
                 }
@@ -1365,6 +1367,10 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
             this.columnSID = "" + (nextColumnID++);
 
             this.columnKey = columnKey;
+        }
+
+        private Column getOrderColumn() {
+            return new Column(property, columnKey);
         }
 
         @Override

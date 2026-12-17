@@ -14,6 +14,7 @@ import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.filter.user.controller.GFilterInputController;
 import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
@@ -25,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public abstract class GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>> extends GPlatformPropertyController implements GTableController, GGroupController {
+public abstract class GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>> extends GPlatformPropertyController implements GTableController, GGroupController, GUserOrdersController.View {
     // the TABLE it draws, as its toolbar has it (GPlatformToolbarController.table): a list group's grid, or a tree, one
     // for all its groups
     protected final P table;
@@ -91,7 +92,8 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
         return filter;
     }
 
-    // the view the table shows now reads the sortings as it draws them, a view switched in later too
+    // where the design places no ORDERS, the table's header shows its sortings: the view the table shows now reads
+    // them as it draws them, a view switched in later too
     public void updateOrders() {
         view.updateOrders();
     }

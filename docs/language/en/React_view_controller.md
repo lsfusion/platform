@@ -5,7 +5,7 @@ title: 'React view controller'
 
 The component of a [React view](React_views.md) works with the form open in the [interactive view](../paradigm/Interactive_view.md) through its controller, `props.controller`: it sets current objects and property values, runs actions, and changes sortings, filters and tree nodes.
 
-There is one controller **per projection**. A React view's `props.controller` belongs to its container. The view can read data without having a member to change it, as when another view draws the [sorting editor](React_trees_sortings_selection.md#orders-editor).
+There is one controller **per projection**. A React view's `props.controller` belongs to its container.
 
 The object a classic view and a custom cell editor are given as `controller.form`, an `INTERNAL CLIENT` action as its argument and a React view as `props.controller.form` is the FORM's: it projects no data, so it has none of the members below — a member indicates that `data.<group>.<property>` is there —, and it receives the name of the element to operate on as a string, which the platform checks when it is called.
 
@@ -82,8 +82,6 @@ A member is there as long as its entry is — from the start, `hidden` or not: a
 
 `<group>.change(row)` is available only where the group's rows are drawn, since the current object is chosen among them. See [Row argument](#row-argument) for which members take a row.
 
-By default the view drawing the rows gets `orders.change(...)`. If the design places `ORDERS(g)` or `ORDERS(TREE t)`, the member goes to the view drawing the [editor](React_trees_sortings_selection.md#orders-editor). A separate view of the rows keeps `orders` and `orderProperties`.
-
 What a view cannot see it has no member for either: the rest of the form is reached through the form's controller, `form` — its [methods across containers](Form_and_navigator_controllers.md#across-containers), and `change` / `exec` / `eval` / `evalAction`, which take lsf names and code rather than projection names.
 
 #### Property names in states and calls {#property-names}
@@ -112,7 +110,7 @@ Calls on the user filters — including a change the [manual apply mode](React_f
 
 A name that is not a JavaScript identifier is addressed with brackets: a property with `EXTID 'unit price'` is `controller.o['unit price'].change(v)`. A [group SID](React_projection.md#reserved-names) is always an identifier.
 
-The tree's current row and `expandCurrent` where its rows are drawn, `orders` and `orderProperties` where its rows or `ORDERS(TREE t)` are drawn, and its user filters, toolbar and filter controls are on [the tree's node](React_trees_sortings_selection.md#trees), which contains no property.
+The [tree's node](React_trees_sortings_selection.md#trees) contains the current row and `expandCurrent` where the view draws the rows. The [sortings](React_trees_sortings_selection.md#tree-orders), user filters, toolbar and filter controls each appear on this node in the view that draws them. Properties belong to the groups of the tree.
 
 ### Form edits and server calls {#edits-and-server-calls}
 

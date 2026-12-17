@@ -26,7 +26,7 @@ public class ReactProjectionNames {
     public static final String VIEW_FILTERS_PART = "viewFilters";
     // ... and what selects its rows and columns, and copies and pastes those selected, on the node
     public static final String SELECTION_PART = "selectAll,copy,paste";
-    // the sortings' part, where the rows or ORDERS(g) are drawn - a tree's are on the tree's node
+    // the sortings' part, where ORDERS is drawn or, by default, where GRID is drawn
     public static final String ORDERS_PART = "orders,orderProperties";
     // the user filters' part, where what FILTERS(g) holds is drawn
     public static final String FILTERS_PART = "filters,filterProperties";

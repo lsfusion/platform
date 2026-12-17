@@ -2,14 +2,16 @@ MODULE OrdersLayouts;
 
 REQUIRE System;
 
-// the sortings have a part where ORDERS is drawn and keep one with their rows; a name is reserved only there.
+// Only the view drawing ORDERS(i) reserves both names. A column in the rows view may use
+// orderProperties and a panel property in a third view may use orders.
 CLASS OrdersLayoutItem;
 ordersLayoutName = DATA STRING[20] (OrdersLayoutItem);
 ordersLayoutNote = DATA STRING[20] (OrdersLayoutItem);
+ordersLayoutRank = DATA INTEGER (OrdersLayoutItem);
 
 FORM ordersLayouts
     OBJECTS i = OrdersLayoutItem
-    PROPERTIES(i) ordersLayoutName
+    PROPERTIES(i) ordersLayoutName, ordersLayoutRank EXTID 'orderProperties'
     PROPERTIES(i) PANEL ordersLayoutNote EXTID 'orders'
     OBJECTS j = OrdersLayoutItem
     PROPERTIES(j) ordersLayoutName

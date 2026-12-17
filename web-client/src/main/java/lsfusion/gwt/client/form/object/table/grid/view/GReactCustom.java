@@ -109,7 +109,7 @@ public final class GReactCustom extends GPagedListView {
     }
 
     // ===== what the view is told of the group: its rows, the current one, a row added or removed before the answer,
-    // its sortings and its view filters as the form has them, and what a reader of the group brings
+    // its sortings where no ORDERS is placed, its view filters and what a reader of the group brings
     @Override
     public void setKeys(ArrayList<GGroupObjectValue> keys) {
         getRows().updateKeys(grid.groupObject, keys, null, 0);
@@ -124,7 +124,7 @@ public final class GReactCustom extends GPagedListView {
     }
     @Override
     public void updateOrders() {
-        state.getTableController().updateOrders();
+        state.updateOrders();
     }
     @Override
     public void changeViewFilters(List<GPropertyFilter> conditions) {

@@ -3,7 +3,6 @@ package lsfusion.gwt.client.form.order.user;
 import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.form.object.GGroupObject;
-import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.view.Column;
 
@@ -16,12 +15,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-// THE FORM'S CONTROLLER OF A TABLE'S USER ORDERS - a grid's group, or a tree's groups, one list for all -: one model,
-// whoever draws them and whoever states them. It holds each group's sortings in their priority order, true - ascending.
-// Each change is sent at once, so the working list is the one sent last or reported by the server. Where the design
-// places ORDERS, it alone edits the list. The rows still show their order - two views of the same list (View).
-// A click in the platform's header or editor states the column's group's list alone, a view's member or the form's
-// controller the whole table's, in one request (Transport)
+// One model per table. Each group has its own priority order (true means ascending). A header or editor
+// click sends just that group, a React member or the form controller sends the whole table in one request.
 public final class GUserOrdersController {
     // what sends the groups' lists in one request - the form (GFormController)
     public interface Transport {
@@ -34,7 +29,7 @@ public final class GUserOrdersController {
     private final List<GGroupObject> groups;
     private final Transport transport;
     private final NativeSIDMap<GGroupObject, LinkedHashMap<Column, Boolean>> orders = new NativeSIDMap<>();
-    private final ArrayList<View> views = new ArrayList<>();
+    private View view;
 
     public GUserOrdersController(List<GGroupObject> groups, Transport transport) {
         this.groups = groups;
@@ -43,13 +38,14 @@ public final class GUserOrdersController {
     // a group in PANEL view has no rows to order
     public static final GUserOrdersController NONE = new GUserOrdersController(Collections.emptyList(), null);
 
-    public void addView(View view) {
-        if (!groups.isEmpty())
-            views.add(view);
+    // The platform editor needs the model in its constructor. Bind the only view once it is built.
+    public void setView(View view) {
+        assert this.view == null && view != null;
+        this.view = view;
     }
 
     // ===== READ
-    // the table's list as the views show it, groups top down, each in its own priority order
+    // the table's list, groups top down, each in its own priority order
     public void forEachOrder(BiConsumer<Column, Boolean> order) {
         for (GGroupObject group : groups)
             getOrders(group).forEach(order);
@@ -68,7 +64,7 @@ public final class GUserOrdersController {
     // a group's list the server reports, its own ORDERS in the first changes, then every list it sets
     public void updateOrders(GGroupObject group, LinkedHashMap<Column, Boolean> reported) {
         if (!groups.isEmpty() && setOrders(group, reported))
-            changed();
+            view.updateOrders();
     }
 
     // a click on the header: replace the group's list and turn the column, add, turn or remove it in place
@@ -76,10 +72,6 @@ public final class GUserOrdersController {
         if (groups.isEmpty() || column.property.noSort)
             return;
         GGroupObject group = column.property.groupObject;
-        GGridProperty table = group.getDrawComponent();
-        if (table.orders.isInForm())
-            return;
-
         if (change == GOrder.REPLACE) {
             LinkedHashMap<Column, Boolean> next = new LinkedHashMap<>();
             next.put(column, !Boolean.TRUE.equals(getDirection(column)));
@@ -148,12 +140,8 @@ public final class GUserOrdersController {
     // or a request of an earlier batch been lost
     private void applyOrders(List<GGroupObject> groups, boolean changed) {
         if (changed)
-            changed();
+            view.updateOrders();
         if (!groups.isEmpty())
             transport.changeOrders(groups, this::getOrders);
-    }
-    private void changed() {
-        for (View view : views)
-            view.updateOrders();
     }
 }

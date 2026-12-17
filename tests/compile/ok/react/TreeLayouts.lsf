@@ -43,3 +43,16 @@ DESIGN treeLayouts {
     BOX(i) { custom = 'ItemBoard'; }
     BOX(TREE tags) { custom = 'TagTree'; }
 }
+
+// Only the tree's rows are drawn by React. The platform draws the panel property, filters and
+// sortings, so the view needs the column's name only in its own node.
+FORM treeRowsOnly
+    TREE folders f = TreeLayoutFolder PARENT treeLayoutParent(f)
+    PROPERTIES(f) treeLayoutName EXTID 'title'
+    PROPERTIES(f) PANEL treeLayoutNote EXTID 'title'
+;
+
+DESIGN treeRowsOnly {
+    GRID(TREE folders) { custom = 'FolderTree'; }
+    MOVE ORDERS(TREE folders);
+}
