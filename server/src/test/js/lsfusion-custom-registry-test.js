@@ -603,9 +603,14 @@ console.log('useSeekOnScroll');
     const node = (parent, own) => Object.assign({
         order: order++, parentElement: parent || null, isConnected: true, style: {},
         scrollTop: 0, scrollHeight: 100, clientHeight: 100, clientTop: 0, overflowY: 'visible', rect: { top: 0, bottom: 10 },
+        scrollTo({ top }) { this.scrollTop = top; },
         scrollListeners: new Set(),
         addEventListener(type, fn, capture) { if (type === 'scroll' && capture) this.scrollListeners.add(fn); },
         removeEventListener(type, fn, capture) { if (type === 'scroll' && capture) this.scrollListeners.delete(fn); },
+        fireScroll(target = this) {
+            if (this.parentElement) this.parentElement.fireScroll(target);
+            this.scrollListeners.forEach(fn => fn({ target }));
+        },
         getBoundingClientRect() { return this.rect; },
         getClientRects() { return this.isConnected ? [this.getBoundingClientRect()] : []; },
         contains(other) { for (let p = other; p; p = p.parentElement) if (p === this) return true; return false; },
@@ -751,6 +756,19 @@ console.log('useSeekOnScroll');
         check('...with nothing in the console', w.__errors.length === 0, JSON.stringify(w.__errors));
     }
     {
+        const outer = node(null, scrolling), inner = node(outer, scrolling);
+        const view = mount(outer, inner);
+        // The inner box grows to fit its rows as the outer one shrinks. React keeps every row mounted.
+        inner.clientHeight = inner.scrollHeight;
+        outer.clientHeight = 80;
+        const row = view.rowNodes[0];
+        row.getBoundingClientRect = () => ({ top: 150 - outer.scrollTop, bottom: 160 - outer.scrollTop });
+        view.w.__resized(outer);
+        check('when the inner box stops scrolling the rows, the outer one shows and holds the current',
+            inner.style.overflowAnchor === undefined && outer.style.overflowAnchor === 'none'
+            && row.getBoundingClientRect().bottom === outer.clientHeight, outer.scrollTop);
+    }
+    {
         const view = mount(), { w, run, box } = view;
         const late = w.__observer; // the browser has a notice of the observer ready ...
         view.options = { enabled: false }; // ... when the view turns the tracking off
@@ -853,9 +871,13 @@ console.log('useSeekOnScroll');
             const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - client));
             if (next !== top) { top = next; scrolled = true; }
         };
+        box.scrollTo = ({ top, behavior }) => {
+            // A smooth scroll has not moved the box yet in the frame that starts it.
+            if (behavior === 'instant' || box.style.scrollBehavior !== 'smooth') scrollTo(top);
+        };
         Object.defineProperties(box, {
             scrollHeight: { get: () => hidden ? 0 : head + laid.length * rowHeight },
-            scrollTop: { get: () => hidden ? 0 : top, set: scrollTo },
+            scrollTop: { get: () => hidden ? 0 : top, set: v => box.scrollTo({ top: v }) },
         });
         const elements = new Map();
         const rowOf = (n) => {
@@ -906,7 +928,7 @@ console.log('useSeekOnScroll');
         const scroll = () => {
             if (!scrolled) return;
             scrolled = false;
-            [root, box].forEach(el => el.scrollListeners.forEach(fn => fn({ target: box })));
+            box.fireScroll();
         };
         const cross = () => {
             scroll();
@@ -930,8 +952,8 @@ console.log('useSeekOnScroll');
             run();
         };
         return { box, seeks: context.seeks, show, publish, discard, subscribe: context.store.subscribe,
-                 frame, cross, after: run.after,
-                 scrollTo: (px) => { box.scrollTop = px; frame(); }, // the user scrolls there and the frame follows
+                 frame, scroll, cross, after: run.after,
+                 scrollTo: (px) => { scrollTo(px); frame(); }, // the user's scroll is independent of scroll-behavior
                  at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
                  hideRow: (n, on) => { rowOf(n).hidden = on; },
                  hide: (on) => { hidden = on; }, resized: (n) => w.__resized(n == null ? root : rowOf(n)), errors: w.__errors };
@@ -969,6 +991,12 @@ console.log('useSeekOnScroll');
         view.scrollTo(0); // Both moves below start with 1 on screen and 111 out of sight.
         return view;
     };
+    // The current first comes among three rows that fit the box. Only the next read needs a scroll to show it.
+    const readAround = (view) => {
+        view.show([79, 80, 81], 80);
+        view.after(0);
+        view.show(1, 150, 80);
+    };
 
     // The next frame must find the current in sight already, and its crossings must seek nothing more.
     const checkShown = (what, view, current, top, seeks = '') => {
@@ -982,6 +1010,125 @@ console.log('useSeekOnScroll');
         view.frame();
         check("an action's SEEK drawn by <List> alone brings the current to the bottom of the box and leaves it there",
             view.at(111) === 90 && view.seeks.length === 0, view.at(111) + ' ' + view.seeks.join());
+        view.show([110, 111, 112], 111);
+        view.frame();
+        const at = view.at(111);
+        view.show(1, 150, 111);
+        view.frame();
+        check('dropping a filter keeps the current where it was among the three rows left by the filter',
+            at === 10 && view.at(111) === at && view.seeks.length === 0, view.at(111) + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened({ count: 30, current: 30 }); // 30 at the bottom
+        view.show([], null);
+        view.frame(); // the empty box clamps the scroll to 0
+        view.show(1, 30, 30);
+        view.frame();
+        check('dropping a filter that left no rows shows the current again instead of seeking away from it',
+            view.at(30) === 90 && view.seeks.length === 0, view.at(30) + ' ' + view.seeks.join());
+    }
+    {
+        const view = windowed();
+        readAround(view);
+        view.after(0);
+        checkShown('a current that came while the rows fit is shown as soon as the box scrolls them',
+            view, 80, 90);
+    }
+    {
+        const view = windowed();
+        readAround(view);
+        view.scrollTo(200); // The user scrolls before the frame, leaving 21..30 on screen.
+        check('when the rows first overflow, the user keeps the scroll and the measure seeks the edge',
+            view.box.scrollTop === 200 && view.seeks.join() === '30', view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = windowed();
+        view.show(1, 10, 10);
+        view.after(0);
+        view.cross(); // The first observation has a measure due when the header grows and the user scrolls.
+        view.grow(100);
+        view.box.scrollTop = 50;
+        view.after(250); // The timer runs before the browser delivers the scroll event.
+        view.frame();
+        check("a measure before the user's scroll event keeps the scroll and seeks the edge",
+            view.box.scrollTop === 50 && view.seeks.join() === '5', view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = windowed();
+        view.show(1, 150, 111);
+        view.scrollTo(1100); // 111 at the top.
+        view.show(1, 111, 111); // The shorter window forces 111 to the bottom, but the box still scrolls.
+        view.scroll(); // The browser reports the clamp before the frame callback.
+        view.after(0);
+        readAround(view); // The rows are back before the scroll settles.
+        view.frame();
+        check("the browser clamping the box for a filter does not count as the user's scroll",
+            view.at(80) === 90 && view.seeks.length === 0, view.at(80) + ' ' + view.seeks.join());
+    }
+    {
+        // Guard against taking a scroll the view captures for one that moved the rows up or down.
+        const view = windowed();
+        readAround(view);
+        const header = node(view.box.parentElement, { scrollLeft: 50 });
+        header.fireScroll();
+        const sibling = node(view.box.parentElement, scrolling);
+        sibling.scrollTop = 100;
+        sibling.fireScroll();
+        view.box.scrollLeft = 50;
+        view.box.fireScroll();
+        view.frame();
+        check('scrolling another list or scrolling the header or rows sideways still lets the current be shown',
+            view.at(80) === 90 && view.seeks.length === 0, view.at(80) + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        const sibling = node(view.box.parentElement, scrolling);
+        sibling.scrollTop = 100;
+        sibling.fireScroll();
+        view.after(249);
+        view.box.scrollTop = 200;
+        view.scroll();
+        view.after(1);
+        const early = view.seeks.length;
+        view.after(249);
+        check("scrolling another list does not start the rows' settle timer",
+            early === 0 && view.seeks.join() === '21', early + ' ' + view.seeks.join());
+    }
+    {
+        // Guard against carrying a scroll past a measure that had no current to follow.
+        const view = opened();
+        view.box.scrollTop = 200;
+        view.cross();
+        view.show(1, 150, null);
+        view.after(250);
+        readAround(view);
+        view.after(0);
+        check('when the scroll settled with no current, the next current is shown',
+            view.at(80) === 90, view.at(80));
+    }
+    {
+        const view = opened({ current: 150 });
+        view.show(1, 150, 1);
+        view.after(0);
+        view.cross(); // The scroll back to 1 is the hook's own. The next two answers come before it settles.
+        readAround(view);
+        view.after(0);
+        check("the hook's own scroll does not keep it from showing a current no box held",
+            view.at(80) === 90, view.at(80));
+    }
+    {
+        // Guard against the new tracking taking the old write for the user's scroll.
+        const view = windowed();
+        view.show(1, 150, 111);
+        view.after(0); // The hook has scrolled to 111. Its scroll event is still to come.
+        view.show(1, 150, 111, { enabled: false });
+        view.show(1, 150, 111, { enabled: true });
+        view.after(0);
+        view.cross();
+        readAround(view);
+        view.after(0);
+        check("a scroll left by the hook before it was disabled is not the user's when it is enabled again",
+            view.at(80) === 90, view.at(80));
     }
     {
         const view = opened();
@@ -1104,6 +1251,16 @@ console.log('useSeekOnScroll');
         view.frame();
         check('enabling scroll following brings the standing current into view before seeking',
             view.box.scrollTop === 0 && view.seeks.length === 0, view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        // Guard against the row jumping while the box animates the correction.
+        const view = opened();
+        view.box.style.scrollBehavior = 'smooth';
+        view.scrollTo(1100);
+        view.show(51, 200, 111);
+        view.after(0);
+        check('even with scroll-behavior smooth the row sought stays in place as the window shifts',
+            view.seeks.join() === '111' && view.at(111) === 0, view.seeks.join() + ' ' + view.at(111));
     }
     {
         const view = soughtOnShift();

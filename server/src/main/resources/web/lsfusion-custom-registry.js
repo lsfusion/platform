@@ -545,8 +545,9 @@
             React.useLayoutEffect(function () {
                 if (!enabled) return undefined;
                 var root = context && context.element; // the element the root is mounted in: nothing above it is ours
-                var node, current, asked, anchor, observed, raf, settle;
+                var node, current, asked, anchor, lastScroll, observed, raf, settle;
                 var flight = false, again = false, shift = false, needsReveal = false, measure = false;
+                var scrolling = false;
 
                 // The browser may already have a notice ready when tracking stops. No pending continuation
                 // of this run may cross into the next one.
@@ -617,20 +618,36 @@
                     anchor.top = layoutTop(scroller, el);
                     anchor.scrollTop = scroller.scrollTop;
                 };
-                var compensate = function () {
+                // With scroll-behavior: smooth, assigning scrollTop would leave the row out of place until the
+                // animation ended, and its steps would look like the user's scroll.
+                var setScrollTop = function (scroller, top) {
+                    scroller.scrollTo({ top: top, behavior: 'instant' });
+                    return scroller.scrollTop;
+                };
+                // A shorter window can clamp the box and send its scroll event before the next frame callback.
+                // A box that has only just begun to scroll was at the top while the rows fit.
+                var userScrolled = function (sc) {
+                    if (!sc || !lastScroll) return false;
+                    var top = sc === lastScroll.scroller ? lastScroll.scrollTop : 0;
+                    return sc.scrollTop !== Math.max(0, Math.min(top, sc.scrollHeight - sc.clientHeight));
+                };
+                var compensate = function (cur, scroller) {
                     if (!anchor) return;
+                    // A row no longer among the rows read has no position to keep.
+                    if (!node.byKey[anchor.key]) { dropAnchor(); return; }
                     var held = owner.refs.get(anchor.key), el = held && held.el;
                     if (!el || !el.isConnected) return;
-                    var sc = anchor.scroller;
-                    // The layout moved the row elsewhere: the anchor is stale.
-                    if (boxesOf(el, root).scroller !== sc) { dropAnchor(); return; }
+                    // A filter can leave too few rows to overflow the box. The box holds a row still among them
+                    // for when the others return, unless another box takes over the scrolling, even on a resize alone.
+                    var sc = anchor.scroller, next = held === cur ? scroller : boxesOf(el, root).scroller;
+                    if (next ? next !== sc : !sc.contains(el)) { dropAnchor(); return; }
+                    if (!shift) return;
                     var top = layoutTop(sc, el), delta = top - anchor.top;
                     // the browser may already have clamped the scroll to fit a shorter window: correct from where the
                     // eye left the row in the old window then; otherwise from where the scroll is - a scroll since is the
                     // user's, and stays
                     var now = sc.scrollTop, clamped = now < anchor.scrollTop && now >= sc.scrollHeight - sc.clientHeight - 1;
-                    if (delta !== 0) sc.scrollTop = (clamped ? anchor.scrollTop : now) + delta;
-                    anchor.scrollTop = sc.scrollTop;
+                    anchor.scrollTop = delta !== 0 ? setScrollTop(sc, (clamped ? anchor.scrollTop : now) + delta) : now;
                     anchor.top = top;
                 };
                 // a shift that came while no correction was due - a row grown above, an image loaded - was for the eye to
@@ -678,11 +695,11 @@
                     measure = true;
                     if (raf == null) follow();
                 };
-                var evaluate = function (cur) {
+                var evaluate = function (cur, scroller) {
                     if (flight) { again = true; return; } // the answer may keep the same rows, with no crossing
                     if (!store) { inert(); return; }
                     if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
-                    var scroller = boxesOf(cur.el, root).scroller, sight = sightOf(scroller);
+                    var sight = sightOf(scroller);
                     if (inSight(cur.el, sight)) return; // current on screen: scrolling seeks NOTHING
                     // no seek without a scroller of the view's own: a box above would be left jumping on the shift
                     if (!scroller) { inert(); return; }
@@ -718,18 +735,18 @@
                     if (owner.opts.onSeek) owner.opts.onSeek(row);
                 };
 
-                // A current moved from outside (a click on another row, a programmatic seek) is brought into view,
-                // the way the grid follows its selection. If the row is still to be drawn, its mount will try again.
-                var reveal = function (cur) {
+                // A current moved from outside (a click on another row, a programmatic seek) or held by no box is brought
+                // into view, the way the grid follows its selection. If the row is still to be drawn, its mount will try again.
+                var reveal = function (cur, sc) {
                     if (!cur) return;
                     needsReveal = false;
-                    var sc = boxesOf(cur.el, root).scroller, r = cur.el.getBoundingClientRect(), b = sightOf(sc);
+                    var r = cur.el.getBoundingClientRect(), b = sightOf(sc);
                     var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
                     // nothing of the view's own scrolls the row: if it is out of sight, the hook cannot bring it in
                     if (!sc) { dropAnchor(); if (by) inert(); return; }
                     // adjust ONLY the chosen scroller (scrollIntoView would also move any ancestor it liked), into what it
                     // shows of the rows ...
-                    if (by) sc.scrollTop += by; // a write, even of the same position, would stop a smooth scroll going on
+                    if (by) setScrollTop(sc, sc.scrollTop + by); // even writing the same position would stop a smooth scroll
                     // ... and the new current holds its place from there on, as the row the hook seeks does: the move may
                     // make the server read the next page - a click near the edge of the rows read -, and the rows shifting
                     // under the box would take the row clicked away from where it was clicked
@@ -749,9 +766,18 @@
                     }
                     // Under a display:none even a row inside a box that still scrolls has no layout to follow.
                     if ((root && !isDisplayed(root)) || (el && !isDisplayed(el))) return;
-                    if (shift) { shift = false; compensate(); }
-                    if (needsReveal) reveal(cur);
-                    if (measure && !needsReveal) { measure = false; evaluate(cur); }
+                    var sc = boxesOf(el, root).scroller;
+                    // The settle timer can run after the user moved the box but before its scroll event.
+                    if (userScrolled(sc)) scrolling = true;
+                    compensate(cur, sc);
+                    shift = false;
+                    // Until a seek lands, its row holds the place of the current. With neither held, show the current
+                    // as soon as the rows overflow. Only a move from outside takes precedence over the user's scroll.
+                    var held = anchor && (anchor.key === current || anchor.key === asked);
+                    if (needsReveal || (!held && !scrolling)) reveal(cur, sc);
+                    // Our own writes can send a scroll event later, even after tracking starts anew.
+                    lastScroll = { scroller: sc, scrollTop: sc && sc.scrollTop };
+                    if (measure && !needsReveal) { measure = scrolling = false; evaluate(cur, sc); }
                 });
                 var scheduleFrame = function () {
                     if (raf == null) raf = requestAnimationFrame(follow);
@@ -767,9 +793,13 @@
                 // Scrolling can cross the hook's threshold between two of the observer's steps. Capture it from
                 // boxes inside the view too: their scroll events do not bubble.
                 var onScroll = function (event) {
+                    var sc = event.target, cur = owner.refs.get(current);
+                    if (cur && sc === boxesOf(cur.el, root).scroller) {
+                        if (userScrolled(sc)) scrolling = true;
+                        schedule();
+                    }
                     // (until a window shift has been corrected, a scroll can be the browser clamping the new window)
-                    if (anchor && event.target === anchor.scroller) rebase();
-                    schedule();
+                    if (anchor && sc === anchor.scroller) rebase();
                 };
                 if (root) root.addEventListener('scroll', onScroll, true);
                 // the view's projection tells of every change of the group's rows and current, whoever draws the rows
