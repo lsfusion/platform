@@ -1168,7 +1168,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
     public void pasteExternalTable(List<PropertyDrawInstance> properties, List<ImMap<ObjectInstance, DataObject>> columnKeys, List<List<byte[]>> values, ArrayList<ArrayList<String>> rawValues, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, IOException, SQLHandledException {
         GroupObjectInstance groupObject = properties.get(0).toDraw;
-        ImOrderSet<ImMap<ObjectInstance, DataObject>> executeList = getOrderGroupObjectValue(groupObject).executeOrders(session.sql, getQueryEnv(), getModifier(), BL.LM.baseClass, values.size(), true, this).keyOrderSet();
+        ImOrderSet<ImMap<ObjectInstance, DataObject>> executeList = groupObject != null ? getOrderGroupObjectValue(groupObject).executeOrders(session.sql, getQueryEnv(), getModifier(), BL.LM.baseClass, values.size(), true, this).keyOrderSet() :
+                SetFact.singletonOrder(MapFact.EMPTY()); // a property without objects is drawn in the panel, so its single value is pasted with no keys
 
         //создание объектов
         int availableQuantity = executeList.size();
