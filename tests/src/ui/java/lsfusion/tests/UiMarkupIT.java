@@ -1,10 +1,17 @@
 package lsfusion.tests;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.Test;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
@@ -50,5 +57,37 @@ public class UiMarkupIT extends UiTest {
         for (String field : new String[] {".chat-author", ".chat-reply-author", ".chat-time", ".chat-status"})
             assertEquals(field, VALUE, message.locator(field).textContent());
         assertEquals(VALUE, input.locator(".chat-reply-author").textContent());
+    }
+
+    // a link of a rich text opened by Ctrl+click in its editor opens with no access to the form's page and no referrer:
+    // a page of another site, a server of the test's own on the loopback (as UiCsrfIT's)
+    @Test
+    public void aRichTextLinkOpensWithoutTheFormsPage() throws Exception {
+        HttpServer site = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
+        site.createContext("/", exchange -> {
+            byte[] body = "<!doctype html><title>another site</title><body></body>".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        site.start();
+        try {
+            String link = "http://127.0.0.1:" + site.getAddress().getPort() + "/linked";
+            exec("UiMarkup.uiMarkupSetLink", "<p>open <a href=\"" + link + "\">linked</a></p>");
+            Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupForm");
+            Locator value = form.locator("[lsfusion-container='PROPERTY(uiMarkupLink())']");
+            assertThat(value.locator(".ql-editor a")).hasText("linked");
+            value.locator(".ql-editor p").dblclick(new Locator.DblclickOptions().setPosition(5, 5)); // on "open"
+            assertThat(value).hasClass(Pattern.compile("(^|\\s)is-editing(\\s|$)"));
+
+            // the click is dispatched to the link: a mouse click at the link in the editor lands on the forms' tab bar
+            Page linked = page.context().waitForPage(() -> value.locator(".ql-editor a").dispatchEvent("click", Map.of("ctrlKey", true)));
+            linked.waitForURL(link);
+            assertEquals("the opener", true, linked.evaluate("() => window.opener === null"));
+            assertEquals("the referrer", "", linked.evaluate("() => document.referrer"));
+        } finally {
+            site.stop(0);
+        }
     }
 }

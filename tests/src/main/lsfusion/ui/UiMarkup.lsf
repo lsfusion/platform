@@ -2,10 +2,12 @@ MODULE UiMarkup;
 
 REQUIRE TestUtils, Chat;
 
-// one value the test sets, drawn as a rich text, as a chat message and the input of the next one
+// one value the test sets, drawn as a rich text, as a chat message and the input of the next one; a rich text with a
+// link, edited
 
 uiMarkupValue 'Value' = DATA TEXT ();
 uiMarkupRich 'Rich text' = DATA RICHTEXT ();
+uiMarkupLink 'Link' = DATA RICHTEXT ();
 
 uiMarkupMessage () = JSON FROM
         author = uiMarkupValue(),
@@ -23,13 +25,18 @@ uiMarkupInputMessage () = JSON FROM
 
 FORM uiMarkupForm 'Markup'
     PROPERTIES() READONLY uiMarkupRich
-    PROPERTIES() uiMarkupMessage CUSTOM 'chatMessageRender', uiMarkupInputMessage CUSTOM 'chatMessageInputRender'
+    PROPERTIES() uiMarkupLink, uiMarkupMessage CUSTOM 'chatMessageRender', uiMarkupInputMessage CUSTOM 'chatMessageInputRender'
 ;
 
 NAVIGATOR {
     NEW FOLDER uiMarkup 'UI markup' WINDOW toolbar {
         NEW uiMarkupForm;
     }
+}
+
+uiMarkupSetLink (TEXT value) {
+    uiMarkupLink() <- value;
+    APPLY;
 }
 
 uiMarkupSet (TEXT value) {
