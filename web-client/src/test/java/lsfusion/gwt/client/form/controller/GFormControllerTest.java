@@ -1036,6 +1036,33 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(limits[0], limits[1]);
         assertEquals(rows[0], rows[1]);
     }
+    // ... and says nothing of a change of it - what a change of it is, the question it asks first, the kind of value it
+    // takes -, which no call of the page's agent makes: changeProperty names a row, not a column (readClassicProperty);
+    // a property not in columns says it
+    public void testTheStateSaysNothingOfAChangeOfAPropertyInColumns() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.form.sessionID = "stateColumnsChange";
+        filters.inColumns(false);
+        filters.platformRows();
+        for (GPropertyDraw property : Arrays.asList(filters.perKind, filters.limit, filters.price)) {
+            property.hasChangeAction = true;
+            property.asyncExecMap = Collections.emptyMap();
+            property.externalChangeType = new GStringType(GExtInt.UNLIMITED, false, false);
+            property.askConfirm = true;
+            property.askConfirmMessage = "Sure?";
+        }
+        filters.deliver(true);
+        GFormController controller = filters.controller();
+        filters.deliverColumns(controller);
+        JavaScriptObject properties = field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "properties");
+        JavaScriptObject price = field(properties, "price");
+        assertEquals("\"input\"", jsonStringify(field(price, "change")));
+        assertEquals("\"Sure?\"", jsonStringify(field(price, "askConfirm")));
+        assertEquals("\"string\"", jsonStringify(field(price, "changeType")));
+        for (String name : new String[] {"perKind", "limit"})
+            for (String fact : new String[] {"change", "askConfirm", "changeType"})
+                assertNull(name + "." + fact, jsonStringify(field(field(properties, name), fact)));
+    }
     // ... and of one grouped in COLUMNS of two groups, the first of which the form has no rows of - none got yet, as of a
     // grid not shown, or none at all -, no column, as the server has no cell of it (GPropertyDraw.getColumnKeys): no
     // column on its entry, no cell of it in a row
@@ -1067,13 +1094,20 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
     // ... and it has what a React view is given of it: of each column of its entry, of each cell of a row - with no
-    // column hidden, which a view lists none of
+    // column hidden, which a view lists none of -, but what a change of it is, which no call of the agent makes
     public void testTheStateHasWhatAReactViewIsGivenOfAPropertyInColumns() {
         // (pending, captions, colors delivered: deliverColumns)
         FiltersForm filters = new FiltersForm(false);
         filters.inColumns(true);
         for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
             column.cellType = column.valueType;
+        for (GPropertyDraw inColumns : Arrays.asList(filters.perKind, filters.limit)) { // a change, which a view's member
+            inColumns.hasChangeAction = true;                                            // makes and the agent does not
+            inColumns.asyncExecMap = Collections.emptyMap();
+            inColumns.externalChangeType = GIntegerType.instance;
+            inColumns.askConfirm = true;
+            inColumns.askConfirmMessage = "Sure?";
+        }
         filters.deliver(true);
         GFormController controller = filters.controller();
         filters.columnsShown = true;
@@ -1081,11 +1115,16 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject state = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
         JavaScriptObject nodes = viewNodes(controller, filters.group.grid, filters.view(controller));
         assertEquals("[2,2]", columnsDrawn(nodes));
+        assertEquals("[\"input\",\"input\"]", changesDrawn(nodes));
         assertEquals("", drift(state, nodes, "list"));
     }
     // ... what the views draw of it: the columns of perKind's entry, of limit's
     private static native String columnsDrawn(JavaScriptObject nodes) /*-{
         return JSON.stringify([nodes[0].perKind.columns.length, nodes[1].limit.columns.length]);
+    }-*/;
+    // ... and what a change of each is
+    private static native String changesDrawn(JavaScriptObject nodes) /*-{
+        return JSON.stringify([nodes[0].perKind.change, nodes[1].limit.change]);
     }-*/;
 
     // the nodes of a group in the views that draw its parts: the rows' view, and the board
@@ -1127,6 +1166,10 @@ public class GFormControllerTest extends GWTTestCase {
             quickFilter: "what typing on the column filters by, for a view's own keys: the page's tools state conditions by name",
             highlightDuplicate: "how the platform's grid shows a cell of the row above's value, for a view's own drawing: no call takes it"
         };
+        var inColumnsOnly = { // ... of the entry of a property grouped in COLUMNS
+            change: "what a change of it is: the page's agent changes no such property - changeProperty names no column",
+            askConfirm: "the same, the question a change of it asks"
+        };
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
         var drift = [], drawn = {};
@@ -1152,7 +1195,7 @@ public class GFormControllerTest extends GWTTestCase {
             for (var field in view)
                 if (field === 'columns') // ... of a property grouped in COLUMNS, each column an entry of its own
                     view.columns.forEach(function (column, i) {
-                        entry(what + ".columns[" + i + "]", column, (state.columns || [])[i], Object.assign({}, only, rowOnly));
+                        entry(what + ".columns[" + i + "]", column, (state.columns || [])[i], Object.assign({}, columnOnly, rowOnly));
                     });
                 else if (!(field in only))
                     same(what + "." + field, view[field], state[field]);
@@ -1190,7 +1233,7 @@ public class GFormControllerTest extends GWTTestCase {
                         }
                     });
                 } else if (names.indexOf(field) >= 0)
-                    entry(field, value, state.properties[field], columnOnly);
+                    entry(field, value, state.properties[field], value.columns ? Object.assign({}, columnOnly, inColumnsOnly) : columnOnly);
                 else if (field in state.filterGroups)
                     same(field, value, state.filterGroups[field]);
                 else if (field === 'filter') {
