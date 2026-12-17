@@ -5131,6 +5131,36 @@ public class GReactFormDataTest extends GWTTestCase {
         assertNull(GReactFormData.getCellCondition(onCell(different, 0, PValue.getPValue(5)), column -> null));
     }
 
+    // ... but a selection's cell, which holds its options, starts the condition with its value - the option picked, the
+    // one the view is given and the cell is copied by -, read by the property's FILTER type, NULL with none picked; of
+    // several values none
+    public void testASelectionCellStartsTheConditionWithTheValuePicked() {
+        Fixture f = new Fixture(r -> {
+            r.status = r.selection(27, "status", true, new GSelect(false, false, false, false, null));
+            r.tags = r.selection(28, "tags", true, new GSelect(true, false, false, false, ", "));
+        });
+        String separator = MainFrame.matchSearchSeparator;
+        MainFrame.matchSearchSeparator = ","; // the client's setting, as the server gives it: '=' escapes it in a string
+        try {
+            GPropertyFilter condition = GReactFormData.getCellCondition(onCell(f.status, 0, PValue.getPValue(STATUS_OPTIONS)), column -> null);
+            assertSame(f.status, condition.column.property);
+            assertEquals(GCompare.EQUALS, condition.compare);
+            assertEquals(PValue.getPValue("New"), condition.value.value);
+        } finally {
+            MainFrame.matchSearchSeparator = separator;
+        }
+        GPropertyFilter condition = GReactFormData.getCellCondition(onCell(f.status, 0, PValue.getPValue(STATUS_OPTIONS.replace(", \"selected\": true", ""))), column -> null);
+        assertNull(condition.value.value);
+
+        JsniTestSupport.installDates(); // a date's text is read by moment
+        f.status.valueType = GDateType.instance;
+        condition = GReactFormData.getCellCondition(onCell(f.status, 0, PValue.getPValue(
+                "[{\"name\": \"2026-01-02\", \"objects\": {\"obj2\": 581}, \"selected\": true}]")), column -> null);
+        assertEquals("2026-01-02", GDateType.instance.formatISOString(condition.value.value));
+
+        assertNull(GReactFormData.getCellCondition(onCell(f.tags, 0, PValue.getPValue(TAG_OPTIONS)), column -> null));
+    }
+
     // F3 on a property already filtered by takes the place of the first condition on it, so a range's other bound
     // stays; on a property not filtered by, it is appended
     public void testAConditionTakesThePlaceOfTheFirstOnItsProperty() {

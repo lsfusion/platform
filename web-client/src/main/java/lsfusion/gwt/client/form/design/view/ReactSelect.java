@@ -32,6 +32,11 @@ final class ReactSelect {
     static String getValue(GPropertyDraw property, PValue cell) {
         return toText(getValue(property, toSelect(getList(property, cell))));
     }
+    // ... and as a condition on it compares with it (F3 over a view's conditions): that value read by the property's
+    // FILTER type, as a value a view states a condition with is (GReactFormData.readFilterCondition)
+    static PValue getConditionValue(GPropertyDraw property, PValue cell) {
+        return JSValueConverter.convertFromJSValue(property.getFilterBaseType(), getValue(property, toSelect(getList(property, cell))));
+    }
     private static JavaScriptObject getValue(GPropertyDraw property, JavaScriptObject options) {
         return property.select.multi ? getCheckedValue(options, property.select.separator) : getPickedValue(options);
     }

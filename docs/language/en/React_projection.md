@@ -378,7 +378,7 @@ A pick is sent as the platform's own element sends it, one option at a time, pic
 
 The view shows the pick at once — in `select.list` and in `value` —, the cell says `loading` until the answer, and the answer brings the options read again. In a [batch](Form_and_navigator_controllers.md#batch) a pick goes with the rest.
 
-A selection's column is copied and pasted by its value, as text, as the column of a property with no selection is: the cell copied gives its `value`, and a value pasted into it — `controller.o.paste('Done')` — changes the property's own value, the status of that name, through the property's change, with no option named.
+A selection's column is copied and pasted by its value, as text, as the column of a property with no selection is: the cell copied gives its `value`, and a value pasted into it — `controller.o.paste('Done')` — changes the property's own value, the status of that name, through the property's change, with no option named. F3 over the conditions a view draws compares the column with that value too ([Custom filter panel](React_filters_and_toolbar.md#custom-filter-panel)), of a selection of one value only.
 
 The options are read and sent as a value is: when the form is opened, and again whenever what they depend on changes — their views, which objects they are, what is picked — or the current object or the rows do; each time the cell's options come whole. Where the platform's own element is given only the options picked and looks the others up by the text typed — over many options —, a view is still given all of them.
 

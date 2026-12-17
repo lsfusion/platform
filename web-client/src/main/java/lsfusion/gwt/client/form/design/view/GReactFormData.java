@@ -4715,16 +4715,18 @@ public class GReactFormData {
     // separator escaped by the comparison it gets, as the panel's row escapes it. None where the table is on no row -
     // an empty grid, or a pivot, a map, a calendar or a custom view, which have no cell, though they name a column the
     // panel would start an editor on -, on a cell a view cannot name in a condition, or on one whose value is not the
-    // one it filters by (differentValue)
+    // one it filters by (differentValue). A selection's cell, which holds its options, gives its value, the one the
+    // view is given, as it is copied (ReactSelect.getConditionValue) - of one value only: of several none
     static GPropertyFilter getCellCondition(GTableController rows, Function<Column, GPropertyFilter> first) {
         GPropertyDraw property = rows.getSelectedFilterProperty();
         if (property == null || rows.getSelectedRow() < 0)
             return null;
-        if (!isProjectableCondition(property) || property.differentValue)
+        if (!isProjectableCondition(property) || property.differentValue && (property.select == null || property.select.multi))
             return null;
         Column column = getConditionColumn(property); // the one the table is on: a cell a view names is no column's
         GPropertyFilter base = GPropertyFilter.getBase(column, first.apply(column));
-        return base.restated(PValue.escapeSeparator(rows.getSelectedValue(property, column.columnKey), base.compare),
+        PValue cell = rows.getSelectedValue(property, column.columnKey);
+        return base.restated(PValue.escapeSeparator(property.select != null ? ReactSelect.getConditionValue(property, cell) : cell, base.compare),
                 base.negation, base.compare, base.junction);
     }
     // the column of a condition a view names: the property's own, the empty key - a property grouped in columns is on
