@@ -28,7 +28,7 @@ const UIRT_CSS = `
 .uirt-table tr.uirt-current > td { background-color: #eaf2fb; }
 .uirt-table tr.uirt-selected > td.uirt-colsel { background-color: #cfe2f7; }
 .uirt-table td.uirt-focus { box-shadow: inset 0 0 0 2px #2a6fb0; }
-.uirt-table td.uirt-num { text-align: right; }
+.uirt-table td.uirt-end { text-align: right; }
 .uirt-table td.uirt-center { text-align: center; }
 .uirt-table td.uirt-ro { color: #444; }
 .uirt-table td.uirt-disabled { color: #999; }
@@ -40,6 +40,12 @@ const UIRT_CSS = `
 .uirt-suggest div { padding: 2px 6px; cursor: default; }
 .uirt-suggest div.uirt-on { background: #cfe2f7; }
 .uirt-placeholder { color: #aaa; }
+.uirt-menu { position: fixed; z-index: 10; min-width: 140px; background: #fff; border: 1px solid #99a;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: 2px 0; }
+.uirt-menu div { padding: 3px 10px; cursor: default; }
+.uirt-menu div:hover { background: #cfe2f7; }
+.uirt-table tr:not(.uirt-first) > td.uirt-dup { color: rgba(0, 0, 0, 0.3); }
+.uirt-table td.uirt-sticky { background-color: #fff; }
 .uirt-color { display: inline-block; width: 100%; height: 14px; vertical-align: middle; border: 1px solid #ccc; }
 .uirt-filters { display: flex; flex-direction: column; gap: 3px; padding: 3px 0; }
 .uirt-cond { display: flex; gap: 4px; align-items: center; }
@@ -62,25 +68,30 @@ function uiRtIsColumn(entry) {
     return entry != null && entry.kind === 'column';
 }
 
-// an action's column is one of the selection as a property's (`current`, `selected`), with no `type` and no value in
-// its cells: what tells it is its entry's `action`
-function uiRtColumns(node) {
+// an action's column is one of the selection as a property's, with no `type` and no value in its cells: what tells it
+// is its entry's `action`. A column whose cells the platform draws in each row (NOCUSTOM, a CUSTOM render function) has
+// no member - the platform changes its values - and no cell in a row: no column of the selection, the row alone is made
+// current on it. A column the grid's keys skip (`focusable: false`) is no column of the selection either
+function uiRtColumns(node, member) {
     const columns = [];
     for (const name of node.properties) {
         const entry = node[name];
         if (!uiRtIsColumn(entry) || entry.hidden)
             continue;
-        columns.push({ name, entry, action: entry.action === true });
+        const platform = !(name in member);
+        columns.push({ name, entry, action: entry.action === true, platform, cell: !platform && entry.focusable !== false });
     }
     return columns;
 }
 
 // the condition typing on a column states: on the property its entry names (QUICKFILTER), else on the column itself,
-// the text read as that property's value - none for a text that is no value of it (a condition with no value would
-// take the property's condition off)
+// the text read as a value of the condition's type - the FILTER type `filterProperties` gives, where the node has it,
+// else the property's own -, none for a text that is no value of it (a condition with no value would take the
+// property's condition off). Not by the member's parse: that reads a value for a change, and a read-only column has none
 function uiRtQuickCondition(node, column, text) {
-    const property = column.entry.quickFilter || column.name;
-    const parsed = uiRtParse(text, (node[property] || column.entry).type);
+    const property = column.entry.quickFilter || column.name, entry = node[property] || column.entry;
+    const filter = node.filterProperties && node.filterProperties.find(p => p.property === property);
+    const parsed = uiRtParse(text, filter ? filter.type : entry.type, uiRtDateKind(entry));
     return 'error' in parsed ? null : { property, value: parsed.value };
 }
 
@@ -89,37 +100,35 @@ function uiRtConfirmed(entry) {
     return !('askConfirm' in entry) || window.confirm(entry.askConfirm);
 }
 
-// GAP: a DATE, a DATETIME and a TIME all come as `type: 'date'` with a Date value: the kind is guessed from the
-// values of the rows read (a time is a moment of 1990-01-01, a date has no time of day)
-function uiRtDateKind(node, name) {
-    let kind = null;
-    for (const row of node.list) {
-        const v = row[name] && row[name].value;
-        if (!(v instanceof Date))
-            continue;
-        if (v.getFullYear() === 1990 && v.getMonth() === 0 && v.getDate() === 1) { kind = kind || 'time'; continue; }
-        if (v.getHours() || v.getMinutes() || v.getSeconds())
-            return 'datetime';
-        kind = 'date';
+// a value of a column is written and read as the platform's grid writes and reads it, by the property's member: by its
+// class, the cell's pattern and the user's formats
+function uiRtFormatBy(property, value, row) {
+    return value == null ? '' : property.format(value, row) || '';
+}
+function uiRtParseBy(property, text, row) {
+    try {
+        return { value: property.parse(text, row) };
+    } catch (e) {
+        return { error: e.message };
     }
-    return kind || 'date';
+}
+
+// ... and a condition's value, of the FILTER type `filterProperties` gives, by the view itself: a date's kind by the
+// class of the property, where the group's node has its entry
+function uiRtDateKind(entry) {
+    const valueType = entry && entry.valueType;
+    return valueType === 'TIME' ? 'time' : /DATETIME$/.test(valueType || '') ? 'datetime' : 'date';
 }
 
 const uiRtPad = n => (n < 10 ? '0' : '') + n;
 const uiRtDateText = d => d.getFullYear() + '-' + uiRtPad(d.getMonth() + 1) + '-' + uiRtPad(d.getDate());
 const uiRtTimeText = d => uiRtPad(d.getHours()) + ':' + uiRtPad(d.getMinutes()) + ':' + uiRtPad(d.getSeconds());
 
-// GAP: the scale of a NUMERIC and the user's formats (dates, numbers) are not projected, only a `pattern` the form
-// itself gives (a Java format string, which the view would have to interpret): a number is shown as it is, unless
-// the cell's `pattern` names the fraction digits
-function uiRtFormat(value, type, kind, pattern) {
+function uiRtFormat(value, type, kind) {
     if (value == null)
         return '';
-    if (type === 'number') {
-        const m = pattern && /\.(0+)/.exec(pattern);
-        return m ? value.toLocaleString('en-US', { minimumFractionDigits: m[1].length, maximumFractionDigits: m[1].length })
-                 : value.toLocaleString('en-US', { maximumFractionDigits: 6 });
-    }
+    if (type === 'number')
+        return value.toLocaleString('en-US', { maximumFractionDigits: 6 });
     if (type === 'date' && value instanceof Date)
         return kind === 'time' ? uiRtTimeText(value) : kind === 'datetime' ? uiRtDateText(value) + ' ' + uiRtTimeText(value) : uiRtDateText(value);
     if (type === 'json')
@@ -150,71 +159,92 @@ function uiRtParse(text, type, kind) {
 
 // ===== a cell
 
-// GAP: a color, a link, a file and an image all come as `type: 'string'`: told by the shape of the value
-function uiRtCellContent(cell, column, kind) {
+// what a cell shows, by the class of its value: a logical as a checkbox - three-state of a TBOOLEAN -, a color as a
+// swatch, a link as a link, an HTML text as its markup, any other value as the text the platform's grid shows
+function uiRtCellContent(cell, column, row, api) {
     const { Caption } = window.lsfusion;
-    const value = cell.value, type = column.entry.type;
-    if (type === 'boolean')
+    const value = cell.value, entry = column.entry, valueType = entry.valueType || '';
+    if (entry.type === 'boolean')
         return <input type="checkbox" checked={value === true} readOnly tabIndex={-1}
-                      ref={e => { if (e) e.indeterminate = value === null; }}/>;
+                      ref={e => { if (e) e.indeterminate = valueType === 'TBOOLEAN' && value === null; }}/>;
     if (value == null || value === '')
         return cell.placeholder ? <span className="uirt-placeholder">{cell.placeholder}</span> : null;
-    if (type === 'string' && typeof value === 'string') {
-        if (/^#[0-9a-f]{6}$/i.test(value))
-            return <span className="uirt-color" style={{ background: value }}/>;
-        if (/^https?:\/\//.test(value))
-            return <a href={value} target="_blank" rel="noreferrer" tabIndex={-1}>{value}</a>;
-        if (value.indexOf('<') >= 0)
-            return <Caption value={value}/>;
-    }
-    return uiRtFormat(value, type, kind, cell.pattern);
+    if (valueType === 'COLOR')
+        return <span className="uirt-color" style={{ background: value }}/>;
+    if (/LINK$/.test(valueType))
+        return <a href={value} target="_blank" rel="noreferrer" tabIndex={-1}>{value}</a>;
+    if (valueType === 'HTMLTEXT')
+        return <Caption value={value}/>;
+    return cell.select ? value : uiRtFormatBy(api.member[column.name], value, row);
 }
 
-const UiRtCell = React.memo(function UiRtCell({ row, column, kind, focus, colSelected, editing, platformName, api }) {
+// a column's alignment, the design's or its class's
+const uiRtAlign = { end: 'uirt-end', center: 'uirt-center', stretch: '' };
+
+const UiRtCell = React.memo(function UiRtCell({ row, column, focus, colSelected, duplicate, editing, platformName, sticky, api }) {
     const { Platform } = window.lsfusion;
     const name = column.name, entry = column.entry, cell = row[name];
-    if (cell === undefined) // a property the platform draws in each row (NOCUSTOM, a CUSTOM render function)
-        return <td className={focus ? 'uirt-focus' : undefined} data-col={name}><Platform name={platformName} row={row}/></td>;
-    let cls = (entry.type === 'number' ? 'uirt-num' : entry.type === 'boolean' || column.action ? 'uirt-center' : '');
+    if (column.platform)
+        return <td className={(focus ? 'uirt-focus' : '') + (sticky ? ' uirt-sticky' : '') || undefined} style={sticky} data-col={name}>
+            <Platform name={platformName} row={row}/></td>;
+    let cls = column.action ? 'uirt-center' : uiRtAlign[entry.align] || '';
     if (focus) cls += ' uirt-focus';
     if (colSelected) cls += ' uirt-colsel';
+    if (duplicate) cls += ' uirt-dup';
     if (cell.readOnly) cls += ' uirt-ro';
     if (cell.disabled) cls += ' uirt-disabled';
     if (cell.loading) cls += ' uirt-loading';
     if (editing) cls += ' uirt-editing';
-    const style = (cell.background || cell.foreground) ? { backgroundColor: cell.background, color: cell.foreground } : undefined;
+    if (sticky) cls += ' uirt-sticky';
+    const style = Object.assign({}, sticky, cell.background || cell.foreground ? { backgroundColor: cell.background, color: cell.foreground } : null);
     let content;
     if (editing)
-        content = <UiRtEditor row={row} column={column} kind={kind} edit={editing} api={api}/>;
+        content = <UiRtEditor row={row} column={column} edit={editing} api={api}/>;
     else if (column.action)
         content = <button disabled={!!cell.disabled || !!cell.readOnly || !!cell.loading} tabIndex={-1}
                           onMouseDown={e => e.stopPropagation()} onClick={() => api.exec(row, column)}>
             <window.lsfusion.Image value={cell.image}/><window.lsfusion.Caption value={entry.caption}/>
         </button>;
     else
-        content = uiRtCellContent(cell, column, kind);
-    return <td className={cls || undefined} style={style} data-col={name} title={cell.valueTooltip || undefined}>{content}</td>;
+        content = uiRtCellContent(cell, column, row, api);
+    return <td className={cls.trim() || undefined} style={style} data-col={name} title={cell.valueTooltip || undefined}>{content}</td>;
 });
 
-const UiRtRow = React.memo(function UiRtRow({ row, columns, kinds, focusName, editing, platformPrefix, seekRef, api }) {
+// duplicates: the names of the columns whose cell shows the value of the row above, joined - a string, so that a row
+// whose data did not change is not drawn again
+const UiRtRow = React.memo(function UiRtRow({ row, columns, duplicates, focusName, editing, platformPrefix, stickies, seekRef, api }) {
     let cls = (row.current ? 'uirt-current' : '') + (row.selected ? ' uirt-selected' : '');
     const style = (row.background || row.foreground) ? { backgroundColor: row.background, color: row.foreground } : undefined;
+    const duplicate = duplicates ? duplicates.split(',') : [];
     return <tr ref={seekRef(row)} className={cls || undefined} style={style} data-key={row.key}>
-        {columns.map(column => <UiRtCell key={column.name} row={row} column={column} kind={kinds[column.name]}
+        {columns.map(column => <UiRtCell key={column.name} row={row} column={column}
                                          focus={row.current && focusName === column.name}
                                          colSelected={!!column.entry.selected}
+                                         duplicate={duplicate.indexOf(column.name) >= 0}
                                          editing={editing && editing.col === column.name ? editing : null}
-                                         platformName={platformPrefix + column.name} api={api}/>)}
+                                         platformName={platformPrefix + column.name} sticky={stickies[column.name]} api={api}/>)}
     </tr>;
 });
 
+// a cell shows apart where its column asks it (`highlightDuplicate`) and its value is the one of the row above, as in
+// the platform's grid - but not in the current row, nor in the first row in sight (markFirst)
+function uiRtDuplicates(list, index, columns) {
+    const row = list[index], above = list[index - 1];
+    if (!above || row.current)
+        return '';
+    const same = (a, b) => a instanceof Date && b instanceof Date ? +a === +b : a === b;
+    return columns.filter(c => c.entry.highlightDuplicate && row[c.name] && above[c.name] && same(row[c.name].value, above[c.name].value))
+        .map(c => c.name).join();
+}
+
 // ===== the editor of a cell
 
-// GAP: the editor is the view's own - the platform's editors (masks, the date picker, the suggest list with its
-// buttons, a dialog of a change form) are not reachable for a value the view draws; `getValues` in the 'change' mode
-// gives the suggestions, and a `select` its options
-function UiRtEditor({ row, column, kind, edit, api }) {
-    const cell = row[column.name], type = column.entry.type;
+// the editor is the view's own: a text the property's member reads (`parse`), a list of the values the platform
+// suggests where the column's change is one (`change: 'list'`, `getValues` in the 'change' mode), a `select`'s options.
+// The platform's own editors over a value the view draws - masks, the date picker - are not (G3(b), deferred: a column
+// that needs them is NOCUSTOM)
+function UiRtEditor({ row, column, edit, api }) {
+    const cell = row[column.name], type = column.entry.type, property = api.member[column.name];
     const [text, setText] = React.useState(edit.text);
     const [items, setItems] = React.useState(null);
     const [index, setIndex] = React.useState(-1);
@@ -227,9 +257,9 @@ function UiRtEditor({ row, column, kind, edit, api }) {
         return () => api.form.stopEditing(element);
     }, []);
     const suggest = value => {
-        if (type !== 'string' || cell.select) return;
+        if (column.entry.change !== 'list' || cell.select) return;
         const mine = ++asked.current;
-        api.member[column.name].getValues(value, { row, mode: 'change' }).then(result => {
+        property.getValues(value, { row, mode: 'change' }).then(result => {
             if (mine !== asked.current) return;
             setItems(result.data);
             if (result.more) result.more.then(more => { if (mine === asked.current) { setItems(more.data); setIndex(-1); } }, () => {});
@@ -248,7 +278,7 @@ function UiRtEditor({ row, column, kind, edit, api }) {
                     input.current.reportValidity();
                     return;
                 }
-                const parsed = uiRtParse(source, type, kind);
+                const parsed = uiRtParseBy(property, source, row);
                 if (parsed.error) {
                     input.current.setCustomValidity(parsed.error);
                     input.current.reportValidity();
@@ -283,11 +313,9 @@ function UiRtEditor({ row, column, kind, edit, api }) {
             {list.map(o => <option key={o.key} value={String(o.key)}>{o.value}</option>)}
         </select>;
     }
-    const inputType = type === 'date' ? (kind === 'time' ? 'time' : kind === 'datetime' ? 'datetime-local' : 'date') : 'text';
     return <React.Fragment>
-        <input ref={input} className="uirt-editor" type={inputType} step={inputType === 'text' || inputType === 'date' ? undefined : 1}
-               value={inputType === 'datetime-local' ? text.replace(' ', 'T') : text} placeholder={cell.placeholder}
-               onChange={e => { e.target.setCustomValidity(''); let t = inputType === 'datetime-local' ? e.target.value.replace('T', ' ') : e.target.value; if (type === 'number') t = t.replace(/[^0-9.,\- ]/g, ''); setText(t); setIndex(-1); suggest(t); }}
+        <input ref={input} className="uirt-editor" type="text" value={text} placeholder={cell.placeholder}
+               onChange={e => { e.target.setCustomValidity(''); let t = e.target.value; if (type === 'number') t = t.replace(/[^0-9.,\- ]/g, ''); setText(t); setIndex(-1); suggest(t); }}
                onKeyDown={onKeyDown} onMouseDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}
                onBlur={() => finish(true, null)}/>
         {items && items.length > 0 && <div className="uirt-suggest">
@@ -300,9 +328,6 @@ function UiRtEditor({ row, column, kind, edit, api }) {
 
 // ===== the table
 
-// a row's place in the content of the box that scrolls it: changed by a shift of the rows above, not by a scroll
-const uiRtLayoutTop = (box, el) => el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-
 // node / member: the group's node and member, where its rows are drawn; form: the form's controller; batch: the
 // form's batch; platformPrefix: what a <Platform name row/> of a column is named with before the column's name
 // ('' in a group's CUSTOM, '<group>.' in a container's view); commands: the filter commands, where the view has them
@@ -310,32 +335,15 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
     const { Caption, Image, useSeekOnScroll } = window.lsfusion;
     const options = node.options;
     // the columns keep their identity while their entries do, so that a row whose data did not change is not drawn again
-    const built = uiRtColumns(node), kept = React.useRef(built);
-    if (kept.current.length !== built.length || kept.current.some((c, i) => c.name !== built[i].name || c.entry !== built[i].entry || c.action !== built[i].action))
+    const built = uiRtColumns(node, member), kept = React.useRef(built);
+    if (kept.current.length !== built.length || kept.current.some((c, i) => c.name !== built[i].name || c.entry !== built[i].entry || c.platform !== built[i].platform))
         kept.current = built;
     const columns = kept.current;
     const [widths, setWidths] = React.useState({});
     const [editing, setEditing] = React.useState(null); // {key, col, text, select}
+    const [menu, setMenu] = React.useState(null); // a context menu: {row, column, x, y}
     const scroller = React.useRef(null), outer = React.useRef(null);
-    // GAP: the hook counts a row as on screen by the share of its AREA in sight (60 %), so of rows wider than the box
-    // - a table scrolled sideways - none ever is, and the hook seeks nothing at all; the share asked for is scaled here
-    // by the part of a row's width the box can show
-    const [shown, setShown] = React.useState(1);
-    React.useLayoutEffect(() => {
-        const box = scroller.current, table = box && box.firstElementChild;
-        if (!table) return undefined;
-        // kept while it still fits: a new threshold starts the hook anew, and the current row is then news to it -
-        // it would be scrolled back into view
-        const measure = () => {
-            const ratio = Math.min(1, box.clientWidth / Math.max(1, table.offsetWidth));
-            setShown(was => ratio >= was && ratio <= was * 1.3 ? was : Math.max(0.01, Math.floor(90 * ratio) / 100));
-        };
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(box); observer.observe(table);
-        return () => observer.disconnect();
-    }, []);
-    const seekNow = useSeekOnScroll(member, { enabled: !editing, threshold: 0.6 * shown }), seekLive = React.useRef(seekNow);
+    const seekNow = useSeekOnScroll(member, { enabled: !editing }), seekLive = React.useRef(seekNow);
     seekLive.current = seekNow;
     const seekRef = React.useCallback(row => seekLive.current(row), []);
     if (editing && (!(editing.key in node.byKey) || !columns.some(c => c.name === editing.col)))
@@ -343,55 +351,23 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
     const live = React.useRef(null);
     live.current = { node, member, columns, editing };
 
-    const kindsNow = {}, kindsKept = React.useRef(kindsNow);
-    for (const column of columns)
-        if (column.entry.type === 'date') kindsNow[column.name] = uiRtDateKind(node, column.name);
-    if (Object.keys(kindsNow).length !== Object.keys(kindsKept.current).length || Object.keys(kindsNow).some(k => kindsNow[k] !== kindsKept.current[k]))
-        kindsKept.current = kindsNow;
-    const kinds = kindsKept.current;
-
     const focusColumn = columns.find(c => c.entry.current) || null;
     const focusName = focusColumn ? focusColumn.name : null;
 
-    // the current cell kept in sight sideways (the rows are the seek hook's) ...
+    // the current cell kept in sight sideways (the rows are the seek hook's)
     const currentRow = node.list.find(r => r.current);
     const currentKey = currentRow ? currentRow.key : null;
     React.useLayoutEffect(() => {
         const box = scroller.current;
         const td = box && box.querySelector('tr.uirt-current > td.uirt-focus');
         if (!td) return;
+        // the left edge in sight: past the columns that stick, unless the cell is one of them
         const b = box.getBoundingClientRect(), r = td.getBoundingClientRect();
-        if (r.left < b.left) box.scrollLeft -= b.left - r.left;
+        const stuckWidth = td.classList.contains('uirt-sticky') ? 0 : Array.from(td.parentElement.children)
+            .filter(c => c.classList.contains('uirt-sticky')).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+        if (r.left < b.left + stuckWidth) box.scrollLeft -= b.left + stuckWidth - r.left;
         else if (r.right > b.left + box.clientWidth) box.scrollLeft += r.right - (b.left + box.clientWidth);
     }, [focusName, currentKey]);
-    // ... held where it is through a shift of the rows read: GAP - a click on a row near the edge of the rows read
-    // makes the server read the next page, and the hook, which holds only a row it sought itself, lets the rows
-    // shift under the box; the clicked row leaves the screen and the hook then moves the current to a visible one.
-    // While the hook holds its own row (it marks the box with overflow-anchor: none) the correction is the hook's
-    const held = React.useRef(null);
-    React.useLayoutEffect(() => {
-        const box = scroller.current, was = held.current;
-        const tr = box && box.querySelector('tr.uirt-current');
-        const top = tr ? uiRtLayoutTop(box, tr) : 0;
-        if (tr && was && was.key === currentKey && was.top !== top && box.style.overflowAnchor !== 'none')
-            box.scrollTop += top - was.top;
-        held.current = tr ? { key: currentKey, top: uiRtLayoutTop(box, tr) } : null;
-    }, [currentKey, node.list]);
-    // ... and down: GAP - the hook brings a current row moved from outside into the box's whole rectangle, the
-    // horizontal scrollbar's strip included, so the last row stays half under it, counts as off screen and the hook
-    // then moves the current to the row above
-    React.useLayoutEffect(() => {
-        const reveal = () => {
-            const box = scroller.current;
-            const tr = box && box.querySelector('tr.uirt-current');
-            if (!tr || box.style.overflowAnchor === 'none') return; // the row the hook sought: its own to hold
-            const over = tr.getBoundingClientRect().bottom - (box.getBoundingClientRect().top + box.clientHeight);
-            if (over > 0 && over < tr.offsetHeight) box.scrollTop += over;
-        };
-        reveal();
-        const frame = requestAnimationFrame(reveal); // after the hook's own move, which comes in its effect
-        return () => cancelAnimationFrame(frame);
-    }, [currentKey]);
 
     const api = React.useMemo(() => {
         const select = e => e && e.shiftKey ? 'extend' : 'start';
@@ -401,20 +377,21 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
             // the current cell: the row and the column changed in one request
             move(row, name, selection) {
                 const { member, columns } = live.current;
-                // a column whose cells the platform draws (NOCUSTOM) is no column of the selection: the request refuses it
+                // a column whose cells the platform draws (NOCUSTOM), or which the keys skip, is no column of the
+                // selection: the request refuses it
                 const column = columns.find(c => c.name === name);
-                if (!api.canSelect || name == null || !column || !('selected' in column.entry))
+                if (!api.canSelect || name == null || !column || !column.cell)
                     return member.change(row, selection === 'start' ? undefined : { selection });
                 return batch(() => {
                     member.change(row, { selection });
                     member.properties.change(name, { selection });
                 });
             },
-            exec(row, column) {
-                const entry = column.entry;
-                if (!uiRtConfirmed(entry))
+            // an action, or a change with no value - or an event of the property's context menu
+            exec(row, column, event) {
+                if (event == null && !uiRtConfirmed(column.entry))
                     return;
-                live.current.member[column.name].exec(row).catch(() => {});
+                live.current.member[column.name].exec(row, event == null ? undefined : { event }).catch(() => {});
             },
             commit(row, column, value, move) {
                 setEditing(null);
@@ -441,13 +418,18 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
                 api.move(node.list[ri], names[ci], selection);
             },
             start(row, column, text, select) {
-                const cell = row[column.name];
-                if (!cell || column.action || cell.readOnly || cell.disabled)
+                const cell = row[column.name], change = column.entry.change;
+                if (!cell || column.action || !change || cell.readOnly || cell.disabled)
                     return false;
-                if (column.entry.type === 'boolean') { // a checkbox: flipped at once, TBOOLEAN going through its three values
-                    // GAP: a TBOOLEAN is not told from a BOOLEAN, so one cycle serves both - false, true, NULL (a BOOLEAN's NULL is
-                    // its false) -, which is not the order the platform's three-state checkbox goes in
-                    api.commit(row, column, cell.value === false ? true : cell.value === true ? null : false, null);
+                if (change === 'exec') { // a change with no value: a form it opens, an action it runs
+                    api.exec(row, column);
+                    return true;
+                }
+                if (column.entry.type === 'boolean') { // a checkbox: flipped at once, as the platform's - a TBOOLEAN
+                    // going through its three values NULL, true, false
+                    const value = cell.value;
+                    api.commit(row, column, column.entry.valueType !== 'TBOOLEAN' ? (value === true ? null : true)
+                                            : value == null ? true : value === true ? false : null, null);
                     return true;
                 }
                 setEditing({ key: row.key, col: column.name, text, select });
@@ -467,7 +449,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
     };
 
     // a column whose cells the platform draws in each row (NOCUSTOM): no column of the selection
-    const platformCell = column => column && !column.action && !('selected' in column.entry);
+    const platformCell = column => column && column.platform;
     const onMouseDown = e => {
         if (e.button !== 0) return;
         const row = rowOf(e.target), column = columnOf(e.target);
@@ -492,14 +474,37 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
         // platform draws opens its editor under the pointer, and the mouseover that comes with it is no drag
         if (e.buttons !== 1 || editing) return;
         const row = rowOf(e.target), column = columnOf(e.target);
-        if (row && column && !column.action && !platformCell(column) && !(row.current && column.entry.current))
+        if (row && column && !column.action && column.cell && !(row.current && column.entry.current))
             api.move(row, column.name, 'extend');
     };
     const onDoubleClick = e => {
         const row = rowOf(e.target), column = columnOf(e.target);
         if (row && column && row[column.name])
-            api.start(row, column, uiRtEditText(row, column, kinds[column.name]), true);
+            api.start(row, column, uiRtEditText(row, column, api), true);
     };
+
+    // a right click on a cell whose property has a context menu: the cell made current, and the menu's events, run on
+    // its row; any other press, or Escape, closes it
+    const onContextMenu = e => {
+        const row = rowOf(e.target), column = columnOf(e.target);
+        if (!row || !column || column.platform || !column.entry.contextMenu)
+            return;
+        e.preventDefault();
+        if (!(row.current && column.entry.current))
+            api.move(row, column.name, 'start');
+        setMenu({ row, column, x: e.clientX, y: e.clientY });
+    };
+    React.useEffect(() => {
+        if (!menu) return undefined;
+        const close = e => {
+            if (e.type === 'keydown' && e.key !== 'Escape') return;
+            if (e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); } // only the menu: not the conditions' reset too
+            setMenu(null);
+        };
+        document.addEventListener('mousedown', close);
+        document.addEventListener('keydown', close, true);
+        return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close, true); };
+    }, [menu]);
 
     const page = () => { const tr = scroller.current.querySelector('tr[data-key]'); return Math.max(1, Math.floor(scroller.current.clientHeight / (tr ? tr.offsetHeight : 26)) - 1); };
     const onKeyDown = e => {
@@ -531,7 +536,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
                 else api.step(e.shiftKey ? -1 : 1, selection);
                 break;
             case 'F2':
-                if (row && focusColumn) api.start(row, focusColumn, uiRtEditText(row, focusColumn, kinds[focusName]), false);
+                if (row && focusColumn) api.start(row, focusColumn, uiRtEditText(row, focusColumn, api), false);
                 break;
             case 'Delete': case 'Backspace':
                 // the editor opened empty, as the platform's; a checkbox is cleared at once
@@ -543,7 +548,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
             case 'F3':
                 if (!commands) handled = false;
                 else if (e.shiftKey) commands.reset();
-                else commands.add(e.altKey);
+                else commands.add(e.altKey, row, focusColumn);
                 break;
             case 'Escape':
                 if (commands && commands.hasConditions()) commands.reset(); else handled = false;
@@ -596,17 +601,56 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
         document.addEventListener('mouseup', up);
     };
 
-    // GAP: a column's width, alignment, sticky and class are design data the projection does not carry: the widths
-    // here are the view's own defaults by the value's type
-    const widthOf = column => widths[column.name] || (options && options.widths && options.widths[column.name])
-        || (column.entry.type === 'boolean' ? 70 : column.entry.type === 'number' ? 90 : column.entry.type === 'date' ? (kinds[column.name] === 'datetime' ? 150 : 100) : 140);
+    // a column laid out as the platform's grid lays it out: its width - the user's, dragged, else the form's option,
+    // else the design's (`width`) -, the share of the free width of the box it takes (`flex`, none once dragged) and
+    // whether it stays in sight on a sideways scroll (`sticky`), after the sticky columns before it
+    const head = React.useRef(null), foot = React.useRef(null);
+    const [boxWidth, setBoxWidth] = React.useState(0);
+    React.useLayoutEffect(() => {
+        const box = scroller.current;
+        const observer = new ResizeObserver(() => setBoxWidth(box.clientWidth));
+        observer.observe(box);
+        return () => observer.disconnect();
+    }, []);
+    // GAP: the entry of a column the platform draws in each row (NOCUSTOM) carries none of its layout - the view still
+    // lays out the cell the platform's renderer is placed in, so its width is the view's own
+    const px = v => typeof v === 'number' ? v + 'px' : v;
+    const baseOf = column => px(widths[column.name] || (options && options.widths && options.widths[column.name]) || column.entry.width || 140);
+    const flexOf = column => widths[column.name] ? 0 : column.entry.flex || 0;
+    const flexes = columns.reduce((sum, c) => sum + flexOf(c), 0);
+    const free = 'max(0px, ' + boxWidth + 'px - (' + columns.map(baseOf).join(' + ') + '))';
+    const widthOf = column => flexOf(column) ? 'calc(' + baseOf(column) + ' + ' + free + ' * ' + flexOf(column) / flexes + ')' : baseOf(column);
+    // ... of the sticky columns, those that stay in sight are the first ones whose widths together take no more than a
+    // share of the box's width, as in the platform's grid. GAP: that share is a setting of the server
+    // (Settings.maxStickyLeft, 0.33 by default) the projection does not carry: the view's own here
+    const [stuck, setStuck] = React.useState('');
+    React.useLayoutEffect(() => {
+        let left = 0;
+        const names = [];
+        for (const column of columns) {
+            const th = column.entry.sticky && head.current.querySelector("th[data-col='" + column.name + "']");
+            if (!th) continue;
+            left += th.getBoundingClientRect().width;
+            if (left > 0.33 * boxWidth) break;
+            names.push(column.name);
+        }
+        if (names.join() !== stuck) setStuck(names.join());
+    });
+    const stickies = React.useMemo(() => { // kept while nothing of it changes: the rows are not drawn again
+        const stickies = {}, lefts = [];
+        for (const column of columns)
+            if (stuck.split(',').indexOf(column.name) >= 0) {
+                stickies[column.name] = { position: 'sticky', left: 'calc(0px' + lefts.map(w => ' + ' + w).join('') + ')', zIndex: 1 };
+                lefts.push(widthOf(column));
+            }
+        return stickies;
+    }, [stuck, columns, widths, boxWidth]);
     const hasFooter = columns.some(c => c.entry.footer != null);
 
     // the header and the footer stand outside the box that scrolls the rows, following it sideways: the seek hook
     // takes the whole box for the rows' viewport, so a sticky header or footer inside it would cover the current row
     const colgroup = <colgroup>{columns.map(c => <col key={c.name} style={{ width: widthOf(c) }}/>)}</colgroup>;
-    const head = React.useRef(null), foot = React.useRef(null);
-    const windowed = columns.some(column => !column.action && !('selected' in column.entry));
+    const windowed = columns.some(column => column.platform);
     const [, redraw] = React.useState(0);
     const rowHeight = React.useRef(37), windowAt = React.useRef(0);
     React.useLayoutEffect(() => {
@@ -622,11 +666,25 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
         observer.observe(box);
         return () => observer.disconnect();
     }, [windowed]);
-    const drawRow = row =>
-        <UiRtRow key={row.key} row={row} columns={columns} kinds={kinds} focusName={row.current ? focusName : null}
-                 editing={editing && editing.key === row.key ? editing : null}
-                 platformPrefix={platformPrefix} seekRef={seekRef} api={api}/>;
+    const drawRow = index => {
+        const row = node.list[index];
+        return <UiRtRow key={row.key} row={row} columns={columns} duplicates={uiRtDuplicates(node.list, index, columns)}
+                        focusName={row.current ? focusName : null} editing={editing && editing.key === row.key ? editing : null}
+                        platformPrefix={platformPrefix} stickies={stickies} seekRef={seekRef} api={api}/>;
+    };
+    // the first row in sight, marked as the platform's grid marks it, on its element: a scroll changes it, not the data
+    const markFirst = () => {
+        const box = scroller.current, top = box.getBoundingClientRect().top + 1;
+        const first = Array.from(box.querySelectorAll('tr[data-key]')).find(tr => tr.getBoundingClientRect().bottom > top);
+        const was = box.querySelector('tr.uirt-first');
+        if (was !== first) {
+            if (was) was.classList.remove('uirt-first');
+            if (first) first.classList.add('uirt-first');
+        }
+    };
+    React.useLayoutEffect(markFirst); // a row drawn again gets its class from React, without the mark
     const onScroll = e => {
+        markFirst();
         if (head.current) head.current.scrollLeft = e.target.scrollLeft;
         if (foot.current) foot.current.scrollLeft = e.target.scrollLeft;
         if (windowed && Math.abs(Math.floor(e.target.scrollTop / rowHeight.current) - windowAt.current) >= 4)
@@ -638,7 +696,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
     const body = [];
     let drawnAt = 0;
     if (!windowed)
-        for (const row of node.list) body.push(drawRow(row));
+        for (let i = 0; i < node.list.length; i++) body.push(drawRow(i));
     else {
         const box = scroller.current, h = rowHeight.current, n = node.list.length;
         const top = box ? box.scrollTop : 0, height = box ? box.clientHeight : 600;
@@ -652,7 +710,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
         indexes.sort((a, b) => a - b);
         let prev = -1;
         const gap = (count, at) => { if (count > 0) body.push(<tr key={'gap' + at} className="uirt-gap" style={{ height: count * h }}><td colSpan={columns.length}/></tr>); };
-        for (const i of indexes) { gap(i - prev - 1, i); body.push(drawRow(node.list[i])); prev = i; }
+        for (const i of indexes) { gap(i - prev - 1, i); body.push(drawRow(i)); prev = i; }
         gap(n - 1 - prev, n);
     }
     // what is DRAWN, not what a render computed: a render may be dropped, and the scroll is compared with the rows
@@ -670,7 +728,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
             <thead><tr>{columns.map(column => {
                 const order = node.orders ? node.orders.findIndex(o => o.property === column.name) : -1;
                 return <th key={column.name} data-col={column.name} title={column.entry.tooltip || undefined}
-                           onDoubleClick={e => sort(e, column)}>
+                           style={stickies[column.name]} onDoubleClick={e => sort(e, column)}>
                     <div className="uirt-th-inner">
                         <Image value={column.action ? null : column.entry.image}/>
                         <span><Caption value={column.entry.caption}/></span>
@@ -680,65 +738,71 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
                 </th>;
             })}</tr></thead>
         </table></div>
-        <div className="uirt-body" ref={scroller} tabIndex={-1} onScroll={onScroll} onMouseDownCapture={onMouseDownCapture} onMouseDown={onMouseDown} onMouseOver={onMouseOver} onDoubleClick={onDoubleClick}><table>
+        <div className="uirt-body" ref={scroller} tabIndex={-1} onScroll={onScroll} onMouseDownCapture={onMouseDownCapture} onMouseDown={onMouseDown} onMouseOver={onMouseOver} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu}><table>
             {colgroup}
             <tbody>{body}</tbody>
         </table></div>
         {hasFooter && <div className="uirt-foot" ref={foot}><table>
             {colgroup}
             <tfoot><tr>{columns.map(c =>
-                <td key={c.name} className={c.entry.type === 'number' ? 'uirt-num' : undefined}>
-                    {c.entry.footer == null ? null : typeof c.entry.footer === 'number' ? uiRtFormat(c.entry.footer, 'number') : uiRtFormat(c.entry.footer, c.entry.type, kinds[c.name])}
+                <td key={c.name} className={uiRtAlign[c.entry.align] || undefined} style={stickies[c.name]}>
+                    {c.entry.footer == null ? null : c.platform ? uiRtFormat(c.entry.footer, c.entry.type) : uiRtFormatBy(member[c.name], c.entry.footer)}
                 </td>)}</tr></tfoot>
         </table></div>}
+        {menu && <div className="uirt-menu" style={{ left: menu.x, top: menu.y }}>
+            {menu.column.entry.contextMenu.map(item => <div key={item.event} data-event={item.event}
+                onMouseDown={e => { e.preventDefault(); e.stopPropagation(); if (e.button !== 0) return; setMenu(null); api.exec(menu.row, menu.column, item.event); }}>
+                <Caption value={item.caption}/></div>)}
+        </div>}
     </div>;
 }
 
 // the columns the keys step through, an action's too, as in the platform's table - not a column the platform draws in
-// each row (the request refuses it - the row alone would change, and the key would stand on the same column again)
+// each row, nor one the grid's keys skip (the request refuses either - the row alone would change, and the key would
+// stand on the same column again)
 function uiRtCellColumns(columns) {
-    return columns.filter(c => 'selected' in c.entry).map(c => c.name);
+    return columns.filter(c => c.cell).map(c => c.name);
 }
 
-function uiRtEditText(row, column, kind) {
+// the text an edit starts with: the cell's as the grid shows it, which the member's parse reads back
+function uiRtEditText(row, column, api) {
     const cell = row[column.name];
-    if (cell.value == null) return '';
-    if (column.entry.type === 'number') return String(cell.value);
-    return uiRtFormat(cell.value, column.entry.type, kind);
+    if (cell.value == null || cell.select) return '';
+    return uiRtFormatBy(api.member[column.name], cell.value, row);
 }
 
 // ===== a group's CUSTOM: the rows alone
 
-// GAP: the component is not told its group's name, so it cannot reach the form's controller's commands over the
-// group (addFilter, changeFilters - F3 and the quick filter): the form's author states it in the group's OPTIONS
+// F3 and the quick filter are the platform's over its own table only, not over a group's CUSTOM: the component states
+// them as its own view filters (`viewFilters`) - F3 a condition on the current cell's value, Alt+F3 in the place of
+// the others, Shift+F3 and Escape none, typing on a cell that is not changed a condition by the typed text
 function UiRtGrid({ data, controller }) {
-    const group = data.options && data.options.group;
-    const form = controller.form;
     window.uiRtView = { data, controller }; // for the comparison scripts
-    const commands = React.useMemo(() => group == null ? null : {
-        add: replace => { if (replace) form.resetFilters(group); form.addFilter(group); },
-        reset: () => form.resetFilters(group),
-        hasConditions: () => false,
-        quick: (column, text) => { const condition = uiRtQuickCondition(data, column, text); if (condition) form.changeFilters(group, condition); }
-    }, [group, form]);
-    // GAP: a group's CUSTOM is sized by what it draws, inside the platform's own scrolling box of the table: a view
-    // that scrolls its rows itself (useSeekOnScroll asks for a box of the view's own) has to find that box and take
-    // its height
-    const wrap = React.useRef(null);
-    const [height, setHeight] = React.useState(300);
-    React.useLayoutEffect(() => {
-        let box = wrap.current.parentElement;
-        while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY))
-            box = box.parentElement;
-        if (!box) return undefined;
-        const measure = () => { if (box.clientHeight > 0) setHeight(box.clientHeight); };
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(box);
-        return () => observer.disconnect();
-    }, []);
-    return <div ref={wrap} style={{ height }}>
-        <UiRtTable node={data} member={controller} form={form} batch={controller.batch} platformPrefix="" commands={commands}/>
+    const live = React.useRef(data);
+    live.current = data;
+    const commands = React.useMemo(() => {
+        const change = conditions => controller.viewFilters.change(conditions).catch(() => {});
+        return {
+            add: (replace, row, column) => {
+                if (!row || !column || column.action || !row[column.name]) return;
+                const condition = { property: column.name, value: row[column.name].value };
+                change(replace ? [condition] : live.current.viewFilters.concat([condition]));
+            },
+            reset: () => change([]),
+            hasConditions: () => live.current.viewFilters.length > 0,
+            // ... the quick filter's condition in the place of the one on its property, as filters.change(condition) puts it
+            quick: (column, text) => {
+                const condition = uiRtQuickCondition(live.current, column, text), was = live.current.viewFilters;
+                if (!condition) return;
+                const at = was.findIndex(c => c.property === condition.property);
+                change(at < 0 ? was.concat([condition]) : was.map((c, i) => i === at ? condition : c));
+            }
+        };
+    }, [controller]);
+    // the element the component is drawn in fills the table's place: the rows scroll in a box of the table's own, below
+    // its header, so the component takes the element's whole height
+    return <div style={{ height: '100%' }}>
+        <UiRtTable node={data} member={controller} form={controller.form} batch={controller.batch} platformPrefix="" commands={commands}/>
     </div>;
 }
 window.UiRtGrid = UiRtGrid;
@@ -751,7 +815,7 @@ function UiRtConditions({ node, member }) {
     const change = (index, patch) => member.filters.change(filters.map((f, i) => i === index ? Object.assign({}, f, patch) : f));
     return <div className="uirt-filters">{filters.map((f, index) => {
         const property = properties.find(p => p.property === f.property) || { compares: [f.compare], type: 'string' };
-        const kind = property.type === 'date' ? uiRtDateKind(node, f.property) : null;
+        const kind = property.type === 'date' ? uiRtDateKind(node[f.property]) : null;
         return <div key={index} className="uirt-cond">
             <select value={f.property} onChange={e => {
                 const p = properties.find(x => x.property === e.target.value);
@@ -797,7 +861,7 @@ function UiRtBox({ data, controller }) {
                     ? <button key={name} className="uirt-action" data-name={name} disabled={!!entry.disabled || !!entry.readOnly || !!entry.loading}
                               onClick={() => { if (uiRtConfirmed(entry)) member[name].exec().catch(() => {}); }}>
                         <Caption value={entry.caption}/></button>
-                    : <span key={name} data-name={name}><Caption value={entry.caption}/>: {uiRtFormat(entry.value, entry.type)}</span>;
+                    : <span key={name} data-name={name}><Caption value={entry.caption}/>: {uiRtFormatBy(member[name], entry.value)}</span>;
             })}
             {hasToolbar && <React.Fragment>
                 <button className="uirt-count" onClick={() => member.getStatistics('count').then(s => setInfo('Rows: ' + s.rows), e => setInfo(e.message))}>Count</button>

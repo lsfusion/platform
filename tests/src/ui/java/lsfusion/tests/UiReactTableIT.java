@@ -34,7 +34,8 @@ public class UiReactTableIT extends UiTest {
             + " if (!tr) return false; const b = box.getBoundingClientRect(), r = tr.getBoundingClientRect();"
             + " return r.top >= b.top - 1 && r.bottom <= b.top + box.clientHeight + 1; },"
             + " focused = c => !!table && !!table.querySelector(\"tr.uirt-current > td.uirt-focus[data-col='\" + c + \"']\"),"
-            + " columns = node && node.properties ? node.properties.filter(n => node[n] && 'selected' in node[n] && !node[n].hidden) : [],"
+            + " columns = node && node.properties ? node.properties.filter(n => node[n] && node[n].kind === 'column' && !node[n].hidden) : [],"
+            + " conditions = node ? (node.filters && node.filters.length ? node.filters : node.viewFilters || []) : [],"
             + " editor = table && table.querySelector('.uirt-editor'), editing = !!editor && document.activeElement === editor;");
 
     private interface Check {
