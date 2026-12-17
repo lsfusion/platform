@@ -10,6 +10,7 @@ import lsfusion.server.base.version.Version;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.classes.ValueClass;
+import lsfusion.server.logics.classes.data.DataClass;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.ConnectionContext;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
 import lsfusion.server.logics.form.interactive.design.FormView;
@@ -67,11 +68,11 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             groupObject = new GroupObjectEntity(genID(), innerInterfaces.subOrder(valueInterfaces.size(), innerInterfaces.size()).mapOrder(mapObjects)); // we don't know parameter classes
             groupObject.setSID("value"); // for JSON and XML
             groupObject.setListViewType(ListViewType.CUSTOM);
-            groupObject.setCustomRenderFunction("selectMultiInput");
             addGroupObject(groupObject, version);
         } else
             groupObject = null;
         
+        boolean html = false;
         MAddExclMap<String, PropertyDrawEntity> mapAliases = MapFact.mAddExclMapMax(properties.size()); // for orders
         for(int i=0,size=properties.size();i<size;i++) {
             PropertyDrawEntity propertyDraw;
@@ -95,6 +96,8 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             }
 
             String alias = propUsage.alias;
+            if(interactive && "name".equals(alias))
+                html = DataClass.markupHtml(propertyDraw.getStaticType());
             if(alias != null) {
                 if(propUsage.literal) {
                     propertyDraw.setIntegrationSID(alias);
@@ -115,6 +118,9 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             if(attr)
                 propertyDraw.attr = true;
         }
+
+        if(groupObject != null)
+            groupObject.setCustomRenderFunction(html ? "selectMultiHTMLInput" : "selectMultiInput");
 
         if(where instanceof PropertyMapImplement) { // it'not clear what to do with parameter as where
             PropertyMapImplement<M, P> mapWhere = (PropertyMapImplement<M, P>) where;

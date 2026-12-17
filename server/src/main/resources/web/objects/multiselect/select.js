@@ -2,10 +2,14 @@
 var lsf_events_defined = false;
 
 function selectMultiHTMLInput() {
-    return selectMultiInput(); // check how it will work
+    return _selectMultiInput(true);
 }
 
 function selectMultiInput() {
+    return _selectMultiInput(false);
+}
+
+function _selectMultiInput(html) {
     function handleSelectizeKeyEvent(selectize, e, keyDown) {
        handleInputKeyEvent(selectize.isOpen, selectize.controller, e, keyDown);
     }
@@ -131,10 +135,10 @@ function selectMultiInput() {
                 plugins: ['remove_button', 'auto_position', 'lsf_events'],
                 render: {
                     item: function (item, escape) {
-                        return "<div class = 'item'>" + item.text + "</div>";
+                        return "<div class = 'item'>" + (html ? item.text : escape(item.text)) + "</div>";
                     },
                     option: function (item, escape) {
-                        return '<div>' + item.text + '</div>'
+                        return '<div>' + (html ? item.text : escape(item.text)) + '</div>';
                     }
                 }
             });
