@@ -38,9 +38,10 @@ public class CellTableContextMenuHandler {
         jTable.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_CONTEXT_MENU) {
-                    int rowIndex = jTable.getSelectedRow();
-                    int columnIndex = jTable.getSelectedColumn();
+                int rowIndex = jTable.getSelectedRow();
+                int columnIndex = jTable.getSelectedColumn();
+
+                if (e.getKeyCode() == KeyEvent.VK_CONTEXT_MENU && rowIndex != -1 && columnIndex != -1) {
                     Rectangle rect = jTable.getCellRect(rowIndex, columnIndex, true);
                     Point point = new Point(rect.x, rect.y + rect.height - 1);
 
