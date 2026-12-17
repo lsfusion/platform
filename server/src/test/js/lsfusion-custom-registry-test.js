@@ -655,21 +655,46 @@ console.log('useSeekOnScroll');
         seeks.push(row.key);
         return answer ? answer() : changed;
     } });
-    const viewIn = (root) => ({ element: root, view: null, store: null }); // what the platform gives a root it draws
+    const viewIn = (root, group, answer) => {
+        const listeners = new Set(), seeks = [], member = seeker(seeks, answer);
+        let snapshot, keys;
+        return {
+            element: root, view: null, group, seeks, controller: group ? { [group]: member } : member,
+            store: {
+                subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+                getSnapshot: () => snapshot,
+                update(list) {
+                    const byKey = Object.create(null), next = [];
+                    for (const row of list) {
+                        byKey[row.key] = row;
+                        next.push(row.key);
+                    }
+                    // A change of current alone leaves the platform's order, and its array, in place.
+                    if (!keys || keys.length !== next.length || next.some((key, i) => key !== keys[i])) keys = next;
+                    const node = { list, byKey, keys };
+                    snapshot = group ? { [group]: node } : node;
+                    listeners.forEach(listener => listener());
+                },
+            },
+        };
+    };
+    const follow = (w, hook, context, rows, options) => {
+        makeReact.__ctxValue = context;
+        if (context && context.store) context.store.update(rows);
+        return render(hook, () => w.lsfusion.useSeekOnScroll(context && context.group, options));
+    };
     // a mounted card view over five rows, the first one current; `scroller` says where the rows scroll
     const mount = (w, rootOf) => {
-        const rowNodes = [], rows = [], seeks = [];
-        const root = rootOf();
+        const rowNodes = [], rows = [];
+        const { rowsIn, context } = rootOf();
         for (let k = 1; k <= 5; k++) {
-            rowNodes.push(node(root.rowsIn));
+            rowNodes.push(node(rowsIn));
             rows.push({ key: String(k), current: k === 1 });
         }
-        makeReact.__ctxValue = root.context;
-        const controller = seeker(seeks);
         const hook = instance();
-        const view = { rowNodes, rows, seeks, options: undefined };
+        const view = { rowNodes, rows, seeks: context ? context.seeks : [], options: undefined };
         view.draw = () => {
-            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller, view.options));
+            const seekRef = follow(w, hook, context, rows.slice(), view.options);
             rows.forEach((row, i) => seekRef(row)(rowNodes[i])); // the commit hands the refs...
             flushEffects();                                      // ...and runs the effects after it
         };
@@ -692,12 +717,42 @@ console.log('useSeekOnScroll');
     };
 
     {
+        const w = load(); useFormStore();
+        for (const group of ['p', 'q', 'k']) {
+            let thrown = null;
+            try { w.lsfusion.useSeekOnScroll(group); } catch (e) { thrown = e; }
+            check("useSeekOnScroll over rows not drawn here throws: '" + group + "'", thrown !== null
+                && thrown.message === "useSeekOnScroll is given the group '" + group + "', whose rows this view does not draw",
+                String(thrown));
+        }
+        let nameless = null;
+        try { w.lsfusion.useSeekOnScroll(); } catch (e) { nameless = e; }
+        check('useSeekOnScroll in a container says how to name the group', nameless !== null
+            && nameless.message === "useSeekOnScroll is given no group, so it has no rows to draw: name the group, as useSeekOnScroll('o')",
+            String(nameless));
+    }
+    {
+        const w = load(), hook = instance(), context = viewIn(node(null), 'o');
+        const seekRef = follow(w, hook, context, []);
+        check('the owner rendering again leaves memoized rows the same seekRef',
+            follow(w, hook, context, []) === seekRef);
+    }
+    {
+        const w = load(), run = browser(w);
+        const view = mount(w, () => {
+            const root = node(null);
+            return { rowsIn: node(root, scrolling), context: viewIn(root) };
+        });
+        scrollAway(w, view, run);
+        check("a group's CUSTOM follows its own rows without naming the group", view.seeks.join() === '3', view.seeks.join());
+    }
+    {
         const w = load(), run = browser(w);
         let box;
         const view = mount(w, () => {
             const root = node(null);
             box = node(root, scrolling);
-            return { rowsIn: box, context: viewIn(root) };
+            return { rowsIn: box, context: viewIn(root, 'o') };
         });
         scrollAway(w, view, run);
         check('rows scrolling in a box of the view: current is reseated on the edge it left through',
@@ -713,7 +768,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             const root = node(null);
             box = node(root, scrolling);
-            return { rowsIn: box, context: viewIn(root) };
+            return { rowsIn: box, context: viewIn(root, 'o') };
         });
         const late = w.__observer; // the browser has a notice of the observer ready ...
         view.options = { enabled: false }; // ... when the view turns the tracking off
@@ -728,7 +783,7 @@ console.log('useSeekOnScroll');
         const w = load(), run = browser(w);
         const view = mount(w, () => {
             const root = node(null);
-            return { rowsIn: node(root, scrolling), context: viewIn(root) };
+            return { rowsIn: node(root, scrolling), context: viewIn(root, 'o') };
         });
         view.rowNodes[3].parentElement = node(null); // the fourth card drawn through a portal, outside the view
         currentBelow(view);
@@ -745,7 +800,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             const root = node(null);
             box = node(root, scrolling);
-            return { rowsIn: box, context: viewIn(root) };
+            return { rowsIn: box, context: viewIn(root, 'o') };
         });
         Object.defineProperty(box, 'scrollTop', { get: () => top, set: (v) => { writes++; top = v; } });
         view.rows[0] = { key: '1', current: false };
@@ -760,7 +815,7 @@ console.log('useSeekOnScroll');
         let root;
         const view = mount(w, () => {
             root = node(null, scrolling); // the element the view is mounted in is the view's own, scrolling included
-            return { rowsIn: root, context: viewIn(root) };
+            return { rowsIn: root, context: viewIn(root, 'o') };
         });
         scrollAway(w, view, run);
         check('rows scrolling in the element the view is mounted in: the hook follows them', view.seeks.join() === '3'
@@ -772,7 +827,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             above = node(null, scrolling); // a platform container, or a box another view shares
             const root = node(above);
-            return { rowsIn: root, context: viewIn(root) };
+            return { rowsIn: root, context: viewIn(root, 'o') };
         });
         scrollAway(w, view, run);
         check('rows scrolling only above the view: no seek is issued', view.seeks.length === 0, view.seeks.join());
@@ -793,7 +848,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             above = node(null, scrolling);
             const root = node(above);
-            return { rowsIn: root, context: viewIn(root) };
+            return { rowsIn: root, context: viewIn(root, 'o') };
         });
         check('rows scrolling only above the view, all on screen: the hook says nothing', w.__errors.length === 0,
             JSON.stringify(w.__errors));
@@ -808,7 +863,7 @@ console.log('useSeekOnScroll');
         const view = mount(w, () => {
             const root = node(null);
             portal = node(null, scrolling); // a portal's box: outside the element the view is mounted in
-            return { rowsIn: portal, context: viewIn(root) };
+            return { rowsIn: portal, context: viewIn(root, 'o') };
         });
         scrollAway(w, view, run);
         check('rows a portal draws outside the view: no seek is issued, nothing is written', view.seeks.length === 0
@@ -867,17 +922,18 @@ console.log('useSeekOnScroll');
             }
             return elements.get(n);
         };
-        const seeks = [], hook = instance(), controller = seeker(seeks, shape.answer);
+        const hook = instance(), context = viewIn(root, 'o', shape.answer);
         let refs = new Map();
         // `replaced` - keys whose element the view draws anew (another element type, a remount): React lets the old
         // one go and hands the new one to the same ref
         const show = (from, to, current, newOptions, replaced) => {
             if (newOptions) options = newOptions;
-            makeReact.__ctxValue = viewIn(root);
-            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(controller, options));
-            const next = new Map();
+            const rows = [];
             for (let n = from; n <= to; n++)
-                next.set(n, seekRef({ key: String(n), current: n === current }));
+                rows.push({ key: String(n), current: n === current });
+            const seekRef = follow(w, hook, context, rows, options);
+            const next = new Map();
+            rows.forEach((row, i) => next.set(from + i, seekRef(row)));
             const anew = (replaced || []).filter(n => refs.has(n) && next.has(n));
             refs.forEach((ref, n) => { if (!next.has(n) || anew.includes(n)) ref(null); });
             anew.forEach(n => elements.delete(n));
@@ -913,7 +969,7 @@ console.log('useSeekOnScroll');
             cross();
             run();
         };
-        return { box, seeks, show, frame, cross, after: run.after,
+        return { box, seeks: context.seeks, show, frame, cross, after: run.after,
                  scrollTo: (px) => { box.scrollTop = px; frame(); }, // the user scrolls there and the frame follows
                  at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
                  hide: (on) => { hidden = on; } };

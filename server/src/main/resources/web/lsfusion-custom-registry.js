@@ -471,10 +471,10 @@
         // the reason in its place and in the console. Asked after the helper's hooks, whose count may not change.
         // The rows are drawn here exactly when the node carries the array `keys`, however many there are: a group with
         // no rows right now has `keys` = [], not no `keys` (rowKeysOf).
-        var checkRowsDrawn = function (kind, group, drawn) {
+        var checkRowsDrawn = function (name, example, group, drawn) {
             if (!drawn)
-                throw new Error(isGroupName(group) ? "<" + kind + "> is given the group '" + group + "', whose rows this view does not draw"
-                        : "<" + kind + "> is given no group, so it has no rows to draw: name the group, as group=\"o\"");
+                throw new Error(isGroupName(group) ? name + " is given the group '" + group + "', whose rows this view does not draw"
+                        : name + " is given no group, so it has no rows to draw: name the group, as " + example);
         };
         // <List group="o" component={Row} [keys={subset}]/>: the rows of a group, each through a memoized wrapper bound
         // to that one row. They are read out of the root's OWN store by the group's name - what BucketScope reads too -
@@ -494,17 +494,18 @@
                     return React.createElement(RowWrapper, { key: rowKey, group: group, rowKey: rowKey, index: index, component: comp, pass: pass });
                 });
             }, deps);
-            checkRowsDrawn('List', group, drawn !== undefined);
+            checkRowsDrawn('<List>', 'group="o"', group, drawn !== undefined);
             return rows;
         };
-        // useSeekOnScroll(groupController[, options]) -> (row) => ref callback. The native grid's scroll pact
+        // useSeekOnScroll(group[, options]) -> (row) => ref callback. The native grid's scroll pact
         // (DataGrid.checkSelectedRowVisible), ported to a custom card view: while the CURRENT row is on screen,
         // scrolling seeks NOTHING; when it leaves, it is reseated on the visible edge it left through - first visible
         // when it left above, last visible when it left below. Since the key window is a contiguous stretch of one
         // linear order, moving current is also what pulls the next page, so the rows (and their <Platform> editors)
         // follow.
-        //   const seekRef = useSeekOnScroll(controller.b, { enabled: follow });
+        //   const seekRef = useSeekOnScroll('b', { enabled: follow });
         //   <div key={row.key} ref={seekRef(row)} ...>
+        // As with <List>, a group's CUSTOM already has the group's node, so it names no group.
         // The other half of the pact, also the grid's: a current moved from OUTSIDE (a click elsewhere, a programmatic
         // seek) is scrolled INTO view instead of being re-seeked away; and on a window shift the current - the row just
         // sought, or the one moved in - holds its on-screen position (the scroller is corrected by exactly the shift).
@@ -522,10 +523,16 @@
         // scroll only there leave the hook inert, which it says once, in the console.
         // options (React_rendering.md#seek-on-scroll): enabled (true), threshold (0.6), inset ({top, bottom} px),
         // settle (250ms), onSeek(row). Only `enabled` starts the hook anew: the rest is read as it is when needed.
-        ns.useSeekOnScroll = function (groupController, options) {
+        ns.useSeekOnScroll = function (group, options) {
             var opts = options || {};
             var enabled = opts.enabled == null ? true : !!opts.enabled;
             var context = React.useContext(Ctx);
+            var store = context ? context.store : null;
+            // whether the group's rows are drawn here, not the rows themselves - a change of the rows does not redraw the
+            // hook's owner (BucketScope asks the same)
+            var drawn = React.useSyncExternalStore(store ? store.subscribe : unsubscribed, function () {
+                return rowKeysOf(store && store.getSnapshot(), group) !== undefined;
+            });
             var st = React.useRef(null);
             if (st.current == null)
                 st.current = { io: null, refs: new Map(), settle: null, raf: null, flight: null,
@@ -704,6 +711,7 @@
                     finish();
                 };
                 // The client shows the new current at once; only the request's completion lets another seek through.
+                var groupController = isGroupName(group) ? context.controller[group] : context.controller;
                 groupController.change(row, {selection: 'keep'}).then(finish, fail); // the scroll leaves the selection as it was
                 if (t.opts.onSeek) t.opts.onSeek(row);
             };
@@ -740,10 +748,14 @@
                 return undefined;
             });
 
+            if (store) checkRowsDrawn('useSeekOnScroll', "useSeekOnScroll('o')", group, drawn);
+
             // one ref callback per row KEY, held so a re-render does not detach/re-attach every element; the row
             // object itself is refreshed on each call (it is rebuilt whenever its values change). Mounts and unmounts
             // are also the signal that the layout under the scroller changed: one correction per commit, after it.
-            return function (row) {
+            // The function itself is the same from one render to the next: a new one would redraw every memoized row
+            // it is passed to
+            if (!t.seekRef) t.seekRef = function (row) {
                 var key = row.key;
                 var held = t.refs.get(key);
                 if (!held) {
@@ -762,6 +774,7 @@
                 held.row = row;
                 return held.cb;
             };
+            return t.seekRef;
         };
 
         // <BucketScope>/useBucket/<Buckets>: the pivot/matrix analogue of <List> (bucketKey -> rowKey[] index with
@@ -846,7 +859,7 @@
             var store = React.useMemo(function () {
                 return makeBucketStore(formStore, group, bucketOf);
             }, [formStore, group].concat(props.bucketDeps || EMPTY));
-            checkRowsDrawn('BucketScope', group, drawn);
+            checkRowsDrawn('<BucketScope>', 'group="o"', group, drawn);
             return React.createElement(BucketCtx.Provider, { value: store }, props.children);
         };
         ns.useBucket = function (bucketKey) { // one call per cell component, for its FIXED key (hook rules)

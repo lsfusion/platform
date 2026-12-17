@@ -328,11 +328,13 @@ function UiRtEditor({ row, column, edit, api }) {
 
 // ===== the table
 
-// node / member: the group's node and member, where its rows are drawn; form: the form's controller; batch: the
-// form's batch; platformPrefix: what a <Platform name row/> of a column is named with before the column's name
-// ('' in a group's CUSTOM, '<group>.' in a container's view); commands: the filter commands, where the view has them
-function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale }) {
+// node / member: the group's node and member, where its rows are drawn; group: the group's name, where a container's
+// view draws the rows - none in a group's CUSTOM, whose node the view is given, so neither the scroll hook nor a
+// column's <Platform name row/> names it there; form: the form's controller; batch: the form's batch; commands: the
+// filter commands, where the view has them
+function UiRtTable({ node, member, group, form, batch, commands, stale }) {
     const { Caption, Image, useSeekOnScroll } = window.lsfusion;
+    const platformPrefix = group ? group + '.' : ''; // what a column's <Platform name row/> is named with before its name
     const options = node.options;
     // the columns keep their identity while their entries do, so that a row whose data did not change is not drawn again
     const built = uiRtColumns(node, member), kept = React.useRef(built);
@@ -343,9 +345,7 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
     const [editing, setEditing] = React.useState(null); // {key, col, text, select}
     const [menu, setMenu] = React.useState(null); // a context menu: {row, column, x, y}
     const scroller = React.useRef(null), outer = React.useRef(null);
-    const seekNow = useSeekOnScroll(member, { enabled: !editing }), seekLive = React.useRef(seekNow);
-    seekLive.current = seekNow;
-    const seekRef = React.useCallback(row => seekLive.current(row), []);
+    const seekRef = useSeekOnScroll(group, { enabled: !editing });
     if (editing && (!(editing.key in node.byKey) || !columns.some(c => c.name === editing.col)))
         setEditing(null); // its row left the rows read, or its column is hidden now
     const live = React.useRef(null);
@@ -800,7 +800,7 @@ function UiRtGrid({ data, controller }) {
     // the element the component is drawn in fills the table's place: the rows scroll in a box of the table's own, below
     // its header, so the component takes the element's whole height
     return <div style={{ height: '100%' }}>
-        <UiRtTable node={data} member={controller} form={controller.form} batch={controller.batch} platformPrefix="" commands={commands}/>
+        <UiRtTable node={data} member={controller} form={controller.form} batch={controller.batch} commands={commands}/>
     </div>;
 }
 window.UiRtGrid = UiRtGrid;
@@ -877,7 +877,7 @@ function UiRtBox({ data, controller }) {
             {info && <span className="uirt-info">{info}</span>}
         </div>
         {hasConditions && node.filters.length > 0 && <UiRtConditions node={node} member={member}/>}
-        <UiRtTable node={node} member={member} form={controller.form} batch={controller.batch} platformPrefix={group + '.'}
+        <UiRtTable node={node} member={member} group={group} form={controller.form} batch={controller.batch}
                    commands={commands} stale={!!node.manual && !!node.updatePending}/>
     </div>;
 }

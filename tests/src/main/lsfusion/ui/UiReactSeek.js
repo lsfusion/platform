@@ -5,7 +5,7 @@
     var e = React.createElement;
     window.UiReactSeekCards = function (props) {
         var data = props.data, controller = props.controller, seeks = React.useRef([]).current;
-        var seekRef = window.lsfusion.useSeekOnScroll(controller.i, {onSeek: function (row) {
+        var seekRef = window.lsfusion.useSeekOnScroll('i', {onSeek: function (row) {
             seeks.push(row.number.value);
         }});
         window.uiReactSeek = {data: data, controller: controller, seeks: seeks};

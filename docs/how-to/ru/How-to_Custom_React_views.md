@@ -32,7 +32,7 @@ const { o, filteredCount } = props.data;
 Нужно показывать строки группы списком, который при прокрутке загружает следующую страницу, после смены фильтров или сортировок начинается заново, а по кнопкам переходит к своей первой или последней строке. Для решения используются хук [`useSeekOnScroll`](../language/React_rendering.md#seek-on-scroll) и край списка, переданный в `change` группы ([Первая и последняя строка](../language/React_view_controller.md#first-last-row)).
 
 ```jsx
-const seekRef = useSeekOnScroll(controller.o, { enabled: follow });
+const seekRef = useSeekOnScroll('o', { enabled: follow });
 ...
 {rows.map(row => <div key={row.key} ref={seekRef(row)}>...</div>)}
 ```

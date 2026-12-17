@@ -32,7 +32,7 @@ Drawn for the group instead (`PROPERTIES() filteredCount DRAW o PANEL`), the pro
 We need to show a group's rows in a list that loads the next page during scrolling, starts over after a change of the filters or sortings, and moves to its first or last row on a button. The solution uses the [`useSeekOnScroll`](../language/React_rendering.md#seek-on-scroll) hook and an edge of the list passed to the group's `change` ([The first and the last row](../language/React_view_controller.md#first-last-row)).
 
 ```jsx
-const seekRef = useSeekOnScroll(controller.o, { enabled: follow });
+const seekRef = useSeekOnScroll('o', { enabled: follow });
 ...
 {rows.map(row => <div key={row.key} ref={seekRef(row)}>...</div>)}
 ```
