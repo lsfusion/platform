@@ -18,15 +18,15 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.view.GTableView;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.property.*;
 import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
 
-public abstract class GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>> extends GPlatformPropertyController implements GTableController, GGroupController, GUserOrdersController {
+public abstract class GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>> extends GPlatformPropertyController implements GTableController, GGroupController, GUserOrdersController.View {
     // the TABLE it draws, as its toolbar has it (GPlatformToolbarController.table): a list group's grid, or a tree, one
     // for all its groups
     protected final P table;
@@ -43,6 +43,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     // delta: the platform's over its panel, or the commands over the conditions a view draws - none where the platform
     // wires none up (GFormController.initializeTable)
     private GFilterInputController filter;
+    private OrdersEditor ordersEditor;
 
     protected TableContainer gridView;
 
@@ -80,24 +81,22 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
         assert this.filter == null;
         this.filter = filter;
     }
-    // what it is to the form for the table's groups (GTableController): the controller of each group, and what shows
-    // their user orders - itself
+    public void bindOrders(OrdersEditor editor) {
+        assert ordersEditor == null;
+        ordersEditor = editor;
+    }
     public GGroupController getGroupController(GGroupObject group) {
         return this;
     }
-    public GUserOrdersController getUserOrdersController() {
+    public GUserOrdersController.View getOrdersView() {
         return this;
     }
     public GFilterInputController getFilter() {
         return filter;
     }
 
-    // ===== what shows the group's user orders, on the platform's side (GUserOrdersController): a header only asks for
-    // orders, and shows the ones the form changes as the reported ones (updateOrders, the view's)
-    public void changeOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
-        updateOrders(group, orders);
-    }
-    public void updateOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
+    // the view the table shows now reads the sortings as it draws them, a view switched in later too
+    public void changed() {
         view.updateOrders();
     }
 
@@ -166,9 +165,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     }
 
     // ===== what the form asks of every table's rows (GTableController): the delta applied, its index and its changes
-    // given - the view, then what is shown with it: the toolbar, the filters of the table's groups and its filter input
-    // controller -; the form closing - what the view keeps registered let go of, and its filter input controller; and
-    // the platform's controller of the table's list properties - itself, which draws their columns
+    // given - the view, then what is shown with it: the toolbar, the filters and the orders editor
     public void update(long requestIndex, GFormChanges fc) {
         boolean visible = updateView(requestIndex, fc);
 
@@ -182,6 +179,10 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
         if (filter != null) {
             filter.update();
             filter.setVisible(visible);
+        }
+        if (ordersEditor != null) {
+            ordersEditor.update();
+            ordersEditor.setVisible(visible);
         }
     }
     // ... the view updated by a delta, and whether it is shown then
@@ -197,6 +198,8 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
         view.destroy();
         if (filter != null) // ... and the filter input controller given to it, let go of with it
             filter.destroy();
+        if (ordersEditor != null)
+            ordersEditor.destroy();
     }
 
     // ===== the platform's side of the form's controller of the table's properties (GPlatformPropertyController): each

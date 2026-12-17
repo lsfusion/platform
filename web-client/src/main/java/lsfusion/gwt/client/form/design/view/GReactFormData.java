@@ -74,7 +74,7 @@ import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
-import lsfusion.gwt.client.form.object.table.controller.GUserOrdersController;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.filter.user.GFilter;
@@ -148,12 +148,11 @@ public class GReactFormData {
     }
 
     // WHAT A MEMBER DOES: the form's own edit, the one a user makes, or a request of the form's own that changes
-    // nothing - a lookup, a count, an export -, which a batch does not carry (GFormController.getBatchOrClosedRefusal); and what the parts ask of
-    // the form besides: its sortings and filters as it has them, the widget of the view that draws one, a part published
-    // later. The members are made here, beside the entries they mirror, and each holds the state it stands for (a
+    // nothing - a lookup, a count, an export -, which a batch does not carry (GFormController.getBatchOrClosedRefusal).
+    // The members are made here, beside the entries they mirror, and each holds the state it stands for (a
     // ReactPropertyEntry, a Part): a call through one reads what it names - the row, the value - from that state, and
     // hands the form the edit, which the form shows at once and sends at once or, inside a batch, when the batch ends
-    // (batch). The user filters of each table are its model's (GUserFiltersController), sent through its Transport
+    // (batch). The models of the table's user orders and filters send their lists through the form (Transport)
     public interface Verbs {
         // ===== the current object of a group whose rows a view draws: one of those rows - and, of a grid's group, what
         // becomes of the rows selected (readSelection), null: the range stays, with what that changes of the rows the
@@ -194,20 +193,12 @@ public class GReactFormData {
         // ... and a tree's nodes opened by what draws its rows (expand, through GTreeController), the request it sends
         // the one in flight for these groups
         JavaScriptObject expandNodes(List<GGroupObject> groups, Runnable expand);
-        // ===== the sortings of a table whose rows a view draws - a grid's group's, or a tree's, top down -, as its
-        // member read them (OrdersTableList.changeAll): the whole list, each sorting on the property it resolved, of that
-        // property's group, true - ascending; each group's its own list, in its priority order, which the form shows at
-        // once and sends, each group's as a group's is
-        JavaScriptObject changeOrders(List<GGroupObject> groups, LinkedHashMap<Column, Boolean> orders);
         // ===== the columns of a property grouped in COLUMNS: the rows of its column groups as the form has them now, one
         // key per column, in the platform's order (GPropertyDraw.getColumnKeys) - the one of no objects for any other
         ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property);
-        // ... and a group's as the form has them - what one order its member states is merged into
-        // (OrdersTableList.changeOne), as the platform's header merges a click into them: the form's own map, read, never
-        // changed
-        LinkedHashMap<Column, Boolean> getOrders(GGroupObject group);
-        // ===== the user filters of a table's groups changed through their model (change - GUserFiltersController, the
-        // filter input controllers -, which sends the request), the request the one in flight for these groups
+        // ===== the user orders and filters of a table's groups changed through their models (change), which send
+        // the request: the Promise of the request in flight for these groups
+        JavaScriptObject changeUserOrders(List<GGroupObject> groups, Runnable change);
         JavaScriptObject changeUserFilters(List<GGroupObject> groups, Runnable change);
         // ===== a filter group of a group: the filter selected in it - null: none -, as its member read it
         JavaScriptObject changeRegularFilter(GRegularFilterGroup filterGroup, GRegularFilter filter);
@@ -323,7 +314,10 @@ public class GReactFormData {
                     }
                 }
             initialize(formController);
-            table.orders.updateOrders(grid.groupObject, verbs.getOrders(grid.groupObject));
+            // A switch to CUSTOM starts with the model's list. At form opening the grid is made before the
+            // model and starts empty, the first changes bringing its sortings as to any other view.
+            if (tableOrders.containsKey(grid))
+                table.orders.changed();
         }
         // the group's member is the controller itself: its verbs and its properties' members beside the form's
         // controller and the batch
@@ -379,7 +373,7 @@ public class GReactFormData {
     // ===== THE FORM'S CONTROLLER OF EACH OWNER, settled once, when every React view is there, from the platform's
     // controller of it (GFormController.initializeControllers): placement is design data. The groups first, as their
     // tables are set up - what draws the rows gives each group's controller and what shows the groups' user orders
-    // (GTableController.getGroupController, getUserOrdersController) -, then the properties, in the form's order, the
+    // (GTableController.getGroupController, getOrdersView) -, then the properties, in the form's order, the
     // order of the names a node carries, then the components, then the filter groups
     // ... of a property, ALL of it - its values and what labels it alike: an entry, keyed by its integration name on
     // the node of its group, where React draws it - NONE where it carries it by no name, the platform's own COUNT of a
@@ -480,14 +474,33 @@ public class GReactFormData {
     public GFilterControlsController createFilterControlsController(GGridProperty table, Supplier<GFilterControlsController> platform) {
         return reactOrPlatform(filterControlsScope(table), state -> new FilterControlsPart(state.getOrCreateTableNode(table)), platform);
     }
-    // ... and its ORDERS, the editor of the sortings. The rows keep the list: where both are drawn
-    // by the same view, TablePart has already made the one part of that scope. Else the part goes on the table's node
-    // where ORDERS is drawn, or the platform makes its editor, only where the design places the component.
-    public GUserOrdersController createOrdersController(GGridProperty table, Supplier<GUserOrdersController> platform) {
+    // ... and the USER ORDERS of a table: their model, with the rows' indicators, and the editor where the design
+    // places ORDERS. Where one React view draws both, the rows' part of the sortings is the editor too
+    public OrdersControllers createOrdersControllers(GGridProperty table, GTableController rows, GUserOrdersController.Transport transport, PlatformOrders platform) {
+        GUserOrdersController userOrders = new GUserOrdersController(table.getGroups(), transport);
+        userOrders.addView(rows.getOrdersView());
+        GTableController.OrdersEditor editor = null;
         GComponent scope = ordersScope(table);
-        if (scope != null && scope == componentScope(table))
-            return GUserOrdersController.NONE;
-        return reactOrPlatform(scope, state -> new OrdersPart(state.getOrCreateTableNode(table), table), platform);
+        if (scope != null && scope != componentScope(table))
+            userOrders.addView(new OrdersPart(views.get(scope).getOrCreateTableNode(table), table));
+        else if (scope == null && GUserOrdersController.getEditor(table) == table.orders) {
+            editor = platform.addOrders(userOrders);
+            userOrders.addView(editor);
+        }
+        tableOrders.put(table, userOrders);
+        return new OrdersControllers(editor, userOrders);
+    }
+    public interface PlatformOrders {
+        GTableController.OrdersEditor addOrders(GUserOrdersController userOrders);
+    }
+    public static final class OrdersControllers {
+        public final GTableController.OrdersEditor editor;
+        public final GUserOrdersController userOrders;
+
+        OrdersControllers(GTableController.OrdersEditor editor, GUserOrdersController userOrders) {
+            this.editor = editor;
+            this.userOrders = userOrders;
+        }
     }
     // ... and the USER FILTERS of a table - its groups', the grid's group or the tree's, one FILTERS box for all of
     // them -: their model (GUserFiltersController), there with no box too, sending through the form (Transport), its manual
@@ -567,10 +580,11 @@ public class GReactFormData {
     }
     // what the form's controller reaches a TABLE by (CONTROLLER.FORM), kept as the projection's factories make it, as
     // a member is given what it works on as it is made: what draws each table's rows, of the table's kind, whichever
-    // answered (gridRows, treeRows - createGridController, createTreeController), and each table's user filters, their
-    // model and the input over them (tableFilters - createFiltersControllers)
+    // answered (gridRows, treeRows - createGridController, createTreeController), each table's user orders and filters
+    // and the input over the filters (tableOrders, tableFilters - createOrdersControllers, createFiltersControllers)
     private final NativeSIDMap<GGrid, GGridController> gridRows = new NativeSIDMap<>();
     private final NativeSIDMap<GTreeGroup, GTreeController> treeRows = new NativeSIDMap<>();
+    private final NativeSIDMap<GGridProperty, GUserOrdersController> tableOrders = new NativeSIDMap<>();
     private final NativeSIDMap<GGridProperty, FiltersControllers> tableFilters = new NativeSIDMap<>();
     // WHAT DRAWS THE ROWS of a TABLE, the form's one question for them, asked with its toolbar
     // (GFormController.initializeGrid, initializeTree): of the GRID of a list's group not in a tree, where React draws
@@ -1224,15 +1238,10 @@ public class GReactFormData {
             return false;
         }
     }
-    // a TABLE's USER ORDERS where React draws its rows or ORDERS - of a list's group not in a tree, or of a tree,
-    // one list for all its groups: a part on the table's node in each distinct scope, over the form's one state
-    // (GFormController.currentOrders), made with the rows (TablePart) and where ORDERS is drawn
-    // (createOrdersController). `orders` lists the sortings of the table's groups, group
-    // by group, top down, each in its priority order - a group's sortings are its own: no group's outrank another's -,
-    // each property named as the table's lists name it (getListName). It is rebuilt only when the form hands over
-    // another list of a group - so it keeps its identity across renders in which nothing sorts the table anew. The
-    // lists are the form's (Verbs.getOrders): the part keeps only what it publishes
-    private final class OrdersPart extends ListPart implements GUserOrdersController {
+    // a TABLE's USER ORDERS where React draws its rows or ORDERS: a part on the table's node in each distinct
+    // scope, over the same model (createOrdersControllers). Each keeps only what it publishes, the groups top
+    // down, each in its priority order. The list keeps its identity until the model changes
+    private final class OrdersPart extends ListPart implements GUserOrdersController.View {
         OrdersPart(OwnerNode node, GGridProperty table) {
             super(node, table, ordersList);
         }
@@ -1245,28 +1254,16 @@ public class GReactFormData {
         // the rows keep the list for their indicators. The member goes with ORDERS where placed, else with the rows
         @Override
         void putMember(JavaScriptObject ownerMember) {
-            if (!table.orders.isInForm() || node.state.scope == ordersScope(table))
+            if (GUserOrdersController.getEditor(table) == table || node.state.scope == ordersScope(table))
                 super.putMember(ownerMember);
-        }
-        // a group's sortings as the form has them now: its own ORDERS in the first changes, then every list the server
-        // reports - an ORDER action's too -, handed over only when it is another one; the other groups' as the form
-        // has them too
-        @Override
-        public void updateOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
-            writeOrders();
-        }
-        // ... and as the form changes them - a member's, the form's controller's, or the platform's header's -: shown
-        // at once, the same way
-        @Override
-        public void changeOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
-            writeOrders();
         }
         // `orders`, the sortings in the SAME shape the .lsf ORDER operator reads and writes: the property as the
         // table's lists name it, and `desc`, the server's and the operator's spelling (the client keeps ascending). A
         // sorting is named as a condition is, wherever its property is drawn - here, in another container, by the
         // platform (readListName) -, so what a view reads it can hand back - one a sorting can name (canList)
-        void writeOrders() {
-            setField(node.edit(), list.field, GReactFormData.writeOrders(table, verbs, this::isListed, form));
+        @Override
+        public void changed() {
+            setField(node.edit(), list.field, writeOrders(table, tableOrders.get(table), this::isListed, form));
         }
     }
     // the USER FILTERS where React draws them - what a FILTERS box holds: a part of their own, of the group the box is
@@ -1310,8 +1307,8 @@ public class GReactFormData {
     // item of it is and what its property can be (canList), and what a call states - all of it, by an array, or one
     // item, merged into the rest -, whoever makes the call: a view's member, where it draws the list (ListPart), or the
     // form's controller, by the table's name (CONTROLLER.FORM: changeOrders, changeFilters). An item names its property
-    // as the table's lists name it (getListName); the sortings are handed to the form as each group's own (Verbs), the
-    // conditions to the table's user filters (GUserFiltersController)
+    // as the table's lists name it (getListName). Each list goes to the table's model of it (GUserOrdersController,
+    // GUserFiltersController)
     private abstract class TableList {
         final String field; // data.<name>.<field>, controller.<name>.<field>
         // an item as a message names it and the fields it carries, and what the rows are by its property: "an order",
@@ -1356,11 +1353,9 @@ public class GReactFormData {
     }
     // the SORTINGS of a table, as a call states them: read - each naming its property by the name `orders` gives it,
     // not by a member: a state is data, written in the shape the projection publishes it (readColumn) - and handed
-    // to the form as the list they make, which the form splits into its groups' lists, each of the group of its
-    // properties (Verbs.changeOrders). An order is {property, column, desc}, the SAME shape `orders` projects and, but
-    // for `column`, the .lsf ORDER operator reads; one with no `desc` is not a sorting, so it removes the one on that
-    // column. An array
-    // states them all, its order being each group's priority - a group none of it names is sorted by nothing then
+    // to the table's user orders (GUserOrdersController). An order is {property, column, desc}, the SAME shape `orders`
+    // projects and, but for `column`, the .lsf ORDER operator reads. One with no `desc` takes the sorting on that
+    // column off. An array states them all, its order being each group's priority
     private final class OrdersTableList extends TableList {
         OrdersTableList() {
             super("orders", "an order", ORDER_FIELDS, "sorted");
@@ -1389,37 +1384,31 @@ public class GReactFormData {
                 Column column = readColumn(prefix, table, order);
                 if (named.put(column, true) != null)
                     throw refusal(prefix + "'" + getListName(table, column.property) + "' is already in this list");
-                applyOrder(prefix, table, order, column, result);
+                Boolean ascending = readDirection(prefix, table, order, column.property);
+                if (ascending != null)
+                    result.put(column, ascending);
             }
-            return verbs.changeOrders(table.getGroups(), result);
+            return verbs.changeUserOrders(table.getGroups(), () -> tableOrders.get(table).changeOrders(result));
         }
-        // ... one order, merged into the table's sortings as the form has them - every one of them, those it does not
-        // name included, and those an earlier call of a batch stated
+        // ... one order merged into the table's sortings, those an earlier call of a batch stated too
         @Override
         JavaScriptObject changeOne(String surface, GGridProperty table, JavaScriptObject order) {
             String errorPrefix = controllerPrefix(surface);
-            LinkedHashMap<Column, Boolean> result = new LinkedHashMap<>();
-            for (GGroupObject group : table.getGroups())
-                result.putAll(verbs.getOrders(group));
-            applyOrder(errorPrefix, table, order, readColumn(errorPrefix, table, order), result);
-            return verbs.changeOrders(table.getGroups(), result);
+            Column column = readColumn(errorPrefix, table, order);
+            Boolean ascending = readDirection(errorPrefix, table, order, column.property);
+            return verbs.changeUserOrders(table.getGroups(), () -> tableOrders.get(table).mergeOrder(column, ascending));
         }
-        // what one order the author wrote does to sortings: with no direction it is not a sorting, and takes the one on
-        // its column off - which a noSort property has to be able to say, as a default ORDERS on one is listed; with
-        // a direction it sorts by the column - refused for a noSort property's - in place when the column is sorted
-        // already (a map keeps a key where it is), appended when not. `desc` is read once, as every field of what an
-        // author wrote is
-        void applyOrder(String errorPrefix, GGridProperty table, JavaScriptObject order, Column column, LinkedHashMap<Column, Boolean> result) {
+        // No direction takes a sorting off, even a noSort property's: a default ORDERS on one is listed.
+        // Read `desc` once, as every field of what an author wrote is
+        Boolean readDirection(String errorPrefix, GGridProperty table, JavaScriptObject order, GPropertyDraw property) {
             JavaScriptObject desc = getOwnField(order, "desc");
-            if (isNoValue(desc)) {
-                result.remove(column);
-                return;
-            }
+            if (isNoValue(desc))
+                return null;
             if (!isJSBoolean(desc))
                 throw refusal(errorPrefix + "'desc' must be true or false");
-            if (column.property.noSort)
-                throw refusal(errorPrefix + "'" + getListName(table, column.property) + "' cannot be sorted by");
-            result.put(column, !toBoolean(desc));
+            if (property.noSort)
+                throw refusal(errorPrefix + "'" + getListName(table, property) + "' cannot be sorted by");
+            return !toBoolean(desc);
         }
     }
     // The model and input controllers send requests themselves, so read their Promise from the form's state.
@@ -2766,26 +2755,32 @@ public class GReactFormData {
         public boolean focusFirstWidget(FocusUtils.Reason reason) {
             return false;
         }
-        // ... and the filter input controller itself, which the rows have no use of - no keys -: told that they have
-        // changed, once per delta, and let go of when the form closes, the rows' only part in either - the projection
-        // publishes what React draws (GTableController.update, destroy)
+        // the platform's filter input and orders editor follow the rows here too: their columns may have changed.
+        // React draws the rows itself, so there is no platform table to show or hide them with
         GFilterInputController filter;
+        OrdersEditor ordersEditor;
         public void bindFilter(GFilterInputController filter) {
             this.filter = filter;
+        }
+        public void bindOrders(OrdersEditor editor) {
+            ordersEditor = editor;
         }
         public void update(long requestIndex, GFormChanges fc) {
             if (filter != null)
                 filter.update();
+            if (ordersEditor != null)
+                ordersEditor.update();
         }
         public void destroy() {
             if (filter != null)
                 filter.destroy();
+            if (ordersEditor != null)
+                ordersEditor.destroy();
         }
-        // ... and what the form takes of them for the table's groups: each group's rows' part, and the orders' part
         public GGroupController getGroupController(GGroupObject group) {
             return rowsParts.get(group);
         }
-        public GUserOrdersController getUserOrdersController() {
+        public GUserOrdersController.View getOrdersView() {
             return orders;
         }
     }
@@ -5261,19 +5256,18 @@ public class GReactFormData {
     }
     // ... and a table's sortings, of its groups, group by group, each in its priority order, in the shape a list gives
     // one: its column as the table's lists name it (writeColumn), and `desc` - but for those on a property the list
-    // cannot name: `orders`' (OrdersPart.writeOrders), and the form's state's (GFormState)
-    static JavaScriptObject writeOrders(GGridProperty table, Verbs verbs, Predicate<GPropertyDraw> listed, GFormObjects form) {
+    // cannot name: `orders`' (OrdersPart.changed), and the form's state's (GFormState)
+    static JavaScriptObject writeOrders(GGridProperty table, GUserOrdersController userOrders, Predicate<GPropertyDraw> listed, GFormObjects form) {
         JavaScriptObject array = emptyArray();
-        for (GGroupObject group : table.getGroups())
-            for (Map.Entry<Column, Boolean> order : verbs.getOrders(group).entrySet()) {
-                GPropertyDraw property = order.getKey().property;
-                if (listed.test(property)) {
-                    JavaScriptObject entry = newObject();
-                    writeColumn(entry, table, order.getKey(), form);
-                    setField(entry, "desc", !order.getValue());
-                    push(array, entry);
-                }
+        userOrders.forEachOrder((column, ascending) -> {
+            GPropertyDraw property = column.property;
+            if (listed.test(property)) {
+                JavaScriptObject entry = newObject();
+                writeColumn(entry, table, column, form);
+                setField(entry, "desc", !ascending);
+                push(array, entry);
             }
+        });
         return array;
     }
 
@@ -5453,7 +5447,7 @@ public class GReactFormData {
 
     // a flag is a boolean or absent - a truthy string like "false" would otherwise mean true: a condition's `negation`
     // and `or`, absent as the condition it starts from has them (readFilterCondition). A sorting's `desc` is not a
-    // flag: an order with none takes its sorting off (OrdersPart.applyOrder)
+    // flag: an order with none takes its sorting off (OrdersTableList.readDirection)
     private boolean readFlag(String errorPrefix, JavaScriptObject entry, String field, boolean absent) {
         if (!hasOwnField(entry, field)) // anything PRESENT has to be the boolean it claims to be,
             return absent;                // `null` and `undefined` included - they are given, and they are not flags

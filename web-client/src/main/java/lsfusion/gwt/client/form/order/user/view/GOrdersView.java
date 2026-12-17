@@ -5,7 +5,7 @@ import lsfusion.gwt.client.base.view.FlexPanel;
 import lsfusion.gwt.client.base.view.UnFocusableImageButton;
 import lsfusion.gwt.client.base.view.popup.PopupMenuItemValue;
 import lsfusion.gwt.client.base.view.popup.PopupMenuPanel;
-import lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController;
+import lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.view.Column;
 
 // the platform's orders editor: the chips keep the list's priority, a click reverses the direction and
@@ -58,6 +58,13 @@ public final class GOrdersView extends FlexPanel {
     public void showMenu() {
         menu.setPopupPositionAndShow(add.getElement());
         menu.selectFirstItem();
+    }
+    // The popup is attached to the page, so hiding the editor by its own SHOWIF or with its table must close it.
+    @Override
+    public void setVisible(boolean visible) {
+        super.setVisible(visible);
+        if (!visible)
+            hideMenu();
     }
     public void hideMenu() {
         menu.hide();

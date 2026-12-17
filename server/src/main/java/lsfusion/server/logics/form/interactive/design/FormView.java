@@ -425,7 +425,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // drawn, with its sortings - also where ORDERS is drawn, once where both coincide -;
     // what its FILTERS box holds, the user filters of its groups; and its FILTERCONTROLS and its TOOLBARSYSTEM, shown,
     // whose parts are their buttons (the twin of the factories of a table's parts: GReactFormData.createGridController,
-    // createTreeController (with the table's sortings), createOrdersController, createFiltersControllers,
+    // createTreeController (with the table's sortings), createOrdersControllers, createFiltersControllers,
     // createFilterControlsController, createGridToolbarController, createTreeToolbarController)
     private void addTableScopes(List<ComponentView> scopes, GridPropertyView<?, ?> table) {
         addScope(scopes, componentScope(table));
@@ -516,7 +516,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // ... and what those parts WRITE on the node in this scope, which is what a projected name can collide with: the
     // node's own names, and the names of the parts of the group placed in this container - asked once per place a part
     // goes to (mirrors where GReactFormData's createGridController, createTreeController - with the table's sortings -,
-    // createOrdersController, createFiltersControllers, createFilterControlsController, createGridToolbarController
+    // createOrdersControllers, createFiltersControllers, createFilterControlsController, createGridToolbarController
     // and createFilterController
     // place the parts; a filter group's part is named by its own name, claimed as a property's is)
     private String[] getReservedNodeNames(GroupObjectEntity group, ComponentView scope) {

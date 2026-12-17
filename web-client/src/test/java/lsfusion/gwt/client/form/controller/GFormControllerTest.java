@@ -170,7 +170,8 @@ import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.GOrders;
-import lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController;
+import lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
@@ -654,9 +655,13 @@ public class GFormControllerTest extends GWTTestCase {
     }
     // ... and the requests of a group's current object and sortings, answered apart from other tests' forms
     private GroupServer groups() {
+        return groups(tree -> { });
+    }
+    private GroupServer groups(Consumer<GTreeGroup> design) {
         GForm form = form("groups");
         form.sessionID = "groups" + (++groupsForms);
         GTreeGroup tree = platformTree(form);
+        design.accept(tree);
         for (int id : new int[] {90, 100}) {
             GGroupObject group = new GGroupObject();
             group.ID = id; group.nativeSID = "g" + id; group.sID = "g" + id; group.viewType = GClassViewType.LIST;
@@ -2788,9 +2793,9 @@ public class GFormControllerTest extends GWTTestCase {
         GroupServer groups = groups();
         GFormController controller = groups.controller;
         GGroupObject group = controller.getForm().groupObjects.get(0);
-        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
-        orders.put(new Column(controller.getForm().propertyDraws.get(0), GGroupObjectValue.EMPTY), true);
-        JavaScriptObject sorted = controller.changeOrders(Collections.singletonList(group), orders);
+        Column column = new Column(controller.getForm().propertyDraws.get(0), GGroupObjectValue.EMPTY);
+        JavaScriptObject sorted = controller.changeUserOrders(Collections.singletonList(group),
+                () -> controller.getUserOrdersController(group).changeOrder(column, true));
         JavaScriptObject chosen = controller.changeCurrentObject(group, new GGroupObjectValue(group.ID, 1), null, null);
         assertEquals(2, groups.actions.size());
         assertTrue(groups.actions.get(0) instanceof SetPropertyOrders); // its own request, no batch
@@ -2813,10 +2818,60 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
+    private static void placeOrders(GGridProperty table) {
+        GOrders orders = table.orders;
+        orders.nativeSID = "c" + orders.ID;
+        orders.sID = "ORDERS(" + table.match(grid -> grid.groupObject.sID, tree -> "TREE " + tree.name) + ")";
+        layout(orders);
+        orders.container = table.container;
+        table.container.children.add(orders);
+    }
+    private static native GPlatformOrdersController ordersEditor(GTableController rows) /*-{
+        return rows.@lsfusion.gwt.client.form.object.table.controller.GPlatformTableController::ordersEditor;
+    }-*/;
+
+    // ORDERS has a place of its own, but the platform hides its editor with a grid that lost its last column.
+    public void testAnOrdersEditorIsShownAndHiddenWithItsTable() {
+        ColumnsForm columns = new ColumnsForm(GFormControllerTest::placeOrders, "price");
+        GFormController controller = columns.controller;
+        GGrid table = columns.group.grid;
+        Widget grid = controller.getFormLayout().getBaseComponentViews().get(table).getShowingWidget();
+        Widget editor = controller.getFormLayout().getBaseComponentViews().get(table.orders).getShowingWidget();
+        assertTrue(grid.isVisible());
+        assertTrue(editor.isVisible());
+
+        columns.hide("price");
+        assertFalse(grid.isVisible());
+        assertFalse(editor.isVisible());
+
+        GFormChanges shown = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> showIf = new NativeHashMap<>();
+        showIf.put(GGroupObjectValue.EMPTY, PValue.getPValue(true));
+        shown.properties.put(columns.property("price").showIfReader, showIf);
+        controller.applyRemoteChanges(shown, 3);
+        assertTrue(grid.isVisible());
+        assertTrue(editor.isVisible());
+
+        // The menu lives outside the editor. Its own SHOWIF must close the menu even while the grid stays visible.
+        GPlatformOrdersController orders = ordersEditor(tableController(controller, table));
+        try {
+            orders.showMenu();
+            PopupMenuItem item = selectedOrder(orders);
+            assertTrue(item.isAttached());
+            controller.getFormLayout().setShowIfVisible(table.orders, false);
+            controller.applyRemoteChanges(new GFormChanges(), 4);
+            assertTrue(grid.isVisible());
+            assertFalse(editor.isVisible());
+            assertFalse(item.isAttached());
+        } finally {
+            orders.destroy();
+        }
+    }
+
     // an ORDERS editor changes one column over the form's whole state: an unshown column sorting keeps its place,
     // a noSort order of another tree group stays, and taking the visible order off sends the hidden one too.
     public void testAnOrdersEditorKeepsSortingsItDoesNotShow() {
-        GroupServer groups = groups();
+        GroupServer groups = groups(GFormControllerTest::placeOrders);
         GFormController controller = groups.controller;
         GForm form = controller.getForm();
         GGroupObject group = form.groupObjects.get(0), other = form.groupObjects.get(1);
@@ -2833,39 +2888,44 @@ public class GFormControllerTest extends GWTTestCase {
         reported.userOrders.put(group, initial);
         reported.userOrders.put(other, otherOrders);
         controller.applyRemoteChanges(reported, 0);
-        GPlatformOrdersController editor = new GPlatformOrdersController(controller, group.parent, tableController(controller, group.parent));
+        GUserOrdersController model = controller.getUserOrdersController(group);
+        assertSame(model, controller.getUserOrdersController(other));
+        GPlatformOrdersController editor = ordersEditor(tableController(controller, group.parent));
         editor.changeOrder(visible, false);
-        List<GPropertyOrderDTO> changed = ((SetPropertyOrders) groups.actions.get(0)).orders.get(group.ID);
+        SetPropertyOrders sent = (SetPropertyOrders) groups.actions.get(0);
+        assertEquals(Collections.singleton(group.ID), sent.orders.keySet());
+        List<GPropertyOrderDTO> changed = sent.orders.get(group.ID);
         assertEquals(2, changed.size());
         assertEquals(GGroupObjectValue.EMPTY, changed.get(0).columnKey);
         assertFalse(changed.get(0).ascending);
         assertEquals(columnKey, changed.get(1).columnKey);
         assertFalse(changed.get(1).ascending);
         assertTrue(initial.get(visible)); // the form's former list was not mutated
-        assertSame(otherOrders, controller.getOrders(other));
+        assertSame(otherOrders, model.getOrders(other));
         editor.changeOrder(visible, null);
         List<GPropertyOrderDTO> remaining = ((SetPropertyOrders) groups.actions.get(1)).orders.get(group.ID);
         assertEquals(1, remaining.size());
         assertEquals(columnKey, remaining.get(0).columnKey);
         assertFalse(remaining.get(0).ascending);
-        assertEquals(Collections.singletonList(hidden), new ArrayList<>(controller.getOrders(group).keySet()));
+        assertEquals(Collections.singletonList(hidden), new ArrayList<>(model.getOrders(group).keySet()));
         editor.destroy();
     }
 
     // A column offered by the open menu may have disappeared or acquired a descending sorting in the meantime.
     // Choosing it then leaves the server's sortings alone and sends no request.
     public void testAnOrdersMenuChecksItsColumnAgainWhenChosen() {
-        ColumnsForm columns = new ColumnsForm("price", "qty", "amount");
+        ColumnsForm columns = new ColumnsForm(GFormControllerTest::placeOrders, "price", "qty", "amount");
         columns.form.sessionID = "ordersMenu" + (++groupsForms);
         GFormController controller = columns.controller;
         server = new GroupServer(controller);
         GGroupObject group = columns.group;
-        GPlatformOrdersController editor = new GPlatformOrdersController(controller, group.grid, tableController(controller, group.grid));
+        GUserOrdersController model = controller.getUserOrdersController(group);
+        GPlatformOrdersController editor = ordersEditor(tableController(controller, group.grid));
         try {
             editor.showMenu();
             columns.hide("price");
             selectedOrder(editor).getCommand().execute();
-            assertTrue(controller.getOrders(group).isEmpty());
+            assertTrue(model.getOrders(group).isEmpty());
 
             editor.showMenu();
             Column qty = new Column(columns.property("qty"), GGroupObjectValue.EMPTY);
@@ -2875,19 +2935,19 @@ public class GFormControllerTest extends GWTTestCase {
             reported.userOrders.put(group, orders);
             controller.applyRemoteChanges(reported, 3);
             selectedOrder(editor).getCommand().execute();
-            assertEquals(Boolean.FALSE, controller.getOrders(group).get(qty));
+            assertEquals(Boolean.FALSE, model.getOrders(group).get(qty));
             assertTrue(server.actions.isEmpty());
 
             editor.showMenu();
             selectedOrder(editor).getCommand().execute();
-            assertEquals(Boolean.TRUE, controller.getOrders(group).get(new Column(columns.property("amount"), GGroupObjectValue.EMPTY)));
+            assertEquals(Boolean.TRUE, model.getOrders(group).get(new Column(columns.property("amount"), GGroupObjectValue.EMPTY)));
             assertEquals(1, server.actions.size());
         } finally {
             editor.destroy();
         }
     }
     private static native PopupMenuItem selectedOrder(GPlatformOrdersController editor) /*-{
-        var view = editor.@lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController::view;
+        var view = editor.@lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController::view;
         var menu = view.@lsfusion.gwt.client.form.order.user.view.GOrdersView::menu;
         return menu.@lsfusion.gwt.client.base.view.popup.PopupMenuPanel::selectedItem;
     }-*/;
@@ -2901,9 +2961,10 @@ public class GFormControllerTest extends GWTTestCase {
         LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
         for (GPropertyDraw property : form.propertyDraws)
             orders.put(new Column(property, GGroupObjectValue.EMPTY), true);
-        JavaScriptObject sorted = controller.changeOrders(form.groupObjects, orders);
+        GUserOrdersController model = controller.getUserOrdersController(form.groupObjects.get(0));
+        JavaScriptObject sorted = controller.changeUserOrders(form.groupObjects, () -> model.changeOrders(orders));
         JavaScriptObject[] made = new JavaScriptObject[1];
-        JavaScriptObject batch = controller.batch(() -> made[0] = controller.changeOrders(form.groupObjects, orders));
+        JavaScriptObject batch = controller.batch(() -> made[0] = controller.changeUserOrders(form.groupObjects, () -> model.changeOrders(orders)));
         assertSame(batch, made[0]);
         assertNotSame(sorted, batch);
         assertEquals(2, groups.actions.size());
@@ -2938,7 +2999,9 @@ public class GFormControllerTest extends GWTTestCase {
     public void testAFailedSortingRequestRejectsItsPromise() {
         GroupServer groups = groups();
         GFormController controller = groups.controller;
-        JavaScriptObject sorted = controller.changeOrders(controller.getForm().groupObjects, new LinkedHashMap<>());
+        List<GGroupObject> tree = controller.getForm().groupObjects;
+        GUserOrdersController model = controller.getUserOrdersController(tree.get(0));
+        JavaScriptObject sorted = controller.changeUserOrders(tree, () -> model.changeOrders(new LinkedHashMap<>()));
         delayTestFinish(5000);
         then(sorted, answer -> fail("resolved"), error -> {
             assertEquals("the sorting failed", error);
@@ -2958,7 +3021,7 @@ public class GFormControllerTest extends GWTTestCase {
         GGroupObject group = controller.getForm().groupObjects.get(0);
         controller.changeGroupObjectLater(group, new GGroupObjectValue(group.ID, 1), null, null);
         assertTrue(groups.actions.isEmpty());
-        JavaScriptObject none = controller.changeOrders(Collections.emptyList(), new LinkedHashMap<>());
+        JavaScriptObject none = controller.changeUserOrders(Collections.emptyList(), () -> GUserOrdersController.NONE.changeOrders(new LinkedHashMap<>()));
         assertTrue(groups.actions.isEmpty()); // no request of its own: the selection still held back, not waited for
         delayTestFinish(5000);
         then(none, answer -> finishTest(), error -> fail(error));
@@ -3566,6 +3629,10 @@ public class GFormControllerTest extends GWTTestCase {
         final GFormController controller;
 
         ColumnsForm(String... names) {
+            this(grid -> { }, names);
+        }
+        ColumnsForm(Consumer<GGrid> design, String... names) {
+            design.accept(group.grid);
             int id = 95;
             for (String name : names) {
                 GPropertyDraw property = column(form, id++, name.replace("-", ""), group);
@@ -6043,7 +6110,7 @@ public class GFormControllerTest extends GWTTestCase {
         call(controller.controller, "changeObject", "items", objects(two)); // what a view has of a row it does not draw
         assertEquals(two, group.getRowKey(controller.getFullCurrentKey(price, GGroupObjectValue.EMPTY)));
         call(controller.controller, "changeOrders", "items", parse("[{\"property\": \"price\", \"desc\": true}]"));
-        assertEquals(Boolean.FALSE, controller.getOrders(group).get(new Column(price, GGroupObjectValue.EMPTY)));
+        assertEquals(Boolean.FALSE, controller.getUserOrdersController(group).getOrders(group).get(new Column(price, GGroupObjectValue.EMPTY)));
         call(controller.controller, "changeManual", "items", true);
         assertTrue(controller.isManualUpdate(group));
     }

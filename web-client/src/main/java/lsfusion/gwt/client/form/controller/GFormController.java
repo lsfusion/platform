@@ -61,8 +61,8 @@ import lsfusion.gwt.client.form.object.table.controller.GComponentController;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GGridToolbarController;
 import lsfusion.gwt.client.form.object.table.controller.GListViewController;
-import lsfusion.gwt.client.form.object.table.controller.GUserOrdersController;
-import lsfusion.gwt.client.form.object.table.controller.GPlatformOrdersController;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
+import lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformComponentController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformPropertyController;
@@ -127,7 +127,7 @@ import static lsfusion.gwt.client.form.design.view.GReactFormData.readFormProper
 import static lsfusion.gwt.client.base.GwtSharedUtils.removeFromDoubleMap;
 import static lsfusion.gwt.client.form.property.cell.GEditBindingMap.isChangeEvent;
 
-public class GFormController implements EditManager, GReactFormData.Verbs, GReactFormData.Bindings, GUserFiltersController.Transport {
+public class GFormController implements EditManager, GReactFormData.Verbs, GReactFormData.Bindings, GUserOrdersController.Transport, GUserFiltersController.Transport {
 
     private static final ClientMessages messages = ClientMessages.Instance.get();
 
@@ -153,9 +153,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     private final NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> currentGridObjects = new NativeSIDMap<>();
 
-    // the user orders of each group as the form has them - as a client set them last, or as the server reported them -:
-    // the group's controller gets other orders only, and a pivot starts sorted by them; true - ascending
-    private final NativeSIDMap<GGroupObject, LinkedHashMap<Column, Boolean>> currentOrders = new NativeSIDMap<>();
     // the user filters of each group as the server has them, as far as the client knows: as it sent them last, or as
     // the server reported them
     private final NativeSIDMap<GGroupObject, ArrayList<GPropertyFilterDTO>> currentFilters = new NativeSIDMap<>();
@@ -165,11 +162,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // platform's. Settled once by initializeControllers: who draws what is design data, so one asked for per delta
     // re-derived what the controllers themselves were built from.
     private final NativeSIDMap<GGroupObject, GGroupController> groupControllers = new NativeSIDMap<>();
-    // ... what shows each group's user orders, the rows' presentation and ORDERS(g)'s, over the one currentOrders,
-    // and the controller of its user filters - its table's, one for a tree's groups: their model, which every writer
-    // and view of them goes through (GReactFormData.createFiltersControllers); GUserFiltersController.NONE in PANEL view
-    private final NativeSIDMap<GGroupObject, ArrayList<GUserOrdersController>> userOrdersControllers = new NativeSIDMap<>();
-    private final NativeSIDMap<GGridProperty, GPlatformOrdersController> platformOrdersControllers = new NativeSIDMap<>();
+    // ... the models of each group's user orders and user filters - its table's, one of each for all a tree's
+    // groups, which every writer and view goes through (GReactFormData.createOrdersControllers, createFiltersControllers).
+    // Both NONE in PANEL view
+    private final NativeSIDMap<GGroupObject, GUserOrdersController> userOrdersControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GGroupObject, GUserFiltersController> userFiltersControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GPropertyDraw, GPropertyController> propertyControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GComponent, GComponentController> componentControllers = new NativeSIDMap<>();
@@ -625,7 +621,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return requestPromise(ExecCallback::onCancel);
     }
 
-    // ... and of a change the projection makes through what sends its request (change) - the user filters' model, a
+    // ... and of a change the projection makes through what sends its request (change) - the user orders' or filters' model, a
     // tree's controller -: refused on a closed form before it runs, the Promise the one of these groups' request in
     // flight (requests); requests are answered in order, so the latest one covers every group named
     private JavaScriptObject getPromise(List<GGroupObject> groups, NativeSIDMap<GGroupObject, Long> requests, Runnable change) {
@@ -642,6 +638,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             else
                 call.onCancel();
         });
+    }
+
+    @Override
+    public JavaScriptObject changeUserOrders(List<GGroupObject> groups, Runnable change) {
+        return getPromise(groups, pendingChangeOrdersRequests, change);
     }
 
     @Override
@@ -1154,25 +1155,18 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // ... its USER FILTERS - their model, what draws each FILTER and the FILTERS box, and the input of whoever
         // draws what the box holds, given to what draws the rows (GTableController.bindFilter) -
         // (GReactFormData.createFiltersControllers): the platform's rows - of a FILTER, of the box - only where its
-        // toolbar shows the filters, and no input then where it would draw the box; then what the rows give for its
-        // groups - each group's controller and what shows their user orders, one for all of them -, and each group's
-        // own
+        // toolbar shows the filters, and no input then where it would draw the box
         GReactFormData.FiltersControllers filters = reactData.createFiltersControllers(table, rows, this, toggle,
                 table.toolbar.showFilters ? new GPlatformFilterRows(this, rows, toggle) : GReactFormData.PlatformFilters.NONE);
         if (filters.input != null)
             rows.bindFilter(filters.input);
-        GUserOrdersController userOrders = rows.getUserOrdersController();
-        GUserOrdersController orders = reactData.createOrdersController(table, () -> {
-            if (!table.orders.isInForm())
-                return GUserOrdersController.NONE;
-            GPlatformOrdersController controller = new GPlatformOrdersController(this, table, rows);
-            platformOrdersControllers.put(table, controller);
-            return controller;
-        });
-        for (GGroupObject group : table.getGroups()) {
-            initializeGroupControllers(group, rows.getGroupController(group), userOrders, filters.userFilters);
-            userOrdersControllers.get(group).add(orders);
-        }
+        // ... and its USER ORDERS - their model, the rows' indicators and the editor where the design places it
+        GReactFormData.OrdersControllers orders = reactData.createOrdersControllers(table, rows, this,
+                userOrders -> new GPlatformOrdersController(formLayout, table.orders, rows, userOrders));
+        if (orders.editor != null)
+            rows.bindOrders(orders.editor);
+        for (GGroupObject group : table.getGroups())
+            initializeGroupControllers(group, rows.getGroupController(group), orders.userOrders, filters.userFilters);
     }
     // A TABLE of its KIND: its toolbar and what draws its rows, each of the kind the projection answers, the platform's
     // made only then (GReactFormData's create* factories), given back - what draws the rows and the toolbar - for what
@@ -1204,16 +1198,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     // ... and a group's OWN controllers, once what draws its rows is made: the form's controller of it, what draws its
     // rows gives it - its rows' part where React draws them, else the platform's table (GTableController
-    // .getGroupController) -, a panel group's in PANEL view; what shows its user orders and its user filters, settled
+    // .getGroupController) -, a panel group's in PANEL view; the models of its user orders and user filters, settled
     // by its table (userOrders, userFilters) - a list's group's, a tree's for all its groups -, none in PANEL view; and
     // where React draws the rows and the platform its platform-drawn properties into each of them - the only rows such
     // a property is drawn in (FormView.isPlatformDrawn) -, the controller of those, made before the properties, whose
     // controller it is (getPlatformPropertyController)
     private void initializeGroupControllers(GGroupObject group, GGroupController controller, GUserOrdersController userOrders, GUserFiltersController userFilters) {
         groupControllers.put(group, controller);
-        ArrayList<GUserOrdersController> orders = new ArrayList<>();
-        orders.add(userOrders);
-        userOrdersControllers.put(group, orders);
+        userOrdersControllers.put(group, userOrders);
         userFiltersControllers.put(group, userFilters);
         for (GPropertyDraw draw : form.propertyDraws)
             if (draw.groupObject == group && draw.isPlatformDrawnPerRow()) {
@@ -1481,20 +1473,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         fc.objects.foreachEntry((key, value) -> getGroupController(key).updateCurrentKey(value));
     }
 
-    // the orders the server reports for a group, handed to what shows them only when they are other orders
+    // before the tables update: a pivot starts with the group's reported sortings
     private void applyOrderChanges(GFormChanges fc) {
-        fc.userOrders.foreachEntry((group, orders) -> {
-            if (!equalOrders(orders, currentOrders.get(group))) {
-                currentOrders.put(group, orders);
-                for (GUserOrdersController controller : userOrdersControllers.get(group))
-                    controller.updateOrders(group, orders);
-            }
-        });
-    }
-
-    // the same orders in another priority are other orders
-    private static boolean equalOrders(LinkedHashMap<Column, Boolean> orders, LinkedHashMap<Column, Boolean> current) {
-        return current != null && new ArrayList<>(orders.entrySet()).equals(new ArrayList<>(current.entrySet()));
+        fc.userOrders.foreachEntry((group, orders) -> userOrdersControllers.get(group).updateOrders(group, orders));
     }
 
     // filters equal to the ones the client has are shown already: a condition the user is editing stays as it is;
@@ -1541,7 +1522,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
 
         tableControllers.foreachValue(table -> table.update(requestIndex, fc));
-        platformOrdersControllers.foreachValue(GPlatformOrdersController::update);
 
         platformRowsPanelControllers.foreachValue(GPlatformRowsPanelController::update);
 
@@ -1687,9 +1667,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     private void modifyFormChangesWithChangeOrdersAsyncs(final long currentDispatchingRequestIndex, final GFormChanges fc) {
         pendingChangeOrdersRequests.foreachEntry((group, requestIndex) -> {
-            if (requestIndex <= currentDispatchingRequestIndex)
-                pendingChangeOrdersRequests.remove(group);
-            else
+            if (requestIndex > currentDispatchingRequestIndex)
                 fc.userOrders.remove(group);
         });
     }
@@ -2820,49 +2798,20 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
     }
 
-    // a group's user orders as a client sets them - a header's, of its column's group -; true - ascending. A header
-    // only asks for them, as the form keeps them: what shows them is told of other ones (changeOrders) and shows them as
-    // it shows reported ones
-    public long changeOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
-        return applyOrders(Collections.singletonList(group), orders);
-    }
-
-    // ... and the user orders of a TABLE's groups as a client states them - a grid's group's, or a tree's, one list for
-    // all its groups -, its list stated again too: the server's may be another one than the form has, an action in the
-    // same batch sorting the group, or a request of the batch lost (GReactFormData.Verbs)
+    // the user orders as the table's model sends them - one group's or the whole tree's, each group's in its
+    // priority order, all in one request
     @Override
-    public JavaScriptObject changeOrders(List<GGroupObject> groups, LinkedHashMap<Column, Boolean> orders) {
-        return requestPromise(call -> {
-            if (groups.isEmpty())
-                call.onCancel();
-            else
-                call.onSuccess(applyOrders(groups, orders));
-        });
-    }
-
-    // ... either of them: each group's its own sortings, of its properties, shown at once, and all of them sent whole in
-    // one request, as the groups' user filters are (applyCurrentFilters)
-    private long applyOrders(List<GGroupObject> groups, LinkedHashMap<Column, Boolean> orders) {
+    public void changeOrders(List<GGroupObject> groups, Function<GGroupObject, LinkedHashMap<Column, Boolean>> orders) {
         Map<Integer, List<GPropertyOrderDTO>> sent = new LinkedHashMap<>();
         for (GGroupObject group : groups) {
-            LinkedHashMap<Column, Boolean> groupOrders = new LinkedHashMap<>();
             List<GPropertyOrderDTO> groupSent = new ArrayList<>();
-            for (Map.Entry<Column, Boolean> order : orders.entrySet())
-                if (order.getKey().property.groupObject == group) {
-                    groupOrders.put(order.getKey(), order.getValue());
-                    groupSent.add(new GPropertyOrderDTO(order.getKey().property.ID, order.getKey().columnKey, order.getValue()));
-                }
-            if (!equalOrders(groupOrders, currentOrders.get(group))) {
-                currentOrders.put(group, groupOrders);
-                for (GUserOrdersController controller : userOrdersControllers.get(group))
-                    controller.changeOrders(group, groupOrders);
-            }
+            for (Map.Entry<Column, Boolean> order : orders.apply(group).entrySet())
+                groupSent.add(new GPropertyOrderDTO(order.getKey().property.ID, order.getKey().columnKey, order.getValue()));
             sent.put(group.ID, groupSent);
         }
         long requestIndex = asyncResponseDispatch(new SetPropertyOrders(sent));
         for (GGroupObject group : groups)
             pendingChangeOrdersRequests.put(group, requestIndex);
-        return requestIndex;
     }
 
     @Override
@@ -2870,10 +2819,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return GPropertyDraw.getColumnKeys(property, currentGridObjects);
     }
 
-    @Override
-    public LinkedHashMap<Column, Boolean> getOrders(GGroupObject group) {
-        LinkedHashMap<Column, Boolean> orders = currentOrders.get(group);
-        return orders != null ? orders : new LinkedHashMap<>();
+    public GUserOrdersController getUserOrdersController(GGroupObject group) {
+        return userOrdersControllers.get(group);
     }
 
     // the user filters of a table's groups as its model sends them (GUserFiltersController) - a group's, or a tree's,
@@ -3316,7 +3263,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // the same for the table views (grid / pivot / calendar / custom / map and the tree table) - each of them
         // registers in that list too, and each of them holds this form controller
         tableControllers.foreachValue(GTableController::destroy);
-        platformOrdersControllers.foreachValue(GPlatformOrdersController::destroy);
 
         FormDispatchAsync closeDispatcher = dispatcher;
         Scheduler.get().scheduleDeferred(() -> {
@@ -3454,7 +3400,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return FocusUtils.focusNextElement(formLayout.getElement(), reason, forward);
     }
 
-    // the answer to a request of the form's: the request over, the expansions and the filters it was asked for no more
+    // the answer to a request of the form's: the request over, the expansions, orders and filters it was asked for no more
     // pending - its Promise, if a view's call returned one, resolved after that (GwtActionDispatcher.finishRequest)
     private class ServerResponseCallback extends GwtActionDispatcher.ServerResponseCallback {
         private long requestIndex; // the request's, which its answer names
@@ -3475,6 +3421,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 pendingExpandRequests.foreachEntry((group, pendingIndex) -> {
                     if (pendingIndex <= requestIndex)
                         pendingExpandRequests.remove(group);
+                });
+                pendingChangeOrdersRequests.foreachEntry((group, pendingIndex) -> {
+                    if (pendingIndex <= requestIndex)
+                        pendingChangeOrdersRequests.remove(group);
                 });
                 pendingChangeFiltersRequests.foreachEntry((group, pendingIndex) -> {
                     if (pendingIndex <= requestIndex)

@@ -124,7 +124,7 @@ public final class GReactCustom extends GPagedListView {
     }
     @Override
     public void updateOrders() {
-        state.getTableController().getUserOrdersController().updateOrders(grid.groupObject, form.getOrders(grid.groupObject));
+        state.getTableController().getOrdersView().changed();
     }
     @Override
     public void changeViewFilters(List<GPropertyFilter> conditions) {

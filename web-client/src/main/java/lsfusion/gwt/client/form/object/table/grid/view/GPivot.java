@@ -361,16 +361,11 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         // is ascending, as an order is
         Map<Column, String> orderCaptionMap = new HashMap<>();
         columnMap.foreachEntry((key, value) -> orderCaptionMap.putIfAbsent(value, key));
-        for(Map.Entry<Column, Boolean> order : form.getOrders(gridController.groupObject).entrySet()) {
-            String caption = orderCaptionMap.get(order.getKey());
-            if(caption == null)
-                continue;
-            if(contains(measures, caption)) {
-                sortCols.push(createSortCol(toJsArrayString(caption), order.getValue()));
-            } else {
-                sortCols.push(createSortCol(caption, order.getValue()));
-            }
-        }
+        form.getUserOrdersController(gridController.groupObject).forEachOrder((column, ascending) -> {
+            String caption = orderCaptionMap.get(column);
+            if (caption != null)
+                sortCols.push(createSortCol(contains(measures, caption) ? toJsArrayString(caption) : caption, ascending));
+        });
 
         config = getDefaultConfig(columns, splitCols, rows, splitRows, inclusions, sortCols, rendererName, aggregatorName, settings);
     }

@@ -115,7 +115,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         setRowChangedHandler((row, prevRow, reason, event) -> updateRowColumn(prevRow, -2, reason, event));
         setColumnChangedHandler((col, prevCol, reason, event) -> updateRowColumn(-2, prevCol, reason, event));
 
-        sortableHeaderManager = new GGridSortableHeaderManager(form, false) {
+        sortableHeaderManager = new GGridSortableHeaderManager(form::getUserOrdersController, false) {
             @Override
             protected Column getColumn(int column) {
                 return column >= 0 && column < getColumnCount() ? new Column(getProperty(column), getColumnKey(column)) : null;
@@ -1152,7 +1152,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     }
 
     public LinkedHashMap<Column, Boolean> getOrders() {
-        return form.getOrders(groupObject);
+        return form.getUserOrdersController(groupObject).getOrders(groupObject);
     }
 
     public boolean userPreferencesSaved() {

@@ -479,9 +479,10 @@ public class GFormState {
     // for an apply (filtersManual, filtersPending)
     // - changeOrders and changeFilters take them back
     private void writeLists(JavaScriptObject node, GGridProperty table) {
-        GUserFiltersController userFilters = form.getUserFiltersController(table.getGroups().get(0));
+        GGroupObject group = table.getGroups().get(0);
+        GUserFiltersController userFilters = form.getUserFiltersController(group);
         Predicate<GPropertyDraw> listed = property -> isNamed(property) && isProjectableCondition(property);
-        setField(node, "orders", writeOrders(table, form, this::isNamed, model));
+        setField(node, "orders", writeOrders(table, form.getUserOrdersController(group), this::isNamed, model));
         setField(node, "orderProperties", getOrderProperties(model, table, this::isNamed));
         setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON, model));
         setField(node, "filterProperties", getFilterProperties(model, table, listed, GValueFormat.JSON));

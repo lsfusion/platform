@@ -12,7 +12,6 @@ import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +26,7 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
     private Column price, name, sku, line;
     private List<Column> columns;
     // the orders the form has, by group
-    private Map<GGroupObject, LinkedHashMap<Column, Boolean>> formOrders;
+    private GUserOrdersController gridOrders, treeOrders;
     // the group and the orders a click asked for
     private GGroupObject askedGroup;
     private LinkedHashMap<Column, Boolean> asked;
@@ -46,16 +45,15 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
         sku = column(items, 22, true); // a column the design says not to sort by
         line = column(lines, 23, false); // a tree's header has columns of another group too
         columns = Arrays.asList(price, name, sku, line);
-        formOrders = new HashMap<>();
         askedGroup = null; asked = null;
-        manager = new GGridSortableHeaderManager(null, false) {
-            protected LinkedHashMap<Column, Boolean> getOrders(GGroupObject group) {
-                LinkedHashMap<Column, Boolean> orders = formOrders.get(group);
-                return orders != null ? orders : new LinkedHashMap<>();
-            }
-            protected void changeOrders(GGroupObject group, LinkedHashMap<Column, Boolean> orders) {
-                askedGroup = group; asked = orders;
-            }
+        GUserOrdersController.Transport transport = (groups, orders) -> {
+            assertEquals(1, groups.size());
+            askedGroup = groups.get(0);
+            asked = orders.apply(askedGroup);
+        };
+        gridOrders = new GUserOrdersController(items.grid.getGroups(), transport);
+        treeOrders = new GUserOrdersController(lines.parent.getGroups(), transport);
+        manager = new GGridSortableHeaderManager(group -> group == items ? gridOrders : treeOrders, false) {
             protected Column getColumn(int column) {
                 return column >= 0 && column < columns.size() ? columns.get(column) : null;
             }
@@ -88,7 +86,7 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
     }
 
     public void testTheFormsSortingsAreShown() {
-        formOrders.put(items, orders(price, true, name, false));
+        gridOrders.updateOrders(items, orders(price, true, name, false));
         assertEquals(Boolean.TRUE, manager.getSortDirection(0));
         assertEquals(Boolean.FALSE, manager.getSortDirection(1));
         assertNull(manager.getSortDirection(2));
@@ -98,15 +96,17 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
 
     // a sorting on a column the user may not sort by is shown as the form has it
     public void testASortingOnANoSortColumnIsShown() {
-        formOrders.put(items, orders(sku, false));
+        gridOrders.updateOrders(items, orders(sku, false));
         assertEquals(Boolean.FALSE, manager.getSortDirection(2));
     }
 
     public void testAClickAsksForItsSortingsAndDoesNotShowThemItself() {
-        formOrders.put(items, orders(price, true));
+        gridOrders.updateOrders(items, orders(price, true));
         manager.changeOrder(name, GOrder.REPLACE);
         assertSame(items, askedGroup);
         assertEquals(orders(name, true), asked);
+        assertEquals(Boolean.TRUE, manager.getSortDirection(1)); // the model shows it at once
+        gridOrders.updateOrders(items, orders(price, true)); // the header keeps no sorting of its own
         assertEquals(Boolean.TRUE, manager.getSortDirection(0));
         assertNull(manager.getSortDirection(1));
     }
@@ -121,15 +121,16 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
     }
 
     public void testAClickOnTheSortedColumnTurnsIt() {
-        formOrders.put(items, orders(price, true));
+        gridOrders.updateOrders(items, orders(price, true));
         manager.headerClicked(0, false, false);
         assertEquals(orders(price, false), asked);
     }
 
     public void testCtrlAndShiftClicksAddTurnAndRemove() {
-        formOrders.put(items, orders(price, true));
+        gridOrders.updateOrders(items, orders(price, true));
         manager.headerClicked(1, true, false);
         assertEquals(inOrder(orders(price, true, name, true)), inOrder(asked));
+        gridOrders.updateOrders(items, orders(price, true));
         manager.headerClicked(0, true, false);
         assertEquals(orders(price, false), asked);
         manager.headerClicked(0, false, true);
@@ -143,8 +144,8 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
         main.main = true;
         items.grid.orders.container = main;
         lines.parent.orders.container = main;
-        formOrders.put(items, orders(price, true));
-        formOrders.put(lines, orders(line, false));
+        gridOrders.updateOrders(items, orders(price, true));
+        treeOrders.updateOrders(lines, orders(line, false));
         manager.headerClicked(0, false, false);
         manager.headerClicked(1, true, false);
         manager.headerClicked(0, true, false);
@@ -158,8 +159,8 @@ public class GGridSortableHeaderManagerTest extends GWTTestCase {
     // a column of another group - a tree's header has the columns of all its groups - asks for that group's orders,
     // and leaves the others' as they are
     public void testAClickAsksForTheOrdersOfItsColumnsGroup() {
-        formOrders.put(items, orders(price, true));
-        formOrders.put(lines, orders());
+        gridOrders.updateOrders(items, orders(price, true));
+        treeOrders.updateOrders(lines, orders());
         manager.headerClicked(3, true, false);
         assertSame(lines, askedGroup);
         assertEquals(orders(line, true), asked);

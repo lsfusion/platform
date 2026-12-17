@@ -74,7 +74,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
         });
 
         // a tree has no columns of a property: a column is its property's, of the group the property is of
-        sortableHeaderManager = new GGridSortableHeaderManager(form, true) {
+        sortableHeaderManager = new GGridSortableHeaderManager(form::getUserOrdersController, true) {
             @Override
             protected lsfusion.gwt.client.form.view.Column getColumn(int column) {
                 GPropertyDraw property = column >= 0 && column < getColumnCount() ? getTreeGridColumn(column).getColumnProperty() : null;

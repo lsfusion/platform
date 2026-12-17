@@ -7,6 +7,7 @@ import lsfusion.gwt.client.form.filter.user.controller.GFilterInputController;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
+import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.view.Column;
@@ -45,17 +46,24 @@ public interface GTableController {
     // where React draws the rows
     void bindFilter(GFilterInputController filter);
 
-    // ... and what the form takes of them for the table's groups, as it sets the table up: the form's controller of
-    // each group - a table of the platform's itself, the group's rows' part where React draws the rows -, and what
-    // shows the groups' user orders - a table of the platform's, whose header shows them, the part of its own beside
-    // the rows React draws - (GFormController.initializeTable)
+    // ... and the rows' view of the sortings - the platform's header or the part beside the rows React draws -,
+    // with the platform's ORDERS editor, where there is one, driven with the table as the filter input is
+    GUserOrdersController.View getOrdersView();
+    void bindOrders(OrdersEditor editor);
+
+    interface OrdersEditor extends GUserOrdersController.View {
+        void update();
+        void setVisible(boolean visible);
+        void destroy();
+    }
+
+    // the form's controller of each group - the platform's table itself, or the group's rows' part
     GGroupController getGroupController(GGroupObject group);
-    GUserOrdersController getUserOrdersController();
 
     // ===== what the form asks of every table's rows alike, whoever draws them (GFormController.tableControllers): the
     // delta applied, its index and its changes given - a table of the platform's draws it; the rows React draws only
-    // tell the filter input controller given to them, the projection publishing what React draws -; the form closing -
-    // what either keeps for the life of the page let go of: a table's views, the filter input controller -; and the
+    // tell the filters and orders given to them, the projection publishing what React draws -; the form closing -
+    // what either keeps for the life of the page let go of: a table's views, the filters and orders -; and the
     // user preferences of the table's views, a platform grid's only
     void update(long requestIndex, GFormChanges fc);
     void destroy();
