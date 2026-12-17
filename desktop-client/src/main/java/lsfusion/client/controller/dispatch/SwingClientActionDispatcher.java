@@ -568,13 +568,9 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
     }
 
     private void beep(RawFileData rawFile, Runnable onEnd) {
-        File file = null;
         try {
             //support only .wav files
-            file = File.createTempFile("beep", getExtension(rawFile.getBytes()));
-            rawFile.write(file);
-
-            AudioInputStream audioIn = AudioSystem.getAudioInputStream(file.toURI().toURL());
+            AudioInputStream audioIn = AudioSystem.getAudioInputStream(rawFile.getInputStream());
             Clip clip = AudioSystem.getClip();
             clip.open(audioIn);
             if (clip.getFrameLength() == 0) { // a clip with no frames never stops
@@ -592,8 +588,6 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
             clip.start();
         } catch (Exception e) {
             throw Throwables.propagate(e);
-        } finally {
-            BaseUtils.safeDelete(file);
         }
     }
 
@@ -649,10 +643,6 @@ public abstract class SwingClientActionDispatcher implements ClientActionDispatc
     @Override
     public void addCleanListener(ICleanListener daemonTask) {
         MainFrame.instance.cleanListeners.add(daemonTask);
-    }
-
-    private String getExtension(byte[] file) {
-        return file[0] == 73 && file[1] == 68 && file[2] == 51 ? ".mp3" : ".wav";
     }
 
     public AsyncFormController getAsyncFormController(long requestIndex) {
