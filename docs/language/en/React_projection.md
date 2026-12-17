@@ -296,7 +296,7 @@ function HeaderCell({ column }) {
 }
 ```
 
-A panel property's entry carries none of them: a panel is laid out by its containers.
+A panel property's entry carries none of them: a panel is laid out by its containers. The entry of a column the platform draws in each row ([`NOCUSTOM`](React_platform_components.md#live-editor)) carries all of them but `focusable`: the view lays out the cell the platform's editor is placed in, and its keys do not stop on that column.
 
 The column entry of a table property the view draws also says what the platform's grid does on the column:
 

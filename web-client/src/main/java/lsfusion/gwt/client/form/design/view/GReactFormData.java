@@ -3177,22 +3177,10 @@ public class GReactFormData {
         String getKind() {
             return "column";
         }
-        // ... its layout in the platform's grid, the design resolved as the grid resolves it: the width of a value -
-        // charWidth / valueWidth, else its type's -, as a CSS length, which follows the font as the grid's does
-        // (GGridPropertyTable.getColumnBaseWidth); the share of the free width it takes, where it takes one; whether it
-        // stays in sight on a sideways scroll; the value's alignment - the design's, else its type's -, where it is not
-        // the start; and whether the grid's keys skip it (emitFocusable, the form's state's too). Each is absent at its
-        // default, the width having none. No reader brings any of it: the language has no option of these that depends
-        // on the data
+        // ... its layout in the platform's grid (emitColumnLayout), and whether the grid's keys skip it (emitFocusable,
+        // the form's state's too)
         void emitLayout(JavaScriptObject entry) {
-            setField(entry, "width", property.getValueWidth(null, true, true).getString());
-            double flex = property.getFlex(RendererType.GRID);
-            if (flex > 0)
-                setField(entry, "flex", flex);
-            setFlag(entry, "sticky", property.sticky);
-            GFlexAlignment align = property.getHorzTextAlignment();
-            if (align != GFlexAlignment.START)
-                setField(entry, "align", align.name().toLowerCase());
+            emitColumnLayout(entry, property);
             emitFocusable(entry, property);
         }
         void writeCell(GGroupObjectValue key) {
@@ -3346,9 +3334,12 @@ public class GReactFormData {
         PlatformColumnEntry(RowsPart rowsPart, GPropertyDraw property, PlatformProperty platform) {
             super(rowsPart.node, property, platform);
         }
-        // what the property is - not what a change of it does: no call reaches it, the platform's cell changes it
+        // what the property is - not what a change of it does: no call reaches it, the platform's cell changes it -, and
+        // its layout in the platform's grid: the view lays out the cell the platform's renderer is placed in. Not
+        // whether the grid's keys skip it: no key of the view stops on a column the platform draws
         void emit(JavaScriptObject entry) {
             emitPropertyFacts(entry, property, GValueFormat.JS);
+            emitColumnLayout(entry, property);
         }
         String getKind() {
             return "column";
@@ -3382,6 +3373,23 @@ public class GReactFormData {
         public void updateLabel(GExtraLabelReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
             platform.updateLabel(reader, delivered, partial);
         }
+    }
+
+    // a column's layout in the platform's grid, the design resolved as the grid resolves it: the width of a value -
+    // charWidth / valueWidth, else its type's -, as a CSS length, which follows the font as the grid's does
+    // (GGridPropertyTable.getColumnBaseWidth); the share of the free width it takes, where it takes one; whether it stays
+    // in sight on a sideways scroll; the value's alignment - the design's, else its type's -, where it is not the start.
+    // Each is absent at its default, the width having none. No reader brings any of it: the language has no option of
+    // these that depends on the data
+    private static void emitColumnLayout(JavaScriptObject entry, GPropertyDraw property) {
+        setField(entry, "width", property.getValueWidth(null, true, true).getString());
+        double flex = property.getFlex(RendererType.GRID);
+        if (flex > 0)
+            setField(entry, "flex", flex);
+        setFlag(entry, "sticky", property.sticky);
+        GFlexAlignment align = property.getHorzTextAlignment();
+        if (align != GFlexAlignment.START)
+            setField(entry, "align", align.name().toLowerCase());
     }
 
     // the name a view has for a component - in `data`, on the controller and in a <Platform> alike, null for one with

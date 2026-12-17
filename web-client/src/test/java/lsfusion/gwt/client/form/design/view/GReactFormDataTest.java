@@ -3470,12 +3470,25 @@ public class GReactFormDataTest extends GWTTestCase {
 
     // a column's layout in the platform's grid (N116, G2): its width as a CSS length, always; its flex only where it
     // takes a share of the free width; sticky only where it stays in sight; its value's alignment only where it is not
-    // the start; focusable only where the grid's keys skip it - a column's alone, a panel property's entry has none of them
+    // the start; focusable only where the grid's keys skip it - a column's alone, a panel property's entry has none of them.
+    // A column the platform draws in each row has its layout too, but for focusable: the view lays out the cell its
+    // renderer is placed in, and no key of the view stops on it
     public void testAColumnSaysItsLayoutInThePlatformsGrid() {
+        GPropertyDraw[] placed = new GPropertyDraw[1];
         Fixture f = new Fixture(r -> {
             r.price.setFlex(2); r.price.sticky = true; r.price.valueAlignmentHorz = GFlexAlignment.END;
             r.quantity.focusable = false;
+            placed[0] = r.property(44, "memo", r.group, true, r.a);
+            placed[0].platformDrawn = true;
+            placed[0].setFlex(3); placed[0].sticky = true; placed[0].valueAlignmentHorz = GFlexAlignment.CENTER;
+            placed[0].focusable = false;
         });
+        JavaScriptObject memo = field(f.node(), "memo");
+        assertEquals("string", typeOf(memo, "width"));
+        assertEquals(3.0, number(memo, "flex"));
+        assertTrue(flag(memo, "sticky"));
+        assertEquals("center", text(memo, "align"));
+        assertEquals("undefined", typeOf(memo, "focusable"));
         JavaScriptObject price = field(f.node(), "price"), quantity = field(f.node(), "quantity");
         assertEquals("string", typeOf(price, "width"));
         assertEquals(2.0, number(price, "flex"));

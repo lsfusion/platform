@@ -612,10 +612,8 @@ function UiRtTable({ node, member, form, batch, platformPrefix, commands, stale 
         observer.observe(box);
         return () => observer.disconnect();
     }, []);
-    // GAP: the entry of a column the platform draws in each row (NOCUSTOM) carries none of its layout - the view still
-    // lays out the cell the platform's renderer is placed in, so its width is the view's own
     const px = v => typeof v === 'number' ? v + 'px' : v;
-    const baseOf = column => px(widths[column.name] || (options && options.widths && options.widths[column.name]) || column.entry.width || 140);
+    const baseOf = column => px(widths[column.name] || (options && options.widths && options.widths[column.name]) || column.entry.width);
     const flexOf = column => widths[column.name] ? 0 : column.entry.flex || 0;
     const flexes = columns.reduce((sum, c) => sum + flexOf(c), 0);
     const free = 'max(0px, ' + boxWidth + 'px - (' + columns.map(baseOf).join(' + ') + '))';
