@@ -199,3 +199,31 @@ testPoolTakesTheUsersCode 'A call made by a session of the pool sees the code sa
         hucDropUser('hucCoded');
     }
 }
+
+// a session of the pool that refuses to cancel the changes of the call it served is closed : the call after it does not
+// see them. The call marks its own session so, as a session in a transaction told not to cancel in it is
+// (DataSession.cancelSession)
+hucLeft = DATA LOCAL STRING ();
+hucRefuseCancel INTERNAL 'lsfusion.tests.RefuseCancelOfAPISessionAction' ();
+hucWaitRefused INTERNAL 'lsfusion.tests.RefuseCancelOfAPISessionAction' (BOOLEAN);
+hucLeave () {
+    hucLeft() <- 'left';
+    hucRefuseCancel();
+}
+hucReadLeft () {
+    RETURN OVERRIDE hucLeft(), 'nothing';
+}
+
+testPoolTakesNoSessionLeftUncancelled 'A call is made by no session of the pool that kept the changes of the call before' () {
+    hucNewUser('hucUncancelled');
+    TRY {
+        hucCall('HttpUserContext.hucLeave');
+        assertTrue(statusHttp() = 200, 'A call of the user answered ' + (OVERRIDE STRING(statusHttp()), 'nothing'));
+        hucWaitRefused(TRUE);
+
+        hucCall('HttpUserContext.hucReadLeft');
+        hucAnswered('nothing', 'A call after a call whose changes were not cancelled');
+    } FINALLY {
+        hucDropUser('hucUncancelled');
+    }
+}
