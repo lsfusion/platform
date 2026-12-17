@@ -520,16 +520,29 @@ it; the server now refuses it, as it refuses `ACTIVATE TAB` and `COLLAPSE` there
 ### R2. React mirrors the platform
 
 A React counterpart of a platform view follows the platform's mechanics for the capabilities it supports (what it does
-not support is refused, X3): it gets all, and only, the data the server sends for its container — not the static
-design, which the view's author knows —, and keeps its state where the platform keeps it, with the same defaults and the
-same pending path. Behaviour does not depend on who draws the component. The platform's built-in behaviour stays as on
-master wherever React does not replace it: a form with no custom view behaves as before the change.
+not support is refused, X3): it gets the data the server sends for its container, and keeps its state where the
+platform keeps it, with the same defaults and the same pending path. Behaviour does not depend on who draws the
+component. The platform's built-in behaviour stays as on master wherever React does not replace it: a form with no
+custom view behaves as before the change.
+
+What else a view is told is a fact the platform's own view of the component uses, or a call of the view depends on, and
+which the view cannot get from its public contract — the value, another field, its own state, the options the form
+gives it: whatever depends on the data or the session, and whatever the platform resolves and no author writes (a
+class's default width and alignment, the user's formats and settings, the design resolved over modules). A plain fact
+of the form's own design (`QUICKFILTER`) is told only where a component that knows no form needs it to mirror the
+platform. A fact is one field — no second encoding of it (a selection's `value`, read from its options, is the one
+kept: the contract every view reads a value by) —, an optional one absent at its default, and goes only to a reader
+that can act on it: a column the platform draws has no member, so its entry gets no facts of a change. Not told: what
+the view decides itself (its focus, a search over its rows) and the look its CSS owns; what is costly or rarely needed
+is asked by a call (`format`, `getValues`), not sent.
 
 *Why:* a React view replaces a platform view transparently; a difference is a second behaviour to document and test.
+A field nobody needs, or one the view has already, is a second contract to keep.
 
 *Example:* `090e625cac` — React's grid selects rows and columns by the platform table's rules (`GGridSelection`,
 taken out of the table by `6de19adf57`), keeps the state where the table keeps it and goes the form's pending path; a
-first version wrote the selected rows its own way.
+first version wrote the selected rows its own way. `ea4a4fd85b` — an entry says what it is (`kind`) and drops what no
+reader acts on: an action's value and type, `askConfirm: false`, the change facts of a column the platform draws.
 
 ### R3. The projection's contract
 
