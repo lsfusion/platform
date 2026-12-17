@@ -12,6 +12,7 @@ import com.google.gwt.core.client.UnsafeNativeLong;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.Node;
+import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.Event;
@@ -34,6 +35,7 @@ import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.base.GAsync;
 import lsfusion.gwt.client.form.property.panel.view.ActionOrPropertyValueController;
 import lsfusion.gwt.client.base.GwtClientUtils;
+import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.base.result.ListResult;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.size.GSize;
@@ -45,6 +47,7 @@ import lsfusion.gwt.client.base.view.SizedWidget;
 import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.base.view.grid.cell.Cell;
 import lsfusion.gwt.client.base.view.popup.PopupMenuItem;
+import lsfusion.gwt.client.base.view.popup.PopupMenuPanel;
 import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
@@ -655,13 +658,9 @@ public class GFormControllerTest extends GWTTestCase {
     }
     // ... and the requests of a group's current object and sortings, answered apart from other tests' forms
     private GroupServer groups() {
-        return groups(tree -> { });
-    }
-    private GroupServer groups(Consumer<GTreeGroup> design) {
         GForm form = form("groups");
         form.sessionID = "groups" + (++groupsForms);
         GTreeGroup tree = platformTree(form);
-        design.accept(tree);
         for (int id : new int[] {90, 100}) {
             GGroupObject group = new GGroupObject();
             group.ID = id; group.nativeSID = "g" + id; group.sID = "g" + id; group.viewType = GClassViewType.LIST;
@@ -2823,8 +2822,7 @@ public class GFormControllerTest extends GWTTestCase {
         orders.nativeSID = "c" + orders.ID;
         orders.sID = "ORDERS(" + table.match(grid -> grid.groupObject.sID, tree -> "TREE " + tree.name) + ")";
         layout(orders);
-        orders.container = table.container;
-        table.container.children.add(orders);
+        table.container.add(orders);
     }
     private static native GPlatformOrdersController ordersEditor(GTableController rows) /*-{
         return rows.@lsfusion.gwt.client.form.object.table.controller.GPlatformTableController::ordersEditor;
@@ -2856,7 +2854,7 @@ public class GFormControllerTest extends GWTTestCase {
         GPlatformOrdersController orders = ordersEditor(tableController(controller, table));
         try {
             orders.showMenu();
-            PopupMenuItem item = selectedOrder(orders);
+            PopupMenuItem item = selectedOrder(ordersMenu(orders));
             assertTrue(item.isAttached());
             controller.getFormLayout().setShowIfVisible(table.orders, false);
             controller.applyRemoteChanges(new GFormChanges(), 4);
@@ -2868,47 +2866,70 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
-    // an ORDERS editor changes one column over the form's whole state: an unshown column sorting keeps its place,
-    // a noSort order of another tree group stays, and taking the visible order off sends the hidden one too.
+    private static FlexPanel orderChips(GFormController controller, GGridProperty table) {
+        FlexPanel editor = (FlexPanel) controller.getFormLayout().getBaseComponentViews().get(table.orders).getShowingWidget();
+        return (FlexPanel) editor.getWidget(0);
+    }
+
+    // The last level gives the tree one column. The top level's second property is still available
+    // to filters, and its sorting keeps its priority when the user turns or removes the visible one.
     public void testAnOrdersEditorKeepsSortingsItDoesNotShow() {
-        GroupServer groups = groups(GFormControllerTest::placeOrders);
-        GFormController controller = groups.controller;
+        GFormController controller = catalogTree(form -> {
+            form.sessionID = "treeOrders" + (++groupsForms);
+            GGroupObject group = form.groupObjects.get(0);
+            placeOrders(group.parent);
+            form.propertyDraws.get(1).noSort = true;
+            GPropertyDraw rank = column(form, 21, "rank", group);
+            rank.cellType = rank.valueType;
+        });
+        server = new GroupServer(controller);
         GForm form = controller.getForm();
         GGroupObject group = form.groupObjects.get(0), other = form.groupObjects.get(1);
-        GPropertyDraw property = form.propertyDraws.get(0), noSort = form.propertyDraws.get(1);
-        noSort.noSort = true;
-        Column visible = new Column(property, GGroupObjectValue.EMPTY);
-        GGroupObjectValue columnKey = new GGroupObjectValue(other.ID, 1);
-        Column hidden = new Column(property, columnKey);
+        GPropertyDraw rank = form.getProperty(21);
+        Column visible = new Column(form.propertyDraws.get(0), GGroupObjectValue.EMPTY);
+        Column hidden = new Column(rank, GGroupObjectValue.EMPTY);
+        Column noSort = new Column(form.propertyDraws.get(1), GGroupObjectValue.EMPTY);
         LinkedHashMap<Column, Boolean> initial = new LinkedHashMap<>(), otherOrders = new LinkedHashMap<>();
-        initial.put(visible, true);
         initial.put(hidden, false);
-        otherOrders.put(new Column(noSort, GGroupObjectValue.EMPTY), true);
+        initial.put(visible, true);
+        otherOrders.put(noSort, true);
         GFormChanges reported = new GFormChanges();
+        reported.properties.put(rank, new NativeHashMap<>());
         reported.userOrders.put(group, initial);
         reported.userOrders.put(other, otherOrders);
-        controller.applyRemoteChanges(reported, 0);
+        controller.applyRemoteChanges(reported, 2);
+
+        GTableController rows = tableController(controller, group.parent);
+        List<Pair<Column, String>> filters = rows.getFilterColumns(), sortings = rows.getOrderColumns();
+        assertEquals(3, filters.size());
+        assertEquals(hidden, filters.get(1).first);
+        assertEquals(2, sortings.size());
+        assertEquals(visible, sortings.get(0).first);
+        assertEquals(noSort, sortings.get(1).first);
+        FlexPanel chips = orderChips(controller, group.parent);
+        assertEquals(1, chips.getWidgetCount());
         GUserOrdersController model = controller.getUserOrdersController(group);
         assertSame(model, controller.getUserOrdersController(other));
-        GPlatformOrdersController editor = ordersEditor(tableController(controller, group.parent));
-        editor.changeOrder(visible, false);
-        SetPropertyOrders sent = (SetPropertyOrders) groups.actions.get(0);
+
+        ((FlexPanel) chips.getWidget(0)).getWidget(0).fireEvent(new ClickEvent() {});
+        SetPropertyOrders sent = (SetPropertyOrders) server.actions.get(0);
         assertEquals(Collections.singleton(group.ID), sent.orders.keySet());
         List<GPropertyOrderDTO> changed = sent.orders.get(group.ID);
         assertEquals(2, changed.size());
-        assertEquals(GGroupObjectValue.EMPTY, changed.get(0).columnKey);
+        assertEquals(rank.ID, changed.get(0).propertyID);
         assertFalse(changed.get(0).ascending);
-        assertEquals(columnKey, changed.get(1).columnKey);
+        assertEquals(visible.property.ID, changed.get(1).propertyID);
         assertFalse(changed.get(1).ascending);
         assertTrue(initial.get(visible)); // the form's former list was not mutated
         assertSame(otherOrders, model.getOrders(other));
-        editor.changeOrder(visible, null);
-        List<GPropertyOrderDTO> remaining = ((SetPropertyOrders) groups.actions.get(1)).orders.get(group.ID);
+
+        ((FlexPanel) chips.getWidget(0)).getWidget(1).fireEvent(new ClickEvent() {});
+        assertEquals(0, chips.getWidgetCount());
+        List<GPropertyOrderDTO> remaining = ((SetPropertyOrders) server.actions.get(1)).orders.get(group.ID);
         assertEquals(1, remaining.size());
-        assertEquals(columnKey, remaining.get(0).columnKey);
+        assertEquals(rank.ID, remaining.get(0).propertyID);
         assertFalse(remaining.get(0).ascending);
         assertEquals(Collections.singletonList(hidden), new ArrayList<>(model.getOrders(group).keySet()));
-        editor.destroy();
     }
 
     // A column offered by the open menu may have disappeared or acquired a descending sorting in the meantime.
@@ -2921,10 +2942,11 @@ public class GFormControllerTest extends GWTTestCase {
         GGroupObject group = columns.group;
         GUserOrdersController model = controller.getUserOrdersController(group);
         GPlatformOrdersController editor = ordersEditor(tableController(controller, group.grid));
+        PopupMenuPanel menu = ordersMenu(editor);
         try {
             editor.showMenu();
             columns.hide("price");
-            selectedOrder(editor).getCommand().execute();
+            selectedOrder(menu).getCommand().execute();
             assertTrue(model.getOrders(group).isEmpty());
 
             editor.showMenu();
@@ -2934,21 +2956,27 @@ public class GFormControllerTest extends GWTTestCase {
             orders.put(qty, false);
             reported.userOrders.put(group, orders);
             controller.applyRemoteChanges(reported, 3);
-            selectedOrder(editor).getCommand().execute();
-            assertEquals(Boolean.FALSE, model.getOrders(group).get(qty));
+            selectedOrder(menu).getCommand().execute();
+            assertEquals(Boolean.FALSE, model.getDirection(qty));
             assertTrue(server.actions.isEmpty());
 
             editor.showMenu();
-            selectedOrder(editor).getCommand().execute();
-            assertEquals(Boolean.TRUE, model.getOrders(group).get(new Column(columns.property("amount"), GGroupObjectValue.EMPTY)));
+            selectedOrder(menu).getCommand().execute();
+            assertEquals(Boolean.TRUE, model.getDirection(new Column(columns.property("amount"), GGroupObjectValue.EMPTY)));
             assertEquals(1, server.actions.size());
+
+            // All the remaining columns are sorted. The add button must not open an empty popup.
+            editor.showMenu();
+            assertFalse(menu.isShowing());
         } finally {
             editor.destroy();
         }
     }
-    private static native PopupMenuItem selectedOrder(GPlatformOrdersController editor) /*-{
+    private static native PopupMenuPanel ordersMenu(GPlatformOrdersController editor) /*-{
         var view = editor.@lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController::view;
-        var menu = view.@lsfusion.gwt.client.form.order.user.view.GOrdersView::menu;
+        return view.@lsfusion.gwt.client.form.order.user.view.GOrdersView::menu;
+    }-*/;
+    private static native PopupMenuItem selectedOrder(PopupMenuPanel menu) /*-{
         return menu.@lsfusion.gwt.client.base.view.popup.PopupMenuPanel::selectedItem;
     }-*/;
 
@@ -6110,7 +6138,7 @@ public class GFormControllerTest extends GWTTestCase {
         call(controller.controller, "changeObject", "items", objects(two)); // what a view has of a row it does not draw
         assertEquals(two, group.getRowKey(controller.getFullCurrentKey(price, GGroupObjectValue.EMPTY)));
         call(controller.controller, "changeOrders", "items", parse("[{\"property\": \"price\", \"desc\": true}]"));
-        assertEquals(Boolean.FALSE, controller.getUserOrdersController(group).getOrders(group).get(new Column(price, GGroupObjectValue.EMPTY)));
+        assertEquals(Boolean.FALSE, controller.getUserOrdersController(group).getDirection(new Column(price, GGroupObjectValue.EMPTY)));
         call(controller.controller, "changeManual", "items", true);
         assertTrue(controller.isManualUpdate(group));
     }

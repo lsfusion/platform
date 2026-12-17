@@ -135,14 +135,10 @@ reads rows around the current row.
 
 #### A group's sortings {#group-orders}
 
-For a group outside a tree, `orders` lists the group's sortings in priority order. A view gets this list in two places.
-
-- Where it draws the rows, `orders` is beside `list` and `keys`.
-- Where it draws `ORDERS(g)`, it gets `orders` even if the platform draws the rows.
-
-If the same view draws the rows and `ORDERS(g)`, it gets one list. A container holding only a panel property of the group gets neither the rows nor the sortings.
-
-Where the view gets `orders`, the field is always present. The list is empty when the group has no sortings. Each entry is an object with two fields.
+A view that draws the rows of a group not in a tree includes `orders` — the group's sortings, in priority order — beside
+`list` and `keys`. A view drawing `ORDERS(g)` gets the same list even when the platform draws the rows. A view drawing both gets one list.
+A container holding only a panel property of the group has neither the rows nor the sortings. Where a view gets `orders`, the field is always present.
+The list is empty when the group has no sortings. Each entry is an object with two fields.
 
 | Field | Meaning |
 | --- | --- |
@@ -166,17 +162,13 @@ By default, `ORDERS(g)` is in no container. To place it in a separate container,
 - Give `ORDERS(g)` its own React `custom` to project the sortings in [the component's own view](React_component_views.md#component-views).
 - Set `custom = NULL` on `ORDERS(g)` to have the platform draw the editor even inside a React container.
 
-The web client's standard editor shows the sorted columns as buttons in priority order. Click a button to reverse the direction, `×` to remove the sorting, or `+` to add a visible sortable column. Sortings the editor cannot show keep their places.
+The [standard editor](DESIGN_statement.md#selector) shows the sorted columns as buttons. Sortings it cannot show keep their places.
 
 Once the design places `ORDERS(g)`, only this editor changes the sortings in the web client. The column headers show the sort indicators. Double-clicking a header, even with Ctrl or Shift, leaves the sortings unchanged. A pivot table's own column sorting is separate.
 
 #### Sorting changes {#orders-change}
 
-The design determines which view gets `controller.<group>.orders.change(...)`.
-
-- By default, the view that draws the rows gets the member.
-- If the design places `ORDERS(g)`, only the view that draws it gets the member. A separate view of the rows keeps `orders` and `orderProperties` as data for displaying the sortings. If the platform draws the editor, no React view gets the member.
-- If one view draws both the rows and `ORDERS(g)`, it gets one list and one member.
+By default, the view drawing the rows gets `controller.<group>.orders.change(...)`. If the design places `ORDERS(g)`, only the view drawing it gets the member. A separate view of the rows keeps `orders` and `orderProperties`. If the platform draws the editor, no React view gets the member. A view drawing both parts gets one list and one member.
 
 The [form controller](Form_and_navigator_controllers.md#across-containers) can change the sortings by name with `controller.form.changeOrders('g', …)` in any of these cases.
 
@@ -194,12 +186,10 @@ The controller sends the group's entire list immediately. Every view of the sort
 
 #### A tree's sortings {#tree-orders}
 
-Like its [user filters](React_filters_and_toolbar.md#filters), a [tree](#trees)'s sortings belong to the tree. Where a view draws the tree's rows or `ORDERS(TREE t)`, it gets both lists on the tree's node.
-
-- `data.<tree>.orders` lists the sortings of all the groups from top to bottom. Each group has its own priority order. No group's sortings outrank another's.
-- `data.<tree>.orderProperties` lists the properties the user can sort by.
-
-Both lists name each property by its group's name and its own, as in `c.name`. The groups' nodes have neither list.
+A [tree](#trees)'s sortings are the tree's, as its [user filters](React_filters_and_toolbar.md#filters) are: where a view draws the tree's rows or `ORDERS(TREE t)`,
+`data.<tree>.orders` lists the sortings of all its groups, group by group, top down — each group's in its own priority
+order, as no group's sortings outrank another's —, each property named by its group's name and its own, `c.name`; its
+groups' nodes have neither `orders` nor `orderProperties`. `data.<tree>.orderProperties` lists the sortable properties with the same group prefix.
 
 By default, the view that draws the tree's rows gets `controller.<tree>.orders.change(...)`. If the design places `ORDERS(TREE t)`, only the view that draws this editor gets the member.
 

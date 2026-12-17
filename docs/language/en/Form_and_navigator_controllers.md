@@ -369,9 +369,7 @@ A field the filter does not know, a group the form does not have and a window th
 
 In addition to the [value format requirements](#value-formats), three restrictions apply. A call refuses a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
 
-The state omits properties with `NOEXTID`. Passing `orders` back to `changeOrders` or `filters` to `changeFilters` keeps the sortings and conditions on those properties in place.
-
-The state also omits a property whose integration name is empty, contains a dot or occurs twice in its group. If this is the only reason for the omission, passing the array back removes the sorting or condition on that property. When passing back [sortings and conditions on columns](React_trees_sortings_selection.md#columns), remove entries for columns that are gone. Keep entries with `column: ''` for the current objects of the column groups.
+The state omits properties with `NOEXTID`, and properties whose integration name is empty, contains a dot or occurs twice in their group. Passing `orders` back to `changeOrders` or `filters` to `changeFilters` keeps the sortings and conditions on `NOEXTID` properties in place, and the sortings on properties whose integration name occurs twice. It removes the other omitted sortings and conditions. When passing back [sortings and conditions on columns](React_trees_sortings_selection.md#columns), remove entries for columns that are gone. Keep entries with `column: ''` for the current objects of the column groups.
 
 ### Batch {#batch}
 

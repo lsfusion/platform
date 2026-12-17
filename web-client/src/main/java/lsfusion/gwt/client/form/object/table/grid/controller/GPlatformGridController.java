@@ -6,7 +6,6 @@ import com.google.gwt.user.client.ui.FocusWidget;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.GFormChanges;
-import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.base.StaticImage;
 import lsfusion.gwt.client.base.view.ReactRoot;
 import lsfusion.gwt.client.classes.data.GIntegralType;
@@ -31,7 +30,6 @@ import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButt
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.view.GToolbarButtonGroup;
 import lsfusion.gwt.client.form.object.table.grid.view.*;
 import lsfusion.gwt.client.form.property.*;
-import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -297,16 +295,6 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
     @Override
     public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) {
         return view.getSelectedValue(property, columnKey);
-    }
-
-    @Override
-    public List<Pair<Column, String>> getFilterColumns() {
-        return view.getFilterColumns();
-    }
-
-    @Override
-    public List<Pair<Column, String>> getOrderColumns() {
-        return view.getOrderColumns();
     }
 
     public ArrayList<ArrayList<GPropertyDrawOrPivotColumn>> getPivotColumns() {

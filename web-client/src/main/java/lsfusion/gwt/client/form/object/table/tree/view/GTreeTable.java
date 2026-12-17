@@ -915,6 +915,20 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
         return record == null ? null : record.getValue(property);
     }
 
+    // The last group sets the number of columns. Each level fills them with its own properties.
+    @Override
+    public List<Pair<lsfusion.gwt.client.form.view.Column, String>> getOrderColumns() {
+        List<Pair<lsfusion.gwt.client.form.view.Column, String>> result = new ArrayList<>();
+        int size = getColumnCount();
+        for (GGroupObject group : grid.groups)
+            for (int i = 1; i < size; i++) {
+                GPropertyDraw property = tree.getProperty(group, i);
+                if (property != null)
+                    result.add(getFilterColumn(property, GGroupObjectValue.EMPTY));
+            }
+        return result;
+    }
+
     // the columns a filter condition can be on: those of every group of the tree, the top group's first, whatever node
     // it is on - a condition is of the group of its property, so a row of another group's property, a FILTER's, finds
     // its caption here too -, as over a tree React draws

@@ -32,7 +32,6 @@ import lsfusion.gwt.client.view.MainFrame;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
 // view with state, without incremental updates
@@ -246,23 +245,21 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public List<Pair<Column, String>> getFilterColumns() {
-        return getColumns((property, column) -> true);
+        List<Pair<Column, String>> result = new ArrayList<>();
+        for(int i=0,size=properties.size();i<size;i++) {
+            GPropertyDraw property = properties.get(i);
+            List<GGroupObjectValue> columns = columnKeys.get(i);
+            for (GGroupObjectValue column : columns)
+                result.add(property.getFilterColumn(column, getCaption(property, column)));
+        }
+        return result;
     }
 
     @Override
     public List<Pair<Column, String>> getOrderColumns() {
-        return getColumns((property, column) -> !checkShowIf(property, column));
-    }
-
-    private List<Pair<Column, String>> getColumns(BiPredicate<GPropertyDraw, GGroupObjectValue> include) {
-        List<Pair<Column, String>> result = new ArrayList<>();
-        for (int i = 0, size = properties.size(); i < size; i++) {
-            GPropertyDraw property = properties.get(i);
-            for (GGroupObjectValue column : columnKeys.get(i))
-                if (include.test(property, column))
-                    result.add(property.getFilterColumn(column, getCaption(property, column)));
-        }
-        return result;
+        List<Pair<Column, String>> columns = getFilterColumns();
+        columns.removeIf(column -> checkShowIf(column.first.property, column.first.columnKey));
+        return columns;
     }
 
     protected static String getColumnSID(GPropertyDraw property, int c, GGroupObjectValue columnKey) {

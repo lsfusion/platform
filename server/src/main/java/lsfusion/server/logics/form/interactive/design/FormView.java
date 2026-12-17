@@ -425,7 +425,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // drawn, with its sortings - also where ORDERS is drawn, once where both coincide -;
     // what its FILTERS box holds, the user filters of its groups; and its FILTERCONTROLS and its TOOLBARSYSTEM, shown,
     // whose parts are their buttons (the twin of the factories of a table's parts: GReactFormData.createGridController,
-    // createTreeController (with the table's sortings), createOrdersControllers, createFiltersControllers,
+    // createTreeController (with the table's sortings), createOrdersController, createFiltersControllers,
     // createFilterControlsController, createGridToolbarController, createTreeToolbarController)
     private void addTableScopes(List<ComponentView> scopes, GridPropertyView<?, ?> table) {
         addScope(scopes, componentScope(table));
@@ -506,7 +506,7 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     // ... and what those parts WRITE on the node in this scope, which is what a projected name can collide with: the
     // node's own names, and the names of the parts of the group placed in this container - asked once per place a part
     // goes to (mirrors where GReactFormData's createGridController, createTreeController - with the table's sortings -,
-    // createOrdersControllers, createFiltersControllers, createFilterControlsController, createGridToolbarController
+    // createOrdersController, createFiltersControllers, createFilterControlsController, createGridToolbarController
     // and createFilterController
     // place the parts; a filter group's part is named by its own name, claimed as a property's is)
     private String[] getReservedNodeNames(GroupObjectEntity group, ComponentView scope) {
@@ -977,13 +977,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
             }
     }
 
-    // a component that is not a container is drawn by a React component of its own as what such a view draws of it:
-    // the part of a group or of a tree it shows - the rows of a grid or of a tree, the toolbar, the filter controls, a
-    // filter group, a property's filter -, on the node of its owner (getGroupScopes, getTreeScopes).
-    // One that shows none here - of a group in PANEL view, which has no rows, toolbar or filter
-    // controls; a toolbar hidden with visible = FALSE; a filter group with no filters or of no object;
-    // a group's calculations, which React draws nothing of - would be drawn by a view given nothing,
-    // so it is refused. The grid of a group is none of them: its custom is its group's CUSTOM (GridViewProxy)
+    // A React component of its own needs a part to draw (getGroupScopes, getTreeScopes). A group's grid
+    // uses the group's CUSTOM instead (GridViewProxy).
     private void checkCustomReactComponents() {
         Set<ComponentView> scopes = new HashSet<>();
         for (GroupObjectView groupObject : getGroupObjectsIt())
@@ -995,10 +990,9 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
                 if (!scopes.contains(component))
                     throw new IllegalStateException(formErrorPrefix() + "'" + component.getSID() + "' is drawn by the React"
                             + " component '" + component.getCustom() + "', which would be given nothing to draw: the React"
-                            + " view of a grid, a tree, a toolbar, filter controls or a filter group draws what that component"
-                            + " shows of its group or its tree, and this one shows nothing (a group in PANEL view has no rows,"
-                            + " toolbar or filter controls; a toolbar hidden with visible = FALSE and a filter group with no"
-                            + " filters or of no object have nothing to show)");
+                            + " view needs a part of the group or tree to draw. A group in PANEL view has no rows,"
+                            + " sortings, toolbar or filter controls. A toolbar hidden with visible = FALSE and a filter group with no"
+                            + " filters or of no object have nothing to show");
             }
     }
 

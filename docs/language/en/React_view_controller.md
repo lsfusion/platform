@@ -82,10 +82,7 @@ A member is there as long as its entry is — from the start, `hidden` or not: a
 
 `<group>.change(row)` is available only where the group's rows are drawn, since the current object is chosen among them. See [Row argument](#row-argument) for which members take a row.
 
-The member `orders.change(...)` belongs to the group or, for a tree, to the tree itself.
-
-- By default, the view that draws the rows gets the member.
-- If the design places `ORDERS(g)` or `ORDERS(TREE t)`, only the view that draws the editor gets the member. A separate view of the rows still gets `orders` and the property names and captions in `orderProperties`.
+By default the view drawing the rows gets `orders.change(...)`. If the design places `ORDERS(g)` or `ORDERS(TREE t)`, the member goes to the view drawing the [editor](React_trees_sortings_selection.md#orders-editor). A separate view of the rows keeps `orders` and `orderProperties`.
 
 What a view cannot see it has no member for either: the rest of the form is reached through the form's controller, `form` — its [methods across containers](Form_and_navigator_controllers.md#across-containers), and `change` / `exec` / `eval` / `evalAction`, which take lsf names and code rather than projection names.
 
@@ -115,10 +112,7 @@ Calls on the user filters — including a change the [manual apply mode](React_f
 
 A name that is not a JavaScript identifier is addressed with brackets: a property with `EXTID 'unit price'` is `controller.o['unit price'].change(v)`. A [group SID](React_projection.md#reserved-names) is always an identifier.
 
-[The tree's node](React_trees_sortings_selection.md#trees) contains no property. It holds the tree's user filters, toolbar and filter controls where the view draws them.
-
-- Where the view draws the tree's rows, the node has the current row and the tree's own `expandCurrent`.
-- Where the view draws the rows or `ORDERS(TREE t)`, it has `orders` and `orderProperties`.
+The tree's current row and `expandCurrent` where its rows are drawn, `orders` and `orderProperties` where its rows or `ORDERS(TREE t)` are drawn, and its user filters, toolbar and filter controls are on [the tree's node](React_trees_sortings_selection.md#trees), which contains no property.
 
 ### Form edits and server calls {#edits-and-server-calls}
 

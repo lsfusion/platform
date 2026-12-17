@@ -13,6 +13,7 @@ import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,9 @@ public interface GTableView extends TableComponent {
     void updateProperty(GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, boolean updateKeys, NativeHashMap<GGroupObjectValue, PValue> values); // add or update
     void removeProperty(GPropertyDraw property);
     boolean containsProperty(GPropertyDraw property);
+    // A grid can hide a column that the user can still filter by.
+    List<Pair<Column, String>> getFilterColumns();
+    List<Pair<Column, String>> getOrderColumns();
     void updateOrders(); // the orders the form has for the group changed - a view that shows them reads them there
     void focusProperty(GPropertyDraw propertyDraw);
     // a change of a cell sent, loading until the answer comes (GPropertyController.setLoadingValueAt): its key and its

@@ -21,7 +21,7 @@ import java.util.List;
 // on - its column, and the row the table is on, -1 for none - and that cell's value; and what the platform's rows ask
 // besides: the columns a condition can be on and the focus taken back once they are applied. The conditions themselves
 // are the table's user filters' (GUserFiltersController), which send them
-public interface GTableController {
+public interface GTableController extends GUserOrdersController.View {
     GPropertyDraw getSelectedFilterProperty();
     GGroupObjectValue getSelectedColumnKey();
     // ... the two together: the column a new condition starts on, null for none - found once where the rows a React
@@ -33,10 +33,7 @@ public interface GTableController {
     int getSelectedRow();
     PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey);
     List<Pair<Column, String>> getFilterColumns();
-    // the columns the orders editor offers: a grid's shown columns, whose preferences may hide filter columns
-    default List<Pair<Column, String>> getOrderColumns() {
-        return getFilterColumns();
-    }
+    List<Pair<Column, String>> getOrderColumns();
 
     boolean focusFirstWidget(FocusUtils.Reason reason);
 
@@ -48,11 +45,9 @@ public interface GTableController {
 
     // ... and the rows' view of the sortings - the platform's header or the part beside the rows React draws -,
     // with the platform's ORDERS editor, where there is one, driven with the table as the filter input is
-    GUserOrdersController.View getOrdersView();
     void bindOrders(OrdersEditor editor);
 
     interface OrdersEditor extends GUserOrdersController.View {
-        void update();
         void setVisible(boolean visible);
         void destroy();
     }

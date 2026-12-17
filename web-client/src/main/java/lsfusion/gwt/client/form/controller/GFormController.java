@@ -163,7 +163,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // re-derived what the controllers themselves were built from.
     private final NativeSIDMap<GGroupObject, GGroupController> groupControllers = new NativeSIDMap<>();
     // ... the models of each group's user orders and user filters - its table's, one of each for all a tree's
-    // groups, which every writer and view goes through (GReactFormData.createOrdersControllers, createFiltersControllers).
+    // groups, which every writer and view goes through (GReactFormData.createOrdersController, createFiltersControllers).
     // Both NONE in PANEL view
     private final NativeSIDMap<GGroupObject, GUserOrdersController> userOrdersControllers = new NativeSIDMap<>();
     private final NativeSIDMap<GGroupObject, GUserFiltersController> userFiltersControllers = new NativeSIDMap<>();
@@ -1161,12 +1161,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if (filters.input != null)
             rows.bindFilter(filters.input);
         // ... and its USER ORDERS - their model, the rows' indicators and the editor where the design places it
-        GReactFormData.OrdersControllers orders = reactData.createOrdersControllers(table, rows, this,
-                userOrders -> new GPlatformOrdersController(formLayout, table.orders, rows, userOrders));
-        if (orders.editor != null)
-            rows.bindOrders(orders.editor);
+        GUserOrdersController userOrders = reactData.createOrdersController(table, rows, this,
+                model -> new GPlatformOrdersController(formLayout, table.orders, rows, model));
         for (GGroupObject group : table.getGroups())
-            initializeGroupControllers(group, rows.getGroupController(group), orders.userOrders, filters.userFilters);
+            initializeGroupControllers(group, rows.getGroupController(group), userOrders, filters.userFilters);
     }
     // A TABLE of its KIND: its toolbar and what draws its rows, each of the kind the projection answers, the platform's
     // made only then (GReactFormData's create* factories), given back - what draws the rows and the toolbar - for what
@@ -3414,22 +3412,20 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             return actionDispatcher;
         }
 
+        private void finishRequests(NativeSIDMap<GGroupObject, Long> requests) {
+            requests.foreachEntry((group, pendingIndex) -> {
+                if (pendingIndex <= requestIndex)
+                    requests.remove(group);
+            });
+        }
+
         @Override
         protected Runnable getOnRequestFinished() {
             return () -> {
                 // State reads keep the request's Promise through publication and continuations, with or without a delta.
-                pendingExpandRequests.foreachEntry((group, pendingIndex) -> {
-                    if (pendingIndex <= requestIndex)
-                        pendingExpandRequests.remove(group);
-                });
-                pendingChangeOrdersRequests.foreachEntry((group, pendingIndex) -> {
-                    if (pendingIndex <= requestIndex)
-                        pendingChangeOrdersRequests.remove(group);
-                });
-                pendingChangeFiltersRequests.foreachEntry((group, pendingIndex) -> {
-                    if (pendingIndex <= requestIndex)
-                        pendingChangeFiltersRequests.remove(group);
-                });
+                finishRequests(pendingExpandRequests);
+                finishRequests(pendingChangeOrdersRequests);
+                finishRequests(pendingChangeFiltersRequests);
             };
         }
 

@@ -397,11 +397,12 @@ public class GReactFormDataTest extends GWTTestCase {
                 public JavaScriptObject expandAll(GGroupObject group) { return batching ? batchPromise : requestPromise; }
                 public JavaScriptObject collapseAll(GGroupObject group) { return batching ? batchPromise : requestPromise; }
                 public JavaScriptObject expandNodes(List<GGroupObject> groups, Runnable expand) {
-                    assertEquals(Collections.singletonList(group), groups);
-                    expand.run();
-                    return batching ? batchPromise : requestPromise;
+                    return getPromise(groups, expand);
                 }
                 public JavaScriptObject changeUserOrders(List<GGroupObject> groups, Runnable change) {
+                    return getPromise(groups, change);
+                }
+                private JavaScriptObject getPromise(List<GGroupObject> groups, Runnable change) {
                     assertEquals(Collections.singletonList(group), groups);
                     change.run();
                     return batching ? batchPromise : requestPromise;
@@ -410,9 +411,7 @@ public class GReactFormDataTest extends GWTTestCase {
                     return GPropertyDraw.getColumnKeys(property, gridObjects);
                 }
                 public JavaScriptObject changeUserFilters(List<GGroupObject> groups, Runnable change) {
-                    assertEquals(Collections.singletonList(group), groups);
-                    change.run();
-                    return batching ? batchPromise : requestPromise;
+                    return getPromise(groups, change);
                 }
                 public JavaScriptObject changeRegularFilter(GRegularFilterGroup filterGroup, GRegularFilter filter) {
                     edits.add("regularFilter " + filterGroup.sID + " " + (filter != null ? filter.caption : "none"));
@@ -499,8 +498,7 @@ public class GReactFormDataTest extends GWTTestCase {
         }
         // ORDERS(g), normally on no form, placed in scope
         void ordersIn(GContainer scope) {
-            group.grid.orders.container = scope;
-            scope.children.add(group.grid.orders);
+            scope.add(group.grid.orders);
         }
         // FILTERCONTROLS(g) in scope
         void filterControlsIn(GContainer scope) {
@@ -753,9 +751,7 @@ public class GReactFormDataTest extends GWTTestCase {
             sorted.add(sent.toString());
         }
         public JavaScriptObject changeUserOrders(List<GGroupObject> groups, Runnable change) {
-            assertEquals(filters.form.groupObjects, groups);
-            change.run();
-            return batching ? batchPromise : requestPromise;
+            return getPromise(groups, change);
         }
         public ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property) {
             return GGroupObjectValue.SINGLE_EMPTY_KEY_LIST; // a tree draws no property in columns
@@ -771,15 +767,16 @@ public class GReactFormDataTest extends GWTTestCase {
         public ArrayList<GPropertyFilterDTO> getFilterDTOs(GGroupObject group) {
             return filters.getDTOs(group);
         }
-        public JavaScriptObject changeUserFilters(List<GGroupObject> groups, Runnable change) {
+        private JavaScriptObject getPromise(List<GGroupObject> groups, Runnable change) {
             assertEquals(filters.form.groupObjects, groups);
             change.run();
             return batching ? batchPromise : requestPromise;
         }
+        public JavaScriptObject changeUserFilters(List<GGroupObject> groups, Runnable change) {
+            return getPromise(groups, change);
+        }
         public JavaScriptObject expandNodes(List<GGroupObject> groups, Runnable expand) {
-            assertEquals(filters.form.groupObjects, groups);
-            expand.run();
-            return batching ? batchPromise : requestPromise;
+            return getPromise(groups, expand);
         }
         long ask(String request) {
             asked.add(request);
@@ -885,10 +882,6 @@ public class GReactFormDataTest extends GWTTestCase {
             GContainer filters = container(5); filters.react = false; filters.custom = null;
             filters.container = scope; scope.children.add(filters);
             tree.filtersContainer = filters;
-        }
-        void ordersIn(GContainer scope) {
-            tree.orders.container = scope;
-            scope.children.add(tree.orders);
         }
         // FILTERCONTROLS(TREE tree) in scope
         void filterControlsIn(GContainer scope) {
@@ -1138,7 +1131,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public void destroy() { }
         public void addUserPreferences(List<GGroupObjectUserPreferences> user, List<GGroupObjectUserPreferences> general) { }
         public void updateCurrentKey(GGroupObjectValue currentKey) { }
-        public void changed() { }
+        public void updateOrders() { }
 
         public void updateLoadings(GLoadingReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
         public void updateShowIfValues(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values) { }
@@ -1176,7 +1169,7 @@ public class GReactFormDataTest extends GWTTestCase {
         final RecordingTableController groups;
         PlatformTreeDouble(ArrayList<String> asked, RecordingTableController groups) { this.asked = asked; this.groups = groups; }
         public GGroupController getGroupController(GGroupObject group) { return groups; }
-        public GUserOrdersController.View getOrdersView() { return groups; }
+        public void updateOrders() { groups.updateOrders(); }
         public void bindOrders(OrdersEditor editor) { }
         public void expandCurrent() { asked.add("expand current"); }
         public void expandTree() { asked.add("expand tree"); }
@@ -1187,6 +1180,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public int getSelectedRow() { return -1; }
         public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
         public List<Pair<Column, String>> getFilterColumns() { return null; }
+        public List<Pair<Column, String>> getOrderColumns() { return null; }
         public boolean focusFirstWidget(FocusUtils.Reason reason) { return false; }
         public void bindFilter(GFilterInputController filter) { }
         public void update(long requestIndex, GFormChanges fc) { }
@@ -1284,16 +1278,9 @@ public class GReactFormDataTest extends GWTTestCase {
             }
             GFilterControlsToggle toggle = new GFilterControlsToggle(() -> { }, controls != null ? controls : GFilterControlsController.NONE, toolbar);
             GReactFormData.FiltersControllers tableFilters = projection.createFiltersControllers(table, rows, transport, toggle, GReactFormData.PlatformFilters.NONE);
-            GReactFormData.OrdersControllers orders = projection.createOrdersControllers(table, rows, transport, userOrders -> new GTableController.OrdersEditor() {
-                public void changed() { }
-                public void update() { }
-                public void setVisible(boolean visible) { }
-                public void destroy() { }
-            });
-            if (orders.editor != null)
-                rows.bindOrders(orders.editor);
+            GUserOrdersController tableOrders = projection.createOrdersController(table, rows, transport, model -> () -> { });
             for (GGroupObject group : table.getGroups())
-                initializeGroupControllers(group, rows.getGroupController(group), orders.userOrders, tableFilters.userFilters);
+                initializeGroupControllers(group, rows.getGroupController(group), tableOrders, tableFilters.userFilters);
         }
         // A TABLE of its kind, as the form makes it (GFormController.initializeGrid, initializeTree): a GRID's toolbar,
         // then what draws its rows - the recording table, giving itself to the toolbar, and the view it shows, as the
@@ -3409,9 +3396,10 @@ public class GReactFormDataTest extends GWTTestCase {
             fixture.rowsByThePlatform();
             fixture.ordersIn(fixture.c);
         });
-        assertFalse(own(field(f.snapshots[2], "items"), "list"));
-        assertEquals(3, length(field(field(f.snapshots[2], "items"), "orderProperties")));
-        callChange(field(field(f.sc.controller, "items"), "orders"), parse("{\"property\": \"price\", \"desc\": false}"));
+        JavaScriptObject editor = field(f.snapshots[2], "items");
+        assertFalse(own(editor, "list"));
+        assertEquals(3, length(field(editor, "orderProperties")));
+        callChange(member(f.sc, "items", "orders"), parse("{\"property\": \"price\", \"desc\": false}"));
         f.projection.flush();
         assertEquals("price", text(at(field(field(f.snapshots[2], "items"), "orders"), 0), "property"));
         assertEquals(1, f.userOrdersController().getOrders(f.group).size());
@@ -3420,7 +3408,7 @@ public class GReactFormDataTest extends GWTTestCase {
     // one part when both scopes coincide, rather than two writers of orders and its member on the same node
     public void testOrdersInTheRowsScopeHaveOnePart() {
         Fixture f = new Fixture(fixture -> fixture.ordersIn(fixture.a));
-        assertEquals(Collections.singletonList(f.controllers.gridRows.get(f.group).getOrdersView()), ordersViews(f.userOrdersController()));
+        assertEquals(Collections.singletonList(f.controllers.gridRows.get(f.group)), ordersViews(f.userOrdersController()));
         assertEquals(3, length(field(f.node(), "orderProperties")));
         assertNotNull(field(member(f.sa, "items", "orders"), "change"));
         assertNodeReserved("the orders with rows", f.node(), field(f.sa.controller, "items"), "price,quantity,panel",
@@ -3460,7 +3448,7 @@ public class GReactFormDataTest extends GWTTestCase {
         TreeFixture f = new TreeFixture(t -> {
             t.column(63, "rank", t.cat).caption = "Rank";
             t.column(64, "price", t.item).caption = "Price";
-            t.ordersIn(t.b());
+            t.b().add(t.tree.orders);
         });
         f.projection.flush();
         JavaScriptObject data = field(f.sb.data, "t");
@@ -3474,7 +3462,7 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         assertEquals("item.price", text(at(field(field(f.sb.data, "t"), "orders"), 0), "property"));
         assertEquals("item.price", text(at(field(field(f.data, "t"), "orders"), 0), "property"));
-        callChange(field(field(f.sb.controller, "t"), "orders"), parse("{\"property\": \"cat.rank\", \"desc\": false}"));
+        callChange(member(f.sb, "t", "orders"), parse("{\"property\": \"cat.rank\", \"desc\": false}"));
         f.projection.flush();
         assertEquals(2, length(field(field(f.sb.data, "t"), "orders")));
         assertEquals(2, length(field(field(f.data, "t"), "orders")));
@@ -3498,7 +3486,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("price", text(at(sorted, 1), "property"));
         assertFalse(flag(at(sorted, 1), "desc"));
         assertSame(list, field(f.node(), "list")); // the rows for the new order come from the server, separately
-        assertNotSame(f.controller(f.group), f.controllers.gridRows.get(f.group).getOrdersView()); // their part shows them, not the rows' part
+        assertNotSame(f.controller(f.group), f.controllers.gridRows.get(f.group)); // their part shows them, not the rows' part
         f.setValue(f.price, f.one, 11); // a value changes, the sortings do not: the same array
         f.projection.flush();
         assertSame(sorted, field(f.node(), "orders"));
@@ -3519,6 +3507,34 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         assertEquals(1, length(field(f.node(), "orders")));
         assertTrue(flag(at(field(f.node(), "orders"), 0), "desc"));
+    }
+
+    // A group's CUSTOM can be chosen at runtime. A panel property can share a column's EXTID
+    // even though orders.change can name neither of them.
+    public void testGroupCustomLeavesAmbiguousNamesOutOfOrders() {
+        Fixture f = new Fixture(grid -> {
+            grid.rowsByThePlatform();
+            grid.panel.integrationSID = grid.price.integrationSID;
+        });
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(column(f.price), false);
+        f.reportOrders(orders);
+        JavaScriptObject errors = spyConsoleErrors();
+        try {
+            GReactFormData.GroupViewState view = f.projection.addGroupView(f.group.grid, f.controllers.formController, data -> {}, rows -> null);
+            JavaScriptObject node = view.getData();
+            JavaScriptObject properties = field(node, "orderProperties");
+            assertEquals(1, length(properties));
+            assertEquals("quantity", text(at(properties, 0), "property"));
+            assertEquals(0, length(field(node, "orders")));
+            assertEquals(1, countMatching(errors, "drawn more than once"));
+            JavaScriptObject member = field(view.controller, "orders");
+            assertRefusal("'price' is drawn more than once", refusedChange(member, parse("{\"property\": \"price\", \"desc\": true}")));
+            callChange(member, parse("[{\"property\": \"quantity\", \"desc\": false}]"));
+            assertEquals(columns(f.price, f.quantity), new ArrayList<>(f.sorted.keySet()));
+        } finally {
+            restoreConsole(errors);
+        }
     }
 
     // a sorting is named by the group's name of its property, wherever that is drawn - the panel property in b, one the
@@ -4700,10 +4716,11 @@ public class GReactFormDataTest extends GWTTestCase {
         // the item group's sortings, then the cat group's: listed in the tree's order, each group's as the form has it
         LinkedHashMap<Column, Boolean> items = new LinkedHashMap<>();
         items.put(column(byName(f.form, "price")), false);
-        f.controllers.userOrders.get(f.item).updateOrders(f.item, items);
+        GUserOrdersController model = f.controllers.userOrders.get(f.item);
+        model.updateOrders(f.item, items);
         LinkedHashMap<Column, Boolean> cats = new LinkedHashMap<>();
         cats.put(column(byName(f.form, "rank")), true);
-        f.controllers.userOrders.get(f.cat).updateOrders(f.cat, cats);
+        model.updateOrders(f.cat, cats);
         f.projection.flush();
         JavaScriptObject listed = field(field(f.data, "t"), "orders");
         assertEquals(2, length(listed));
@@ -4712,14 +4729,14 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("item.price", text(at(listed, 1), "property"));
         assertTrue(flag(at(listed, 1), "desc"));
         // one model for the tree
-        assertSame(f.controllers.userOrders.get(f.cat), f.controllers.userOrders.get(f.item));
+        assertSame(f.controllers.userOrders.get(f.cat), model);
         // one order, merged into the tree's list - the other group's stays -, stated as the tree's
         JavaScriptObject member = field(field(f.sa.controller, "t"), "orders");
         callChange(member, parse("{\"property\": \"item.price\", \"desc\": false}"));
         assertEquals(Arrays.asList("cat item rank price"), f.verbs.sorted);
         callChange(member, parse("[{\"property\": \"item.price\", \"desc\": true}]"));
         assertEquals(Arrays.asList("cat item rank price", "cat item price desc"), f.verbs.sorted);
-        assertEquals(0, f.controllers.userOrders.get(f.cat).getOrders(f.cat).size()); // the cat group, named by none of it, sorted by nothing
+        assertEquals(0, model.getOrders(f.cat).size()); // the cat group, named by none of it, sorted by nothing
         // a name with no group, or a group of no such tree, names nothing
         assertTrue(refusesChange(member, parse("{\"property\": \"price\", \"desc\": true}")));
         assertTrue(refusesChange(member, parse("{\"property\": \"other.price\", \"desc\": true}")));

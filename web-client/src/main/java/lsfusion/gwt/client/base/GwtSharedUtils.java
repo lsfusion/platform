@@ -218,10 +218,8 @@ public class GwtSharedUtils {
                 }
             } else
                 result.add(element);
-        if (after < 0)
-            after = result.size();
-        for (int i = next; i < replacements.size(); i++)
-            result.add(after++, replacements.get(i));
+        if (next < replacements.size())
+            result.addAll(after < 0 ? result.size() : after, replacements.subList(next, replacements.size()));
         return result;
     }
 

@@ -27,14 +27,12 @@ public final class GPlatformOrdersController implements GTableController.OrdersE
         this.rows = rows;
         view = new GOrdersView(this);
         layout.addBaseComponent(orders, view, null);
+        rows.bindOrders(this);
     }
 
-    public void changed() {
-        update();
-    }
     // after the rows update too: the first delta builds their columns, and a later one may hide or rename one - the
     // chips are rebuilt only when what they show changes, so a click is not lost to a delta that changed nothing here
-    public void update() {
+    public void updateOrders() {
         List<Pair<Column, String>> columns = rows.getOrderColumns();
         List<Pair<Column, Boolean>> orders = new ArrayList<>();
         List<String> captions = new ArrayList<>();

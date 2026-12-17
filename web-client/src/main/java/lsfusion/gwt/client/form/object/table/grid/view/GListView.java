@@ -4,16 +4,13 @@ import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.base.FocusUtils;
-import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.view.GTableView;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
-import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
-import java.util.List;
 
 // the view of a GRID's rows, one of the list views its toolbar switches (GListViewType): the grid itself, a pivot, a
 // map, a calendar, a custom view - what a table's view is (GTableView), and what a grid asks of it besides
@@ -50,8 +47,6 @@ public interface GListView extends GTableView {
 
     // toolbar features
     void runGroupReport();
-    List<Pair<Column, String>> getFilterColumns(); // for filter to get all columns with keys and captions
-    List<Pair<Column, String>> getOrderColumns(); // only the columns the view shows
     PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey); // for filter to set default value
 
     boolean hasUserPreferences();

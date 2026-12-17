@@ -21,7 +21,7 @@ Every property, group and container the projection includes is an object in `dat
 
 | Component | Part | Node |
 | --- | --- | --- |
-| The group's grid, `GRID(<group>)`, or its tree, `GRID(TREE <tree>)` | The rows and the current object. For a group outside a tree, also the [sortings](React_trees_sortings_selection.md#orders) and `orderProperties` | `data.<group>` |
+| The group's grid, `GRID(<group>)`, or its tree, `GRID(TREE <tree>)` | The rows and the current object, and — of a group not in a tree — the [sortings](React_trees_sortings_selection.md#orders) and `orderProperties` | `data.<group>` |
 | `ORDERS(<group>)`, or `ORDERS(TREE <tree>)` | The [sortings](React_trees_sortings_selection.md#orders) and `orderProperties` | `data.<group>`, or `data.<tree>` |
 | A panel property — one the platform draws where the view places it | The property — one the platform draws as the [entry that labels it](React_platform_components.md#placing) (the entry of an action the platform draws only indicates its `kind` and whether the form shows it: the platform displays its caption and image on its button) | `data.<group>`, or `data` itself for the empty group |
 | What `FILTERS(<group>)` holds | The [user filters](React_filters_and_toolbar.md#filters) | `data.<group>` |
@@ -32,7 +32,7 @@ Every property, group and container the projection includes is an object in `dat
 | The tree, `GRID(TREE <tree>)` | The [tree](React_trees_sortings_selection.md#trees)'s current row, the opening of its current node, its [sortings](React_trees_sortings_selection.md#orders) and `orderProperties` | `data.<tree>` |
 | What `FILTERS(TREE <tree>)` holds, `FILTERCONTROLS(TREE <tree>)`, `TOOLBARSYSTEM(TREE <tree>)` | A [tree](React_trees_sortings_selection.md#trees)'s user filters, its [filter controls and toolbar](React_filters_and_toolbar.md#tree-toolbar) | `data.<tree>` |
 
-A view that draws the rows always gets `orders` and `orderProperties` on the group or tree node. By default, it also gets [`orders.change(...)`](React_trees_sortings_selection.md#orders-change). If the design places `ORDERS`, only the view that draws that component gets the member.
+By default, the view that draws the rows gets [`orders.change(...)`](React_trees_sortings_selection.md#orders-change). If the design places `ORDERS`, only the view that draws the editor gets this member.
 
 A group in `PANEL`, `TOOLBAR` or `POPUP` view has [a node without rows](#node-without-rows). The platform shows no sortings, user filters, filter controls or toolbar for it.
 
@@ -57,9 +57,7 @@ A view that draws the rows — the grid is inside the custom container, and neit
 - `keys` is the array of those key strings in the same order.
 - `options` is the group's own [display options](#display-options).
 - `orders` lists the group's [sortings](React_trees_sortings_selection.md#orders) in priority order.
-- `orderProperties` lists the names and captions of the properties the user can sort by.
-
-For a [tree](React_trees_sortings_selection.md#trees), both lists are on the tree's own node. Its groups' nodes have neither list.
+- `orderProperties` lists the names and captions of the properties the user can sort by. For a [tree](React_trees_sortings_selection.md#trees), both lists are on the tree node and absent from the group nodes.
 
 Wherever the view draws the rows, `list`, `byKey` and `keys` are all present: they are empty while the group has no rows — before its first rows arrive, say — so the view reads `props.data.<g>.list` directly without guarding a missing field.
 
@@ -78,9 +76,7 @@ Each row contains:
 
 #### A node without rows {#node-without-rows}
 
-Where the view does not draw the rows, the node has no `list`, `byKey`, `keys` or `options`. A panel property of the group may take any of those names.
-
-A view that draws `ORDERS(g)` still gets the group's [sortings](React_trees_sortings_selection.md#orders), `orders` and `orderProperties`. Where the view draws neither the rows nor `ORDERS(g)`, a panel property may take either of those names too.
+Where the view does not draw the rows, the node has no `list`, `byKey`, `keys` or `options`. A panel property of the group may take any of those names. The same applies to `orders` and `orderProperties` unless the view draws `ORDERS(g)`.
 
 In `PANEL`, `TOOLBAR` or `POPUP` view the server sends only the group's current object. Wherever the group's node appears, even in the container holding its grid, it has no `change(row)`. Alongside the panel properties and filter groups, `current` holds the current object with the fields of a row — `key`, `objects` and `objectValues` — or `null` if there is none.
 
@@ -152,15 +148,11 @@ The reservation depends on what a row or a node contains:
 | A group's node where a property's filter, `FILTER(<property>)`, is drawn | `filter` |
 | The top level, where the node of the empty group is the controller itself as well | What the [controller](React_view_controller.md) includes beside its members: `form`, `batch` |
 
-A [tree's own node](React_trees_sortings_selection.md#trees) reserves `current` and `expandCurrent` where the view draws the rows, and `orders` and `orderProperties` where it draws the rows or `ORDERS(TREE t)`. The user filters, filter controls and toolbar of the tree also reserve their names on this node where the view draws them.
-
-A container carrying just a panel property of the group has none of the names of the other parts, so a property called `list` is refused there by nothing.
+A [tree's own node](React_trees_sortings_selection.md#trees) reserves `current` and `expandCurrent` where the view draws the rows, and `orders` and `orderProperties` where it draws the rows or `ORDERS(TREE t)`. The user filters, filter controls and toolbar of the tree also reserve their names on this node where the view draws them. A container carrying just a panel property of the group has none of the names of the other parts, so a property called `list` is refused there by nothing.
 
 `__proto__` is reserved as a field name on every row and node. Assigning to it replaces the object's prototype. There is no `meta` object anywhere.
 
-A form whose projected integration SID takes a reserved name, or where two projected items claim the same name at one data level, is rejected with an explicit error when it is built.
-
-If a view draws a group's rows, `ORDERS`, user filters or toolbar with statistics, the names of the group's properties must be unique across the form, including properties the platform draws. A [sorting](React_trees_sortings_selection.md#orders), a [condition](React_filters_and_toolbar.md#filters) and the [toolbar](React_filters_and_toolbar.md#toolbar)'s `getStatistics` each identify a property by that name. A duplicate causes an error when the form is built. Give one property an explicit `EXTID` or rename it.
+A form whose projected integration SID takes a reserved name, or where two projected items claim the same name at one data level, is rejected with an explicit error when it is built. So is a form in which a group whose rows, `ORDERS` or user filters a view draws, or its toolbar with the statistics, has two properties with the same name anywhere, one drawn by the platform included: a [sorting](React_trees_sortings_selection.md#orders), a [condition](React_filters_and_toolbar.md#filters), the [toolbar](React_filters_and_toolbar.md#toolbar)'s `getStatistics` names the group's property by that name. Give it an explicit `EXTID`, or rename it.
 
 At the top level, group SIDs, names of trees with a projected part and properties of the empty group share the controller's namespace. For example, a group and a form-level property can both be named `total` only in separate projections. Within a group a property cannot take the name of a member reserved on that node.
 

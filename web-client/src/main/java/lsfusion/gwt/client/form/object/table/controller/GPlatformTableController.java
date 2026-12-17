@@ -18,7 +18,6 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.view.GTableView;
-import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.property.*;
 import lsfusion.gwt.client.form.view.Column;
 
@@ -26,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public abstract class GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>> extends GPlatformPropertyController implements GTableController, GGroupController, GUserOrdersController.View {
+public abstract class GPlatformTableController<P extends GGridProperty, V extends GTableView, B extends GToolbarController<?>> extends GPlatformPropertyController implements GTableController, GGroupController {
     // the TABLE it draws, as its toolbar has it (GPlatformToolbarController.table): a list group's grid, or a tree, one
     // for all its groups
     protected final P table;
@@ -88,16 +87,23 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     public GGroupController getGroupController(GGroupObject group) {
         return this;
     }
-    public GUserOrdersController.View getOrdersView() {
-        return this;
-    }
     public GFilterInputController getFilter() {
         return filter;
     }
 
     // the view the table shows now reads the sortings as it draws them, a view switched in later too
-    public void changed() {
+    public void updateOrders() {
         view.updateOrders();
+    }
+
+    @Override
+    public List<Pair<Column, String>> getFilterColumns() {
+        return view.getFilterColumns();
+    }
+
+    @Override
+    public List<Pair<Column, String>> getOrderColumns() {
+        return view.getOrderColumns();
     }
 
     public void quickEditFilter(Event editEvent, GPropertyDraw propertyDraw, GGroupObjectValue columnKey) {
@@ -181,7 +187,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
             filter.setVisible(visible);
         }
         if (ordersEditor != null) {
-            ordersEditor.update();
+            ordersEditor.updateOrders();
             ordersEditor.setVisible(visible);
         }
     }

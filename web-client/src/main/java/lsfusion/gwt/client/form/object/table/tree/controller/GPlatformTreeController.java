@@ -2,7 +2,6 @@ package lsfusion.gwt.client.form.object.table.tree.controller;
 
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.GFormChanges;
-import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
@@ -12,10 +11,8 @@ import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.view.GTreeTable;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
-import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public final class GPlatformTreeController extends GPlatformTableController<GTreeGroup, GTreeTable, GToolbarController<GTreeController>> implements GTreeController {
     public GPlatformTreeController(GTreeGroup iTreeGroup, GFormController iFormController, GForm iForm, GToolbarController<GTreeController> toolbar) {
@@ -54,11 +51,6 @@ public final class GPlatformTreeController extends GPlatformTableController<GTre
     @Override
     public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) {
         return view.getSelectedValue(property);
-    }
-
-    @Override
-    public List<Pair<Column, String>> getFilterColumns() {
-        return view.getFilterColumns();
     }
 
     // ===== what its toolbar asks of the tree (GTreeController): the selected node opened, and every node under it -

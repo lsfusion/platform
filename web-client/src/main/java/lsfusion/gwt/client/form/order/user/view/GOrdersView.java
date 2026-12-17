@@ -3,7 +3,7 @@ package lsfusion.gwt.client.form.order.user.view;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.FlexPanel;
 import lsfusion.gwt.client.base.view.UnFocusableImageButton;
-import lsfusion.gwt.client.base.view.popup.PopupMenuItemValue;
+import lsfusion.gwt.client.base.view.popup.PopupMenuItem;
 import lsfusion.gwt.client.base.view.popup.PopupMenuPanel;
 import lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.view.Column;
@@ -43,19 +43,16 @@ public final class GOrdersView extends FlexPanel {
         menu.clearItems();
     }
     public void addMenuOrder(Column column, String caption) {
-        menu.addItem(new PopupMenuItemValue() {
-            public String getDisplayString() {
-                return caption;
-            }
-            public String getReplacementString() {
-                return caption;
-            }
-        }, item -> {
+        PopupMenuItem item = new PopupMenuItem(null, () -> {
             menu.hide();
             controller.addOrder(column);
-        });
+        }, caption, true);
+        item.setTitle(caption);
+        menu.addItem(item);
     }
     public void showMenu() {
+        if (menu.getWidgetCount() == 0)
+            return;
         menu.setPopupPositionAndShow(add.getElement());
         menu.selectFirstItem();
     }

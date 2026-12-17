@@ -2,7 +2,6 @@ package lsfusion.gwt.client.form.order.user;
 
 import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
-import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
@@ -29,7 +28,7 @@ public final class GUserOrdersController {
         void changeOrders(List<GGroupObject> groups, Function<GGroupObject, LinkedHashMap<Column, Boolean>> orders);
     }
     public interface View {
-        void changed();
+        void updateOrders();
     }
 
     private final List<GGroupObject> groups;
@@ -47,11 +46,6 @@ public final class GUserOrdersController {
     public void addView(View view) {
         if (!groups.isEmpty())
             views.add(view);
-    }
-
-    // the one component that edits the list, whoever draws it
-    public static GComponent getEditor(GGridProperty table) {
-        return table.orders.isInForm() ? table.orders : table;
     }
 
     // ===== READ
@@ -83,27 +77,21 @@ public final class GUserOrdersController {
             return;
         GGroupObject group = column.property.groupObject;
         GGridProperty table = group.getDrawComponent();
-        if (getEditor(table) != table)
+        if (table.orders.isInForm())
             return;
 
-        LinkedHashMap<Column, Boolean> next = new LinkedHashMap<>(getOrders(group));
-        switch (change) {
-            case REPLACE:
-                boolean direction = next.getOrDefault(column, false);
-                next.clear();
-                next.put(column, !direction);
-                break;
-            case ADD:
-                next.put(column, true);
-                break;
-            case DIR:
-                next.put(column, !next.get(column));
-                break;
-            case REMOVE:
-                next.remove(column);
-                break;
+        if (change == GOrder.REPLACE) {
+            LinkedHashMap<Column, Boolean> next = new LinkedHashMap<>();
+            next.put(column, !Boolean.TRUE.equals(getDirection(column)));
+            applyOrders(Collections.singletonList(group), setOrders(group, next));
+        } else {
+            Boolean ascending = null;
+            if (change == GOrder.ADD)
+                ascending = true;
+            else if (change == GOrder.DIR)
+                ascending = !getDirection(column);
+            changeOrder(column, ascending);
         }
-        applyOrders(Collections.singletonList(group), setOrders(group, next));
     }
 
     // ... one order in the platform's editor, or one a view states over the table's whole list. A column already
@@ -166,6 +154,6 @@ public final class GUserOrdersController {
     }
     private void changed() {
         for (View view : views)
-            view.changed();
+            view.updateOrders();
     }
 }
