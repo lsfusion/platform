@@ -1378,10 +1378,11 @@ public class Settings implements Cloneable {
     // next fills, so the file stays the size of the table's largest fill below that threshold plus its dead rows. Off by default : the VACUUM cuts as it always did
     private boolean vacuumTempTablesKeepPages = false;
     // a temporary table filled again is analyzed only when the statistics of its row count (see statDegree) differ from the ones at its last ANALYZE since its storage was reset, or the
-    // fill is the copy SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, the default, after every fill, as it always was - unless
-    // autoAnalyzeTempStats is off, which means this rule as well (its own branch was never finished). What it saves is the ANALYZE of a table emptied with DELETE ; a TRUNCATE resets
-    // the storage, so a fill after one is analyzed all the same. The tables are shared by shape, so a skipped ANALYZE leaves the distribution of the values of whichever owner had the
-    // table at the last one - its share of NULLs, say, which can take a join's estimate down to a row
+    // rows its emptyings left dead since have grown the planner's estimate of its rows to statDegree times them (counted by rows, the planner's by pages), or the fill is the copy
+    // SessionTable.updateStatistics makes for new statistics (see SQLTemporaryPool.analyzedRows) ; off, the default, after every fill, as it always was - unless autoAnalyzeTempStats is
+    // off, which means this rule as well (its own branch was never finished). What it saves is the ANALYZE of a table emptied with DELETE ; a TRUNCATE resets the storage, so a fill
+    // after one is analyzed all the same. The tables are shared by shape, so a skipped ANALYZE leaves the distribution of the values of whichever owner had the table at the last one -
+    // its share of NULLs, say, which can take a join's estimate down to a row
     private boolean analyzeTempTablesOnStatChange = false;
 
     public int getDeleteFromInsteadOfTruncateForTempTablesThreshold() {

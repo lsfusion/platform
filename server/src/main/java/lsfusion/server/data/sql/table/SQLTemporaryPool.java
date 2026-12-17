@@ -33,14 +33,21 @@ import java.util.Set;
 // выделяется в отдельный объект так как синхронизироваться должен
 public class SQLTemporaryPool {
     private final Map<FieldStruct, Set<String>> tables = MapFact.mAddRemoveMap();
-    // the rows the emptyings of a table with DELETE left dead since its storage was last reset (a TRUNCATE, a VACUUM, a new relation) : see SQLSession.truncateSession
-    private final Map<String, Long> deadRows = MapFact.mAddRemoveMap();
-    // the rows a table had at its last ANALYZE since its storage was last reset : with Settings.analyzeTempTablesOnStatChange on, once there is one, an empty fill is not analyzed, and a
-    // filled one only when the statistics of its row count (getDBStatistics, what SessionTable.updateStatistics compares) differ from the ones at that ANALYZE, or the fill is made to
-    // give the table new statistics (FillTemporaryTable.refreshesStatistics) - see fillData. A DELETE leaves pg_class alone, TRUNCATE and VACUUM reset this record. What goes stale - the
-    // distribution of another owner's values, the tables being shared by shape, the row count within its statistics, the pages dead rows add, the statistics a rollback takes back -
-    // costs an estimate, not a result. Concurrent : the fill holds no temporaryTables.lock, and a session's fills can run at once under its read lock
+    // the rows the emptyings of a table with DELETE left dead since its storage was last reset (a TRUNCATE, a VACUUM, a new relation) : see SQLSession.truncateSession.
+    // Concurrent : the fill reads it (see analyzedRows), and holds no temporaryTables.lock
+    private final Map<String, Long> deadRows = MapFact.getGlobalConcurrentHashMap();
+    // the rows a table had at its last ANALYZE since its storage was last reset, and the rows its emptyings had left dead by then (analyzedDeadRows) : with
+    // Settings.analyzeTempTablesOnStatChange on, once there is one, an empty fill is not analyzed, and a filled one only when the statistics of its row count (getDBStatistics, what
+    // SessionTable.updateStatistics compares) differ from the ones at that ANALYZE, or the planner's estimate of its rows has grown to statDegree times them, or the fill is made to give
+    // the table new statistics (FillTemporaryTable.refreshesStatistics) - see fillData. A DELETE leaves pg_class alone, TRUNCATE and VACUUM reset this record. The planner scales the row
+    // count of that ANALYZE by the pages the table has now, and the dead rows add pages - inside a transaction, where nothing reclaims them, and after it until the VACUUM -, so with
+    // them left out a table of a couple of hundred rows refilled inside one long transaction, or right after it, would be taken for tens of thousands. Counted, they give that estimate -
+    // the row count of the ANALYZE times the growth of the rows with the dead ones since -, kept under about statDegree times the rows for rows of a similar width - counted by rows,
+    // while the planner counts pages. What goes stale - the distribution of another owner's values, the tables being shared by shape, the row count within its statistics, the rows of
+    // another width, the pages of a table of a page or two, the pages an owner's own updates add, the statistics a rollback takes back - costs an estimate, not a result. Concurrent :
+    // the fill holds no temporaryTables.lock, and a session's fills can run at once under its read lock
     private final Map<String, Long> analyzedRows = MapFact.getGlobalConcurrentHashMap();
+    private final Map<String, Long> analyzedDeadRows = MapFact.getGlobalConcurrentHashMap();
     private final Map<String, FieldStruct> structs = MapFact.mAddRemoveMap(); // чтобы удалять таблицы, не имея структры
     private int counter = 0;
 
@@ -166,9 +173,13 @@ public class SQLTemporaryPool {
                 // first fill of a table is analyzed
                 Integer rows = count != null ? count : actual; // null only where the assertion above does not hold : the fill is then analyzed
                 long last = analyzedRows.getOrDefault(table, 0L);
-                if(!(rows != null && last > 0 && (rows == 0 || !data.refreshesStatistics() && getDBStatistics(rows).equals(getDBStatistics((int) last))))) {
+                long dead = getDeadRows(table);
+                // the planner's estimate : the rows of that ANALYZE per its pages times the pages now, which grow with the rows and the dead ones alike. It never falls under the rows by
+                // a step of their statistics - the dead rows only grow until the storage is reset -, so only its growth is checked
+                if(!(rows != null && last > 0 && (rows == 0 || !data.refreshesStatistics() && getDBStatistics(rows).equals(getDBStatistics((int) last))
+                        && (double) last * (dead + rows) / (analyzedDeadRows.getOrDefault(table, 0L) + last) < (double) rows * Settings.get().getStatDegree()))) {
                     session.analyzeSessionTable(table, owner);
-                    setAnalyzedRows(table, rows != null ? rows : 0);
+                    setAnalyzedRows(table, rows != null ? rows : 0, dead);
                 }
             }
         }
@@ -184,16 +195,20 @@ public class SQLTemporaryPool {
     public long getDeadRows(String table) {
         return deadRows.getOrDefault(table, 0L);
     }
-    private void setAnalyzedRows(String table, long rows) {
-        if(rows > 0)
+    private void setAnalyzedRows(String table, long rows, long dead) {
+        if(rows > 0) {
             analyzedRows.put(table, rows);
-        else // nothing recorded, the same as an empty table analyzed
+            analyzedDeadRows.put(table, dead);
+        } else { // nothing recorded, the same as an empty table analyzed
             analyzedRows.remove(table);
+            analyzedDeadRows.remove(table);
+        }
     }
     // a TRUNCATE, a VACUUM or a new relation : what the emptyings left dead is gone, and what an ANALYZE wrote into pg_class with it
     public void resetStorage(String table) {
         deadRows.remove(table);
         analyzedRows.remove(table);
+        analyzedDeadRows.remove(table);
     }
 
     @AssertSynchronized
