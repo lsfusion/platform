@@ -1832,15 +1832,22 @@ public class UiWebMCPIT extends UiTest {
 
         // ... and three messages at once - of three types, which the server does not join into one -, each in turn, in
         // the order they were shown: the agent's answer is to the one the call told, the next one shown after it the one
-        // the call tells next
+        // the call tells next. The one closed under another, while a form's input had the keyboard before them, leaves the
+        // keyboard to the one above it
+        Locator note = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCP").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input");
+        assertThat(note).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
+        note.focus();
+        assertThat(note).isFocused();
         String[] first = interim(8, "lsfusion_eval", "{\"script\":\"run() { MESSAGE 'First said' NOWAIT; MESSAGE 'Second said' NOWAIT WARN; MESSAGE 'Third said' NOWAIT SUCCESS; RETURN 2; }\"}");
         assertAsks(first, "message", "First said", "[\"close\"]");
         for (String said : new String[] {"First said", "Second said", "Third said"}) // shown at once
             assertThat(dialog(said)).isVisible();
+        assertThat(dialog("Third said").locator(":focus")).hasCount(1);
         assertAsks(interim(5, OPERATION_TOOL, operation(first[1], "close")), "message", "Second said", "[\"close\"]");
         assertThat(dialog("First said")).hasCount(0);
         assertAsks(interim(5, OPERATION_TOOL, operation(first[1], "close")), "message", "Third said", "[\"close\"]");
         assertThat(dialog("Second said")).hasCount(0);
+        assertThat(dialog("Third said").locator(":focus")).hasCount(1);
         assertEquals("2", call(OPERATION_TOOL, operation(first[1], "close"), VALUES));
         assertThat(dialog("Third said")).hasCount(0);
         assertEquals("3", call("lsfusion_eval", "{\"script\":\"run() { MESSAGE 'Logged' INFO NOWAIT; MESSAGE 'Logged too' LOG NOWAIT; RETURN 3; }\"}", VALUES));

@@ -126,7 +126,10 @@ public class DialogModalWindow extends ModalWindow {
     public void hide() {
         // for ResizableModalWindow this case is proceeded in ModalForm (using prevForm)
         if(focusedElement != null) {
-            FocusUtils.focus(focusedElement, FocusUtils.Reason.RESTOREFOCUS);
+            // only the dialog holding the keyboard gives it back, as a modal form does (ModalForm.hide): one closed under
+            // another modal window - by its timeout, by an agent's answer (WebMCP) - leaves the keyboard to that window
+            if(getTopmostModal() == this)
+                FocusUtils.focus(focusedElement, FocusUtils.Reason.RESTOREFOCUS);
             focusedElement = null; // just in case because sometimes hide is called without show (and the same DialogModalBox is used several time)
         }
 
