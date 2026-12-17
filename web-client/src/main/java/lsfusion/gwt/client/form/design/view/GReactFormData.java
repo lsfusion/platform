@@ -3204,7 +3204,7 @@ public class GReactFormData {
         // selection, whose cell holds its options, its value, the property's own the server copies
         String getCopy(GGroupObjectValue key) {
             if (property.select != null)
-                return ReactSelect.getValue(property, getValueAt(key));
+                return JSValueConverter.toString(ReactSelect.getValue(property, getValueAt(key)));
             return property.formatCopy(getValueAt(key), property.getPasteType(), getPattern(key));
         }
         // a cell, in the row
@@ -4716,7 +4716,8 @@ public class GReactFormData {
     // an empty grid, or a pivot, a map, a calendar or a custom view, which have no cell, though they name a column the
     // panel would start an editor on -, on a cell a view cannot name in a condition, or on one whose value is not the
     // one it filters by (differentValue). A selection's cell, which holds its options, gives its value, the one the
-    // view is given, as it is copied (ReactSelect.getConditionValue) - of one value only: of several none
+    // view is given (ReactSelect.getValue), read as a view's condition value is (readFilterValue) - of one value only:
+    // of several none
     static GPropertyFilter getCellCondition(GTableController rows, Function<Column, GPropertyFilter> first) {
         GPropertyDraw property = rows.getSelectedFilterProperty();
         if (property == null || rows.getSelectedRow() < 0)
@@ -4726,8 +4727,8 @@ public class GReactFormData {
         Column column = getConditionColumn(property); // the one the table is on: a cell a view names is no column's
         GPropertyFilter base = GPropertyFilter.getBase(column, first.apply(column));
         PValue cell = rows.getSelectedValue(property, column.columnKey);
-        return base.restated(PValue.escapeSeparator(property.select != null ? ReactSelect.getConditionValue(property, cell) : cell, base.compare),
-                base.negation, base.compare, base.junction);
+        PValue value = property.select != null ? readFilterValue(property, ReactSelect.getValue(property, cell)) : cell;
+        return base.restated(PValue.escapeSeparator(value, base.compare), base.negation, base.compare, base.junction);
     }
     // the column of a condition a view names: the property's own, the empty key - a property grouped in columns is on
     // none (isProjectableCondition)
@@ -4950,13 +4951,15 @@ public class GReactFormData {
         GCompare compare = readFilterCompare(errorPrefix, condition, base.compare);
         boolean negation = readFlag(errorPrefix, condition, "negation", base.negation);
         boolean or = readFlag(errorPrefix, condition, "or", !base.junction);
-        PValue stated = null;
-        if (!isNoValue(value)) {
-            GPropertyDraw property = base.column.property;
+        GPropertyDraw property = base.column.property;
+        if (!isNoValue(value))
             checkFilterValue(errorPrefix, property);
-            stated = JSValueConverter.convertFromJSValue(property.getFilterBaseType(), value);
-        }
-        return base.restated(stated, negation, compare, !or);
+        return base.restated(readFilterValue(property, value), negation, compare, !or);
+    }
+    // ... its value, as `filters` gives it - none at all NULL, else read by the property's FILTER type -, and so the value
+    // of a selection's cell F3 is on, the one the view is given (getCellCondition)
+    private static PValue readFilterValue(GPropertyDraw property, JavaScriptObject value) {
+        return isNoValue(value) ? null : JSValueConverter.convertFromJSValue(property.getFilterBaseType(), value);
     }
     // ... a property a view states a condition with a value on - in `filters`, or through a property's FILTER
     // (FilterPart.change) -: not a file, whose condition can only be taken off or compare with NULL (above)

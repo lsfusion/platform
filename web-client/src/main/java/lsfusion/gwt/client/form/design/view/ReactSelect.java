@@ -19,7 +19,7 @@ final class ReactSelect {
 
     // ===== the read: a cell's options, as a view is given them
     static void emit(JavaScriptObject target, GPropertyDraw property, PValue cell) {
-        JavaScriptObject options = toSelect(getList(property, cell)), select = newObject();
+        JavaScriptObject options = getOptions(property, cell), select = newObject();
         setField(select, "list", options);
         setFlag(select, "multi", property.select.multi);
         setFlag(select, "notNull", property.select.notNull);
@@ -28,14 +28,14 @@ final class ReactSelect {
         setField(target, "select", select);
         setField(target, "value", getValue(property, options));
     }
-    // ... and the value of a cell alone, as it is copied: the value the view is given, none for none
-    static String getValue(GPropertyDraw property, PValue cell) {
-        return toText(getValue(property, toSelect(getList(property, cell))));
+    // ... and the value of a cell alone, the value the view is given, none for none: the text the cell is copied as, the
+    // value a condition on it compares with (GReactFormData.getCopy, getCellCondition)
+    static JavaScriptObject getValue(GPropertyDraw property, PValue cell) {
+        return getValue(property, getOptions(property, cell));
     }
-    // ... and as a condition on it compares with it (F3 over a view's conditions): that value read by the property's
-    // FILTER type, as a value a view states a condition with is (GReactFormData.readFilterCondition)
-    static PValue getConditionValue(GPropertyDraw property, PValue cell) {
-        return JSValueConverter.convertFromJSValue(property.getFilterBaseType(), getValue(property, toSelect(getList(property, cell))));
+    // ... a cell's options, as a view is given them
+    private static JavaScriptObject getOptions(GPropertyDraw property, PValue cell) {
+        return toSelect(getList(property, cell));
     }
     private static JavaScriptObject getValue(GPropertyDraw property, JavaScriptObject options) {
         return property.select.multi ? getCheckedValue(options, property.select.separator) : getPickedValue(options);
@@ -179,11 +179,6 @@ final class ReactSelect {
         var values = options.filter(function (option) { return option.selected && option.value !== null; })
             .map(function (option) { return option.value; });
         return values.length ? values.join(separator) : null;
-    }-*/;
-
-    // ... a value as Java's text: a string, none for none
-    private static native String toText(JavaScriptObject value) /*-{
-        return value == null ? null : value;
     }-*/;
 
     // ===== ... and of the write: the option of a key, -1 where none is
