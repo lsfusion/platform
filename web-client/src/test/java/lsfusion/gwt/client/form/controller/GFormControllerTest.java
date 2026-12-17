@@ -2796,12 +2796,12 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
         Element host = Document.get().createDivElement();
         try {
-            place(placement, "inner", host);
+            place(placement, "inner", host, null, null);
             assertEquals(1, host.getChildCount());
             takeDown(placement);
             drawAgain(placement);
             assertEquals(1, host.getChildCount());
-            unplace(placement, "inner", host);
+            unplace(placement, "inner", host, null);
             assertEquals(0, host.getChildCount());
         } finally {
             takeDown(placement); // ... and with it what the tree drawn again asked to tell the server, which is not there
@@ -2811,8 +2811,12 @@ public class GFormControllerTest extends GWTTestCase {
     private static native JavaScriptObject placement(Object view) /*-{
         return view.@lsfusion.gwt.client.form.design.view.ReactContainerView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view;
     }-*/;
-    private static native void place(JavaScriptObject placement, String name, Element host) /*-{ placement.mount(name, host); }-*/;
-    private static native void unplace(JavaScriptObject placement, String name, Element host) /*-{ placement.unmount(name, host); }-*/;
+    private static native void place(JavaScriptObject placement, String name, Element host, JavaScriptObject row, JavaScriptObject column) /*-{
+        placement.mount(name, host, row, column);
+    }-*/;
+    private static native void unplace(JavaScriptObject placement, String name, Element host, JavaScriptObject row) /*-{
+        placement.unmount(name, host, row);
+    }-*/;
     private static native void takeDown(JavaScriptObject placement) /*-{ placement.gone(); }-*/;
     private static native void drawAgain(JavaScriptObject placement) /*-{ placement.drawn(); }-*/;
 
@@ -3624,6 +3628,119 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // a property grouped in COLUMNS the platform draws in the rows a React view draws has a renderer per row AND
+    // column, keyed by the cell: each placed in the host given for its row and column, reading and showing that cell's
+    // value; a column gone takes its renderers, and a host given for it then says so
+    public void testAPlatformPropertyInColumnsHasARendererPerRowAndColumn() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST); // its rows the columns
+        rows.deliver(); // the rows arrive as the form opens, the property after them
+        GFormController controller = rows.controller();
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7), eight = new GGroupObjectValue(90, 8);
+        GGroupObjectValue oneEight = GGroupObjectValue.getFullKey(rows.one, eight), twoSeven = GGroupObjectValue.getFullKey(rows.two, seven);
+        FlowPanel hostOneEight = new FlowPanel(), hostTwoSeven = new FlowPanel(), late = new FlowPanel();
+        RootPanel.get().add(hostOneEight); RootPanel.get().add(hostTwoSeven); RootPanel.get().add(late);
+        try {
+            controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
+            assertTrue(panel.place("i.qty", oneEight, rows.qty, hostOneEight.getElement()));
+            assertTrue(panel.place("i.qty", twoSeven, rows.qty, hostTwoSeven.getElement()));
+            assertRowRenderer(controller, rows, oneEight, hostOneEight, 18);
+            assertRowRenderer(controller, rows, twoSeven, hostTwoSeven, 27);
+            assertNotNull(rowRenderer(panel, rows.qty, GGroupObjectValue.getFullKey(rows.one, seven)));
+            // a change of a cell waits for its answer under the cell's own key, its column's with its row's
+            assertEquals(twoSeven, panel.setLoadingValueAt(rows.qty, twoSeven, PValue.getPValue(5)).first);
+            assertRowRenderer(controller, rows, twoSeven, hostTwoSeven, 5);
+
+            controller.applyRemoteChanges(cells(rows, kinds, seven), 1); // the column of 8 is gone
+            assertNull(rowRenderer(panel, rows.qty, oneEight));
+            assertRowRenderer(controller, rows, twoSeven, hostTwoSeven, 27);
+            assertFalse(panel.place("i.qty", oneEight, rows.qty, late.getElement()));
+            assertEquals("lsFusion: the column given to 'qty' is not a column of it any more", late.getElement().getInnerText());
+        } finally {
+            panel.unplace(oneEight, rows.qty, hostOneEight.getElement());
+            panel.unplace(twoSeven, rows.qty, hostTwoSeven.getElement());
+            panel.unplace(oneEight, rows.qty, late.getElement());
+            RootPanel.get().remove(hostOneEight); RootPanel.get().remove(hostTwoSeven); RootPanel.get().remove(late);
+        }
+    }
+    // React gives up the old <Platform> after the form has removed its column, and a new host takes the renderer
+    // when the column comes back
+    public void testAPlatformHostTakesTheRendererOfAReturningColumn() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        GGrid grid = rows.group.grid;
+        GContainer board = container(30, "board", rows.form.mainContainer);
+        board.custom = "Board"; board.react = true;
+        grid.custom = null; grid.react = false; // the board draws its rows
+        rows.form.mainContainer.children.remove(grid);
+        grid.container = board; board.children.add(grid);
+        rows.deliver();
+        GFormController controller = rows.controller();
+        JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7), eight = new GGroupObjectValue(90, 8);
+        GGroupObjectValue key = GGroupObjectValue.getFullKey(rows.one, eight);
+        JavaScriptObject row = objects(rows.one), column = objects(eight);
+        FlowPanel first = new FlowPanel(), next = new FlowPanel();
+        RootPanel.get().add(first);
+        try {
+            controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
+            place(placement, "items.qty", first.getElement(), row, column);
+            assertRowRenderer(controller, rows, key, first, 18);
+
+            controller.applyRemoteChanges(cells(rows, kinds, seven), 1);
+            assertNull(rowRenderer(controller.getRowsPanelController(rows.qty), rows.qty, key));
+            unplace(placement, "items.qty", first.getElement(), row);
+            RootPanel.get().remove(first);
+
+            controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
+            RootPanel.get().add(next);
+            place(placement, "items.qty", next.getElement(), row, column);
+            assertRowRenderer(controller, rows, key, next, 18);
+        } finally {
+            unplace(placement, "items.qty", next.getElement(), row);
+            unplace(placement, "items.qty", first.getElement(), row);
+            RootPanel.get().remove(next); RootPanel.get().remove(first);
+        }
+    }
+    // ... and the column a <Platform> names is read by the platform (view.columnOf) into one handle per column: an
+    // equal key's, however the form rebuilds its keys, and another for another column however alike their text - two
+    // LONGs past 2^53, one number in JS -; none for a column the property has not
+    public void testAPlatformColumnIsOneHandlePerColumn() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        GGrid grid = rows.group.grid;
+        GContainer board = container(30, "board", rows.form.mainContainer);
+        board.custom = "Board"; board.react = true;
+        grid.custom = null; grid.react = false; // the board draws its rows
+        rows.form.mainContainer.children.remove(grid);
+        grid.container = board; board.children.add(grid);
+        rows.deliver();
+        GFormController controller = rows.controller();
+        JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
+        long big = 9007199254740992L;
+        controller.applyRemoteChanges(kindRows(kinds, big, big + 1), 1);
+        JavaScriptObject handle = columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, big)));
+        assertNotNull(handle);
+        assertSame(handle, columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, big))));
+        assertNotSame(handle, columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, big + 1))));
+        controller.applyRemoteChanges(kindRows(kinds, big, big + 1), 1); // the form's keys, rebuilt
+        assertSame(handle, columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, big))));
+        assertNull(columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, 7L))));
+    }
+    // the rows of the column group alone, of LONG keys
+    private static GFormChanges kindRows(GGroupObject columnGroup, long... values) {
+        GFormChanges changes = new GFormChanges();
+        ArrayList<GGroupObjectValue> keys = new ArrayList<>();
+        for (long value : values)
+            keys.add(new GGroupObjectValue(columnGroup.ID, value));
+        changes.gridObjects.put(columnGroup, keys);
+        return changes;
+    }
+    private static native JavaScriptObject columnOf(JavaScriptObject placement, String name,
+                                                    JavaScriptObject column) /*-{
+        return placement.columnOf(name, column);
+    }-*/;
     // a column group in a PANEL has no rows, so its object is in no column's key, as on the server
     // (PropertyDrawInstance.getColumnGroupObjectsInGrid): a cell's full key, which holds the current object of every
     // group, gives the key of the column the form has, and that key gives itself
@@ -3652,6 +3769,30 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(Arrays.asList(GGroupObjectValue.getFullKey(seven, new GGroupObjectValue(95, 3)), GGroupObjectValue.getFullKey(seven, new GGroupObjectValue(95, 4))),
                 GPropertyDraw.getColumnKeys(rows.qty, gridObjects));
     }
+    // ... and a view is given the columns of its column group's rows, though the list of them the form has is changed in
+    // place - its table, the platform's, adds a row before the server answers (an asynchronous NEW): the answer, those
+    // same rows, gives the entry that row's column
+    public void testAViewIsGivenTheColumnOfARowItsColumnGroupAddedBeforeTheServer() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        rows.deliver();
+        GFormController controller = rows.controller();
+        GGroupObjectValue seven = new GGroupObjectValue(90, 7), eight = new GGroupObjectValue(90, 8);
+        controller.applyRemoteChanges(cells(rows, kinds, seven), 1);
+        assertEquals("7", rowsColumns(controller, rows.group, "qty"));
+
+        controller.getGroupController(kinds).modifyGroupObject(eight, true, -1);
+        controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
+        assertEquals("7,8", rowsColumns(controller, rows.group, "qty"));
+    }
+    // the keys of the columns of a property's entry, as the view of its group's grid is given them now
+    private static native String rowsColumns(GFormController controller, GGroupObject group, String property) /*-{
+        var projection = controller.@lsfusion.gwt.client.form.controller.GFormController::reactData;
+        var state = projection.@lsfusion.gwt.client.form.design.view.GReactFormData::views.@lsfusion.gwt.client.base.jsni.NativeSIDMap::get(*)(group.@lsfusion.gwt.client.form.object.GGroupObject::grid);
+        return state.@lsfusion.gwt.client.form.design.view.GReactFormData.ViewState::current()().items[property].columns.map(function (column) {
+            return column.key;
+        }).join(',');
+    }-*/;
     // ... and one with no columns, its column group with no rows, is no column of the view of its rows: the platform's
     // table takes no binding of it, which it has nowhere to press, so another one takes the key; and a classic CUSTOM's
     // current column - the one a sum and a FILTER start on - is the first column it has, of the property after it
@@ -3708,6 +3849,18 @@ public class GFormControllerTest extends GWTTestCase {
         rows.qty.columnGroupObjects.add(columnGroup);
         return columnGroup;
     }
+    // the rows of the column group, and qty in each cell of the two rows - ten times the row and the kind
+    private static GFormChanges cells(RowsForm rows, GGroupObject kinds, GGroupObjectValue... kindKeys) {
+        GFormChanges changes = new GFormChanges();
+        changes.gridObjects.put(kinds, new ArrayList<>(Arrays.asList(kindKeys)));
+        NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+        for (GGroupObjectValue row : Arrays.asList(rows.one, rows.two))
+            for (GGroupObjectValue kind : kindKeys)
+                values.put(GGroupObjectValue.getFullKey(row, kind), PValue.getPValue(10 * (Integer) row.getValue(0) + (Integer) kind.getValue(0)));
+        changes.properties.put(rows.qty, values);
+        return changes;
+    }
+
     // a host registered before the property arrives waits for its row's renderer, and receives that row's value
     public void testARowHostPlacedBeforeItsRendererReceivesItsOwnValue() {
         RowsForm rows = new RowsForm();

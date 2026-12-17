@@ -237,6 +237,12 @@ public class GReactFormDataTest extends GWTTestCase {
         // properties of the group the platform draws - one named `platform`, one with no name, one grouped in columns
         // named `columns` - only in withPlatformProperties()
         GPropertyDraw platformNamed, platformUnnamed, platformInColumns;
+        // a group the platform draws the rows of, and properties of the group in a grouped in COLUMNS by it - a list one
+        // with a caption and a SHOWIF by column, and a panel one - only in withColumns()
+        GGroupObject kinds;
+        GPropertyDraw perKind, kindLimit;
+        // each group's rows as the form has them (GFormController.currentGridObjects): what a property's columns are of
+        final NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> gridObjects = new NativeSIDMap<>();
         LinkedHashMap<Column, Boolean> sorted; // the sortings a table's orders.change() handed the form
         List<GGroupObject> sortedGroups; // ... for which groups
         int sortedCalls; // ... and how many times
@@ -428,6 +434,9 @@ public class GReactFormDataTest extends GWTTestCase {
                 public LinkedHashMap<Column, Boolean> getOrders(GGroupObject group) {
                     return formOrders.get(group);
                 }
+                public ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property) {
+                    return GPropertyDraw.getColumnKeys(property, gridObjects);
+                }
                 public JavaScriptObject changeUserFilters(List<GGroupObject> groups, Runnable change) {
                     assertEquals(Collections.singletonList(group), groups);
                     change.run();
@@ -541,6 +550,45 @@ public class GReactFormDataTest extends GWTTestCase {
         static Fixture withNote() { return new Fixture(f -> f.note = f.property(25, "note", f.group, false, f.a)); }
         static Fixture withRemark() { return new Fixture(f -> f.remark = f.property(26, "remark", f.group, false, f.b)); }
         static Fixture withPlatformProperties() { return new Fixture(Fixture::addPlatformProperties); }
+        static Fixture withColumns() { return new Fixture(Fixture::addColumns); }
+        void addColumns() {
+            kinds = new GGroupObject();
+            kinds.ID = 90; kinds.nativeSID = "g90"; kinds.sID = "kinds"; kinds.viewType = GClassViewType.LIST;
+            kinds.grid = new GGrid(); kinds.grid.ID = 93; kinds.grid.nativeSID = "c93"; kinds.grid.sID = "kindsGrid";
+            kinds.grid.groupObject = kinds;
+            kinds.grid.container = form.mainContainer;
+            form.mainContainer.children.add(kinds.grid);
+            kinds.objects.add(new GObject(kinds, "kind", 90, "kind", GIntegerType.instance));
+            form.groupObjects.add(kinds);
+            perKind = property(91, "perKind", group, true, a);
+            perKind.showIfReader = new GShowIfReader(91, 10);
+            perKind.backgroundReader = new GBackgroundReader(91, 10);
+            kindLimit = property(92, "kindLimit", group, false, a);
+            for (GPropertyDraw property : Arrays.asList(perKind, kindLimit)) {
+                property.columnGroupObjects = new ArrayList<>(Arrays.asList(kinds));
+                property.captionReader = new GCaptionReader(property.ID, 10);
+                property.cellType = property.valueType; // as the server sends both
+                keyed(property, 118, false); // ... and a change that asks no value, which exec() runs
+            }
+        }
+        // the columns' rows, and a value of each property in each cell: the list one's 100 * row + kind, the panel
+        // one's the kind, its captions 'Kind <kind>'
+        GFormChanges kindsDelta(int... kindIds) {
+            GFormChanges delta = new GFormChanges();
+            ArrayList<GGroupObjectValue> kindKeys = new ArrayList<>();
+            for (int kind : kindIds) {
+                GGroupObjectValue kindKey = kind(kind);
+                kindKeys.add(kindKey);
+                for (GGroupObjectValue row : Arrays.asList(one, two))
+                    put(delta, perKind, GGroupObjectValue.getFullKey(row, kindKey), 100 * (row == one ? 1 : 2) + kind);
+                put(delta, perKind.captionReader, kindKey, "Kind " + kind);
+                put(delta, kindLimit, kindKey, kind);
+                put(delta, kindLimit.captionReader, kindKey, "Limit " + kind);
+            }
+            delta.gridObjects.put(kinds, kindKeys);
+            return delta;
+        }
+        static GGroupObjectValue kind(int kind) { return new GGroupObjectValue(90, kind); }
         // properties of the group in the main container, which the platform draws
         void addPlatformProperties() {
             platformNamed = property(37, "platform", group, false, form.mainContainer);
@@ -606,6 +654,7 @@ public class GReactFormDataTest extends GWTTestCase {
         // of the owner - a change, published once it is applied (GFormController.applyRemoteChanges)
         void apply(GFormChanges changes) {
             projection.change(() -> {
+                changes.gridObjects.foreachEntry(gridObjects::put); // before anything reads them (GFormController.applyChanges)
                 changes.gridObjects.foreachEntry((group, rows) -> controller(group).updateKeys(group, rows, changes, 0));
                 changes.objects.foreachEntry((group, key) -> controller(group).updateCurrentKey(key));
                 changes.dropProperties.forEach(controllers::drop);
@@ -728,6 +777,9 @@ public class GReactFormDataTest extends GWTTestCase {
         }
         public LinkedHashMap<Column, Boolean> getOrders(GGroupObject group) {
             return orders.get(group);
+        }
+        public ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property) {
+            return GGroupObjectValue.SINGLE_EMPTY_KEY_LIST; // a tree draws no property in columns
         }
         final ArrayList<String> filtered = new ArrayList<>(); // what a filters member handed the form, in order
         // ... each group's the form's now, as the form has them
@@ -3565,7 +3617,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 refusedWith(quantity, "exec", null, parse("{\"event\": \"nope\"}")));
         assertEquals("controller.items.quantity.exec(): 'quantity' asks for a value for 'rename', which no call can give",
                 refusedWith(quantity, "exec", null, parse("{\"event\": \"rename\"}")));
-        assertEquals("controller.items.quantity.exec(): unknown field 'row'; the options has event",
+        assertEquals("controller.items.quantity.exec(): unknown field 'row'; the options argument has event",
                 refusedWith(quantity, "exec", null, parse("{\"row\": 1}")));
         // a property whose menu has no group change
         assertEquals("controller.single.exec(): 'single' has no event 'groupChange': it has 'change' and the events of its 'contextMenu'",
@@ -5575,8 +5627,8 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(flag(field(hidden.snapshots[2], "items"), "manual"));
     }
 
-    // a member's lookup names the query first and the rest in its options - the mode, how many more suggestions -, and
-    // is the form's Promise; a member the form does not show refuses it, as it refuses a change
+    // a member's lookup names the query first and its options last - the mode, how many more suggestions -, and is the
+    // form's Promise; a member the form does not show refuses it, as it refuses a change
     public void testAMembersLookupReadsTheQueryAndItsOptions() {
         Fixture f = new Fixture();
         JavaScriptObject member = member(f.sa, null, "single");
@@ -5590,17 +5642,24 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(3, f.lookups.size());
     }
 
-    // ... its row as a member's change takes one - the row, its handle, its key, a string key too, which a query named
-    // first is not mistaken for -, only on a list property's member
+    // ... its row after the query, as a member's change takes one after the value - the row, its handle, its key, a
+    // string key too, which a query named first is not mistaken for -, only on a list property's member; the options
+    // after it, or in its place where it names none, told from it by their type
     public void testAMembersLookupTakesItsRowAsAChangeDoes() {
         Fixture f = new Fixture();
-        JavaScriptObject member = member(f.sa, "items", "price"), options = rowOptions(f.row("2"));
-        for (int i = 0; i < length(options); i++)
-            call(member, "getValues", "ab", at(options, i));
-        assertEquals(Collections.nCopies(4, "lookup items.price.getValues() price@2 ab objects 0"), f.lookups);
-        assertRefusal("belongs to no object group", refusedWith(member(f.sa, null, "single"), "getValues", "ab", at(options, 0)));
-        assertRefusal("is a panel property", refusedWith(member(f.sb, "items", "panel"), "getValues", "ab", at(options, 0)));
+        JavaScriptObject member = member(f.sa, "items", "price"), rows = rowForms(f.row("2"));
+        for (int i = 0; i < length(rows); i++)
+            call(member, "getValues", "ab", at(rows, i));
+        call(member, "getValues", "ab", f.row("2"), parse("{\"mode\":\"values\"}"));
+        assertEquals(Arrays.asList("lookup items.price.getValues() price@2 ab objects 0", "lookup items.price.getValues() price@2 ab objects 0",
+                "lookup items.price.getValues() price@2 ab objects 0", "lookup items.price.getValues() price@2 ab objects 0",
+                "lookup items.price.getValues() price@2 ab values 0"), f.lookups);
+        assertRefusal("belongs to no object group", refusedWith(member(f.sa, null, "single"), "getValues", "ab", at(rows, 0)));
+        assertRefusal("is a panel property", refusedWith(member(f.sb, "items", "panel"), "getValues", "ab", at(rows, 0)));
+        assertRefusal("unknown field 'row'", refusedWith(member, "getValues", "ab", parse("{\"row\": \"2\"}"))); // the row is no option
     }
+    // the forms a row is named in: the row, its handle, its key, its key as a string
+    private static native JavaScriptObject rowForms(JavaScriptObject row) /*-{ return [row, row.objects, row.key, String(row.key)]; }-*/;
 
     // ... and a mistake in them is thrown at the call, the form not asked - falsy values and explicit nulls too
     public void testAMistakeInAMembersLookupIsThrown() {
@@ -5608,8 +5667,8 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject member = member(f.sa, null, "single");
         for (Object query : Arrays.asList(null, 3.0, false))
             assertRefusal("controller.single.getValues(): takes the query, as a string", refusedWith(member, "getValues", query, null));
-        for (String options : Arrays.asList("false", "0", "\"\"", "[]"))
-            assertRefusal("the options argument must be an object", refusedWith(member, "getValues", "ab", parse(options)));
+        for (String row : Arrays.asList("false", "0", "\"\"", "[]")) // no object: a row, which a property of no group has not
+            assertRefusal("belongs to no object group", refusedWith(member, "getValues", "ab", parse(row)));
         assertRefusal("unknown field 'typo'", refusedWith(member, "getValues", "ab", parse("{\"typo\":true}")));
         assertRefusal("unknown mode 'typo'", refusedWith(member, "getValues", "ab", parse("{\"mode\":\"typo\"}")));
         for (String options : Arrays.asList("{\"mode\":3}", "{\"mode\":null}", "{\"mode\":false}"))
@@ -7126,7 +7185,7 @@ public class GReactFormDataTest extends GWTTestCase {
         int edits = f.edits.size();
         for (String name : Arrays.asList("panel", "missing"))
             assertEquals("controller.items.properties.change(): '" + name + "' is no column of 'items': a list property or action the"
-                    + " view draws in its rows", refusedWith(properties, "change", name));
+                    + " view draws in its rows, not grouped in columns", refusedWith(properties, "change", name));
         assertEquals("controller.items.properties.change(): takes the name of the column, as a string", refusedWith(properties, "change", parse("5")));
         f.apply(drop(f.price));
         assertRefusal("controller.items.properties.change(): 'price' is not shown by the form now", refusedWith(properties, "change", "price"));
@@ -7403,6 +7462,214 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(Collections.singletonList("changeFilters items price="), f.filtersCalls);
         assertSame(f.price, f.stated.get(0).column.property);
         assertTrue(PValue.getPValue(2).equals(f.stated.get(0).value.value));
+    }
+
+
+    // ===== A PROPERTY GROUPED IN COLUMNS: its entry lists its columns, a row carries a cell per column
+
+    private static native JavaScriptObject cellIn(JavaScriptObject row, String name, Object column) /*-{ return row[name][column]; }-*/;
+    private static native String columnKeys(JavaScriptObject entry) /*-{
+        return entry.columns.map(function (column) { return column.key; }).join(",");
+    }-*/;
+    private static native JavaScriptObject boxed(double number) /*-{ return number; }-*/;
+
+    // the entry of a list property grouped in COLUMNS says its columns - one per row of its column group, in their
+    // order, each with its key, its handle and what is read by the column, its caption -, and a row carries a cell per
+    // column, by the column's key, each what a property's cell is; a property not in columns stays as it is
+    public void testAPropertyInColumnsListsItsColumnsAndARowCarriesACellPerColumn() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject entry = field(f.node(), "perKind");
+        assertEquals("7,8", columnKeys(entry));
+        JavaScriptObject columns = field(entry, "columns");
+        assertEquals("Kind 7", text(at(columns, 0), "caption"));
+        assertEquals("Kind 8", text(at(columns, 1), "caption"));
+        assertEquals(Fixture.kind(8), GGroupObjectValue.resolveObject(at(columns, 1)));
+        assertEquals("{\"kind\":8}", GwtClientUtils.jsonStringify(field(at(columns, 1), "objectValues"))); // as a row's
+        assertEquals("number", text(entry, "type")); // what the property is, once
+        assertFalse(has(entry, "caption"));
+        JavaScriptObject cells = field(f.row("1"), "perKind");
+        assertTrue(bare(cells));
+        assertEquals("7,8", keysOf(cells));
+        assertEquals(107.0, number(cellIn(f.row("1"), "perKind", "7"), "value"), 0.0);
+        assertEquals(208.0, number(cellIn(f.row("2"), "perKind", "8"), "value"), 0.0);
+        assertFalse(has(field(f.node(), "price"), "columns")); // ... and any other as it was
+        assertEquals(10.0, value(f.row("1"), "price"), 0.0);
+    }
+
+    // a column's key is data, even where it names a cell's field or the prototype setter of an ordinary object
+    public void testAColumnKeyCanNameACellFieldOrThePrototype() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.kinds.objects.get(0).type = new GStringType(); });
+        GFormChanges delta = new GFormChanges();
+        ArrayList<GGroupObjectValue> kinds = new ArrayList<>();
+        for (String key : Arrays.asList("value", "loading", "__proto__")) {
+            GGroupObjectValue kind = new GGroupObjectValue(f.kinds.ID, key);
+            kinds.add(kind);
+            put(delta, f.perKind, GGroupObjectValue.getFullKey(f.one, kind), kinds.size());
+        }
+        delta.gridObjects.put(f.kinds, kinds);
+        f.apply(delta);
+        assertEquals("value,loading,__proto__", columnKeys(field(f.node(), "perKind")));
+        JavaScriptObject cells = field(f.row("1"), "perKind");
+        assertTrue(bare(cells));
+        assertEquals("__proto__,loading,value", keysOf(cells));
+        assertEquals(1.0, value(cells, "value"), 0.0);
+        assertEquals(2.0, value(cells, "loading"), 0.0);
+        assertEquals(3.0, value(cells, "__proto__"), 0.0);
+    }
+
+    // whether the server holds back the values of a property grouped in COLUMNS - sent once under the empty key for all
+    // its columns (GPendingReader) - is said by its entry, a list one's and a panel one's, as any property's
+    public void testAPropertyInColumnsSaysOnItsEntryThatItsValuesAreHeldBack() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        GFormChanges held = new GFormChanges();
+        put(held, f.perKind.pendingReader, GGroupObjectValue.EMPTY, true);
+        put(held, f.kindLimit.pendingReader, GGroupObjectValue.EMPTY, true);
+        f.apply(held);
+        assertTrue(flag(field(f.node(), "perKind"), "pending"));
+        assertTrue(flag(field(f.node(), "kindLimit"), "pending"));
+        GFormChanges read = new GFormChanges();
+        put(read, f.perKind.pendingReader, GGroupObjectValue.EMPTY, null);
+        put(read, f.kindLimit.pendingReader, GGroupObjectValue.EMPTY, null);
+        f.apply(read);
+        assertFalse(flag(field(f.node(), "perKind"), "pending"));
+        assertFalse(flag(field(f.node(), "kindLimit"), "pending"));
+    }
+
+    // a cell's value and what it is drawn with change that cell alone, in its row; what is read by the column, the
+    // column's entry, no row touched
+    public void testACellOfAColumnChangesAloneAndAColumnsCaptionTouchesNoRow() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject rowTwo = f.row("2");
+        GFormChanges delta = new GFormChanges();
+        put(delta, f.perKind, GGroupObjectValue.getFullKey(f.one, Fixture.kind(8)), 5);
+        delta.updateProperties.add(f.perKind);
+        put(delta, f.perKind.backgroundReader, GGroupObjectValue.getFullKey(f.one, Fixture.kind(8)), "#ff0000");
+        f.apply(delta);
+        assertEquals(5.0, number(cellIn(f.row("1"), "perKind", "8"), "value"), 0.0);
+        assertEquals("#ff0000", text(cellIn(f.row("1"), "perKind", "8"), "background"));
+        assertEquals(107.0, number(cellIn(f.row("1"), "perKind", "7"), "value"), 0.0);
+        assertSame(rowTwo, f.row("2"));
+        JavaScriptObject list = field(f.node(), "list");
+        delta = new GFormChanges();
+        put(delta, f.perKind.captionReader, Fixture.kind(7), "Seven"); put(delta, f.perKind.captionReader, Fixture.kind(8), "Kind 8");
+        f.apply(delta);
+        assertEquals("Seven", text(at(field(field(f.node(), "perKind"), "columns"), 0), "caption"));
+        assertSame(list, field(f.node(), "list"));
+    }
+
+    // the columns follow the rows of the column group as the property's values come with them: another order with the
+    // same values, a column gone, one more - the rows the view has rebuilt with them
+    public void testTheColumnsFollowTheRowsOfTheColumnGroup() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        f.apply(f.kindsDelta(8, 7));
+        assertEquals("8,7", columnKeys(field(f.node(), "perKind")));
+        assertEquals("7,8", keysOf(field(f.row("1"), "perKind")));
+        f.apply(f.kindsDelta(8, 9));
+        assertEquals("8,9", columnKeys(field(f.node(), "perKind")));
+        assertEquals("8,9", keysOf(field(f.row("2"), "perKind")));
+        assertEquals(209.0, number(cellIn(f.row("2"), "perKind", "9"), "value"), 0.0);
+        assertEquals("8,9", columnKeys(field(f.node(), "kindLimit")));
+    }
+
+    // a column its SHOWIF hides is no column: not in the entry's list, no cell of it in a row - with no value sent
+    // again -, and back once the SHOWIF shows it
+    public void testAColumnItsShowIfHidesIsNoColumn() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        GFormChanges delta = new GFormChanges();
+        put(delta, f.perKind.showIfReader, Fixture.kind(7), null); put(delta, f.perKind.showIfReader, Fixture.kind(8), true);
+        f.apply(delta);
+        assertEquals("8", columnKeys(field(f.node(), "perKind")));
+        assertEquals("8", keysOf(field(f.row("1"), "perKind")));
+        assertRefusal("that is no column the form shows of it now", refusedWith(member(f.sa, "items", "perKind"), "change", boxed(1), f.row("1"), boxed(7)));
+        delta = new GFormChanges();
+        put(delta, f.perKind.showIfReader, Fixture.kind(7), true); put(delta, f.perKind.showIfReader, Fixture.kind(8), true);
+        f.apply(delta);
+        assertEquals("7,8", columnKeys(field(f.node(), "perKind")));
+        assertEquals(107.0, number(cellIn(f.row("1"), "perKind", "7"), "value"), 0.0);
+        // ... and a property the form shows no column of is dropped, with no word of its columns: it has none
+        f.apply(drop(f.perKind));
+        assertTrue(flag(field(f.node(), "perKind"), "hidden"));
+        assertEquals("", columnKeys(field(f.node(), "perKind")));
+        assertEquals("", keysOf(field(f.row("1"), "perKind")));
+    }
+
+    // a panel property grouped in COLUMNS: each column of its entry is what the entry of a property not in columns is
+    // - its value, its caption -, with the column's key and handle
+    public void testAPanelPropertyInColumnsHasItsValuePerColumn() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject entry = field(f.node(), "kindLimit");
+        assertEquals("7,8", columnKeys(entry));
+        assertEquals(8.0, number(at(field(entry, "columns"), 1), "value"), 0.0);
+        assertEquals("Limit 8", text(at(field(entry, "columns"), 1), "caption"));
+        assertFalse(hasValue(entry));
+        assertEquals("number", text(entry, "type"));
+    }
+
+    // the member names the cell: change(value, row, column), the column named as a row is - the column of the entry,
+    // its handle, its key, as a number or a string -, the row left out the current one; the cell shows the value and
+    // says it is loading, alone. A panel one's names no row, change(value, null, column). exec and getValues name it the
+    // same way, the options after it
+    public void testAMemberOfAPropertyInColumnsNamesTheColumn() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject member = member(f.sa, "items", "perKind");
+        JavaScriptObject column = at(field(field(f.node(), "perKind"), "columns"), 1);
+        GGroupObjectValue twoEight = GGroupObjectValue.getFullKey(f.two, Fixture.kind(8));
+        for (Object named : Arrays.asList(column, field(column, "objects"), boxed(8), "8")) {
+            assertSame(f.changePromise, call(member, "change", boxed(5), f.row("2"), named));
+            assertEquals(twoEight, f.changed);
+        }
+        call(member, "change", boxed(6), null, column); // no row: the current one's, which the form adds
+        assertEquals(Fixture.kind(8), f.changed);
+        call(member, "exec", f.row("2"), column);
+        assertEquals(twoEight, f.changed);
+        call(member, "getValues", "ab", f.row("2"), column);
+        assertEquals("lookup items.perKind.getValues() perKind@" + twoEight.toKeyString(f.form) + " ab objects 0", lastOf(f.lookups));
+        // ... the cell the form shows the change in
+        f.setValue(f.perKind, twoEight, 5);
+        f.projection.flush();
+        assertEquals(5.0, number(cellIn(f.row("2"), "perKind", "8"), "value"), 0.0);
+        assertTrue(flag(cellIn(f.row("2"), "perKind", "8"), "loading"));
+        assertFalse(flag(cellIn(f.row("2"), "perKind", "7"), "loading"));
+        assertEquals(207.0, number(cellIn(f.row("2"), "perKind", "7"), "value"), 0.0);
+        // ... a panel one's
+        JavaScriptObject limit = member(f.sa, "items", "kindLimit");
+        call(limit, "change", boxed(3), null, boxed(7));
+        assertEquals(Fixture.kind(7), f.changed);
+        call(limit, "exec", null, column);
+        assertEquals(Fixture.kind(8), f.changed);
+        // ... its getValues names no row either: a row named there is refused
+        call(limit, "getValues", "ab", null, boxed(7));
+        assertEquals("lookup items.kindLimit.getValues() kindLimit@" + Fixture.kind(7).toKeyString(f.form) + " ab objects 0", lastOf(f.lookups));
+        assertRefusal("is a panel property", refusedWith(limit, "getValues", "ab", boxed(7)));
+        f.setValue(f.kindLimit, Fixture.kind(7), 3);
+        f.projection.flush();
+        assertEquals(3.0, number(at(field(field(f.node(), "kindLimit"), "columns"), 0), "value"), 0.0);
+        assertTrue(flag(at(field(field(f.node(), "kindLimit"), "columns"), 0), "loading"));
+    }
+    private static native JavaScriptObject columnOptions(JavaScriptObject row, JavaScriptObject column) /*-{ return {row: row, column: column}; }-*/;
+
+    // ... and has to: a call that names none is refused, as one naming what is no column of it is - and a column
+    // named to a property not grouped in columns
+    public void testAMemberOfAPropertyInColumnsRefusesACallThatNamesNoColumn() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject member = member(f.sa, "items", "perKind");
+        f.changed = null;
+        assertRefusal("controller.items.perKind.change(): 'perKind' is grouped in columns: name the column", refusedWith(member, "change", boxed(5), f.row("2")));
+        assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), boxed(9)));
+        assertRefusal("that is no column the form shows of it now", refusedWith(member, "change", boxed(5), f.row("2"), f.row("1")));
+        assertRefusal("name the column", refusedWith(member, "exec", f.row("2")));
+        assertRefusal("name the column", refusedWith(member(f.sa, "items", "kindLimit"), "change", boxed(5)));
+        assertRefusal("is a panel property", refusedWith(member(f.sa, "items", "kindLimit"), "change", boxed(5), f.row("1"), boxed(7)));
+        assertRefusal("'price' is not grouped in columns, so there is no column to name", refusedWith(member(f.sa, "items", "price"), "change", boxed(5), f.row("2"), boxed(7)));
+        assertNull(f.changed);
     }
 
     // the last of a log

@@ -177,10 +177,13 @@ public final class ReactCellRenderer extends CellRenderer {
             return form.getPropertyController(property).isPropertyShown(property);
         }
         // the cell is all a call can name: the key of its row in a grid, the form's current objects on a panel
-        public GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey) {
-            if (!isUndefinedOrNull(objectOrKey))
-                throw refusal(errorPrefix + "takes no row: the component draws one cell, and this is that cell's controller");
+        public GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject column) {
+            if (!isUndefinedOrNull(objectOrKey) || !isUndefinedOrNull(column))
+                throw refusal(errorPrefix + "takes no row and no column: the component draws one cell, and this is that cell's controller");
             return context.getFullKey();
+        }
+        public boolean namesColumn() {
+            return false;
         }
         public PValue getCellValue(String errorPrefix, GGroupObjectValue key) {
             return context.getValue();

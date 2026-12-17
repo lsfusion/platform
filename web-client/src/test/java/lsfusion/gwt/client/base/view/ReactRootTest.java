@@ -20,7 +20,7 @@ public class ReactRootTest extends GWTTestCase {
     @Override protected void gwtSetUp() { JsniTestSupport.installMapDelete(); }
 
     private static class NoPlacement implements ReactRoot.Placement {
-        public void mount(String name, Element host, JavaScriptObject row) { fail("nothing is placed"); }
+        public void mount(String name, Element host, JavaScriptObject row, JavaScriptObject column) { fail("nothing is placed"); }
         public void unmount(String name, Element host, JavaScriptObject row) { fail("nothing is placed"); }
         public ReactRoot.Host getHost() { return new ReactRoot.PlainHost(); }
     }

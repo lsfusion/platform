@@ -94,10 +94,10 @@ public class PlacedViews<K> {
     public static ReactRoot.Placement placement(PlacedViews<String> placed, ReactRoot.Host kind) {
         return new ReactRoot.Placement() {
             @Override
-            public void mount(String name, Element host, JavaScriptObject row) {
-                if (row != null)
-                    new Problem("'" + name + "' takes no row",
-                            "'" + name + "' is placed whole: its <Platform> is given no row").show(host);
+            public void mount(String name, Element host, JavaScriptObject row, JavaScriptObject column) {
+                if (row != null || !GwtClientUtils.isUndefinedOrNull(column))
+                    new Problem("'" + name + "' takes no row and no column",
+                            "'" + name + "' is placed whole: its <Platform> is given no row and no column").show(host);
                 else
                     placed.mount(name, host);
             }

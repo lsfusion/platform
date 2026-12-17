@@ -200,6 +200,17 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return fullCurrentKey.filter(getColumnGroupObjectsInGrid());
     }
 
+    // ... and the key of its CELL a key names: its ROW's, asked of its group - a grid's own objects, a tree's whole path
+    // (GGroupObject.getRowKey) -, else the row given, with its column's; null where the key holds no row of it and none
+    // is given, or no column of it
+    public GGroupObjectValue getCellKey(GGroupObjectValue fullCurrentKey, GGroupObjectValue currentRowKey) {
+        GGroupObjectValue rowKey = groupObject.getRowKey(fullCurrentKey);
+        if (rowKey == null)
+            rowKey = currentRowKey;
+        GGroupObjectValue columnKey = filterColumnKeys(fullCurrentKey);
+        return rowKey == null || columnKey == null ? null : GGroupObjectValue.getFullKey(rowKey, columnKey);
+    }
+
     public Boolean loadingReplaceImage;
     public boolean isLoadingReplaceImage() {
         if(loadingReplaceImage != null)

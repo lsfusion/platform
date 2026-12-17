@@ -46,7 +46,7 @@ public abstract class GPlatformPropertyController implements GReactFormData.Plat
     // drop - its view goes, if it made one: a drop is sent without checking that the property was ever sent for an
     // update
     public void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
-        updateProperty(property, GPropertyDraw.getColumnKeys(property, formController.getCurrentGridObjects()), partial, values);
+        updateProperty(property, formController.getColumnKeys(property), partial, values);
     }
     public void updateOther(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
         reader.updatePlatform(this, values);

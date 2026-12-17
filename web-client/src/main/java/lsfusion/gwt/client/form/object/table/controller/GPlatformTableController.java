@@ -261,7 +261,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     }
     @Override
     public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
-        GGroupObjectValue key = reader.isColumnAttribute(property) ? property.filterColumnKeys(fullCurrentKey) : getCellKey(property, fullCurrentKey);
+        GGroupObjectValue key = reader.isColumnAttribute(property) ? reader.getColumnKey(property, fullCurrentKey) : getCellKey(property, fullCurrentKey);
         return key != null ? view.getAttribute(property, reader, key) : null;
     }
     private GGroupObjectValue getCellKey(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {

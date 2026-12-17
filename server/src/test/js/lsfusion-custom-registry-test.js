@@ -78,6 +78,21 @@ function makeReact() {
 }
 // what every root's view answers for a name it keys as itself (ReactRoot.Placement.entryOf's default)
 const entryOf = (data, name) => data[name];
+// ... and the column a <Platform> names, as ReactRoot's view reads it (ReactViewPlacement.columnOf): its handle, one
+// object per column, the first named by its key - a Handle's, a key itself -, null for what names none
+class Handle { constructor(key) { this.key = key; } }
+const handles = new Map();
+const columnOf = (name, column) => {
+    const handle = column instanceof Handle ? column
+        : column !== null && typeof column === 'object' ? (column.objects instanceof Handle ? column.objects : null)
+        : column;
+    if (handle === null)
+        return null;
+    const key = handle instanceof Handle ? handle.key : String(handle);
+    if (!handles.has(key))
+        handles.set(key, handle);
+    return handles.get(key);
+};
 // what a root dresses a host in (ReactRoot.Host - its kinds are tested with the GWT tests): here, what it was asked
 const host = (name, className) => ({ className: className, dressed: name + '|' + className });
 function render(instance, fn) {
@@ -238,6 +253,39 @@ console.log('Platform');
     rowRef(null);
     check('and is given back naming the SAME row', seen.length === 2 && seen[1][0] === 'unmount' && seen[1][2] === 'r1',
         JSON.stringify(seen));
+
+    // ... and the column, of a property grouped in COLUMNS, which has a renderer per row and column: it crosses beside
+    // the row as the platform reads it (view.columnOf), a column whose key is 0 too; the unmount names the row alone
+    const w4c = load();
+    const cells = [];
+    makeReact.__ctxValue = { view: { entryOf, host, columnOf,
+                                     mount: (n, h, r, c) => cells.push(['mount', r && r.key, c]),
+                                     unmount: (n, h, r, ...rest) => cells.push(['unmount', r && r.key, ...rest]) } };
+    const cellRef = w4c.lsfusion.usePlatform('o.qty', { row: rowA, column: 0 }).ref;
+    cellRef({ tag: 'cellHost' });
+    cellRef(null);
+    check('a cell host crosses with its row and its column, and is given back with its row',
+        JSON.stringify(cells) === JSON.stringify([['mount', 'r1', 0], ['unmount', 'r1']]), JSON.stringify(cells));
+
+    // ... the host kept while what names the column names the same one, whatever names it, and placed again for
+    // another; mount given the column's handle, and `false` for a column that names none, not read again
+    const cell = instance();
+    const placed = column => render(cell, () => w4c.lsfusion.usePlatform('o.qty', { row: rowA, column }).ref);
+    const handle = new Handle('7');
+    const seven = placed(handle);
+    check('a column, its handle and its key place the same host',
+        placed({ objects: handle }) === seven && placed(7) === seven);
+    check('another column places it again', placed(new Handle('8')) !== seven);
+    cells.length = 0;
+    const sevenRef = placed({ objects: handle });
+    sevenRef({ tag: 'sevenHost' });
+    check('... and mount is given its handle', cells.length === 1 && cells[0][2] === handle, JSON.stringify(cells));
+    sevenRef(null);
+    const noneRef = placed({ j: 1 });
+    check('a column that names none keeps its host too', placed({ j: 2 }) === noneRef);
+    cells.length = 0;
+    noneRef({ tag: 'noneHost' });
+    check('... and is given to mount as none', cells.length === 1 && cells[0][2] === false, JSON.stringify(cells));
 
     // a per-row name is an integration name, which two groups may share, and their rows may share a key: the host is
     // placed again when the row is another group's, and not when the same row is rebuilt - its `objects` handle stays

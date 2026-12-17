@@ -18,7 +18,9 @@ import java.util.ArrayList;
 
 // a panel controller whose keys are ROWS: it draws a group's platform-drawn GRID properties once per row of that group
 // - the form's GPlatformFormPanelController draws the PANEL ones -, and the group's CUSTOM REACT view places each
-// renderer into the element it rendered for that row.
+// renderer into the element it rendered for that row. A property grouped in COLUMNS is drawn once per row AND column:
+// its key is the CELL's, the row's with the column's (GGroupObjectValue.getFullKey), and the view places each renderer
+// into the element it rendered for that row and column.
 //
 // Not to be confused with the GRID's `record` container, which is an ordinary panel container whose content follows the
 // group's CURRENT object (the map and calendar popups). Nothing here is cloned from a design container.
@@ -42,16 +44,21 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
         public PlacedViews.Problem problem(RowProperty key) {
             // the group's rows decide, and not whether a renderer happens to still exist: React renders before the
             // renderers are reconciled, so a row already gone can still have the one that is about to be destroyed
-            if (!getRendererKeys().contains(key.row))
+            if (!getRowKeys().contains(getRowKey(key.key)))
                 return new PlacedViews.Problem("the row given to '" + key.property.sID + "' is not in the group any more",
                         "the row given to '" + key.property.sID + "' is not one of the group's rows any"
+                                + " more, so nothing will ever be placed there");
+            // ... and so do the rows of its column groups, of a property grouped in COLUMNS
+            if (!formController.getColumnKeys(key.property).contains(key.property.filterColumnKeys(key.key)))
+                return new PlacedViews.Problem("the column given to '" + key.property.sID + "' is not a column of it any more",
+                        "the column given to '" + key.property.sID + "' is not one of its columns any"
                                 + " more, so nothing will ever be placed there");
             return null;
         }
 
         @Override
         public boolean place(RowProperty key, Element host) {
-            ComponentViewWidget view = getView(key.row, key.property);
+            ComponentViewWidget view = getView(key.key, key.property);
             if (view == null)
                 return false;
 
@@ -62,7 +69,7 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
 
         @Override
         public void park(RowProperty key) {
-            ComponentViewWidget view = getView(key.row, key.property);
+            ComponentViewWidget view = getView(key.key, key.property);
             if (view != null) // back to waiting, NOT destroyed: React unmounts a row merely by scrolling it out of view
                 view.appendTo(getParkElement());
         }
@@ -71,7 +78,7 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
         // single widget
         @Override
         public void resized(RowProperty key) {
-            FlexTabbedPanel.scheduleOnResize(getView(key.row, key.property).getShowingWidget());
+            FlexTabbedPanel.scheduleOnResize(getView(key.key, key.property).getShowingWidget());
         }
     });
 
@@ -81,27 +88,27 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
     private final AttachPanels<GPropertyDraw> attachPanels;
 
     // JSX can name the same property differently: the diagnostic keeps that spelling, while ownership depends only
-    // on the row and the property
+    // on the renderer's key - the row, with the column of a property grouped in COLUMNS - and the property
     private static final class RowProperty {
-        final GGroupObjectValue row;
+        final GGroupObjectValue key;
         final GPropertyDraw property;
         final String name;
 
-        RowProperty(GGroupObjectValue row, GPropertyDraw property, String name) {
-            this.row = row;
+        RowProperty(GGroupObjectValue key, GPropertyDraw property, String name) {
+            this.key = key;
             this.property = property;
             this.name = name;
         }
 
         @Override
         public boolean equals(Object other) {
-            return other instanceof RowProperty && row.equals(((RowProperty) other).row)
+            return other instanceof RowProperty && key.equals(((RowProperty) other).key)
                     && property.equals(((RowProperty) other).property);
         }
 
         @Override
         public int hashCode() {
-            return 31 * row.hashCode() + property.hashCode();
+            return 31 * key.hashCode() + property.hashCode();
         }
 
         @Override
@@ -145,16 +152,18 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
 
     @Override
     public GGroupObjectValue getRendererKey(GPropertyDraw property, GGroupObjectValue fullCurrentKey) {
-        // the group's own ROW key - which for a group of a TREE is the whole path down to it. The renderers are
-        // registered under getRendererKeys(), i.e. under exactly those keys, so narrowing to the group's own objects
-        // here made every lookup miss - and a missed renderer records no optimistic value and no loading state, so a
-        // lost edit reads as a slow server rather than as a bug
-        return property.groupObject.getRowKey(fullCurrentKey);
+        // the key of the CELL (GPropertyDraw.getCellKey): the group's own ROW key - which for a group of a TREE is the
+        // whole path down to it -, with its column's of a property grouped in COLUMNS. The renderers are registered
+        // under exactly those keys (getRendererKeys), so narrowing to the group's own objects here made every lookup
+        // miss - and a missed renderer records no optimistic value and no loading state, so a lost edit reads as a slow
+        // server rather than as a bug. A full key that holds no row of the group, or no column of the property, is no
+        // renderer's
+        return property.getCellKey(fullCurrentKey, null);
     }
 
     @Override
     public GGroupObjectValue getRowKey(GGroupObjectValue rendererKey) {
-        return rendererKey; // the key IS the row: that is what makes the renderer read and write that row
+        return group.getRowKey(rendererKey); // the row's part of the key: that is what makes the renderer read and write that row
     }
 
     @Override
@@ -189,8 +198,16 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
 
     @Override
     public ArrayList<GGroupObjectValue> getRendererKeys(ArrayList<GGroupObjectValue> columnKeys) {
-        // the server's column keys describe an axis this property does not use: it is drawn per ROW
-        return getRendererKeys();
+        // drawn per ROW - the rows' own list, as it is, where the property is not grouped in columns - and, of a
+        // property grouped in COLUMNS, per column in each
+        ArrayList<GGroupObjectValue> rowKeys = getRowKeys();
+        if (columnKeys.equals(GGroupObjectValue.SINGLE_EMPTY_KEY_LIST))
+            return rowKeys;
+        ArrayList<GGroupObjectValue> rendererKeys = new ArrayList<>();
+        for (GGroupObjectValue rowKey : rowKeys)
+            for (GGroupObjectValue columnKey : columnKeys)
+                rendererKeys.add(GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return rendererKeys;
     }
 
     @Override
@@ -201,18 +218,24 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
     @Override
     public GGroupObjectValue getFocusKey(ArrayList<GGroupObjectValue> keys) {
         // focus belongs to the CURRENT row, never to whichever row happened to be placed first - and the projection
-        // already knows which that is, including right after the view changed it optimistically
-        return formController.getGroupController(group).getSelectedKey();
+        // already knows which that is, including right after the view changed it optimistically. In its first column,
+        // as in the form's panel
+        GGroupObjectValue rowKey = formController.getGroupController(group).getSelectedKey();
+        if (rowKey != null)
+            for (GGroupObjectValue key : keys)
+                if (rowKey.equals(getRowKey(key)))
+                    return key;
+        return null;
     }
 
     // ---- hosts, registered by the react view as it renders rows ----
 
-    public boolean place(String name, GGroupObjectValue rowKey, GPropertyDraw property, Element host) {
-        return placed.mount(new RowProperty(rowKey, property, name), host);
+    public boolean place(String name, GGroupObjectValue rendererKey, GPropertyDraw property, Element host) {
+        return placed.mount(new RowProperty(rendererKey, property, name), host);
     }
 
-    public void unplace(GGroupObjectValue rowKey, GPropertyDraw property, Element host) {
-        placed.unmount(new RowProperty(rowKey, property, property.sID), host);
+    public void unplace(GGroupObjectValue rendererKey, GPropertyDraw property, Element host) {
+        placed.unmount(new RowProperty(rendererKey, property, property.sID), host);
     }
 
     // ---- data ----
@@ -222,19 +245,18 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
     // confirmed it. The current object is read the same way, and for the same reason. The part's own list, not a copy:
     // it puts a new list in place whenever the rows change and never changes one (GReactFormData.Rows), so the
     // controllers may keep the one they are given to compare the next set against.
-    private ArrayList<GGroupObjectValue> getRendererKeys() {
+    private ArrayList<GGroupObjectValue> getRowKeys() {
         return rows.getRows();
     }
 
     // the renderers follow the group's rows, not what React has shown: a renderer that existed only while its row was
     // on screen would be rebuilt whenever React re-rendered, losing focus and any edit halfway through a keystroke
     public void updateRowRenderers() {
-        ArrayList<GGroupObjectValue> rows = getRendererKeys();
         propertyControllers.foreachValue(propertyController -> {
-            // only when the ROWS changed: an update that carried values reaches the renderers through the ordinary
-            // per-property path, and reconciling every renderer of every row for it would be most of the work of a
-            // form update, done for nothing
-            if (propertyController.setRendererKeys(rows))
+            // only when the RENDERER KEYS changed - the rows, or the columns of a property grouped in COLUMNS: an update
+            // that carried values reaches the renderers through the ordinary per-property path, and reconciling every
+            // renderer of every row for it would be most of the work of a form update, done for nothing
+            if (propertyController.updateKeys(formController.getColumnKeys(propertyController.property)))
                 propertyController.update();
         });
     }
@@ -247,9 +269,9 @@ public final class GPlatformRowsPanelController extends GPlatformPanelController
 
     // the widget of the renderer this property draws for this row, from the property's own controller - the single
     // record of it, so a renderer that controller dropped can never be found here
-    private ComponentViewWidget getView(GGroupObjectValue rowKey, GPropertyDraw property) {
+    private ComponentViewWidget getView(GGroupObjectValue rendererKey, GPropertyDraw property) {
         GPropertyPanelController propertyController = propertyControllers.get(property);
-        PanelRenderer renderer = propertyController != null ? propertyController.getRenderer(rowKey) : null;
+        PanelRenderer renderer = propertyController != null ? propertyController.getRenderer(rendererKey) : null;
         return renderer != null ? renderer.getComponentViewWidget() : null;
     }
 }

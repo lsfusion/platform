@@ -151,10 +151,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     private final NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> currentGridObjects = new NativeSIDMap<>();
 
-    public NativeSIDMap<GGroupObject, ArrayList<GGroupObjectValue>> getCurrentGridObjects() {
-        return currentGridObjects;
-    }
-
     // the user orders of each group as the form has them - as a client set them last, or as the server reported them -:
     // the group's controller gets other orders only, and a pivot starts sorted by them; true - ascending
     private final NativeSIDMap<GGroupObject, LinkedHashMap<Column, Boolean>> currentOrders = new NativeSIDMap<>();
@@ -2837,6 +2833,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         for (GGroupObject group : groups)
             pendingChangeOrdersRequests.put(group, requestIndex);
         return requestIndex;
+    }
+
+    @Override
+    public ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property) {
+        return GPropertyDraw.getColumnKeys(property, currentGridObjects);
     }
 
     @Override

@@ -313,8 +313,8 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     }
 
     // the keys the property is drawn for: the panel controller turns the server's column keys into them
-    public void updateKeys(ArrayList<GGroupObjectValue> columnKeys) {
-        setRendererKeys(panelController.getRendererKeys(columnKeys));
+    public boolean updateKeys(ArrayList<GGroupObjectValue> columnKeys) {
+        return setRendererKeys(panelController.getRendererKeys(columnKeys));
     }
 
     // returns whether these are different keys from the ones the renderers stand for, so a caller that reconciles on
@@ -364,7 +364,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     public PValue getAttributeAt(GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
         if (reader.isColumnAttribute(property)) {
             NativeHashMap<GGroupObjectValue, PValue> values = attribute(reader);
-            return values != null ? values.get(property.filterColumnKeys(fullCurrentKey)) : null;
+            return values != null ? values.get(reader.getColumnKey(property, fullCurrentKey)) : null;
         }
         GGroupObjectValue rendererKey = panelController.getRendererKey(property, fullCurrentKey);
         return rendererKey != null ? readAttribute(reader, rendererKey) : null;

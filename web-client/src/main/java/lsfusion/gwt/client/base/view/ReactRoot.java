@@ -41,11 +41,13 @@ public class ReactRoot {
     }
 
     // where a placed view goes and where it is taken back from: <Platform name/> renders the node, the owner moves its
-    // own view into it and takes it back out. `row` names WHICH host of a per-row renderer, and is null wherever there
-    // is only one. One interface with both halves rather than two of one method each, so that a call site cannot read
-    // as "the placer does something" without saying which way it goes
+    // own view into it and takes it back out. `row` names WHICH host of a per-row renderer - with `column`, of a
+    // property grouped in COLUMNS, which has one per row and column -, and is null wherever there is only one.
+    // ReactViewPlacement undoes the placement it made on mount. On unmount `row` only tells a refused mount
+    // (PlacedViews.placement). One interface with both halves rather than two of one method each, so
+    // that a call site cannot read as "the placer does something" without saying which way it goes
     public interface Placement {
-        void mount(String name, Element host, JavaScriptObject row);
+        void mount(String name, Element host, JavaScriptObject row, JavaScriptObject column);
         void unmount(String name, Element host, JavaScriptObject row);
 
         // what its hosts are dressed in, besides the ref and `hidden` the hook gives each (usePlatform): the kind of
@@ -59,6 +61,11 @@ public class ReactRoot {
         // a platform-drawn panel property's entry by its integration name on its group's node
         default JavaScriptObject entryOf(JavaScriptObject data, String name) {
             return GwtClientUtils.getOwnField(data, name);
+        }
+        // ... and the column a <Platform name column> names, read once, as mount reads it: its handle, which mount is
+        // given and the registry keeps the host by (usePlatform) - none where the owner places no column
+        default JavaScriptObject columnOf(String name, JavaScriptObject column) {
+            return null;
         }
 
         // whether the component shows a container it draws itself (useShown): only a form container's view draws any -
@@ -92,7 +99,7 @@ public class ReactRoot {
             private final Host host = new PlainHost();
 
             @Override
-            public void mount(String name, Element element, JavaScriptObject row) {
+            public void mount(String name, Element element, JavaScriptObject row, JavaScriptObject column) {
                 GwtClientUtils.showCustomViewError(element, owner + " cannot place '" + name + "'");
             }
 
@@ -141,8 +148,8 @@ public class ReactRoot {
             gone: function() {
                 placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::gone()();
             },
-            mount: function(name, host, row) {
-                placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::mount(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null);
+            mount: function(name, host, row, column) {
+                placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::mount(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null, column == null ? null : column);
             },
             unmount: function(name, host, row) {
                 placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::unmount(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null);
@@ -152,6 +159,9 @@ public class ReactRoot {
             },
             entryOf: function(data, name) {
                 return placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::entryOf(Lcom/google/gwt/core/client/JavaScriptObject;Ljava/lang/String;)(data, name);
+            },
+            columnOf: function(name, column) {
+                return placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::columnOf(Ljava/lang/String;Lcom/google/gwt/core/client/JavaScriptObject;)(name, column);
             },
             show: function(name, shown) {
                 placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::show(Ljava/lang/String;Z)(name, !!shown);

@@ -3,7 +3,9 @@ package lsfusion.gwt.client.form.design.view;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
 import lsfusion.gwt.client.form.design.GComponent;
+import lsfusion.gwt.client.form.object.GFormObjects;
 import lsfusion.gwt.client.form.object.GGroupObject;
+import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
 import lsfusion.gwt.client.form.property.GGroupAttributeScope;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
@@ -18,11 +20,13 @@ import lsfusion.gwt.client.form.property.cell.view.RendererType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import static lsfusion.gwt.client.base.GwtClientUtils.emptyArray;
 import static lsfusion.gwt.client.base.GwtClientUtils.hasOwnField;
 import static lsfusion.gwt.client.base.GwtClientUtils.isPresent;
+import static lsfusion.gwt.client.base.GwtClientUtils.newBareObject;
 import static lsfusion.gwt.client.base.GwtClientUtils.newObject;
 import static lsfusion.gwt.client.base.GwtClientUtils.push;
 import static lsfusion.gwt.client.base.GwtClientUtils.setFlag;
@@ -158,6 +162,17 @@ public class GPropertyProjection {
         String field = reader.getAttributeField(pvalue); // the no-value case is the reader's own default
         if (field != null && isPresent(value))
             setField(entry, field, value);
+    }
+
+    // a row's cells of a property grouped in COLUMNS, by the column's key - any string, even __proto__
+    public static JavaScriptObject getColumnCells(ArrayList<GGroupObjectValue> columnKeys, GFormObjects form, BiConsumer<JavaScriptObject, GGroupObjectValue> write) {
+        JavaScriptObject cells = newBareObject();
+        for (GGroupObjectValue columnKey : columnKeys) {
+            JavaScriptObject cell = newObject();
+            write.accept(cell, columnKey);
+            setField(cells, columnKey.toKeyString(form), cell);
+        }
+        return cells;
     }
 
     // a cell's attributes - what these readers bring for it (attributeAt) - and whether it can be changed, by READONLYIF

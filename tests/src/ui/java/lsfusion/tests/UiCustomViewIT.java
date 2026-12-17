@@ -445,11 +445,11 @@ public class UiCustomViewIT extends UiTest {
                 + "finally { parent.insertBefore(host, next); }"
                 + "}");
         assertThat(cells).hasText(new String[] {"1", "12"});
-        String noRow = "takes no row: the component draws one cell, and this is that cell's controller";
+        String noRow = "takes no row and no column: the component draws one cell, and this is that cell's controller";
         assertEquals("controller.change(): " + noRow, // a 0 is a row given too
                 cells.nth(1).evaluate("button => { try { button.testController.change(5, 0); } catch (e) { return e.message; } }"));
         assertEquals("controller.getValues(): " + noRow,
-                cells.nth(1).evaluate("button => { try { button.testController.getValues('1', {row: {}}); } catch (e) { return e.message; } }"));
+                cells.nth(1).evaluate("button => { try { button.testController.getValues('1', 0); } catch (e) { return e.message; } }"));
 
         value(form, "uiCustomViewCount").locator(".ui-custom-react-cell").click();
         assertThat(value(form, "uiCustomViewCountEcho")).hasText("10");

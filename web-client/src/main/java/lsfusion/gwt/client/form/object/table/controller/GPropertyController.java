@@ -9,6 +9,7 @@ import lsfusion.gwt.client.form.property.GExtraLabelReader;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
+import lsfusion.gwt.client.form.property.GShowIfReader;
 import lsfusion.gwt.client.form.property.PValue;
 
 // THE FORM'S CONTROLLER OF A PROPERTY, settled once where the design says who draws it
@@ -34,6 +35,11 @@ public interface GPropertyController {
     void updateLabel(GExtraLabelReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial);
     // any other attribute it is drawn with - a reader with a field of its own (GExtraAttributeReader)
     default void updateAttribute(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
+        updateOther(reader, values, partial);
+    }
+    // its SHOWIF, by column: which columns of a property grouped in COLUMNS the form shows (GShowIfReader) - a
+    // property it shows none of is dropped
+    default void updateShowIf(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
         updateOther(reader, values, partial);
     }
     // any other reader of it

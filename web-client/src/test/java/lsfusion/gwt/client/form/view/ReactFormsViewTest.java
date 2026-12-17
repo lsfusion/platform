@@ -161,9 +161,8 @@ public class ReactFormsViewTest extends GWTTestCase {
         assertSame(view.getView(), form.getContentWidget().getParent());
     }
 
-    // a form has one view, so a row cannot place it: the mistake belongs to the host alone, and its cleanup must not
-    // take a form away from a host that asked for it whole
-    public void testAFormRefusesAPlaceWithARow() {
+    // a form has one view: a row or column is refused, and cleanup leaves the host that asked for it whole alone
+    public void testAFormRefusesAPlaceWithARowOrColumn() {
         FormDockable form = open("First");
         Element content = form.getContentWidget().getElement(), park = content.getParentElement();
         Element refused = host(), accepted = host();
@@ -173,7 +172,7 @@ public class ReactFormsViewTest extends GWTTestCase {
         assertSame(park, content.getParentElement());
         assertEquals(1, refused.getChildCount());
         assertTrue(refused.getFirstChildElement().hasClassName("lsf-view-error"));
-        assertEquals("lsFusion: '" + form.formName + "' takes no row", refused.getInnerText());
+        assertEquals("lsFusion: '" + form.formName + "' takes no row and no column", refused.getInnerText());
 
         unmount(view, form.formName, refused, row);
         assertEquals(0, refused.getChildCount());
@@ -183,9 +182,15 @@ public class ReactFormsViewTest extends GWTTestCase {
 
         mount(view, form.formName, refused, row);
         assertTrue(refused.getFirstChildElement().hasClassName("lsf-view-error"));
-        assertEquals("lsFusion: '" + form.formName + "' takes no row", refused.getInnerText());
+        assertEquals("lsFusion: '" + form.formName + "' takes no row and no column", refused.getInnerText());
         assertSame(accepted, content.getParentElement());
         unmount(view, form.formName, refused, row);
+        assertEquals(0, refused.getChildCount());
+        assertSame(accepted, content.getParentElement());
+
+        mountWithColumn(view, form.formName, refused, 0);
+        assertEquals("lsFusion: '" + form.formName + "' takes no row and no column", refused.getInnerText());
+        unmount(view, form.formName, refused, null);
         assertEquals(0, refused.getChildCount());
         assertSame(accepted, content.getParentElement());
 
@@ -304,6 +309,9 @@ public class ReactFormsViewTest extends GWTTestCase {
     }-*/;
     private static native void mount(ReactFormsView view, String name, Element host, JavaScriptObject row) /*-{
         view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host, row);
+    }-*/;
+    private static native void mountWithColumn(ReactFormsView view, String name, Element host, int column) /*-{
+        view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host, null, column);
     }-*/;
     private static native void unmount(ReactFormsView view, String name, Element host, JavaScriptObject row) /*-{
         view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.unmount(name, host, row);

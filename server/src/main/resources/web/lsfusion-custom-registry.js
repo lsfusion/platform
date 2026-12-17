@@ -190,7 +190,7 @@
         // can wipe the foreign GWT DOM - what it embeds (below) are portals, drawn in nodes of the platform's. Cleanup
         // is the exact inverse of mount, so StrictMode's mount->cleanup->mount cannot stack
         // duplicates. The GWT view stays logically attached throughout, so no onUnload/onLoad fires.
-        // usePlatform(name[, { row, className, ownRoot }]) -> the props of a host, to spread onto an element the component
+        // usePlatform(name[, { row, column, className, ownRoot }]) -> the props of a host, to spread onto an element the component
         // ALREADY renders, so no placeholder node exists at all: the ref that mounts the platform-drawn child into it,
         // what the root dresses a host in, and, while the child's entry says so, `hidden`. `name` is whatever the root
         // it is mounted under names the thing being placed: for a form container, a component's DESIGN identifier, or a
@@ -267,10 +267,12 @@
             var view = context ? context.view : null;
             var store = context ? context.store : null;
             var row = options ? options.row : undefined;
+            // ... and the column, of a property grouped in COLUMNS, which has a renderer per row and column
+            var column = options ? options.column : undefined;
             var className = options ? options.className : undefined;
             var ownRoot = options ? !!options.ownRoot : false;
             var held = React.useRef(null); // the ref callback is handed null on detach, so the host is remembered here
-            var heldRow = React.useRef(null); // and the row with it, since unmounting has to name the same renderer
+            var heldRow = React.useRef(null); // and the row, to tell a refused mount
             // what the host embeds, where the root's hosts embed at all - a form view's (ReactRoot.Placement.embeds)
             var changes = React.useState(0), embedding = React.useRef(null);
             var embedder = embedding.current || (embedding.current = view && view.embeds ? makeEmbedder(changes[1]) : null);
@@ -282,6 +284,11 @@
             // a name is a name whatever it was written as: the platform keeps its views in a Map, whose keys are
             // type-strict, and `name={8}` for the form the projection calls "8" would otherwise find nothing
             var named = nameless ? null : String(name);
+            // the column it names, read once, by the platform, as its placement reads it (view.columnOf): its handle,
+            // one object per column, which mount is given and the host is kept by while it names the same column,
+            // whatever names it; one that names none goes to mount as `false`, which names none, not read again
+            var placed = view && !nameless && column != null ? view.columnOf(named, column) : null;
+            var placedColumn = column == null ? column : placed != null ? placed : false;
             // subscribed whatever the host holds: the count of hooks a component calls may not change between renders
             var hidden = React.useSyncExternalStore(store ? store.subscribe : unsubscribed, function () {
                 var data = store && !nameless && row == null ? store.getSnapshot() : null;
@@ -304,7 +311,8 @@
                     if (host) {
                         if (embedder)
                             host.lsfEmbedder = ownRoot ? null : embedder;
-                        view.mount(named, host, row); held.current = host; heldRow.current = row;
+                        view.mount(named, host, row, placedColumn);
+                        held.current = host; heldRow.current = row;
                     }
                 } finally {
                     committing--;
@@ -322,8 +330,10 @@
                             });
                         });
                 }
-            }, [view, named, ownRoot, row ? row.objects || row : null]); // by the row's own handle: the row object is rebuilt
-            // whenever its values change, but keeps its `objects`, which is the row's identity - its key alone is not:
+            }, [view, named, ownRoot, row ? row.objects || row : null,
+                placedColumn == null ? null : placedColumn]);
+            // by the row's own handle: the row object is rebuilt whenever its values change, but keeps its `objects`,
+            // which is the row's identity - its key alone is not:
             // rows of two groups may have one key, and a host handed another row with the same key has to be placed
             // again, if only to say the row is not its group's
             // a host that names nothing places nothing, so it is dressed as holding nothing either: the component's class
@@ -336,7 +346,7 @@
                 host.children = embedded;
             return host;
         };
-        // <Platform name row className style/> is usePlatform on a <div> of its own: the same props, the same dress
+        // <Platform name row column className style/> is usePlatform on a <div> of its own: the same props, the same dress
         ns.Platform = function (props) {
             var host = ns.usePlatform(props.name, props);
             host.style = props.style;

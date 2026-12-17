@@ -26,12 +26,14 @@ import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GFileType;
 import lsfusion.gwt.client.base.Pair;
+import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.base.jsni.NativeStringMap;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.form.design.ReactProjectionNames;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -64,6 +66,7 @@ import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.GFormObjects;
 import lsfusion.gwt.client.form.object.table.controller.GComponentController;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformPanelGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
@@ -84,6 +87,7 @@ import lsfusion.gwt.client.form.property.GComponentReader;
 import lsfusion.gwt.client.form.property.GExtraLabelReader;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyReader;
+import lsfusion.gwt.client.form.property.GShowIfReader;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.GGroupAttributeScope;
 import lsfusion.gwt.client.form.property.PValue;
@@ -194,6 +198,9 @@ public class GReactFormData {
         // property's group, true - ascending; each group's its own list, in its priority order, which the form shows at
         // once and sends, each group's as a group's is
         JavaScriptObject changeOrders(List<GGroupObject> groups, LinkedHashMap<Column, Boolean> orders);
+        // ===== the columns of a property grouped in COLUMNS: the rows of its column groups as the form has them now, one
+        // key per column, in the platform's order (GPropertyDraw.getColumnKeys) - the one of no objects for any other
+        ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property);
         // ... and a group's as the form has them - what one order its member states is merged into
         // (OrdersTableList.changeOne), as the platform's header merges a click into them: the form's own map, read, never
         // changed
@@ -283,8 +290,8 @@ public class GReactFormData {
     // no name above them. Where a container draws the rows, these parts and entries are the form's controllers of the
     // group, of its sortings and of its list properties; here those stay the platform's grid's, which tells its view
     // what the form sends it as it tells any of its views, and the view hands that on to them (GReactCustom). No
-    // view of the form's (views): no design says it is there. A property in columns has no entry, as in any view, and neither has
-    // one named as the node or a row names something of its own, or as a property before it is: the server refuses
+    // view of the form's (views): no design says it is there. A property has no entry where it is named as
+    // the node or a row names something of its own, or as a property before it is: the server refuses
     // such a form only where the design says a view draws the rows (FormView.checkReactProjectionNames). The sortings
     // start as the form has them
     public final class GroupViewState extends ViewState {
@@ -301,7 +308,7 @@ public class GReactFormData {
             Set<String> taken = new HashSet<>(GROUP_VIEW_NAMES);
             PlatformProperty platform = null;
             for (GPropertyDraw property : form.propertyDraws)
-                if (property.groupObject == grid.groupObject && property.isList && hasEntry(property) && !property.hasColumnGroupObjects()) {
+                if (property.groupObject == grid.groupObject && property.isList && hasEntry(property)) {
                     if (!taken.add(property.integrationSID))
                         GwtClientUtils.logCustomViewError("'" + property.sID + "' of '" + rows.node.name + "' is not given to the group's CUSTOM"
                                 + " component: '" + property.integrationSID + "' is a name the group's node or a row has of its own,"
@@ -343,10 +350,8 @@ public class GReactFormData {
             return tableParts.get(grid);
         }
         public GPropertyController getPropertyController(GPropertyDraw property) {
-            for (PropertyEntry propertyEntry : getRows().node.properties)
-                if (propertyEntry.property == property)
-                    return propertyEntry;
-            return GPropertyController.NONE;
+            PropertyEntry propertyEntry = getRows().getPropertyEntry(property);
+            return propertyEntry != null ? propertyEntry : GPropertyController.NONE;
         }
         // ... and what the grid's view is asked of its rows and columns
         public int getRowCount() {
@@ -1932,9 +1937,14 @@ public class GReactFormData {
         // a platform-drawn column's too: the platform's, which draws its cells - an edit's before the server answers,
         // as a grid's
         PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) {
+            PropertyEntry propertyEntry = getPropertyEntry(property);
+            return propertyEntry != null && currentKey != null ? propertyEntry.getValueAt(property, GGroupObjectValue.getFullKey(currentKey, columnKey)) : null;
+        }
+        // the entry a property of these rows has on their node, null for none
+        PropertyEntry getPropertyEntry(GPropertyDraw property) {
             for (PropertyEntry propertyEntry : node.properties)
                 if (propertyEntry.property == property)
-                    return currentKey != null ? propertyEntry.getValueAt(property, currentKey) : null;
+                    return propertyEntry;
             return null;
         }
         List<Pair<Column, String>> getFilterColumns() {
@@ -1943,7 +1953,8 @@ public class GReactFormData {
                 if (isFilterColumn(propertyEntry)) { // by the caption it is shown with, as a grid's column is
                     GPropertyDraw property = propertyEntry.property;
                     NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? propertyEntry.values.get(property.captionReader) : null;
-                    columns.add(property.getFilterColumn(GGroupObjectValue.EMPTY, property.getCaption(captions, GGroupObjectValue.EMPTY)));
+                    for (GGroupObjectValue columnKey : propertyEntry.getViewColumnKeys())
+                        columns.add(property.getFilterColumn(columnKey, property.getCaption(captions, columnKey)));
                 }
             return columns;
         }
@@ -2063,8 +2074,11 @@ public class GReactFormData {
         // gave it - a name only here, where the rows are, looked up in the index built with them
         GGroupObjectValue resolveRow(String errorPrefix, JavaScriptObject objectOrKey) {
             GGroupObjectValue key = GGroupObjectValue.resolveObject(objectOrKey);
-            if (key == null)
-                key = GGroupObjectValue.resolveObject(keyedRow(getField(node.current(), "byKey"), objectOrKey));
+            if (key == null) {
+                String keyString = GGroupObjectValue.readKeyString(objectOrKey);
+                if (keyString != null)
+                    key = GGroupObjectValue.resolveObject(getField(getField(node.current(), "byKey"), keyString));
+            }
             if (key == null)
                 throw refusal(errorPrefix + "expects a row of '" + node.name + "', its objects handle, or its key;"
                         + " that is none of them, or names no row the group has now");
@@ -2172,7 +2186,7 @@ public class GReactFormData {
                     return i;
                 }
             throw refusal(errorPrefix + (name == null ? "takes the name of the column, as a string"
-                    : "'" + name + "' is no column of '" + node.name + "': a list property or action the view draws in its rows"));
+                    : "'" + name + "' is no column of '" + node.name + "': a list property or action the view draws in its rows, not grouped in columns"));
         }
         // ... selectAll(): every row the filter leaves - the server's, those the view has said so by its answer, the
         // form told which of them are not selected yet (GGridSelection.getAllRowChanges) - and every column; the
@@ -2182,11 +2196,12 @@ public class GReactFormData {
         }
         // its columns: the list properties and actions React draws in these rows, in the form's order, as
         // data.<group>.properties lists them - an action's a column the current one and the range go over, as in the
-        // platform's grid, though the clipboard takes none of it (isClipboardColumn)
+        // platform's grid, though the clipboard takes none of it (isClipboardColumn) -, not one grouped in COLUMNS,
+        // which a name tells no column of apart, as in the platform's table (GGridTable.readColumn)
         ArrayList<ReactColumnPropertyEntry> getColumns() {
             ArrayList<ReactColumnPropertyEntry> columns = new ArrayList<>();
             for (PropertyEntry propertyEntry : node.properties)
-                if (propertyEntry instanceof ReactColumnPropertyEntry)
+                if (propertyEntry instanceof ReactColumnPropertyEntry && !propertyEntry.property.hasColumnGroupObjects())
                     columns.add((ReactColumnPropertyEntry) propertyEntry);
             return columns;
         }
@@ -2234,7 +2249,7 @@ public class GReactFormData {
         // form before the active property, and does not take it back
         @Override
         void activateColumn(ReactColumnPropertyEntry column) {
-            if (column.isShown() && GGridPropertyTable.isFocusable(column.property)) {
+            if (!column.property.hasColumnGroupObjects() && column.isShown() && GGridPropertyTable.isFocusable(column.property)) {
                 if (activateHandler != null)
                     tellActivated(activateHandler, column.name);
                 updateCurrentColumn(getColumns().indexOf(column));
@@ -2288,8 +2303,10 @@ public class GReactFormData {
         @Override
         void emitColumn(JavaScriptObject entry, ReactColumnPropertyEntry column) {
             int index = getColumns().indexOf(column);
-            setField(entry, "current", index == currentColumn);
-            setField(entry, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
+            if (index >= 0) { // none of a property grouped in COLUMNS, which is none of these columns
+                setField(entry, "current", index == currentColumn);
+                setField(entry, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
+            }
             setFlag(entry, "highlightDuplicate", column.property.highlightDuplicateValue());
         }
         // ===== its clipboard. The cells are rows in columns, each side its own: the rows selected, the server's, while
@@ -2334,6 +2351,9 @@ public class GReactFormData {
         }
     }
     private static final String VIEW_FILTERS = "viewFilters";
+    // a property grouped in COLUMNS: its entry's columns, and what names one of them beside the property's name
+    // in an item of a list or in the options of a call
+    private static final String COLUMNS = "columns", COLUMN = "column";
     // ... of a group of a TREE: its rows say where they hang in it, from the hierarchy sent beside them. A node's
     // children are rows of its own group, when that one recurses, or of the group below; the tree draws all its groups,
     // so the rows of each of them are here, each group's its part - and what the rows of one group state about those
@@ -2882,21 +2902,31 @@ public class GReactFormData {
         // whether the form shows the property now: delivered whole, and not dropped since - a platform-drawn one's values and its
         // drop come through its entry on their way to the platform - kept here, as no value says it
         boolean shown;
+        // THE COLUMNS IT IS DRAWN IN, by their keys: of a property grouped in COLUMNS one per row of its column groups,
+        // the objects of those rows its key, none before its values arrive; of any other the one of no objects
+        ArrayList<GGroupObjectValue> columnKeys;
 
         // carried by name - its integration name - on its node, in the form's order: a call, a condition or a sorting
         // names it by that name. Its node is its group's, the empty group's the top level, which is what carries it
         PropertyEntry(Node node, GPropertyDraw property) {
             super(node, property.integrationSID);
             this.property = property;
+            columnKeys = property.hasColumnGroupObjects() ? new ArrayList<>() : GGroupObjectValue.SINGLE_EMPTY_KEY_LIST;
             node.properties.add(this);
         }
         public boolean isShown() {
             return shown;
         }
-        void setShown(boolean shown) {
-            if (this.shown == shown)
+        // the form drops the property: it is not shown till a whole delivery shows it again
+        void hide() {
+            if (!shown)
                 return;
-            this.shown = shown;
+            shown = false;
+            shownChanged();
+        }
+        // a whole delivery can show the property with other columns, even while it is already shown
+        void showAnew() {
+            shown = true;
             shownChanged();
         }
         void shownChanged() {
@@ -2919,6 +2949,55 @@ public class GReactFormData {
         // values the platform draws and edits, nor for a platform-drawn action, which the platform's button runs
         void putMember(JavaScriptObject owner) {
         }
+        // the columns a view has of it: its one, or those the form shows of a property grouped in COLUMNS - not one
+        // its SHOWIF hides, as the platform's grid makes no column of it (GGridTable.checkShowIf)
+        ArrayList<GGroupObjectValue> getViewColumnKeys() {
+            if (!property.hasColumnGroupObjects())
+                return columnKeys;
+            if (!shown) // none of a property the form does not show: it is dropped with no word of its columns
+                return new ArrayList<>();
+            NativeHashMap<GGroupObjectValue, PValue> showIfs = property.showIfReader != null ? values.get(property.showIfReader) : null;
+            if (showIfs == null)
+                return columnKeys;
+            ArrayList<GGroupObjectValue> shownKeys = new ArrayList<>();
+            for (GGroupObjectValue columnKey : columnKeys)
+                if (PValue.getBooleanValue(showIfs.get(columnKey)))
+                    shownKeys.add(columnKey);
+            return shownKeys;
+        }
+        // what its entry says by column: of a property grouped in COLUMNS `columns`, one object per column the form
+        // shows, in their order - the column's key and its `objects` handle, as a row has them, and what `emit` writes
+        // of it -; of any other that is written on the entry itself, its one column's
+        void emitColumns(JavaScriptObject entry, BiConsumer<JavaScriptObject, GGroupObjectValue> emit) {
+            if (!property.hasColumnGroupObjects()) {
+                emit.accept(entry, GGroupObjectValue.EMPTY);
+                return;
+            }
+            JavaScriptObject columns = emptyArray();
+            for (GGroupObjectValue columnKey : getViewColumnKeys()) {
+                JavaScriptObject column = newObject();
+                GGroupObjectValue.registerRow(column, columnKey, form);
+                emit.accept(column, columnKey);
+                push(columns, column);
+            }
+            setField(entry, COLUMNS, columns);
+        }
+        // ... as the form has them now, with a whole delivery of its values - the server sends its values whole
+        // whenever the rows of its column groups change, and the form has those rows by then, as the platform's view of
+        // it reads them (GPlatformPropertyController.updateValue): whether the delivery shows the property anew, while
+        // it is not shown or with other columns than it had
+        boolean updateColumnKeys(boolean partial) {
+            if (partial)
+                return false;
+            ArrayList<GGroupObjectValue> columnKeys = verbs.getColumnKeys(property);
+            if (columnKeys.equals(this.columnKeys))
+                return !shown;
+            // a copy: of one column group the form's list of its rows is the one its table has, the platform's, which
+            // adds and removes a row in it before the server answers (GGridTable.modifyGroupObject) - the next delivery
+            // would be compared with the list as it is then
+            this.columnKeys = new ArrayList<>(columnKeys);
+            return true;
+        }
     }
     // a property React draws - a panel entry, a column and its cells: carried by name on its group's node, its values
     // and the attributes it is drawn with kept here, React's alone - the platform has no view of it
@@ -2935,15 +3014,36 @@ public class GReactFormData {
             emitChangeFacts(entry, property);
             emitPresent(entry, "contextMenu", contextMenu);
         }
+        // whether the server holds back the values of a property grouped in COLUMNS: the property's, sent once under the
+        // empty key for all its columns (GPendingReader), so said by its entry - by a column's key it is read as none
+        void emitHeldBack(JavaScriptObject entry) {
+            if (property.hasColumnGroupObjects())
+                emitAttribute(entry, property.pendingReader, values.get(property.pendingReader, GGroupObjectValue.EMPTY), property, GValueFormat.JS);
+        }
         // its values, as the server sends them: it arrives with the first whole delivery and is rebuilt then whole;
         // after that, by the keys that changed
         public void updateValue(GPropertyDraw reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
-            if (partial || shown)
-                values.update(property, delivered, partial, this::valueChanged);
-            else {
+            if (updateColumnKeys(partial)) { // ... and its columns with them: with other ones it is rebuilt whole too
                 values.put(property, delivered, false);
-                setShown(true);
-            }
+                showAnew();
+            } else
+                values.update(property, delivered, partial, this::valueChanged);
+        }
+        // which of its columns the form shows: rebuilt whole where they differ
+        public void updateShowIf(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
+            // of any other property it says nothing a view reads - the form drops a property it does not show
+            if (!property.hasColumnGroupObjects())
+                return;
+            Result<Boolean> differs = new Result<>(false);
+            values.update(reader, delivered, partial, key -> differs.set(true));
+            if (differs.result && shown)
+                shownChanged();
+        }
+
+        // the column a call names, of a property grouped in COLUMNS: one the form shows now, named as a row is - the
+        // column of its entry, its `objects` handle, or its key; any other property has none to name
+        GGroupObjectValue readColumnKey(String errorPrefix, JavaScriptObject column) {
+            return GReactFormData.this.readColumnKey(errorPrefix, property, getViewColumnKeys(), column);
         }
         // its values go with it, and so does what loads them - an answer to a change of a property the form no longer
         // shows takes no loading off - and what says they are held back; its other attributes stay as the server last
@@ -2952,7 +3052,7 @@ public class GReactFormData {
             values.remove(property);
             values.remove(property.loadingReader);
             values.remove(property.pendingReader);
-            setShown(false);
+            hide();
         }
         // what React draws nothing from - its classes, its change keys - goes nowhere
         public void updateOther(GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
@@ -3050,7 +3150,7 @@ public class GReactFormData {
         // ... and what a reader of it brings there - a reader of the column, for the column -, as it is drawn (emitCell,
         // the column's emit)
         public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
-            GGroupObjectValue key = reader.isColumnAttribute(property) ? property.filterColumnKeys(fullCurrentKey) : getCellKey(fullCurrentKey);
+            GGroupObjectValue key = reader.isColumnAttribute(property) ? reader.getColumnKey(property, fullCurrentKey) : getCellKey(fullCurrentKey);
             return key != null ? values.get(reader, key) : null;
         }
         // the key of its cell for the edited one, which is what setLoadingValueAt RETURNS: the caller keys the pending
@@ -3067,7 +3167,8 @@ public class GReactFormData {
         abstract void valueChanged(GGroupObjectValue key);
 
         // ===== its member, on its node's member as its entry is on its node. The member IS the address - it holds this
-        // state - so a call through it names nothing but the row (PropertyMember)
+        // state - so a call through it names nothing but the row, and the column of a property grouped in COLUMNS
+        // (PropertyMember)
         void putMember(JavaScriptObject owner) {
             setField(owner, property.integrationSID, makePropertyMember(this, node.getMemberPrefix() + property.integrationSID + "."));
         }
@@ -3076,6 +3177,9 @@ public class GReactFormData {
         }
         public Verbs getVerbs() {
             return verbs;
+        }
+        public boolean namesColumn() {
+            return property.hasColumnGroupObjects();
         }
     }
     // a panel or empty-group property's entry: its value and every attribute of it, in one place
@@ -3113,7 +3217,8 @@ public class GReactFormData {
         }
         // its one cell - its value while the form shows it, its attributes - and what the property is
         void emit(JavaScriptObject entry) {
-            emitCell(entry, readers, GGroupObjectValue.EMPTY);
+            emitColumns(entry, (column, columnKey) -> emitCell(column, readers, columnKey));
+            emitHeldBack(entry);
             emitFacts(entry);
         }
         String getKind() {
@@ -3125,14 +3230,14 @@ public class GReactFormData {
         }
         // a member names no row of it: a panel entry shows its group's current object, one slot, and the empty group
         // has no rows at all - it is changed for the current objects
-        public GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey) {
+        public GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject column) {
             // raw JS key: a numeric 0 key reads as null under Java == null (GWT falsy-primitive collapse)
             if (!GwtClientUtils.isUndefinedOrNull(objectOrKey))
                 throw refusal(errorPrefix + (property.groupObject == null
                         ? "'" + property.integrationSID + "' belongs to no object group, so there is no row to name"
                         : "'" + property.integrationSID + "' is a panel property: it is changed for the current object of '"
                             + property.groupObject.getSID() + "', which is chosen where the rows are drawn"));
-            return GGroupObjectValue.EMPTY;
+            return readColumnKey(errorPrefix, column);
         }
     }
     // a list property's column, on the node its group's rows are on, and its cells in those rows
@@ -3150,25 +3255,33 @@ public class GReactFormData {
         }
         // what it is drawn with - a column's attribute rebuilds the column entry, a cell's the cell
         void attribute(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
-            values.update(reader, delivered, partial, reader.isColumnAttribute(property) ? key -> updateEntry() : this::writeCell);
+            values.update(reader, delivered, partial, reader.isColumnAttribute(property) ? key -> updateEntry() : this::valueChanged);
         }
         void shownChanged() { // the column says it, and so does every cell
             updateEntry();
             for (GGroupObjectValue key : rowsPart.rows)
                 writeCell(key);
         }
+        // a cell's value, or an attribute of it, by the cell's key - its row's, with its column's where the property
+        // is grouped in COLUMNS: what the row carries of the property is rebuilt
         void valueChanged(GGroupObjectValue key) {
-            writeCell(key);
+            GGroupObjectValue rowKey = property.groupObject.getRowKey(key);
+            if (rowKey != null)
+                writeCell(rowKey);
         }
         // ACTIVATE PROPERTY of it: its rows' to show (activateColumn)
         @Override
         public void focusProperty(GPropertyDraw property) {
             rowsPart.activateColumn(this);
         }
-        // the column: its attributes, what the property is, how the platform's grid lays it out, what typing on it
-        // filters by, and what its rows say of it (emitColumn)
+        // the column - of a property grouped in COLUMNS, each of them (emitColumns) -: its attributes; what the
+        // property is; how the platform's grid lays it out; what typing on it filters by; and what its rows say of it
+        // (emitColumn)
         void emit(JavaScriptObject entry) {
-            emitAttributes(entry, columnReaders, GGroupObjectValue.EMPTY, property);
+            emitColumns(entry, (column, columnKey) -> {
+                emitAttributes(column, columnReaders, columnKey, property);
+            });
+            emitHeldBack(entry);
             emitFacts(entry);
             emitLayout(entry);
             emitPresent(entry, "quickFilter", getQuickFilterName(property));
@@ -3183,10 +3296,10 @@ public class GReactFormData {
             emitColumnLayout(entry, property);
             emitFocusable(entry, property);
         }
-        void writeCell(GGroupObjectValue key) {
-            JavaScriptObject row = rowsPart.editRow(key);
+        void writeCell(GGroupObjectValue rowKey) {
+            JavaScriptObject row = rowsPart.editRow(rowKey);
             if (row != null)
-                fillRow(row, key);
+                fillRow(row, rowKey);
         }
         // a cell's text as it is copied, formatted as the form formats what the server copies (copyExternalTable) - of a
         // selection, whose cell holds its options, its value, the property's own the server copies
@@ -3195,17 +3308,20 @@ public class GReactFormData {
                 return JSValueConverter.toString(ReactSelect.getValue(property, getValueAt(key)));
             return property.formatCopy(getValueAt(key), property.getPasteType(), getPattern(key));
         }
-        // a cell, in the row
+        // a cell in the row - of a property grouped in COLUMNS, one per column the form shows, by the column's key
         void fillRow(JavaScriptObject row, GGroupObjectValue key) {
-            JavaScriptObject cell = newObject();
-            emitCell(cell, cellReaders, key);
+            JavaScriptObject cell;
+            if (!property.hasColumnGroupObjects()) {
+                cell = newObject();
+                emitCell(cell, cellReaders, key);
+            } else
+                cell = getColumnCells(getViewColumnKeys(), form, (columnCell, columnKey) ->
+                        emitCell(columnCell, cellReaders, GGroupObjectValue.getFullKey(key, columnKey)));
             setField(row, property.integrationSID, cell);
         }
-        // the ROW key, asked of the GROUP - a grid's own objects, a tree's whole path - and not of the grid rule
-        // restated here, which on a tree gives a key no row is found by: what is dropped is the other groups' objects
-        // and a column key, and an empty key is the current row's
+        // the key of the cell (GPropertyDraw.getCellKey), a key that names no row being the current row's
         GGroupObjectValue getCellKey(GGroupObjectValue fullCurrentKey) {
-            return fullCurrentKey.isEmpty() ? rowsPart.currentKey : property.groupObject.getRowKey(fullCurrentKey);
+            return property.getCellKey(fullCurrentKey, rowsPart.currentKey);
         }
         // a row the member names: one drawn where the member is, as a row, its `objects` handle, or its key. A row of
         // ANOTHER group is refused - exactly as the group's own change(row) refuses it, and for the same reason: the
@@ -3213,7 +3329,10 @@ public class GReactFormData {
         // cell of this group that nobody named. In a TREE a row of a group BELOW passes, and should: its key is the
         // path down to it, so it holds one row of every group above too - the same reading the group's change(row) has
         // always had
-        public GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey) {
+        public GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject column) {
+            return GGroupObjectValue.getFullKey(readRow(errorPrefix, objectOrKey), readColumnKey(errorPrefix, column));
+        }
+        GGroupObjectValue readRow(String errorPrefix, JavaScriptObject objectOrKey) {
             // raw JS key: a numeric 0 key reads as null under Java == null (GWT falsy-primitive collapse)
             if (GwtClientUtils.isUndefinedOrNull(objectOrKey))
                 return GGroupObjectValue.EMPTY;
@@ -3242,12 +3361,18 @@ public class GReactFormData {
         // client's own value, any other attribute or reader: the platform's
         public void updateValue(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
             platform.updateValue(property, values, partial);
-            if (!partial)
-                setShown(true);
+            if (updateColumnKeys(partial))
+                showAnew();
+        }
+        // which of its columns the form shows: the platform's, which draws them - and its entry's, which lists them
+        public void updateShowIf(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial) {
+            platform.updateShowIf(reader, values, partial);
+            if (property.hasColumnGroupObjects())
+                keep(reader, values, partial);
         }
         public void dropProperty(GPropertyDraw property) {
             platform.dropProperty(property);
-            setShown(false);
+            hide();
         }
         // ... and so is its value in a cell: an edit's, put on top by the platform's editor, before the server answers -
         // and what any other reader of it brings there; what labels a property, which this entry keeps (updateLabel), is
@@ -3257,7 +3382,7 @@ public class GReactFormData {
         }
         public PValue getAttributeAt(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue fullCurrentKey) {
             if (values.get(reader) != null)
-                return values.get(reader, property.filterColumnKeys(fullCurrentKey));
+                return values.get(reader, reader.getColumnKey(property, fullCurrentKey));
             return platform.getAttributeAt(property, reader, fullCurrentKey);
         }
         public boolean isPropertyShown(GPropertyDraw property) {
@@ -3311,7 +3436,7 @@ public class GReactFormData {
             keep(reader, delivered, partial);
         }
         void emit(JavaScriptObject entry) {
-            emitAttributes(entry, labelReaders, GGroupObjectValue.EMPTY, property);
+            emitColumns(entry, (column, columnKey) -> emitAttributes(column, labelReaders, columnKey, property));
         }
     }
     // ... an ACTION's: its caption and image are its button's face, which the platform draws, so what labels it is
@@ -3334,15 +3459,20 @@ public class GReactFormData {
         PlatformColumnEntry(RowsPart rowsPart, GPropertyDraw property, PlatformProperty platform) {
             super(rowsPart.node, property, platform);
         }
-        // what the property is - not what a change of it does: no call reaches it, the platform's cell changes it -, and
-        // its layout in the platform's grid: the view lays out the cell the platform's renderer is placed in. Not
-        // whether the grid's keys skip it: no key of the view stops on a column the platform draws
+        // what the property is - not what a change of it does: no call reaches it, the platform's cell changes it -,
+        // its layout in the platform's grid: the view lays out the cell the platform's renderer is placed in - not
+        // whether the grid's keys skip it: no key of the view stops on a column the platform draws -, and its columns,
+        // where it is grouped in COLUMNS: what a <Platform> of it is given beside the row
         void emit(JavaScriptObject entry) {
+            emitColumns(entry, this::emitLabels);
             emitPropertyFacts(entry, property, GValueFormat.JS);
             emitColumnLayout(entry, property);
         }
         String getKind() {
             return "column";
+        }
+        // what labels a column of it, where React draws that: nothing of an action's
+        void emitLabels(JavaScriptObject column, GGroupObjectValue columnKey) {
         }
     }
     // ... a property's: its labels too - caption, image, footer and comment
@@ -3358,9 +3488,9 @@ public class GReactFormData {
         public void updateLabel(GExtraLabelReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
             keep(reader, delivered, partial);
         }
-        void emit(JavaScriptObject entry) {
-            emitAttributes(entry, labelReaders, GGroupObjectValue.EMPTY, property);
-            super.emit(entry);
+        @Override
+        void emitLabels(JavaScriptObject column, GGroupObjectValue columnKey) {
+            emitAttributes(column, labelReaders, columnKey, property);
         }
     }
     // ... an ACTION's: what labels it is its buttons' face, handed on - an action's image is a button's, row by row
@@ -3499,9 +3629,31 @@ public class GReactFormData {
         return rows.get(removedIndex == rows.size() ? removedIndex - 1 : removedIndex);
     }
 
-    private static native JavaScriptObject keyedRow(JavaScriptObject byKey, JavaScriptObject token) /*-{
-        return (typeof token === 'string' || typeof token === 'number') ? byKey[String(token)] : null;
-    }-*/;
+    // THE COLUMN A CALL NAMES of a property, among these - those the form has of it now -, by the rule every call has:
+    // a property grouped in COLUMNS has to be given one, named as a row is (resolveColumn), and any other none
+    private GGroupObjectValue readColumnKey(String errorPrefix, GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, JavaScriptObject column) {
+        boolean named = !GwtClientUtils.isUndefinedOrNull(column);
+        if (!property.hasColumnGroupObjects()) {
+            if (named)
+                throw refusal(errorPrefix + "'" + property.integrationSID + "' is not grouped in columns, so there is no column to name");
+            return GGroupObjectValue.EMPTY;
+        }
+        GGroupObjectValue columnKey = named ? resolveColumn(columnKeys, column, form) : null;
+        if (columnKey != null)
+            return columnKey;
+        throw refusal(errorPrefix + "'" + property.integrationSID + "' is grouped in columns: " + (named
+                ? "that is no column the form shows of it now" : "name the column") + " - one of its entry's `columns`, its objects handle, or its key");
+    }
+    // a column of a property grouped in COLUMNS, among these, named as a row is: the column of the property's entry,
+    // its `objects` handle, or its key - null where it is none of them
+    static GGroupObjectValue resolveColumn(ArrayList<GGroupObjectValue> columnKeys, JavaScriptObject column, GFormObjects form) {
+        GGroupObjectValue objectKey = GGroupObjectValue.resolveObject(column);
+        String key = objectKey == null ? GGroupObjectValue.readKeyString(column) : null;
+        for (GGroupObjectValue columnKey : columnKeys)
+            if (objectKey != null ? columnKey.equals(objectKey) : key != null && key.equals(columnKey.toKeyString(form)))
+                return columnKey;
+        return null;
+    }
 
     // ===== WHAT A CALL DOES - of a view's member, or of the form's controller, by name (CONTROLLER.FORM, below)
     // -: once what it names is known, the same, whoever draws what it changes. A member binds what it names - the row
@@ -3646,20 +3798,18 @@ public class GReactFormData {
         return verbs.changeViewFilters(group, result, null);
     }
 
-    // a PROPERTY'S SUGGESTION LIST - getValues(value[, {row, mode, count}]) of its member, getValues(name, value[,
-    // ...]) of the form's controller -: the Promise of the list the server offers for the cell the call names, from the
-    // lookup `mode` picks (objects, values, change), `count` more than the server's own number - refused while the form
-    // refuses a request, as a toolbar's count is -; the cell's key read from `row` by the caller, as it names rows
-    // (key: the current objects for none). The row is whatever the author gave - a data row, its handle, a key: a
-    // number, a string, a Java object -, so its reader is typed as JSNI hands the value over, not through a generic,
-    // whose bridge would check it as a JS object
-    private static JavaScriptObject lookupValues(Verbs verbs, String surface, GPropertyDraw property, String value, JavaScriptObject options, RowKey key) {
+    // a PROPERTY'S SUGGESTION LIST - getValues(value[, row[, column]][, {mode, count}]) of its member,
+    // getValues(name, value[, {row, column, mode, count}]) of the form's controller -: the Promise of the list the server
+    // offers for the cell the call names, from the lookup `mode` picks (objects, values, change), `count` more than the
+    // server's own number - refused while the form refuses a request, as a toolbar's count is -; the options' own fields
+    // `fields`, and the cell's key read by the caller, as it names rows and columns (key: the current objects for none)
+    private static JavaScriptObject lookupValues(Verbs verbs, String surface, GPropertyDraw property, String value, JavaScriptObject options, String fields, Supplier<GGroupObjectValue> key) {
         String errorPrefix = controllerPrefix(surface);
         if (value == null)
             throw refusal(errorPrefix + "takes the query, as a string");
         if (GwtClientUtils.isUndefinedOrNull(options))
             options = newBareObject();
-        checkAuthorObject(errorPrefix, options, "the options argument", "row,mode,count");
+        checkAuthorObject(errorPrefix, options, "the options argument", fields);
         String mode = hasOwnField(options, "mode") ? getOwnString(options, "mode") : ServerResponse.OBJECTS;
         if (mode == null)
             throw refusal(errorPrefix + "'mode' must be the lookup's name, as a string");
@@ -3671,7 +3821,7 @@ public class GReactFormData {
         if (actionSID.equals(ServerResponse.CHANGE) && property.select != null && !property.select.changeValue)
             throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, changed by its options: they are all in its select.list");
         int count = readCount(errorPrefix, options, "count", 0);
-        return verbs.getPropertyValues(surface, property, key.read(getOwnField(options, "row")), value, actionSID, count);
+        return verbs.getPropertyValues(surface, property, key.get(), value, actionSID, count);
     }
     private interface RowKey {
         GGroupObjectValue read(JavaScriptObject row);
@@ -4002,7 +4152,8 @@ public class GReactFormData {
     private JavaScriptObject getValues(String surface, String name, String value, JavaScriptObject options) {
         String errorPrefix = controllerPrefix(surface);
         GPropertyDraw property = readClassicProperty(form, errorPrefix, name);
-        return lookupValues(verbs, surface, property, value, options, row -> {
+        return lookupValues(verbs, surface, property, value, options, "row,column,mode,count", () -> {
+            JavaScriptObject row = isUndefinedOrNull(options) ? null : getOwnField(options, "row");
             if (GwtClientUtils.isUndefinedOrNull(row))
                 return GGroupObjectValue.EMPTY;
             if (property.groupObject == null)
@@ -4522,6 +4673,20 @@ public class GReactFormData {
         });
     }
 
+    // the handle of a key, as a call names a row by it (GGroupObjectValue.fromHandle)
+    private static native JavaScriptObject asHandle(GGroupObjectValue key) /*-{ return key; }-*/;
+    // what a member's call gives after its value, in its order (PropertyMember.readCall): the row - none: the current
+    // object -, the column, of a property grouped in COLUMNS, and the call's options
+    static final class MemberCall {
+        final JavaScriptObject row, column, options;
+
+        MemberCall(JavaScriptObject row, JavaScriptObject column, JavaScriptObject options) {
+            this.row = row;
+            this.column = column;
+            this.options = options;
+        }
+    }
+
     // A PROPERTY'S MEMBER - change, exec, getValues -, as makePropertyMember puts it on a controller: of a property a
     // view draws, its entry (ReactPropertyEntry), whose call names a row of the view's or none; of a property the
     // platform draws with a React component of its own, the cell the component stands in (ReactCellRenderer), whose
@@ -4536,72 +4701,105 @@ public class GReactFormData {
         // names are design data, like the entries - and a call through it is refused until its entry is no longer
         // `hidden`
         boolean isShown();
-        // the key of the cell a call names: EMPTY, the current objects, where it names no row
-        GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey);
+        // the key of the cell a call names: EMPTY, the current objects, where it names no row - with the key of the
+        // column it names, of a property grouped in COLUMNS
+        GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject column);
+        // ... and whether a call names that column, always the second argument after the value: a view's member of a
+        // property grouped in COLUMNS does; a cell component's names none, its cell being its own (ReactCellRenderer)
+        boolean namesColumn();
+        // ... and what a call gives after its value, `count` arguments: the row and the column in their places - the
+        // column right after the row where the call names one (namesColumn), so that nothing there is guessed - and the
+        // call's options last. Where it names none, the options are told by their type, as the classic changeProperty
+        // tells a row from a value (GFormController.isChangeObject): the last argument given, an object that is no row
+        // of the data and no handle (resolveObject) - in the row's place too, and after the place of a column left
+        // empty. A row told so is handed on as its handle, its `objects` read once
+        default MemberCall readCall(String errorPrefix, int count, JavaScriptObject first, JavaScriptObject second, JavaScriptObject third) {
+            if (count > 3)
+                throw refusal(errorPrefix + "takes no more than the row, the column and the options");
+            if (namesColumn())
+                return new MemberCall(first, second, third);
+            JavaScriptObject[] given = {first, second, third};
+            int last = given.length - 1;
+            while (last >= 0 && isUndefinedOrNull(given[last]))
+                last--;
+            if (last < 0 || !isJSObject(given[last])) // no options: a column or a third argument is refused where it is read
+                return new MemberCall(first, second, third);
+            GGroupObjectValue key = GGroupObjectValue.resolveObject(given[last]);
+            if (key != null) { // a row, a column of the data or a handle: no options either
+                JavaScriptObject handle = asHandle(key);
+                return new MemberCall(last == 0 ? handle : first, last == 1 ? handle : second, last == 2 ? handle : third);
+            }
+            return new MemberCall(last > 0 ? first : null, last > 1 ? second : null, given[last]);
+        }
         // ... and the value of that cell, a change not answered yet included: what a pick is made against
         PValue getCellValue(String errorPrefix, GGroupObjectValue key);
         // ... and the pattern its value is written and read by: the cell's PATTERN where the form computes one, else the
         // property's
         String getCellPattern(GGroupObjectValue key);
 
-        // change(value[, row]): the value is given - null clears it - since running the property's change event without
-        // one is exec(), and an action has no value to set
-        default JavaScriptObject change(String surface, JavaScriptObject value, JavaScriptObject objectOrKey, boolean noValue) {
+        // change(value[, row[, column]]): the value is given - null clears it - since running the property's change
+        // event without one is exec(), and an action has no value to set
+        default JavaScriptObject change(String surface, JavaScriptObject value, JavaScriptObject objectOrKey, JavaScriptObject column, boolean noValue) {
             String errorPrefix = controllerPrefix(surface);
             GPropertyDraw property = getProperty();
             if (property.isAction())
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is an action, which has no value to set: call exec()");
             if (noValue)
                 throw refusal(errorPrefix + "the value is missing - pass null to clear it, or call exec() to run the property's change event");
-            return changeValue(errorPrefix, objectOrKey, GEditBindingMap.CHANGE, value); // a value given is never a group change (GFormController.getCellChangeSID)
+            return changeValue(errorPrefix, objectOrKey, column, GEditBindingMap.CHANGE, value); // a value given is never a group change (GFormController.getCellChangeSID)
         }
-        // ... exec([row[, {event}]]): an event of the property run with no value given - its change event, or the
-        // action, where no `event` is named (a group change of a list property while the group change mode is on, as
+        // ... exec([row[, column]][, {event}]): an event of the property run with no value given - its change event, or
+        // the action, where no `event` is named (a group change of a list property while the group change mode is on, as
         // a click on its cell); else the one named: 'change', or an event of its context menu - the platform's own
         // 'groupChange' and 'editObject' among them where its menu offers them -, as the entry's `contextMenu` gives
-        // them. A value the platform asks for
-        // before it runs the event - its input; a group change asks it first too - is asked in the cell the event is
-        // run in, and a call has none: the view gives a property's value itself, and an action's no call can give. One
-        // the event asks for only as it runs finds no cell either, and is cancelled (GFormActionDispatcher)
-        default JavaScriptObject exec(String surface, JavaScriptObject objectOrKey, JavaScriptObject options) {
+        // them -, in the cell the call names (readCall). A value the platform asks for before it runs the event - its
+        // input; a group change asks it first too - is asked in the cell the event is run in, and a call has none: the
+        // view gives a property's value itself, and an action's no call can give. One the event asks for only as it runs
+        // finds no cell either, and is cancelled (GFormActionDispatcher)
+        default JavaScriptObject exec(String surface, int count, JavaScriptObject first, JavaScriptObject second, JavaScriptObject third) {
             String errorPrefix = controllerPrefix(surface);
             GPropertyDraw property = getProperty();
-            String actionSID;
-            if (isUndefinedOrNull(options))
-                actionSID = GFormController.getCellChangeSID(property, false);
-            else {
-                checkAuthorObject(errorPrefix, options, "the options", "event");
-                actionSID = getOwnString(options, "event");
-                if (actionSID == null)
-                    throw refusal(errorPrefix + "'event' must be the name of an event, as a string");
-                LinkedHashMap<String, String> contextMenu = property.getContextMenuItems();
-                if (!actionSID.equals(GEditBindingMap.CHANGE) && (contextMenu == null || !contextMenu.containsKey(actionSID)))
-                    throw refusal(errorPrefix + "'" + property.integrationSID + "' has no event '" + actionSID
-                            + "': it has 'change' and the events of its 'contextMenu'");
+            MemberCall call = readCall(errorPrefix, count, first, second, third);
+            JavaScriptObject options = call.options;
+            String actionSID = null;
+            if (!isUndefinedOrNull(options)) {
+                checkAuthorObject(errorPrefix, options, "the options argument", "event");
+                if (hasOwnField(options, "event")) {
+                    actionSID = getOwnString(options, "event");
+                    if (actionSID == null)
+                        throw refusal(errorPrefix + "'event' must be the name of an event, as a string");
+                    LinkedHashMap<String, String> contextMenu = property.getContextMenuItems();
+                    if (!actionSID.equals(GEditBindingMap.CHANGE) && (contextMenu == null || !contextMenu.containsKey(actionSID)))
+                        throw refusal(errorPrefix + "'" + property.integrationSID + "' has no event '" + actionSID
+                                + "': it has 'change' and the events of its 'contextMenu'");
+                } else if (options == first) // in the row's place: an object naming no event may be a row gone wrong, and would run the change event on the current object
+                    throw refusal(errorPrefix + "takes the options in the row's place with their event, {event}; exec() runs the change event on the current object");
             }
+            if (actionSID == null)
+                actionSID = GFormController.getCellChangeSID(property, false);
             if (asksInput(property, actionSID))
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' asks for a value" + (property.isAction()
                         ? ", which no call can give an action" : !actionSID.equals(GEditBindingMap.CHANGE)
                         ? " for '" + actionSID + "', which no call can give" : ", which a view gives itself: call change(value)"));
-            return changeValue(errorPrefix, objectOrKey, actionSID, UNDEFINED);
+            return changeValue(errorPrefix, call.row, call.column, actionSID, UNDEFINED);
         }
-        // format(value[, row]): the text the platform's grid shows for a value in the cell a call names - the renderer of
-        // the type the cell is drawn by, with the cell's pattern and the user's formats; none for none. Not of a
-        // selection, whose value is already the text of its options
-        default String format(String surface, JavaScriptObject value, JavaScriptObject objectOrKey) {
+        // format(value[, row[, column]]): the text the platform's grid shows for a value in the cell a call names - the
+        // renderer of the type the cell is drawn by, with the cell's pattern and the user's formats; none for none. Not of
+        // a selection, whose value is already the text of its options
+        default String format(String surface, JavaScriptObject value, JavaScriptObject objectOrKey, JavaScriptObject column) {
             String errorPrefix = controllerPrefix(surface);
             GPropertyDraw property = getProperty();
             checkFormatted(errorPrefix, property, "format");
             GType type = property.getRenderType(RendererType.CELL);
             PValue pValue = JSValueConverter.convertFromJSValue(type, value);
-            String pattern = getCellPattern(getMemberKey(errorPrefix, objectOrKey));
+            String pattern = getCellPattern(getMemberKey(errorPrefix, objectOrKey, column));
             return pValue != null ? type.createCellRenderer(property).format(pValue, RendererType.CELL, pattern) : null;
         }
-        // ... parse(text[, row]): back - the value a text is read as for a change of the cell, by the type a change of
-        // the property takes (getExternalChangeType, as change() reads its value) and the cell's pattern, as a pasted
-        // text is read, in the shape change() takes; an empty text is none, one the type cannot read is refused, and so
-        // is a property with no change to read a value for
-        default JavaScriptObject parse(String surface, String text, JavaScriptObject objectOrKey) {
+        // ... parse(text[, row[, column]]): back - the value a text is read as for a change of the cell, by the type a
+        // change of the property takes (getExternalChangeType, as change() reads its value) and the cell's pattern, as a
+        // pasted text is read, in the shape change() takes; an empty text is none, one the type cannot read is refused,
+        // and so is a property with no change to read a value for
+        default JavaScriptObject parse(String surface, String text, JavaScriptObject objectOrKey, JavaScriptObject column) {
             String errorPrefix = controllerPrefix(surface);
             GPropertyDraw property = getProperty();
             checkFormatted(errorPrefix, property, "parse");
@@ -4610,7 +4808,7 @@ public class GReactFormData {
             GType type = property.getExternalChangeType();
             if (type == null)
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' has no change to read a value for");
-            String pattern = getCellPattern(getMemberKey(errorPrefix, objectOrKey));
+            String pattern = getCellPattern(getMemberKey(errorPrefix, objectOrKey, column));
             if (text.isEmpty())
                 return null;
             try {
@@ -4638,18 +4836,19 @@ public class GReactFormData {
         }
         // ... the cell a call names changed to the value it gives by the event `actionSID` (changeCell), a selection's
         // against the value of that cell
-        default JavaScriptObject changeValue(String errorPrefix, JavaScriptObject objectOrKey, String actionSID, JavaScriptObject value) {
+        default JavaScriptObject changeValue(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject column, String actionSID, JavaScriptObject value) {
             checkShown(errorPrefix);
-            GGroupObjectValue key = getMemberKey(errorPrefix, objectOrKey);
+            GGroupObjectValue key = getMemberKey(errorPrefix, objectOrKey, column);
             return changeCell(getVerbs(), errorPrefix, getProperty(), key, actionSID, value, () -> getCellValue(errorPrefix, key));
         }
-        // ... getValues(value[, {row, mode, count}]): the Promise of the suggestion list of the cell the call names
-        // (lookupValues), its row read as a member names one, by a member the form shows
-        default JavaScriptObject getValues(String surface, String value, JavaScriptObject options) {
-            return lookupValues(getVerbs(), surface, getProperty(), value, options, row -> {
-                String errorPrefix = controllerPrefix(surface);
+        // ... getValues(value[, row[, column]][, {mode, count}]): the Promise of the suggestion list of the cell the call
+        // names (readCall, lookupValues), by a member the form shows
+        default JavaScriptObject getValues(String surface, String value, int count, JavaScriptObject first, JavaScriptObject second, JavaScriptObject third) {
+            String errorPrefix = controllerPrefix(surface);
+            MemberCall call = readCall(errorPrefix, count, first, second, third);
+            return lookupValues(getVerbs(), surface, getProperty(), value, call.options, "mode,count", () -> {
                 checkShown(errorPrefix);
-                return getMemberKey(errorPrefix, row);
+                return getMemberKey(errorPrefix, call.row, call.column);
             });
         }
         default void checkShown(String errorPrefix) {
@@ -4664,26 +4863,31 @@ public class GReactFormData {
     static native JavaScriptObject makePropertyMember(PropertyMember propertyMember, String prefix) /*-{
         var member = {
             //   .change(value)          set it on the current object       .change(value, row)   ... on that row
-            change: function (value, object) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::change(*)(prefix + "change()", value === undefined ? null : value, object === undefined ? null : object, value === undefined);
+            //   .change(value, row, column)   ... in that column, of a property grouped in COLUMNS - a panel one's
+            //                                 .change(value, null, column)
+            change: function (value, object, column) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::change(*)(prefix + "change()", value === undefined ? null : value, object === undefined ? null : object, column === undefined ? null : column, value === undefined);
             },
             //   .exec()                 run its change event on the current object       .exec(row)   ... on that row
             //   .exec(row, {event})     ... that event of it: 'groupChange', 'editObject', a context menu action's
-            exec: function (object, options) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", object === undefined ? null : object, options === undefined ? null : options);
+            //   .exec(row, column[, {event}])   ... in that column, of a property grouped in COLUMNS - a panel one's .exec(null, column)
+            exec: function (first, second, third) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", arguments.length, first === undefined ? null : first, second === undefined ? null : second, third === undefined ? null : third);
             },
             //   .getValues(value)       the Promise of its suggestions for the current object
-            //   .getValues(value, {row, mode, count})   ... for that row, from that lookup, that many more
-            getValues: function (value, options) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::getValues(*)(prefix + "getValues()", typeof value === 'string' ? value : null, options);
+            //   .getValues(value, row[, column][, {mode, count}])   ... for that row and column, from that lookup, that many more
+            getValues: function (value, first, second, third) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::getValues(*)(prefix + "getValues()", typeof value === 'string' ? value : null, Math.max(arguments.length - 1, 0), first === undefined ? null : first, second === undefined ? null : second, third === undefined ? null : third);
             },
             //   .format(value)          the text the platform shows for the value in the current cell       .format(value, row)   ... in that row's
-            format: function (value, object) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::format(*)(prefix + "format()", value === undefined ? null : value, object === undefined ? null : object);
+            //   .format(value, row, column)   ... in that column, of a property grouped in COLUMNS - a panel one's .format(value, null, column)
+            format: function (value, object, column) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::format(*)(prefix + "format()", value === undefined ? null : value, object === undefined ? null : object, column === undefined ? null : column);
             },
             //   .parse(text)            the value the text is read as in the current cell       .parse(text, row)   ... in that row's
-            parse: function (text, object) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::parse(*)(prefix + "parse()", typeof text === 'string' ? text : null, object === undefined ? null : object);
+            //   .parse(text, row, column)     ... in that column - a panel one's .parse(text, null, column)
+            parse: function (text, object, column) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::parse(*)(prefix + "parse()", typeof text === 'string' ? text : null, object === undefined ? null : object, column === undefined ? null : column);
             }
         };
         return member;

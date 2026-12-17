@@ -259,7 +259,7 @@ function UiRtEditor({ row, column, edit, api }) {
     const suggest = value => {
         if (column.entry.change !== 'list' || cell.select) return;
         const mine = ++asked.current;
-        property.getValues(value, { row, mode: 'change' }).then(result => {
+        property.getValues(value, row, { mode: 'change' }).then(result => {
             if (mine !== asked.current) return;
             setItems(result.data);
             if (result.more) result.more.then(more => { if (mine === asked.current) { setItems(more.data); setIndex(-1); } }, () => {});

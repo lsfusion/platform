@@ -1,5 +1,7 @@
 package lsfusion.gwt.client.form.property;
 
+import lsfusion.gwt.client.form.object.GGroupObjectValue;
+
 // whether the server holds the property's values back (PropertyReadType.PENDING, the server's
 // PropertyDrawInstance.pendingReader) - not read while what draws them is hidden, or while their group waits for its
 // update -: TRUE under the empty key from the delta that holds a read of them back to the one that reads them. The values
@@ -21,6 +23,9 @@ public class GPendingReader extends GExtraAttributeReader {
 
     @Override
     public boolean isColumnAttribute(GPropertyDraw draw) { return true; }
+    // ... read at the empty key, of a property grouped in COLUMNS too: the server sends it once for all its columns
+    @Override
+    public GGroupObjectValue getColumnKey(GPropertyDraw property, GGroupObjectValue fullCurrentKey) { return GGroupObjectValue.EMPTY; }
     @Override
     public boolean isCellAttribute(GPropertyDraw property) { return true; }
 }

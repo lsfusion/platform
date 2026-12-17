@@ -83,7 +83,7 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     public abstract Widget getFormWidget(GPropertyDraw property);
 
     // the keys this property should have renderers for, given the column keys the server sent. They ARE those keys
-    // unless the property is drawn per row, in which case it is drawn for the group's rows and the column axis is empty
+    // unless the property is drawn per row, in which case it is drawn for each of the group's rows in each of them
     public abstract ArrayList<GGroupObjectValue> getRendererKeys(ArrayList<GGroupObjectValue> columnKeys);
 
     // whether this property has exactly ONE renderer, known in advance and made by initView. Otherwise they come and go

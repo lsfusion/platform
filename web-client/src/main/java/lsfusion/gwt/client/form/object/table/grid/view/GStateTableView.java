@@ -210,11 +210,6 @@ public abstract class GStateTableView extends GPagedListView {
     }
 
     @Override
-    public void updateShowIfValues(GPropertyDraw property, NativeHashMap<GGroupObjectValue, PValue> values) {
-        updateAttribute(property, property.showIfReader, values);
-    }
-
-    @Override
     public GGroupObjectValue getCurrentKey() {
         return currentKey; // for executing actions used for wysiwyg
     }
