@@ -546,7 +546,7 @@
                 if (!enabled) return undefined;
                 var root = context && context.element; // the element the root is mounted in: nothing above it is ours
                 var node, current, asked, anchor, lastScroll, observed, raf, settle;
-                var flight = false, again = false, shift = false, needsReveal = false, measure = false;
+                var flight = false, shift = false, needsReveal = false, resized = false, measure = false;
                 var scrolling = false;
 
                 // The browser may already have a notice ready when tracking stops. No pending continuation
@@ -555,14 +555,16 @@
                     return function () { if (owner.active === active) fn(); };
                 };
 
-                // the nearest element that scrolls the row, up to the root's element and no further (a row outside it - a
-                // portal's - has none)
+                // the nearest box set to scroll the row, up to the root's element and no further (a row outside it - a
+                // portal's - has none). Watch it even while the rows fit: it may shrink without the root changing size.
                 var boxesOf = function (el, root) {
                     var boxes = {};
                     if (!el || !root || !root.contains(el)) return boxes;
                     while (el !== root && (el = el.parentElement)) {
                         var y = getComputedStyle(el).overflowY;
                         if (y !== 'auto' && y !== 'scroll') continue;
+                        if (!boxes.box) boxes.box = el;
+                        // While the rows fit that box, an outer one may be scrolling them.
                         if (el.scrollHeight > el.clientHeight) { boxes.scroller = el; break; }
                     }
                     return boxes;
@@ -672,12 +674,14 @@
                     if (settle == null)
                         settle = setTimeout(whileActive(function () {
                             settle = null;
-                            requestMeasure();
+                            measure = true;
+                            followPending();
                         }), owner.opts.settle == null ? 250 : owner.opts.settle);
                 };
                 var io = new IntersectionObserver(whileActive(schedule), { threshold: steps });
                 // the elements mounted before enabling
                 owner.refs.forEach(function (held) { io.observe(held.el); });
+                // A resize can cut the current off between two of the observer's steps.
                 // Shown again, the root or the current row alone is resized from nothing to its own size. The row
                 // may still be wholly out of sight, with no crossing to tell of its return. The resize lets the
                 // hook follow it after layout and before paint. An element of no size of its own gives no such
@@ -687,16 +691,35 @@
                     follow();
                 }));
                 if (root) ro.observe(root);
+                // A settle can see the new size before the resize notice. A narrower box alone can wrap
+                // the rows above the current and push it out of sight.
+                var sizes = new Map();
+                var observe = function (el) {
+                    if (!el) return;
+                    var last = sizes.get(el), width = el.clientWidth, height = el.clientHeight;
+                    if (last == null) {
+                        if (el !== root) ro.observe(el);
+                    } else if (last.width !== width || last.height !== height) resized = true;
+                    sizes.set(el, { width: width, height: height });
+                };
+                var observeBoxes = function (box, scroller) {
+                    // An outer box can grow to fit the rows and still hold the anchor when it shrinks again.
+                    var boxes = new Set([box, scroller, anchor && anchor.scroller]);
+                    sizes.forEach(function (size, el) {
+                        if (!boxes.has(el)) {
+                            if (el !== root) ro.unobserve(el);
+                            sizes.delete(el);
+                        }
+                    });
+                    boxes.forEach(observe);
+                };
 
-                // a measure is made by the frame step, never ahead of it: the store publishes before React commits the
-                // rows, and a timer or a request finishing in between would find the old rows at the edge; and a view
-                // hidden has no rows on screen to measure - the step waits until it is shown
-                var requestMeasure = function () {
-                    measure = true;
-                    if (raf == null) follow();
+                // The store publishes before React commits the rows. A timer or a request finishing in between
+                // would find the old rows at the edge, so what is due waits for the frame already asked for.
+                var followPending = function () {
+                    if (raf == null && (measure || resized)) follow();
                 };
                 var evaluate = function (cur, scroller) {
-                    if (flight) { again = true; return; } // the answer may keep the same rows, with no crossing
                     if (!store) { inert(); return; }
                     if (!cur) return; // rows in transition (no current delivered yet): the pact has no subject
                     var sight = sightOf(scroller);
@@ -723,7 +746,8 @@
                     flight = true;
                     var finish = function () {
                         flight = false;
-                        if (again) { again = false; requestMeasure(); }
+                        // The answer may keep the same rows, with no crossing to ask for another measure.
+                        followPending();
                     };
                     var fail = function () { // a seek that failed before it landed may be asked again
                         if (asked === row.key) asked = null;
@@ -735,15 +759,21 @@
                     if (owner.opts.onSeek) owner.opts.onSeek(row);
                 };
 
-                // A current moved from outside (a click on another row, a programmatic seek) or held by no box is brought
-                // into view, the way the grid follows its selection. If the row is still to be drawn, its mount will try again.
+                // On a resize, or when moved from outside (a click on another row, a programmatic seek) or held by no box,
+                // the current is brought into view, the way the grid follows its selection. If the row is still to be
+                // drawn, its mount will try again.
                 var reveal = function (cur, sc) {
                     if (!cur) return;
                     needsReveal = false;
                     var r = cur.el.getBoundingClientRect(), b = sightOf(sc);
                     var by = r.top < b.top ? r.top - b.top : r.bottom > b.bottom ? r.bottom - b.bottom : 0;
                     // nothing of the view's own scrolls the row: if it is out of sight, the hook cannot bring it in
-                    if (!sc) { dropAnchor(); if (by) inert(); return; }
+                    if (!sc) {
+                        // A resize while the rows fit still leaves the box holding the same current for when they grow.
+                        if (anchor && anchor.key !== current) dropAnchor();
+                        if (by) inert();
+                        return;
+                    }
                     // adjust ONLY the chosen scroller (scrollIntoView would also move any ancestor it liked), into what it
                     // shows of the rows ...
                     if (by) setScrollTop(sc, sc.scrollTop + by); // even writing the same position would stop a smooth scroll
@@ -766,18 +796,25 @@
                     }
                     // Under a display:none even a row inside a box that still scrolls has no layout to follow.
                     if ((root && !isDisplayed(root)) || (el && !isDisplayed(el))) return;
-                    var sc = boxesOf(el, root).scroller;
+                    var boxes = boxesOf(el, root), sc = boxes.scroller;
+                    observeBoxes(boxes.box, sc);
                     // The settle timer can run after the user moved the box but before its scroll event.
                     if (userScrolled(sc)) scrolling = true;
                     compensate(cur, sc);
                     shift = false;
+                    // A resize waits for the seek's answer, as does a measure. A scroll since takes precedence:
+                    // leave the edge the user scrolled to for that measure.
+                    if (resized && !flight) {
+                        resized = false;
+                        if (!scrolling) needsReveal = true;
+                    }
                     // Until a seek lands, its row holds the place of the current. With neither held, show the current
                     // as soon as the rows overflow. Only a move from outside takes precedence over the user's scroll.
                     var held = anchor && (anchor.key === current || anchor.key === asked);
                     if (needsReveal || (!held && !scrolling)) reveal(cur, sc);
                     // Our own writes can send a scroll event later, even after tracking starts anew.
                     lastScroll = { scroller: sc, scrollTop: sc && sc.scrollTop };
-                    if (measure && !needsReveal) { measure = scrolling = false; evaluate(cur, sc); }
+                    if (measure && !needsReveal && !flight) { measure = scrolling = false; evaluate(cur, sc); }
                 });
                 var scheduleFrame = function () {
                     if (raf == null) raf = requestAnimationFrame(follow);

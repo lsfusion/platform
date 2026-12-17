@@ -618,7 +618,7 @@ console.log('useSeekOnScroll');
     }, own || {});
     const scrolling = { overflowY: 'auto', scrollHeight: 1000, clientHeight: 100, rect: { top: 0, bottom: 100 } };
 
-    // the browser around the hook: the observers it watches the rows and the root with, and the timers it settles on
+    // the browser around the hook: the observers of the rows, their boxes and the root, and the timers it settles on
     // run() runs what is due, whatever it schedules on the way, all at once; run.after(ms) lets that much time pass
     // and runs only what has come due by then - a frame is due at once
     const browser = (w) => {
@@ -856,8 +856,8 @@ console.log('useSeekOnScroll');
     // <List> draws the answer on its own, so the hook's owner need not render. frame() is the browser's next frame:
     // scroll events, the frames asked, then the observer's crossings and the settle. after(ms) lets that much time pass.
     // `shape` - what is not the plain one: the box's client height under a horizontal scrollbar (`clientHeight`), rows
-    // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), the hook's options,
-    // the promise of a request (`answer`)
+    // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), an inner box around
+    // the rows (`inner`), the hook's options, the promise of a request (`answer`)
     const windowed = (shape) => {
         shape = shape || {};
         const w = load(), run = browser(w);
@@ -866,9 +866,10 @@ console.log('useSeekOnScroll');
         let options = shape.options;
         let laid = [], top = 0, head = 0, scrolled = false, hidden = false;
         const root = node(null, { getClientRects() { return hidden ? [] : [this.rect]; } });
-        const box = node(root, { overflowY: 'auto', clientHeight: client, rect: { top: 0, bottom: height } });
+        const box = node(root, { overflowY: 'auto', clientWidth: 100, clientHeight: client, rect: { top: 0, bottom: height } });
+        const rowsIn = shape.inner ? node(box, shape.inner) : box;
         const scrollTo = (v) => { // the browser keeps the scroll within the content
-            const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - client));
+            const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - box.clientHeight));
             if (next !== top) { top = next; scrolled = true; }
         };
         box.scrollTo = ({ top, behavior }) => {
@@ -882,7 +883,7 @@ console.log('useSeekOnScroll');
         const elements = new Map();
         const rowOf = (n) => {
             if (!elements.has(n)) {
-                const el = node(box, {
+                const el = node(rowsIn, {
                     getClientRects() { // under a display:none an element has no box
                         const i = laid.indexOf(this);
                         if (hidden || this.hidden || i < 0) return [];
@@ -937,7 +938,7 @@ console.log('useSeekOnScroll');
             const entries = [];
             io.rows.forEach((last, el) => {
                 const r = el.getBoundingClientRect();
-                const seen = Math.max(0, Math.min(r.bottom, height) - Math.max(r.top, 0)) / rowHeight;
+                const seen = Math.max(0, Math.min(r.bottom, box.rect.bottom) - Math.max(r.top, 0)) / rowHeight;
                 const ratio = seen / wide, step = io.steps.filter(limit => limit <= ratio).length;
                 if (last && last.step === step && last.intersecting === (seen > 0)) return;
                 io.rows.set(el, { step, intersecting: seen > 0 });
@@ -956,6 +957,11 @@ console.log('useSeekOnScroll');
                  scrollTo: (px) => { scrollTo(px); frame(); }, // the user's scroll is independent of scroll-behavior
                  at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
                  hideRow: (n, on) => { rowOf(n).hidden = on; },
+                 resize: (height, width = box.clientWidth) => {
+                     box.clientHeight = box.rect.bottom = height;
+                     box.clientWidth = width;
+                     w.__resized(box);
+                 },
                  hide: (on) => { hidden = on; }, resized: (n) => w.__resized(n == null ? root : rowOf(n)), errors: w.__errors };
     };
     // by default a page of 50, rows 1..150 read, the first one current, the view drawn
@@ -1013,6 +1019,7 @@ console.log('useSeekOnScroll');
         view.show([110, 111, 112], 111);
         view.frame();
         const at = view.at(111);
+        view.resize(90); // the three rows still fit: showing the current again must not let its anchor go
         view.show(1, 150, 111);
         view.frame();
         check('dropping a filter keeps the current where it was among the three rows left by the filter',
@@ -1503,6 +1510,99 @@ console.log('useSeekOnScroll');
         view.frame();
         check('hiding the view and showing it again says nothing in the console and seeks nothing',
             view.errors.length === 0 && view.seeks.length === 0, JSON.stringify(view.errors) + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened({ current: 10 });
+        view.resize(95); // only half of row 10 would show
+        checkShown('a shorter box keeps the current in sight instead of seeking the new edge', view, 10, 85);
+    }
+    {
+        const view = opened({ current: 10 });
+        view.grow(10); // the narrower box wraps a line above the current
+        view.resize(100, 80);
+        checkShown('a narrower box keeps the current in sight at the same height', view, 10, 90);
+    }
+    {
+        const view = windowed();
+        view.show(1, 150, 10);
+        view.after(0);
+        view.cross(); // the first measure is due before the browser tells of the shorter box
+        view.box.clientHeight = view.box.rect.bottom = 95;
+        view.after(250);
+        checkShown('a measure ahead of the resize notice still shows the current first', view, 10, 85);
+    }
+    const inner = { overflowY: 'auto', clientHeight: 1500, scrollHeight: 1500 };
+    {
+        const view = opened({ current: 10, inner });
+        view.resize(95); // the rows fit the inner box and the root has not changed size
+        checkShown('a resize of the outer box that scrolls the rows shows the current', view, 10, 85);
+    }
+    {
+        const view = opened({ current: 10, inner });
+        view.resize(1500); // the rows now fit both boxes
+        view.frame();
+        view.resize(95);
+        checkShown('the outer box still shows the current when it overflows again', view, 10, 85);
+    }
+    {
+        const view = opened({ current: 4, height: 600, rowHeight: 200, options: { threshold: 0.62 } });
+        view.scrollTo(127);
+        view.resize(594); // row 4 goes from 63.5% to 60.5%, within one observer step
+        checkShown('a resize past the threshold without an observer crossing still shows the current', view, 4, 394);
+    }
+    {
+        const view = opened({ count: 10, current: 10 });
+        view.resize(70);
+        checkShown('a box that first overflows by its own resize shows the current', view, 10, 60);
+    }
+    {
+        const view = opened({ current: 10 });
+        view.box.scrollTop = 10;
+        view.cross();
+        view.resize(60); // the scroll has not settled: the box now shows 2..7
+        view.frame();
+        check("a resize during the user's scroll leaves the new edge to the measure",
+            view.box.scrollTop === 10 && view.seeks.join() === '7', view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        view.publish(1, 150, 111);
+        view.after(0);
+        view.cross(); // the scroll that brought 111 into sight has not settled
+        view.resize(60);
+        checkShown("a resize right after the hook's own scroll still shows the current", view, 111, 50);
+    }
+    const seeking = () => {
+        const request = deferred();
+        const view = opened({ ...request, current: 5, height: 600, rowHeight: 200, options: { threshold: 0.62 } });
+        view.scrollTo(127); // 5 leaves below, 63.5% of 4 shows
+        view.publish(1, 150, 4); // the client shows the seek before the request is done
+        view.frame();
+        return { view, request };
+    };
+    {
+        const { view, request } = seeking();
+        view.resize(594); // 60.5% of 4 still shows: no crossing will ask for a measure
+        view.frame();
+        check('the resize waits while the seek is in flight', view.at(4) === 473, view.at(4));
+        request.done();
+        checkShown('a resize within one observer step shows the current when the seek finishes', view, 4, 394, '4');
+    }
+    {
+        const { view, request } = seeking();
+        view.resize(400); // a crossing asks for a measure while the request is still in flight
+        view.frame();
+        request.done();
+        checkShown('the resize shows the current before the measure that waited for the seek', view, 4, 200, '4');
+    }
+    {
+        const { view, request } = seeking();
+        view.resize(594);
+        view.scrollTo(800); // the user's scroll settles before the request is done
+        request.done();
+        view.frame();
+        check("a scroll after a resize during a seek leaves the user's edge to the measure",
+            view.box.scrollTop === 800 && view.seeks.join() === '4,5', view.box.scrollTop + ' ' + view.seeks.join());
     }
 }
 
