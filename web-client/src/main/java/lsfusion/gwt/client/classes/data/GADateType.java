@@ -51,15 +51,41 @@ public abstract class GADateType extends GFormatType {
         return formatString(value, getInputFormat());
     }
     // a value in ISO, exactly - with its seconds and milliseconds -, as the form's state gives it
-    // (JSValueConverter.convertToJSONValue), and read back so, or as an input has it, as a script's call takes it
-    // (JSValueConverter.fromJSDate)
+    // (JSValueConverter.convertToJSONValue), and read back so, in any of the shapes the type reads a call's value in
+    // (getISOFormats), as a script's call takes it (JSValueConverter.fromJSDate)
     @Override
     public String formatISOString(PValue value) {
         return formatString(value, getISOFormat());
     }
     @Override
     public PValue parseISOString(String value) throws ParseException {
-        return parseString(value, getISOFormat(), getInputFormat());
+        return parseString(value, getISOFormats());
+    }
+    // ... and why a string is not read so, said to the call that gave it: the shapes the type reads - or, of a string
+    // one of them reads once its offset is dropped, that the value is the form's local one: no offset is carried over
+    // into the form's time zone, the call gives the time as it is there
+    public String getISORefusal(String value) {
+        String local = value.replaceFirst("(Z|[+-]\\d\\d:?\\d\\d)$", "");
+        if (!local.equals(value) && isISOString(local))
+            return "is not " + getISOName() + ": " + getISOName() + " is the form's local one, given with no offset - '" + local + "', as the form's time zone has it";
+        return "is not " + getISOName() + ": " + getISOName() + " is given as a Date, or as its ISO string, " + getISOShapes();
+    }
+    private boolean isISOString(String value) {
+        try {
+            return parseISOString(value) != null;
+        } catch (ParseException e) {
+            return false;
+        }
+    }
+    // ... what a value of the type is called there, and the shapes it is read in: those it is read by, shown on a day
+    protected abstract String getISOName();
+    protected String getISOShapes() {
+        Date sample = new Date(Math.round(GwtClientUtils.createJsDate(2026, 10, 15, 10, 30, 15, 250).getTime()));
+        DateTimeFormat[] formats = getISOFormats();
+        StringBuilder shapes = new StringBuilder();
+        for (int i = 0; i < formats.length; i++)
+            shapes.append(i == 0 ? "" : i < formats.length - 1 ? ", " : " or ").append("'").append(formats[i].format(sample)).append("'");
+        return shapes.toString();
     }
 
     private String formatString(PValue value, DateTimeFormat format) {
@@ -85,6 +111,10 @@ public abstract class GADateType extends GFormatType {
     // ... and the ISO one: with seconds and milliseconds, where the type has them
     protected DateTimeFormat getISOFormat() {
         return getInputFormat();
+    }
+    // ... and the shapes a call's value is read in: that one - a date's, the input's too
+    protected DateTimeFormat[] getISOFormats() {
+        return new DateTimeFormat[] {getISOFormat()};
     }
 
     public abstract JsDate toJsDate(PValue value);

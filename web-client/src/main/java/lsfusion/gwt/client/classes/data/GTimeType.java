@@ -46,6 +46,16 @@ public class GTimeType extends GADateType {
         return DateTimeFormat.getFormat("HH:mm:ss.SSS");
     }
 
+    // ... a call's: the state's, to the second, or to the minute - the input's
+    @Override
+    protected DateTimeFormat[] getISOFormats() {
+        return new DateTimeFormat[] {getISOFormat(), DateTimeFormat.getFormat("HH:mm:ss"), getInputFormat()};
+    }
+    @Override
+    protected String getISOName() {
+        return "a time";
+    }
+
     @Override
     public JsDate toJsDate(PValue value) {
         return PValue.getTimeValue(value).toJsDate();

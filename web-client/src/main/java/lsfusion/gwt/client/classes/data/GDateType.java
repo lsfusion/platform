@@ -43,6 +43,11 @@ public class GDateType extends GADateType {
     }
 
     @Override
+    protected String getISOName() {
+        return "a date";
+    }
+
+    @Override
     public JsDate toJsDate(PValue value) {
         return PValue.getDateValue(value).toJsDate();
     }

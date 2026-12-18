@@ -278,6 +278,8 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    private static final String NO_DATE = "\"december\" is not a date: a date is given as a Date, or as its ISO string, '2026-11-15'";
+
     // A custom view's change of a property to a value its type refuses - a date's text of another format - is refused
     // before the view's diff list is changed: the next diff of the same rows reports no change (GSimpleStateTableView's
     // controller.changeProperty)
@@ -301,7 +303,7 @@ public class GFormControllerTest extends GWTTestCase {
             controller.applyRemoteChanges(shown, 1);
             assertEquals("add 0", diff(view));
 
-            assertEquals("\"december\" is not a date: a date is given as a Date, or as its ISO string", changeRefused(view, "date", "december"));
+            assertEquals(NO_DATE, changeRefused(view, "date", "december"));
             assertEquals("", diff(view));
         } finally {
             GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValueView");
@@ -339,7 +341,7 @@ public class GFormControllerTest extends GWTTestCase {
             changes.controller.applyRemoteChanges(shown, 1);
             assertEquals("1", firstRowValue(view, "qty"));
 
-            assertEquals("\"december\" is not a date: a date is given as a Date, or as its ISO string", changePropertiesRefused(view, "qty", 2, "date", "december"));
+            assertEquals(NO_DATE, changePropertiesRefused(view, "qty", 2, "date", "december"));
             assertEquals("1", firstRowValue(view, "qty"));
             assertTrue(changes.actions.isEmpty());
 
@@ -4690,7 +4692,7 @@ public class GFormControllerTest extends GWTTestCase {
             panel.place("i.qty", rows.one, rows.qty, host.getElement());
             assertNull(changeRefused(drawn, "2026-12-13"));
             assertEquals(1, edits.actions.size());
-            assertEquals("\"december\" is not a date: a date is given as a Date, or as its ISO string", changeRefused(drawn, "december"));
+            assertEquals(NO_DATE, changeRefused(drawn, "december"));
             assertEquals(1, edits.actions.size());
 
             int before = updates(drawn);

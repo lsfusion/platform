@@ -2,15 +2,22 @@ package lsfusion.gwt.client.form.property;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.junit.client.GWTTestCase;
+import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GDoubleType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GNumericType;
+import lsfusion.gwt.client.classes.data.GTimeType;
+import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GNumericDTO;
+import lsfusion.gwt.client.form.property.cell.classes.GTimeDTO;
+import lsfusion.gwt.client.form.property.cell.classes.GZDateTimeDTO;
 
 import java.io.Serializable;
 
@@ -127,6 +134,40 @@ public class JSValueConverterTest extends GWTTestCase {
         assertRefused("a number", GObjectType.instance, "true");
         assertTrue(refusal(GIntegerType.instance, nan()).contains("NaN is not a number"));
         assertTrue(refusal(GDoubleType.instance, infinity()).contains("Infinity is not a number"));
+    }
+
+    // A call may give the seconds without milliseconds, or just the day for its start. With no offset a ZDATETIME
+    // is read in the form's time zone, here the browser's.
+    public void testALocalTimeTakesSecondsAndADateTimeTakesTheDay() {
+        JsniTestSupport.installDates();
+        GDateTimeDTO local = new GDateTimeDTO(2026, 11, 30, 10, 30, 15, 0);
+        assertEquals(local, read(GDateTimeType.instance, "\"2026-11-30T10:30:15\""));
+        assertEquals(new GDateTimeDTO(2026, 11, 30, 0, 0, 0, 0), read(GDateTimeType.instance, "\"2026-11-30\""));
+        assertEquals(new GTimeDTO(10, 30, 15, 0), read(GTimeType.instance, "\"10:30:15\""));
+        assertEquals(new GZDateTimeDTO((long) local.toJsDate().getTime()), read(GZDateTimeType.instance, "\"2026-11-30T10:30:15\""));
+    }
+
+    // A local time has no offset to convert from. The refusal shows the same time without it, whatever the offset.
+    public void testALocalTimeRefusesAnOffset() {
+        JsniTestSupport.installDates();
+        for (String offset : new String[] {"Z", "+03:00", "-03:30", "+0300"}) {
+            assertRefused("a date and time: a date and time is the form's local one, given with no offset - '2026-11-30T00:00:00', as the form's time zone has it",
+                    GDateTimeType.instance, "\"2026-11-30T00:00:00" + offset + "\"");
+            assertRefused("a time: a time is the form's local one, given with no offset - '10:30:15', as the form's time zone has it",
+                    GTimeType.instance, "\"10:30:15" + offset + "\"");
+        }
+    }
+
+    // The shorter strings are read just as strictly as the state's. A refusal names the forms of the value taken.
+    public void testAnInvalidDateOrTimeIsRefusedWithItsFormats() {
+        JsniTestSupport.installDates();
+        String local = "'2026-11-15T10:30:15.250', '2026-11-15T10:30:15', '2026-11-15T10:30' or '2026-11-15', the start of that day";
+        for (String value : new String[] {"\"2026-02-30\"", "\"2026-02-30T10:30:15Z\"", "\"2026-11-30T25:00\"", "\"31.12.2026\""})
+            assertRefused("a date and time: a date and time is given as a Date, or as its ISO string, " + local, GDateTimeType.instance, value);
+        assertRefused("a time: a time is given as a Date, or as its ISO string, '10:30:15.250', '10:30:15' or '10:30'", GTimeType.instance, "42");
+        assertRefused("a date and time: a date and time with a time zone is given as a Date, or as its ISO string: its moment, '2026-11-15T07:30:15.250Z',"
+                + " or with another offset up to 18 hours, '2026-11-15T10:30:15+03:00', or as the form's time zone has it, " + local,
+                GZDateTimeType.instance, "\"2026-11-30T10:30:15+18:01\"");
     }
 
     // ... a row's handle given for an object, which was no object - its id read as 0 -, the value set to NULL

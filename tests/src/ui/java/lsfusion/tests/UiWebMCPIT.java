@@ -596,6 +596,18 @@ public class UiWebMCPIT extends UiTest {
         assertThat(nodes).hasText(new String[] {"a", "b"});
     }
 
+    // A DATETIME condition took midnight with milliseconds but refused both ways the agent gave it. The day alone
+    // means its start: the equality leaves the item at midnight, the one a minute later is past it.
+    @Test
+    public void aDateTimeFilterTakesMidnightWithSecondsOrTheDayAlone() throws Exception {
+        openItems();
+        Locator names = form("UiWebMCP.uiWebMCPItems").locator("td[lsfusion-container='PROPERTY(name)']");
+        assertEquals("{}", callForm("changeFilters", "{\"table\":\"i\",\"conditions\":[{\"property\":\"moment\",\"compare\":\">\",\"value\":\"2026-11-30T00:00:00\"}]}"));
+        assertThat(names).hasText(new String[] {"b"});
+        assertEquals("{}", callForm("changeFilters", "{\"table\":\"i\",\"conditions\":[{\"property\":\"moment\",\"compare\":\"=\",\"value\":\"2026-11-30\"}]}"));
+        assertThat(names).hasText(new String[] {"a"});
+    }
+
     // a value of a date class in a method's answer - the least, the greatest and the most frequent date of a column's
     // statistics - is its ISO string, as the form's state gives it and a call takes it back, whatever the browser's
     // time zone: not the Date a view's member is given, which JSON writes in UTC - the day before, 21:00, in a zone

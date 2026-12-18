@@ -223,7 +223,7 @@ public class UiCustomViewIT extends UiTest {
     // a date is taken back as the Date it is projected as, and as a string too: the one a date input of the class has
     // for its value - a date, a time, a date and time, to the minute -, which the class reads as it
     // reads its own inputs'. Any other string - one with a time zone, another class's -, and one that names a day no
-    // month has, is refused. It was read as a Date whatever it was, and failed as one
+    // month has, is refused, with the shape a date is given in. It was read as a Date whatever it was, and failed as one
     @Test
     public void aDateIsTakenBackAsItsISOString() throws Exception {
         Locator form = open(FOLDER, "UiCustomView.uiCustomViewCalls");
@@ -239,7 +239,7 @@ public class UiCustomViewIT extends UiTest {
         for (String none : new String[] {"'28.02.2026'", "'2026-02-30'", "'2026-02-30T10:30:00'", "'2026-02-28T10:30:00'", "'2026-02-28T10:30:00.000Z'", "'10:30'", "'2026-13-01'", "'5'", "''", "5"}) {
             String refusal = (String) page.evaluate("() => { try { window.uiCustomViewCalls.form.changeProperty('uiCustomViewDate', " + none + ");"
                     + " return 'changed'; } catch (e) { return e.message; } }");
-            assertTrue(refusal, refusal.endsWith(" is not a date: a date is given as a Date, or as its ISO string"));
+            assertTrue(refusal, refusal.endsWith(" is not a date: a date is given as a Date, or as its ISO string, '2026-11-15'"));
         }
         assertEquals("true", formEval(String.format(are, "2026_02_27", "23:59", "2026_02_27_09:05")));
     }

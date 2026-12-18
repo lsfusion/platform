@@ -92,9 +92,10 @@ public class JSValueConverter {
         throw GwtClientUtils.refusal(describe(value) + " is not a number: a number is given as a finite number, or as its text");
     }
     // a date as JS gives one back: a Date, as it is projected, or its ISO string, as the form's state gives it - with its
-    // seconds and milliseconds, a ZDATETIME's with its offset -, or the one a date input of the type has for its value
-    // (GADateType.parseISOString),
-    // read strictly: a day its month does not have is no date
+    // seconds and milliseconds, a ZDATETIME's with its offset -, or in a shorter shape the type reads a call's value in -
+    // to the second, to the minute, as a date input of the type has it, of a date and time the date alone
+    // (GADateType.parseISOString) -, read strictly: a day its month does not have is no date; what is none, refused with
+    // the shapes the type reads (getISORefusal)
     private static PValue fromJSDate(GADateType type, JavaScriptObject value) {
         if (isDate(value))
             return type.fromJsDate(value.<JsDate>cast());
@@ -104,7 +105,7 @@ public class JSValueConverter {
                 return type.parseISOString(string);
         } catch (ParseException ignored) {
         }
-        throw GwtClientUtils.refusal(GwtClientUtils.jsonStringify(value) + " is not a date: a date is given as a Date, or as its ISO string");
+        throw GwtClientUtils.refusal(GwtClientUtils.jsonStringify(value) + " " + type.getISORefusal(string));
     }
     // ... and a value of a string of its own - a color, an interval -, as its type reads that string (parseISOString), as
     // a row's key is read

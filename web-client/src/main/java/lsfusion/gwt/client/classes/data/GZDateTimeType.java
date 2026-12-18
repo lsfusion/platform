@@ -40,6 +40,15 @@ public class GZDateTimeType extends GDateTimeType {
         Double instant = parseISOInstant(value);
         return instant != null ? PValue.getPValue(new GZDateTimeDTO(instant.longValue())) : super.parseISOString(value);
     }
+
+    // ... and why a string is not read so: an offset is read here, so none is dropped - its moment, or a time in the
+    // form's time zone
+    @Override
+    public String getISORefusal(String value) {
+        return "is not " + getISOName() + ": a date and time with a time zone is given as a Date, or as its ISO string: its moment, '2026-11-15T07:30:15.250Z',"
+                + " or with another offset up to 18 hours, '2026-11-15T10:30:15+03:00', or as the form's time zone has it, " + super.getISOShapes();
+    }
+
     private static native String formatISOInstant(double instant)/*-{
         return new Date(instant).toISOString();
     }-*/;

@@ -44,6 +44,20 @@ public class GDateTimeType extends GADateType {
         return DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm:ss.SSS");
     }
 
+    // ... a call's: the state's, to the second, to the minute - the input's -, or the day alone, its start
+    @Override
+    protected DateTimeFormat[] getISOFormats() {
+        return new DateTimeFormat[] {getISOFormat(), DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm:ss"), getInputFormat(), GDateType.instance.getInputFormat()};
+    }
+    @Override
+    protected String getISOName() {
+        return "a date and time";
+    }
+    @Override
+    protected String getISOShapes() {
+        return super.getISOShapes() + ", the start of that day";
+    }
+
     @Override
     public JsDate toJsDate(PValue value) {
         return PValue.getDateTimeValue(value).toJsDate();
