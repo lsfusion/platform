@@ -893,7 +893,8 @@ console.log('useSeekOnScroll');
     // scroll events, the frames asked, then the observer's crossings and the settle. after(ms) lets that much time pass.
     // `shape` - what is not the plain one: the box's client height under a horizontal scrollbar (`clientHeight`), rows
     // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), an inner box around
-    // the rows (`inner`), the hook's options, the promise of a request (`answer`)
+    // the rows (`inner`) and one around that (`middle`), a footer below the rows (`footer` px), the hook's options, the
+    // promise of a request (`answer`)
     const windowed = (shape) => {
         shape = shape || {};
         const w = load(), run = browser(w);
@@ -904,9 +905,10 @@ console.log('useSeekOnScroll');
         const root = node(null, { getClientRects() { return hidden ? [] : [this.rect]; } });
         const box = node(root, { overflowY: 'auto', clientWidth: 100, clientHeight: client, rect: { top: 0, bottom: height },
             getClientRects() { return hidden ? [] : [this.rect]; } });
-        const rowsIn = shape.inner ? node(box, shape.inner) : box;
+        const middle = shape.middle ? node(box, shape.middle) : box, rowsIn = shape.inner ? node(middle, shape.inner) : middle;
+        const contentHeight = () => head + laid.length * rowHeight + (shape.footer || 0);
         const scrollTo = (v) => { // the browser keeps the scroll within the content
-            const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - box.clientHeight));
+            const next = Math.max(0, Math.min(v, contentHeight() - box.clientHeight));
             if (next !== top) { top = next; scrolled = true; }
         };
         box.scrollTo = ({ top, behavior }) => {
@@ -914,7 +916,7 @@ console.log('useSeekOnScroll');
             if (behavior === 'instant' || box.style.scrollBehavior !== 'smooth') scrollTo(top);
         };
         Object.defineProperties(box, {
-            scrollHeight: { get: () => hidden ? 0 : head + laid.length * rowHeight },
+            scrollHeight: { get: () => hidden ? 0 : contentHeight() },
             scrollTop: { get: () => hidden ? 0 : top, set: v => box.scrollTo({ top: v }) },
         });
         const elements = new Map();
@@ -999,8 +1001,8 @@ console.log('useSeekOnScroll');
                      box.clientWidth = width;
                      w.__resized(box);
                  },
-                 hide: (on) => { hidden = on; }, resized: (n) => w.__resized(n == null ? root : rowOf(n)), errors: w.__errors,
-                 inner: rowsIn };
+                 hide: (on) => { hidden = on; }, errors: w.__errors, middle, inner: rowsIn,
+                 resized: (n) => w.__resized(n == null ? root : typeof n === 'object' ? n : rowOf(n)) };
     };
     // by default a page of 50, rows 1..150 read, the first one current, the view drawn
     const opened = (shape = {}) => {
@@ -1688,6 +1690,33 @@ console.log('useSeekOnScroll');
         view.frame();
         view.resize(95);
         checkShown('the outer box still shows the current when it overflows again', view, 10, 85);
+    }
+    {
+        // Both boxes fit the rows at first; then the outer one alone shrinks, and its sticky footer covers row 10.
+        const view = opened({ count: 10, current: 10, height: 120, footer: 20, options: { inset: { bottom: 20 } },
+            inner: { overflowY: 'auto', clientHeight: 100, scrollHeight: 100 } });
+        view.resize(110);
+        checkShown('an outer box that first scrolls the rows by its own resize shows the current above its footer',
+            view, 10, 80);
+    }
+    {
+        // A block below the rows makes the inner box scroll them at first, the current in sight there. The block goes,
+        // the inner box keeping its size, and then the outer box alone shrinks.
+        const view = opened({ count: 10, current: 10, inner: { overflowY: 'auto', clientHeight: 100, scrollHeight: 120 } });
+        view.inner.scrollHeight = 100;
+        view.resize(95);
+        checkShown('an outer box beyond the one that scrolled the rows before shows the current when it shrinks', view, 10, 85);
+    }
+    {
+        // a box between the nearest one and the one that scrolls the rows, both fitting the rows
+        const fits = { overflowY: 'auto', clientHeight: 1500, scrollHeight: 1500 };
+        const view = opened({ middle: { ...fits }, inner: { ...fits } });
+        view.scrollTo(3); // 70% of the current shows: on screen
+        view.middle.clientHeight = view.middle.scrollHeight = 1520; // a strip below the rows grows it
+        view.resized(view.middle);
+        view.frame();
+        check('a box between them resized with nothing moved in sight leaves the scroll alone',
+            view.box.scrollTop === 3 && view.seeks.length === 0, view.box.scrollTop + ' ' + view.seeks.join());
     }
     {
         const view = opened({ current: 4, height: 600, rowHeight: 200, options: { threshold: 0.62 } });

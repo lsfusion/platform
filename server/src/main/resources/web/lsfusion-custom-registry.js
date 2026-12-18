@@ -721,24 +721,32 @@
                 // A settle can see the new size before the resize notice. A narrower box alone can wrap
                 // the rows above the current and push it out of sight.
                 var sizes = new Map();
-                var observe = function (el) {
-                    if (!el) return;
-                    var last = sizes.get(el), width = el.clientWidth, height = el.clientHeight;
-                    if (last == null) {
-                        if (el !== root) ro.observe(el);
-                    } else if (last.width !== width || last.height !== height) resized = true;
-                    sizes.set(el, { width: width, height: height });
-                };
-                var observeBoxes = function (box, scroller) {
-                    // An outer box can grow to fit the rows and still hold the anchor when it shrinks again.
-                    var boxes = new Set([box, scroller, anchor && anchor.scroller]);
+                // Every box set to scroll on the rows' way is watched, and where it stands noted: any of them may come
+                // to scroll the rows, also by shrinking while they fit it. A resize in sight is told by the nearest
+                // one, the one that scrolls the rows and the anchor's - an outer box can grow to fit the rows and still
+                // hold the anchor when it shrinks again.
+                var observeBoxes = function (path, nearest, scroller) {
+                    var held = anchor && anchor.scroller;
+                    var observe = function (el) {
+                        var last = sizes.get(el), width = el.clientWidth, height = el.clientHeight;
+                        if (last == null) {
+                            if (el !== root) ro.observe(el);
+                        } else if ((el === nearest || el === scroller || el === held)
+                                && (last.width !== width || last.height !== height)) resized = true;
+                        sizes.set(el, { width: width, height: height });
+                    };
                     sizes.forEach(function (size, el) {
-                        if (!boxes.has(el)) {
+                        if (path.indexOf(el) >= 0) return;
+                        if (el === held) observe(el);
+                        else {
                             if (el !== root) ro.unobserve(el);
                             sizes.delete(el);
                         }
                     });
-                    boxes.forEach(observe);
+                    path.forEach(function (el) {
+                        observe(el);
+                        lastScroll.set(el, el.scrollTop);
+                    });
                 };
 
                 // The store publishes before React commits the rows. A timer or a request finishing in between
@@ -819,17 +827,15 @@
                     // Under a display:none even a row inside a box that still scrolls has no layout to follow.
                     if ((root && !isDisplayed(root)) || (el && !isDisplayed(el))) return;
                     var path = [], boxes = boxesOf(el, root, path), sc = boxes.scroller;
-                    observeBoxes(boxes.box, sc);
                     // The settle timer can run after the user moved the box but before its scroll event.
                     if (userScrolled(sc)) scrolling = true;
-                    // Where each box on the rows' way stands. With no current, which one scrolls the rows is not
-                    // known: the notes stay, but for the browser's clamps.
-                    if (el || !lastScroll) {
-                        lastScroll = new Map();
-                        path.forEach(function (box) { lastScroll.set(box, box.scrollTop); });
-                    } else lastScroll.forEach(function (top, box) {
+                    // With no current, which box scrolls the rows is not known: the notes stay, but for the browser's
+                    // clamps.
+                    if (el || !lastScroll) lastScroll = new Map();
+                    else lastScroll.forEach(function (top, box) {
                         if (isDisplayed(box) && !userScrolled(box)) lastScroll.set(box, box.scrollTop);
                     });
+                    observeBoxes(path, boxes.box, sc);
                     compensate(cur, sc);
                     shift = false;
                     if (cur && !sc) inert(cur.el);
