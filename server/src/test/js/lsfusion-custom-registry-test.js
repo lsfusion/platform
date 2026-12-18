@@ -871,6 +871,57 @@ console.log('useSeekOnScroll');
         check('...enabling the hook again reports the same mistake', w.__errors.length === 2 && w.__errors[1] === w.__errors[0],
             JSON.stringify(w.__errors));
     }
+    // one view drawing the five rows of 'o', then those of 'p', in the same box (the first one current in each): the
+    // hook follows the group the view names; `o.answer` - the promise of a seek of 'o'
+    const twoGroups = (root, box) => {
+        const w = load(), run = browser(w);
+        const o = viewIn(root, 'o', () => o.answer()), p = viewIn(root, 'p');
+        const groups = {};
+        [o, p].forEach(g => {
+            const rows = [1, 2, 3, 4, 5].map(k => ({ key: g.group + k, current: k === 1 }));
+            g.store.update(rows);
+            groups[g.group] = { w, run, rows, rowNodes: rows.map(() => node(box)), refs: [] };
+        });
+        makeReact.__ctxValue = { element: root, view: null, controller: { o: o.controller.o, p: p.controller.p }, store: {
+            subscribe(listener) { const off = [o, p].map(g => g.store.subscribe(listener)); return () => off.forEach(f => f()); },
+            getSnapshot: () => Object.assign({}, o.store.getSnapshot(), p.store.getSnapshot()) } };
+        const hook = instance();
+        let drawn = null;
+        const draw = (group) => {
+            const seekRef = render(hook, () => w.lsfusion.useSeekOnScroll(group)), next = groups[group];
+            if (drawn) drawn.refs.forEach(ref => ref(null)); // the rows of the other group let go
+            next.refs = next.rows.map(row => seekRef(row));
+            next.refs.forEach((ref, i) => ref(next.rowNodes[i]));
+            drawn = next;
+            flushEffects();
+            w.__frame();
+        };
+        return { w, o, p, draw, away: group => scrollAway(groups[group]) };
+    };
+    {
+        const root = node(), { o, p, draw, away } = twoGroups(root, node(root, scrolling));
+        let late;
+        o.answer = () => ({ then: done => { late = done; } });
+        draw('o');
+        away('o');
+        draw('p'); // the seek of 'o' still in flight
+        away('p');
+        const before = p.seeks.join();
+        late();
+        check('the view names another group while a seek is in flight: the hook follows that group and seeks through its'
+            + ' member, the seek of the other group standing in no way', o.seeks.join() === 'o3' && before === 'p3'
+            && p.seeks.join() === 'p3', o.seeks.join() + ' ' + before + ' ' + p.seeks.join());
+    }
+    {
+        const above = node(null, scrolling), root = node(above); // the rows scroll only above the view
+        const { w, draw, away } = twoGroups(root, root);
+        draw('o');
+        away('o');
+        draw('p');
+        away('p');
+        check('the hook says why it does nothing again when the view names another group',
+            w.__errors.length === 2 && w.__errors[1] === w.__errors[0], JSON.stringify(w.__errors));
+    }
     {
         const portal = node(null, { overflowY: 'auto', clientHeight: 300, scrollHeight: 500, rect: { top: 300, bottom: 600 } });
         const view = mount(node(), portal), { w } = view;
@@ -890,9 +941,10 @@ console.log('useSeekOnScroll');
     // the window the server reads, in a box of the view's own: rows of 10px laid out in their order under a header of
     // the view's (`head` px), 100px of the box on screen, each row's box where its place and the box's scroll put it.
     // show() is one answer of the server - drawn, committed in React's order (the refs of the rows gone let go, the DOM
-    // changed, the rows come handed over; the rows kept are not handed again) and its effects run. With publish() a
-    // <List> draws the answer on its own, so the hook's owner need not render. frame() is the browser's next frame:
-    // scroll events, the frames asked, then the observer's crossings and the settle. after(ms) lets that much time pass.
+    // changed, the rows come handed over; a row kept is handed again only if its ref callback changed) and its effects
+    // run. With publish() a <List> draws the answer on its own, so the hook's owner need not render. frame() is the
+    // browser's next frame: scroll events, the frames asked, then the observer's crossings and the settle. after(ms)
+    // lets that much time pass.
     // `shape` - what is not the plain one: the box's client height under a horizontal scrollbar (`clientHeight`), rows
     // `wide` times as wide as the box (the observer's share of a row is its share of the AREA), an inner box around
     // the rows (`inner`) and one around that (`middle`), a footer below the rows (`footer` px), the hook's options, the
@@ -953,11 +1005,11 @@ console.log('useSeekOnScroll');
             const next = new Map();
             rows.forEach((row, i) => next.set(keys[i], seekRef(row)));
             const anew = (replaced || []).filter(n => refs.has(n) && next.has(n));
-            refs.forEach((ref, n) => { if (!next.has(n) || anew.includes(n)) ref(null); });
+            refs.forEach((ref, n) => { if (next.get(n) !== ref || anew.includes(n)) ref(null); });
             anew.forEach(n => elements.delete(n));
             laid = [...next.keys()].map(rowOf);
             scrollTo(top); // a shorter answer can clamp the scroll before the hook sees the new layout
-            next.forEach((ref, n) => { if (!refs.has(n) || anew.includes(n)) ref(rowOf(n)); });
+            next.forEach((ref, n) => { if (refs.get(n) !== ref || anew.includes(n)) ref(rowOf(n)); });
             refs = next;
             flushEffects();
         };
@@ -1329,6 +1381,14 @@ console.log('useSeekOnScroll');
             view.at(111) === 30 && view.seeks.join() === '111', view.at(111) + ' ' + view.seeks.join());
     }
     {
+        const view = opened({ current: 5 });
+        view.show(1, 150, 5); // the owner draws the same rows again, with another line in the view's header
+        view.grow(30);
+        view.frame();
+        check('drawing the same rows again leaves a row grown above the current for the eye to see too',
+            view.at(5) === 70 && view.seeks.length === 0, view.at(5) + ' ' + view.seeks.join());
+    }
+    {
         const view = reselected();
         view.scrollTo(1100);
         check('a seek overtaken by a reselect before the owner renders can be asked again',
@@ -1355,6 +1415,22 @@ console.log('useSeekOnScroll');
         view.after(0);
         check('a measure due before the answer is drawn seeks the edge of the new window',
             view.seeks.join() === '11,21', view.seeks.join());
+    }
+    {
+        const request = deferred();
+        const view = opened(request);
+        view.scrollTo(100);
+        view.show(1, 150, 11);
+        view.frame();
+        view.scrollTo(300); // The measure waits for the request, with 31 at the edge.
+        // The request finishes as an answer of values alone comes; its commit grows the header by 30px.
+        view.subscribe(request.done);
+        view.publish(1, 150, 11);
+        view.grow(30);
+        const early = view.seeks.join();
+        view.after(0);
+        check('a measure due before an answer of values alone is drawn seeks the edge it draws, after its commit',
+            early === '11' && view.seeks.join() === '11,28', early + ' ' + view.seeks.join());
     }
     {
         const view = opened();
@@ -1464,6 +1540,17 @@ console.log('useSeekOnScroll');
         check('...and a current moved from outside is shown below it', view.at(13) === 20, view.at(13));
     }
     {
+        // the view's own sticky footer covers the box's last 20px
+        const view = opened({ options: { inset: { bottom: 20 } } });
+        view.show(1, 150, 15);
+        view.frame();
+        check('a sticky footer inside the box: a current moved from outside is shown above it', view.at(15) === 70,
+            view.at(15));
+        view.scrollTo(50); // the current under the footer, row 14 too
+        check('...and a row under it is off screen, the current reseated above it', view.seeks.join() === '13',
+            view.seeks.join());
+    }
+    {
         const view = opened({ wide: 2 }); // a table scrolled sideways: the box shows half of each row
         view.scrollTo(1100);
         check('rows twice as wide as the box: on screen by their height, the current reseated',
@@ -1514,6 +1601,26 @@ console.log('useSeekOnScroll');
         }
         check('a scroll that goes on: the current is reseated while it goes, not once it stops', view.seeks.length > 0,
             view.seeks.join());
+    }
+    {
+        const view = opened({ options: { settle: 100 } });
+        view.box.scrollTop = 1100;
+        view.scroll(); // the scroll event alone, no crossing
+        view.after(99);
+        const early = view.seeks.length;
+        view.after(1);
+        check('a settle of 100ms: the rows on screen are measured 100ms after they scrolled', early === 0
+            && view.seeks.join() === '111', early + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened({ current: 10, options: { settle: 100 } });
+        view.grow(10); // a line above the current pushes it out of sight: a crossing, no scroll
+        view.cross();
+        view.after(99);
+        const early = view.seeks.length;
+        view.after(1);
+        check('...also after a crossing with no scroll', early === 0 && view.seeks.join() === '9',
+            early + ' ' + view.seeks.join());
     }
     {
         const view = opened();
