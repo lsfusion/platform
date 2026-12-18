@@ -170,12 +170,14 @@ public class RemoteSession extends RemoteConnection implements RemoteSessionInte
         super.onClose();
     }
 
-    public void clean() {
+    // whether the session is clean for the pool : the changes of the call it served are cancelled
+    public boolean clean() {
         try {
             authException = null; // we need to clean authException before getting to the pool
-            dataSession.cancelSession(SetFact.EMPTY());
+            return dataSession.cancelSession(SetFact.EMPTY());
         } catch (Throwable t) {
             ServerLoggers.sqlSuppLog(t);
+            return false;
         }
     }
 

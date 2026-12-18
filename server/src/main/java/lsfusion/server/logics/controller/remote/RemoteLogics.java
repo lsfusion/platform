@@ -186,12 +186,10 @@ public class RemoteLogics<T extends BusinessLogics> extends ContextAwarePendingR
                 RemoteSession fSession = session;
                 boolean fCloseSession = closeSession;
                 scheduleClose(0, () -> {
-                    if (fCloseSession || sessionsPool.size() >= Settings.get().getFreeAPISessions())
+                    if (fCloseSession || sessionsPool.size() >= Settings.get().getFreeAPISessions() || !fSession.clean())
                         fSession.localClose();
-                    else {
-                        fSession.clean();
+                    else
                         sessionsPool.add(fSession);
-                    }
                 });
             }
         }
