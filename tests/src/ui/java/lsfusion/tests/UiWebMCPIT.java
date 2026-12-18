@@ -624,6 +624,23 @@ public class UiWebMCPIT extends UiTest {
                 "answer => JSON.stringify([answer.result.min, answer.result.max, answer.result.mostFrequent])"));
     }
 
+    // An INPUT looks the parent up on the server. Its list leaves the item itself out, so the call gets the same
+    // refusal for its name as for a name no item has. The parent stays the one the call set before.
+    @Test
+    public void theClientToolRefusesAValueTheInputDoesNotOffer() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItem");
+        Locator picked = form.locator("[lsfusion-container='PROPERTY(parent)'] select option:checked");
+        assertThat(picked).hasText("a");
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.inputParent\",\"value\":\"b\"}"));
+        assertThat(picked).hasText("b");
+        for (String value : new String[] {"c", "z"})
+            assertEquals(CLIENT_TOOL + " error: " + INPUT_CANCELLED, callForm("changeProperty", "{\"property\":\"i.inputParent\",\"value\":\"" + value + "\"}"));
+        assertEquals("b", call("lsfusion_eval", parentOf("c"), VALUES));
+        assertThat(picked).hasText("b");
+    }
+
     // a property drawn as a selection - its cell the options, its change a pick of one of them, as the page's element of
     // it sends (select.js) - takes the text of the option as the page shows it, as a member's change does: the parent of
     // the item c picked among the items, and then none; a text no option has is refused, and so is the same selection

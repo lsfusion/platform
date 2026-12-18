@@ -527,9 +527,11 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         keepResult(getDispatchingIndex(), GController.getResult(action));
     }
 
+    // ... a cancellation not at all, as the user's own cancel is not: a value an input's list does not offer
+    // (InputAction.resolveValues) in the user's paste or a custom renderer's change
     @Override
     public void execute(GControllerExceptionAction action) {
-        if (!keepFailure(getDispatchingIndex(), action.message.isEmpty() ? "Cancelled" : action.message, action.cancelled)) // an exception without a message
+        if (!keepFailure(getDispatchingIndex(), action.message.isEmpty() ? "Cancelled" : action.message, action.cancelled) && !action.cancelled) // an exception without a message
             showErrorMessage(new RemoteMessageDispatchException(action.message), getPopupOwner());
     }
 

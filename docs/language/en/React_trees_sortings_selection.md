@@ -411,7 +411,7 @@ A view that draws the rows of a group not in a tree has two more members in the 
 
 `copy` uses the platform table's value formatting: the value's type and the property's format. For a current row copied without a server request, a cell's own format takes precedence when supplied. Selected rows read from the server use the property's format. `paste` accepts this tab- and line-separated text, including text copied from the platform's table or a spreadsheet.
 
-When [pasting a table](../paradigm/Interactive_view.md#clipboard), `paste` skips action columns. If the current column is an action, it pastes nothing.
+When [pasting a table](../paradigm/Interactive_view.md#clipboard), `paste` skips action columns. If the current column is an action, it pastes nothing. A value that the list of a cell's [input](../paradigm/Primitive_input_INPUT.md#list) of an object does not offer is not pasted into that cell, and the `Promise` rejects with `cancelled: true`.
 
 While no row of `list` is `selected`, the row is the current one, and while no column is selected, the column is the
 current one. An action's column holds no cells to copy or paste: an action has no value. `copy` returns the text of

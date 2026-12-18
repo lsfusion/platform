@@ -1117,6 +1117,8 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 return;
             if(message != null) // we'll proceed this message in popLogMessage
                 return;
+            if(action instanceof ControllerExceptionClientAction && ((ControllerExceptionClientAction) action).cancelled) // no call waits for a cancellation here
+                return;
         }
         delayUserInteraction(action);
     }

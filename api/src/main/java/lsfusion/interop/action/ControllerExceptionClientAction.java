@@ -14,8 +14,11 @@ public class ControllerExceptionClientAction extends ControllerCallbackClientAct
         this.cancelled = cancelled;
     }
 
+    // the desktop client makes no call of a controller: a cancellation, which refuses only a call, is nothing there
     @Override
     public Object dispatch(ClientActionDispatcher dispatcher) {
+        if (cancelled)
+            return null;
         throw new RuntimeException(message);
     }
 }

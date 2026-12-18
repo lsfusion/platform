@@ -5,6 +5,7 @@ import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.*;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.file.AppImage;
+import lsfusion.interop.action.ControllerExceptionClientAction;
 import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.ObjectValue;
@@ -225,9 +226,14 @@ public class InputAction extends SystemExplicitAction {
             if (!value.isNull()) { // an explicit NULL clears, there is nothing to look up
                 value = resolveValue(context, value);
                 // a value the list does not offer (its filters, CHECKED BY and LIST ... WHERE, included) is refused rather than
-                // taken for NULL: a NULL would pass the very constraint that filtered the value out
-                if (value.isNull())
+                // taken for NULL: a NULL would pass the very constraint that filtered the value out - the input cancelled,
+                // and the call that gave the value refused, cancelled, nothing said of whether the list has it outside its
+                // filters; a refusal no call waits for is nothing, as the user's own cancel
+                if (value.isNull()) {
+                    context.delayUserInteraction(new ControllerExceptionClientAction(
+                            "the value is none of the options the form offers - its filters may leave it out -: the input is cancelled", true));
                     return null; // cancel
+                }
             }
             mValues.add(value);
         }

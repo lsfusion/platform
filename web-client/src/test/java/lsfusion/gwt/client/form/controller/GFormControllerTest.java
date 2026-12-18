@@ -29,6 +29,7 @@ import lsfusion.gwt.client.GFormChanges;
 import lsfusion.gwt.client.GFormChangesDTO;
 import lsfusion.gwt.client.GFormChangesTest;
 import lsfusion.gwt.client.RemoteDispatchAsync;
+import lsfusion.gwt.client.action.GControllerExceptionAction;
 import lsfusion.gwt.client.action.GRequestUserInputAction;
 import lsfusion.gwt.client.action.GProcessFormChangesAction;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
@@ -2399,6 +2400,16 @@ public class GFormControllerTest extends GWTTestCase {
                 finishTest();
             });
         });
+    }
+
+    // A renderer's change has no call waiting for the answer. The user sees an error, but a cancelled input is as
+    // silent as one the user cancelled.
+    public void testACancellationNoCallWaitsForShowsNoError() {
+        GFormActionDispatcher dispatcher = new GFormActionDispatcher(changes().controller);
+        dispatcher.execute(new GControllerExceptionAction("the input is cancelled", true));
+        assertFalse(closeDialog("the input is cancelled"));
+        dispatcher.execute(new GControllerExceptionAction("the change failed", false));
+        assertTrue(closeDialog("the change failed"));
     }
 
     // a request that fails rejects its Promise with the reason, which the platform shows the user, as it does a failed

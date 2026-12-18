@@ -110,6 +110,12 @@ FORM uiWebMCPItem 'WebMCP item'
     PROPERTIES(i) READONLY name = uiWebMCPName
     PROPERTIES(i) parent = uiWebMCPNameParent SELECT 'dropdown',
                   hiddenParent = uiWebMCPNameParent SELECT 'dropdown' SHOWIF uiWebMCPName(i) = 'none'
+    // ... and by name through an INPUT, whose list leaves the item itself out
+    PROPERTIES(i) inputParent = uiWebMCPNameParent NOSELECT
+        ON CHANGE {
+            INPUT p = uiWebMCPParent(i) LIST uiWebMCPName(p) WHERE p != i DO
+                uiWebMCPParent(i) <- p;
+        }
     FILTERS uiWebMCPName(i) = 'c'
 
     OBJECTS r = UiWebMCPItem

@@ -405,6 +405,8 @@ public abstract class UiTest {
     // the navigator's pin modes, as its pin button in System.system says them - the server's default is the navbar pinned.
     // Pinned entirely, System.toolbar stays out while a form is open, so a test can open a second form from it
     protected static final String NAVBAR_PINNED = "Pin navbar", UNPINNED = "Unpin all", ALL_PINNED = "Pin all";
+    // what a call is refused with for a value an input's list does not offer, the same for a value of none
+    protected static final String INPUT_CANCELLED = "the value is none of the options the form offers - its filters may leave it out -: the input is cancelled";
 
     // the pin mode now. It is kept for the design environment, past the test, so a test that switches it switches it back
     protected String pinMode() {

@@ -113,7 +113,7 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
-    // #1923: a value no status has - a name of none, an empty string - is refused as one the filter leaves out is: the
+    // #1923: a value no status has - a name of none, an empty string - rejects the call as cancelled, and the
     // checked status keeps its value, as only null clears it
     @Test
     public void aValueNoStatusHasIsRefused() throws Exception {
@@ -122,8 +122,9 @@ public class UiSelectIT extends UiTest {
         view.waitFor("data.o.checkedStatus.value === 'New'");
         view.answer("controller.o.checkedStatus.change('Done')");
         view.waitFor("data.o.checkedStatus.value === 'Done'");
-        view.answer("controller.o.checkedStatus.change('Nope')");
-        view.answer("controller.o.checkedStatus.change('')");
+        assertEquals(Arrays.asList(true, INPUT_CANCELLED),
+                view.value("controller.o.checkedStatus.change('Nope').catch(e => [e.cancelled, e.message])"));
+        assertEquals(INPUT_CANCELLED, view.rejection("controller.o.checkedStatus.change('')"));
         save(form);
         check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
         close(form);
@@ -138,7 +139,7 @@ public class UiSelectIT extends UiTest {
         view.waitFor("data.o.checkedStatus.value === 'New' && data.o.doneId.value > 0 && data.o.lostId.value > 0");
         view.answer("controller.o.checkedOf.change(data.o.doneId.value)");
         view.waitFor("data.o.checkedStatus.value === 'Done'");
-        view.answer("controller.o.checkedOf.change(data.o.lostId.value)");
+        assertEquals(INPUT_CANCELLED, view.rejection("controller.o.checkedOf.change(data.o.lostId.value)"));
         save(form);
         check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
         close(form);
@@ -153,14 +154,14 @@ public class UiSelectIT extends UiTest {
         view.waitFor("data.o.whereStatus.value === 'New'");
         view.answer("controller.o.whereStatus.change('Done')");
         view.waitFor("data.o.whereStatus.value === 'Done'");
-        view.answer("controller.o.whereStatus.change('Lost')");
+        assertEquals(INPUT_CANCELLED, view.rejection("controller.o.whereStatus.change('Lost')"));
         save(form);
         check("UiSelect.uiSelectCheckOrder", orders[0], "Done / refused");
         close(form);
     }
 
     // #1923: a pasted value the list does not offer - one the CHECKED BY filter leaves out, a name of none - is not
-    // pasted, the cell keeping its value, as a value one is
+    // pasted, the cell keeping its value, as a value one is - and the paste is refused, as a change by such a value is
     @Test
     public void aPastedValueTheListDoesNotOfferIsSkipped() throws Exception {
         String[] orders = seed();
@@ -170,8 +171,8 @@ public class UiSelectIT extends UiTest {
                 + " controller.o.properties.change('checkedRow', {selection: 'start'}); })");
         view.answer("controller.o.paste('Done')");
         view.waitFor("data.o.list[0].checkedRow.value === 'Done'");
-        view.answer("controller.o.paste('Lost')");
-        view.answer("controller.o.paste('Nope')");
+        assertEquals(Arrays.asList(true, INPUT_CANCELLED), view.value("controller.o.paste('Lost').catch(e => [e.cancelled, e.message])"));
+        assertEquals(INPUT_CANCELLED, view.rejection("controller.o.paste('Nope')"));
         save(form);
         check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");
         close(form);

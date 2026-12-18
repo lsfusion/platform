@@ -215,6 +215,8 @@ controller.form.changeProperty({property: 'i.qty', column: column.key}, items.ro
 controller.form.changeProperty({property: 'i.qty', column: column.objectValues}, 5);            // the same column, the current row
 ```
 
+If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`.
+
 A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`.
 
 The filter controls' commands go to the table's filter input, whoever draws the conditions and wherever the controls are, if anywhere; where the platform makes none — it draws the conditions, and its toolbar turns its filters off —, the apply and the reset go to the table's user filters themselves, and the add, with no row to add to, is refused. `changeFilterControlsVisible` works where the toolbar's button shows and hides the platform's controls.

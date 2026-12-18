@@ -216,7 +216,8 @@ public abstract class AbstractContext implements Context {
         if(message != null)
             systemLogger.info("Server message: " + message);
         else if (!(action instanceof ResetServerSettingsCacheClientAction //todo. temporary fix. problem on empty DB is that ResetServerSettingsCacheClientAction is called when there is no client context yet.
-                || action instanceof ChangeColorThemeClientAction)) // todo. temporary fix. it seems that during synchronizeDB color theme can be changed somehow
+                || action instanceof ChangeColorThemeClientAction // todo. temporary fix. it seems that during synchronizeDB color theme can be changed somehow
+                || action instanceof ControllerExceptionClientAction && ((ControllerExceptionClientAction) action).cancelled)) // a call's refusal: no call is made in a server context
             throw new UnsupportedOperationException("delayUserInteraction is not supported in server context, action : " + describe(action));
     }
 
