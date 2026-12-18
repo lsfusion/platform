@@ -152,9 +152,22 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         this.customizeLM = customizeLM;
     }
 
-    // the module code running on the form sees : that code, compiled under what opened the form, else what opened it
+    // the module code running on the form sees. For a copy, the lower of its code and what opened the form, which sees the
+    // other one as well : the two lie on one chain - the code was compiled under what opened the form (getForm), or what
+    // opened it is compiled under the code (an action of the code, a script run on the copy). Off that chain - an action
+    // delivered to a client (NEWEXECUTOR CLIENT) runs on the stack of the form it lands on -, the copy's code. For any
+    // other form, what opened it
     public EvalScriptingLogicsModule getCustomizeLM(EvalScriptingLogicsModule openerLM) {
-        return customizeLM != null ? customizeLM : openerLM;
+        if (customizeLM == null)
+            return openerLM;
+        return openerLM != null && openerLM.isCompiledUnder(customizeLM) ? openerLM : customizeLM;
+    }
+
+    // what the form opened under the given module is opened under again (FormRecreateAction) : a copy - where its code was
+    // compiled, so the code, as it is now, is compiled again in its place, while under that code the form is the copy
+    // (getForm) -, else that module
+    public EvalScriptingLogicsModule getRecreateLM(EvalScriptingLogicsModule openerLM) {
+        return customizeLM != null ? customizeLM.getParentLM() : openerLM;
     }
 
     // the text of the FORM statement that declares the form : where it starts is debugPoint
@@ -1816,14 +1829,20 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         // the code compiled again - under that script, after the code changed - would make another copy of the form,
         // with none of this copy's objects
         if(customizeLM == null && isNamed()) {
+            // where a code customizes this form - an action of that code, a script run on its copy, what they open - the
+            // form is that code's copy, fixed with its code as it opened (EvalScriptingLogicsModule.getCopyForm) : a code
+            // changed or dropped since takes effect as the form opens elsewhere or is made again (getRecreateLM)
+            FormEntity contextForm = openerLM != null ? openerLM.getCopyForm(this) : this;
+            if (contextForm != this)
+                return mapToCopy(contextForm);
+
             String canonicalName = getCanonicalName();
             String extendCode = session != null ? (String) BL.systemEventsLM.extendCode.read(session, new DataObject(canonicalName)) : null;
             if (extendCode != null) {
                 try {
                     // compiled under what a form opened there continues (ExecutionContext.getEvalLM) : the
                     // customization of the application for the connection's user, a script, a form that opens the form
-                    FormEntity copyForm = getCustomizedForm(BL, openerLM, extendCode);
-                    return new Pair<>(copyForm, getObjects().mapRevKeys((ObjectEntity obj) -> copyForm.getExEntity(obj)));
+                    return mapToCopy(getCustomizedForm(BL, openerLM, extendCode));
                 } catch (ScriptingErrorLog.SemanticErrorException | ScriptParsingException | ScriptErrorException e) {
                     // the customization code is written by the user, so a broken one must not make the form unopenable -
                     // otherwise there is no way back: the customize action itself lives in that very form's toolbar
@@ -1832,6 +1851,11 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
             }
         }
         return new Pair<>(this, getObjects().toRevMap());
+    }
+
+    // the copy opened for this form, and this form's objects mapped to the copy's
+    private Pair<FormEntity, ImRevMap<ObjectEntity, ObjectEntity>> mapToCopy(FormEntity copyForm) {
+        return new Pair<>(copyForm, getObjects().mapRevKeys((ObjectEntity obj) -> copyForm.getExEntity(obj)));
     }
 
     // compiles the copy of this (named) form the customization code makes, under the given module, if any - what opens

@@ -422,6 +422,18 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
             form.getForm().setCustomizeLM(this);
     }
 
+    // this module is the given one or is compiled under it
+    public boolean isCompiledUnder(EvalScriptingLogicsModule module) {
+        for (EvalScriptingLogicsModule lm = this; lm != null; lm = lm.parentLM)
+            if (lm == module)
+                return true;
+        return false;
+    }
+
+    public EvalScriptingLogicsModule getParentLM() {
+        return parentLM;
+    }
+
     // a form of another module - the logics', a code's this one is compiled under - is final : a code extends or designs
     // only a form it declares (the code of a form declares the copy it customizes). It refers to a component of another's
     // all the same

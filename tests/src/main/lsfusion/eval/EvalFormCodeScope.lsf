@@ -114,10 +114,10 @@ testScriptNamesTheCopyByItsName 'A script evaluated on a form with a code shows 
     efcShowCopyBy('efcForm');
 }
 
-// the code of a form opened under a script evaluated on the copy of the form - by an action of the logics, which names the
-// form itself - customizes the form itself, not the copy, which has what the code adds already
+// the form opened under a script evaluated on its copy - by an action of the logics, which names the form itself - runs
+// what the code adds once : the code is not compiled over the copy, which has what the code adds already
 efcShowForm () { SHOW efcForm NOWAIT; }
-testFormCodeUnderItsCopy 'The code of a form opened from a script evaluated on the copy of the form customizes the form itself' () {
+testFormCodeUnderItsCopy 'The form opened from a script evaluated on its copy runs what its code adds once' () {
     efcSet('EXTEND FORM efcForm OBJECTS i = EfcItem\n'
         + '    EVENTS ON FILTER i \{ efcSeen() <- efcSeen() (+) 1; IF efcSeen() = 1 THEN EVAL ACTION \'EvalFormCodeScope.efcShowForm();\'; \}');
     TRY {
@@ -126,6 +126,81 @@ testFormCodeUnderItsCopy 'The code of a form opened from a script evaluated on t
         assertEquals(efcSeen(), 2, 'the form opened from the script on its copy was read ' + (OVERRIDE STRING(efcSeen()), 'no') + ' times');
     } FINALLY {
         efcSet(NULL);
+    }
+}
+
+// the form opened where its code runs - as the form of the class it edits, by an action of that code - is the copy the
+// code made as well : what the code compiled, knowing the form as that copy, runs on it
+FORM efcEdit 'Item with a code'
+    OBJECTS i = EfcItem
+    EDIT EfcItem OBJECT i
+;
+
+efcActive = DATA LOCAL BOOLEAN ();
+efcSetEdit (TEXT code) {
+    dataExtendCode(form('EvalFormCodeScope.efcEdit')) <- code;
+    APPLY;
+}
+
+testFormOfItsClassIsTheCopy 'The form opened as the form of its class from its code is the copy the code made' () {
+    efcSetEdit('EXTEND FORM efcEdit EVENTS ON INIT \{\n'
+        + '    efcSeen() <- efcSeen() (+) 1;\n'
+        + '    IF efcSeen() = 1 THEN SHOW EDIT EfcItem = i NOWAIT \{ ACTIVE FORM efcEdit; efcActive() <- isActiveForm(); \};\n'
+        + '\}');
+    TRY {
+        efcSeen() <- NULL;
+        NEW item = EfcItem {
+            SHOW efcEdit OBJECTS i = item NOWAIT;
+        }
+        assertEquals(efcSeen(), 2, 'the form with the code was opened ' + (OVERRIDE STRING(efcSeen()), 'no') + ' times');
+        assertTrue(efcActive(), 'the form opened as the form of its class is not the copy the code made');
+    } FINALLY {
+        efcSetEdit(NULL);
+    }
+}
+
+// fixed as its window opened, that form stays the window's copy after the code changed - a new code, another user's
+// after a relogin - : the changed code takes effect as the form opens elsewhere or is made again. Done as the form is
+// read, its opener known by then
+efcNewCodeRan = DATA LOCAL BOOLEAN ();
+efcChangeEditCode () {
+    NEWSESSION {
+        dataExtendCode(form('EvalFormCodeScope.efcEdit')) <- 'EXTEND FORM efcEdit EVENTS ON INIT \{ efcNewCodeRan() <- TRUE; \}';
+        APPLY;
+    }
+}
+testFormOfItsClassKeepsItsCode 'The form opened as the form of its class from its window after its code changed is the copy of the window' () {
+    efcSetEdit('EXTEND FORM efcEdit EVENTS ON FILTER i \{\n'
+        + '    efcSeen() <- efcSeen() (+) 1;\n'
+        + '    IF efcSeen() = 1 THEN \{ EvalFormCodeScope.efcChangeEditCode(); SHOW EDIT EfcItem = i NOWAIT; \}\n'
+        + '\}');
+    TRY {
+        efcSeen() <- NULL;
+        NEW item = EfcItem {
+            SHOW efcEdit OBJECTS i = item NOWAIT;
+        }
+        assertEquals(efcSeen(), 2, 'the form opened from its window after its code changed was not the copy of the window');
+        assertNull(efcNewCodeRan(), 'the form opened from its window ran the code changed since the window opened');
+    } FINALLY {
+        efcSetEdit(NULL);
+    }
+}
+
+// made again (formRecreate), though, it takes the changed code : it is made where its code was compiled
+testFormOfItsClassMadeAgain 'The form opened as the form of its class from its code takes the changed code as it is made again' () {
+    efcSetEdit('EXTEND FORM efcEdit EVENTS ON FILTER i \{\n'
+        + '    efcSeen() <- efcSeen() (+) 1;\n'
+        + '    IF efcSeen() = 1 THEN \{ SHOW EDIT EfcItem = i NOWAIT; \}\n'
+        + '    ELSE IF efcSeen() = 2 THEN \{ EvalFormCodeScope.efcChangeEditCode(); formRecreate(); \}\n'
+        + '\}');
+    TRY {
+        efcSeen() <- NULL;
+        NEW item = EfcItem {
+            SHOW efcEdit OBJECTS i = item NOWAIT;
+        }
+        assertTrue(efcNewCodeRan(), 'the form made again did not take the changed code');
+    } FINALLY {
+        efcSetEdit(NULL);
     }
 }
 
@@ -147,4 +222,23 @@ testFormOfAScriptSeesTheScript 'A script evaluated on a form a script shows sees
 testThreadOfAScriptSeesTheScript 'A thread a script starts sees what the script declares' () {
     EVAL 'efcOpener() = 42; run() \{ NEWEXECUTOR \{ NEWTHREAD EvalFormCodeScope.efcEvaluateOpener(); \} THREADS 1 WAIT; \}';
     assertEquals(efcSeen(), 42, 'the thread the script started saw ' + (OVERRIDE STRING(efcSeen()), 'nothing'));
+}
+
+// a script evaluated on the form a script run on the form's window opens - the copy the code made, as it is - sees what
+// that script declares too, as on a form without a code : the copy runs under that script, which sees the code
+efcOpened = DATA LOCAL INTEGER ();
+efcOpenFromAScript () { EVAL 'efcOpener() = 42; run() \{ SHOW EDIT EfcItem = efcTarget() NOWAIT \{ EvalFormCodeScope.efcEvaluateOpener(); \}; \}'; }
+testFormOfACopysScriptSeesTheScript 'A script evaluated on a form a script on its window opens sees what that script declares' () {
+    efcSetEdit('EXTEND FORM efcEdit EVENTS ON FILTER i \{ efcOpened() <- efcOpened() (+) 1; IF efcOpened() = 1 THEN EvalFormCodeScope.efcOpenFromAScript(); \}');
+    TRY {
+        efcOpened() <- NULL;
+        efcSeen() <- NULL;
+        NEW item = EfcItem {
+            efcTarget() <- item;
+            SHOW efcEdit OBJECTS i = item NOWAIT;
+        }
+        assertEquals(efcSeen(), 42, 'the script evaluated on the form the script on its window opened saw ' + (OVERRIDE STRING(efcSeen()), 'nothing'));
+    } FINALLY {
+        efcSetEdit(NULL);
+    }
 }

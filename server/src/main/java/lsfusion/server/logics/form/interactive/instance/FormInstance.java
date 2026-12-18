@@ -217,7 +217,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
     public FormInstance recreatedForm;
     // the module of the code that opened the form (ExecutionContext.createAndRequestFormInstance) : its code is
-    // compiled under it, it is recreated under it
+    // compiled under it, it is recreated under it - a copy where its code was compiled (FormEntity.getRecreateLM)
     public EvalScriptingLogicsModule openerLM;
 
     // A form's init - its ON INIT, as it is created, and its first reading with the events of that reading, made with its

@@ -29,8 +29,9 @@ public class FormRecreateAction extends InternalAction {
             throw new RuntimeException("formRecreate must be called in a form");
         form.formClose(context, true);
 
-        // opened again as what opened it opens a form : in a context with its module
-        ExecutionContext<ClassPropertyInterface> openerContext = context.override(form.openerLM);
+        // opened again as what opened it opens a form : in a context with its module - a copy where its code was compiled,
+        // so it takes the code as it is now and runs there, not under a script that opened it inside that code
+        ExecutionContext<ClassPropertyInterface> openerContext = context.override(form.entity.getRecreateLM(form.openerLM));
         Pair<FormEntity, ImRevMap<ObjectEntity, ObjectEntity>> resolvedForm = form.entity.getCustomizeForm().getForm(openerContext, MapFact.EMPTY());
         // the objects are the base form's, and a form customized already is a copy with objects of its own
         form.recreatedForm = openerContext.createAndRequestFormInstance(resolvedForm.first, resolvedForm.second.mapValues(object -> form.instanceFactory.getExInstance(object).getObjectValue()), form.options);
