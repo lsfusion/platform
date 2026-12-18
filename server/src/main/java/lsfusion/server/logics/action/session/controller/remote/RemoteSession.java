@@ -1,5 +1,6 @@
 package lsfusion.server.logics.action.session.controller.remote;
 
+import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.SetFact;
 import lsfusion.interop.action.ClientAction;
@@ -25,6 +26,7 @@ import lsfusion.server.physics.exec.db.controller.manager.DBManager;
 import java.rmi.RemoteException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class RemoteSession extends RemoteConnection implements RemoteSessionInterface {
@@ -53,17 +55,20 @@ public class RemoteSession extends RemoteConnection implements RemoteSessionInte
         return token.equals(this.token) && BaseUtils.hashEquals(connectionInfo, this.connectionInfo);
     }
 
-    // whether the session, taken from the pool for a call, serves it as it is : it is of the call's token and connection, and the
-    // token is not expired
+    // whether the session, taken from the pool for a call, serves it as it is : it is of the call's token and connection, the token
+    // is not expired and gives the user the session is of - not locked, its login not given to another user, no relogin made by
+    // a call before -, and the user's first role, whose settings the call is made under, is the one the session was built with
     public boolean servesAsIs(AuthenticationToken token, ConnectionInfo connectionInfo) {
         if(Settings.get().isReinitAPISession() || !equalsConnectionContext(token, connectionInfo)) // none does if the context is built again on every call
             return false;
-        try { // we have to recheck token for its expiration
-            securityManager.parseToken(token);
+        try {
+            return user.equals(securityManager.getUser(securityManager.parseToken(token), dataSession)) &&
+                    Objects.equals(userRole, businessLogics.securityLM.firstRoleUser.read(dataSession, user));
         } catch (AuthenticationException e) {
             return false;
+        } catch (SQLException | SQLHandledException e) {
+            throw Throwables.propagate(e);
         }
-        return true;
     }
     @Override
     public void initConnectionContext(AuthenticationToken token, ConnectionInfo connectionInfo, ExecutionStack stack) throws SQLException, SQLHandledException {
