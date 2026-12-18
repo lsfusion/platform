@@ -385,7 +385,7 @@ The property is changed by what is picked, with its member's `change`:
 - Of several values, it takes their value, as `value` has it — the views joined by `select.separator`: `change('green, red')` —, or the array of the options checked from now on, elements of `select.list` or their values: `change(['red', 'green'])`; `null` and `[]` uncheck all of them, and so does `''`.
   - A value that splits back into views more ways than one — a view with the separator in it, or one that joins with it at its edge, or an empty separator — is refused: pass the array then.
   - An option alone — an element of `select.list` — is checked or unchecked: the opposite of what the cell shows now, a pick not answered yet included.
-- A value no option has is refused, and so is a value several options have — options may share a view —: pass the option itself then.
+- A value no option has is refused — the form's filters may leave an option out —, and so is a value several options have — options may share a view —: pass the option itself then.
 
 A pick is sent as the platform's own element sends it, one option at a time, picked or no longer: the link is written — `status(o)` gets the status picked —, and for a selection of several values the condition of each option checked or unchecked, `in(o, t)`. A call that checks and unchecks several options sends them in one request, the checks first.
 

@@ -132,7 +132,8 @@ final class ReactSelect {
                         + jsonStringify(named) + ": pass the option itself, an element of its select.list");
         }
         if (index == -1)
-            throw refusal(errorPrefix + "'" + property.integrationSID + "' has no option " + jsonStringify(named));
+            throw refusal(errorPrefix + "'" + property.integrationSID + "' has no option " + jsonStringify(named)
+                    + " among those the form offers - its filters may leave one out");
         return index;
     }
     // ... an option: an element of `select.list`, which has its key

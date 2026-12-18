@@ -662,7 +662,8 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("none", call("lsfusion_eval", parentOf("c"), VALUES));
         String error = CLIENT_TOOL + " error: ";
         String refusal = callForm("changeProperty", "{\"property\":\"i.parent\",\"value\":\"z\"}");
-        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'parent' has no option \"z\""));
+        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'parent' has no option \"z\""
+                + " among those the form offers - its filters may leave one out"));
         refusal = callForm("changeProperty", "{\"property\":\"i.hiddenParent\",\"value\":null}");
         assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'hiddenParent' is a selection the form does not show now"));
 
