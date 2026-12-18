@@ -278,7 +278,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count, colum
 
   | `mode` | result | `item.objects` | `item.key` |
   | --- | --- | --- | --- |
-  | `'objects'` (default) | the matching `OBJECTS` for the property — an object picker | a raw `objects` handle for that object | the [key of the group's objects](#row-identity-contract) |
+  | `'objects'` (default) | the rows of the property's group whose value matches — not the options of its change | a raw `objects` handle for that object | the [key of the group's objects](#row-identity-contract) |
   | `'values'` | the distinct values of the property | `null` (use `displayString` / `rawString`) | none |
   | `'change'` | the property's edit-time suggestions | depends on the property | none |
 

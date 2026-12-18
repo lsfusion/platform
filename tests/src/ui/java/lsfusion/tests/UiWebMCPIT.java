@@ -624,6 +624,28 @@ public class UiWebMCPIT extends UiTest {
                 "answer => JSON.stringify([answer.result.min, answer.result.max, answer.result.mostFrequent])"));
     }
 
+    // The group's filter leaves only c, whose parent is a. The default lookup finds rows by the parent's name: c by a,
+    // none by b, though the INPUT offers b - which the mode `change` gives, as the description says.
+    @Test
+    public void theClientToolsDefaultLookupFindsRowsAndChangeFindsOptions() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItem");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(parent)'] select option:checked")).hasText("a");
+
+        String none = "{\"result\":[]}";
+        assertEquals(none, callForm("getValues", "{\"property\":\"i.inputParent\",\"value\":\"b\"}"));
+        assertEquals(none, callForm("getValues", "{\"property\":\"i.inputParent\",\"value\":\"b\",\"options\":{\"mode\":\"objects\"}}"));
+        assertEquals("b", call(CLIENT_TOOL, formMethod("getValues", "{\"property\":\"i.inputParent\",\"value\":\"b\",\"options\":{\"mode\":\"change\"}}"),
+                "answer => answer.result.map(value => value.rawString).join()"));
+
+        String c = row(form, "rowName", "c").getAttribute("lsfusion-row");
+        assertEquals(c, call(CLIENT_TOOL, formMethod("getValues", "{\"property\":\"i.inputParent\",\"value\":\"a\"}"),
+                "answer => answer.result.map(value => value.key).join()"));
+        String description = (String) page.evaluate("name => window.uiWebMCPTools[name].description", CLIENT_TOOL);
+        assertTrue(description, description.contains("`objects` (the default), rows of the property's group found by its value"));
+    }
+
     // An INPUT looks the parent up on the server. Its list leaves the item itself out, so the call gets the same
     // refusal for its name as for a name no item has. The parent stays the one the call set before.
     @Test
