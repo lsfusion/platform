@@ -80,6 +80,29 @@ DESIGN uiRorEditor {
     }
 }
 
+// ... and with a quick search, a label of the items in a column per kind (COLUMNS)
+CLASS UiRorKind 'Kind';
+uiRorKindName 'Kind' = DATA STRING[20] (UiRorKind);
+uiRorKindShown = DATA BOOLEAN (UiRorKind); // the kinds uiRorSeedLabels made last
+uiRorLabel 'Label' = DATA STRING[20] (UiRorItem, UiRorKind);
+
+FORM uiRorSearch 'Search'
+    OBJECTS k = UiRorKind
+    PROPERTIES(k) READONLY kName = uiRorKindName
+    FILTERS uiRorKindShown(k)
+    OBJECTS c = UiRorItem
+    PROPERTIES(c) READONLY sName = uiRorName
+    PROPERTIES(c, k) READONLY sLabel = uiRorLabel COLUMNS (k) HEADER uiRorKindName(k)
+    FILTERS uiRorShown(c)
+;
+
+DESIGN uiRorSearch {
+    GRID(c) { quickSearch = TRUE; }
+    NEW sorting {
+        MOVE ORDERS(c);
+    }
+}
+
 // the state the server applies to a grid and a tab strip, and the user events of what the user changes there, which
 // the handlers answer as the switches say
 uiRorEcho = DATA LOCAL BOOLEAN ();
@@ -250,6 +273,7 @@ NAVIGATOR {
         NEW uiRorBoard;
         NEW uiRorClassic;
         NEW uiRorEditor;
+        NEW uiRorSearch;
         NEW uiRorState;
         NEW uiRorInit;
         NEW uiRorNoNull;
@@ -264,5 +288,17 @@ uiRorSeed (STRING[30] suffix) {
     NEW i = UiRorItem { uiRorName(i) <- 'Apple ' + suffix; uiRorPrice(i) <- 1.5; uiRorQty(i) <- 5; uiRorShown(i) <- TRUE; }
     NEW i = UiRorItem { uiRorName(i) <- 'Banana ' + suffix; uiRorPrice(i) <- 0.75; uiRorQty(i) <- 9; uiRorShown(i) <- TRUE; }
     NEW i = UiRorItem { uiRorName(i) <- 'Cherry ' + suffix; uiRorPrice(i) <- 2.25; uiRorQty(i) <- 1; uiRorShown(i) <- TRUE; }
+    APPLY;
+}
+
+// two kinds of label of the items shown, First and Second: of the labels and the names only Cherry's First label, Zest,
+// and Banana's Second one, Zinc, start with a Z - the others are Kiwi and Lime
+uiRorSeedLabels () {
+    uiRorKindShown(UiRorKind k) <- NULL;
+    NEW k = UiRorKind { uiRorKindName(k) <- 'First'; uiRorKindShown(k) <- TRUE; }
+    NEW k = UiRorKind { uiRorKindName(k) <- 'Second'; uiRorKindShown(k) <- TRUE; }
+    uiRorLabel(UiRorItem i, UiRorKind k) <- (IF uiRorKindName(k) = 'First'
+            THEN (IF uiRorQty(i) = 1 THEN 'Zest' ELSE 'Kiwi')
+            ELSE (IF uiRorQty(i) = 9 THEN 'Zinc' ELSE 'Lime')) WHERE uiRorShown(i) AND uiRorKindShown(k);
     APPLY;
 }

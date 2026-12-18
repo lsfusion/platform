@@ -189,6 +189,26 @@ public class UiReactOrdersIT extends UiTest {
         close(form);
     }
 
+    // a quick search of a grid whose sortings the editor alone shows looks in the column sorted by: of a property in
+    // COLUMNS, the column of the key sorted by - the second one here -, not the first of them nor the grid's first
+    // column, each of which would find another row or none
+    @Test
+    public void aQuickSearchLooksInTheColumnTheEditorSortsBy() throws Exception {
+        String s = seed();
+        exec("UiReactOrders.uiRorSeedLabels");
+        Locator form = open("UiReactOrders.uiRor", "UiReactOrders.uiRorSearch");
+        form.locator(".orders-add").click();
+        page.locator(".lsf-dropdown .dropdown-item:visible").filter(new Locator.FilterOptions().setHasText("Second")).click();
+        assertThat(form.locator(".orders-chip")).containsText("Second ▲");
+        assertArrows(form);
+        assertThat(column(form, "sName")).hasText(new String[] {"Apple " + s, "Cherry " + s, "Banana " + s});
+
+        click(cell(form, "sName", "Apple " + s));
+        press("z");
+        assertThat(row(form, "sName", "Banana " + s)).hasClass(Pattern.compile("table-active"));
+        close(form);
+    }
+
     // a header's sorting is shown at once, before the answer - held back here until it is seen -, and the next double
     // click starts from what the first one showed: the price sorted by, then turned round, one request each, the rows
     // following the last one once the answers come
