@@ -116,7 +116,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     }
 
     public void focusProperty(GPropertyDraw propertyDraw) {
-       activateColumn(tree.getPropertyIndex(propertyDraw));
+       activateColumn(getGridColumnIndex(propertyDraw));
     }
 
     public void updateProperty(GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, boolean updateKeys, NativeHashMap<GGroupObjectValue, PValue> values) {
@@ -951,6 +951,13 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
         return tree.getProperty(rowValue.getGroup(), columnIndex);
     }
 
+    // ... and the column a property is drawn in, -1 for none (as GGridTable.getGridColumnIndex): the last group's
+    // properties make the columns, so a property of a group above past their number has none
+    private int getGridColumnIndex(GPropertyDraw property) {
+        int index = tree.getPropertyIndex(property);
+        return index < getColumnCount() ? index : -1;
+    }
+
     @Override
     public GGroupObjectValue getSelectedColumnKey() {
         return null;
@@ -991,7 +998,7 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
     }
 
     public Pair<GGroupObjectValue, PValue> setLoadingValueAt(GPropertyDraw property, GGroupObjectValue fullCurrentKey, PValue value) {
-        return setLoadingValueAt(property, grid.filterRowKeys(property.groupObject, fullCurrentKey), tree.getPropertyIndex(property), GGroupObjectValue.EMPTY, value);
+        return setLoadingValueAt(property, grid.filterRowKeys(property.groupObject, fullCurrentKey), getGridColumnIndex(property), GGroupObjectValue.EMPTY, value);
     }
 
     @Override

@@ -32,10 +32,36 @@ DESIGN uiTreeMessages {
     PROPERTY(uiTreeItemName(i)) { regexp = '[0-9]*'; regexpMessage = uiTreeMessage(); }
 }
 
+// the same tree, its upper group with more properties than the lower one: the columns are the lower group's, and a
+// property of the upper group is drawn in the column of the lower group's in its place - the category's note, past
+// them, in none, so the panel shows it, of the current category. The form's controller is kept by the JS function of
+// the action Keep (INTERNAL CLIENT), which the action is given it, and the action Activate note makes the note the
+// current property, then the panel's one
+uiTreeCategoryNote 'Note' = DATA STRING[50] (UiTreeCategory);
+
+uiTreeKeep 'Keep' () { INTERNAL CLIENT 'uiTreeKeep'; }
+
+FORM uiTreeNotes 'Notes by category'
+    PROPERTIES() uiTreeKeep
+    TREE categories c = UiTreeCategory, i = UiTreeItem
+    PROPERTIES(c) category = uiTreeCategoryName, note = uiTreeCategoryNote
+    PROPERTIES(c) PANEL shownNote = uiTreeCategoryNote
+    PROPERTIES(i) READONLY item = uiTreeItemName
+    FILTERS uiTreeCategory(i) = c
+;
+
+uiTreeActivateNote 'Activate note' () {
+    ACTIVATE PROPERTY uiTreeNotes.note;
+    ACTIVATE PROPERTY uiTreeNotes.shownNote;
+}
+
+EXTEND FORM uiTreeNotes PROPERTIES() uiTreeActivateNote;
+
 NAVIGATOR {
     NEW FOLDER uiTree 'UI tree' WINDOW toolbar {
         NEW uiTreeItems;
         NEW uiTreeMessages;
+        NEW uiTreeNotes;
     }
 }
 
