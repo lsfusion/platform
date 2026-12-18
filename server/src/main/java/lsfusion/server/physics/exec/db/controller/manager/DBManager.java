@@ -183,8 +183,9 @@ public class DBManager extends LogicsManager implements InitializingBean {
     private ReflectionLogicsModule reflectionLM;
     private SystemEventsLogicsModule systemEventsLM;
 
-    private long systemUser;
-    public long serverComputer;
+    // null until initSystemUser : the sessions synchronizeDB applies before it are saved with no user and no computer
+    private Long systemUser;
+    private Long serverComputer;
 
     private final ThreadLocal<SQLSession> threadLocalSql;
 
@@ -807,11 +808,11 @@ public class DBManager extends LogicsManager implements InitializingBean {
         }
     }
 
-    public long getSystemUser() {
+    public Long getSystemUser() {
         return systemUser;
     }
 
-    public long getServerComputer() {
+    public Long getServerComputer() {
         return serverComputer;
     }
 
@@ -2131,7 +2132,7 @@ public class DBManager extends LogicsManager implements InitializingBean {
         } else
             systemUser = (Long) rows.single().get("key");
 
-        serverComputer = (long) getComputer(SystemUtils.getLocalHostName(), session, getStack()).object;
+        serverComputer = (Long) getComputer(SystemUtils.getLocalHostName(), session, getStack()).object;
     }
 
     private void updateMaterializationStats(DataSession session, List<Pair<Property, Boolean>> recalculateProperties, Logger logger) throws SQLException, SQLHandledException {
