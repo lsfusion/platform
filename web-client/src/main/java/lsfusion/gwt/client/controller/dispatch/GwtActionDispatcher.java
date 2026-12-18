@@ -89,6 +89,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         // updated after it runs the form's local events and the events of a current object that changed, which may ask
         // the user, as the call's own action may
         private Runnable settle = this::resolve;
+        // ... and the refusals of the request so far (keepFailure)
+        private JavaScriptObject refusals;
 
         private RequestPromise(JavaScriptObject operation) {
             this.operation = operation;
@@ -150,21 +152,30 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     }
     private void failRequest(long requestIndex, String message) {
         RequestPromise promise = requestPromises.remove(requestIndex);
-        if (promise != null)
-            promise.reject(message, false);
+        if (promise != null) // the refusals before the failure kept
+            promise.reject(message, false, promise.refusals);
     }
     // ... what a controller's call's Promise is to be settled with: its result - no / a null value is undefined, a JS 0 /
-    // false / "" a value, which Java's == null takes for none -, or its failure, whether a call waits for it
+    // false / "" a value, which Java's == null takes for none -, or its failure, whether a call waits for it: every
+    // refusal of the request kept, in order - a batch's request may be refused for several of its requests -, the
+    // Error the last one's
     private void keepResult(long requestIndex, JavaScriptObject result) {
         RequestPromise promise = requestPromises.get(requestIndex);
         if (promise != null)
             promise.settle = isUndefinedOrNull(result) ? promise::resolve : () -> promise.resolve(result);
     }
-    private boolean keepFailure(long requestIndex, String message, boolean cancelled) {
+    private boolean keepFailure(long requestIndex, GControllerExceptionAction action) {
         RequestPromise promise = requestPromises.get(requestIndex);
         if (promise == null)
             return false;
-        promise.settle = () -> promise.reject(message, cancelled);
+        String message = action.message.isEmpty() ? "Cancelled" : action.message; // an exception without a message
+        JavaScriptObject refusal = newObject();
+        setField(refusal, "message", message);
+        setField(refusal, "cancelled", action.cancelled);
+        if (promise.refusals == null)
+            promise.refusals = emptyArray();
+        push(promise.refusals, refusal);
+        promise.settle = () -> promise.reject(message, action.cancelled, promise.refusals);
         return true;
     }
     // ... and the agent's call a request here is made for
@@ -531,7 +542,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // (InputAction.resolveValues) in the user's paste or a custom renderer's change
     @Override
     public void execute(GControllerExceptionAction action) {
-        if (!keepFailure(getDispatchingIndex(), action.message.isEmpty() ? "Cancelled" : action.message, action.cancelled) && !action.cancelled) // an exception without a message
+        if (!keepFailure(getDispatchingIndex(), action) && !action.cancelled)
             showErrorMessage(new RemoteMessageDispatchException(action.message), getPopupOwner());
     }
 

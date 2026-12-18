@@ -2412,6 +2412,49 @@ public class GFormControllerTest extends GWTTestCase {
         assertTrue(closeDialog("the change failed"));
     }
 
+    // a batch's one Promise is rejected once the request is over, with the last refusal and all of them in order,
+    // even where one came before the server asked the client to go on with the request
+    public void testABatchIsRejectedWithEveryRefusal() {
+        ChangeServer changes = changes();
+        JavaScriptObject promise = changes.controller.batch(() -> {
+            changes.change(5);
+            changes.change(6);
+        });
+        ArrayList<String> settled = new ArrayList<>();
+        then(batchRejection(promise), (JavaScriptObject answer) -> settled.add(jsonStringify(answer)), error -> fail(error));
+        delayTestFinish(5000);
+        changes.answer(0, true, new GControllerExceptionAction("no such row", false));
+        inTurn(() -> {
+            assertTrue(settled.isEmpty());
+            changes.answer(1, false, new GControllerExceptionAction("input cancelled", true));
+        }, () -> {
+            assertEquals(Collections.singletonList("[\"input cancelled\",true,[[\"no such row\",false],[\"input cancelled\",true]]]"), settled);
+            finishTest();
+        });
+    }
+    // ... and the request's failure, a continuation's after a refusal, rejects it with the failure and the refusal kept
+    public void testAFailedContinuationKeepsTheRefusalsBeforeIt() {
+        ChangeServer changes = changes();
+        JavaScriptObject promise = changes.controller.batch(() -> changes.change(5));
+        ArrayList<String> settled = new ArrayList<>();
+        then(batchRejection(promise), (JavaScriptObject answer) -> settled.add(jsonStringify(answer)), error -> fail(error));
+        delayTestFinish(5000);
+        changes.answer(0, true, new GControllerExceptionAction("no such row", false));
+        inTurn(() -> {
+            assertTrue(settled.isEmpty());
+            changes.callbacks.get(1).onFailure(new RuntimeException("the continuation failed"));
+        }, () -> {
+            assertEquals(Collections.singletonList("[\"the continuation failed\",false,[[\"no such row\",false]]]"), settled);
+            closeDialog("the continuation failed");
+            finishTest();
+        });
+    }
+    private static native JavaScriptObject batchRejection(JavaScriptObject promise) /*-{
+        return promise.then(null, function (error) {
+            return [error.message, error.cancelled, error.refusals.map(function (refusal) { return [refusal.message, refusal.cancelled]; })];
+        });
+    }-*/;
+
     // a request that fails rejects its Promise with the reason, which the platform shows the user, as it does a failed
     // edit's
     public void testAFailedChangeIsRejectedWithTheReason() {

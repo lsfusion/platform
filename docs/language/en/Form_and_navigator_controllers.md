@@ -451,6 +451,8 @@ The server sends these only when it changes them itself, so after a failure set 
 
 `batch(fn)` returns the `Promise` of its one request, and a mutating member's call made in `fn` returns that same `Promise`, so a failure rejects one `Promise`, not one per call. A batch that makes no request resolves at once. On a closed form it is rejected with `Form is closed`, and `fn` is not run.
 
+If the server refuses a request in the batch, it still makes the others. The `Promise` rejects with an `Error` whose `refusals` array lists the refusals in order as `{message, cancelled}`. The `Error` itself has the last refusal's `message` and `cancelled`. A change or a [server call](#calling-the-server) outside a batch that the server refuses has its one refusal in `refusals` too.
+
 `batch(fn)` sends several changes together. Each is a member's own call, as it is outside a batch:
 
 ```js

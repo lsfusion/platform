@@ -2241,9 +2241,11 @@ public class GwtClientUtils {
     private static native void rejectError(JavaScriptObject reject, String message)/*-{
         reject(new $wnd.Error(message));
     }-*/;
-    private static native void rejectError(JavaScriptObject reject, String message, boolean cancelled)/*-{
+    private static native void rejectError(JavaScriptObject reject, String message, boolean cancelled, JavaScriptObject refusals)/*-{
         var error = new $wnd.Error(message);
         error.cancelled = cancelled;
+        if (refusals != null)
+            error.refusals = refusals;
         reject(error);
     }-*/;
     // a Promise and what settles it, for an answer that comes later - a request's, a lookup's: resolved, or rejected
@@ -2269,7 +2271,10 @@ public class GwtClientUtils {
             rejectError(reject, message);
         }
         public void reject(String message, boolean cancelled) {
-            rejectError(reject, message, cancelled);
+            reject(message, cancelled, null);
+        }
+        public void reject(String message, boolean cancelled, JavaScriptObject refusals) {
+            rejectError(reject, message, cancelled, refusals);
         }
     }
     public static native JavaScriptObject newObject()/*-{
