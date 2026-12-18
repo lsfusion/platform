@@ -310,7 +310,7 @@ public final class GUserFiltersController {
     public GUserFilter add(GPropertyFilter condition) {
         if (groups.isEmpty())
             return null;
-        GUserFilter entry = new GUserFilter(copyOf(condition), true);
+        GUserFilter entry = new GUserFilter(condition.copy(), true);
         entries.add(entry);
         normalize();
         changed(NOTHING_SENT);
@@ -538,11 +538,7 @@ public final class GUserFiltersController {
     // a new entry of a condition stated: the NULL allowed where it compares with NULL, or where the box shows it - a
     // free row's own default -, not where a slot shows it (a FILTER's default)
     private GUserFilter newEntry(GPropertyFilter condition) {
-        return new GUserFilter(copyOf(condition), condition.nullValue() || getSlot(condition.column) == null);
-    }
-    private static GPropertyFilter copyOf(GPropertyFilter condition) {
-        return new GPropertyFilter(new GFilter(condition.column.property), condition.groupObject, condition.column.columnKey,
-                condition.value.value, condition.negation, condition.compare, condition.junction);
+        return new GUserFilter(condition.copy(), condition.nullValue() || getSlot(condition.column) == null);
     }
     // a condition's fields taken into an entry's - its column too, but where a slot's value is given its column stays
     private static void copy(GPropertyFilter condition, GUserFilter entry, boolean column) {

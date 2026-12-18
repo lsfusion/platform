@@ -112,6 +112,14 @@ public class GPropertyFilter {
     public GPropertyFilter restated(PValue value, boolean negation, GCompare compare, boolean junction) {
         return new GPropertyFilter(new GFilter(column.property), groupObject, column.columnKey, value, negation, compare, junction);
     }
+    // ... with the value alone given: its negation, comparison and junction kept
+    public GPropertyFilter restated(PValue value) {
+        return restated(value, negation, compare, junction);
+    }
+    // ... with its own value: a copy
+    public GPropertyFilter copy() {
+        return restated(value.value);
+    }
 
     public boolean nullValue() {
         return value.value == null;

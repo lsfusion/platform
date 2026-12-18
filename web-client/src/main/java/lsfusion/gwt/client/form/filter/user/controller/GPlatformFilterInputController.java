@@ -3,7 +3,6 @@ package lsfusion.gwt.client.form.filter.user.controller;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.user.client.Event;
 import lsfusion.gwt.client.form.event.GKeyStroke;
-import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.filter.user.GFilter;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.filter.user.GUserFilter;
@@ -98,7 +97,7 @@ public final class GPlatformFilterInputController extends GFilterInputController
     // then - the box's, a FILTER's -, if any
     private void prepareCellValue(GUserFilter entry, Column column, Event keyEvent) {
         if (!column.property.differentValue)
-            userFilters.prepareValue(entry, readCellValue(column, entry.condition.compare));
+            userFilters.prepareValue(entry, rows.getSelectedFilterValue(column, entry.condition.compare));
         GFilterConditionView row = getRow(entry);
         if (row != null) {
             row.focusValueView(); // to leave focus on value with manual apply mode and be able to apply on Enter
@@ -109,7 +108,7 @@ public final class GPlatformFilterInputController extends GFilterInputController
     // value taking the focus and the key starting its editor - once a batch is sent, where a view's member added it in
     // one: a focus sends a request of the platform's own, a property made active, which a batch does not carry
     private void addRow(Column column, Event keyEvent) {
-        PValue value = column.property.differentValue ? null : readCellValue(column, column.property.getDefaultCompare());
+        PValue value = column.property.differentValue ? null : rows.getSelectedFilterValue(column, column.property.getDefaultCompare());
         GUserFilter entry = userFilters.add(new GPropertyFilter(new GFilter(column.property), column.property.groupObject, column.columnKey, value, null));
         GFilterConditionView row = entry != null ? getRow(entry) : null;
         if (row == null)
@@ -136,14 +135,11 @@ public final class GPlatformFilterInputController extends GFilterInputController
         if (rows.getSelectedRow() < 0 || column.property.differentValue)
             return;
         GPropertyFilter base = userFilters.getSlotEntry(slot).condition;
-        PValue value = readCellValue(column, base.compare);
+        PValue value = rows.getSelectedFilterValue(column, base.compare);
         if (value == null)
             userFilters.clearFilter(slot);
         else
-            userFilters.changeFilter(slot, base.restated(value, base.negation, base.compare, base.junction));
-    }
-    private PValue readCellValue(Column column, GCompare compare) {
-        return PValue.escapeSeparator(rows.getSelectedValue(column.property, column.columnKey), compare);
+            userFilters.changeFilter(slot, base.restated(value));
     }
 
     // the controls' apply and reset, as any input's - the focus back to the rows then, as the panel's rows give it

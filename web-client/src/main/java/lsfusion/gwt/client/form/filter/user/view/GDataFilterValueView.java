@@ -76,7 +76,7 @@ public class GDataFilterValueView extends SizedFlexPanel {
         sizedView.addFill(this);
 
         if (readSelectedValue && !condition.column.property.differentValue)
-            filterValue.value = readSelectedValue(condition);
+            filterValue.value = rows.getSelectedFilterValue(condition.column, condition.compare);
 
         cell.updateValue(filterValue.value);
     }
@@ -119,10 +119,6 @@ public class GDataFilterValueView extends SizedFlexPanel {
     public void focusOnValue() {
         cell.focus(FocusUtils.Reason.OTHER);
     }
-
-    private PValue readSelectedValue(GPropertyFilter condition) {
-        return PValue.escapeSeparator(rows.getSelectedValue(condition.column.property, condition.column.columnKey), condition.compare);
-    } 
     
     public void setValue(PValue value) {
         filterValue.value = value;

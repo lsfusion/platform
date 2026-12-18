@@ -3,6 +3,7 @@ package lsfusion.gwt.client.form.object.table.controller;
 import lsfusion.gwt.client.GFormChanges;
 import lsfusion.gwt.client.base.FocusUtils;
 import lsfusion.gwt.client.base.Pair;
+import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.filter.user.controller.GFilterInputController;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
@@ -32,6 +33,10 @@ public interface GTableController {
     }
     int getSelectedRow();
     PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey);
+    // ... that value as a condition on its column takes it: its separator escaped by the comparison it is put in
+    default PValue getSelectedFilterValue(Column column, GCompare compare) {
+        return PValue.escapeSeparator(getSelectedValue(column.property, column.columnKey), compare);
+    }
     List<Pair<Column, String>> getFilterColumns();
     List<Pair<Column, String>> getOrderColumns();
 

@@ -5134,7 +5134,7 @@ public class GReactFormData {
         GPropertyFilter base = GPropertyFilter.getBase(column, first.apply(column));
         PValue cell = rows.getSelectedValue(property, column.columnKey);
         PValue value = property.select != null ? readFilterValue(property, ReactSelect.getValue(property, cell)) : cell;
-        return base.restated(PValue.escapeSeparator(value, base.compare), base.negation, base.compare, base.junction);
+        return base.restated(PValue.escapeSeparator(value, base.compare));
     }
     // can a condition be on this property - and so be listed? Two rules, each said where it belongs: the projection
     // addresses a property by its integration SID; and a filter is on something that can be filtered by
