@@ -15,7 +15,6 @@ import lsfusion.server.data.expr.value.ValueExpr;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.stat.Cost;
 import lsfusion.server.data.stat.Stat;
-import lsfusion.server.data.type.Type;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.action.session.change.modifier.Modifier;
@@ -97,8 +96,7 @@ public class InputPropertyValueList<P extends PropertyInterface> extends InputVa
     }
 
     public boolean isHighlight() {
-        Type type = property.property.getType();
-        return !(type instanceof DataClass && ((DataClass<?>) type).markupHtml()); // ts_headline breaks html : https://stackoverflow.com/questions/40263956/why-is-postgresql-stripping-html-entities-in-ts-headline
+        return !DataClass.markupHtml(property.property.getType()); // ts_headline breaks html : https://stackoverflow.com/questions/40263956/why-is-postgresql-stripping-html-entities-in-ts-headline
     }
 
     @Override

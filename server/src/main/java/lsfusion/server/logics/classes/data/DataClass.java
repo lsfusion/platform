@@ -204,6 +204,10 @@ public abstract class DataClass<T> extends AbstractType<T> implements StaticClas
         return false;
     }
 
+    public static boolean markupHtml(Type type) {
+        return type instanceof DataClass && ((DataClass<?>) type).markupHtml();
+    }
+
     public int getReportMinimumWidth() {
         return getReportPreferredWidth();
     }
