@@ -612,7 +612,7 @@
                 var edges = function (sight) {
                     var first = null, last = null;
                     owner.refs.forEach(function (held) {
-                        if (sight && !inSight(held.el, sight)) return;
+                        if (sight ? !inSight(held.el, sight) : !isDisplayed(held.el)) return;
                         if (!first || precedes(held.el, first.el)) first = held;
                         if (!last || precedes(last.el, held.el)) last = held;
                     });

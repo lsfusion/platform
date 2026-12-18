@@ -1665,6 +1665,22 @@ console.log('useSeekOnScroll');
             view.errors.length === 0 && view.seeks.length === 0, JSON.stringify(view.errors) + ' ' + view.seeks.join());
     }
     {
+        // The page took the view below the window, its rows in no box that scrolls them: a short list with its first
+        // row hidden, a long one with its last row hidden.
+        const said = (count, hidden) => {
+            const view = windowed();
+            view.box.overflowY = 'visible';
+            view.grow(150);
+            view.show(1, count, 2);
+            view.hideRow(hidden, true);
+            view.frame();
+            return view.errors.filter(e => e.includes('useSeekOnScroll does nothing here')).length;
+        };
+        const short = said(5, 1), tall = said(20, 20);
+        check('rows under a display:none do not count: the hook says why only when the rows shown are taller than the window',
+            short === 0 && tall === 1, short + ' ' + tall);
+    }
+    {
         const view = opened({ current: 10 });
         view.resize(95); // only half of row 10 would show
         checkShown('a shorter box keeps the current in sight instead of seeking the new edge', view, 10, 85);
