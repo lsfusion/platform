@@ -19,15 +19,19 @@ public interface PValue {
     PValue UNDEFINED = new PValue() {};
 
     static PValue escapeSeparator(PValue value, GCompare compare) {
+        return escapeSeparator(value, compare, true);
+    }
+
+    static PValue escapeSeparator(PValue value, GCompare compare, boolean multiLine) {
         if (compare != null) {
             if (value instanceof SerializableValue) {
                 if (((SerializableValue) value).value instanceof String) {
-                    return getPValue(GwtClientUtils.escapeSeparator(getStringValue(value), compare));
+                    return getPValue(GwtClientUtils.escapeSeparator(getStringValue(value), compare, multiLine));
                 }
             } else if (value instanceof DisplayString) {
                 DisplayString dvalue = (DisplayString) value;
-                return new DisplayString(GwtClientUtils.escapeSeparator(dvalue.displayString, compare),
-                                         GwtClientUtils.escapeSeparator(dvalue.rawString, compare));
+                return new DisplayString(GwtClientUtils.escapeSeparator(dvalue.displayString, compare, multiLine),
+                                         GwtClientUtils.escapeSeparator(dvalue.rawString, compare, multiLine));
             }
         }
         return value;

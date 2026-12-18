@@ -2,6 +2,7 @@ package lsfusion.gwt.client;
 
 import com.google.gwt.junit.tools.GWTTestSuite;
 import junit.framework.Test;
+import lsfusion.gwt.client.base.GwtClientUtilsTest;
 import lsfusion.gwt.client.base.jsni.NativeLinkedSIDMapTest;
 import lsfusion.gwt.client.base.view.ReactRootTest;
 import lsfusion.gwt.client.classes.data.link.GLinkTypeTest;
@@ -43,6 +44,7 @@ public class GClientTestSuite {
         suite.addTestSuite(GLinkTypeTest.class);
         suite.addTestSuite(GGroupObjectValueTest.class);
         suite.addTestSuite(JSValueConverterTest.class);
+        suite.addTestSuite(GwtClientUtilsTest.class);
         return suite;
     }
 }

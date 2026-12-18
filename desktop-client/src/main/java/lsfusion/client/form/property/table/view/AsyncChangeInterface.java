@@ -20,5 +20,5 @@ public interface AsyncChangeInterface {
     ClientFormController getForm();
     boolean isEditing();
     
-    default Object modifyPastedString(String pastedText) { return null; }
+    default Object modifyPastedString(String pastedText, boolean multiLine) { return null; }
 }

@@ -897,9 +897,26 @@ public class SwingUtils {
     }
 
     public static Object escapeSeparator(Object value, Compare compare) {
+        return escapeSeparator(value, compare, true);
+    }
+
+    // the lines of a single-line value (a column's values copied from a grid or a spreadsheet) are separate values: they
+    // are joined by the separator, the empty ones skipped; a multi-line value keeps them in one
+    public static Object escapeSeparator(Object value, Compare compare, boolean multiLine) {
         boolean isContainsOrMatch = (compare == Compare.CONTAINS || compare == Compare.MATCH);
         if(value instanceof String && compare != null) {
             String stringValue = (String) value;
+            if (!multiLine && compare.escapeSeparator()) {
+                StringBuilder values = new StringBuilder();
+                for (String line : stringValue.split("\r?\n")) {
+                    if (!line.isEmpty()) {
+                        if (values.length() > 0)
+                            values.append(MainController.matchSearchSeparator);
+                        values.append(escapeSeparator(line, compare, true));
+                    }
+                }
+                return values.toString();
+            }
             if (isContainsOrMatch)
                 stringValue = stringValue.replace("\\", "\\\\");
             if(compare.escapeSeparator())

@@ -309,8 +309,9 @@ class DataFilterValueViewTable extends TableWidget implements TableTransferHandl
     }
 
     @Override
-    public Object modifyPastedString(String pastedText) {
-        return SwingUtils.escapeSeparator(pastedText, inputList.compare);
+    public Object modifyPastedString(String pastedText, boolean multiLine) {
+        // a single-line editor takes the lines of a text pasted into it as separate values, a multi-line one keeps them in one
+        return SwingUtils.escapeSeparator(pastedText, inputList.compare, multiLine);
     }
 
     @Override

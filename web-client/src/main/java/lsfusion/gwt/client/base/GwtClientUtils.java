@@ -2578,8 +2578,21 @@ public class GwtClientUtils {
         return isRedundantString(value) || Boolean.parseBoolean(value);
     }
 
-    public static String escapeSeparator(String value, GCompare compare) {
+    // the lines of a single-line value (a column's values copied from a grid or a spreadsheet) are separate values: they
+    // are joined by the separator, the empty ones skipped; a multi-line value keeps them in one
+    public static String escapeSeparator(String value, GCompare compare, boolean multiLine) {
         if (value != null) {
+            if (!multiLine && compare.escapeSeparator()) {
+                StringBuilder values = new StringBuilder();
+                for (String line : value.split("\r?\n")) {
+                    if (!line.isEmpty()) {
+                        if (values.length() > 0)
+                            values.append(MainFrame.matchSearchSeparator);
+                        values.append(escapeSeparator(line, compare, true));
+                    }
+                }
+                return values.toString();
+            }
             boolean isContainsOrMatch = (compare == GCompare.CONTAINS || compare == GCompare.MATCH);
             if (isContainsOrMatch)
                 value = value.replace("\\", "\\\\");

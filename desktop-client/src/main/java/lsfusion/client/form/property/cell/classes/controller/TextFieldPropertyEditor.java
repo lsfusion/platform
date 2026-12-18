@@ -588,7 +588,7 @@ public abstract class TextFieldPropertyEditor extends JFormattedTextField implem
                 @Override
                 public void insertString(int offs, String str, AttributeSet a) throws BadLocationException {
                     if (!plainPaste) {
-                        str = modifyInsertString(asyncChange, str);
+                        str = modifyInsertString(asyncChange, str, false);
                     }
                     
                     super.insertString(offs, str, a);
@@ -696,16 +696,17 @@ public abstract class TextFieldPropertyEditor extends JFormattedTextField implem
         }
     }
 
-    public static String modifyInsertString(AsyncChangeInterface asyncChange, String str) {
+    public static String modifyInsertString(AsyncChangeInterface asyncChange, String str, boolean multiLine) {
         if (str != null && asyncChange != null) {
             try {
                 Clipboard systemClipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
                 Object clipboardData = systemClipboard.getData(DataFlavor.stringFlavor);
                 
                 if (clipboardData != null) {
-                    String cpString = clipboardData.toString();
+                    // a text component inserts a pasted text with its line breaks as \n, while the clipboard may keep them \r\n (Windows)
+                    String cpString = clipboardData.toString().replaceAll("\r\n?", "\n");
                     if (str.equals(cpString)) { // if equal consider it paste event
-                        String newPastedString = (String) asyncChange.modifyPastedString(str);
+                        String newPastedString = (String) asyncChange.modifyPastedString(str, multiLine);
                         if (newPastedString != null) {
                             str = newPastedString;
                         }

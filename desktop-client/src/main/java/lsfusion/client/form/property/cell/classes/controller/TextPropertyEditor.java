@@ -51,7 +51,7 @@ public class TextPropertyEditor extends JScrollPane implements PropertyEditor, P
         textArea = new JTextArea(new PlainDocument() {
             @Override
             public void insertString(int offs, String str, AttributeSet a) throws BadLocationException {
-                str = modifyInsertString(asyncChange, str);
+                str = modifyInsertString(asyncChange, str, true);
                 super.insertString(offs, str, a);
             }
         }, value != null ? value.toString() : "", 0, 0);

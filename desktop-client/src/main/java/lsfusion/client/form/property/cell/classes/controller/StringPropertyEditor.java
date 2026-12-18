@@ -35,7 +35,7 @@ public class StringPropertyEditor extends TextFieldPropertyEditor {
                     str = str.substring(0, length - getLength());
                 }
                 
-                str = modifyInsertString(asyncChange, str);
+                str = modifyInsertString(asyncChange, str, false);
                 
                 super.insertString(offset, str, attr);
             }

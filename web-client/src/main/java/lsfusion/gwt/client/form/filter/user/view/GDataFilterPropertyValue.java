@@ -78,7 +78,12 @@ public class GDataFilterPropertyValue extends ActionOrPropertyValue {
 
     public
     @Override void pasteValue(String stringValue) {
-        updateAndCommit(PValue.escapeSeparator(property.parsePaste(stringValue, property.getPasteType(), getPattern()), inputList.compare));
+        updateAndCommit(PValue.escapeSeparator(property.parsePaste(stringValue, property.getPasteType(), getPattern()), inputList.compare, isMultiLine()));
+    }
+
+    // a single-line value takes the lines of a text pasted into it as separate values, a multi-line one keeps them in one
+    private boolean isMultiLine() {
+        return property.getFilterBaseType().getValueInputType().isMultilineText();
     }
 
     @Override
@@ -141,7 +146,7 @@ public class GDataFilterPropertyValue extends ActionOrPropertyValue {
 
     @Override
     public Object modifyPastedString(String pastedText) {
-        return GwtClientUtils.escapeSeparator(pastedText, condition.compare);
+        return GwtClientUtils.escapeSeparator(pastedText, condition.compare, isMultiLine());
     }
 
     private void acceptCommit(PValue result) {

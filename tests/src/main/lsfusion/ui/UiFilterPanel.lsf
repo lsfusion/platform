@@ -15,10 +15,11 @@ uiFpnName 'Name' = DATA STRING[50] (UiFpnItem);
 uiFpnPrice 'Price' = DATA NUMERIC[10,2] (UiFpnItem);
 uiFpnCategory = DATA UiFpnCategory (UiFpnItem);
 uiFpnShown = DATA BOOLEAN (UiFpnItem); // the items of the test that seeded last: the forms show only them
+uiFpnNote 'Note' = DATA TEXT (UiFpnItem); // a value of several lines, which a condition's editor keeps
 
 FORM uiFpnItems 'Filter panel'
     OBJECTS i = UiFpnItem
-    PROPERTIES(i) READONLY name = uiFpnName, price = uiFpnPrice
+    PROPERTIES(i) READONLY name = uiFpnName, price = uiFpnPrice, note = uiFpnNote
     FILTERS uiFpnShown(i)
     ORDERS name
 ;

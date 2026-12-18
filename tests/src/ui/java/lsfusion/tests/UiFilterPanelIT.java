@@ -4,6 +4,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -61,6 +62,39 @@ public class UiFilterPanelIT extends UiTest {
         key(cell(form, "name", items[1]), "F3");
         assertThat(editor).isFocused();
         assertThat(editor).hasAttribute("autocomplete", "off");
+        close(form);
+    }
+
+    // lines pasted into a condition's editor - values copied from a column of a table or a spreadsheet, the last line
+    // ended too - are as many values, separated by matchSearchSeparator, and the condition holds for any of them, the
+    // first and the last alike (#2067); the editor, a single-line input, used to get the lines from the browser joined
+    // by spaces, one value that matched nothing. A multi-line editor, a TEXT's, keeps the lines in one value
+    @Test
+    public void pastedLinesAreSeparateValues() throws Exception {
+        String[] items = seed();
+        page.context().grantPermissions(Arrays.asList("clipboard-read", "clipboard-write"));
+        Locator form = open(FOLDER, "UiFilterPanel.uiFpnItems");
+        Locator editor = form.locator(".filter:visible input");
+        for (String[] lines : new String[][] {{items[0], "Cherry", items[0]}, {"Cherry", items[1], items[1]}}) { // the lines, the item they show
+            key(cell(form, "name", items[1]), "F3");
+            assertThat(editor).isFocused();
+            editor.selectText();
+            page.evaluate("text => navigator.clipboard.writeText(text)", lines[0] + "\r\n" + lines[1] + "\r\n");
+            press(editor, "Control+V");
+            assertThat(editor).hasValue(lines[0] + "," + lines[1]);
+            press(editor, "Enter");
+            assertThat(names(form)).hasText(new String[] {lines[2]});
+            key(cell(form, "name", lines[2]), "Shift+F3");
+            assertThat(names(form)).hasText(items);
+        }
+
+        Locator textEditor = form.locator(".filter:visible textarea");
+        key(row(form, "name", items[1]).locator(cellSelector("note")), "F3");
+        assertThat(textEditor).isFocused();
+        page.evaluate("text => navigator.clipboard.writeText(text)", "Cherry\r\nPlum\r\n");
+        press(textEditor, "Control+V");
+        assertThat(textEditor).hasValue("Cherry\nPlum\n");
+        press(textEditor, "Escape");
         close(form);
     }
 
