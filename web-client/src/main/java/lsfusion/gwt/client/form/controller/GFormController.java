@@ -515,7 +515,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         String refusal = gController.getClosedRefusal();
         if (refusal != null)
             throw GwtClientUtils.refusal(GReactFormData.controllerPrefix("form.state()") + refusal);
-        return GFormState.read(this, filter);
+        return GFormState.readFilter(this, isUndefinedOrNull(filter) ? newBareObject() : filter).write();
     }
 
     // the (object, value) guess and the dispatch behind the CLASSIC changeProperty - the classic grid view's, which

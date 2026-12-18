@@ -20,11 +20,10 @@ import static org.junit.Assert.assertTrue;
 // - its description, what it is called with and what it answers -, and the page substitutes only the run of
 // lsfusion_eval where the user works: in the navigator, or in the form the call's `form` says, and adds to what the
 // agent is told: which tools only read and which can save, what the guidance gives on the page. And tools of its own:
-// lsfusion_client, which calls a method of a form's controller, or of the navigator's, and lsfusion_client_state, which
-// reads their state. The agent is a stand-in here: a
-// document.modelContext that keeps the tools registered with it, and refuses one as a browser does - a name taken or
-// not a name, no description, no run. The page registers its tools as it loads, so the stand-in is put there before,
-// and the page each test gets is loaded again
+// lsfusion_client calls a method of a form's controller or the navigator's, or reads its state, and lsfusion_operation
+// gives the answer of a call that waits. The agent is a stand-in here: a document.modelContext that keeps the tools
+// registered with it, and refuses one as a browser does - a name taken or not a name, no description, no run. The page
+// registers its tools as it loads, so the stand-in is put there before, and the page each test gets is loaded again
 public class UiWebMCPIT extends UiTest {
 
     // the stand-in's registerTool as the browsers that return no promise from it yet have it (Chrome 149-150): a
@@ -141,15 +140,15 @@ public class UiWebMCPIT extends UiTest {
 
     // the hints the agent is given of a tool: what is run where the user works can save what it changes - the page's
     // hint -, what reads the guidance, the documentation, the application's files or the elements of its logic only reads -
-    // /mcp's hint, which the page passes on (McpToolsIT) -, and so does the page's read of the client's state; the
-    // feedback's report is neither
+    // /mcp's hint, which the page passes on (McpToolsIT) -; the client's tool can save, though its `state` alone only
+    // reads; the feedback's report is neither
     @Test
     public void thePageSaysWhichToolsOnlyReadAndWhichCanSave() {
         loadWithAgent();
         List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search", "lsfusion_find_elements",
-                STATE_TOOL, "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
+                "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
         assertEquals(GUIDANCE_TOOL + ": readOnlyHint, lsfusion_retrieve_docs: readOnlyHint, lsfusion_files_list: readOnlyHint, lsfusion_files_read: readOnlyHint, lsfusion_files_search: readOnlyHint, lsfusion_find_elements: readOnlyHint, "
-                        + STATE_TOOL + ": readOnlyHint, lsfusion_eval: consequentialHint, lsfusion_exec: consequentialHint, " + CLIENT_TOOL + ": consequentialHint, " + OPERATION_TOOL + ": consequentialHint, lsfusion_report_feedback: ",
+                        + "lsfusion_eval: consequentialHint, lsfusion_exec: consequentialHint, " + CLIENT_TOOL + ": consequentialHint, " + OPERATION_TOOL + ": consequentialHint, lsfusion_report_feedback: ",
                 page.evaluate("names => names.map(name => { const hints = window.uiWebMCPTools[name].annotations || {};"
                         + " return name + ': ' + Object.keys(hints).filter(hint => hints[hint] === true).sort().join(); }).join(', ')", tools));
     }
@@ -165,7 +164,7 @@ public class UiWebMCPIT extends UiTest {
     public void thePageToolsFitChatGPTsDescriptorLimit() {
         loadWithAgent();
         List<String> tools = Arrays.asList(GUIDANCE_TOOL, "lsfusion_retrieve_docs", "lsfusion_files_list", "lsfusion_files_read", "lsfusion_files_search", "lsfusion_find_elements",
-                STATE_TOOL, "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
+                "lsfusion_eval", "lsfusion_exec", CLIENT_TOOL, OPERATION_TOOL, "lsfusion_report_feedback");
         assertEquals(String.join(",", tools.stream().sorted().toArray(String[]::new)), page.evaluate("() => Object.keys(window.uiWebMCPTools).sort().join()"));
         List<?> bytes = (List<?>) page.evaluate("names => { const bytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;"
                 + " const descriptors = names.map(name => { const tool = window.uiWebMCPTools[name], hints = tool.annotations;"
@@ -492,8 +491,19 @@ public class UiWebMCPIT extends UiTest {
 
     private static final String CLIENT_TOOL = "lsfusion_client";
     private static final String OPERATION_TOOL = "lsfusion_operation";
-    private static final String STATE_TOOL = "lsfusion_client_state";
-    private static final List<String> PAGE_TOOLS = Arrays.asList(CLIENT_TOOL, OPERATION_TOOL, STATE_TOOL);
+    private static final List<String> PAGE_TOOLS = Arrays.asList(CLIENT_TOOL, OPERATION_TOOL);
+
+    private static final String NAVIGATOR_STATE = "{\"state\":{}}";
+    private static final String FORM_STATE = "{\"form\":{},\"state\":{}}";
+    private static final String ITEMS_STATE = "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"},\"state\":{}}";
+
+    // the client's state read: `state` alone answers at once, even while another call waits, with `{state}` and no
+    // operation - anything else, a refusal too, fails the read (a refusal is asserted with call)
+    private String state(String arguments, String pick) {
+        return within(2, CLIENT_TOOL, "([tool, args, ms]) => Promise.race([Promise.resolve(window.uiWebMCPTools[tool].execute(JSON.parse(args))).then(answer => {"
+                + " if (Object.keys(answer).join() !== 'state') throw new Error('expected {state}, got ' + JSON.stringify(answer));"
+                + " return (" + pick + ")(answer.state); }), " + TIMEOUT + "])", Arrays.asList(CLIENT_TOOL, arguments, 2000));
+    }
 
     // the statistics the toolbar counts, of the group i - getStatistics' `count` -, and the count picked from its answer
     private static final String COUNT = "{\"group\":\"i\",\"type\":\"count\"}";
@@ -674,8 +684,10 @@ public class UiWebMCPIT extends UiTest {
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3); // the user is in the form
         String error = CLIENT_TOOL + " error: ";
-        assertEquals(error + "the call must be an object of method, args, batch, form", call(CLIENT_TOOL, "null"));
-        assertEquals(error + "unknown field `group`: the call has method, args, batch, form", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"group\":\"i\"}"));
+        assertEquals(error + "the call must be an object of method, args, batch, form, state", call(CLIENT_TOOL, "null"));
+        assertEquals(error + "unknown field `group`: the call has method, args, batch, form, state", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"group\":\"i\"}"));
+        assertEquals(error + "the call needs `method`, `batch` or `state`", call(CLIENT_TOOL, "{}"));
+        assertEquals(error + "`args` is given with `method`", call(CLIENT_TOOL, "{\"args\":{},\"state\":{}}"));
         // a method that takes an element is not one of the tool's
         String methods = callForm("startEditing", "{}");
         assertTrue(methods, methods.startsWith(error + "`method` must be one of changeObject, changeProperty, getValues, ") && !methods.contains("startEditing"));
@@ -979,7 +991,7 @@ public class UiWebMCPIT extends UiTest {
                 n400 = call("lsfusion_eval", String.format(id, "n400"), VALUES);
         String quantityOf = "{\"script\":\"run() { RETURN GROUP MAX UiWebMCP.uiWebMCPQuantity(UiWebMCP.UiWebMCPItem i) IF UiWebMCP.uiWebMCPName(i) = '%s'; }\",\"form\":{}}";
         String quantity = String.format(quantityOf, "far");
-        String current = "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"count\":0}}";
+        String current = "{\"form\":{},\"state\":{\"groups\":[\"i\"],\"count\":0}}";
 
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + far + ",\"value\":7}"));
         assertEquals("7", call("lsfusion_eval", quantity, VALUES));
@@ -1008,10 +1020,10 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' names a row of group 'i' the client has not read, which becomes"
                 + " the current one when the server answers: a call beside a group takes it alone, not in `batch`. The calls after it were not made.", batch);
         String refused = CLIENT_TOOL + " error: the call names no row of group 'i' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now";
-        String before = call(STATE_TOOL, current, "answer => answer.groups.i.current.key");
+        String before = state(current, "answer => answer.groups.i.current.key");
         for (String none : new String[] {hidden, "0"})
             assertEquals(refused, callForm("changeObject", "{\"group\":\"i\",\"row\":" + none + "}"));
-        assertEquals(before, call(STATE_TOOL, current, "answer => answer.groups.i.current.key"));
+        assertEquals(before, state(current, "answer => answer.groups.i.current.key"));
 
         // ... and an object made in the form's session, not saved yet: a property changed in it, the row made the current one
         assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { NEW i = UiWebMCP.UiWebMCPItem { UiWebMCP.uiWebMCPName(i) <- 'fresh'; } }\",\"form\":{}}", VALUES));
@@ -1020,10 +1032,10 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + fresh + ",\"value\":11}"));
         assertEquals("11", call("lsfusion_eval", String.format(quantityOf, "fresh"), VALUES));
         assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + fresh + "}"));
-        assertEquals(fresh + " fresh", call(STATE_TOOL, current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));
+        assertEquals(fresh + " fresh", state(current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));
 
         assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + far + "}"));
-        assertEquals(far + " far", call(STATE_TOOL, current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));
+        assertEquals(far + " far", state(current, "answer => answer.groups.i.current.key + ' ' + answer.groups.i.current.cells.name.value"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"value\":9}"));
         assertEquals("9", call("lsfusion_eval", quantity, VALUES));
         assertEquals(far, call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"i.name\",\"value\":\"far\"},\"form\":{}}",
@@ -1033,7 +1045,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasText(new String[] {"a"});
         assertEquals(refused, callForm("changeObject", "{\"group\":\"i\",\"row\":" + far + "}"));
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasText(new String[] {"a"});
-        assertEquals("a", call(STATE_TOOL, current, "answer => answer.groups.i.current.cells.name.value"));
+        assertEquals("a", state(current, "answer => answer.groups.i.current.cells.name.value"));
     }
 
     // ... and a row of a group of several objects, by its key - its objects' ids, in the order of the group's objects,
@@ -1058,12 +1070,12 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("true", call(CLIENT_TOOL, "{\"method\":\"getValues\",\"args\":{\"property\":\"p.second\",\"row\":" + key + ",\"value\":\"far\","
                 + "\"options\":{\"mode\":\"values\"}},\"form\":{}}", "answer => String(answer.result.some(value => value.rawString === 'far'))"));
         assertEquals("{}", callForm("changeObject", "{\"group\":\"p\",\"row\":" + key + "}"));
-        assertEquals("far", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"p\"],\"count\":0}}", "answer => answer.groups.p.current.cells.second.value"));
+        assertEquals("far", state("{\"form\":{},\"state\":{\"groups\":[\"p\"],\"count\":0}}", "answer => answer.groups.p.current.cells.second.value"));
         // ... and by its objects' values, `{object: value}`: one the client has made the current one, and the row it does
         // not have, a property changed in it and its values looked up
         String pair = "{\"a\":" + a + ",\"b\":" + far + "}";
         assertEquals("{}", callForm("changeObject", "{\"group\":\"p\",\"row\":{\"a\":" + a + ",\"b\":" + c + "}}"));
-        assertEquals("c", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"p\"],\"count\":0}}", "answer => answer.groups.p.current.cells.second.value"));
+        assertEquals("c", state("{\"form\":{},\"state\":{\"groups\":[\"p\"],\"count\":0}}", "answer => answer.groups.p.current.cells.second.value"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"p.quantity\",\"row\":" + pair + ",\"value\":5}"));
         assertEquals("5", call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX UiWebMCP.uiWebMCPPairQuantity(UiWebMCP.UiWebMCPItem a,"
                 + " UiWebMCP.UiWebMCPItem b) IF UiWebMCP.uiWebMCPName(b) = 'far'; }\",\"form\":{}}", VALUES));
@@ -1107,7 +1119,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"n.note\",\"row\":900,\"value\":\"nine hundred\"}"));
         assertEquals("nine hundred", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(900)"), VALUES));
         assertEquals("{}", callForm("changeObject", "{\"group\":\"n\",\"row\":900}"));
-        assertEquals("900", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"n\"],\"count\":0}}", "answer => String(answer.groups.n.current.key)"));
+        assertEquals("900", state("{\"form\":{},\"state\":{\"groups\":[\"n\"],\"count\":0}}", "answer => String(answer.groups.n.current.key)"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"d.dayNote\",\"row\":\"2026-12-01\",\"value\":\"december\"}"));
         assertEquals("december", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPDayNote(2026_12_01)"), VALUES));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"m.mark\",\"row\":\"250|" + a + "\",\"value\":7}"));
@@ -1120,7 +1132,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"r.kindNote\",\"row\":\"" + kinds + "\",\"value\":\"kinds\"}"));
         assertEquals("kinds", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNumberNote(250)"), VALUES));
         assertEquals("{}", callForm("changeObject", "{\"group\":\"r\",\"row\":\"250|TRUE|#0000FA|" + farDay + "." + farDay + "\"}"));
-        assertEquals(kinds, call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"r\"],\"count\":0}}", "answer => String(answer.groups.r.current.key)"));
+        assertEquals(kinds, state("{\"form\":{},\"state\":{\"groups\":[\"r\"],\"count\":0}}", "answer => String(answer.groups.r.current.key)"));
 
         // a key of a shape the page does not write: a number with its length, as `<length>:<value>`, and more parts than
         // the group has objects
@@ -1151,7 +1163,7 @@ public class UiWebMCPIT extends UiTest {
         loadWithAgent();
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPPairs");
         assertThat(row(form, "second", "c")).hasCount(1);
-        String pair = call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"p\"]}}", "answer => { var values ="
+        String pair = state("{\"form\":{},\"state\":{\"groups\":[\"p\"]}}", "answer => { var values ="
                 + " answer.groups.p.rows.find(row => row.cells.second.value === 'c').objectValues; return values.a + ',' + values.b; }");
         assertEquals("a/c", call("lsfusion_eval", "{\"script\":\"run(UiWebMCP.UiWebMCPItem a, UiWebMCP.UiWebMCPItem b) {"
                 + " RETURN UiWebMCP.uiWebMCPName(a) + '/' + UiWebMCP.uiWebMCPName(b); }\",\"form\":{},\"params\":[" + pair + "]}", VALUES));
@@ -1166,17 +1178,17 @@ public class UiWebMCPIT extends UiTest {
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItem");
         assertThat(form.locator("[lsfusion-container='PROPERTY(parent)'] select option:checked")).hasText("a"); // the item c's form is open
         String c = call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX LONG(i) IF UiWebMCP.uiWebMCPName(i) = 'c'; }\",\"form\":{}}", VALUES);
-        String current = "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"count\":0}}";
-        assertEquals("{\"key\":" + c + ",\"objectValues\":{\"i\":" + c + "}}", call(STATE_TOOL, current, "answer => JSON.stringify(answer.groups.i.current)"));
-        String item = call(STATE_TOOL, current, "answer => String(answer.groups.i.current.objectValues.i)");
+        String current = "{\"form\":{},\"state\":{\"groups\":[\"i\"],\"count\":0}}";
+        assertEquals("{\"key\":" + c + ",\"objectValues\":{\"i\":" + c + "}}", state(current, "answer => JSON.stringify(answer.groups.i.current)"));
+        String item = state(current, "answer => String(answer.groups.i.current.objectValues.i)");
         assertEquals("c", call("lsfusion_eval", "{\"script\":\"run(UiWebMCP.UiWebMCPItem i) { RETURN UiWebMCP.uiWebMCPName(i); }\","
                 + "\"form\":{},\"params\":[" + item + "]}", VALUES));
 
         // ... as the server sets it: none, then that one again
         call("lsfusion_eval", "{\"script\":\"run() { SEEK NULL UiWebMCP.uiWebMCPItem.i; }\",\"form\":{}}");
-        assertEquals("true", call(STATE_TOOL, current, "answer => String(answer.groups.i.current === null)")); // given, as none
+        assertEquals("true", state(current, "answer => String(answer.groups.i.current === null)")); // given, as none
         call("lsfusion_eval", "{\"script\":\"run(UiWebMCP.UiWebMCPItem x) { SEEK UiWebMCP.uiWebMCPItem.i = x; }\",\"form\":{},\"params\":[" + item + "]}");
-        assertEquals("{\"key\":" + c + ",\"objectValues\":{\"i\":" + c + "}}", call(STATE_TOOL, current, "answer => JSON.stringify(answer.groups.i.current)"));
+        assertEquals("{\"key\":" + c + ",\"objectValues\":{\"i\":" + c + "}}", state(current, "answer => JSON.stringify(answer.groups.i.current)"));
     }
 
     // a lookup reads as many more values as the call asks - the server answering it at once, and in the request the form
@@ -1428,10 +1440,10 @@ public class UiWebMCPIT extends UiTest {
         assertThat(names).hasText(new String[] {"a", "b!", "c"});
         // ... as the state says: the group's changes held back, the column's values among them
         String heldBack = "answer => JSON.stringify([answer.groups.l.updatePending, 'pending' in answer.groups.l.properties.name])";
-        assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        assertEquals("[true,true]", state(FORM_STATE, heldBack));
         assertEquals("{}", callForm("update", "{\"group\":\"l\"}"));
         assertThat(names).hasText(new String[] {"a", "b!!", "c"});
-        assertEquals("[false,false]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        assertEquals("[false,false]", state(FORM_STATE, heldBack));
     }
 
     // a manual group's update made automatic while the user does not see the group: the server reads none of it, and
@@ -1451,16 +1463,16 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"rename\"}"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"add\"}"));
         assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
-        assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        assertEquals("[true,true]", state(FORM_STATE, heldBack));
         // ... made automatic while its tab is not selected
         assertEquals("{}", callForm("activateTab", "{\"tab\":\"listFirst\"}"));
         assertEquals("{}", callForm("changeManual", "{\"group\":\"l\",\"manual\":false}"));
-        assertEquals("[true,true]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        assertEquals("[true,true]", state(FORM_STATE, heldBack));
         assertEquals("{}", callForm("activateTab", "{\"tab\":\"listSecond\"}"));
         assertThat(names).hasCount(4); // ... the rows read: b renamed, d added, in whatever order the list shows them
         for (String name : new String[] {"a", "b!", "c", "d"})
             assertThat(row(form, "name", name)).hasCount(1);
-        assertEquals("[false,false]", call(STATE_TOOL, "{\"form\":{}}", heldBack));
+        assertEquals("[false,false]", state(FORM_STATE, heldBack));
     }
 
     // with no form the method is the navigator's: an element of the navigator activated by its name, which the page
@@ -1494,68 +1506,169 @@ public class UiWebMCPIT extends UiTest {
                 + " activate: activate an action in it",
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}"));
         assertThat(menu.locator("[lsfusion-container='UiWebMCP.uiWebMCP']")).hasCount(1); // the menu shows its name
-        assertEquals("{} true", call(STATE_TOOL, "{}", "answer => JSON.stringify(answer.windows) + ' ' + !!answer.menu.byName['UiWebMCP.uiWebMCP']")); // ... and the state, in its menu
+        assertEquals("{} true", state(NAVIGATOR_STATE, "answer => JSON.stringify(answer.windows) + ' ' + !!answer.menu.byName['UiWebMCP.uiWebMCP']")); // ... and the state, in its menu
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCP\"}}"));
         assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).isVisible();
         assertThat(menu).not().containsClass("show");
     }
 
-    // THE PAGE'S READ, lsfusion_client_state: with no form, the navigator's state - its elements in their windows, by the
+    // THE CLIENT'S STATE: with no form, the navigator's state - its elements in their windows, by the
     // name `activate` takes, and the open forms, by the address the tools take, the one the user is in said so -; with a
     // form, that form's state - its groups, their rows with their keys and cells, a date as its ISO string -, narrowed by
     // a filter. What it gives lsfusion_client takes as it is - an element, a form's address, a row's key -, and what is
     // no call of the tool is refused
     @Test
-    public void theStateToolReadsWhatTheClientHas() throws Exception {
+    public void theClientToolReadsWhatTheClientHas() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
         loadWithAgent();
-        assertEquals(STATE_TOOL + " error: the user is in no form", call(STATE_TOOL, "{\"form\":{}}"));
-        assertEquals("[]", call(STATE_TOOL, "{}", "answer => JSON.stringify(answer.forms)"));
+        assertEquals(CLIENT_TOOL + " error: the user is in no form", call(CLIENT_TOOL, FORM_STATE));
+        assertEquals("[]", state(NAVIGATOR_STATE, "answer => JSON.stringify(answer.forms)"));
+        assertEquals(CLIENT_TOOL + " error: unknown field `count`: `state` without `form` has no fields",
+                call(CLIENT_TOOL, "{\"state\":{\"count\":0}}"));
         String folder = "UiWebMCP.uiWebMCPFolder", items = "UiWebMCP.uiWebMCPItems";
-        assertEquals("true", call(STATE_TOOL, "{}", inWindows(folder)));
+        assertEquals("true", state(NAVIGATOR_STATE, inWindows(folder)));
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + folder + "\"}}"));
         assertThat(page.locator("[lsfusion-container='" + items + "']")).isVisible();
-        assertEquals("true", call(STATE_TOOL, "{}", inWindows(items)));
+        assertEquals("true", state(NAVIGATOR_STATE, inWindows(items)));
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + items + "\"}}"));
         Locator form = form(items);
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
 
         // the open form, by the address a call of it takes
         assertEquals("[{\"caption\":\"WebMCP items\",\"current\":true,\"label\":\"\",\"name\":\"" + items + "\",\"window\":\"System.forms\"}]",
-                call(STATE_TOOL, "{}", "answer => JSON.stringify(window.uiWebMCPShape(answer.forms))"));
-        String address = call(STATE_TOOL, "{}", "answer => JSON.stringify((({name, label, window}) => ({name, label, window}))(answer.forms[0]))");
+                state(NAVIGATOR_STATE, "answer => JSON.stringify(window.uiWebMCPShape(answer.forms))"));
+        String address = state(NAVIGATOR_STATE, "answer => JSON.stringify((({name, label, window}) => ({name, label, window}))(answer.forms[0]))");
         assertEquals("3", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":" + address + "}", ROWS));
 
         // its rows - in the order of their objects, the group having no sorting -, a date as its ISO string, at its
         // address and as the form the user is in
         String rows = "answer => answer.groups.i.rows.map(row => row.cells.name.value + ' ' + row.cells.date.value).join(', ')";
-        assertEquals("a 2026-01-10, c 2026-03-10, b 2026-02-10", call(STATE_TOOL, "{\"form\":" + address + "}", rows));
-        assertEquals("a 2026-01-10, c 2026-03-10, b 2026-02-10", call(STATE_TOOL, "{\"form\":{}}", rows));
-        // ... narrowed: a group and a window of its rows, the current row all the same; every group without its rows
-        assertEquals("i c a", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"i\"],\"offset\":1,\"count\":1}}",
-                "answer => Object.keys(answer.groups).join() + ' ' + answer.groups.i.rows.map(row => row.cells.name.value).join() + ' ' + answer.groups.i.current.cells.name.value"));
-        assertEquals("i,t 0 0", call(STATE_TOOL, "{\"form\":{},\"filter\":{\"count\":0}}",
+        assertEquals("a 2026-01-10, c 2026-03-10, b 2026-02-10", state("{\"form\":" + address + ",\"state\":{}}", rows));
+        assertEquals("a 2026-01-10, c 2026-03-10, b 2026-02-10", state(FORM_STATE, rows));
+        // ... every group without its rows
+        assertEquals("i,t 0 0", state("{\"form\":{},\"state\":{\"count\":0}}",
                 "answer => Object.keys(answer.groups).sort().join() + ' ' + answer.groups.i.rows.length + ' ' + answer.groups.t.rows.length"));
 
         // a row's key, the row of a change and the current row
-        String b = call(STATE_TOOL, "{\"form\":{}}", "answer => JSON.stringify(answer.groups.i.rows.find(row => row.cells.name.value === 'b').key)");
+        String b = state(FORM_STATE, "answer => JSON.stringify(answer.groups.i.rows.find(row => row.cells.name.value === 'b').key)");
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + b + ",\"value\":22}"));
         assertThat(row(form, "name", "b").locator("td[lsfusion-container='PROPERTY(quantity)']")).hasText("22");
         assertEquals("{}", callForm("changeObject", "{\"group\":\"i\",\"row\":" + b + "}"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.touch\"}"));
         assertThat(form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue("touched b");
-        assertEquals("b 22", call(STATE_TOOL, "{\"form\":{}}", "answer => answer.groups.i.current.cells.name.value + ' ' + answer.groups.i.current.cells.quantity.value"));
+        assertEquals("b 22", state(FORM_STATE, "answer => answer.groups.i.current.cells.name.value + ' ' + answer.groups.i.current.cells.quantity.value"));
 
         // what is no call of it
-        assertEquals(STATE_TOOL + " error: `filter` narrows the state of a form: it is given with `form` - `{}` for the form the user is in",
-                call(STATE_TOOL, "{\"filter\":{\"count\":0}}"));
-        assertEquals(STATE_TOOL + " error: unknown field `group`: the call has form, filter", call(STATE_TOOL, "{\"form\":{},\"group\":\"i\"}"));
-        String refused = call(STATE_TOOL, "{\"form\":{},\"filter\":{\"groups\":[\"none\"]}}");
-        assertTrue(refused, refused.startsWith(STATE_TOOL + " error: ") && refused.contains("unknown object group 'none'"));
+        assertEquals(CLIENT_TOOL + " error: unknown field `group`: the call has method, args, batch, form, state",
+                call(CLIENT_TOOL, "{\"form\":{},\"state\":{},\"group\":\"i\"}"));
+        String refused = call(CLIENT_TOOL, "{\"form\":{},\"state\":{\"groups\":[\"none\"]}}");
+        assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: ") && refused.contains("unknown object group 'none'"));
     }
     // ... whether an element of the navigator is in one of its windows
     private static String inWindows(String element) {
         return "answer => Object.keys(answer.windows).some(name => !!answer.windows[name].byName['" + element + "'])";
+    }
+
+    // ... the same read asked of a call of lsfusion_client, beside its method or batch
+    private static String withState(String call, String filter) {
+        return "{\"state\":" + filter + "," + call.substring(1);
+    }
+
+    // the method's own result, even where it gives none, and the rows in their new order, narrowed as in the read
+    @Test
+    public void aMethodAnswersWithTheFormsState() throws Exception {
+        openItems();
+        // A group and a window of its rows, the current row all the same. The read itself sends nothing -
+        // wait out the grid sizes and leave out the poll for notifications the page makes every second
+        gridsSettled();
+        List<String> requests = requests(request -> !carries(request.postData(), "ClientPushMessage"));
+        assertEquals("i c a", state("{\"form\":{},\"state\":{\"groups\":[\"i\"],\"offset\":1,\"count\":1}}",
+                "answer => Object.keys(answer.groups).join() + ' ' + answer.groups.i.rows.map(row => row.cells.name.value).join() + ' ' + answer.groups.i.current.cells.name.value"));
+        settled();
+        assertTrue(requests.toString(), requests.isEmpty());
+
+        String sort = formMethod("changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"quantity\",\"desc\":true}]}");
+        assertEquals("result,state undefined i 3 c,b", call(CLIENT_TOOL, withState(sort, "{\"groups\":[\"i\"],\"count\":2}"),
+                "answer => [Object.keys(answer).sort(), String(answer.result), Object.keys(answer.state.groups), answer.state.groups.i.rowCount,"
+                        + " answer.state.groups.i.rows.map(row => row.cells.name.value)].join(' ')"));
+        assertEquals(1, count(requests, "SetPropertyOrders"));
+        assertEquals("3 b", call(CLIENT_TOOL, withState(formMethod("getStatistics", COUNT), "{\"offset\":1,\"count\":1}"),
+                "answer => answer.result.rows + ' ' + answer.state.groups.i.rows.map(row => row.cells.name.value).join()"));
+    }
+
+    // ... and the state alone for a batch, after both the filter and the sorting took effect
+    @Test
+    public void aBatchAnswersWithTheFormsState() throws Exception {
+        openItems();
+        List<String> requests = requests();
+        String batch = formMethods("changeFilters", "{\"table\":\"i\",\"conditions\":[{\"property\":\"quantity\",\"compare\":\">\",\"value\":10}]}",
+                "changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"quantity\",\"desc\":true}]}");
+        assertEquals("state i,t c,b", call(CLIENT_TOOL, withState(batch, "{}"),
+                "answer => [Object.keys(answer), Object.keys(answer.state.groups).sort(), answer.state.groups.i.rows.map(row => row.cells.name.value)].join(' ')"));
+        assertEquals(1, count(requests, "ExecuteBatch"));
+        assertEquals(1, count(requests, "SetUserFilters"));
+        assertEquals(1, count(requests, "SetPropertyOrders"));
+
+        // the first change of a batch that fails is sent too, but the answer is the error alone
+        String failing = formMethods("changeProperty", "{\"property\":\"uiWebMCPNote\",\"value\":\"before the failure\"}",
+                "changeOrders", "{\"table\":\"i\",\"orders\":[{\"property\":\"none\",\"desc\":true}]}");
+        start("uiWebMCPFailed", CLIENT_TOOL, withState(failing, "{}"));
+        assertEquals("true false", page.evaluate("() => window.uiWebMCPFailed.then(answer => answer.isError + ' ' + ('state' in answer))"));
+        assertEquals("before the failure", formNote());
+    }
+
+    // a filter the form refuses stops even the first change, before it is shown or sent - and the read alone, `null`
+    // too, which the form's controller takes for the whole state
+    @Test
+    public void aBadStateFilterStopsTheCall() throws Exception {
+        openItems();
+        String change = "{\"property\":\"uiWebMCPNote\",\"value\":\"not made\"}";
+        List<String> requests = requests();
+        for (String method : Arrays.asList(formMethod("changeProperty", change), formMethods("changeProperty", change), "{\"form\":{}}"))
+            for (String[] bad : new String[][] {
+                    {"{\"groups\":[\"none\"]}", "unknown object group 'none'"},
+                    {"{\"offset\":-1}", "'offset' must be a whole number"},
+                    {"{\"count\":0.5}", "'count' must be a whole number"},
+                    {"{\"group\":\"i\"}", "unknown field 'group'"},
+                    {"null", "the filter must be an object"}}) {
+                String refused = call(CLIENT_TOOL, withState(method, bad[0]));
+                assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: ") && refused.contains(bad[1]));
+            }
+        assertThat(form("UiWebMCP.uiWebMCPItems").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue("");
+        assertEquals(0, count(requests, "ExecuteEventAction"));
+        assertEquals(0, count(requests, "ExecuteBatch"));
+    }
+
+    // ... but a ZDATETIME one second past the last JavaScript Date fails the read once the change is made. The
+    // answer must say the call is done, lest the caller make it twice
+    @Test
+    public void aFailedStateReadSaysTheCallIsDone() {
+        loadWithAgent();
+        Locator form = open("UiFormState.uiFs", "UiFormState.uiFsPlatform");
+        assertThat(action(form, "uiFsKeep")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
+        assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { NEW i = UiFormState.UiFsItem {"
+                + " UiFormState.uiFsName(i) <- 'far'; UiFormState.uiFsShown(i) <- TRUE;"
+                + " UiFormState.uiFsZMoment(i) <- toZDateTime(8640000000001L); } }\",\"form\":{}}", VALUES));
+        Locator far = row(form, "name", "far");
+        assertThat(far.locator(cellSelector("zmoment"))).isVisible();
+
+        String change = formMethod("changeProperty", "{\"property\":\"i.qty\",\"row\":" + far.getAttribute("lsfusion-row") + ",\"value\":42}");
+        assertEquals(CLIENT_TOOL + " error: the call is done - do not make it again -, but its state is not read: Invalid time value",
+                call(CLIENT_TOOL, withState(change, "{}")));
+        assertThat(far.locator(cellSelector("qty"))).hasText("42");
+    }
+
+    // without a form only {}: a folder's activation puts its elements into the navigator's windows
+    @Test
+    public void aNavigatorMethodAnswersWithTheNavigatorsState() {
+        loadWithAgent();
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiFormState.uiFs\"}}"));
+        String activate = "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}";
+        String items = inWindows("UiWebMCP.uiWebMCPItems");
+        assertEquals(CLIENT_TOOL + " error: unknown field `count`: `state` without `form` has no fields",
+                call(CLIENT_TOOL, withState(activate, "{\"count\":0}")));
+        assertEquals("false", state(NAVIGATOR_STATE, items));
+        assertEquals("true", call(CLIENT_TOOL, withState(activate, "{}"), "answer => (" + items + ")(answer.state)"));
     }
 
     // the state gives what the detailed tooltips show, as data, whatever the user's roles show the user - the browser's
@@ -1566,7 +1679,6 @@ public class UiWebMCPIT extends UiTest {
     @Test
     public void theStateGivesWhatTheDetailedTooltipsShow() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
-        String address = "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
         loadWithAgent();
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
         assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
@@ -1574,24 +1686,24 @@ public class UiWebMCPIT extends UiTest {
         String item = "answer.groups.i.properties";
         String element = "Object.values(answer.windows).map(window => window.byName['UiWebMCP.uiWebMCPItems']).find(entry => entry)";
 
-        assertEquals("FORM uiWebMCPItems 'WebMCP items'", declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(answer.debugInfo.declaration)")));
-        assertEquals("UiWebMCP.uiWebMCPItems false", call(STATE_TOOL, address, "answer => answer.debugInfo.canonicalName + ' ' + ('path' in answer)"));
-        assertEquals("UiWebMCP.uiWebMCPItems", call(STATE_TOOL, "{}", "answer => " + element + ".debugInfo.canonicalName"));
-        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(answer.properties.uiWebMCPNote.debugInfo.declaration)")).startsWith("uiWebMCPNote 'Note'"));
+        assertEquals("FORM uiWebMCPItems 'WebMCP items'", declared(code, state(ITEMS_STATE, "answer => " + DECLARED + "(answer.debugInfo.declaration)")));
+        assertEquals("UiWebMCP.uiWebMCPItems false", state(ITEMS_STATE, "answer => answer.debugInfo.canonicalName + ' ' + ('path' in answer)"));
+        assertEquals("UiWebMCP.uiWebMCPItems", state(NAVIGATOR_STATE, "answer => " + element + ".debugInfo.canonicalName"));
+        assertTrue(declared(code, state(ITEMS_STATE, "answer => " + DECLARED + "(answer.properties.uiWebMCPNote.debugInfo.declaration)")).startsWith("uiWebMCPNote 'Note'"));
         // the form property's declaration names no module: the tooltip shows its file's name
         assertEquals("[\"UiWebMCP.uiWebMCPName[UiWebMCP.UiWebMCPItem]\",[\"Item\"],\"name\",\"String(50)\",[\"Item\"],true,\"UiWebMCP\",false]",
-                call(STATE_TOOL, address, "answer => (info => JSON.stringify([info.canonicalName, info.objects, info.sid, info.class, info.params, !!info.table,"
+                state(ITEMS_STATE, "answer => (info => JSON.stringify([info.canonicalName, info.objects, info.sid, info.class, info.params, !!info.table,"
                         + " info.declaration.module, 'module' in info.formDeclaration]))(" + item + ".name.debugInfo)"));
-        String script = call(STATE_TOOL, address, "answer => " + item + ".name.debugInfo.script");
+        String script = state(ITEMS_STATE, "answer => " + item + ".name.debugInfo.script");
         assertTrue(script, script.startsWith("uiWebMCPName 'Name' = DATA STRING[50] (UiWebMCPItem)"));
-        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".name.debugInfo.declaration)")).startsWith("uiWebMCPName 'Name' = DATA"));
-        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".name.debugInfo.formDeclaration)")).contains("name = uiWebMCPName"));
+        assertTrue(declared(code, state(ITEMS_STATE, "answer => " + DECLARED + "(" + item + ".name.debugInfo.declaration)")).startsWith("uiWebMCPName 'Name' = DATA"));
+        assertTrue(declared(code, state(ITEMS_STATE, "answer => " + DECLARED + "(" + item + ".name.debugInfo.formDeclaration)")).contains("name = uiWebMCPName"));
         // an action's tooltip shows no table or signature, and the text of its statement, as a property's
-        assertEquals("canonicalName,declaration,formDeclaration,objects,script,sid", call(STATE_TOOL, address, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
+        assertEquals("canonicalName,declaration,formDeclaration,objects,script,sid", state(ITEMS_STATE, "answer => Object.keys(" + item + ".touch.debugInfo).sort().join()"));
         assertEquals("uiWebMCPTouch 'Touch' (UiWebMCPItem i) { uiWebMCPNote() <- 'touched ' + uiWebMCPName(i); }",
-                call(STATE_TOOL, address, "answer => " + item + ".touch.debugInfo.script"));
-        assertTrue(declared(code, call(STATE_TOOL, address, "answer => " + DECLARED + "(" + item + ".touch.debugInfo.declaration)")).startsWith("uiWebMCPTouch 'Touch'"));
-        assertEquals("NEW uiWebMCPItems;", declared(code, call(STATE_TOOL, "{}", "answer => " + DECLARED + "(" + element + ".debugInfo.declaration)")));
+                state(ITEMS_STATE, "answer => " + item + ".touch.debugInfo.script"));
+        assertTrue(declared(code, state(ITEMS_STATE, "answer => " + DECLARED + "(" + item + ".touch.debugInfo.declaration)")).startsWith("uiWebMCPTouch 'Touch'"));
+        assertEquals("NEW uiWebMCPItems;", declared(code, state(NAVIGATOR_STATE, "answer => " + DECLARED + "(" + element + ".debugInfo.declaration)")));
         // the search of the logic's elements, the server's tool the page passes on, says the form's module in where the
         // form is declared, and gives that module the file of its code
         String location = call("lsfusion_find_elements", "{\"names\":[\"UiWebMCP.uiWebMCPItems\"],\"elementTypes\":[\"form\"]}", "answer => answer.items.map(item => item.location).join()");
@@ -1602,7 +1714,7 @@ public class UiWebMCPIT extends UiTest {
             exec("UiWebMCP.uiWebMCPCustomize", "true");
             call("lsfusion_exec", "{\"action\":\"SystemEvents.formRecreate\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}");
             assertThat(action(form, "uiWebMCPReadNote")).isVisible(); // the copy
-            assertEquals("false", call(STATE_TOOL, address, "answer => 'path' in answer.debugInfo.declaration"));
+            assertEquals("false", state(ITEMS_STATE, "answer => 'path' in answer.debugInfo.declaration"));
         } finally {
             exec("UiWebMCP.uiWebMCPCustomize");
         }
@@ -1617,7 +1729,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form.locator("th[lsfusion-property='i.quantity'].property-not-null")).hasCount(1);
         assertThat(form.locator("th[lsfusion-property='i.name']")).hasCount(1);
         assertThat(form.locator("th[lsfusion-property='i.name'].property-not-null")).hasCount(0);
-        assertEquals("[true,false]", call(STATE_TOOL, "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}",
+        assertEquals("[true,false]", state(ITEMS_STATE,
                 "answer => (properties => JSON.stringify([properties.quantity.notNull, 'notNull' in properties.name]))(answer.groups.i.properties)"));
     }
 
@@ -1631,9 +1743,8 @@ public class UiWebMCPIT extends UiTest {
 
     // the methods the tool calls are the controllers': every function of the form's controller, and of the
     // navigator's, is one of them, or one of those the tool leaves out - what takes an element or a function, a view's
-    // own filters, and what other tools of the page are: the calls of the logic, and the state, which
-    // lsfusion_client_state reads as the controller gives it. A method added to a controller is to be put in one of the
-    // two
+    // own filters, the calls of the logic and the state, which the tool reads as the controller gives it.
+    // A method added to a controller is to be put in one of the two
     @Test
     public void theClientToolsMethodsAreTheControllers() throws Exception {
         loadWithAgent();
@@ -1649,14 +1760,14 @@ public class UiWebMCPIT extends UiTest {
         List<String> leftOut = new ArrayList<>(Arrays.asList("startEditing", "stopEditing", "isEditing", "batch", "changeViewFilters", "state"));
         leftOut.addAll(logic);
         assertEquals(page.evaluate(functions), page.evaluate(methods, Arrays.asList("**Methods of a form.**", leftOut)));
-        String state = "() => JSON.stringify(window.uiWebMCPController.state())";
-        assertEquals(page.evaluate(state), call(STATE_TOOL, "{\"form\":{}}", "answer => JSON.stringify(answer)"));
+        String controllerState = "() => JSON.stringify(window.uiWebMCPController.state())";
+        assertEquals(page.evaluate(controllerState), state(FORM_STATE, "JSON.stringify"));
         // ... the navigator's controller is what the function gets from a script run with no form
         assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { INTERNAL CLIENT 'uiWebMCPKeep'; }\"}", VALUES));
         List<String> navigatorLeftOut = new ArrayList<>(logic);
         navigatorLeftOut.add("state");
         assertEquals(page.evaluate(functions), page.evaluate(methods, Arrays.asList("**Methods of the navigator.**", navigatorLeftOut)));
-        assertEquals(page.evaluate(state), call(STATE_TOOL, "{}", "answer => JSON.stringify(answer)"));
+        assertEquals(page.evaluate(controllerState), state(NAVIGATOR_STATE, "JSON.stringify"));
         assertEquals("activate,changeColumn", page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties.method.enum.filter(name => name === 'activate' || name === 'changeColumn').sort().join()"));
         // ... a call of a sequence names the same methods
         assertEquals(true, page.evaluate("() => { const properties = window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties;"
@@ -1710,7 +1821,8 @@ public class UiWebMCPIT extends UiTest {
         return within(seconds, started, "([started, ms]) => Promise.race([" + answer("window[started]", INTERIM) + ", " + TIMEOUT + "])",
                 Arrays.asList(started, seconds * 1000)).split(" \\| ");
     }
-    private static final String INTERIM = "answer => [answer.status, answer.operation, JSON.stringify(answer.waiting), JSON.stringify(answer.behind), answer.note].join(' | ')";
+    private static final String INTERIM = "answer => { if ('state' in answer) throw new Error('state in an interim answer');"
+            + " return [answer.status, answer.operation, JSON.stringify(answer.waiting), JSON.stringify(answer.behind), answer.note].join(' | '); }";
     // ... that it waits for the user to answer a question or a message - its text, after the caption, the box's
     // answers
     private static void assertAsks(String[] interim, String kind, String text, String answers) {
@@ -1745,6 +1857,9 @@ public class UiWebMCPIT extends UiTest {
         String other = "{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}";
         assertEquals("{\"form\":" + other + "}", waiting[2]);
         assertThat(form("UiWebMCP.uiWebMCPOther")).isVisible();
+        // ... while it waits the agent can still read the form the other one blocks
+        assertEquals("true 3", state(ITEMS_STATE,
+                "state => state.blocked + ' ' + state.groups.i.rowCount"));
         assertEquals(OPERATION_TOOL + " error: operation `" + waiting[1] + "` waits for a form, which is answered by closing it: lsfusion_client with `form` " + other
                         + ", `close` - or, for a form docked into no `FORMS` window, `changeProperty` of `formClose`",
                 call(OPERATION_TOOL, operation(waiting[1], "yes")));
@@ -1844,6 +1959,29 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form).hasCount(0);
     }
 
+    // the same close with state: a no keeps the form and its filter, a yes gives the navigator, though another form
+    // now has the very address the close was made at, {}
+    @Test
+    public void aCloseAnswersWithTheNavigatorsStateOnlyOnceClosed() throws Exception {
+        openItems();
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPOther\"}}"));
+        assertThat(form("UiWebMCP.uiWebMCPOther").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).isVisible();
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}"));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"uiWebMCPNote\",\"value\":\"not saved\"}"));
+        String close = withState(formMethod("close", "{}"), "{\"groups\":[\"i\"]}");
+        String question = "Do you really want close the form without applying the changes ?";
+        String[] asked = interim(8, CLIENT_TOOL, close);
+        assertAsks(asked, "question", question, "[\"yes\",\"no\"]");
+        assertEquals("i not saved", call(OPERATION_TOOL, operation(asked[1], "no"),
+                "answer => Object.keys(answer.state.groups).join() + ' ' + answer.state.properties.uiWebMCPNote.value"));
+
+        asked = interim(8, CLIENT_TOOL, close);
+        assertAsks(asked, "question", question, "[\"yes\",\"no\"]");
+        assertEquals("UiWebMCP.uiWebMCPOther false", call(OPERATION_TOOL, operation(asked[1], "yes"),
+                "answer => answer.state.forms.map(form => form.name).join() + ' ' + ('groups' in answer.state)"));
+        assertThat(form("UiWebMCP.uiWebMCPItems")).hasCount(0);
+    }
+
     // ... and a question the call's request asks once its action is done: the form shows in the same request what the
     // action changed, running its local events then - here one of the change the script made -, and the call answers
     // that it waits for that question as for one of its action, and with the action's result once it is answered
@@ -1903,17 +2041,21 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("3", call("lsfusion_eval", "{\"script\":\"run() { MESSAGE 'Logged' INFO NOWAIT; MESSAGE 'Logged too' LOG NOWAIT; RETURN 3; }\"}", VALUES));
     }
 
-    // ... and so does a save of a form's session that the constraint cancels - the form's Save pressed through
-    // lsfusion_client, or its action run by lsfusion_exec, as a click runs it -: nothing is saved. Once the order has its
-    // kind, the save answers at once
-    @Test
-    public void aSaveOfAFormTheConstraintCancelsWaitsForItsMessage() throws Exception {
+    private void openOrderWithoutKind() throws Exception {
         exec("UiWebMCP.uiWebMCPDropOrders");
         loadWithAgent();
         Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPOrders");
         // a run's first form opens slowly on the server just started
         assertThat(form.locator("button[lsfusion-container='PROPERTY(formApply())']")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
         assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { NEW o = UiWebMCP.UiWebMCPOrder { } }\",\"form\":{}}", VALUES));
+    }
+
+    // ... and so does a save of a form's session that the constraint cancels - the form's Save pressed through
+    // lsfusion_client, or its action run by lsfusion_exec, as a click runs it -: nothing is saved. Once the order has its
+    // kind, the save answers at once
+    @Test
+    public void aSaveOfAFormTheConstraintCancelsWaitsForItsMessage() throws Exception {
+        openOrderWithoutKind();
         String[] pressed = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"formApply\"}"));
         assertNotSet(pressed);
         assertEquals("{}", call(OPERATION_TOOL, operation(pressed[1], "close")));
@@ -1925,6 +2067,22 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"o.kind\",\"value\":\"plain\"}"));
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"formApply\"}"));
         assertEquals("1", orders());
+    }
+
+    // the NOWAIT message outlives the request: the form is current again only once the message is closed. A change
+    // made since leaves the state the call answered with as it was
+    @Test
+    public void aCallKeepsTheStateFromWhenItsLastWaitEnded() throws Exception {
+        openOrderWithoutKind();
+        String[] pressed = interim(8, CLIENT_TOOL, withState(formMethod("changeProperty", "{\"property\":\"formApply\"}"), "{}"));
+        assertNotSet(pressed);
+        assertEquals("false", state("{\"form\":{\"name\":\"UiWebMCP.uiWebMCPOrders\"},\"state\":{}}", "state => !!state.current"));
+        String answer = call(OPERATION_TOOL, operation(pressed[1], "close"));
+        String now = "state => window.uiWebMCPText({state})";
+        assertEquals(state(FORM_STATE, now), answer);
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"o.kind\",\"value\":\"plain\"}"));
+        assertNotEquals(answer, state(FORM_STATE, now));
+        assertEquals(answer, call(OPERATION_TOOL, operation(pressed[1])));
     }
 
     // ... the call waiting for the message of the order's constraint, shown to the user - its text, and the table of
@@ -1962,6 +2120,7 @@ public class UiWebMCPIT extends UiTest {
         assertAsks(asking, "question", "First?", "[\"yes\",\"no\"]");
         String[] heldUp = startedInterim(12, "uiWebMCPHeldUp"); // once the call has run 10 s
         assertBehind(heldUp, "question", "First?");
+        assertEquals("3", state(ITEMS_STATE, "state => state.groups.i.rowCount")); // the read does not wait behind either call
         String noAnswer = OPERATION_TOOL + " error: operation `" + heldUp[1] + "` waits for no answer: it runs";
         assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes")));
         assertAsks(interim(5, OPERATION_TOOL, operation(asking[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");

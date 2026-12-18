@@ -70,11 +70,10 @@ public class GFormState {
 
     // the state as a call asks for it: its filter - {groups, offset, count}, each that it gives -, read as every call
     // of the form's controller reads what the author wrote: a field it does not know, a group the form has not, a window
-    // that is no whole number are refused
-    public static JavaScriptObject read(GFormController form, JavaScriptObject filter) {
+    // that is no whole number are refused. A call that changes the form (WebMCP) needs the filter checked before it
+    // makes the change, the state written once it is done
+    public static GFormState readFilter(GFormController form, JavaScriptObject filter) {
         String errorPrefix = controllerPrefix("form.state()");
-        if (isUndefinedOrNull(filter))
-            filter = newBareObject();
         checkAuthorObject(errorPrefix, filter, "the filter", "groups,offset,count");
         ArrayList<GGroupObject> groups = null;
         if (hasOwnField(filter, "groups")) {
@@ -88,12 +87,12 @@ public class GFormState {
             }
         }
         return new GFormState(form, groups, readCount(errorPrefix, filter, "offset", 0),
-                readCount(errorPrefix, filter, "count", Integer.MAX_VALUE)).write();
+                readCount(errorPrefix, filter, "count", Integer.MAX_VALUE));
     }
 
     // what is keyed by a name of the form's - a property's, a group's, a tree's - is a bare object: `__proto__` is a name
     // too
-    private JavaScriptObject write() {
+    public JavaScriptObject write() {
         JavaScriptObject state = newObject();
         writeAddress(state, form);
         // what its detailed tooltip shows (GForm.getTooltip), whatever the user's roles show the user
@@ -125,7 +124,7 @@ public class GFormState {
         return state;
     }
 
-    // WHERE A FORM IS: what the page's tool addresses it by (WebMCP.readForm, FormsController.findForm) - its name; the
+    // WHERE A FORM IS: what the page's tool addresses it by (WebMCP.readContext, FormsController.findForm) - its name; the
     // label it was opened with, '' for none, which names the forms opened with none; the FORMS window it is docked into,
     // if any - and its caption, the one its tab shows; whether it is the current one, and whether a form opened from it
     // blocks it, which its close is refused by. The navigator's state lists the open forms by it too
