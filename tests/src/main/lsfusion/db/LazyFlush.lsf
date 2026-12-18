@@ -18,6 +18,13 @@ lfLetGoSets INTERNAL 'lsfusion.tests.LetGoLazyValueSetsAction' ();
 lfReplaceSet INTERNAL 'lsfusion.tests.ReplaceLazyValueSetAction' ();
 lfFlush INTERNAL 'lsfusion.tests.FlushLazyValuesAction' ();
 
+// a commit can fail once done - the database confirms it as the connection is lost, or a step after it fails : the values
+// the apply changed are flushed all the same, the strong ones too
+lfFailedWait = DATA INTEGER () LAZY WAIT;
+lfFailedNoWait = DATA INTEGER () LAZY;
+lfFailedStrong = DATA INTEGER () LAZY STRONG;
+lfApplyFailingAfterCommit INTERNAL 'lsfusion.tests.ApplyFailingAfterCommitAction' ();
+
 // a LAZY property is read from the cache as an argument, and from the database in an expression - the message, say
 lfAssertRead (INTEGER read, INTEGER expected, STRING property) {
     assertEquals(read, expected, property + ' read ' + read + ', not ' + expected);
@@ -86,3 +93,28 @@ lfChangeBack () {
         lfAssertRead(lfChangedBack() + 0, 1, 'LAZY NOWAIT changed back, in the database,');
     }
 } @@noauth;
+
+testLazyFlushedAfterACommitFailedOnceDone 'A commit that fails once done flushes the cached values of the LAZY properties it changed' () {
+    NEWSESSION {
+        lfFailedWait() <- 1;
+        lfFailedNoWait() <- 1;
+        lfFailedStrong() <- 1;
+        APPLY;
+    }
+    lfFlush();
+    lfAssertRead(lfFailedWait(), 1, 'LAZY WAIT');
+    lfAssertRead(lfFailedNoWait(), 1, 'LAZY NOWAIT');
+    lfAssertRead(lfFailedStrong(), 1, 'LAZY STRONG');
+
+    NEWSESSION {
+        lfFailedWait() <- 2;
+        lfFailedNoWait() <- 2;
+        lfFailedStrong() <- 2;
+        lfApplyFailingAfterCommit();
+    }
+    // the WAIT and the STRONG values are flushed as the apply ends, the NOWAIT ones by the periodic task, the change registered
+    lfAssertRead(lfFailedWait(), 2, 'LAZY WAIT');
+    lfAssertRead(lfFailedStrong(), 2, 'LAZY STRONG');
+    lfFlush();
+    lfAssertRead(lfFailedNoWait(), 2, 'LAZY NOWAIT');
+}
