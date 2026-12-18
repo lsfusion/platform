@@ -50,6 +50,15 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     // the one module this one is compiled under, if any - it sees what that one sees -, so that the modules make a tree
     private final EvalScriptingLogicsModule parentLM;
 
+    // the form the code customizes (FormEntity.getCustomizedForm), if any - the code declares a copy of it under its
+    // name (EvalUtils.wrapScript), and what the code's connection opens as the form is such a copy. So the form's full
+    // name in the code means the copy, as its name does. The copy knows the form by it (FormEntity.getCustomizeForm)
+    private final FormEntity customizedForm;
+
+    public FormEntity getCustomizedForm() {
+        return customizedForm;
+    }
+
     // whether the code changes the navigator - a copy of its own : the code that customizes the application does, a script
     // that is run (EVAL, the code that customizes a form) does not - nothing would keep its change. The caller says it,
     // until a code can declare a navigator of its own as it declares a form (FORM ... EXTEND FORMS)
@@ -62,9 +71,10 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     // code is compiled the module's navigator is settled (finalizeAndCheckNavigator) and is only read, by every thread
     private NavigatorEntity navigator;
 
-    public EvalScriptingLogicsModule(BaseLogicsModule baseModule, BusinessLogics BL, EvalScriptingLogicsModule parentLM, String code, boolean changesNavigator) {
+    public EvalScriptingLogicsModule(BaseLogicsModule baseModule, BusinessLogics BL, EvalScriptingLogicsModule parentLM, FormEntity customizedForm, String code, boolean changesNavigator) {
         super(code, baseModule, BL);
         this.parentLM = parentLM;
+        this.customizedForm = customizedForm;
         this.changesNavigator = changesNavigator;
     }
 
@@ -380,6 +390,36 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     @Override
     public void setAsEditForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
         emitEvalError("EDIT option of a FORM statement");
+    }
+
+    // the nearest of this module and the ones it is compiled under that customizes the form, if any - where the code that
+    // module is runs : the code, a script run on its copy, what they open
+    private EvalScriptingLogicsModule findCustomizeLM(FormEntity form) {
+        for (EvalScriptingLogicsModule module = this; module != null; module = module.parentLM)
+            if (form.equals(module.customizedForm))
+                return module;
+        return null;
+    }
+
+    // a form a code customizes means that code's copy, the nearest such code's : the code's form of the form's name. Until
+    // the copy's declaration ends (finalizeScriptedForm) the form means the form itself : that declaration copies it
+    @Override
+    public FormEntity getCopyForm(FormEntity form) {
+        EvalScriptingLogicsModule customizeLM = findCustomizeLM(form);
+        if (customizeLM == null)
+            return form;
+
+        FormEntity declaredForm = customizeLM.getForm(form.getName());
+        return declaredForm != null && declaredForm.getCustomizeForm() == form ? declaredForm : form;
+    }
+
+    // the first statement of a code that customizes a form, FORM f EXTEND FORMS NS.f (EvalUtils.wrapScript), declares the
+    // copy : as it ends, the copy is linked to the code, as the code is to the form, and the form's names mean the copy
+    @Override
+    public void finalizeScriptedForm(ScriptingFormEntity form, String script) {
+        super.finalizeScriptedForm(form, script);
+        if (customizedForm != null && form.getForm().getName().equals(customizedForm.getName()))
+            form.getForm().setCustomizeLM(this);
     }
 
     // a form of another module - the logics', a code's this one is compiled under - is final : a code extends or designs

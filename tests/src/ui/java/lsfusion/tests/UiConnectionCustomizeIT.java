@@ -682,6 +682,17 @@ public class UiConnectionCustomizeIT extends UiTest {
         closeCalls();
     }
 
+    // a form's code closes the form by either name - the address CLOSE FORM gives the client is the open form's
+    @Test
+    public void aFormsCodeClosesItsFormByEitherName() throws Exception {
+        exec("UiConnectionCustomize.uiCcSetCloseCode");
+        for (String name : new String[] {"uiCcCloseFull", "uiCcCloseShort"}) {
+            Locator form = open(FOLDER, FORM);
+            action(form, name).click();
+            assertThat(form).hasCount(0);
+        }
+    }
+
     // a client makes its navigator as its page is loaded
     private void restart() {
         page.reload();

@@ -110,6 +110,13 @@ uiCcSetLogics (TEXT code) {
     APPLY;
 }
 
+uiCcSetCloseCode () {
+    uiCcSetForm('UiConnectionCustomize.uiCcForm',
+        'uiCcCloseFull() \{ CLOSE FORM UiConnectionCustomize.uiCcForm; \}\n' +
+        'uiCcCloseShort() \{ CLOSE FORM uiCcForm; \}\n' +
+        'EXTEND FORM uiCcForm PROPERTIES() uiCcCloseFull, uiCcCloseShort;');
+}
+
 // the dialog of the form's code opened by the name of its action, as a request may open it, whatever the client shows
 uiCcCustomizeForm 'Customize the form by name' () {
     customize('UiConnectionCustomize.uiCcForm', '');

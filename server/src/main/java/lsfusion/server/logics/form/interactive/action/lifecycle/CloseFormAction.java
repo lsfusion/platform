@@ -21,6 +21,6 @@ public class CloseFormAction extends SystemExplicitAction {
 
     @Override
     public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        context.delayUserInteraction(new CloseFormClientAction(address.formId, address.formCanonicalName, address.windowCanonicalName));
+        context.delayUserInteraction(new CloseFormClientAction(address.formId, address.getFormCanonicalName(), address.windowCanonicalName));
     }
 }

@@ -85,6 +85,50 @@ testFormCodeShownAgain 'A script evaluated on a form with a code shows the form 
     }
 }
 
+// a script evaluated on a form with a code knows the copy the code made by either name of the form - the full one is the
+// one the form's state gives -, as the code does : the form of the logics is not there for it. It shows the copy as it is,
+// on an object only the code added
+efcShowCopyBy (STRING name) {
+    efcSet('EXTEND FORM efcForm OBJECTS i = EfcItem\n'
+        + '    EVENTS ON INIT \{ efcSeenItem() <- i; \},\n'
+        + '        ON FILTER i \{ efcSeen() <- efcSeen() (+) 1; IF efcSeen() = 1 THEN EVAL ACTION \'SHOW ' + name + ' OBJECTS i = efcTarget() NOWAIT;\'; \}');
+    TRY {
+        // after the code is saved : its apply drops what is local
+        efcSeen() <- NULL;
+        NEW first = EfcItem {
+            NEW target = EfcItem {
+                efcTarget() <- target;
+            }
+        }
+        SHOW efcForm NOWAIT;
+        assertEquals(efcSeen(), 2, 'the form with the code was read ' + (OVERRIDE STRING(efcSeen()), 'no') + ' times');
+        assertTrue(efcSeenItem() = efcTarget(), 'the copy shown by ' + name + ' did not get the object it was shown on');
+    } FINALLY {
+        efcSet(NULL);
+    }
+}
+testScriptNamesTheCopy 'A script evaluated on a form with a code shows the copy by the full name of the form, on an object of the code' () {
+    efcShowCopyBy('EvalFormCodeScope.efcForm');
+}
+testScriptNamesTheCopyByItsName 'A script evaluated on a form with a code shows the copy by the name of the form, on an object of the code' () {
+    efcShowCopyBy('efcForm');
+}
+
+// the code of a form opened under a script evaluated on the copy of the form - by an action of the logics, which names the
+// form itself - customizes the form itself, not the copy, which has what the code adds already
+efcShowForm () { SHOW efcForm NOWAIT; }
+testFormCodeUnderItsCopy 'The code of a form opened from a script evaluated on the copy of the form customizes the form itself' () {
+    efcSet('EXTEND FORM efcForm OBJECTS i = EfcItem\n'
+        + '    EVENTS ON FILTER i \{ efcSeen() <- efcSeen() (+) 1; IF efcSeen() = 1 THEN EVAL ACTION \'EvalFormCodeScope.efcShowForm();\'; \}');
+    TRY {
+        efcSeen() <- NULL;
+        SHOW efcForm NOWAIT;
+        assertEquals(efcSeen(), 2, 'the form opened from the script on its copy was read ' + (OVERRIDE STRING(efcSeen()), 'no') + ' times');
+    } FINALLY {
+        efcSet(NULL);
+    }
+}
+
 // a script evaluated on a form a script shows sees what that script declares, also where the script's code does not
 // run : here in a thread of a pool, which goes on with the module of the form's code that started it
 efcEvaluateOpener () { EVAL ACTION 'efcSeen() <- efcOpener();'; }

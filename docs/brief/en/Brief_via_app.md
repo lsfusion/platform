@@ -36,8 +36,6 @@ In the application's code:
 - a list or a report the user opens without the agent — a `FORM` with `FILTERS` for a subset or `GROUP SUM ... BY` for totals, which `NEW` in `NAVIGATOR` adds to a folder, `AFTER` or `BEFORE` an element there;
 - a menu section — `NEW FOLDER` in `NAVIGATOR`, with `MOVE` for the existing elements.
 
-In a form's code, `EXTEND FORM` and `DESIGN` take the form's name and refuse its canonical name.
-
 ## Customization check {#customization-check}
 
 A save compiles a changed code without running it — the logics' code by a build of the logics with it in a separate process, which takes the build's time — and refuses a code that does not compile, saving nothing. A cleared code for all users or of the logics is not compiled, nor are users' codes over it, while a cleared user's code leaves the one for all users, if any, compiled as the user's was used. The save does not find runtime errors, a code broken by a changed code it is compiled over, or what only the database synchronization finds. A form's or the application's code that does not compile as the form is created or the connection starts is left out with its error reported: a client shows it, while a call over `/mcp` returns a form's error in `messages` and only logs the application's on the server.

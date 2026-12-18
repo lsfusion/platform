@@ -110,7 +110,6 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import static lsfusion.base.BaseUtils.nvl;
 import static lsfusion.interop.action.ServerResponse.CHANGE;
 
 public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implements FormSelector<ObjectEntity>, ScriptedElement {
@@ -145,8 +144,14 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
 
     public String canonicalName;
 
-    // the code that customized the form, if this is the copy it made (getCustomizedForm)
+    // the code that customized the form, if this is the copy it made : linked as the copy's declaration ends
+    // (EvalScriptingLogicsModule.finalizeScriptedForm), as the code is linked to the form it customizes ; a copy is not
+    // customized again (getForm)
     private EvalScriptingLogicsModule customizeLM;
+    public void setCustomizeLM(EvalScriptingLogicsModule customizeLM) {
+        this.customizeLM = customizeLM;
+    }
+
     // the module code running on the form sees : that code, compiled under what opened the form, else what opened it
     public EvalScriptingLogicsModule getCustomizeLM(EvalScriptingLogicsModule openerLM) {
         return customizeLM != null ? customizeLM : openerLM;
@@ -1418,8 +1423,6 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         hintsNoUpdate.finalizeChanges();
 
         integrationSID.finalizeChanges();
-        if (customizeForm != null)
-            customizeForm.finalizeChanges();
 
         for(RegularFilterGroupEntity regularFilterGroup : getRegularFilterGroupsIt())
             regularFilterGroup.finalizeAroundInit();
@@ -1812,7 +1815,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         // a copy the code made - shown by an action of that code, by a script evaluated on the copy - opens as it is :
         // the code compiled again - under that script, after the code changed - would make another copy of the form,
         // with none of this copy's objects
-        if(customizeForm == null && isNamed()) {
+        if(customizeLM == null && isNamed()) {
             String canonicalName = getCanonicalName();
             String extendCode = session != null ? (String) BL.systemEventsLM.extendCode.read(session, new DataObject(canonicalName)) : null;
             if (extendCode != null) {
@@ -1836,10 +1839,8 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     // thrown - getForm reports it and opens the form itself, a save of the code refuses the code
     public FormEntity getCustomizedForm(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String extendCode) throws ScriptingErrorLog.SemanticErrorException, ScriptParsingException, ScriptErrorException {
         String name = getName();
-        EvalScriptingLogicsModule customizeLM = BL.LM.evaluateCustomize("FORM " + name + " EXTEND FORMS " + getCanonicalName(), extendCode + ";", parentLM, false);
+        EvalScriptingLogicsModule customizeLM = BL.LM.evaluateCustomize(this, extendCode + ";", parentLM, false);
         FormEntity copyForm = customizeLM.findForm(name);
-        copyForm.customizeForm = this; // a copy is not customized again (getForm)
-        copyForm.customizeLM = customizeLM;
         // compiled: from now on the copy is known by the form's name, as the open form is the user's form
         copyForm.canonicalName = getCanonicalName();
         return copyForm;
@@ -1940,7 +1941,6 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         super(src, mapping);
 
         script = src.script;
-        customizeLM = src.customizeLM; // strictly for form customizing, not sure that needed at all, because customized form is customized once
 
         mapping.sets(integrationSID, src.integrationSID);
 
@@ -2196,9 +2196,9 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return false;
     }
 
-    public FormEntity customizeForm;
+    // the form the code that made this copy customizes, else this form
     public FormEntity getCustomizeForm() {
-        return nvl(customizeForm, this);
+        return customizeLM != null ? customizeLM.getCustomizedForm() : this;
     }
 
 

@@ -2542,6 +2542,12 @@ public abstract class LogicsModule {
     public FormEntity getForm(String name) {
         return namedForms.get(name);
     }
+
+    // the form a name of it means in this module : the form itself - a module compiled while the server runs may know it
+    // as a copy (EvalScriptingLogicsModule)
+    public FormEntity getCopyForm(FormEntity form) {
+        return form;
+    }
     
     public void addFormEntity(FormEntity form) {
         assert form.isNamed();

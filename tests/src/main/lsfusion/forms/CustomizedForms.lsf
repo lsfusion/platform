@@ -41,6 +41,17 @@ testActivateTabInACustomizedForm 'ACTIVATE TAB of the form selects the tab in th
     }
 }
 
+// a code naming the form it customizes by its full name, as the form's state gives it, customizes it
+testCfFormCodeFullName () {
+    cfCustomize('CustomizedForms.cfTabs', 'EXTEND FORM CustomizedForms.cfTabs EVENTS ON INIT cfActivateSecond()');
+    TRY {
+        SHOW cfTabs NOWAIT;
+        assertTrue(cfSecondActive(), 'The form did not run ON INIT added by its full name');
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfTabs', NULL);
+    }
+}
+
 // #2062: SELECTOR of a property of a panel object, a dialog that picks the object, is built for the form the property
 // is in. In the copy a customized form is, it was built by the property of the source form, whose object is not in the
 // copy, and the property lost its SELECTOR - any code customizing the form, a blank one too, broke it. A form built

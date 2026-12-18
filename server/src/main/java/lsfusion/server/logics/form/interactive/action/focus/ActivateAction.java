@@ -34,7 +34,7 @@ public class ActivateAction extends SystemExplicitAction {
     @Override
     public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         if(address != null) {
-            context.delayUserInteraction(new ActivateFormClientAction(address.formCanonicalName, address.formId, address.windowCanonicalName));
+            context.delayUserInteraction(new ActivateFormClientAction(address.getFormCanonicalName(), address.formId, address.windowCanonicalName));
             return;
         }
 

@@ -26,6 +26,15 @@ testEvalRefusesOtherForms 'An EVAL script extending or designing a form of the l
     assertTrue(messageCaughtException() LIKE '%DESIGN of a form from another module cannot be used in EVAL module%', 'the script designing a form of the logics failed with ' + messageCaughtException());
 }
 
+// in a plain EVAL script the full name still refers to the original form even if the copy has the same name
+testEefFullNameWithCopy () {
+    eefEval('FORM eefForm EXTEND FORMS EvalExtendForm.eefForm; EXTEND FORM EvalExtendForm.eefForm OBJECTS j = EefItem; run() \{ \}');
+    assertTrue(messageCaughtException() LIKE '%EXTEND FORM of a form from another module cannot be used in EVAL module%', 'EXTEND FORM with a copy in the script failed with ' + messageCaughtException());
+
+    eefEval('FORM eefForm EXTEND FORMS EvalExtendForm.eefForm; DESIGN EvalExtendForm.eefForm \{ caption = \'x\'; \} run() \{ \}');
+    assertTrue(messageCaughtException() LIKE '%DESIGN of a form from another module cannot be used in EVAL module%', 'DESIGN with a copy in the script failed with ' + messageCaughtException());
+}
+
 // a reference to a component of a form is no DESIGN statement
 testEvalExtendsItsOwnForm 'An EVAL script extends and designs a form it declares, and refers to a component of it' () {
     eefRan() <- NULL;

@@ -2684,11 +2684,11 @@ public class ScriptingLogicsModule extends LogicsModule {
     public FormAddress getFormAddress(String formId, String formName, String windowName) throws ScriptingErrorLog.SemanticErrorException {
         checks.checkFormAddress(formId, formName, windowName);
 
-        String formCanonicalName = null;
+        FormEntity form = null;
         if (formName != null)
-            formCanonicalName = findForm(formName).getCanonicalName();
+            form = findForm(formName);
 
-        return new FormAddress(formId, formCanonicalName, windowName != null ? getFormsWindowName(windowName) : null);
+        return new FormAddress(formId, form, windowName != null ? getFormsWindowName(windowName) : null);
     }
 
     public LAWithParams addScriptedCollapseExpandAProp(ComponentView component, boolean collapse) {

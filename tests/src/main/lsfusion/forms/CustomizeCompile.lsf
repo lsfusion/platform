@@ -56,6 +56,22 @@ testCcFormCode () {
     assertNull(extendCodeError(), 'A NULL form code kept the previous error');
 }
 
+// only the copy has n, so either name must see what the other adds
+testCcFormCodeFullName () {
+    compileFormExtendCode(ccFormName(), NULL, 'EXTEND FORM CustomizeCompile.ccForm OBJECTS n = INTEGER PANEL;\n' + ccFormProperties());
+    assertNull(extendCodeError(), 'ccForm did not see n added by the full name: ' + extendCodeError());
+
+    compileFormExtendCode(ccFormName(), NULL, ccFormObjects() + '\nEXTEND FORM CustomizeCompile.ccForm PROPERTIES VALUE(n)');
+    assertNull(extendCodeError(), 'EXTEND FORM by the full name did not see n: ' + extendCodeError());
+
+    compileFormExtendCode(ccFormName(), NULL, 'DESIGN CustomizeCompile.ccForm \{ caption = \'x\'; \}');
+    assertNull(extendCodeError(), 'DESIGN by the full name was refused: ' + extendCodeError());
+
+    compileFormExtendCode(ccFormName(), NULL, ccFormObjects() + '\nccShowCopy() \{ SHOW CustomizeCompile.ccForm OBJECTS n = 1 NOWAIT; \}');
+    assertNull(extendCodeError(), 'SHOW by the full name did not see n: ' + extendCodeError());
+    compileFormExtendCode(ccFormName(), NULL, NULL);
+}
+
 testCcConnectionCode () {
     compileConnectionExtendCode(ccBadConnCode());
     assertTrue(extendCodeError() LIKE '%ccNoSuchForm%', 'The error of the connection code should name the missing form');

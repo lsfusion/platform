@@ -94,7 +94,7 @@ public abstract class NavigatorElement implements NavigatorMappingInterface<Navi
 
     // the logics' element this one is a copy of, null for an element that is no copy. The customization of a connection
     // works on a copy of the logics' navigator (NavigatorEntity), as a customization of a form works on a copy of the
-    // form (FormEntity.customizeForm)
+    // form (FormEntity.getCustomizeForm)
     private final NavigatorElement customizeElement;
 
     protected NavigatorElement(String canonicalName) {

@@ -43,12 +43,12 @@ public class EvalUtils {
         }
     }
 
-    public static EvalScriptingLogicsModule evaluate(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, String declaration, final ImSet<Pair<LP, LogicsModule.LocalPropertyData>> locals, boolean prevEventScope, String script, boolean changesNavigator) {
+    public static EvalScriptingLogicsModule evaluate(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, FormEntity customizedForm, final ImSet<Pair<LP, LogicsModule.LocalPropertyData>> locals, boolean prevEventScope, String script, boolean changesNavigator) {
         String name = getUniqueName();
-        WrapResult wrapResult = wrapScript(BL, parentLM, namespace, require, priorities, declaration, script, name);
+        WrapResult wrapResult = wrapScript(BL, parentLM, namespace, require, priorities, customizedForm, script, name);
         
         String code = wrapResult.code;
-        EvalScriptingLogicsModule module = new EvalScriptingLogicsModule(BL.LM, BL, parentLM, code, changesNavigator);
+        EvalScriptingLogicsModule module = new EvalScriptingLogicsModule(BL.LM, BL, parentLM, customizedForm, code, changesNavigator);
         module.getErrLog().setLineNumberShift(wrapResult.additionalLines);
         // the module gets its name from its header, so an error before the header is parsed would have no module to point to
         module.getErrLog().setModuleId(name);
@@ -106,7 +106,7 @@ public class EvalUtils {
         }
     }
 
-    private static WrapResult wrapScript(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, String declaration, String script, String name) {
+    private static WrapResult wrapScript(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String namespace, String require, String priorities, FormEntity customizedForm, String script, String name) {
         StringBuilder strBuilder = new StringBuilder();
         strBuilder.append("MODULE ");
         strBuilder.append(name);
@@ -146,8 +146,8 @@ public class EvalUtils {
 
         // a statement the script is compiled after - the copy of the form a code customizes -, a line of its own : an
         // error of the script names the script's line
-        if(declaration != null) {
-            strBuilder.append(declaration);
+        if(customizedForm != null) {
+            strBuilder.append("FORM ").append(customizedForm.getName()).append(" EXTEND FORMS ").append(customizedForm.getCanonicalName());
             strBuilder.append(";\n");
             ++additionalLines;
         }

@@ -60,7 +60,7 @@ public class ResolveManager {
         
         groupResolver = new ElementResolver<>(LM, new ModuleGroupFinder());
         navigatorResolver = new ElementResolver<>(LM, new ModuleNavigatorElementFinder(LM));
-        formResolver = new ElementResolver<>(LM, new ModuleFormFinder());
+        formResolver = new ElementResolver<>(LM, new ModuleFormFinder(LM));
         windowResolver = new ElementResolver<>(LM, new ModuleWindowFinder(LM));
         tableResolver = new ElementResolver<>(LM, new ModuleTableFinder());
         classResolver = new ElementResolver<>(LM, new ModuleClassFinder());
