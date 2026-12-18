@@ -18,11 +18,10 @@ public abstract class ChangesController {
 
     protected abstract DBManager getDbManager();
 
-    public void regChange(ImSet<Property> changes, DataSession session) {
+    public void regGlobalChange(ImSet<Property> changes) {
         DBManager dbManager = getDbManager();
         if(dbManager != null)
             dbManager.registerChange(changes); // global changes (for async caches)
-        regLocalChange(changes, session); // local changes (for form synchronization in one connection)
     }
 
     public void flushStrong(ImSet<Pair<Property, ImMap<PropertyInterface, ? extends ObjectValue>>> changedPropKeys) {
@@ -35,7 +34,8 @@ public abstract class ChangesController {
         return getDbManager().readLazyValue(property, keys);
     }
 
-    protected void regLocalChange(ImSet<Property> changes, DataSession session) {}
+    // local changes (for form synchronization in one connection)
+    public void regLocalChange(ImSet<Property> changes, DataSession session) {}
 
     public ImSet<Property> update(DataSession session, ChangesObject form) { return SetFact.EMPTY(); }
 
