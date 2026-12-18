@@ -664,6 +664,10 @@ public class UiWebMCPIT extends UiTest {
         String refusal = callForm("changeProperty", "{\"property\":\"i.parent\",\"value\":\"z\"}");
         assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'parent' has no option \"z\""
                 + " among those the form offers - its filters may leave one out"));
+        // ... and the values its change would look up by text: it takes an option or the value to set
+        refusal = callForm("getValues", "{\"property\":\"i.parent\",\"value\":\"\",\"options\":{\"mode\":\"change\"}}");
+        assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'parent' is a selection, changed by its options:"
+                + " they are all in its select.list, its change taking one of them or the value to set"));
         refusal = callForm("changeProperty", "{\"property\":\"i.hiddenParent\",\"value\":null}");
         assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'hiddenParent' is a selection the form does not show now"));
 

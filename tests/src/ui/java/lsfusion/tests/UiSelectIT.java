@@ -254,7 +254,7 @@ public class UiSelectIT extends UiTest {
         view.waitFor("data.o.panelStatus.value === 'New'");
         String refusal = view.eval("(() => { try { controller.o.panelStatus.getValues('Do', {mode: 'change'}); return 'not refused'; }"
                         + " catch (e) { return e.message; } })()");
-        assertTrue(refusal, refusal.endsWith("'panelStatus' is a selection, changed by its options: they are all in its select.list"));
+        assertTrue(refusal, refusal.endsWith("'panelStatus' is a selection, changed by its options: they are all in its select.list, its change taking one of them or the value to set"));
         close(form);
     }
 
