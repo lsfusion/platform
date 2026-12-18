@@ -755,19 +755,25 @@ console.log('useSeekOnScroll');
         check('...and a current moved from outside is scrolled into view by that box', box.scrollTop === 60, box.scrollTop);
         check('...with nothing in the console', w.__errors.length === 0, JSON.stringify(w.__errors));
     }
-    {
-        const outer = node(null, scrolling), inner = node(outer, scrolling);
+    // The inner box scrolls the rows; the outer one, the view's own, stands at the top, or past the view's header, or
+    // past it and scrolled back a little since. Then the inner box grows to fit its rows as the outer one shrinks - React
+    // keeps every row mounted -, and the outer one takes the scrolling over from where it stands.
+    [[0], [30], [30, 10]].forEach(([at, since]) => {
+        const outer = node(null, { ...scrolling, scrollTop: at }), inner = node(outer, scrolling);
         const view = mount(outer, inner);
-        // The inner box grows to fit its rows as the outer one shrinks. React keeps every row mounted.
+        if (since != null) {
+            outer.scrollTop = since;
+            outer.fireScroll();
+        }
         inner.clientHeight = inner.scrollHeight;
         outer.clientHeight = 80;
         const row = view.rowNodes[0];
         row.getBoundingClientRect = () => ({ top: 150 - outer.scrollTop, bottom: 160 - outer.scrollTop });
         view.w.__resized(outer);
-        check('when the inner box stops scrolling the rows, the outer one shows and holds the current',
-            inner.style.overflowAnchor === undefined && outer.style.overflowAnchor === 'none'
-            && row.getBoundingClientRect().bottom === outer.clientHeight, outer.scrollTop);
-    }
+        check('when the inner box stops scrolling the rows, the outer one shows and holds the current: outer box at '
+            + [at, since].filter(v => v != null).join(' then '), inner.style.overflowAnchor === undefined
+            && outer.style.overflowAnchor === 'none' && row.getBoundingClientRect().bottom === outer.clientHeight, outer.scrollTop);
+    });
     {
         const view = mount(), { w, run, box } = view;
         const late = w.__observer; // the browser has a notice of the observer ready ...
@@ -896,7 +902,8 @@ console.log('useSeekOnScroll');
         let options = shape.options;
         let laid = [], top = 0, head = 0, scrolled = false, hidden = false;
         const root = node(null, { getClientRects() { return hidden ? [] : [this.rect]; } });
-        const box = node(root, { overflowY: 'auto', clientWidth: 100, clientHeight: client, rect: { top: 0, bottom: height } });
+        const box = node(root, { overflowY: 'auto', clientWidth: 100, clientHeight: client, rect: { top: 0, bottom: height },
+            getClientRects() { return hidden ? [] : [this.rect]; } });
         const rowsIn = shape.inner ? node(box, shape.inner) : box;
         const scrollTo = (v) => { // the browser keeps the scroll within the content
             const next = Math.max(0, Math.min(v, head + laid.length * rowHeight - box.clientHeight));
@@ -992,7 +999,8 @@ console.log('useSeekOnScroll');
                      box.clientWidth = width;
                      w.__resized(box);
                  },
-                 hide: (on) => { hidden = on; }, resized: (n) => w.__resized(n == null ? root : rowOf(n)), errors: w.__errors };
+                 hide: (on) => { hidden = on; }, resized: (n) => w.__resized(n == null ? root : rowOf(n)), errors: w.__errors,
+                 inner: rowsIn };
     };
     // by default a page of 50, rows 1..150 read, the first one current, the view drawn
     const opened = (shape = {}) => {
@@ -1062,6 +1070,15 @@ console.log('useSeekOnScroll');
         view.show(1, 30, 30);
         view.frame();
         check('dropping a filter that left no rows shows the current again instead of seeking away from it',
+            view.at(30) === 90 && view.seeks.length === 0, view.at(30) + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened({ count: 30, current: 30 });
+        view.show([], null); // the empty box clamps the scroll to 0 ...
+        view.resized(); // ... and a resize notice runs the frame step before the clamp's scroll event
+        view.show(1, 30, 30);
+        view.frame();
+        check("...also when the frame step comes before the clamp's scroll event",
             view.at(30) === 90 && view.seeks.length === 0, view.at(30) + ' ' + view.seeks.join());
     }
     {
@@ -1175,6 +1192,104 @@ console.log('useSeekOnScroll');
         view.frame();
         check('the same current after a re-read with no current does not pull the box back as the user scrolls',
             view.box.scrollTop === 100 && view.seeks.join() === '11', view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened({ current: 111 });
+        view.publish(1, 150, null); // a re-read with no current: nothing moves for a frame
+        view.frame();
+        view.publish(1, 150, 111);
+        view.frame();
+        view.resize(60);
+        checkShown('after a frame with no current, a shorter box still shows the current instead of seeking the edge',
+            view, 111, 50);
+    }
+    {
+        const view = opened({ current: 111 });
+        view.publish(101, 250, null); // the window shifts with no current, and the hook corrects the shift
+        view.frame();
+        view.publish(101, 250, 111);
+        view.frame();
+        view.resize(60);
+        checkShown('...also when the hook corrected a shift in that frame', view, 111, 50);
+    }
+    {
+        const view = opened({ current: 111 });
+        view.publish(1, 110, null); // a re-read with no current, and without 111: the box clamps, its anchor goes
+        view.frame();
+        view.publish(1, 150, 111);
+        view.frame();
+        check('a current back after a re-read without it is shown: the clamp in between is not the user\'s scroll',
+            view.box.scrollTop === 1010 && view.at(111) === 90 && view.seeks.length === 0,
+            view.box.scrollTop + ' ' + view.at(111) + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        view.publish(1, 150, null); // a re-read with no current
+        view.frame();
+        view.box.scrollTop = 100; // the user scrolls; a resize notice runs the frame step before the scroll event
+        view.resized();
+        view.publish(1, 150, 1);
+        view.resize(60);
+        view.frame();
+        check("a scroll while there is no current is the user's: a shorter box leaves the user's edge to the measure",
+            view.box.scrollTop === 100 && view.seeks.join() === '11', view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        view.publish(2, 150, null); // a re-read with no current, and without 1
+        view.frame();
+        view.box.scrollTop = 100; // the user scrolls, and the scroll event comes
+        view.scroll();
+        view.publish(1, 150, 1); // 1 is back, current, before the scroll settles
+        view.frame();
+        check("...also once its scroll event came, the current's row not drawn: the measure seeks the user's edge",
+            view.box.scrollTop === 100 && view.seeks.join() === '11', view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    // The rows fit the box at first; a re-read with no current overflows it, the user scrolls, and the current is back.
+    const fitFirst = (shape) => {
+        const view = windowed(shape);
+        view.show(1, 5, 5);
+        view.frame();
+        view.publish(1, 150, null);
+        view.frame();
+        view.scrollTo(100);
+        view.publish(1, 150, 5);
+        view.frame();
+        return view;
+    };
+    {
+        const view = fitFirst();
+        check("...also when the box did not scroll the rows before: the current is not pulled back to",
+            view.box.scrollTop === 100, view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = fitFirst({ inner: { overflowY: 'auto', clientHeight: 1500, scrollHeight: 1500 } });
+        check('...nor when an inner box nearer the rows always fits them', view.box.scrollTop === 100,
+            view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        // an inner box scrolls the rows; with no current, the last one still drawn, the user scrolls the outer box
+        const view = opened({ inner: { overflowY: 'auto', clientHeight: 200, scrollHeight: 1500 } });
+        view.publish(1, 150, null);
+        view.frame();
+        view.box.scrollTop = 100;
+        view.scroll();
+        view.inner.scrollHeight = 200; // a filter leaves rows that fit the inner box, the current back
+        view.publish(1, 20, 1);
+        view.frame();
+        check('...nor when the last current is still drawn as the user scrolls an outer box', view.box.scrollTop === 100,
+            view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        view.publish(1, 150, 111);
+        view.after(0); // the hook shows 111; its scroll event is still to come ...
+        view.hide(true); // ... when the view is hidden
+        view.frame();
+        view.hide(false);
+        view.resize(60);
+        checkShown("the hook's own scroll that comes while the view is hidden is not the user's when it is shown again",
+            view, 111, 50);
     }
     {
         const view = opened();
