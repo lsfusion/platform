@@ -11,6 +11,7 @@ import lsfusion.server.physics.dev.i18n.LocalizedString;
 public class RegularFilterEntity extends IdentityEntity<RegularFilterEntity, GroupObjectEntity> {
     public transient FilterEntity filter;
     public LocalizedString name;
+    public String script; // the text of its condition as the code writes it, null where no code declares the filter
     public InputBindingEvent keyInputEvent;
     public boolean showKey;
     public InputBindingEvent mouseInputEvent;
@@ -23,13 +24,14 @@ public class RegularFilterEntity extends IdentityEntity<RegularFilterEntity, Gro
         return "filter";
     }
 
-    public RegularFilterEntity(IDGenerator ID, String sID, FilterEntity filter, LocalizedString name,
+    public RegularFilterEntity(IDGenerator ID, String sID, FilterEntity filter, LocalizedString name, String script,
                                InputBindingEvent keyInputEvent, boolean showKey,
                                InputBindingEvent mouseInputEvent, boolean showMouse) {
         super(ID, sID, null);
 
         this.filter = filter;
         this.name = name;
+        this.script = script;
         this.keyInputEvent = keyInputEvent;
         this.showKey = showKey;
         this.mouseInputEvent = mouseInputEvent;
@@ -41,6 +43,7 @@ public class RegularFilterEntity extends IdentityEntity<RegularFilterEntity, Gro
         super(src, mapping);
 
         name = src.name;
+        script = src.script;
         keyInputEvent = src.keyInputEvent;
         showKey = src.showKey;
         mouseInputEvent = src.mouseInputEvent;

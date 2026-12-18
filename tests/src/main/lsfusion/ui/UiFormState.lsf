@@ -170,3 +170,26 @@ uiFsNoteLastSeed (STRING[20] note) { uiFsNoteLast() <- note; APPLY; }
 // back to none - the server's
 uiFsZone (STRING[30] zone) { defaultUserTimezone() <- zone; APPLY; }
 uiFsZoneBack () { defaultUserTimezone() <- NULL; APPLY; }
+
+// a filter group of a list, extended by a filter of its own
+FORM uiFsFilters 'Filter group'
+    PROPERTIES() uiFsKeep
+    OBJECTS i = UiFsItem PAGESIZE 0
+    PROPERTIES(i) name = uiFsName
+    FILTERS uiFsShown(i)
+    ORDERS name
+    FILTERGROUP dated
+        FILTER 'Dated' uiFsMoment(i)
+        FILTER 'Undated' NOT uiFsMoment(i)
+;
+
+EXTEND FORM uiFsFilters
+    EXTEND FILTERGROUP dated
+        FILTER 'Small'   uiFsQty(i)  <  10
+;
+
+NAVIGATOR {
+    uiFs {
+        NEW uiFsFilters;
+    }
+}

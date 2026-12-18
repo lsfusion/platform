@@ -41,6 +41,22 @@ public class UiFormStateIT extends UiTest {
         assertTrue(platform, platform.contains("\"rows\":[{\"key\":"));
     }
 
+    // a filter's condition as the form's code writes it, at the index of its caption, whoever draws the filter group -
+    // that of a filter EXTEND FILTERGROUP adds too, the code's own spaces kept
+    @Test
+    public void theStateGivesTheConditionsOfAFilterGroup() throws Exception {
+        String[] items = seed();
+        for (String name : new String[] {"UiFormState.uiFsPlatform", "UiFormState.uiFsReact"}) {
+            Locator form = keep(name, items);
+            assertEquals(name, "[\"uiFsQty(i) > 10\"]", kept.value("JSON.stringify(i.filterGroups.big.conditions)"));
+            close(form);
+        }
+        Locator form = keep("UiFormState.uiFsFilters", items);
+        assertEquals("[[\"Dated\",\"Undated\",\"Small\"],[\"uiFsMoment(i)\",\"NOT uiFsMoment(i)\",\"uiFsQty(i)  <  10\"]]",
+                kept.value("JSON.stringify([i.filterGroups.dated.filters, i.filterGroups.dated.conditions])"));
+        close(form);
+    }
+
     // what the state gives a call takes back as it is, whoever draws the form: a row's key - the current row, the row
     // of a change, the node of a tree to open -, a date and time to the millisecond, a property's FILTER by its name, a
     // filter group by its name and the index of a filter, the sortings and the user filters as they are listed, and a

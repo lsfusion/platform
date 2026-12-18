@@ -1,5 +1,6 @@
 package lsfusion.server.logics.form.interactive.design.filter;
 
+import lsfusion.base.BaseUtils;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.logics.form.ObjectMapping;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.ServerSerializationPool;
@@ -35,6 +36,7 @@ public class RegularFilterView extends IdentityView<RegularFilterView, RegularFi
     public void customSerialize(ServerSerializationPool pool, DataOutputStream outStream) throws IOException {
         String name = ThreadLocalContext.localize(entity.name);
         pool.writeString(outStream, name);
+        pool.writeString(outStream, BaseUtils.substring(entity.script, 10000));
         pool.writeObject(outStream, entity.keyInputEvent);
         outStream.writeBoolean(entity.showKey);
         pool.writeObject(outStream, entity.mouseInputEvent);

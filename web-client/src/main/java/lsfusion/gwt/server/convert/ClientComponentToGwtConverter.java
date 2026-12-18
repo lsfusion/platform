@@ -199,6 +199,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         GRegularFilter filter = new GRegularFilter();
         filter.ID = clientFilter.ID;
         filter.caption = clientFilter.caption;
+        filter.script = clientFilter.script;
         if (clientFilter.keyInputEvent != null)
             filter.bindingEvents.add(bindingConverter.convertBinding(clientFilter.keyInputEvent));
         filter.showKey = clientFilter.showKey;

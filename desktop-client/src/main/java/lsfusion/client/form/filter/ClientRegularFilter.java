@@ -13,6 +13,7 @@ import static lsfusion.client.base.SwingUtils.getEventCaption;
 public class ClientRegularFilter extends ClientIdentityObject {
 
     public String caption = "";
+    public String script;
     public InputBindingEvent keyInputEvent;
     public boolean showKey;
     public InputBindingEvent mouseInputEvent;
@@ -33,6 +34,7 @@ public class ClientRegularFilter extends ClientIdentityObject {
 
     public void customDeserialize(ClientSerializationPool pool, DataInputStream inStream) throws IOException {
         caption = pool.readString(inStream);
+        script = pool.readString(inStream);
 
         keyInputEvent = pool.readObject(inStream);
         showKey = inStream.readBoolean();

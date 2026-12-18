@@ -13,6 +13,7 @@ public class GRegularFilter implements Serializable {
     public int ID;
 
     public String caption;
+    public String script;
     public ArrayList<GInputBindingEvent> bindingEvents = new ArrayList<>();
     public boolean showKey;
     public boolean showMouse;

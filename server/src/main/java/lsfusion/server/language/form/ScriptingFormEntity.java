@@ -850,7 +850,7 @@ public class ScriptingFormEntity {
                 LM.getErrLog().emitFilterWithoutObjectsError(LM.getParser(), filterGroup.getSID(), info.caption.toString());
             RegularFilterEntity filter = new RegularFilterEntity(form.genID, null,
                     new FilterEntity(form.addPropertyObject(info.property, mappingObjects), true),
-                    info.caption, keyInputEvent, info.showKey, mouseInputEvent, info.showMouse);
+                    info.caption, info.script, keyInputEvent, info.showKey, mouseInputEvent, info.showMouse);
             filterGroup.addFilter(filter, info.isDefault, version);
             if (extend) {
                 FormView richDesign = form.view;
@@ -1019,10 +1019,11 @@ public class ScriptingFormEntity {
         boolean showMouse;
         LP property;
         ImOrderSet<String> mapping;
+        String script;
         boolean isDefault;
 
         public RegularFilterInfo(LocalizedString caption, String keyEvent, boolean showKey, String mouseEvent, boolean showMouse,
-                                 LP property, ImOrderSet<String> mapping, boolean isDefault) {
+                                 LP property, ImOrderSet<String> mapping, String script, boolean isDefault) {
             this.caption = caption;
             this.keyEvent = keyEvent;
             this.showKey = showKey;
@@ -1030,6 +1031,7 @@ public class ScriptingFormEntity {
             this.showMouse = showMouse;
             this.property = property;
             this.mapping = mapping;
+            this.script = script;
             this.isDefault = isDefault;
         }
     }

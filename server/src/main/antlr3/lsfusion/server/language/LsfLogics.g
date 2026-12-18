@@ -1594,7 +1594,7 @@ formRegularFilterDeclaration returns [RegularFilterInfo filter]
             ('SHOW' | 'HIDE' { if(isMouseEvent) showMouse = false; else showKey = false; })?
             )* setDefault=filterSetDefault
         {
-            $filter = new RegularFilterInfo($caption.val, keyEvent, showKey, mouseEvent, showMouse, $fd.property, $fd.mapping, $setDefault.isDefault);
+            $filter = new RegularFilterInfo($caption.val, keyEvent, showKey, mouseEvent, showMouse, $fd.property, $fd.mapping, $fd.text, $setDefault.isDefault);
         }
     ;
 	

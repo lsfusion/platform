@@ -10,6 +10,7 @@ import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.filter.GFilterGroupController;
+import lsfusion.gwt.client.form.filter.GRegularFilter;
 import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.filter.user.GFilter;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
@@ -360,14 +361,22 @@ public class GFormState {
             }
         return filters;
     }
-    // ... and its filter groups - or the form level's (null): of filters on no object -, by their names
+    // ... and its filter groups - or the form level's (null): of filters on no object -, by their names, as a view's
+    // entry of one is, and each filter's condition as the form's code writes it, by the index of its caption - none of
+    // a filter no code declares
     private JavaScriptObject writeFilterGroups(GGroupObject group) {
         JavaScriptObject filterGroups = newBareObject();
         for (GRegularFilterGroup filterGroup : model.regularFilterGroups)
             if (filterGroup.groupObject == group && filterGroup.name != null) {
                 GFilterGroupController controller = form.getFilterGroupController(filterGroup);
-                if (controller != null) // a filter group with no filters has none, nor a view of either kind
-                    setField(filterGroups, filterGroup.name, writeFilterGroup(filterGroup, controller.getFilter()));
+                if (controller != null) { // a filter group with no filters has none, nor a view of either kind
+                    JavaScriptObject entry = writeFilterGroup(filterGroup, controller.getFilter());
+                    JavaScriptObject conditions = emptyArray();
+                    for (GRegularFilter filter : filterGroup.filters)
+                        push(conditions, filter.script);
+                    setField(entry, "conditions", conditions);
+                    setField(filterGroups, filterGroup.name, entry);
+                }
             }
         return filterGroups;
     }
