@@ -475,10 +475,19 @@ public abstract class TextBasedCellEditor extends InputBasedCellEditor {
                                     PValue rawValue = PValue.escapeSeparator(suggestion.getRawValue(), compare);
                                     String rawString = PValue.getStringValue(rawValue);
                                     rawSuggestions.add(rawString);
+                                    String displayString = PValue.getStringValue(suggestion.getDisplayValue());
                                     suggestionList.add(new PopupMenuItemValue() {
                                         @Override
                                         public String getDisplayString() {
-                                            return PValue.getStringValue(suggestion.getDisplayValue());
+                                            // a value with a tag is drawn as markup: of data, in the rich text
+                                            // editor's formats only - in a span, so that it is drawn as markup
+                                            // when none of its tags is kept
+                                            return containsHtmlTag(displayString) ? "<span>" + sanitizeHtml(displayString) + "</span>" : displayString;
+                                        }
+
+                                        @Override
+                                        public String getTooltipString() {
+                                            return displayString;
                                         }
 
                                         @Override
