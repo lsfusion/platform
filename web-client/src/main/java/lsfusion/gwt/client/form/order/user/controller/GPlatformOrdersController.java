@@ -18,9 +18,8 @@ public final class GPlatformOrdersController implements GTableController.OrdersE
     private final GUserOrdersController userOrders;
     private final GTableController rows;
     private final GOrdersView view;
-    // what the chips show now: the orders and their captions
-    private List<Pair<Column, Boolean>> shownOrders;
-    private List<String> shownCaptions;
+    // what the chips show now: each order's column with its caption, and its direction
+    private List<Pair<Pair<Column, String>, Boolean>> shownOrders;
 
     public GPlatformOrdersController(GFormLayout layout, GOrders orders, GTableController rows, GUserOrdersController userOrders) {
         this.userOrders = userOrders;
@@ -33,24 +32,21 @@ public final class GPlatformOrdersController implements GTableController.OrdersE
     // chips are rebuilt only when what they show changes, so a click is not lost to a delta that changed nothing here
     public void updateOrders() {
         List<Pair<Column, String>> columns = rows.getOrderColumns();
-        List<Pair<Column, Boolean>> orders = new ArrayList<>();
-        List<String> captions = new ArrayList<>();
+        List<Pair<Pair<Column, String>, Boolean>> orders = new ArrayList<>();
         userOrders.forEachOrder((column, ascending) -> {
             if (!column.property.noSort)
                 for (Pair<Column, String> shown : columns)
                     if (shown.first.equals(column)) {
-                        orders.add(new Pair<>(shown.first, ascending));
-                        captions.add(shown.second);
+                        orders.add(new Pair<>(shown, ascending));
                         break;
                     }
         });
-        if (orders.equals(shownOrders) && captions.equals(shownCaptions))
+        if (orders.equals(shownOrders))
             return;
         shownOrders = orders;
-        shownCaptions = captions;
         view.clearOrders();
-        for (int i = 0; i < orders.size(); i++)
-            view.addOrder(orders.get(i).first, captions.get(i), orders.get(i).second);
+        for (Pair<Pair<Column, String>, Boolean> order : orders)
+            view.addOrder(order.first.first, order.first.second, order.second);
     }
     public void showMenu() {
         view.clearMenu();
