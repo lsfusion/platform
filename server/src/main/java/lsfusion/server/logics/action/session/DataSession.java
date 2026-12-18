@@ -2136,13 +2136,16 @@ public class DataSession extends ExecutionEnvironment implements SessionChanges,
             commitTransaction();
         } finally {
             registerClassRemove.removed(removedClasses, getTimestamp());
+
+            // a commit that failed may have been done : the values the server keeps are dropped all the same
+            changes.regGlobalChange(changedProps);
+
+            changes.flushStrong(changedPropKeys);
         }
 
         registerClassRemove.checked(checkedTimestamp);
 
-        changes.regChange(changedProps, this);
-
-        changes.flushStrong(changedPropKeys);
+        changes.regLocalChange(changedProps, this);
 
         restartFinal(false, changedProps, keepProps);
 
