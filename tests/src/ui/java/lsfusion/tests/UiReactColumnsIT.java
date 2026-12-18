@@ -13,8 +13,9 @@ public class UiReactColumnsIT extends UiTest {
     private final View board = view("window.uiRcState", "");
 
     // the entry lists a column per row of the column group, with its caption, and a row carries a cell per column; the
-    // member changes the cell it names, on the server too, and has to name the column; a sorting names a column; a
-    // column its SHOWIF hides goes, with its cells
+    // member changes the cell it names, on the server too, and has to name the column, and so does the form's
+    // changeProperty, the column named with the property; a sorting names a column; a column its SHOWIF hides goes,
+    // with its cells
     @Test
     public void aViewDrawsAPropertyByColumn() throws Exception {
         String s = seed();
@@ -34,15 +35,19 @@ public class UiReactColumnsIT extends UiTest {
         assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"11", "12"});
         assertEquals("controller.i.qty.change(): 'qty' is grouped in columns: name the column - one of its entry's `columns`,"
                 + " its objects handle, its key, or its objects' values, {k}", board.syncRefusal("controller.i.qty.change(1, data.i.list[0])"));
+        board.call("controller.form.changeProperty({property: 'i.qty', column: data.i.qty.columns[1].objectValues}, data.i.list[0], 13)");
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-B", "13");
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-A", "11");
+        assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"11", "13"});
 
         board.call("controller.i.orders.change([{property: 'qty', column: data.i.qty.columns[1], desc: true}])");
-        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 12
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 13
         board.waitFor("data.i.orders.length === 1 && data.i.orders[0].property === 'qty' && data.i.orders[0].column === data.i.qty.columns[1].key");
 
         board.call("controller.uiRcHideA.exec()");
         assertThat(form.locator(".ui-rc-caption")).hasText(new String[] {s + "-B"});
         assertThat(rows.nth(0).locator(".ui-rc-qty")).hasText(new String[] {"22"});
-        assertThat(rows.nth(1).locator(".ui-rc-qty")).hasText(new String[] {"12"});
+        assertThat(rows.nth(1).locator(".ui-rc-qty")).hasText(new String[] {"13"});
         close(form);
     }
 

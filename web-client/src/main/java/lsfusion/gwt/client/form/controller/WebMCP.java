@@ -630,11 +630,13 @@ public class WebMCP {
         return {
             changeObject: { takes: ['group', 'row', 'options'], optional: ['options'],
                 does: "Make `row` the current row of the group, the one `changeProperty` and `getValues` take when given none. Where the group's rows are a grid, not a tree's, `row` is also `{to: 'home'}` or `{to: 'end'}`, the first or the last row, and `options.selection` says what becomes of the selected rows: `start` (the default) selects none, `extend` the rows up to this one, `keep` leaves them." },
-            changeProperty: { takes: ['property', 'row', 'value'], optional: ['row', 'value'],
-                does: "Set the property's value in `row` (the current row when none): `value`, `null` for none; with no `value` at all, start its change as a click does - an action is run. A property drawn as a selection (a list, buttons, a drop-down, a lookup input) takes the option's text as the page shows it (its HTML if shown so), several values an array; only options the page has are picked, of a lookup input its picked ones only. Such a property is refused in rows a list view draws, in a panel for a `row` other than the current one, and while the form does not show it. A property grouped in columns is refused.",
-                // the controller's method takes (property, value) and (property, row, value): no row is no argument
+            changeProperty: { takes: ['property', 'row', 'value', 'column'], optional: ['row', 'value', 'column'],
+                does: "Set the property's value in `row` (the current row when none): `value`, `null` for none; with no `value` at all, start its change as a click does - an action is run. A property drawn as a selection (a list, buttons, a drop-down, a lookup input) takes the option's text as the page shows it (its HTML if shown so), several values an array; only options the page has are picked, of a lookup input its picked ones only. Such a property is refused in rows a list view draws, in a panel for a `row` other than the current one, and while the form does not show it. For a property grouped in columns, give its `column`: a selection's value is refused in a column the form does not show.",
+                // the controller's method takes (property, value) and (property, row, value) - no row is no argument -,
+                // the property named with its column, {property, column}, where the call gives one
                 call: function (form, controller, given, row) {
-                    return row != null ? controller.changeProperty(given.property, row, given.value) : controller.changeProperty(given.property, given.value);
+                    var property = given.column != null ? { property: given.property, column: given.column } : given.property;
+                    return row != null ? controller.changeProperty(property, row, given.value) : controller.changeProperty(property, given.value);
                 } },
             getValues: { alone: true, takes: ['property', 'row', 'value', 'options'], optional: ['row', 'options'],
                 // ... and this one the row among its options, options of another shape the controller refuses; its

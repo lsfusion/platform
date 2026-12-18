@@ -1663,7 +1663,7 @@ public class UiWebMCPIT extends UiTest {
         String description = (String) page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".description");
         assertTrue(description, description.contains("- `changeOrders(table, orders)` — ") && description.contains("- `export(table)` — "));
         // ... one it can do without in brackets
-        assertTrue(description, description.contains("- `changeProperty(property[, row][, value])` — ") && description.contains("- `getStatistics(group, type[, property][, column])` — "));
+        assertTrue(description, description.contains("- `changeProperty(property[, row][, value][, column])` — ") && description.contains("- `getStatistics(group, type[, property][, column])` — "));
     }
 
     @Test

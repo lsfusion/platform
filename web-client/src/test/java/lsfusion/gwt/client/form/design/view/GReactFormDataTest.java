@@ -7484,7 +7484,7 @@ public class GReactFormDataTest extends GWTTestCase {
         for (String name : Arrays.asList("panel", "missing"))
             assertEquals("controller.items.properties.change(): '" + name + "' is no column of 'items' to make current: a property or action drawn in"
                     + " its rows now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now", refusedWith(properties, "change", name));
-        assertEquals("controller.items.properties.change(): takes the name of the column, as a string, or {property, column}", refusedWith(properties, "change", parse("5")));
+        assertEquals("controller.items.properties.change(): takes the name of a column, as a string, or {property, column}", refusedWith(properties, "change", parse("5")));
         f.apply(drop(f.price));
         assertRefusal("controller.items.properties.change(): 'price' is no column of 'items' to make current", refusedWith(properties, "change", "price"));
         // a column the grid's keys skip, which the platform's grid does not make current either (DataGrid.isFocusable)

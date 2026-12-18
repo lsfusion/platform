@@ -4160,17 +4160,27 @@ public class GReactFormData {
             property.forColumnGroupRows(columnKey, (columnGroup, row) -> verbs.changeCurrentObject(columnGroup, row, null, null));
         });
     }
-    private static final String GRID_COLUMN_FIELDS = "property,column";
+    // a property named by its name, or with its column, {property, column} - a grid's column (readGridColumn), a cell's
+    // of the classic changeProperty (readClassicProperty): the name ...
+    private static final String COLUMN_FIELDS = "property,column";
+    private static String readColumnName(String errorPrefix, JavaScriptObject target, String what) {
+        if (isJSString(target))
+            return JSValueConverter.toString(target);
+        if (!isJSObject(target))
+            throw refusal(errorPrefix + "takes the name of " + what + ", as a string, or {property, column}");
+        return readAuthorObject(errorPrefix, target, what, COLUMN_FIELDS);
+    }
+    // ... and the column, none with a name alone
+    private static JavaScriptObject getNamedColumn(JavaScriptObject target) {
+        return isJSString(target) ? null : getOwnField(target, COLUMN);
+    }
     // the column a call names, whoever draws the rows: its property - the group's one property of the name, as a state
     // names one (readOneProperty) -, by the name itself, or by {property, column}, which a property grouped in COLUMNS
     // has to be named by, its `column` named as a row is (readColumn); one the user can move to
     private int readGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, JavaScriptObject target) {
-        boolean string = isJSString(target);
-        if (!string && !isJSObject(target))
-            throw refusal(errorPrefix + "takes the name of the column, as a string, or {property, column}");
-        String name = string ? JSValueConverter.toString(target) : readAuthorObject(errorPrefix, target, "a column", GRID_COLUMN_FIELDS);
+        String name = readColumnName(errorPrefix, target, "a column");
         GPropertyDraw property = readOneProperty(form, errorPrefix, group, name);
-        JavaScriptObject column = string ? null : getOwnField(target, COLUMN);
+        JavaScriptObject column = getNamedColumn(target);
         if (property != null && property.hasColumnGroupObjects() != GwtClientUtils.isUndefinedOrNull(column)) {
             Predicate<GGroupObjectValue> isColumn = property.hasColumnGroupObjects() ? readColumn(property, column, form) : null;
             for (int i = 0, size = grid.getColumnCount(); i < size; i++)
@@ -5338,16 +5348,14 @@ public class GReactFormData {
         }
         return property;
     }
-    // ... and as the classic changeProperty itself takes it: not a property grouped in COLUMNS - one cell per (row,
-    // column), where that call names a row and guesses which of its arguments is one, so it would land on whatever
-    // column is current, a real cell nobody named. A view changes such a property by its member, which names the
-    // column
-    public static GPropertyDraw readClassicProperty(GForm form, String errorPrefix, String name) {
-        GPropertyDraw property = readFormProperty(form, errorPrefix, name);
-        if (property.hasColumnGroupObjects())
-            throw refusal(errorPrefix + "'" + property.integrationSID + "' is grouped in columns - it is one cell"
-                    + " per row AND column, and this names a row: change it by its member, change(value, row, column)");
-        return property;
+    // ... and as the classic changeProperty itself takes it: by the name, or by {property, column}, as a grid's column
+    // is named (readGridColumn). A property grouped in COLUMNS is one cell per (row, column), and that call names the
+    // row and guesses which of its arguments is one, so the column is named with the property, never among those
+    // arguments, by the rule every call names one by (readColumnKey), among the columns the form has of the property -
+    // those its SHOWIF hides too, as the call changes a property the form hides
+    public Column readClassicProperty(String errorPrefix, JavaScriptObject target) {
+        GPropertyDraw property = readFormProperty(form, errorPrefix, readColumnName(errorPrefix, target, "a property"));
+        return new Column(property, readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), getNamedColumn(target)));
     }
     // ... and a row given with a name of the form level, which has no rows: a mistake, said with the way to name a row
     public static RuntimeException noRowsOfFormLevel(String errorPrefix, String name) {

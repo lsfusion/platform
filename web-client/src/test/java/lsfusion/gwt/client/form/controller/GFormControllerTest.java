@@ -1077,10 +1077,9 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(limits[0], limits[1]);
         assertEquals(rows[0], rows[1]);
     }
-    // ... and says nothing of a change of it - what a change of it is, the question it asks first, the kind of value it
-    // takes -, which no call of the page's agent makes: changeProperty names a row, not a column (readClassicProperty);
-    // a property not in columns says it
-    public void testTheStateSaysNothingOfAChangeOfAPropertyInColumns() {
+    // ... and says what a change of it is, the question it asks first, the kind of value it takes, as of a property not
+    // in columns: the page's agent changes it, changeProperty naming its column with it (readClassicProperty)
+    public void testTheStateSaysAChangeOfAPropertyInColumns() {
         FiltersForm filters = new FiltersForm(false);
         filters.form.sessionID = "stateColumnsChange";
         filters.inColumns(false);
@@ -1096,13 +1095,67 @@ public class GFormControllerTest extends GWTTestCase {
         GFormController controller = filters.controller();
         filters.deliverColumns(controller);
         JavaScriptObject properties = field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "properties");
-        JavaScriptObject price = field(properties, "price");
-        assertEquals("\"input\"", jsonStringify(field(price, "change")));
-        assertEquals("\"Sure?\"", jsonStringify(field(price, "askConfirm")));
-        assertEquals("\"string\"", jsonStringify(field(price, "changeType")));
-        for (String name : new String[] {"perKind", "limit"})
-            for (String fact : new String[] {"change", "askConfirm", "changeType"})
-                assertNull(name + "." + fact, jsonStringify(field(field(properties, name), fact)));
+        for (String name : new String[] {"price", "perKind", "limit"}) {
+            JavaScriptObject property = field(properties, name);
+            assertEquals(name, "\"input\"", jsonStringify(field(property, "change")));
+            assertEquals(name, "\"Sure?\"", jsonStringify(field(property, "askConfirm")));
+            assertEquals(name, "\"string\"", jsonStringify(field(property, "changeType")));
+        }
+    }
+    // the form's changeProperty changes a property grouped in COLUMNS named with its column, {property, column}: the
+    // cell of the row given - or of the current one - in that column, named by its key or its objects' values, one its
+    // SHOWIF hides too, as a property the form hides is changed; refused, saying why: the name alone of such a property,
+    // a column of any other, a column the form has none of, a field it does not know
+    public void testChangePropertyChangesAPropertyInColumnsByItsColumn() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.form.sessionID = "classicColumns" + (++changesForms);
+        filters.inColumns(false);
+        filters.platformRows();
+        for (GPropertyDraw property : Arrays.asList(filters.perKind, filters.limit, filters.price)) {
+            property.hasChangeAction = true;
+            property.asyncExecMap = Collections.emptyMap();
+            property.externalChangeType = GIntegerType.instance;
+        }
+        filters.deliver(true);
+        ChangeServer edits = new ChangeServer(filters.controller(), filters.perKind);
+        server = edits;
+        GFormController controller = edits.controller;
+        filters.deliverColumns(controller); // kinds 7 and 8, 7 the current one, 8 hidden by the SHOWIFs
+        DataGrid.flushUpdateDOM(); // the platform's table draws its cells, which a change says it waits in
+        JavaScriptObject form = controller.controller;
+        GGroupObjectValue one = new GGroupObjectValue(filters.group.ID, 1), two = new GGroupObjectValue(filters.group.ID, 2),
+                seven = new GGroupObjectValue(filters.columnKinds.ID, 7), eight = new GGroupObjectValue(filters.columnKinds.ID, 8);
+
+        call(form, "changeProperty", parse("{\"property\": \"items.perKind\", \"column\": 8}"), parse("\"2\""), parse("5"));
+        call(form, "changeProperty", parse("{\"property\": \"items.perKind\", \"column\": {\"kinds\": 7}}"), parse("6"));
+        call(form, "changeProperty", parse("{\"property\": \"items.limit\", \"column\": \"8\"}"), parse("9"));
+        assertEquals(3, edits.actions.size());
+        assertCellChange(edits.actions.get(0), filters.perKind, GGroupObjectValue.getFullKey(two, eight), 5);
+        assertCellChange(edits.actions.get(1), filters.perKind, GGroupObjectValue.getFullKey(one, seven), 6);
+        assertCellChange(edits.actions.get(2), filters.limit, GGroupObjectValue.getFullKey(one, eight), 9);
+
+        String prefix = "controller.form.changeProperty('items.perKind'): ";
+        assertEquals(prefix + "'perKind' is grouped in columns: name the column - one of its entry's `columns`, its objects handle,"
+                + " its key, or its objects' values, {kinds}", refusalOf(() -> call(form, "changeProperty", "items.perKind", parse("5"))));
+        assertEquals(prefix + "'perKind' is grouped in columns: that is no column the form shows of it now - one of its entry's"
+                + " `columns`, its objects handle, its key, or its objects' values, {kinds}",
+                refusalOf(() -> call(form, "changeProperty", parse("{\"property\": \"items.perKind\", \"column\": 9}"), parse("5"))));
+        assertEquals(prefix + "unknown field 'colum'; a property has property, column",
+                refusalOf(() -> call(form, "changeProperty", parse("{\"property\": \"items.perKind\", \"colum\": 7}"), parse("5"))));
+        assertEquals("controller.form.changeProperty('items.price'): 'price' is not grouped in columns, so there is no column to name",
+                refusalOf(() -> call(form, "changeProperty", parse("{\"property\": \"items.price\", \"column\": 7}"), parse("\"2\""), parse("5"))));
+        assertEquals("controller.form.changeProperty(): takes the name of a property, as a string, or {property, column}",
+                refusalOf(() -> call(form, "changeProperty", parse("7"), parse("5"))));
+        assertEquals(3, edits.actions.size()); // none of them sent
+    }
+    // ... a cell's change, as a change of its value sends it: the property, its cell's full key, the value pushed
+    private static void assertCellChange(Action<?> action, GPropertyDraw property, GGroupObjectValue fullKey, int value) {
+        ExecuteEventAction request = (ExecuteEventAction) action;
+        assertEquals(GEditBindingMap.CHANGE, request.actionSID);
+        assertEquals(1, request.propertyIds.length);
+        assertEquals(property.ID, request.propertyIds[0]);
+        assertEquals(fullKey, request.fullKeys[0]);
+        assertValue(value, ((GPushAsyncInput) request.pushAsyncResults[0]).result.getPValue());
     }
     // ... and of one grouped in COLUMNS of two groups, the first of which the form has no rows of - none got yet, as of a
     // grid not shown, or none at all -, no column, as the server has no cell of it (GPropertyDraw.getColumnKeys): no
@@ -1135,7 +1188,7 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
     // ... and it has what a React view is given of it: of each column of its entry, of each cell of a row - with no
-    // column hidden, which a view lists none of -, but what a change of it is, which no call of the agent makes
+    // column hidden, which a view lists none of -, and what a change of it is, which changeProperty makes by its column
     public void testTheStateHasWhatAReactViewIsGivenOfAPropertyInColumns() {
         // (pending, captions, colors delivered: deliverColumns)
         FiltersForm filters = new FiltersForm(false);
@@ -1143,7 +1196,7 @@ public class GFormControllerTest extends GWTTestCase {
         for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
             column.cellType = column.valueType;
         for (GPropertyDraw inColumns : Arrays.asList(filters.perKind, filters.limit)) { // a change, which a view's member
-            inColumns.hasChangeAction = true;                                            // makes and the agent does not
+            inColumns.hasChangeAction = true;                                            // makes, and the agent
             inColumns.asyncExecMap = Collections.emptyMap();
             inColumns.externalChangeType = GIntegerType.instance;
             inColumns.askConfirm = true;
@@ -1206,10 +1259,6 @@ public class GFormControllerTest extends GWTTestCase {
             contextMenu: "the events of its context menu a view's member runs (exec): the page's tools take no event",
             quickFilter: "what typing on the column filters by, for a view's own keys: the page's tools state conditions by name",
             highlightDuplicate: "how the platform's grid shows a cell of the row above's value, for a view's own drawing: no call takes it"
-        };
-        var inColumnsOnly = { // ... of the entry of a property grouped in COLUMNS
-            change: "what a change of it is: the page's agent changes no such property - changeProperty names no column",
-            askConfirm: "the same, the question a change of it asks"
         };
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
@@ -1274,7 +1323,7 @@ public class GFormControllerTest extends GWTTestCase {
                         }
                     });
                 } else if (names.indexOf(field) >= 0)
-                    entry(field, value, state.properties[field], value.columns ? Object.assign({}, columnOnly, inColumnsOnly) : columnOnly);
+                    entry(field, value, state.properties[field], columnOnly);
                 else if (field in state.filterGroups)
                     same(field, value, state.filterGroups[field]);
                 else if (field === 'filter') {
@@ -4455,11 +4504,7 @@ public class GFormControllerTest extends GWTTestCase {
 
             assertEquals(1, edits.actions.size());
             ExecuteEventAction request = (ExecuteEventAction) edits.actions.get(0);
-            assertEquals(GEditBindingMap.CHANGE, request.actionSID);
-            assertEquals(1, request.propertyIds.length);
-            assertEquals(rows.qty.ID, request.propertyIds[0]);
-            assertEquals(rows.two, request.fullKeys[0]);
-            assertValue(7, ((GPushAsyncInput) request.pushAsyncResults[0]).result.getPValue());
+            assertCellChange(request, rows.qty, rows.two, 7);
             assertSame(one, assertRowRenderer(controller, rows, rows.one, hostOne, 1));
             assertSame(two, assertRowRenderer(controller, rows, rows.two, hostTwo, 7));
 
@@ -5408,9 +5453,8 @@ public class GFormControllerTest extends GWTTestCase {
         };
         return controller;
     }
-    // a row named beside a property grouped in COLUMNS - as the page's tool names one for getValues, beside the column
-    // its options name - is read as beside any property: only the classic changeProperty refuses such a property
-    // (readClassicProperty)
+    // a row named beside a property grouped in COLUMNS - as the page's tool names one for getValues and changeProperty,
+    // beside the column its options or the property's name name - is read as beside any property
     public void testARowBesideAPropertyInColumnsIsRead() {
         GForm form = form("columnsRow");
         GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");

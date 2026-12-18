@@ -123,7 +123,6 @@ import static lsfusion.gwt.client.base.GwtSharedUtils.getFromDoubleMap;
 import static lsfusion.gwt.client.base.GwtSharedUtils.putToDoubleNativeMap;
 import static lsfusion.gwt.client.form.design.view.GReactFormData.controllerPrefix;
 import static lsfusion.gwt.client.form.design.view.GReactFormData.noRowsOfFormLevel;
-import static lsfusion.gwt.client.form.design.view.GReactFormData.readClassicProperty;
 import static lsfusion.gwt.client.form.design.view.GReactFormData.readFormProperty;
 import static lsfusion.gwt.client.base.GwtSharedUtils.removeFromDoubleMap;
 import static lsfusion.gwt.client.form.property.cell.GEditBindingMap.isChangeEvent;
@@ -487,7 +486,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // change event run there -, so a row's key there is never read as a value (the guess reads one argument alone)
         controller.changeProperty = function (property, object, value) {
             var three = arguments.length > 2;
-            return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty('" + property + "')",
+            return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty",
                     three && object === undefined ? null : object, three && value === undefined ? @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED : value);
         };
         controller.activate = function () {
@@ -521,27 +520,31 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     // the (object, value) guess and the dispatch behind the CLASSIC changeProperty - the classic grid view's, which
     // forwards a property that is none of its own columns to it (#1655), and the form's controller's (addFormVerbs),
-    // each quoting the call as it is made. A react view's members guess nothing: their arguments come in a fixed order
-    // (GReactFormData.ReactPropertyEntry)
+    // each giving its method, the call quoted with it and the name of the property - of {property, column}, its
+    // `property` (GReactFormData.readClassicProperty) -, which is read once, for the guess and the change. A react
+    // view's members guess nothing: their arguments come in a fixed order (GReactFormData.ReactPropertyEntry)
     public final JavaScriptObject classicChangeProperty = initChangeProperty();
     private native JavaScriptObject initChangeProperty() /*-{
         var thisObj = this;
         var UNDEFINED = @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED;
-        //   (target, surface)                - exec the property/action on the current row
-        //   (target, surface, value)         - set the value on the current row
-        //   (target, surface, row)           - exec it on that row
-        //   (target, surface, row, value)    - set the value on that row
-        return function (target, surface, object, value) {
+        //   (target, method)                - exec the property/action on the current row
+        //   (target, method, value)         - set the value on the current row
+        //   (target, method, row)           - exec it on that row
+        //   (target, method, row, value)    - set the value on that row
+        return function (target, method, object, value) {
+            var name = target !== null && typeof target === 'object' ? target.property : target;
+            var surface = method + "(" + (typeof name === 'string' ? "'" + name + "'" : "") + ")"; // what is no name quoted as none
+            var named = thisObj.@GFormController::readClassicProperty(*)(surface, target);
             if (object !== undefined) {
                 // one argument: decided by it ALONE, so the same argument always means the same
                 if (value === undefined)
-                    if (thisObj.@GFormController::isClassicChangeObject(*)(surface, target, object))
+                    if (thisObj.@GFormController::isClassicChangeObject(*)(surface, named, object))
                         value = UNDEFINED; // a row -> exec on it
                     // anything else (a value, or a bare key: they are indistinguishable) -> set on the current row
                     else { value = object; object = null; }
             } else { value = UNDEFINED; object = null; } // no argument -> exec on the current row
             object = object === undefined ? null : object;
-            return thisObj.@GFormController::classicChangeProperty(*)(surface, target, object, value);
+            return thisObj.@GFormController::classicChangeProperty(*)(surface, named, object, value);
         };
     }-*/;
 
@@ -842,40 +845,30 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         });
     }
 
-    // the row a classic call names, once it is known WHOSE row it has to be - null: nobody's (a form-level property, or
-    // a name drawn on several groups). A data row or a raw handle carries its objects, and then has to be a row of that
-    // group - in a TREE a row of a group BELOW passes, its key being the path down to it, as a member's row does
-    // (GReactFormData.ReactColumnPropertyEntry.getMemberKey). A KEY is read before it (resolveClassicObject,
-    // GReactFormData.readKeyRow)
-    private GGroupObjectValue resolveGroupObject(String surface, GGroupObject group, JavaScriptObject objectOrKey, String noGroup) {
-        if (GwtClientUtils.isUndefinedOrNull(objectOrKey)) // raw JS key: a numeric 0 key reads as null under Java == null (GWT falsy-primitive collapse)
-            return null;
+    // the row a classic call names, of the group it has to be of. A data row or a raw handle carries its objects, and
+    // then has to be a row of that group - in a TREE a row of a group BELOW passes, its key being the path down to it, as
+    // a member's row does (GReactFormData.ReactColumnPropertyEntry.getMemberKey). A KEY is read before it
+    // (resolveClassicObject, GReactFormData.readKeyRow)
+    private GGroupObjectValue resolveGroupObject(String surface, GGroupObject group, JavaScriptObject objectOrKey) {
         GGroupObjectValue objectKey = GGroupObjectValue.resolveObject(objectOrKey);
         if (objectKey == null)
-            throw refusal(controllerPrefix(surface) + (group != null
-                    ? "expects a row of '" + group.getSID() + "', its objects handle, or its key"
-                    : "the object argument is not a data row or an objects handle; pass one of those" + noGroup));
-        if (group != null && !objectKey.isEmpty() && group.filterRowKeys(objectKey) == null)
+            throw refusal(controllerPrefix(surface) + "expects a row of '" + group.getSID() + "', its objects handle, or its key");
+        if (!objectKey.isEmpty() && group.filterRowKeys(objectKey) == null)
             throw refusal(controllerPrefix(surface) + "that row is not a row of '" + group.getSID() + "'");
         return objectKey;
     }
-    // ... and the row a classic name is given: one of the group its prefix names - a bare name names a property of the
-    // form level, which has no rows, so a row given with it is a mistake
-    private GGroupObjectValue resolveClassicObject(String surface, String property, JavaScriptObject objectOrKey) {
-        if (GwtClientUtils.isUndefinedOrNull(objectOrKey)) // no row given: nothing for the name to settle
-            return null;
-        int dot = property.lastIndexOf('.'); // the same one split readClassicProperty reads the name with
-        if (dot <= 0)
-            throw noRowsOfFormLevel(controllerPrefix(surface), property);
-        GGroupObject group = form.getGroupObject(property.substring(0, dot));
+    // ... and the row a property a classic name names is given: one of its group, the one its name's prefix names - a
+    // bare name names a property of the form level, which has no rows, so a row given with it is a mistake
+    private GGroupObjectValue resolveClassicObject(String surface, GPropertyDraw property, JavaScriptObject objectOrKey) {
+        if (GwtClientUtils.isUndefinedOrNull(objectOrKey)) // no row given, the current one - nothing for the name to settle
+            return GGroupObjectValue.EMPTY;
+        GGroupObject group = property.groupObject;
+        if (group == null)
+            throw noRowsOfFormLevel(controllerPrefix(surface), property.integrationSID);
         // ... or by its key, as the form's state gives it, where the row is what the argument is: before a value, or of an
         // action - a key alone, before none, is the value of a property (isChangeObject)
-        GGroupObjectValue row = group != null ? GReactFormData.readKeyRow(this, controllerPrefix(surface), group, objectOrKey) : null;
-        return row != null ? row : resolveGroupObject(surface, group, objectOrKey, "");
-    }
-
-    private static GGroupObjectValue getControllerColumnKey(GGroupObjectValue objectKey) {
-        return objectKey != null ? objectKey : GGroupObjectValue.EMPTY; // null object => the current object
+        GGroupObjectValue row = GReactFormData.readKeyRow(this, controllerPrefix(surface), group, objectOrKey);
+        return row != null ? row : resolveGroupObject(surface, group, objectOrKey);
     }
 
     // the 2-arg changeProperty(property, X) guess — WHICH form is the call, (property, value) or (property, object)?
@@ -896,39 +889,46 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             return true;
         return draw.isAction();
     }
-    public boolean isClassicChangeObject(String surface, String name, JavaScriptObject object) {
-        GPropertyDraw property = readClassicProperty(form, controllerPrefix(surface), name);
+    // the property, and its column, a classic call names (GReactFormData.readClassicProperty) - refused: an unknown or
+    // ambiguous name, a column that is none of the property's -, read once for the guess and the change
+    public Column readClassicProperty(String surface, JavaScriptObject target) {
+        return reactData.readClassicProperty(controllerPrefix(surface), target);
+    }
+    public boolean isClassicChangeObject(String surface, Column named, JavaScriptObject object) {
+        GPropertyDraw property = named.property;
         // a row for a property of the form level, which has none: refused here, before the guess reads it as the value
         if (property.groupObject == null && GGroupObjectValue.resolveObject(object) != null)
-            throw noRowsOfFormLevel(controllerPrefix(surface), name);
+            throw noRowsOfFormLevel(controllerPrefix(surface), property.integrationSID);
         return isChangeObject(property, object);
     }
     // the CLASSIC grid view's stringly-typed changeProperty, which forwards a property that is none of its own
     // columns (#1655). It has its OWN entry rather than a flag on the one above, because it is another surface with
     // another rule: it names the whole FORM, member or no member, as it always has - that API is older than this one
-    // and is not a shortcut for its members. So it is the one call left that finds what it changes by a name.
-    // A value is set as a member sets it (GReactFormData.changeCell): of a selection, by the options it picks among
-    // those of the cell, which the property's controller has while the form shows it - a table's keeps them for its own
-    // cells alone, and a panel has those of its group's current object only
-    public JavaScriptObject classicChangeProperty(String surface, String name, JavaScriptObject objectOrKey, JavaScriptObject value) {
+    // and is not a shortcut for its members. So it is the one call left that finds what it changes by a name - and,
+    // of a property grouped in COLUMNS, the column with it, {property, column}: the row, given or the current one, in
+    // that column. A value is set as a member sets it (GReactFormData.changeCell): of a selection, by the options it
+    // picks among those of the cell, which the property's controller has while the form shows it - a table's keeps them
+    // for its own cells alone, and a panel has those of its group's current object only
+    public JavaScriptObject classicChangeProperty(String surface, Column named, JavaScriptObject objectOrKey, JavaScriptObject value) {
         String errorPrefix = controllerPrefix(surface);
-        GPropertyDraw property = readClassicProperty(form, errorPrefix, name); // refused: an unknown or ambiguous name
-        GGroupObjectValue key = getControllerColumnKey(resolveClassicObject(surface, name, objectOrKey));
+        GPropertyDraw property = named.property;
+        GGroupObjectValue row = resolveClassicObject(surface, property, objectOrKey); // empty: the current object
+        GGroupObjectValue key = GGroupObjectValue.getFullKey(row, named.columnKey);
         return GReactFormData.changeCell(this, errorPrefix, property, key, getCellChangeSID(property, !isUndefined(value)), value, () -> {
             GPropertyController controller = getPropertyController(property);
             if (controller instanceof GTableController)
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection drawn in the rows of a table, whose"
                         + " options only the table's own cells have: a call cannot pick one");
-            if (!controller.isPropertyShown(property))
+            if (!controller.isPropertyShown(property) || !controller.isColumnShown(property, named.columnKey))
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection the form does not show now, so its"
                         + " options are not on the page");
             if (key.hasUnreadObject()) // a row the client has not read (GUnreadObject): no view has its options
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, whose options the page has in the"
                         + " rows the form has only");
-            if (!property.isList && !key.isEmpty()) { // a row named, the group's own key of it - a tree's path down to it
+            if (!property.isList && !row.isEmpty()) { // a row named, the group's own key of it - a tree's path down to it
                 GGroupObject group = property.groupObject;
-                GGroupObjectValue row = group.getRowKey(key), current = getGroupController(group).getSelectedKey();
-                if (row == null || current == null || !row.equals(group.getRowKey(current)))
+                GGroupObjectValue rowKey = group.getRowKey(row), current = getGroupController(group).getSelectedKey();
+                if (rowKey == null || current == null || !rowKey.equals(group.getRowKey(current)))
                     throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection drawn in a panel, which has the"
                             + " options of the current object of '" + group.getSID() + "' only: make the row the current one first");
             }
