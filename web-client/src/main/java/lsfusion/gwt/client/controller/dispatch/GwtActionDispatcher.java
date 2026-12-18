@@ -157,8 +157,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     }
     // ... what a controller's call's Promise is to be settled with: its result - no / a null value is undefined, a JS 0 /
     // false / "" a value, which Java's == null takes for none -, or its failure, whether a call waits for it: every
-    // refusal of the request kept, in order - a batch's request may be refused for several of its requests -, the
-    // Error the last one's
+    // refusal of the request kept, in order - a batch's request may be refused for several of its requests
+    // (RemoteForm.delayUserInteraction), each by its index there -, the Error the last one's
     private void keepResult(long requestIndex, JavaScriptObject result) {
         RequestPromise promise = requestPromises.get(requestIndex);
         if (promise != null)
@@ -170,6 +170,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             return false;
         String message = action.message.isEmpty() ? "Cancelled" : action.message; // an exception without a message
         JavaScriptObject refusal = newObject();
+        setField(refusal, "batchIndex", toJSNumber(action.batchIndex));
         setField(refusal, "message", message);
         setField(refusal, "cancelled", action.cancelled);
         if (promise.refusals == null)

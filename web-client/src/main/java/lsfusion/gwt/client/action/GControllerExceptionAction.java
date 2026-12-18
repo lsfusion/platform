@@ -4,13 +4,15 @@ package lsfusion.gwt.client.action;
 public class GControllerExceptionAction extends GControllerCallbackAction {
     public String message;
     public boolean cancelled;
+    public Integer batchIndex;
 
     @SuppressWarnings("UnusedDeclaration")
     public GControllerExceptionAction() {}
 
-    public GControllerExceptionAction(String message, boolean cancelled) {
+    public GControllerExceptionAction(String message, boolean cancelled, Integer batchIndex) {
         this.message = message;
         this.cancelled = cancelled;
+        this.batchIndex = batchIndex;
     }
 
     @Override

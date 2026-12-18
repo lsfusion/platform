@@ -4021,9 +4021,6 @@ public class GReactFormData {
         setField(object, "maxLength", toJSNumber(statistics.maxLength));
         return object;
     }
-    private static Double toJSNumber(Number number) {
-        return number != null ? number.doubleValue() : null;
-    }
     // by the class alone: a cell of a string property named `image` comes as the image its value names, a statistic as
     // the string; and null, not the false a BOOLEAN's cell converts null to - a BOOLEAN has no least value
     private static JavaScriptObject writeValue(GValueFormat format, GPropertyDraw property, Serializable value) {

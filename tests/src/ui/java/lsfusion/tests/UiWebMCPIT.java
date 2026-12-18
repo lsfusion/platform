@@ -663,6 +663,43 @@ public class UiWebMCPIT extends UiTest {
         assertThat(picked).hasText("b");
     }
 
+    // ... in a batch the answer names each call the server refused, the changes before it and after it made
+    @Test
+    public void theClientToolNamesTheCallsTheServerRefusesInABatch() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItem");
+        Locator picked = form.locator("[lsfusion-container='PROPERTY(parent)'] select option:checked");
+        assertThat(picked).hasText("a");
+        String a = row(form, "rowName", "a").getAttribute("lsfusion-row");
+        assertEquals("{}", callForm("changeObject", "{\"group\":\"r\",\"row\":\"" + a + "\"}"));
+        String self = "{\"property\":\"i.inputParent\",\"value\":\"c\"}";
+        String refused = CLIENT_TOOL + " error: The server refused `batch[1]` (changeProperty): " + INPUT_CANCELLED + ".";
+        assertEquals(refused + " The other calls were made.", callFormMethods(
+                "changeProperty", "{\"property\":\"i.inputParent\",\"value\":\"b\"}",
+                "changeProperty", self,
+                "changeProperty", "{\"property\":\"r.panelParent\",\"row\":\"" + a + "\",\"value\":\"c\"}"));
+        assertEquals("b", call("lsfusion_eval", parentOf("c"), VALUES));
+        assertEquals("c", call("lsfusion_eval", parentOf("a"), VALUES));
+
+        // picking the option already picked sends nothing: requests 0 and 1 belong to calls 1 and 2
+        assertThat(picked).hasText("b");
+        assertEquals(refused + " The server refused `batch[2]` (changeProperty): " + INPUT_CANCELLED + ". The other calls were made.", callFormMethods(
+                "changeProperty", "{\"property\":\"i.parent\",\"value\":\"b\"}",
+                "changeProperty", self,
+                "changeProperty", "{\"property\":\"i.inputParent\",\"value\":\"z\"}"));
+
+        // ... and a call the page refuses stops the later ones even when the server refuses an earlier one
+        String stopped = callFormMethods(
+                "changeProperty", self,
+                "changeProperty", "{\"property\":\"i.parent\",\"value\":\"z\"}",
+                "changeProperty", "{\"property\":\"i.inputParent\",\"value\":\"a\"}");
+        assertTrue(stopped, stopped.startsWith(CLIENT_TOOL + " error: The server refused `batch[0]` (changeProperty): " + INPUT_CANCELLED
+                + ". `batch[1]` (changeProperty) failed: ") && stopped.contains("'parent' has no option \"z\"")
+                && stopped.endsWith(". The calls before it were sent, in one request. The calls after it were not made."));
+        assertEquals("b", call("lsfusion_eval", parentOf("c"), VALUES));
+    }
+
     // a property drawn as a selection - its cell the options, its change a pick of one of them, as the page's element of
     // it sends (select.js) - takes the text of the option as the page shows it, as a member's change does: the parent of
     // the item c picked among the items, and then none; a text no option has is refused, and so is the same selection
@@ -1051,12 +1088,13 @@ public class UiWebMCPIT extends UiTest {
 
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.quantity\",\"row\":" + far + ",\"value\":7}"));
         assertEquals("7", call("lsfusion_eval", quantity, VALUES));
-        // ... in a batch: the server refusing a row the call alone, the batch's other calls made
+        // ... in a batch: the answer names the call whose row the server refused, the batch's other calls made
+        String reason = "the call names no row of group 'i' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now";
         String refusedInBatch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + far + ",\"value\":8}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + hidden + ",\"value\":1}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"row\":" + n400 + ",\"value\":3}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.touch\",\"row\":" + far + "}}],\"form\":{}}");
-        assertTrue(refusedInBatch, refusedInBatch.startsWith(CLIENT_TOOL + " error: ") && refusedInBatch.contains("the call names no row of group 'i' the form shows"));
+        assertEquals(CLIENT_TOOL + " error: The server refused `batch[1]` (changeProperty): " + reason + ". The other calls were made.", refusedInBatch);
         assertEquals("8", call("lsfusion_eval", quantity, VALUES));
         assertEquals("3", call("lsfusion_eval", String.format(quantityOf, "n400"), VALUES));
         assertNotEquals("1", call("lsfusion_eval", String.format(quantityOf, "hidden"), VALUES));
@@ -1069,13 +1107,12 @@ public class UiWebMCPIT extends UiTest {
         int fewer = Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, far, "n", ""), length));
         assertEquals(fewer + 3, Integer.parseInt(call(CLIENT_TOOL, String.format(lookup, far, "n", "\"count\":3"), length)));
         String noRow = call(CLIENT_TOOL, String.format(lookup, hidden, "", ""));
-        assertTrue(noRow, noRow.startsWith(CLIENT_TOOL + " error: ") && noRow.endsWith("the call names no row of group 'i' the form shows: its list,"
-                + " as its filters leave it, has no such row, or the form does not show the list now"));
+        assertTrue(noRow, noRow.startsWith(CLIENT_TOOL + " error: ") && noRow.endsWith(reason));
         String batch = call(CLIENT_TOOL, "{\"batch\":[{\"method\":\"changeObject\",\"args\":{\"group\":\"i\",\"row\":" + far + "}},"
                 + "{\"method\":\"changeProperty\",\"args\":{\"property\":\"i.quantity\",\"value\":8}}],\"form\":{}}");
         assertEquals(CLIENT_TOOL + " error: `batch[0]` (changeObject) failed: '" + far + "' names a row of group 'i' the client has not read, which becomes"
                 + " the current one when the server answers: a call beside a group takes it alone, not in `batch`. The calls after it were not made.", batch);
-        String refused = CLIENT_TOOL + " error: the call names no row of group 'i' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now";
+        String refused = CLIENT_TOOL + " error: " + reason;
         String before = state(current, "answer => answer.groups.i.current.key");
         for (String none : new String[] {hidden, "0"})
             assertEquals(refused, callForm("changeObject", "{\"group\":\"i\",\"row\":" + none + "}"));

@@ -2406,9 +2406,9 @@ public class GFormControllerTest extends GWTTestCase {
     // silent as one the user cancelled.
     public void testACancellationNoCallWaitsForShowsNoError() {
         GFormActionDispatcher dispatcher = new GFormActionDispatcher(changes().controller);
-        dispatcher.execute(new GControllerExceptionAction("the input is cancelled", true));
+        dispatcher.execute(new GControllerExceptionAction("the input is cancelled", true, 0));
         assertFalse(closeDialog("the input is cancelled"));
-        dispatcher.execute(new GControllerExceptionAction("the change failed", false));
+        dispatcher.execute(new GControllerExceptionAction("the change failed", false, 0));
         assertTrue(closeDialog("the change failed"));
     }
 
@@ -2423,12 +2423,12 @@ public class GFormControllerTest extends GWTTestCase {
         ArrayList<String> settled = new ArrayList<>();
         then(batchRejection(promise), (JavaScriptObject answer) -> settled.add(jsonStringify(answer)), error -> fail(error));
         delayTestFinish(5000);
-        changes.answer(0, true, new GControllerExceptionAction("no such row", false));
+        changes.answer(0, true, new GControllerExceptionAction("no such row", false, 0));
         inTurn(() -> {
             assertTrue(settled.isEmpty());
-            changes.answer(1, false, new GControllerExceptionAction("input cancelled", true));
+            changes.answer(1, false, new GControllerExceptionAction("input cancelled", true, 1));
         }, () -> {
-            assertEquals(Collections.singletonList("[\"input cancelled\",true,[[\"no such row\",false],[\"input cancelled\",true]]]"), settled);
+            assertEquals(Collections.singletonList("[\"input cancelled\",true,[[0,\"no such row\",false],[1,\"input cancelled\",true]]]"), settled);
             finishTest();
         });
     }
@@ -2439,19 +2439,19 @@ public class GFormControllerTest extends GWTTestCase {
         ArrayList<String> settled = new ArrayList<>();
         then(batchRejection(promise), (JavaScriptObject answer) -> settled.add(jsonStringify(answer)), error -> fail(error));
         delayTestFinish(5000);
-        changes.answer(0, true, new GControllerExceptionAction("no such row", false));
+        changes.answer(0, true, new GControllerExceptionAction("no such row", false, 0));
         inTurn(() -> {
             assertTrue(settled.isEmpty());
             changes.callbacks.get(1).onFailure(new RuntimeException("the continuation failed"));
         }, () -> {
-            assertEquals(Collections.singletonList("[\"the continuation failed\",false,[[\"no such row\",false]]]"), settled);
+            assertEquals(Collections.singletonList("[\"the continuation failed\",false,[[0,\"no such row\",false]]]"), settled);
             closeDialog("the continuation failed");
             finishTest();
         });
     }
     private static native JavaScriptObject batchRejection(JavaScriptObject promise) /*-{
         return promise.then(null, function (error) {
-            return [error.message, error.cancelled, error.refusals.map(function (refusal) { return [refusal.message, refusal.cancelled]; })];
+            return [error.message, error.cancelled, error.refusals.map(function (refusal) { return [refusal.batchIndex, refusal.message, refusal.cancelled]; })];
         });
     }-*/;
 

@@ -723,6 +723,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public boolean isBatching() {
         return dispatcher.isBatching();
     }
+    // ... and how many requests it holds so far (WebMCP)
+    public int getBatchSize() {
+        return dispatcher.getBatchSize();
+    }
 
     // ===== custom-controller mutation helpers (CUSTOM REACT + any form-level custom component): a member holds the
     // state of what it changes and reads what a call names from it (GReactFormData), handing the edit over at once -

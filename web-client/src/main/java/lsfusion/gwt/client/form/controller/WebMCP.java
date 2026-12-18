@@ -453,15 +453,22 @@ public class WebMCP {
             var failed = null, made = false;
             var batch = context.controller.batch(function () {
                 made = true;
-                for (var index = 0; index < calls.length && failed == null; index++)
+                for (var index = 0; index < calls.length && failed == null; index++) {
                     try {
                         invokeMethod(context, calls[index]);
                     } catch (e) {
                         failed = { index: index, message: e.message };
                     }
+                    // a call may make several requests or none (a selection sends the options that change), and
+                    // what it made before a throw goes too: the server refuses a request, the answer names its call
+                    calls[index].end = form.@GFormController::getBatchSize()();
+                }
             });
+            function callName(index) {
+                return "`batch[" + index + "]` (" + calls[index].name + ")";
+            }
             function local(sent) {
-                var said = ["`batch[" + failed.index + "]` (" + calls[failed.index].name + ") failed: " + failed.message + "."];
+                var said = [callName(failed.index) + " failed: " + failed.message + "."];
                 if (failed.index > 0)
                     said.push(sent);
                 if (failed.index + 1 < calls.length)
@@ -475,6 +482,18 @@ public class WebMCP {
             }, function (e) {
                 if (!made) // the batch refused before any call is made - a form closed -: the refusal is the answer
                     throw e;
+                if (e.refusals != null) { // the calls the server refused, each named - the others made, where there are any
+                    var said = e.refusals.map(function (refusal) {
+                        var index = calls.findIndex(function (call) { return call.end > refusal.batchIndex; });
+                        calls[index].refused = true;
+                        return "The server refused " + callName(index) + ": " + refusal.message + ".";
+                    });
+                    if (failed != null)
+                        said.push(local("The calls before it were sent, in one request."));
+                    else if (calls.some(function (call) { return !call.refused; }))
+                        said.push("The other calls were made.");
+                    throw new Error(said.join(' '));
+                }
                 var stopped = "What the server made before the failure stays done, nothing is taken back.";
                 throw new Error(failed != null ? local("The calls before it were sent, in one request, which the server failed: " + e.message + ". " + stopped)
                         : "The server failed the calls' request: " + e.message + ". " + stopped);
@@ -499,7 +518,7 @@ public class WebMCP {
             name: CLIENT,
             description: "Call a method of the application's client, where the user works - of an open form: what the user does with its tables, sortings, filters and values -, or of the navigator; done in what the user sees. Or read what the client has, `state`.\n\n" +
                 "`method` names the method, `args` its arguments by their names, as listed below; with `form` a method of the form `form` addresses, `{}` being the one the user is in, with no `form` the navigator's. A method answers `{result}`, `{}` for changes alone. A refusal says why. A call that waits for the user - a form an action opened, a question, a message - or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer and answers a question it asks.\n\n" +
-                "`batch`, with `form`, in place of `method` and `args`: calls of the form's methods, `[{method, args}]`, whose changes go to the server in one request, in their order; the answer is `{}`. A call sees the earlier calls' changes as the page has them before the server answers: a row is one the form showed, or one named beside a property by its key or objects' values; one the server finds (`changeObject` to `{to}`) is not current yet. Called alone: " + aloneMethods + ". An unknown method, one called alone, or an argument unknown or left out refuses the whole batch before any call is made; a call refused as it is made stops the later ones, the error naming it; the earlier ones' changes are sent. A failure on the server is the request's; what was made before it stays done.\n\n" +
+                "`batch`, with `form`, in place of `method` and `args`: calls of the form's methods, `[{method, args}]`, whose changes go to the server in one request, in their order; the answer is `{}`. A call sees the earlier calls' changes as the page has them before the server answers: a row is one the form showed, or one named beside a property by its key or objects' values; one the server finds (`changeObject` to `{to}`) is not current yet. Called alone: " + aloneMethods + ". An unknown method, one called alone, or an argument unknown or left out refuses the whole batch before any call is made; a call refused as it is made stops the later ones, the error naming it; the earlier ones' changes are sent. The server's refusals name their calls. A failure on the server is the request's; what was made before it stays done.\n\n" +
                 "`state` alone reads it at once, `{state}`; it changes nothing. Beside `method` or `batch`, on success the answer adds the form's `state` when done, the navigator's with no `form` or once the form is closed.\n\n" +
                 "**Names in a form**, as `state` gives them: `group`, `tree`, `filterGroup` and `container` (of the design) by their names; `table`, a group's table, by the group's name, or a tree; `tab`, a container that is a tab, or a property or a table that is one, `PROPERTY(name)` or `GRID(group)` - tabs and collapsing containers in the state's `components`. The page shows them in `lsfusion-container` (`GRID(group)`, `GRID(TREE tree)`, `FILTERGROUP(filterGroup)`, a container's name), a tab's in `lsfusion-tab`. A `property` is as `lsfusion-property` on its cells, header and field shows it: `group.property`, or `property` of no group; beside its `group`, and in a group's table's sortings and conditions, the part after the group; in a tree's, whole.\n\n" +
                 "**Rows.** `row` is a row of `group`, beside a `property` of its group: its key, a string or a number - a `key` of the group's `rows` in `state`, a row element's `lsfusion-row` (its `lsfusion-group` the group), a `key` `getValues` answers -, a row the form has; or its objects' values, `{object: value}`, as `objectValues` give them - of an object of a custom class its id. By objects' values a call takes any row of a list group, not in a tree nor a pivot, its filters leave, though the client may not have it: the server finds it, and refuses the call where the list has none or is not shown now (hidden, or updated by hand) - in `batch`, that call alone. `changeObject` to a row the client does not have makes it current when the server answers, so it is called alone, and a property drawn as a selection is not set in it.\n\n" +

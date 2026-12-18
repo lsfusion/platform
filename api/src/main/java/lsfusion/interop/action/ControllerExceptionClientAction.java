@@ -8,6 +8,9 @@ public class ControllerExceptionClientAction extends ControllerCallbackClientAct
 
     public final String message;
     public final boolean cancelled;
+    // the request refused among those of a batch, set as the form delays the action (RemoteForm), null for a request
+    // sent apart
+    public Integer batchIndex;
 
     public ControllerExceptionClientAction(String message, boolean cancelled) {
         this.message = message;

@@ -256,7 +256,7 @@ public class ClientActionToGwtConverter extends ObjectConverter {
 
     @Converter(from = ControllerExceptionClientAction.class)
     public GControllerExceptionAction convertAction(ControllerExceptionClientAction action) {
-        return new GControllerExceptionAction(action.message, action.cancelled);
+        return new GControllerExceptionAction(action.message, action.cancelled, action.batchIndex);
     }
 
     @Converter(from = AsyncGetRemoteChangesClientAction.class)

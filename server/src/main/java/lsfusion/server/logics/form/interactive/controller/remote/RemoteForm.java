@@ -733,6 +733,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         }
     }
 
+    // the index of the request of a batch being made, null while none is: a call's refusal names it (delayUserInteraction)
+    private Integer currentBatchIndex;
+
     // the requests a BatchRequest kind holds, one or several - every client sends them so -, made in their order: one
     // processing, one answer - a request that fails stops the rest, and what those before it changed stays in the
     // session. Each is made by its body, a method of BatchRequest.Requests taking the stack it runs on: not a remote
@@ -740,8 +743,15 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     @Override
     public ServerResponse executeBatch(long requestIndex, long lastReceivedRequestIndex, List<BatchRequest> requests) throws RemoteException {
         return processPausableRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
-            for (BatchRequest request : requests)
-                makeBatchRequest(stack, request.getClass().getSimpleName(), request);
+            int index = 0;
+            try {
+                for (BatchRequest request : requests) {
+                    currentBatchIndex = index++;
+                    makeBatchRequest(stack, request.getClass().getSimpleName(), request);
+                }
+            } finally {
+                currentBatchIndex = null;
+            }
         });
     }
 
@@ -1121,6 +1131,15 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 return;
         }
         delayUserInteraction(action);
+    }
+
+    // a refusal is of one request of the batch, whether the form refuses a row here or an input refuses a value
+    // (InputAction.resolveValues): the client knows which call made that request
+    @Override
+    public void delayUserInteraction(ClientAction action) {
+        if (action instanceof ControllerExceptionClientAction)
+            ((ControllerExceptionClientAction) action).batchIndex = currentBatchIndex;
+        super.delayUserInteraction(action);
     }
 
     public Object requestUserInteraction(ClientAction action) {

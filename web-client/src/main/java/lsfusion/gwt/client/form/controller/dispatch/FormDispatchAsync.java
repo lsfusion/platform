@@ -55,6 +55,10 @@ public class FormDispatchAsync extends RemoteDispatchAsync {
         return batch != null;
     }
 
+    public int getBatchSize() {
+        return batch.size();
+    }
+
     // ... begun: the index its request is sent with returned, as a request's is when it is made
     public long startBatch() {
         batch = new ArrayList<>();

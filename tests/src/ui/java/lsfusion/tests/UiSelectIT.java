@@ -171,7 +171,7 @@ public class UiSelectIT extends UiTest {
                 + " controller.o.properties.change('checkedRow', {selection: 'start'}); })");
         view.answer("controller.o.paste('Done')");
         view.waitFor("data.o.list[0].checkedRow.value === 'Done'");
-        assertEquals(Arrays.asList(true, INPUT_CANCELLED), view.value("controller.o.paste('Lost').catch(e => [e.cancelled, e.message])"));
+        assertEquals(Arrays.asList(true, INPUT_CANCELLED, null), view.value("controller.o.paste('Lost').catch(e => [e.cancelled, e.message, e.refusals[0].batchIndex])"));
         assertEquals(INPUT_CANCELLED, view.rejection("controller.o.paste('Nope')"));
         save(form);
         check("UiSelect.uiSelectCheckCheckedStatus", orders[0], "Done");

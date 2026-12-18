@@ -2353,6 +2353,10 @@ public class GwtClientUtils {
     }-*/;
     // ... and a value that may be none, null then: a Java field never set is undefined in compiled JS
     public static native void setFieldOrNull(JavaScriptObject object, String field, Object value)/*-{ object[field] = value == null ? null : value; }-*/;
+    // ... a number that may be none, as setField takes it: a Double - not an Integer, which JSNI does not unbox -, or null
+    public static Double toJSNumber(Number number) {
+        return number != null ? number.doubleValue() : null;
+    }
     public static native void deleteField(JavaScriptObject object, String field)/*-{ delete object[field]; }-*/;
     // ... and a flag: true while it is set, no field while it is not
     public static native void setFlag(JavaScriptObject object, String field, boolean flag)/*-{
