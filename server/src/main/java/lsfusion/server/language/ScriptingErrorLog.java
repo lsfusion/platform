@@ -50,6 +50,8 @@ public class ScriptingErrorLog {
     }
 
     private final StringWriter errWriter = new StringWriter();
+    // what the writer holds does not tell it : the semantic errors a batch recovers are written there too
+    private boolean syntaxError;
     private String moduleId = "";
     private int lineNumberShift = 0;
     
@@ -63,6 +65,10 @@ public class ScriptingErrorLog {
     
     public void write(String s) {
         errWriter.write(s);
+    }
+
+    public boolean hasSyntaxError() {
+        return syntaxError;
     }
 
     public String toString() {
@@ -126,7 +132,9 @@ public class ScriptingErrorLog {
         return parser.getCurrentParser().self.getPath().substring(1);
     }
 
+    // the parser and the lexer report here what is not of the grammar
     public void displayRecognitionError(BaseRecognizer parser, ScriptParser scriptParser, String errorType, String[] tokenNames, RecognitionException e) {
+        syntaxError = true;
         String msg = parser.getErrorMessage(e, tokenNames);
         parser.emitErrorMessage(getRecognitionErrorText(scriptParser,  errorType, msg, e));
     }

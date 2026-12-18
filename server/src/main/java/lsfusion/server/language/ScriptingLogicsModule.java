@@ -389,14 +389,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         } catch (Exception e) {
             String errString = getErrorsDescription();
             if (e instanceof RecognitionException || !errString.isEmpty())
-                throw new ScriptParsingException(errString + e.getMessage());
+                throw new ScriptParsingException(errString + e.getMessage(), errLog.hasSyntaxError());
             throw Throwables.propagate(e);
         }
 
         // in theory when there are syntax errors, they can be recovered and there will be no exception 
         String errString = getErrorsDescription();
         if(!errString.isEmpty())
-            throw new ScriptParsingException(errString);
+            throw new ScriptParsingException(errString, errLog.hasSyntaxError());
     }
 
     private void setModuleName(String moduleName) {

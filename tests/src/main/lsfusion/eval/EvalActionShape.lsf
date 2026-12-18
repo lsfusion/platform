@@ -1,0 +1,43 @@
+MODULE EvalActionShape;
+
+REQUIRE TestUtils;
+
+// a syntax error of EVAL ACTION code says what the code may hold (#2075: a declaration or a statement of a module failed
+// at the grammar of the run action the code is wrapped into, with the parser's error alone)
+
+easFlag = DATA LOCAL BOOLEAN ();
+
+// what the code fails with is in messageCaughtException()
+easEvalAction (TEXT code) {
+    TRY {
+        EVAL ACTION code;
+    } CATCH {
+    }
+}
+
+testEvalActionDeclarationSaysTheShape 'A syntax error of an action declared in EVAL ACTION code says what the code may hold' () {
+    easEvalAction('check() \{ easFlag() <- TRUE; \}');
+    assertTrue(messageCaughtException() LIKE '%no viable alternative at input \'\{\'%', 'the declaration failed with ' + messageCaughtException());
+    assertTrue(messageCaughtException() LIKE '%EVAL ACTION code is the body of an action%', 'the error does not say what the code may hold: ' + messageCaughtException());
+}
+
+testEvalActionModuleStatementSaysTheShape 'A syntax error of a statement of a module in EVAL ACTION code says what the code may hold' () {
+    easEvalAction('WHEN SET(easFlag()) DO MESSAGE \'set\';');
+    assertTrue(messageCaughtException() LIKE '%missing \'\}\' at \'WHEN\'%', 'the statement failed with ' + messageCaughtException());
+    assertTrue(messageCaughtException() LIKE '%EVAL ACTION code is the body of an action%', 'the error does not say what the code may hold: ' + messageCaughtException());
+}
+
+// the note is for a syntax error of EVAL ACTION code alone : code the parser reads has the shape, and EVAL code declares
+// its run action itself
+testEvalOtherErrorsSayNothingOfTheShape 'An error of EVAL ACTION code that is not a syntax error, and a syntax error of EVAL code, say nothing of what EVAL ACTION code may hold' () {
+    easEvalAction('easMissing() <- 1;');
+    assertTrue(messageCaughtException() LIKE '%easMissing%is not found%', 'the code failed with ' + messageCaughtException());
+    assertFalse(messageCaughtException() LIKE '%EVAL ACTION code is the body%', 'an error that is not a syntax error says what the code may hold: ' + messageCaughtException());
+
+    TRY {
+        EVAL 'run() \{ easFlag() <- TRUE easFlag() <- NULL; \}';
+    } CATCH {
+    }
+    assertTrue(messageCaughtException() LIKE '%missing \';\'%', 'the script failed with ' + messageCaughtException());
+    assertFalse(messageCaughtException() LIKE '%EVAL ACTION code is the body%', 'a syntax error of EVAL code says what EVAL ACTION code may hold: ' + messageCaughtException());
+}

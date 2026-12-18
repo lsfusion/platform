@@ -26,10 +26,24 @@ public class EvalUtils {
         return "UNIQUE" + uniqueNameCounter.incrementAndGet() + "NSNAME";
     }
 
+    // code of another shape - a declaration, a statement of a module - fails at the grammar of the run action the code of
+    // EVAL ACTION is wrapped into, and the parser's error names only what that grammar expects there. Code the parser
+    // reads has the shape : its errors get no note
+    private static final String ACTION_CODE_SHAPE = "EVAL ACTION code is the body of an action: action operators and LOCAL declarations, wrapped into a run action. " +
+            "An action, a property or a form is declared in the code of EVAL without ACTION (/eval rather than /eval/action), which declares a run action of its own; " +
+            "a class, an event or a constraint cannot be declared in either.\n";
+
     public static Pair<LA, UnaryOperator<ExecutionStack>> evaluateAndFindAction(BusinessLogics BL, EvalScriptingLogicsModule parentLM, String script, boolean action) {
         if(script != null && script.startsWith("\uFEFF"))
             script = script.substring(1);
-        EvalScriptingLogicsModule module = BL.LM.evaluate(null, action ? EvalActionParser.parse(script) : script, parentLM, false);
+        EvalScriptingLogicsModule module;
+        try {
+            module = BL.LM.evaluate(null, action ? EvalActionParser.parse(script) : script, parentLM, false);
+        } catch (ScriptParsingException e) {
+            if(action && e.syntax)
+                throw new ScriptParsingException(e.getMessage() + ACTION_CODE_SHAPE, e.syntax);
+            throw e;
+        }
         return findAction(module, "run");
     }
     

@@ -498,7 +498,7 @@ The server wraps the received text into a module of its own that depends on ever
     }
     ```
 
--   `/eval/action` — the body of that action alone: action statements, local property declarations included. A module header, an action declaration and an operator form that declares a standalone action — `INTERNAL` with a class name or an inline Java fragment, for example — are not allowed here (`missing EOF at 'MODULE'`, `no viable alternative at input '{'` or `'<{ ... }>'`): such a declaration goes into a `/eval` script, as above:
+-   `/eval/action` — the body of that action alone: action statements, local property declarations included. A module header, an action declaration and an operator form that declares a standalone action — `INTERNAL` with a class name or an inline Java fragment, for example — are not allowed here (`mismatched input 'MODULE' expecting '}'`, `no viable alternative at input '{'` or `'<{ ... }>'`, followed by a note on what the code may contain): such a declaration goes into a `/eval` script, as above:
 
     ```lsf
     LOCAL count = INTEGER ();
