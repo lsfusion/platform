@@ -16,8 +16,10 @@ import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
+import lsfusion.gwt.client.base.size.GSize;
 import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.classes.GActionType;
+import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GCSVType;
 import lsfusion.gwt.client.classes.data.GColorType;
 import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
@@ -39,6 +41,7 @@ import lsfusion.gwt.client.form.controller.GFormControllerTest;
 import lsfusion.gwt.client.form.controller.GController;
 import lsfusion.gwt.client.form.design.GComponent;
 import lsfusion.gwt.client.form.design.GContainer;
+import lsfusion.gwt.client.form.design.GFont;
 import lsfusion.gwt.client.form.event.GChangeSelection;
 import lsfusion.gwt.client.form.event.GInputBindingEvent;
 import lsfusion.gwt.client.form.event.GKeyInputEvent;
@@ -3763,6 +3766,33 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("undefined", typeOf(quantity, "align"));
         assertTrue(isFalseField(quantity, "focusable"));
         assertEquals("undefined", typeOf(field(field(f.snapshots[1], "items"), "panel"), "width"));
+    }
+
+    // a column's width is measured as the platform's table measures it (GGridPropertyTable.getColumnBaseWidth): in the
+    // design font of the table that draws the rows - the grid's, the tree's - where the property has none of its own.
+    // Of a type whose width is the size of the font it is measured in: the test's browser measures no text
+    public void testAColumnsWidthIsMeasuredInTheFontOfTheTableThatDrawsItsRows() {
+        GType byFont = new GIntegerType() {
+            @Override
+            public GSize getValueWidth(GFont font, GPropertyDraw propertyDraw, boolean needNotNull, boolean globalCaptionIsDrawn) {
+                return GSize.getValueSize(font != null ? font.size : 1);
+            }
+        };
+        GFont font = new GFont("serif", 30, false, false);
+        String measured = GSize.getValueSize(30).getString();
+        Fixture f = new Fixture(r -> {
+            r.group.grid.font = font;
+            r.price.valueType = byFont; r.price.valueWidth = -1;
+        });
+        assertEquals(measured, text(field(f.node(), "price"), "width"));
+
+        TreeFixture t = new TreeFixture(r -> {
+            r.tree.font = font;
+            GPropertyDraw price = r.column(64, "price", r.item);
+            price.valueType = byFont; price.valueWidth = -1;
+        });
+        t.projection.flush();
+        assertEquals(measured, text(field(field(t.data, "item"), "price"), "width"));
     }
 
     // what a change of a property is (N116, G3): `change` - a value given ('input'), typed against a list ('list'), the

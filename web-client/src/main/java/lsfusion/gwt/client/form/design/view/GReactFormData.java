@@ -3609,13 +3609,14 @@ public class GReactFormData {
     }
 
     // a column's layout in the platform's grid, the design resolved as the grid resolves it: the width of a value -
-    // charWidth / valueWidth, else its type's -, as a CSS length, which follows the font as the grid's does
+    // valueWidth, else charWidth or its type's measured in its font, else in the design font of the table that draws the
+    // rows, the grid's or the tree's -, as a CSS length, which follows the font as the grid's does
     // (GGridPropertyTable.getColumnBaseWidth); the share of the free width it takes, where it takes one; whether it stays
     // in sight on a sideways scroll; the value's alignment - the design's, else its type's -, where it is not the start.
     // Each is absent at its default, the width having none. No reader brings any of it: the language has no option of
     // these that depends on the data
     private static void emitColumnLayout(JavaScriptObject entry, GPropertyDraw property) {
-        setField(entry, "width", property.getValueWidth(null, true, true).getString());
+        setField(entry, "width", property.getValueWidth(property.groupObject.getDrawComponent().font, true, true).getString());
         double flex = property.getFlex(RendererType.GRID);
         if (flex > 0)
             setField(entry, "flex", flex);
