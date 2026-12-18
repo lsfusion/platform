@@ -204,21 +204,21 @@ public class UiReactSeekIT extends UiTest {
     }
 
     // ACTIVATE of 400 - brought into view, as a current moved from outside is -, then the box scrolled until 400 leaves
-    // above: the hook seeks the first row on screen, which holds its place from then on, and the seek lands
+    // above and 406 is cut by 5px at the top: three quarters of it show, on screen by the hook's share of 60%, so the
+    // hook seeks 406, not 407, the first row shown whole. 406 holds its place from then on, and the seek lands
     private void seekFrom400() {
         to400();
-        cards.call("seeks.length = 0; sc.scrollTop += ce.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + 100");
-        // The scroll is a whole number of 20px rows, so the first visible row is fully shown.
-        Object first = cards.value("Number(Array.from(sc.children).find(shown).dataset.number)");
-        waitFor("seeks.length > 0 && cur && cur.number.value === seeks[seeks.length - 1]");
-        assertEquals("the hook sought the first row on screen: " + cards.value(STATE),
-                ((Number) first).intValue(), ((Number) cards.value("seeks[0]")).intValue());
-        page.waitForTimeout(600); // the seek's flight and the settle after it
+        // the scroll and the place it gives 406 read at once, before anything settles; then the hook's seek, answered
+        double[] before = new double[1];
+        answered(1, () -> before[0] = ((Number) cards.value("(() => { seeks.length = 0;"
+                + " sc.scrollTop += top(row(406)) + 5; return top(row(406)); })()")).doubleValue());
+        assertEquals("406 is cut by 5px at the top of the box: " + cards.value(STATE), -5.0, before[0], 1.0);
+        page.waitForTimeout(600); // the settle after the answer, and any seek it would ask
 
         String landed = (String) cards.value(STATE);
-        assertEquals("the current is the row the hook sought: " + landed,
-                cards.value("seeks[seeks.length - 1]"), cards.value("cur && cur.number.value"));
-        assertEquals("the hook sought the first row on screen: " + landed, 0.0, ((Number) cards.value("top(ce)")).doubleValue(), 1.0);
+        assertEquals("the hook sought 406, once: " + landed, "[406]", cards.value("JSON.stringify(seeks)"));
+        assertEquals("406 is current: " + landed, 406, ((Number) cards.value("cur.number.value")).intValue());
+        assertEquals("406 keeps its place: " + landed, before[0], ((Number) cards.value("top(row(406))")).doubleValue(), 1.0);
     }
 
     // a failed wait says where the box was scrolled, as well as which rows it had
