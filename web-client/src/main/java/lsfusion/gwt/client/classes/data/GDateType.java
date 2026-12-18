@@ -75,9 +75,12 @@ public class GDateType extends GADateType {
         throw new ParseException("string " + value + "can not be converted to date", 0);
     }
 
+    // a date moment reads strictly, but for a time of 24 hours, which it takes for the next day's start: no time of a day,
+    // as the GWT format reads it. The hour as given is the fourth of the parts moment read (parsedDateParts) - by a k
+    // pattern, of hours 1..24, its 24 made the day's start, 0, already
     private static native Double parseMoment(String value, String pattern)/*-{
         var date = $wnd.moment(value, $wnd.moment().toMomentFormatString(pattern), true);
-        return date.isValid() ? date.valueOf() : null;
+        return date.isValid() && date.parsingFlags().parsedDateParts[3] !== 24 ? date.valueOf() : null;
     }-*/;
 
 }

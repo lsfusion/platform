@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 // the platform's table drawn by a React view over the public API alone (UiReactTable.lsf, its view uiReactTable.jsx):
 // the gestures in which it does what the platform's grid does, on both of its forms - the group's CUSTOM (UiRtGrid, the
@@ -371,6 +372,18 @@ public class UiReactTableIT extends UiTest {
         view.waitFor("rows.length === 25 && rows.every(r => r.category.value === 'category 6')");
         press("Shift+F3");
         view.waitFor("node.filters.length === 0 && rows.length > 60");
+        closeForm(form);
+    }
+
+    // a text a member reads (parse) is read as a pasted one, by the cell's pattern - HH:mm, the time's -: 24:00 is no time
+    // of a day, 23:59 is one. moment, which reads the text first, took 24:00 for the next day's start, a TIME of 00:00
+    // (no issue: what the test holds)
+    @Test
+    public void aTimeOf24HoursIsNoTimeOfADay() throws Exception {
+        Locator form = openForm(GRID, String.valueOf(ITEMS));
+        String refusal = view.syncRefusal("controller.time.parse('24:00')", "read");
+        assertTrue(refusal, refusal.endsWith("'24:00' is not a value of 'time' (TIME)"));
+        assertEquals("23:59", view.value("(time => time.getHours() + ':' + time.getMinutes())(controller.time.parse('23:59'))"));
         closeForm(form);
     }
 

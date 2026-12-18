@@ -222,8 +222,10 @@ public class UiCustomViewIT extends UiTest {
 
     // a date is taken back as the Date it is projected as, and as a string too: the one a date input of the class has
     // for its value - a date, a time, a date and time, to the minute -, which the class reads as it
-    // reads its own inputs'. Any other string - one with a time zone, another class's -, and one that names a day no
-    // month has, is refused, with the shape a date is given in. It was read as a Date whatever it was, and failed as one
+    // reads its own inputs'. A string with a time zone, a time or a date and time given for a date, one that names a day
+    // no month has, and one of a time past the day's last minute is refused, with the shapes a date is given in. It was
+    // read as a Date whatever it was, and failed as one; 24:00 moment took for the next day's start (no issue: what the
+    // test holds)
     @Test
     public void aDateIsTakenBackAsItsISOString() throws Exception {
         Locator form = open(FOLDER, "UiCustomView.uiCustomViewCalls");
@@ -237,11 +239,20 @@ public class UiCustomViewIT extends UiTest {
         assertEquals("true", formEval(String.format(are, "2026_02_27", "23:59", "2026_02_27_09:05")));
 
         for (String none : new String[] {"'28.02.2026'", "'2026-02-30'", "'2026-02-30T10:30:00'", "'2026-02-28T10:30:00'", "'2026-02-28T10:30:00.000Z'", "'10:30'", "'2026-13-01'", "'5'", "''", "5"}) {
-            String refusal = (String) page.evaluate("() => { try { window.uiCustomViewCalls.form.changeProperty('uiCustomViewDate', " + none + ");"
-                    + " return 'changed'; } catch (e) { return e.message; } }");
+            String refusal = changeRefused("uiCustomViewDate", none);
             assertTrue(refusal, refusal.endsWith(" is not a date: a date is given as a Date, or as its ISO string, '2026-11-15'"));
         }
+        String refusal = changeRefused("uiCustomViewTime", "'24:00'");
+        assertTrue(refusal, refusal.endsWith(" is not a time: a time is given as a Date, or as its ISO string, '10:30:15.250', '10:30:15' or '10:30'"));
+        refusal = changeRefused("uiCustomViewDateTime", "'2026-02-27T24:00:00'");
+        assertTrue(refusal, refusal.contains(" is not a date and time: a date and time is given as a Date, or as its ISO string, "));
         assertEquals("true", formEval(String.format(are, "2026_02_27", "23:59", "2026_02_27_09:05")));
+    }
+
+    // the refusal of a change of a property of the calls form to what a JS expression gives, 'changed' where it is changed
+    private String changeRefused(String property, String value) {
+        return (String) page.evaluate("() => { try { window.uiCustomViewCalls.form.changeProperty('" + property + "', " + value + ");"
+                + " return 'changed'; } catch (e) { return e.message; } }");
     }
 
     // the three time properties of the calls form, each changed to what a JS expression gives
