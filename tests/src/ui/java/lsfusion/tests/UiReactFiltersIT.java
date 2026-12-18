@@ -17,7 +17,7 @@ public class UiReactFiltersIT extends UiTest {
     // a view drawing a group's conditions over the platform's grid (FILTERS(i)) has them as a part of the group - the
     // conditions, what one can be on, and the one member that changes them -: a change of one condition takes the place
     // of the first on its property or is appended, one with no value - or an empty string - takes that first one off,
-    // and an array states the whole list; the grid follows
+    // and an array states all the conditions the view can name; the grid follows
     @Test
     public void theConditionsAViewDraws() throws Exception {
         String[] items = seed();

@@ -245,10 +245,10 @@ public class UiReactTreeIT extends UiTest {
 
     // the sortings of a tree a React view draws are the tree's, of all its groups, each property named with its
     // group: one sorting changes its group's - appended, or in its place -, leaving the other group's alone; one the
-    // design says not to sort by and an unknown name are refused, changing nothing; an array states the whole list,
-    // its order the priority, including the secondary sorting of rows whose primary values are equal. The
-    // server's ORDER of a group shows there too, its ORDERS read a view's sorting, which an ORDER of what was read
-    // states again - the rows following each, as the answer brings them. Each change is one request, of both
+    // design says not to sort by and an unknown name are refused, changing nothing; an array states all the sortings
+    // the view can name, its order the priority, including the secondary sorting of rows whose primary values are
+    // equal. The server's ORDER of a group shows there too, its ORDERS read a view's sorting, which an ORDER of what
+    // was read states again - the rows following each, as the answer brings them. Each change is one request, of both
     // groups' lists
     @Test
     public void theSortingsOfATreeAViewDrawsAreTheTrees() throws Exception {

@@ -754,7 +754,7 @@ public class GReactFormDataTest extends GWTTestCase {
             return getPromise(groups, change);
         }
         public ArrayList<GGroupObjectValue> getColumnKeys(GPropertyDraw property) {
-            return GGroupObjectValue.SINGLE_EMPTY_KEY_LIST; // a tree draws no property in columns
+            return GGroupObjectValue.SINGLE_EMPTY_KEY_LIST; // none of this tree's properties is in COLUMNS
         }
         final ArrayList<String> filtered = new ArrayList<>(); // what a filters member handed the form, in order
         // ... each group's the form's now, as the form has them
@@ -3657,7 +3657,7 @@ public class GReactFormDataTest extends GWTTestCase {
         property.asyncExecMap = new HashMap<>();
         property.asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(new GStringType(GExtInt.UNLIMITED, false, false), false, null, null, null));
     }
-    // a sorting names a property, never a column of it: a property React draws is never in columns
+    // the one column of a property not in COLUMNS, which a sorting names by the property alone
     private static Column column(GPropertyDraw property) {
         return new Column(property, GGroupObjectValue.EMPTY);
     }
@@ -4223,8 +4223,8 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // what the member refuses, the form is not handed at all: a direction on a noSort property, a list naming one
-    // property twice - whichever of the two has a direction - and a `desc` that is no boolean, after a good entry of
-    // the same array too
+    // column twice - here a property not in COLUMNS, by its name alone, whichever of the two has a direction - and a
+    // `desc` that is no boolean, after a good entry of the same array too
     public void testRefusedSortingsAreNotHandedOn() {
         Fixture f = new Fixture(r -> r.quantity.noSort = true);
         JavaScriptObject orders = field(field(f.sa.controller, "items"), "orders");
