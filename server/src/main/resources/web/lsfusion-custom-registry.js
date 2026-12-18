@@ -557,14 +557,15 @@
 
                 // Watch the nearest box set to scroll the row even while the rows fit: it may shrink without the root
                 // changing size. Only to tell what scrolls them outside the view do we look past the root. `path` gets
-                // every box set to scroll on the way, past the one that scrolls the rows: any may take the scrolling over.
+                // every box set to scroll on the way, past the one that scrolls the rows (any may take the scrolling
+                // over), with its style.
                 var boxesOf = function (el, root, path) {
                     var boxes = {};
                     if (!el || (root && !root.contains(el))) return boxes;
                     while (el !== root && (el = el.parentElement)) {
-                        var y = getComputedStyle(el).overflowY;
+                        var css = getComputedStyle(el), y = css.overflowY;
                         if (y !== 'auto' && y !== 'scroll') continue;
-                        if (path) path.push(el);
+                        if (path) path.set(el, css);
                         if (!boxes.box) boxes.box = el;
                         // While the rows fit that box, an outer one may be scrolling them.
                         if (!boxes.scroller && el.scrollHeight > el.clientHeight) {
@@ -719,7 +720,10 @@
                 }));
                 if (root) ro.observe(root);
                 // A settle can see the new size before the resize notice. A narrower box alone can wrap
-                // the rows above the current and push it out of sight.
+                // the rows above the current and push it out of sight - by less than a pixel too, which the client size
+                // rounds away, or by a padding of a border-box, which it keeps: so the width the layout gives the
+                // content is compared as well (not the bounding one, which a transform changes; none for an element
+                // with no box of its own, whose width is only what it is given).
                 var sizes = new Map();
                 // Every box set to scroll on the rows' way is watched, and where it stands noted: any of them may come
                 // to scroll the rows, also by shrinking while they fit it. A resize in sight is told by the nearest
@@ -727,24 +731,30 @@
                 // hold the anchor when it shrinks again.
                 var observeBoxes = function (path, nearest, scroller) {
                     var held = anchor && anchor.scroller;
-                    var observe = function (el) {
-                        var last = sizes.get(el), width = el.clientWidth, height = el.clientHeight;
+                    var observe = function (css, el) {
+                        var last = sizes.get(el), width = el.clientWidth, height = el.clientHeight, content = null;
+                        if (css.display !== 'contents' && css.width.slice(-2) === 'px') {
+                            content = parseFloat(css.width);
+                            if (css.boxSizing === 'border-box')
+                                content -= parseFloat(css.paddingLeft) + parseFloat(css.paddingRight)
+                                    + parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
+                        }
                         if (last == null) {
                             if (el !== root) ro.observe(el);
                         } else if ((el === nearest || el === scroller || el === held)
-                                && (last.width !== width || last.height !== height)) resized = true;
-                        sizes.set(el, { width: width, height: height });
+                                && (last.width !== width || last.height !== height || last.content !== content)) resized = true;
+                        sizes.set(el, { width: width, height: height, content: content });
                     };
                     sizes.forEach(function (size, el) {
-                        if (path.indexOf(el) >= 0) return;
-                        if (el === held) observe(el);
+                        if (path.has(el)) return;
+                        if (el === held) observe(getComputedStyle(el), el);
                         else {
                             if (el !== root) ro.unobserve(el);
                             sizes.delete(el);
                         }
                     });
-                    path.forEach(function (el) {
-                        observe(el);
+                    path.forEach(function (css, el) {
+                        observe(css, el);
                         lastScroll.set(el, el.scrollTop);
                     });
                 };
@@ -826,7 +836,7 @@
                     }
                     // Under a display:none even a row inside a box that still scrolls has no layout to follow.
                     if ((root && !isDisplayed(root)) || (el && !isDisplayed(el))) return;
-                    var path = [], boxes = boxesOf(el, root, path), sc = boxes.scroller;
+                    var path = new Map(), boxes = boxesOf(el, root, path), sc = boxes.scroller;
                     // The settle timer can run after the user moved the box but before its scroll event.
                     if (userScrolled(sc)) scrolling = true;
                     // With no current, which box scrolls the rows is not known: the notes stay, but for the browser's

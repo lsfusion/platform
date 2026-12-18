@@ -624,7 +624,9 @@ console.log('useSeekOnScroll');
     const browser = (w) => {
         const timers = [];
         let now = 0;
-        w.getComputedStyle = (e) => ({ overflowY: e.overflowY });
+        w.getComputedStyle = (e) => ({ overflowY: e.overflowY, display: e.display || 'block', boxSizing: e.boxSizing || 'content-box',
+            width: typeof e.width === 'number' ? e.width + 'px' : e.width || 'auto', // (as given, with no box of its own)
+            paddingLeft: '0px', paddingRight: (e.paddingRight || 0) + 'px', borderLeftWidth: '0px', borderRightWidth: '0px' });
         w.Node = { DOCUMENT_POSITION_FOLLOWING: 4 };
         w.setTimeout = (fn, ms) => timers.push({ fn, due: now + (ms || 0) });
         w.requestAnimationFrame = fn => w.setTimeout(fn, 0);
@@ -903,8 +905,8 @@ console.log('useSeekOnScroll');
         let options = shape.options;
         let laid = [], top = 0, head = 0, scrolled = false, hidden = false;
         const root = node(null, { getClientRects() { return hidden ? [] : [this.rect]; } });
-        const box = node(root, { overflowY: 'auto', clientWidth: 100, clientHeight: client, rect: { top: 0, bottom: height },
-            getClientRects() { return hidden ? [] : [this.rect]; } });
+        const box = node(root, { overflowY: 'auto', width: 100, clientWidth: 100, clientHeight: client,
+            rect: { top: 0, bottom: height }, getClientRects() { return hidden ? [] : [this.rect]; } });
         const middle = shape.middle ? node(box, shape.middle) : box, rowsIn = shape.inner ? node(middle, shape.inner) : middle;
         const contentHeight = () => head + laid.length * rowHeight + (shape.footer || 0);
         const scrollTo = (v) => { // the browser keeps the scroll within the content
@@ -996,9 +998,10 @@ console.log('useSeekOnScroll');
                  scrollTo: (px) => { scrollTo(px); frame(); }, // the user's scroll is independent of scroll-behavior
                  at: (n) => rowOf(n).getBoundingClientRect().top, grow: (px) => { head += px; },
                  hideRow: (n, on) => { rowOf(n).hidden = on; },
-                 resize: (height, width = box.clientWidth) => {
+                 resize: (height, width = box.width) => { // the client box is rounded to whole pixels
                      box.clientHeight = box.rect.bottom = height;
-                     box.clientWidth = width;
+                     box.width = width;
+                     box.clientWidth = Math.round(width);
                      w.__resized(box);
                  },
                  hide: (on) => { hidden = on; }, errors: w.__errors, middle, inner: rowsIn,
@@ -1011,6 +1014,9 @@ console.log('useSeekOnScroll');
         view.frame();
         return view;
     };
+    // set to scroll, but with no box of its own (display: contents): no size, no client rects, its width as given
+    const noBox = () => ({ overflowY: 'auto', display: 'contents', width: '100%', clientWidth: 0, clientHeight: 0,
+        scrollHeight: 0, getClientRects() { return this.display === 'contents' ? [] : [this.rect]; } });
     // ... the user scrolls 111..120 into sight, so the hook reseats the current on 111; the server answers with 111
     // current and the window a page further down, 51..200
     const soughtOnShift = () => {
@@ -1668,6 +1674,59 @@ console.log('useSeekOnScroll');
         view.grow(10); // the narrower box wraps a line above the current
         view.resize(100, 80);
         checkShown('a narrower box keeps the current in sight at the same height', view, 10, 90);
+    }
+    {
+        const view = opened({ current: 10 });
+        view.grow(10); // a box narrower by less than a pixel wraps a line above the current
+        view.resize(100, 99.6);
+        checkShown('a box narrower by less than a pixel keeps the current in sight too', view, 10, 90);
+    }
+    {
+        const view = opened({ current: 10 });
+        view.box.boxSizing = 'border-box';
+        view.grow(10); // the box's padding grows, its width the same, and wraps a line above the current
+        view.box.paddingRight = 16;
+        view.resized(view.box);
+        checkShown('a border-box whose padding grows keeps the current in sight too', view, 10, 90);
+    }
+    {
+        const view = opened();
+        view.scrollTo(3); // 70% of the current shows: on screen
+        view.box.rect.width = 90; // a transform narrows the box on the page, its layout the same
+        view.resized(view.box);
+        view.frame();
+        check('a transform of the box with nothing laid out anew leaves the scroll alone',
+            view.box.scrollTop === 3 && view.seeks.length === 0, view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened();
+        Object.assign(view.box, { width: 80, paddingRight: 20 }); // a content-box 80px wide, with 20px of padding
+        view.resized(view.box);
+        view.frame();
+        view.scrollTo(3); // 70% of the current shows: on screen
+        Object.assign(view.box, { boxSizing: 'border-box', width: 100 }); // the same box, sized as a border-box
+        view.resized(view.box);
+        view.frame();
+        check('...nor does a box sized another way with nothing laid out anew',
+            view.box.scrollTop === 3 && view.seeks.length === 0, view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        // an element with no box of its own, set to scroll, between the rows and the box: its width is as it is given
+        const view = opened({ inner: noBox() });
+        view.scrollTo(3); // 70% of the current shows: on screen
+        view.inner.width = '100px';
+        view.resized(view.inner);
+        view.frame();
+        check('...nor does the width given to an element with no box of its own', view.box.scrollTop === 3
+            && view.seeks.length === 0, view.box.scrollTop + ' ' + view.seeks.join());
+    }
+    {
+        const view = opened({ current: 10, inner: noBox() });
+        // the element comes to have a box of its own, and its padding pushes the current down
+        Object.assign(view.inner, { display: 'block', width: 100, clientWidth: 100, clientHeight: 1500, scrollHeight: 1500 });
+        view.grow(10);
+        view.resized(view.inner);
+        checkShown('an element set to scroll that comes to have a box of its own keeps the current in sight', view, 10, 90);
     }
     {
         const view = windowed();
