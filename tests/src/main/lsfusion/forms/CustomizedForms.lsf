@@ -52,6 +52,63 @@ testCfFormCodeFullName () {
     }
 }
 
+cfEventSource = DATA LOCAL BOOLEAN ();
+cfEventRan = DATA LOCAL BOOLEAN ();
+
+WHEN LOCAL FORMS cfTabs SET(cfEventSource()) DO cfEventRan() <- TRUE;
+
+// run in the form's session : the test's own for a form the test shows, a new one NESTED (cfEventRan) for NEWSESSION
+cfRunLocalEvents () {
+    cfEventRan() <- NULL;
+    cfEventSource() <- TRUE;
+    executeLocalEvents();
+}
+
+// a session event of a form runs in the form a code customizes : the session's form is the copy
+testCfLocalEventInForm () {
+    cfCustomize('CustomizedForms.cfTabs', 'EXTEND FORM cfTabs EVENTS ON INIT cfRunLocalEvents()');
+    TRY {
+        SHOW cfTabs NOWAIT;
+        assertTrue(cfEventRan(), 'The event for cfTabs did not run in the customized form');
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfTabs', NULL);
+    }
+}
+
+// and in NEWSESSION FORMS of the form in the form's code, where the form's full name means the copy
+testCfLocalEventInNewSession () {
+    cfCustomize('CustomizedForms.cfTabs', 'EXTEND FORM cfTabs EVENTS ON INIT \{\n'
+        + '    NEWSESSION FORMS CustomizedForms.cfTabs NESTED (cfEventRan) cfRunLocalEvents();\n'
+        + '\}');
+    TRY {
+        SHOW cfTabs NOWAIT;
+        assertTrue(cfEventRan(), 'The event for cfTabs did not run in NEWSESSION FORMS CustomizedForms.cfTabs');
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfTabs', NULL);
+    }
+}
+
+// a form made of the form with FORMS counts as it too, as for ACTIVE FORM : the copy a code makes is such a form. A form
+// not made of it does not
+FORM cfTabsForms 'Customized tabs in a form of forms'
+    EXTEND FORMS cfTabs
+    EVENTS ON INIT cfRunLocalEvents()
+;
+
+FORM cfNotTabs 'Not customized tabs'
+    EVENTS ON INIT cfRunLocalEvents()
+;
+
+testCfLocalEventInAFormOfForms () {
+    SHOW cfTabsForms NOWAIT;
+    assertTrue(cfEventRan(), 'The event for cfTabs did not run in a form made of it with FORMS');
+
+    NEWSESSION { // a session of its own : cfEventSource is SET there anew
+        SHOW cfNotTabs NOWAIT;
+        assertFalse(cfEventRan(), 'The event for cfTabs ran in a form not made of it');
+    }
+}
+
 // #2062: SELECTOR of a property of a panel object, a dialog that picks the object, is built for the form the property
 // is in. In the copy a customized form is, it was built by the property of the source form, whose object is not in the
 // copy, and the property lost its SELECTOR - any code customizing the form, a blank one too, broke it. A form built

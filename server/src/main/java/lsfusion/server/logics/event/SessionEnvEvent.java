@@ -43,7 +43,9 @@ public class SessionEnvEvent extends TwinImmutableObject {
             return true;
         }
 
-        return forms.intersect(element.getAllActiveForms());
+        // a form made of one of the forms (FORMS) counts as it, as for ACTIVE FORM - the copy a form's code makes is one
+        ImSet<FormEntity> activeForms = element.getAllActiveForms();
+        return forms.containsFn(form -> activeForms.containsFn(activeForm -> activeForm.isOrHasExEntity(form)));
     }
 
     public boolean isEmpty() {
