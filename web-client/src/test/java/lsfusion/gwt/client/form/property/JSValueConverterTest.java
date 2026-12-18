@@ -2,6 +2,7 @@ package lsfusion.gwt.client.form.property;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.junit.client.GWTTestCase;
+import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
@@ -168,6 +169,14 @@ public class JSValueConverterTest extends GWTTestCase {
         assertRefused("a date and time: a date and time with a time zone is given as a Date, or as its ISO string: its moment, '2026-11-15T07:30:15.250Z',"
                 + " or with another offset up to 18 hours, '2026-11-15T10:30:15+03:00', or as the form's time zone has it, " + local,
                 GZDateTimeType.instance, "\"2026-11-30T10:30:15+18:01\"");
+    }
+
+    // A Date a call gives an eval or an exec is written as its offset ISO string, a year below 1000 in its 4 digits too:
+    // the server read '999-01-02' as no date (no issue: what the test holds).
+    public void testADateOfAYearBelow1000IsWrittenInFourDigits() {
+        JsniTestSupport.installDates();
+        String written = (String) JSValueConverter.encodeUnknownJSValue(GwtClientUtils.createJsDate(999, 0, 2, 10, 30, 15, 0));
+        assertTrue(written, written.startsWith("\"0999-01-02T10:30:15"));
     }
 
     // ... a row's handle given for an object, which was no object - its id read as 0 -, the value set to NULL

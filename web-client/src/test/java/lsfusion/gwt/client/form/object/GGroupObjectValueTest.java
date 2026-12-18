@@ -251,4 +251,18 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertNotNull(read);
         assertEquals(new GDateDTO(2026, 3, 5), valueAt(read, 0));
     }
+
+    // a date of a year below 100 keeps its year, which JS's Date takes for one of the 1900s: a key of the year 99 was
+    // written, and read back, as of 1999 - another row (no issue: what the test holds)
+    public void testAKeyOfAYearBelow100KeepsItsYear() {
+        object(14, GDateType.instance);
+        object(17, GDateTimeType.instance);
+
+        GGroupObjectValue row = new GGroupObjectValueBuilder().put(14, date(99, 1, 2)).put(17, new GDateTimeDTO(99, 6, 15, 10, 30, 15, 250)).toGroupObjectValue();
+        assertEquals("0099-01-02|0099-06-15T10:30:15.250", row.toKeyString(form));
+        GGroupObjectValue read = GGroupObjectValue.fromKeyString(group, row.toKeyString(form));
+        assertNotNull(read);
+        assertEquals(new GDateDTO(99, 1, 2), valueAt(read, 0));
+        assertEquals(new GDateTimeDTO(99, 6, 15, 10, 30, 15, 250), valueAt(read, 1));
+    }
 }

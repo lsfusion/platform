@@ -1,11 +1,13 @@
 package lsfusion.gwt.client.base;
 
+import com.google.gwt.core.client.JsDate;
 import com.google.gwt.junit.client.GWTTestCase;
+import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.view.MainFrame;
 
-// What a filter's value gets of a text pasted into it
+// What a filter's value gets of a text pasted into it; a JS date made of its fields
 public class GwtClientUtilsTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
@@ -47,5 +49,20 @@ public class GwtClientUtilsTest extends GWTTestCase {
     public void testAValuePastedOntoTheFilterIsReadSoToo() {
         assertEquals(PValue.getPValue("milk,bread"), PValue.escapeSeparator(PValue.getPValue("milk\nbread"), GCompare.EQUALS, false));
         assertEquals(PValue.getPValue(5), PValue.escapeSeparator(PValue.getPValue(5), GCompare.EQUALS, false));
+    }
+
+    // a JS date of a day, of a day and a time - in UTC too - keeps a year below 100, which JS's Date takes for one of the
+    // 1900s: a DATE or a DATETIME of the year 99 was shown and written as of 1999, a local interval of its days picked as
+    // 1999's (no issue: what the test holds)
+    public void testADateOfItsFieldsKeepsAYearBelow100() {
+        JsniTestSupport.installDates();
+        assertEquals("99 0 2 0 0 0 0", fields(GwtClientUtils.createJsDate(99, 0, 2)));
+        assertEquals("99 5 15 10 30 15 250", fields(GwtClientUtils.createJsDate(99, 5, 15, 10, 30, 15, 250)));
+        JsDate utc = GwtClientUtils.createJsUTCDate(99, 5, 15, 10, 30, 15, 0);
+        assertEquals("99 5 15 10 30 15", GwtClientUtils.getUTCYear(utc) + " " + GwtClientUtils.getUTCMonth(utc) + " " + GwtClientUtils.getUTCDate(utc)
+                + " " + GwtClientUtils.getUTCHours(utc) + " " + GwtClientUtils.getUTCMinutes(utc) + " " + GwtClientUtils.getUTCSeconds(utc));
+    }
+    private static String fields(JsDate date) {
+        return date.getFullYear() + " " + date.getMonth() + " " + date.getDate() + " " + date.getHours() + " " + date.getMinutes() + " " + date.getSeconds() + " " + date.getMilliseconds();
     }
 }

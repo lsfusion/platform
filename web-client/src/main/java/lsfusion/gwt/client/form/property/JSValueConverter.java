@@ -172,7 +172,8 @@ public class JSValueConverter {
         function p2(n) { return (n < 10 ? '0' : '') + n; }
         var off = -d.getTimezoneOffset();
         var aoff = Math.abs(off);
-        return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' +
+        var year = d.getFullYear(); // in 4 digits, as ISO writes it: the server reads none of fewer
+        return (year >= 0 && year < 1000 ? ('000' + year).slice(-4) : year) + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' +
                p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) +
                (off >= 0 ? '+' : '-') + p2(Math.floor(aoff / 60)) + ':' + p2(aoff % 60);
     }-*/;

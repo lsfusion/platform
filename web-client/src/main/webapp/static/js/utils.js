@@ -9,9 +9,6 @@ function createPlainDateMillis(millis) {
 function createPlainDateCurrent() {
     return new Date();
 }
-function createPlainDate(year, month, date) {
-    return new Date(year, month, date);
-}
 function createPlainDateTime(year, month, date, hours, minutes, seconds, milliseconds) {
     return new Date(year, month, date, hours, minutes, seconds, milliseconds);
 }

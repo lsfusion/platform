@@ -30,7 +30,7 @@ public class GTimeDTO implements Serializable {
 
     // should correspond ClientTimeIntervalClass, TimeIntervalClass
     public JsDate toJsDate() {
-        return GwtClientUtils.createJsDate(90, 0, 1, hour, minute, second, millisecond);
+        return GwtClientUtils.createJsDate(1990, 0, 1, hour, minute, second, millisecond);
     }
 
     @Override

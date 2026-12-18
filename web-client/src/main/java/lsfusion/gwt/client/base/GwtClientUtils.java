@@ -2391,17 +2391,31 @@ public class GwtClientUtils {
         return $wnd.createPlainDateCurrent();
     }-*/;
 
-    public static native JsDate createJsDate(int year, int month, int date)/*-{
-        return $wnd.createPlainDate(year,month, date);
-    }-*/;
+    public static JsDate createJsDate(int year, int month, int date) {
+        return createJsDate(year, month, date, 0, 0, 0, 0);
+    }
 
+    // a JS date of a day and a time - in UTC too -, a year below 100 as it is (getPlainYear)
     public static native JsDate createJsDate(int year, int month, int date, int hours, int minutes, int seconds, int milliseconds)/*-{
-        return $wnd.createPlainDateTime(year, month, date, hours, minutes, seconds, milliseconds);
+        var plainYear = @lsfusion.gwt.client.base.GwtClientUtils::getPlainYear(I)(year);
+        var jsDate = $wnd.createPlainDateTime(plainYear, month, date, hours, minutes, seconds, milliseconds);
+        if (plainYear != year)
+            jsDate.setFullYear(year);
+        return jsDate;
     }-*/;
 
     public static native JsDate createJsUTCDate(int year, int month, int date, int hours, int minutes, int seconds, int milliseconds)/*-{
-        return $wnd.createPlainDateTimeUTC(year, month, date, hours, minutes, seconds, milliseconds);
+        var plainYear = @lsfusion.gwt.client.base.GwtClientUtils::getPlainYear(I)(year);
+        var jsDate = $wnd.createPlainDateTimeUTC(plainYear, month, date, hours, minutes, seconds, milliseconds);
+        if (plainYear != year)
+            jsDate.setUTCFullYear(year);
+        return jsDate;
     }-*/;
+    // ... the year JS's Date is given: it takes one below 100 for one of the 1900s, so such a date is made 400 years later
+    // - the same calendar -, and its year set back, as moment makes one
+    private static int getPlainYear(int year) {
+        return year >= 0 && year < 100 ? year + 400 : year;
+    }
     public static native int getUTCYear(JsDate date)/*-{
         return date.getUTCFullYear();
     }-*/;
