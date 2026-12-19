@@ -2631,6 +2631,11 @@ public class GwtClientUtils {
         return $wnd.containsHtmlTag(value) != null;
     }-*/;
 
+    // markup that comes from data, in the rich text editor's formats only (utils.js)
+    public static native String sanitizeHtml(String html) /*-{
+        return $wnd.sanitizeHtml(html);
+    }-*/;
+
 
     public static void initCaptionHtmlOrText(Element element, CaptionHtmlOrTextType type) {
         initCaptionHtmlOrText(element, type.getRenderer(), MainFrame.hasCapitalHyphensProblem && type.isWrap());

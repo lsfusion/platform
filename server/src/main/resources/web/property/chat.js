@@ -78,22 +78,22 @@ function chatMessageRender() {
         },
         update: function (element, controller, value) {
             if (value !== null) {
-                element.author.innerHTML = value.author || '';
+                element.author.textContent = value.author || '';
 
                 element.replyAction.onclick = function (event) {
                     controller.change({action: 'reply'});
                     $(this).closest("div[lsfusion-container='chat']").find(".ql-editor").focus(); // works only in firefox
                 }
 
-                element.replyAuthor.innerHTML = value.replyAuthor || '';
-                element.replyText.innerHTML = value.replyText || '';
+                element.replyAuthor.textContent = value.replyAuthor || '';
+                element.replyText.innerHTML = sanitizeHtml(value.replyText || '');
                 element.replyContent.onmousedown = function (event) {
                     controller.change({action: 'goToReply'});
                 }
 
-                element.text.innerHTML = value.text || '';
-                element.time.innerHTML = value.time || '';
-                element.status.innerHTML = value.status || '';
+                element.text.innerHTML = sanitizeHtml(value.text || '');
+                element.time.textContent = value.time || '';
+                element.status.textContent = value.status || '';
 
                 while (element.attachments.lastElementChild) {
                     element.attachments.removeChild(element.attachments.lastElementChild);
@@ -169,8 +169,8 @@ function chatMessageInputRender() {
             element.appendChild(input);
         },
         update: function (element, controller, value) {
-            element.replyAuthor.innerHTML = value && value.replyAuthor || '';
-            element.replyText.innerHTML = value && value.replyText || '';
+            element.replyAuthor.textContent = value && value.replyAuthor || '';
+            element.replyText.innerHTML = sanitizeHtml(value && value.replyText || '');
 
             element.replyRemove.innerHTML = value && value.replyAuthor ? '❌' : '';
 

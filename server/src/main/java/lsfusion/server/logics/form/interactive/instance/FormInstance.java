@@ -809,6 +809,10 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         }
 
         try (DataSession dataSession = session.createSession()) {
+            // the settings of all users are saved only by a user the clients offer it to: one of a role that shows detailed info
+            if ((forAllUsers || completeOverride) && BL.securityLM.showDetailedInfoUser.read(dataSession, BL.authenticationLM.currentUser.readClasses(dataSession)) == null)
+                throw new RuntimeException(ThreadLocalContext.localize("{form.navigator.not.enough.permissions}"));
+
             List<DataObject> userObjectList = completeOverride ? readUserObjectList() : null;
 
             DataObject userObject = (!forAllUsers && !completeOverride) ? (DataObject) BL.authenticationLM.currentUser.readClasses(dataSession) : null;

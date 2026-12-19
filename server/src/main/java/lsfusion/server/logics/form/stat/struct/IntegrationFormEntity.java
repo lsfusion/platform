@@ -12,6 +12,7 @@ import lsfusion.server.base.version.Version;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.classes.ValueClass;
+import lsfusion.server.logics.classes.data.DataClass;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.ConnectionContext;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
 import lsfusion.server.logics.form.interactive.design.auto.DefaultFormView;
@@ -64,10 +65,10 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             groupObject = addGroupObjectEntity(LM, innerInterfaces.subOrder(valueInterfaces.size(), innerInterfaces.size()).mapOrder(mapObjects), version); // we don't know parameter classes
             groupObject.setSID("value");
             groupObject.setListViewType(ListViewType.CUSTOM, version);
-            groupObject.setCustomRenderFunction("selectMultiInput", version);
         } else
             groupObject = null;
         
+        boolean html = false;
         int ordersStart = properties.size() - orders.size(); // the orders are the last properties
         MAddSet<String> aliases = SetFact.mAddSet();
         MList<PropertyDrawEntity> mPropertyDraws = ListFact.mList(properties.size());
@@ -94,6 +95,8 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             mPropertyDraws.add(propertyDraw);
 
             String alias = propUsage.alias;
+            if(interactive && "name".equals(alias))
+                html = DataClass.markupHtml(propertyDraw.getStaticType());
             if(alias != null) {
                 if(propUsage.literal || aliases.contains(alias)) { // a repeated ID names only the column, as a literal does: the SID stays with its first property
                     propertyDraw.setIntegrationSID(alias, version);
@@ -115,6 +118,9 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
             if(attr)
                 propertyDraw.setAttr(true, version);
         }
+
+        if(groupObject != null)
+            groupObject.setCustomRenderFunction(html ? "selectMultiHTMLInput" : "selectMultiInput", version);
 
         if(where instanceof PropertyMapImplement) { // it'not clear what to do with parameter as where
             PropertyMapImplement<M, P> mapWhere = (PropertyMapImplement<M, P>) where;

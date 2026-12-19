@@ -13,8 +13,10 @@ function _selection(selection) {
     return selection != null ? selection : { multi: false, notNull: true, html: false, changeValue: false };
 }
 
-// of several values only, its views drawn as HTML whatever they are
+// of several values only
 function selectInput() {
+    let html = _selection(arguments[0]).html;
+
     function handleSelectizeKeyEvent(selectize, e, keyDown) {
        handleInputKeyEvent(selectize.isOpen, selectize.controller, e, keyDown);
     }
@@ -179,10 +181,10 @@ function selectInput() {
                 plugins: ['remove_button', 'auto_position', 'lsf_events'],
                 render: {
                     item: function (item, escape) {
-                        return "<div class = 'item'>" + item.text + "</div>";
+                        return "<div class = 'item'>" + (html ? item.text : escape(item.text)) + "</div>";
                     },
                     option: function (item, escape) {
-                        return '<div>' + item.text + '</div>'
+                        return '<div>' + (html ? item.text : escape(item.text)) + '</div>';
                     }
                 }
             });
@@ -288,9 +290,14 @@ function selectButtonGroup() {
     return _option(arguments[0], true, ['btn-group'], ['btn-check'], ['btn', 'btn-outline-secondary', 'option-item']);
 }
 
-// the old names a group's CUSTOM names: the input (IntegrationFormEntity), and buttons of one value or none
+// the old names a group's CUSTOM names: the input (IntegrationFormEntity), of names of an HTML type too, and buttons of
+// one value or none
 function selectMultiInput() {
     return selectInput();
+}
+
+function selectMultiHTMLInput() {
+    return selectInput({ multi: true, notNull: false, html: true, changeValue: false });
 }
 
 // todo --- backward compatibility. option() should be removed in future releases ---

@@ -76,7 +76,7 @@ public class RichTextCellEditor extends ARequestValueCellEditor implements Reque
         if (this.@RichTextCellEditor::getEditorValue(*)(element) !== value) {
             var quill = element.quill;
             quill.deleteText(0, quill.getLength());
-            quill.root.innerHTML = value;
+            quill.root.innerHTML = $wnd.sanitizeHtml(value);
         }
     }-*/;
 

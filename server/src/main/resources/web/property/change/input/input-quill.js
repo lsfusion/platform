@@ -48,12 +48,13 @@ function inputQuill(json) {
             element.quill = quill;
         },
         update: function (element, controller, value) {
-            if (value !== element.quill.root.innerHTML)
-                element.quill.root.innerHTML = value;
+            var html = sanitizeHtml(value);
+            if (html !== element.quill.root.innerHTML)
+                element.quill.root.innerHTML = html;
 
             element.quill.root.onblur = function (event) {
                 if (! (event.relatedTarget && element.inputEditor.contains(event.relatedTarget)) &&
-                    value !== element.quill.root.innerHTML)
+                    html !== element.quill.root.innerHTML)
                     controller.change(json ? { action : 'change', value : element.quill.root.innerHTML } : element.quill.root.innerHTML);
             }
         }
