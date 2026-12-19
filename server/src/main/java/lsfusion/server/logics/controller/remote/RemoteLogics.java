@@ -167,13 +167,11 @@ public class RemoteLogics<T extends BusinessLogics> extends ContextAwarePendingR
         RemoteSession session = null;
         boolean closeSession = false;
         try {
-            if(!Settings.get().isReinitAPISession())
-                session = popSession(poolSession -> poolSession.equalsConnectionContext(token, connectionInfo));
-            if(session == null) {
+            session = popSession(poolSession -> poolSession.equalsConnectionContext(token, connectionInfo)); // the call's own, if any
+            if(session == null)
                 session = popSession(poolSession -> true);
-                if(session != null)
-                    session.initConnectionContext(token, connectionInfo, getStack());
-            }
+            if(session != null && !session.servesAsIs(token, connectionInfo)) // the call's now, it is built again for the call
+                session.initConnectionContext(token, connectionInfo, getStack());
             if(session == null)
                 session = createSession(-1, token, new SessionInfo(connectionInfo, request));
 
