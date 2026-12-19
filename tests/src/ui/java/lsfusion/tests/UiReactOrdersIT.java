@@ -21,7 +21,7 @@ public class UiReactOrdersIT extends UiTest {
     private final View boardView = view("window.uiRorBoardState", "");
 
     // the sortings of the rows a React view draws (#1859): the form's own, which name a property the view may not
-    // sort by, as each property says; one sorting with no direction takes such a one off, a new one is appended, a
+    // sort by, as what a sorting can be on says by leaving it out - no entry says it again; one sorting with no direction takes such a one off, a new one is appended, a
     // sorted one keeps its place when its direction changes, an array states all the sortings the view can name - the
     // rows following each -, and the list keeps its identity while the sortings stay as they are. Of the group whose
     // rows the platform draws the view has a panel property alone: no sortings, no rows, no member to sort it with
@@ -32,7 +32,7 @@ public class UiReactOrdersIT extends UiTest {
         Locator orders = form.locator(".ui-ror-orders"), rows = form.locator(".ui-ror-row");
         assertThat(orders).hasText("price asc, name desc");
         assertThat(rows).hasText(new String[] {"Banana " + s + "|9", "Apple " + s + "|5", "Cherry " + s + "|1"});
-        assertThat(form.locator(".ui-ror-nosort")).hasText("name absent, price true, qty absent");
+        assertThat(form.locator(".ui-ror-sortable")).hasText("name, qty | noSort on none");
         assertThat(form.locator(".ui-ror-properties")).hasText("name, price, qty");
         assertThat(form.locator(".ui-ror-other")).hasText("no orders, no rows, properties pPrice, members pPrice");
 

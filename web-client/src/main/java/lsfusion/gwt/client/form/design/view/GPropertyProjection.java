@@ -88,8 +88,9 @@ public class GPropertyProjection {
         return property.getInputList() != null ? "list" : "input";
     }
     // WHAT THE PROPERTY IS, which a view that draws or lists it - sorts, filters it - reads: the kind of its value and its
-    // class - an action, which has no value, says it is one instead -, whether the form marks it as required, and
-    // whether a user may sort by it. Each is there while it says something: no field for a default
+    // class - an action, which has no value, says it is one instead -, and whether the form marks it as required. Each is
+    // there while it says something: no field for a default. Not whether a user may sort by it: what a sorting can be on
+    // (orderProperties) leaves out what the design says not to sort by (noSort)
     public static void emitPropertyFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
         if (property.isAction()) // it is an action - which a change runs, the platform drawing it as a button
             setField(entry, "action", true);
@@ -101,9 +102,6 @@ public class GPropertyProjection {
         // whether the form marks it as required (the design's notNull, NONULL), as its column's header shows it, and its
         // field while it can be changed (PropertyPanelRenderer.setStyles, GPropertyDraw.isEditableNotNull)
         setFlag(entry, "notNull", property.notNull);
-        // whether a user may NOT sort by it - asked of the PROPERTY, so a panel property answers it too
-        if (property.groupObject != null)
-            setFlag(entry, "noSort", property.noSort);
     }
     // ... and WHAT A CHANGE OF IT DOES, which only a reader that can change it reads - a React view's entry with its
     // member, a cell component, the form's state, whose agent changes it -, not a column the platform draws, which no

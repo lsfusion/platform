@@ -3671,14 +3671,16 @@ public class GReactFormDataTest extends GWTTestCase {
         return orders;
     }
 
-    // whether a user may NOT sort by a property, beside its type: asked of the property, so a panel property answers it
-    // as a column does, while a property of the empty group, which no sorting can name, has none; one that may be
-    // sorted by says nothing
-    public void testAPropertySaysWhetherItCanBeSortedBy() {
+    // whether a user may NOT sort by a property (the design's noSort) is said once, by what a sorting can be on: the
+    // list leaves out a column and a panel property alike, and no entry repeats it - neither of a column, nor of a
+    // panel property, nor of a property of the empty group, which no sorting can name
+    public void testWhatASortingCanBeOnSaysWhetherAPropertyCanBeSortedBy() {
         Fixture f = new Fixture(r -> { r.quantity.noSort = true; r.panel.noSort = true; r.single.noSort = true; }); // a design that says not to sort by it
-        assertEquals("undefined", typeOf(field(f.node(), "price"), "noSort"));
-        assertTrue(flag(field(f.node(), "quantity"), "noSort"));
-        assertTrue(flag(field(field(f.snapshots[1], "items"), "panel"), "noSort"));
+        JavaScriptObject properties = field(f.node(), "orderProperties");
+        assertEquals(1, length(properties));
+        assertEquals("price", text(at(properties, 0), "property"));
+        assertEquals("undefined", typeOf(field(f.node(), "quantity"), "noSort"));
+        assertEquals("undefined", typeOf(field(field(f.snapshots[1], "items"), "panel"), "noSort"));
         assertEquals("undefined", typeOf(field(f.data(), "single"), "noSort"));
     }
     private static native String typeOf(JavaScriptObject object, String name) /*-{ return typeof object[name]; }-*/;

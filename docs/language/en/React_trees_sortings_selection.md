@@ -212,9 +212,9 @@ A sorting on a property with no integration SID (`NOEXTID`) is omitted, with a m
 
 Passing `data.<group>.orders` back to `orders.change` keeps such a sorting in place, with its direction.
 
-#### The `noSort` attribute {#no-sort}
+#### Properties with `noSort` {#no-sort}
 
-For a column or a panel property with `noSort = TRUE`, `data.<group>.<property>.noSort` is `true`; for any other property it is absent:
+`orderProperties` omits a property with `noSort = TRUE`:
 
 ```lsf
 DESIGN orders {
@@ -222,7 +222,7 @@ DESIGN orders {
 }
 ```
 
-When the view handles sorting through its own headers, use `noSort` to disable sorting by that column.
+A view that changes the sortings through its own headers offers a sorting only by a column whose property is in `orderProperties`.
 
 `noSort` prevents the user from sorting by a property. The form can still sort by it through a default `ORDERS` entry or an [`ORDER`](FILTER_ORDER_operators.md) action. This sorting appears in `orders` even though `orderProperties` omits the property. To remove the sorting, pass an entry without `desc`.
 
@@ -235,7 +235,7 @@ A property grouped in columns (`COLUMNS (k)`) has one column for each row of its
   key of that group's row; a column group in `PANEL` view is in no column's key.
 - A list property's column contains `caption`, `image`, `footer`, `comment`, `tooltip` and `defaultValue` where
   set. For properties the view draws in the grid's rows, the column also has [`current` and `selected`](#selection).
-  Property-level fields such as `type`, `noSort` and `hidden` are on the property entry.
+  Property-level fields such as `type`, `notNull` and `hidden` are on the property entry.
 - For a list property, `row.<prop>` is an object without a prototype. It contains only the cells, each keyed by
   `String(column.key)`. Keys such as `value`, `loading` and `__proto__` work like any other key. For example,
   `row.qty[column.key]` contains `value`, `readOnly`, `background`, `loading` and the other cell attributes.

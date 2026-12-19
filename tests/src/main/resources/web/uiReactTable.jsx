@@ -584,9 +584,11 @@ function UiRtTable({ node, member, group, form, batch, commands, stale }) {
         member.paste(text).catch(() => {});
     };
 
-    // a header: a double click sorts by the column alone, with Ctrl adds it or turns it, with Shift takes it off
+    // a header: a double click sorts by the column alone, with Ctrl adds it or turns it, with Shift takes it off - a
+    // column of a property a sorting can be on (orderProperties, which leaves out a noSort one), where the view draws the
+    // sortings - elsewhere the name is free for a property
     const sort = (e, column) => {
-        if (column.entry.noSort || column.action || !node.orders) return;
+        if (column.action || !Array.isArray(node.orderProperties) || !node.orderProperties.some(p => p.property === column.name)) return;
         const name = column.name, order = node.orders.find(o => o.property === name);
         if (e.shiftKey) member.orders.change({ property: name });
         else if (e.ctrlKey || e.metaKey) member.orders.change({ property: name, desc: order ? !order.desc : false });
@@ -724,7 +726,7 @@ function UiRtTable({ node, member, group, form, batch, commands, stale }) {
         <div className="uirt-head" ref={head}><table>
             {colgroup}
             <thead><tr>{columns.map(column => {
-                const order = node.orders ? node.orders.findIndex(o => o.property === column.name) : -1;
+                const order = Array.isArray(node.orders) ? node.orders.findIndex(o => o.property === column.name) : -1;
                 return <th key={column.name} data-col={column.name} title={column.entry.tooltip || undefined}
                            style={stickies[column.name]} onDoubleClick={e => sort(e, column)}>
                     <div className="uirt-th-inner">
