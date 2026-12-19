@@ -182,6 +182,8 @@ For every property drawn on a form the platform computes semantic options that d
 
 Native element classes and fonts are not projected: a React component owns its CSS. A table property's column carries how the platform's grid lays it out — its [width and alignment](#column-layout) —, so a view that draws a table need not state them again. `background` and `foreground` are projected — they are `BACKGROUND` / `FOREGROUND` highlighting, a data-dependent business signal, not a theme the component's own CSS should own.
 
+Nor is what only the platform's own editor and layout use: the wrapping and clipping of text (`wrap`, `ellipsis`, `collapse` and their caption counterparts), heights (`valueHeight`, `charHeight`), the layout of a panel property's caption and comment, the editor's options (`inputType`, `changeOnSingleClick`, `notSelectAll`, `clearText`) and a grid's `quickSearch`. A view that needs one of them states it itself.
+
 #### Option locations {#option-locations}
 
 For a property the React container draws itself, the semantic result is projected into `data` as sibling fields of the property's value, so the view does not have to recompute it.
@@ -231,6 +233,8 @@ An option the platform computed nothing for is absent — a property with no `BA
 A property the form hides when it opens is `hidden` until it is first sent. Read `hidden` when a hidden property must be distinguished from one whose `value` is `null`. An entry the form shows has no `hidden` at all, as any option the platform computed nothing for is absent.
 
 #### Option list {#option-list}
+
+A view written for one form reads the values and what the platform computes for them: the cell attributes, `loading`, `pending`, `hidden`, `contextMenu`, `askConfirm`, `highlightDuplicate`. The other fields describe the property as the form's code does — `kind`, `type`, `action`, `valueType`, `notNull`, `echoSymbols`, `change`, the [column layout](#column-layout), `quickFilter` and the node's `properties` —, so such a view can leave them alone. They are there for a component that knows no form — a group's or a property's [own view](React_component_views.md#component-views), one component shared by several forms, a table drawn from whatever its entries say — and for the page's agent.
 
 | Option | What it is | JS value |
 | --- | --- | --- |
