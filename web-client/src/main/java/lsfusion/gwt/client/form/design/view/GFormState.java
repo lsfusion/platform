@@ -12,6 +12,7 @@ import lsfusion.gwt.client.form.design.GContainer;
 import lsfusion.gwt.client.form.filter.GFilterGroupController;
 import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.filter.user.GFilter;
+import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
 import lsfusion.gwt.client.form.filter.user.GUserFilter;
 import lsfusion.gwt.client.form.filter.user.GUserFiltersController;
 import lsfusion.gwt.client.form.object.GGroupObject;
@@ -30,6 +31,7 @@ import lsfusion.gwt.client.form.property.JSValueConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -300,8 +302,8 @@ public class GFormState {
 
     // ===== A GROUP: its properties; of a group in LIST view, its rows and the FILTERs of its properties, and of one
     // not in a tree its sortings, its user filters and its toolbar - its update mode, whether the server holds changes
-    // back, its views -, of a tree's the tree's name, whose they are; of a group in PANEL view, its current object; and
-    // its filter groups
+    // back, its views -, and its view filters where a view draws its rows, which states them; of a tree's the tree's
+    // name, whose they are; of a group in PANEL view, its current object; and its filter groups
     private JavaScriptObject writeGroup(GGroupObject group) {
         JavaScriptObject node = newObject();
         ArrayList<RowsProperty> columns = new ArrayList<>();
@@ -334,6 +336,9 @@ public class GFormState {
                 GListViewController views = form.getListViewController(group.grid);
                 setField(node, "listViews", writeListViews(views));
                 setField(node, "listView", getListViewName(views));
+                List<GPropertyFilter> viewFilters = form.getGroupController(group).getViewFilters();
+                if (viewFilters != null)
+                    setField(node, "viewFilters", writeConditions(group.grid, viewFilters, property -> true, GValueFormat.JSON, model));
             }
         } else { // ... of one in PANEL view, which shows its current object alone: that object, as a row is named
             GGroupObjectValue current = form.getGroupController(group).getCurrentObject();
@@ -462,9 +467,10 @@ public class GFormState {
     // ... of a table - a list group's grid, or a tree -: its sortings and its user filters, the working list of the
     // table's model - its first group's -, as a React view's lists give them, on the properties the lists name
     // (hasListName, canListCondition) - no condition on an action, which the platform's list holds while it has no
-    // value -; what a sorting or a condition can be on (orderProperties, filterProperties), the apply mode and whether
-    // any conditions wait for an apply (filtersManual, filtersPending)
-    // - changeOrders and changeFilters take them back
+    // value -; what a sorting or a condition can be on (orderProperties, filterProperties), the apply mode, whether
+    // any conditions wait for an apply (filtersManual, filtersPending) and whether the platform's filter controls are
+    // shown (filterControlsVisible)
+    // - changeOrders, changeFilters and changeFilterControlsVisible take them back
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         GGroupObject group = table.getGroups().get(0);
         GUserFiltersController userFilters = form.getUserFiltersController(group);
@@ -475,5 +481,6 @@ public class GFormState {
         setField(node, "filterProperties", getFilterProperties(model, table, filtered, GValueFormat.JSON));
         setField(node, "filtersManual", userFilters.isManual());
         setField(node, "filtersPending", userFilters.isPending());
+        setField(node, "filterControlsVisible", form.isFilterControlsVisible(table));
     }
 }

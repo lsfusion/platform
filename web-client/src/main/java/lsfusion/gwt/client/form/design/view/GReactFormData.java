@@ -2133,14 +2133,18 @@ public class GReactFormData {
         }
         // ... and the conditions, as the form sends them, whoever states them - this view's member, the form's
         // controller - (GGroupController.changeViewFilters): shown at once, each as a condition of `filters` is
-        // (writeCondition), and kept as shown - the server reports no view filters, so what a request that fails
-        // stated stays, as it does of the user filters
+        // (writeConditions) - each on a property the lists name, as a call read it (readConditions) -, and kept as
+        // shown, for the form's state too (getViewFilters) - the server reports no view filters, so what a request that
+        // fails stated stays, as it does of the user filters
+        List<GPropertyFilter> viewFilters = Collections.emptyList();
         @Override
         public void changeViewFilters(List<GPropertyFilter> conditions) {
-            JavaScriptObject array = emptyArray();
-            for (GPropertyFilter condition : conditions)
-                push(array, writeCondition(node.group.grid, condition, GValueFormat.JS, form));
-            setField(node.edit(), VIEW_FILTERS, array);
+            viewFilters = conditions;
+            setField(node.edit(), VIEW_FILTERS, writeConditions(node.group.grid, conditions, property -> true, GValueFormat.JS, form));
+        }
+        @Override
+        public List<GPropertyFilter> getViewFilters() {
+            return viewFilters;
         }
 
         // ===== its selection, as calls through its member state it. change(row | HOME | END[, {selection}]): the
@@ -4396,6 +4400,15 @@ public class GReactFormData {
     // ... and its filter input controller, made with the model - none where the platform makes none
     private GFilterInputController getFilterInput(GGridProperty table) {
         return tableFilters.get(table).input;
+    }
+    // ... and whether the platform's filter controls of a table are shown, as the toolbar's filter button shows it -
+    // false where the toolbar has no such button, the platform having nothing of its own to show and hide
+    // (GFilterControlsToggle.hasControlsButton) -: what changeFilterControlsVisible changes, which the form's state
+    // gives (GFormState), as a toolbar a view draws says it (ToolbarPart.isFilterControlsVisible, its filter given only
+    // with the button)
+    public boolean isFilterControlsVisible(GGridProperty table) {
+        GFilterInputController input = getFilterInput(table);
+        return input != null && input.hasControlsButton() && input.isControlsVisible();
     }
 
     // ... and the names, each read as the call needs it - a name is a string, and one that names nothing, or names

@@ -341,9 +341,14 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     public PValue getRowAttributeAt(GGroupObjectPropertyReader reader, GGroupObjectValue key) {
         return reader.readPlatform(view, key);
     }
-    // ... and its view filters as the form has them (GGroupController.changeViewFilters): the view's to show
+    // ... and its view filters as the form has them (GGroupController.changeViewFilters): the view's to show - and to
+    // give back, as it shows them (getViewFilters)
     @Override
     public void changeViewFilters(List<GPropertyFilter> conditions) {
         view.changeViewFilters(conditions);
+    }
+    @Override
+    public List<GPropertyFilter> getViewFilters() {
+        return view.getViewFilters();
     }
 }

@@ -94,6 +94,11 @@ public interface GTableView extends TableComponent {
     // a React component of the group's CUSTOM draws from them (GReactCustom)
     default void changeViewFilters(List<GPropertyFilter> conditions) {
     }
+    // ... and those it shows, which the form's state gives (GGroupController.getViewFilters): none where nothing shows
+    // them
+    default List<GPropertyFilter> getViewFilters() {
+        return null;
+    }
 
     // focus
     void focus(FocusUtils.Reason reason);

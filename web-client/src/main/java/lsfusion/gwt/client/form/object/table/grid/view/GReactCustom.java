@@ -131,6 +131,10 @@ public final class GReactCustom extends GPagedListView {
         getRows().changeViewFilters(conditions);
     }
     @Override
+    public List<GPropertyFilter> getViewFilters() {
+        return getRows().getViewFilters();
+    }
+    @Override
     public void updateRowBackgroundValues(NativeHashMap<GGroupObjectValue, PValue> values) {
         getRows().updateAttribute(grid.groupObject.rowBackgroundReader, values, false);
     }

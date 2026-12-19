@@ -2852,6 +2852,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public GUserFiltersController getUserFiltersController(GGroupObject group) {
         return userFiltersControllers.get(group);
     }
+    // ... and whether the platform's filter controls of a table are shown (GReactFormData.isFilterControlsVisible),
+    // which the form's state gives (GFormState)
+    public boolean isFilterControlsVisible(GGridProperty table) {
+        return reactData.isFilterControlsVisible(table);
+    }
     // ... and the controller of a filter group, none of one with no filters: what the form's state reads the filter
     // selected of (GFormState)
     public GFilterGroupController getFilterGroupController(GRegularFilterGroup filterGroup) {

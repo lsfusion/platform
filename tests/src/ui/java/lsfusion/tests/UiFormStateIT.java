@@ -369,13 +369,14 @@ public class UiFormStateIT extends UiTest {
         return form;
     }
 
-    // ... and its state as JSON - its properties, its groups but the views a platform's table may switch to, and its
-    // trees, but where each is declared (debugInfo), in a form of its own, and whether the server holds its values back
-    // (pending) and where it is (component), which go by its design -, and the form closed again
+    // ... and its state as JSON - its properties, its groups but the views a platform's table may switch to and the view
+    // filters a React view states of the rows it draws, and its trees, but where each is declared (debugInfo), in a form
+    // of its own, and whether the server holds its values back (pending) and where it is (component), which go by its
+    // design -, and the form closed again
     private String state(String name, String[] items) {
         Locator form = keep(name, items);
         String state = (String) kept.value("JSON.stringify({properties: s.properties, groups: s.groups, trees: s.trees},"
-                + " (field, value) => field === 'listView' || field === 'listViews' || field === 'debugInfo'"
+                + " (field, value) => field === 'listView' || field === 'listViews' || field === 'viewFilters' || field === 'debugInfo'"
                 + " || field === 'pending'"
                 + " || field === 'component'"
                 + " ? undefined : value)");

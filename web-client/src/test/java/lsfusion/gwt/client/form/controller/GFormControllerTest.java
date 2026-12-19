@@ -1013,7 +1013,7 @@ public class GFormControllerTest extends GWTTestCase {
         // columns, in two rows with a cell of each, and the FILTER of price with its condition
         assertEquals("[[\"price\",\"quantity\"],2,true,true]", drawn(nodes));
         assertEquals("", drift(state, nodes,
-                "list,orders,orderProperties,filter,filters,filterProperties,filtersManual,filtersPending,manual,updatePending,listView,listViews"));
+                "list,viewFilters,orders,orderProperties,filter,filters,filterProperties,filtersManual,filtersPending,filterControlsVisible,manual,updatePending,listView,listViews"));
     }
     // the form's state says which entry of its group a property's is, as a React view's entry says it - a column of
     // the group's rows here -; an action's says it is one, with no kind of a value, as it has none, but the kind of the
@@ -1268,9 +1268,7 @@ public class GFormControllerTest extends GWTTestCase {
         var nodeOnly = { // what the state leaves out of a group's node, and why
             byKey: "the rows by their keys: the state's rows carry their keys",
             keys: "the same",
-            options: "the group's display options, for a view's own drawing: no call takes them",
-            viewFilters: "the conditions a view states over the rows it draws, its own: the client keeps them nowhere but in the view's node",
-            filterControlsVisible: "whether the page shows the filter controls: changeFilters states the conditions whatever it shows"
+            options: "the group's display options, for a view's own drawing: no call takes them"
         };
         var columnOnly = { // ... of a column's entry
             current: "whether the grid's selection is on the column: the drawn grid's, which a call moves (changeColumn) before it copies or pastes",
@@ -1617,17 +1615,21 @@ public class GFormControllerTest extends GWTTestCase {
 
     // A React view's view filters are sent with their group and no page size - an empty list too, which takes them
     // off -, and the rows' view, GRID(items)'s own, shows them at once, told by the form; on a closed form they are
-    // neither shown nor sent.
+    // neither shown nor sent. The form's state gives them as the view shows them, as a condition of `filters`
     public void testAViewsViewFiltersAreShownByItsRowsAndSentWithTheirGroup() {
         AskServer asks = asks();
         GFormController controller = asks.controller;
         GGroupObject group = asks.form.group;
         List<GPropertyFilter> filters = Collections.singletonList(asks.form.condition(asks.form.quantity, PValue.getPValue(2), GCompare.EQUALS));
         assertEquals("", rowsViewFilters(controller, group));
+        assertEquals("[]", stateViewFilters(controller, group));
         controller.changeViewFilters(group, filters, null);
         assertEquals("quantity=2", rowsViewFilters(controller, group));
+        String stated = stateViewFilters(controller, group);
+        assertTrue(stated, stated.startsWith("[{\"property\":\"quantity\",\"compare\":\"=\",\"value\":2,") && stated.endsWith("}]"));
         controller.changeViewFilters(group, new ArrayList<>(), null);
         assertEquals("", rowsViewFilters(controller, group));
+        assertEquals("[]", stateViewFilters(controller, group));
         assertEquals(2, asks.actions.size());
         assertEquals(1, ((SetViewFilters) asks.actions.get(0)).filters.size());
         SetViewFilters none = (SetViewFilters) asks.actions.get(1);
@@ -1652,6 +1654,10 @@ public class GFormControllerTest extends GWTTestCase {
             return condition.property + condition.compare + condition.value;
         }).join(' ');
     }-*/;
+    // ... and as the form's state gives them
+    private static String stateViewFilters(GFormController controller, GGroupObject group) {
+        return jsonStringify(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), group.getSID()), "viewFilters"));
+    }
 
     // A grid's SELECTION, where a view draws its rows, is the platform's own requests, as its grid makes them, each the
     // Promise of its request: a row and what becomes of the rows selected (ChangeGroupObject), an edge of the rows

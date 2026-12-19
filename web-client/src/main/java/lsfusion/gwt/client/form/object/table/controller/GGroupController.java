@@ -68,6 +68,11 @@ public interface GGroupController {
     // a view of the platform's keeps what it states itself
     default void changeViewFilters(List<GPropertyFilter> conditions) {
     }
+    // ... and those shown, which a call states (GFormController.changeViewFilters) and the form's state gives
+    // (GFormState): none where no call states them, the platform drawing the rows
+    default List<GPropertyFilter> getViewFilters() {
+        return null;
+    }
     // what a reader of the group brings (GGroupObjectPropertyReader): an attribute of its rows or of the group
     void updateAttribute(GGroupObjectPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values, boolean partial);
     // ... and what it has brought for a row - its colors, whether it is selected -, null for none. None where there are
