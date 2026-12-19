@@ -17,6 +17,7 @@ import lsfusion.server.logics.action.controller.stack.ExecutionStack;
 import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.navigator.controller.env.ChangesController;
 import lsfusion.server.logics.navigator.controller.env.FormController;
+import lsfusion.server.physics.admin.Settings;
 import lsfusion.server.physics.admin.authentication.controller.remote.RemoteConnection;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.exec.db.controller.manager.DBManager;
@@ -46,16 +47,23 @@ public class RemoteSession extends RemoteConnection implements RemoteSessionInte
     }
 
     private ConnectionInfo connectionInfo;
+    // whether the session is of the call's token and connection : the session of the pool the call takes, checked once it is taken
+    // (servesAsIs) - till then another call can take it and build it again for its own context
     public boolean equalsConnectionContext(AuthenticationToken token, ConnectionInfo connectionInfo) {
-        if(token.equals(this.token) && BaseUtils.hashEquals(connectionInfo, this.connectionInfo)) {
-            try { // we have to recheck token for its expiration
-                securityManager.parseToken(token);
-            } catch (AuthenticationException e) {
-                return false;
-            }
-            return true;
+        return token.equals(this.token) && BaseUtils.hashEquals(connectionInfo, this.connectionInfo);
+    }
+
+    // whether the session, taken from the pool for a call, serves it as it is : it is of the call's token and connection, and the
+    // token is not expired
+    public boolean servesAsIs(AuthenticationToken token, ConnectionInfo connectionInfo) {
+        if(Settings.get().isReinitAPISession() || !equalsConnectionContext(token, connectionInfo)) // none does if the context is built again on every call
+            return false;
+        try { // we have to recheck token for its expiration
+            securityManager.parseToken(token);
+        } catch (AuthenticationException e) {
+            return false;
         }
-        return false;
+        return true;
     }
     @Override
     public void initConnectionContext(AuthenticationToken token, ConnectionInfo connectionInfo, ExecutionStack stack) throws SQLException, SQLHandledException {
