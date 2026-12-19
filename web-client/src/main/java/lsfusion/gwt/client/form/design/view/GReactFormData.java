@@ -2334,14 +2334,21 @@ public class GReactFormData {
         // the form's active property. The view is told first, by its handler (properties.onActivate), each time - of
         // the column that is current already too -, and moves its focus there at once, as the platform's grid moves its
         // focus before it changes the column (DataGrid.focusColumn): the blur of the field the focus leaves reaches the
-        // form before the active property, and does not take it back
+        // form before the active property, and does not take it back. Of a property grouped in COLUMNS, the handler is
+        // told which of its columns too, by the column's key, as the entry's `columns` give it (GGroupObjectValue.writeKey)
         @Override
         void activateColumn(ReactColumnPropertyEntry column) {
             GGroupObjectValue key = column.getFirstColumnKey();
             int index = key != null ? getPosition(new GridColumn(column, key)) : -1;
             if (index >= 0 && isFocusable(index)) {
-                if (activateHandler != null)
-                    tellActivated(activateHandler, column.name);
+                if (activateHandler != null) {
+                    JavaScriptObject told = null;
+                    if (column.property.hasColumnGroupObjects()) {
+                        told = newObject();
+                        GGroupObjectValue.writeKey(told, GGroupObjectValue.KEY, key, form);
+                    }
+                    tellActivated(activateHandler, column.name, told);
+                }
                 changeGridColumn(node.group, this, index, null);
             }
         }
@@ -2351,7 +2358,8 @@ public class GReactFormData {
         void setActivateHandler(String surface, JavaScriptObject handler) {
             if (handler == null)
                 throw refusal(controllerPrefix(surface) + "takes a function: the view's handler of ACTIVATE PROPERTY of"
-                        + " a column of '" + node.name + "', called with the column's name");
+                        + " a column of '" + node.name + "', called with the column's name, and of a property grouped in"
+                        + " columns with its column's key too");
             activateHandler = handler;
         }
         void removeActivateHandler(JavaScriptObject handler) {
@@ -4603,11 +4611,14 @@ public class GReactFormData {
         };
     }-*/;
 
-    // a handler of the view's called with a column's name: what it throws is its own error, logged where it is thrown,
-    // and what calls it goes on
-    private static native void tellActivated(JavaScriptObject handler, String column) /*-{
+    // a handler of the view's called with a column's name - and, of a property grouped in COLUMNS, with the key of the
+    // column `told` carries -: what it throws is its own error, logged where it is thrown, and what calls it goes on
+    private static native void tellActivated(JavaScriptObject handler, String name, JavaScriptObject told) /*-{
         try {
-            handler(column);
+            if (told != null)
+                handler(name, told.key);
+            else
+                handler(name);
         } catch (e) {
             $wnd.console.error(e);
         }
@@ -4629,7 +4640,7 @@ public class GReactFormData {
         member.properties = {change: function (column, options) {
             return part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::changeColumn(*)(prefix + "properties.change()", column, options);
         }, onActivate: function (handler) { // each call's own: what it returns takes back what it gave, the same function given again included
-            var given = typeof handler === 'function' ? function (column) { handler(column); } : null;
+            var given = typeof handler === 'function' ? function () { handler.apply(undefined, arguments); } : null;
             part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::setActivateHandler(*)(prefix + "properties.onActivate()", given);
             return function () {
                 part.@lsfusion.gwt.client.form.design.view.GReactFormData.GridRowsPart::removeActivateHandler(*)(given);

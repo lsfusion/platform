@@ -7953,6 +7953,32 @@ public class GReactFormDataTest extends GWTTestCase {
             assertTrue(e.getMessage().contains("controller.items.properties.onActivate(): takes a function"));
         }
     }
+    // ... and of a property grouped in COLUMNS, the column it makes current told too, as the second argument - its
+    // first shown one, named as a sorting's `column` names one -, while a plain property's handler is told its name alone
+    public void testActivatePropertyTellsTheViewsHandlerTheColumnOfAPropertyInColumns() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        call(properties, "onActivate", argumentsRecorder(f.edits));
+        int told = f.edits.size();
+        f.controller(f.perKind).focusProperty(f.perKind);
+        assertEquals("told perKind 7", f.edits.get(told));
+        assertTrue(f.edits.subList(told, f.edits.size()).contains("column perKind"));
+        f.apply(showIfs(f, null, null, true));
+        told = f.edits.size();
+        f.controller(f.perKind).focusProperty(f.perKind);
+        assertEquals("told perKind 8", f.edits.get(told));
+        f.projection.flush();
+        assertTrue(flag(at(field(field(f.node(), "perKind"), "columns"), 0), "current")); // the column of 8, the first shown
+        f.controller(f.price).focusProperty(f.price);
+        assertEquals(Arrays.asList("told price", "column price"), last(f.edits, 2));
+    }
+    // a handler of ACTIVATE PROPERTY that writes every argument it is called with into the edits
+    private static native JavaScriptObject argumentsRecorder(ArrayList<String> edits) /*-{
+        return function () {
+            edits.@java.util.ArrayList::add(Ljava/lang/Object;)('told ' + Array.prototype.join.call(arguments, ' '));
+        };
+    }-*/;
     // a handler of ACTIVATE PROPERTY that writes the column it is told of into the edits, where the verbs write theirs
     private static native JavaScriptObject recorder(ArrayList<String> edits, String who) /*-{
         return function (column) {

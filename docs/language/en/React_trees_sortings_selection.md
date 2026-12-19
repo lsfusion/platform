@@ -380,7 +380,8 @@ gives with one more member in the same place as the members above:
 The handler is called with the column's name each time the form activates the column — the column that is current
 already too —, at once, before the form is told the active property: the field the focus leaves loses it first, as in
 the platform's table, so its blur does not take the active property back from the column.
-For a property grouped in columns, the handler receives the property's name. A column the form does not
+For a property grouped in columns, the handler receives the property's name and, as a second argument, the key of the
+column the form activates, as the entry's [`columns`](#columns) give it. A column the form does not
 show now, or one whose [`focusable`](DESIGN_statement.md) is `FALSE`, is not activated, and the handler is not called.
 What the handler throws is logged, and the column is made current all the same. A handler given after the activation is
 not called for it: a view that the form's opening draws may give its handler only after the form's `ON INIT` activates
