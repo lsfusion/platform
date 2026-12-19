@@ -1,4 +1,4 @@
-package lsfusion.server.physics.admin.files;
+package lsfusion.base.file;
 
 import lsfusion.base.MIMETypeUtils;
 
@@ -99,9 +99,7 @@ public final class FileContentUtils {
      */
     public static boolean isLikelyText(String extension, byte[] bytes, int offset, int length) {
         String ext = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
-        // Extension blocklist runs FIRST — empty-but-binary files (a 0-byte .pdf or .xlsx
-        // produced by a failed export) must still flow into resource.blob to honour the
-        // tool descriptor's "binary always lives in a resource entry" promise.
+        // Even an empty PDF or workbook from a failed export must still be reported as binary.
         if (BINARY_EXTENSIONS.contains(ext)) {
             return false;
         }

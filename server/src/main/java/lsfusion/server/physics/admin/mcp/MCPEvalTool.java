@@ -1,8 +1,8 @@
 package lsfusion.server.physics.admin.mcp;
 
 import lsfusion.base.BaseUtils;
-import lsfusion.base.MIMETypeUtils;
 import lsfusion.base.file.FileData;
+import lsfusion.base.file.MCPFile;
 import lsfusion.base.file.NamedFileData;
 import lsfusion.base.file.StringWithFiles;
 import lsfusion.interop.connection.AuthenticationToken;
@@ -12,7 +12,6 @@ import lsfusion.interop.session.ExternalResponse;
 import lsfusion.interop.session.ResultExternalResponse;
 import lsfusion.server.logics.classes.data.file.FileClass;
 import lsfusion.server.logics.controller.remote.RemoteLogics;
-import lsfusion.server.physics.admin.files.FileContentUtils;
 import lsfusion.server.physics.admin.files.JsonToolArgs;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,10 +20,8 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -45,16 +42,6 @@ public class MCPEvalTool {
     private static final String UTF8 = StandardCharsets.UTF_8.name();
 
     /**
-     * Hard cap on bytes inlined in a <em>single</em> eval text result (UTF-8 byte length of
-     * {@code value}, or of a file's {@code text}). Above this the text is omitted and the slot is marked
-     * {@code truncated:true} with {@code omittedReason:"perFileCap"}. Binary results are
-     * <em>not</em> subject to this cap — they inline as {@code base64} only when small
-     * (under {@link MCPBinaryContent#MAX_INLINE_BINARY_BYTES} AND inline budget allows),
-     * otherwise they flow through the {@code /file/temp/mcp/...} URL path regardless of size.
-     */
-    public static final int MAX_INLINE_FILE_BYTES = 10 * 1024 * 1024;
-
-    /**
      * Hard cap on the <em>total</em> bytes inlined across all eval result slots in one call —
      * counts text ({@code value}, a file's {@code text}) and small-binary {@code base64} together. Applied as a
      * best-fit budget: a text payload that doesn't fit in the remaining budget gets dropped
@@ -64,7 +51,7 @@ public class MCPEvalTool {
      */
     public static final int MAX_INLINE_TOTAL_BYTES = 30 * 1024 * 1024;
 
-    /** Marker put on truncated/omitted result entries — see {@link #MAX_INLINE_FILE_BYTES}. */
+    /** Marker put on truncated/omitted result entries — see {@link MCPFile#MAX_INLINE_FILE_BYTES}. */
     private static final String REASON_PER_FILE = "perFileCap";
     /** Marker put on truncated/omitted result entries — see {@link #MAX_INLINE_TOTAL_BYTES}. */
     private static final String REASON_TOTAL = "totalCap";
@@ -306,63 +293,17 @@ public class MCPEvalTool {
             if (fd.isNull()) {
                 return null;
             }
-            byte[] bytes = fd.getRawFile().getBytes();
-            String extension = fd.getExtension();
-            // Same case-insensitivity rule as ClasspathFileTools: lowercase before MIME lookup,
-            // octet-stream fallback when the extension isn't in the catalog.
-            String extKey = extension == null ? null : extension.toLowerCase(Locale.ROOT);
-            String mimeType = "application/octet-stream";
-            if (extKey != null && MIMETypeUtils.isFileExtensionMIMEType(extKey)) {
-                mimeType = MIMETypeUtils.MIMETypeForFileExtension(extKey);
-            }
-            item.put("type", "file");
-            if (result.fileName != null) { // with its extension, as a file's name is given in a parameter
-                item.put("fileName", extension.isEmpty() ? result.fileName : result.fileName + "." + extension);
-            }
-            item.put("extension", extension);
-            item.put("mimeType", mimeType);
-            item.put("size", bytes != null ? bytes.length : 0);
-            if (bytes == null) return item;
-            if (FileContentUtils.isLikelyText(extension, bytes, 0, bytes.length)) {
-                // a text of an extension the catalog has no type for is a plain text, not unknown bytes: txt itself
-                // is not there - text/plain is what a plain string goes over http as, so it stands for no extension
-                if (mimeType.equals("application/octet-stream")) {
-                    item.put("mimeType", "text/plain");
-                }
-                inlineFileText(item, bytes, inlineRemaining);
-            } else {
-                dispatchBinary(item, fd, result.fileName, index, inlineRemaining, files, placeholderId);
-            }
+            inlineRemaining[0] -= MCPFile.render(item, fd, result.fileName, inlineRemaining[0], size -> markTruncated(item, size), () -> {
+                // the web server makes the link, of the file kept under a placeholder of this result of this call
+                String placeholder = "__MCP_FILE_" + placeholderId + "_" + index + "__";
+                String name = result.fileName != null && !result.fileName.isEmpty() ? result.fileName : "result-" + index;
+                files.put(placeholder, new NamedFileData(fd, name));
+                return placeholder;
+            });
         } else if (value != null) {
             inlineString(item, value.toString(), inlineRemaining);
         }
         return item;
-    }
-
-    /**
-     * Decide where a binary result goes: small ({@code <} {@link MCPBinaryContent#MAX_INLINE_BINARY_BYTES})
-     * AND fits inline budget → inline {@code base64} (clients that can't reuse the MCP
-     * connector's auth context for a secondary GET still see the bytes). Otherwise — too big to
-     * inline OR inline budget exhausted — register the {@link NamedFileData} under a per-call
-     * placeholder; web tier resolves it to a {@code /file/temp/mcp/...} URL via
-     * {@link lsfusion.gwt.server.FileUtils#saveMCPFile}. URL-delivered files do NOT count against
-     * the inline budget — their bytes flow to disk, not through the JSON-RPC envelope, so the
-     * envelope budget is irrelevant. This unblocks any size of binary that previously got
-     * truncated because base64-inlining was the only path.
-     */
-    private static void dispatchBinary(JSONObject item, FileData fd, String fileName, int index,
-                                       int[] inlineRemaining,
-                                       LinkedHashMap<String, NamedFileData> files, String placeholderId) {
-        byte[] bytes = fd.getRawFile().getBytes();
-        if (bytes.length < MCPBinaryContent.MAX_INLINE_BINARY_BYTES && bytes.length <= inlineRemaining[0]) {
-            item.put("base64", Base64.getEncoder().encodeToString(bytes));
-            inlineRemaining[0] -= bytes.length;
-            return;
-        }
-        String placeholder = "__MCP_FILE_" + placeholderId + "_" + index + "__";
-        String name = (fileName != null && !fileName.isEmpty()) ? fileName : "result-" + index;
-        files.put(placeholder, new NamedFileData(fd, name));
-        item.put("url", placeholder);
     }
 
     /**
@@ -372,35 +313,12 @@ public class MCPEvalTool {
      */
     private static void inlineString(JSONObject item, String text, int[] inlineRemaining) {
         int byteLen = MCPBinaryContent.utf8Length(text);
-        if (byteLen > MAX_INLINE_FILE_BYTES) {
-            markTruncated(item, REASON_PER_FILE, byteLen);
-            return;
-        }
-        if (byteLen > inlineRemaining[0]) {
-            markTruncated(item, REASON_TOTAL, byteLen);
+        if (byteLen > MCPFile.MAX_INLINE_FILE_BYTES || byteLen > inlineRemaining[0]) {
+            markTruncated(item, byteLen);
             return;
         }
         item.put("value", text);
         inlineRemaining[0] -= byteLen;
-    }
-
-    /**
-     * Inline a text-classified file as {@code text} (UTF-8 string), with the same dual cap
-     * as {@link #inlineString} but charging the raw byte length we already have. The content
-     * of a file is named in a result as it is in a parameter ({@link FileClass#buildFileParam}) -
-     * {@code text}, {@code base64} -, so a result's file can be the next call's parameter.
-     */
-    private static void inlineFileText(JSONObject item, byte[] bytes, int[] inlineRemaining) {
-        if (bytes.length > MAX_INLINE_FILE_BYTES) {
-            markTruncated(item, REASON_PER_FILE, bytes.length);
-            return;
-        }
-        if (bytes.length > inlineRemaining[0]) {
-            markTruncated(item, REASON_TOTAL, bytes.length);
-            return;
-        }
-        item.put("text", new String(bytes, StandardCharsets.UTF_8));
-        inlineRemaining[0] -= bytes.length;
     }
 
     /**
@@ -457,11 +375,11 @@ public class MCPEvalTool {
         out.put("messages", arr);
     }
 
-    private static void markTruncated(JSONObject item, String reason, int byteLen) {
+    private static void markTruncated(JSONObject item, int byteLen) {
         item.put("truncated", true);
-        item.put("omittedReason", reason);
+        item.put("omittedReason", byteLen > MCPFile.MAX_INLINE_FILE_BYTES ? REASON_PER_FILE : REASON_TOTAL);
         item.put("omittedSize", byteLen);
-        item.put("inlineLimit", MAX_INLINE_FILE_BYTES);
+        item.put("inlineLimit", MCPFile.MAX_INLINE_FILE_BYTES);
         item.put("totalLimit", MAX_INLINE_TOTAL_BYTES);
     }
 

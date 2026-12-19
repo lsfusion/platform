@@ -1,6 +1,7 @@
 package lsfusion.server.physics.admin.files;
 
 import lsfusion.base.MIMETypeUtils;
+import lsfusion.base.file.FileContentUtils;
 import lsfusion.server.base.ResourceUtils;
 import org.apache.commons.io.input.BoundedInputStream;
 import org.json.JSONArray;

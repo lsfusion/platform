@@ -1,6 +1,7 @@
 package lsfusion.server.physics.admin.mcp;
 
 import lsfusion.base.BaseUtils;
+import lsfusion.base.file.MCPFile;
 import lsfusion.base.file.NamedFileData;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ConnectionInfo;
@@ -655,8 +656,8 @@ public class MCPDispatcher {
 
     private static JSONObject evalDescriptor() {
         int largeTextKiB = MCPBinaryContent.LARGE_TEXT_THRESHOLD_BYTES / 1024;
-        int inlineBinKiB = MCPBinaryContent.MAX_INLINE_BINARY_BYTES / 1024;
-        int textPerFileMiB = MCPEvalTool.MAX_INLINE_FILE_BYTES / (1024 * 1024);
+        int inlineBinKiB = MCPFile.MAX_INLINE_BINARY_BYTES / 1024;
+        int textPerFileMiB = MCPFile.MAX_INLINE_FILE_BYTES / (1024 * 1024);
         int textTotalMiB = MCPEvalTool.MAX_INLINE_TOTAL_BYTES / (1024 * 1024);
         JSONObject input = new JSONObject()
                 .put("type", "object")

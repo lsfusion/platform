@@ -46,16 +46,6 @@ final class MCPBinaryContent {
     static final int LARGE_TEXT_THRESHOLD_BYTES = 64 * 1024;
 
     /**
-     * Threshold below which an eval-result binary stays inline as {@code base64} (when the
-     * per-call inline budget allows). Above this — or once the inline budget is exhausted —
-     * {@link MCPEvalTool} routes the binary through the {@code /file/temp/mcp/...} download
-     * URL path instead. MCP clients that can't reuse the connector's auth context for a
-     * secondary GET still see small binaries inline. Threshold is on raw byte length, not
-     * base64 length.
-     */
-    static final int MAX_INLINE_BINARY_BYTES = 64 * 1024;
-
-    /**
      * Result of slimming an eval payload — text branches only:
      * <ul>
      *   <li>{@code payload} — slim copy for {@code content[0].text} + {@code structuredContent}

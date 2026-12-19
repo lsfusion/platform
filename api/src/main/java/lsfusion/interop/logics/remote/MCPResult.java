@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
  * placeholders into download URLs (via {@code FileUtils.saveMCPFile}) before writing the
  * HTTP response.
  *
- * <p>Small binaries (under {@code MCPBinaryContent.MAX_INLINE_BINARY_BYTES} AND fitting the
+ * <p>Small binaries (under {@code MCPFile.MAX_INLINE_BINARY_BYTES} AND fitting the
  * per-call inline budget) are inlined as {@code base64} directly inside {@link #json}
  * and do <em>not</em> appear in {@link #files} — cheap to embed and visible to clients that
  * can't reuse the MCP connector's auth context for a secondary GET. Anything else — too big
