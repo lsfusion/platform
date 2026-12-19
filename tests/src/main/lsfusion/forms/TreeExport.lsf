@@ -1,0 +1,38 @@
+MODULE TreeExport;
+
+REQUIRE TestUtils;
+
+// A property of no group is in the hierarchy the user's tree export reads. Looking for its group's preferences
+// used to fail before the export reached the tree's own columns.
+CLASS TeNode;
+teName 'Name' = DATA STRING[50] (TeNode);
+teParent = DATA TeNode (TeNode);
+teNote = DATA LOCAL STRING[50] ();
+
+FORM teTree
+    TREE t n = TeNode PARENT teParent(n)
+    PROPERTIES(n) READONLY teName
+    PROPERTIES() teNote
+;
+
+// A PRINT of the form would not read the hierarchy of the open form's tree as RemoteForm.getTreeGroupReportData does.
+teWorkbook = DATA LOCAL FILE ();
+teExport INTERNAL <{
+    try {
+        lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
+        lsfusion.server.logics.form.struct.object.TreeGroupEntity tree = form.entity.getGroupObject("n").treeGroup;
+        lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager report = new lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager(form, null, tree, null);
+        lsfusion.base.file.RawFileData file = lsfusion.server.logics.form.stat.print.tree.TreeReportGenerator.generate(tree, report.getExportData(), form);
+        findProperty("teWorkbook[]").change(new lsfusion.base.file.FileData(file, "xlsx"), context);
+    } catch (Exception failure) {
+        throw new AssertionError(failure);
+    }
+}>;
+
+testTreeExportWithAPanelProperty 'A tree exports on a form with a property of no group' () {
+    NEW n = TeNode { teName(n) <- 'Root'; }
+    teNote() <- 'Note';
+    SHOW teTree NOWAIT { teExport(); };
+    readExcel(teWorkbook());
+    assertEquals(excelText(1, 0), 'Root', 'The tree export lost the name of the root');
+}

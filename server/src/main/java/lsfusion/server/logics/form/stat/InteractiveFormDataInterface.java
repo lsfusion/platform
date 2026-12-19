@@ -72,7 +72,7 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     }
 
     protected GroupObjectInstance getInstance(GroupObjectEntity groupObject, FormInstance form) {
-        return form.instanceFactory.getInstance(groupObject);
+        return groupObject == GroupObjectEntity.NULL ? null : form.instanceFactory.getInstance(groupObject);
     }
 
     protected ObjectInstance getInstance(ObjectEntity value, FormInstance form) {
