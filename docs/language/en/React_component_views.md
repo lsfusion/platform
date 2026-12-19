@@ -78,7 +78,7 @@ FORM items
 
 The component of a property draws one cell: a cell of the table, or the value of the property on a panel.
 
-- `data` contains the cell's `value` and [cell attributes](React_projection.md#option-locations). It also includes `defaultValue` and the [property fields](React_projection.md#option-list) `type`, `action`, `valueType`, `change`, `contextMenu`, `askConfirm`, `notNull` and `echoSymbols`. Each field is present under the same conditions as in the projection.
+- `data` contains the cell's `value` and [cell attributes](React_projection.md#option-locations). It also includes `defaultValue` and the [property fields](React_projection.md#option-list) `type`, `action`, `valueType`, `change`, `changeType`, `contextMenu`, `askConfirm`, `notNull` and `echoSymbols`. Each field is present under the same conditions as in the projection.
 - `controller` is the property's [member](React_view_controller.md#members) for that cell — `change(value)`, `exec()`, `exec(null, {event})` and `getValues(query, {mode, count})`, each returning the `Promise` of its request, and `format(value)` and `parse(text)` — with the form's controller as `controller.form`.
 
 A call takes no row: in a table it changes the row of the cell, whichever row is current, and on a panel the current object of the form. For a property grouped in columns, a call also uses the displayed cell's column without taking a column argument. With [`CUSTOM`](Properties_and_actions_block.md#options), the component changes the value only through these calls. Clicking or typing in the cell starts neither the default editor nor `editFunction`. Whether the cell may be changed is checked by the server, as for a classic render function, so a change of a read-only cell is not made.

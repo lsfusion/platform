@@ -78,7 +78,7 @@ FORM items
 
 Компонент свойства рисует одну ячейку: ячейку таблицы или значение свойства на панели.
 
-- В `data` передаются `value` и [атрибуты ячейки](React_projection.md#option-locations). Здесь же передаются `defaultValue`, [поля свойства](React_projection.md#option-list) `type`, `action`, `valueType`, `change`, `contextMenu`, `askConfirm`, `notNull` и `echoSymbols`. Каждое поле присутствует при тех же условиях, что и в проекции.
+- В `data` передаются `value` и [атрибуты ячейки](React_projection.md#option-locations). Здесь же передаются `defaultValue`, [поля свойства](React_projection.md#option-list) `type`, `action`, `valueType`, `change`, `changeType`, `contextMenu`, `askConfirm`, `notNull` и `echoSymbols`. Каждое поле присутствует при тех же условиях, что и в проекции.
 - `controller` — это [член](React_view_controller.md#members) свойства для этой ячейки: `change(value)`, `exec()`, `exec(null, {event})` и `getValues(query, {mode, count})`, каждый из которых возвращает `Promise` своего запроса, а также `format(value)` и `parse(text)`, и контроллер формы в `controller.form`.
 
 Строка в вызове не указывается: в таблице вызов изменяет строку ячейки, какая бы строка ни была текущей, а на панели — текущий объект формы. У свойства, сгруппированного в колонки, вызов также использует колонку показанной ячейки, и колонка в вызове не указывается. При [`CUSTOM`](Properties_and_actions_block.md#options) компонент меняет значение только этими вызовами. Щелчок по ячейке или ввод с клавиатуры не запускает ни редактор по умолчанию, ни `editFunction`. Можно ли изменять ячейку, проверяет сервер, как и для классической функции отображения, поэтому изменение ячейки, доступной только для чтения, не выполняется.

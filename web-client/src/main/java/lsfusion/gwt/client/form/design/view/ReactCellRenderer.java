@@ -65,7 +65,7 @@ public final class ReactCellRenderer extends CellRenderer {
         JavaScriptObject data = newObject();
         GPropertyProjection.emitPropertyValue(data, property, value, GValueFormat.JS);
         GPropertyProjection.emitPropertyFacts(data, property, GValueFormat.JS);
-        GPropertyProjection.emitChangeFacts(data, property);
+        GPropertyProjection.emitChangeFacts(data, property, GValueFormat.JS);
         GPropertyProjection.emitPresent(data, "contextMenu", contextMenu);
         ((CellAttributes) extraValue).emit(data);
         ((CellView) element.getPropertyObject(CELL_VIEW)).root.updateData(data);

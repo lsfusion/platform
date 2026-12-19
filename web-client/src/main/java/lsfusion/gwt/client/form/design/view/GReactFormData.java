@@ -3109,7 +3109,7 @@ public class GReactFormData {
         // what the property is, what a change of it does and the events of its context menu, which its member runs
         void emitFacts(JavaScriptObject entry) {
             emitPropertyFacts(entry, property, GValueFormat.JS);
-            emitChangeFacts(entry, property);
+            emitChangeFacts(entry, property, GValueFormat.JS);
             emitPresent(entry, "contextMenu", contextMenu);
         }
         // whether the server holds back the values of a property grouped in COLUMNS: the property's, sent once under the

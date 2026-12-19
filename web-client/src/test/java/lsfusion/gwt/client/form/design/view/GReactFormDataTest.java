@@ -28,6 +28,7 @@ import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GImageType;
 import lsfusion.gwt.client.classes.data.GDoubleType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GNumericType;
 import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
@@ -3801,9 +3802,11 @@ public class GReactFormDataTest extends GWTTestCase {
     // change run with none ('exec'), none where it has no change, nor for an action that asks a value first -, the
     // events of its context menu a call can run as `contextMenu` - the platform's own group change and object edit
     // among them where its menu has them, not one that asks a value -, and exec's `event`: 'change' or one of the menu,
-    // each sent as its event; any other refused, naming what it has
+    // each sent as its event; any other refused, naming what it has. And `changeType`, the kind of the value change()
+    // takes where the property's value is of another - an object's name changed by its id -, as the form's state says
+    // it: none of an action that asks a value, which no call of a view gives
     public void testAPropertySaysWhatItsChangeIsAndExecRunsItsOtherEvents() {
-        GPropertyDraw[] extra = new GPropertyDraw[2];
+        GPropertyDraw[] extra = new GPropertyDraw[3];
         Fixture f = new Fixture(r -> {
             GStringType string = new GStringType(GExtInt.UNLIMITED, false, false);
             r.price.hasChangeAction = true;
@@ -3831,7 +3834,14 @@ public class GReactFormDataTest extends GWTTestCase {
             extra[1].hasChangeAction = true;
             extra[1].externalChangeType = string;
             extra[1].asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(string, false, null, null, null));
+            extra[2] = r.property(83, "customer", r.group, true, r.a); // an object's name, changed by its id
+            extra[2].hasChangeAction = true;
+            extra[2].valueType = extra[2].cellType = string;
+            extra[2].externalChangeType = GLongType.instance;
         });
+        assertEquals("number", text(field(f.node(), "customer"), "changeType"));
+        assertEquals("undefined", typeOf(field(f.node(), "price"), "changeType")); // changed by a value of its kind
+        assertEquals("undefined", typeOf(field(f.node(), "ask"), "changeType"));
         assertEquals("input", text(field(f.node(), "price"), "change"));
         assertEquals("list", text(field(f.node(), "quantity"), "change"));
         assertEquals("input", text(field(f.node(), "note"), "change"));

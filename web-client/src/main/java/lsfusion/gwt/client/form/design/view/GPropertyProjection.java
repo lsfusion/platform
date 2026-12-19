@@ -75,8 +75,9 @@ public class GPropertyProjection {
     // ... and what a change of it is - the call a view makes for what the platform's cell does on it: a value given
     // ('input', change(value)) - typed against the list of values the platform suggests ('list', getValues(text,
     // {mode: 'change'}), then change(value)) -, or the change run with none ('exec', exec(): a form opened, an action
-    // run); none where it has no change, nor where no call can make it: an action that asks a value first, which no
-    // call can give. A value is given where the change takes one as a call gives it (externalChangeType, by which
+    // run); none where it has no change, nor where no call of a view can make it: an action that asks a value first,
+    // which no call of a view can give - the agent's changeProperty gives it, the form's state saying its kind
+    // (GFormState.writeFacts). A value is given where the change takes one as a call gives it (externalChangeType, by which
     // change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send - and none of
     // a property shown as echo symbols, whose editor the platform gives no list (GFormController.edit)
     public static String getChangeKind(GPropertyDraw property) {
@@ -109,14 +110,23 @@ public class GPropertyProjection {
     // call reaches (the platform's cell changes it): what a change of it is (getChangeKind), and whether a change of it -
     // for an action, running it - asks the user first (CONFIRM, the design's askConfirm), as the question to ask, the
     // design's askConfirmMessage or the platform's own, which the server always sends with it: the platform's own
-    // editor and button ask, a view's call does not, so a view asks itself; and whether its value is shown as echo
+    // editor and button ask, a view's call does not, so a view asks itself; whether its value is shown as echo
     // symbols, which its editor hides as it is typed and suggests nothing for (getChangeKind) - these readers show the
-    // value too, a column the platform draws hides it in its own cells
-    public static void emitChangeFacts(JavaScriptObject entry, GPropertyDraw property) {
+    // value too, a column the platform draws hides it in its own cells -; and the kind of the value a change of it
+    // takes, where its own value's kind does not say it: the input its change asks for (getExternalChangeType), by
+    // which a call reads the value it is given (convertFromJSUndefValue) - of a property shown by one value and
+    // changed by another, an object's name changed by its id -, none of a selection, whose change takes its options
+    // as its value has them (GReactFormData.changeCell), nor of an action, which has no value of its own
+    public static void emitChangeFacts(JavaScriptObject entry, GPropertyDraw property, GValueFormat format) {
         emitPresent(entry, "change", getChangeKind(property));
         if (property.askConfirm)
             setField(entry, "askConfirm", property.askConfirmMessage);
         emitEchoSymbols(entry, property);
+        if (property.select == null && !property.isAction()) {
+            String changeType = format.getTypeName(property.getExternalChangeType());
+            if (changeType != null && !changeType.equals(getTypeName(property, format)))
+                setField(entry, "changeType", changeType);
+        }
     }
 
     // the events of its context menu a call can run (exec's `event`), in the menu's order, each with its caption - the

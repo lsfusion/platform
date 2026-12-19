@@ -226,17 +226,14 @@ public class GFormState {
         setField(entry, "columns", columns);
     }
     // ... what the property is, what a change of it does - the agent changes it, one grouped in COLUMNS by its column
-    // (GReactFormData.readClassicProperty), the same in every column -, and the kind of the value a change of it takes,
-    // where its own value does not say it: the input its change asks for (getExternalChangeType), as a call's value is
-    // read (convertFromJSUndefValue), of a property shown by one value and changed by another, an object's name changed
-    // by its id, an action that asks a value - none of a selection, whose change takes its options as its value has
-    // them (GReactFormData.changeCell) -, where it is (`component`, getPlace), and its debug info
+    // (GReactFormData.readClassicProperty), the same in every column - as a React view's entry says it, and of an action
+    // that asks a value the kind of it too, which the agent's change gives it - a view's call cannot
+    // (PropertyMember.exec) -, where it is (`component`, getPlace), and its debug info
     private void writeFacts(JavaScriptObject entry, GPropertyDraw property, String place) {
         emitPropertyFacts(entry, property, GValueFormat.JSON);
-        emitChangeFacts(entry, property);
-        String changeType = GValueFormat.JSON.getTypeName(property.getExternalChangeType());
-        if (property.select == null && changeType != null && (property.isAction() || !changeType.equals(getTypeName(property, GValueFormat.JSON))))
-            setField(entry, "changeType", changeType);
+        emitChangeFacts(entry, property, GValueFormat.JSON);
+        if (property.isAction())
+            emitPresent(entry, "changeType", GValueFormat.JSON.getTypeName(property.getExternalChangeType()));
         emitHidden(entry, form.getPropertyController(property).isPropertyShown(property));
         emitPresent(entry, "component", place);
         setField(entry, "debugInfo", writeDebugInfo(property));
