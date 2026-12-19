@@ -77,7 +77,8 @@ public class GPropertyProjection {
     // {mode: 'change'}), then change(value)) -, or the change run with none ('exec', exec(): a form opened, an action
     // run); none where it has no change, nor where no call can make it: an action that asks a value first, which no
     // call can give. A value is given where the change takes one as a call gives it (externalChangeType, by which
-    // change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send
+    // change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send - and none of
+    // a property shown as echo symbols, whose editor the platform gives no list (GFormController.edit)
     public static String getChangeKind(GPropertyDraw property) {
         if (!property.hasChangeAction)
             return null;
@@ -85,7 +86,7 @@ public class GPropertyProjection {
             return "exec";
         if (property.isAction())
             return null;
-        return property.getInputList() != null ? "list" : "input";
+        return property.getInputList() != null && !property.echoSymbols ? "list" : "input";
     }
     // WHAT THE PROPERTY IS, which a view that draws or lists it - sorts, filters it - reads: the kind of its value and its
     // class - an action, which has no value, says it is one instead -, and whether the form marks it as required. Each is
@@ -108,11 +109,14 @@ public class GPropertyProjection {
     // call reaches (the platform's cell changes it): what a change of it is (getChangeKind), and whether a change of it -
     // for an action, running it - asks the user first (CONFIRM, the design's askConfirm), as the question to ask, the
     // design's askConfirmMessage or the platform's own, which the server always sends with it: the platform's own
-    // editor and button ask, a view's call does not, so a view asks itself
+    // editor and button ask, a view's call does not, so a view asks itself; and whether its value is shown as echo
+    // symbols, which its editor hides as it is typed and suggests nothing for (getChangeKind) - these readers show the
+    // value too, a column the platform draws hides it in its own cells
     public static void emitChangeFacts(JavaScriptObject entry, GPropertyDraw property) {
         emitPresent(entry, "change", getChangeKind(property));
         if (property.askConfirm)
             setField(entry, "askConfirm", property.askConfirmMessage);
+        emitEchoSymbols(entry, property);
     }
 
     // the events of its context menu a call can run (exec's `event`), in the menu's order, each with its caption - the
@@ -145,6 +149,13 @@ public class GPropertyProjection {
     public static void emitFocusable(JavaScriptObject entry, GPropertyDraw property) {
         if (!GGridPropertyTable.isFocusable(property))
             setField(entry, "focusable", false);
+    }
+
+    // whether the platform shows its value as echo symbols, `*` in its place (echoSymbols, a password:
+    // StringBasedCellRenderer) - in a cell and in a condition's value alike: of a reader that shows or takes the value
+    // (emitChangeFacts, a property's FILTER, what a condition can be on)
+    public static void emitEchoSymbols(JavaScriptObject entry, GPropertyDraw property) {
+        setFlag(entry, "echoSymbols", property.echoSymbols);
     }
 
     public static void emitHidden(JavaScriptObject entry, boolean shown) {

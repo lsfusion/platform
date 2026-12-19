@@ -1003,6 +1003,7 @@ public class GFormControllerTest extends GWTTestCase {
         filters.board.add(grid.toolbar);
         for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity)) // as the server gives them
             column.cellType = column.valueType;
+        filters.quantity.echoSymbols = true; // a fact of the property the agent reads too
         filters.deliver(true);
         GFormController controller = filters.controller();
         filters.change(controller, "price", 5.0); // a FILTER with a condition: its value, and the list of conditions
@@ -1017,9 +1018,10 @@ public class GFormControllerTest extends GWTTestCase {
     // the form's state says which entry of its group a property's is, as a React view's entry says it - a column of
     // the group's rows here -; an action's says it is one, with no kind of a value, as it has none, but the kind of the
     // value its change asks for (an action's INPUT), which the agent's call gives it, and the question its change asks
-    // first, the message itself
+    // first, the message itself; a property whose value the platform shows as echo symbols (a password) says so
     public void testTheStateSaysWhatAnEntryIsAndWhatAnActionsChangeTakes() {
         ColumnsForm columns = new ColumnsForm("a", "run");
+        columns.property("a").echoSymbols = true;
         GPropertyDraw run = columns.property("run");
         run.valueType = run.cellType = GActionType.instance;
         run.hasChangeAction = true;
@@ -1029,7 +1031,9 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject properties = field(field(field((JavaScriptObject) call(columns.controller.controller, "state"), "groups"), "r"), "properties");
         assertEquals("\"column\"", jsonStringify(field(field(properties, "a"), "kind")));
         assertNull(jsonStringify(field(field(properties, "a"), "askConfirm"))); // asks nothing: says nothing
+        assertEquals("true", jsonStringify(field(field(properties, "a"), "echoSymbols")));
         JavaScriptObject entry = field(properties, "run");
+        assertNull(jsonStringify(field(entry, "echoSymbols")));
         assertEquals("\"column\"", jsonStringify(field(entry, "kind")));
         assertEquals("true", jsonStringify(field(entry, "action")));
         assertNull(jsonStringify(field(entry, "type")));

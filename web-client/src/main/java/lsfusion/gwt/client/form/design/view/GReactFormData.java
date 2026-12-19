@@ -3839,6 +3839,7 @@ public class GReactFormData {
         JavaScriptObject entry = newObject();
         setFieldOrNull(entry, "caption", property.caption);
         setField(entry, "type", format.getTypeName(property.getFilterBaseType()));
+        emitEchoSymbols(entry, property); // its value hidden as the platform's row of it hides it
         setField(entry, "active", active);
         setField(entry, "compare", condition.compare.toString());
         setField(entry, "negation", condition.negation);
@@ -3952,6 +3953,10 @@ public class GReactFormData {
         // an explicit change, which a pick gives the option's view, looks its own up
         if (actionSID.equals(ServerResponse.CHANGE) && property.select != null && !property.select.changeValue)
             throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, changed by its options: they are all in its select.list");
+        // a property shown as echo symbols (a password) looks no value up, as the platform's editors - of a change, of a
+        // condition - take no list for it (GFormController.edit)
+        if (property.echoSymbols)
+            throw refusal(errorPrefix + "'" + property.integrationSID + "' shows its value as echo symbols: no values are looked up for it");
         int count = readCount(errorPrefix, options, "count", 0);
         return verbs.getPropertyValues(surface, property, key.read(getOwnField(options, "row"), getOwnField(options, COLUMN)), value, actionSID, count);
     }
@@ -5082,6 +5087,7 @@ public class GReactFormData {
                         push(compares, compare.toString());               // not added to it
                     setField(entry, "compares", compares);
                     setField(entry, "defaultCompare", property.getDefaultCompare().toString());
+                    emitEchoSymbols(entry, property); // a condition's value hidden as the platform's editor hides it
                 });
     }
 

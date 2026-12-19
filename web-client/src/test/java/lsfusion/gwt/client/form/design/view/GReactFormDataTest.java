@@ -7294,6 +7294,46 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(own(mark, "type"));
     }
 
+    // a property whose value the platform shows as echo symbols (echoSymbols, a password) says so where the view shows
+    // the value - not of a column the platform draws, whose cells hide it themselves -, and its change takes a value
+    // with no list, as the platform's editor of it takes none: its member looks no value up, in no mode
+    public void testAPropertyShownAsEchoSymbolsSaysItAndLooksNothingUp() {
+        Fixture f = new Fixture(r -> {
+            GStringType string = new GStringType(GExtInt.UNLIMITED, false, false);
+            GPropertyDraw mark = r.property(47, "mark", r.group, true, r.a);
+            mark.platformDrawn = true;
+            for (GPropertyDraw property : Arrays.asList(mark, r.quantity)) {
+                property.echoSymbols = true;
+                property.hasChangeAction = true;
+                property.cellType = property.externalChangeType = string;
+                property.asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(string, false,
+                        new GInputList(GCompletionType.NON_STRICT, GCompare.CONTAINS), null, null)); // the values it has, as the server suggests a string's
+            }
+        });
+        f.projection.flush();
+        JavaScriptObject quantity = field(f.node(), "quantity");
+        assertTrue(flag(quantity, "echoSymbols"));
+        assertEquals("input", text(quantity, "change"));
+        assertEquals("undefined", typeOf(field(f.node(), "price"), "echoSymbols"));
+        assertFalse(own(field(f.node(), "mark"), "echoSymbols"));
+        JavaScriptObject member = member(f.sa, "items", "quantity");
+        for (String options : Arrays.asList(null, "{\"mode\":\"values\"}", "{\"mode\":\"change\"}"))
+            assertRefusal("'quantity' shows its value as echo symbols: no values are looked up for it",
+                    refusedWith(member, "getValues", "ab", options != null ? parse(options) : null));
+        assertTrue(f.lookups.isEmpty());
+    }
+    // ... and so do what a condition can be on and a property's FILTER, whose value a condition's is: the platform's
+    // editor of a condition hides it as its cell does
+    public void testAConditionOnAPropertyShownAsEchoSymbolsSaysIt() {
+        Fixture filters = new Fixture(r -> { r.filtersApart(); r.price.echoSymbols = true; });
+        JavaScriptObject properties = field(field(filters.snapshots[2], "items"), "filterProperties");
+        assertEquals("price", text(at(properties, 0), "property"));
+        assertTrue(flag(at(properties, 0), "echoSymbols"));
+        assertFalse(own(at(properties, 1), "echoSymbols"));
+        Fixture filter = new Fixture(r -> { r.filterIn(r.c, r.price); r.price.echoSymbols = true; });
+        assertTrue(flag(field(field(field(filter.snapshots[2], "items"), "filter"), "price"), "echoSymbols"));
+    }
+
     // what typing on a column filters by where it is not the column itself (QUICKFILTER: the platform's grid starts its
     // condition on it): the property as the table's `filters` names it - a grid's by its name, a tree's by its group's
     // and its own -; none where none is set, nor where `filters` cannot name it: a property of a group of no table of
