@@ -68,9 +68,9 @@ public class NavigatorButtonsTest extends GWTTestCase {
             }
             public void update() { }
             public void initMobileNavigatorView(GNavigatorWindow window, Widget widget) { }
-            public void activate(GNavigatorElement element, NativeEvent event) { }
+            public Long activate(GNavigatorElement element, NativeEvent event) { return null; }
             public JavaScriptObject getController() { return JavaScriptObject.createObject(); }
-            public void openElement(GNavigatorAction element, NativeEvent event) { }
+            public Long openElement(GNavigatorAction element, NativeEvent event) { return null; }
             public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
         };
         places = Document.get().createDivElement();

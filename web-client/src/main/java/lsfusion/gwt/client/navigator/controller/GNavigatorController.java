@@ -204,7 +204,7 @@ public abstract class GNavigatorController implements GINavigatorController {
     }
 
     @Override
-    public void activate(GNavigatorElement element, NativeEvent nativeEvent) {
+    public Long activate(GNavigatorElement element, NativeEvent nativeEvent) {
         if (element.isFolder()) {
             resetSelectedElements(element);
             selected.put(element.getDrawWindow(), element);
@@ -212,15 +212,17 @@ public abstract class GNavigatorController implements GINavigatorController {
             update();
 
             onSelectedElement(element);
+            return null;
         } else
-            openElement((GNavigatorAction) element, nativeEvent);
+            return openElement((GNavigatorAction) element, nativeEvent);
     }
 
     @Override
-    public void openElement(GNavigatorAction element, NativeEvent nativeEvent) {
-        formsController.executeNavigatorAction(element, nativeEvent, element.asyncExec == null);
+    public Long openElement(GNavigatorAction element, NativeEvent nativeEvent) {
+        Long requestIndex = formsController.executeNavigatorAction(element, nativeEvent, element.asyncExec == null);
         // ... and the menu of the mobile layout closed: a click on an action in it comes here, and so does activate
         MainFrame.closeNavigatorMenu();
+        return requestIndex;
     }
 
     private void onSelectedElement(GNavigatorElement selectedElement) {

@@ -22,12 +22,12 @@ public interface GINavigatorController {
 
     void initMobileNavigatorView(GNavigatorWindow window, Widget widget);
 
-    void activate(GNavigatorElement element, NativeEvent event);
+    Long activate(GNavigatorElement element, NativeEvent event);
 
     // the JS controller a custom view hands to its component; owned by the dispatcher, which is built after this
     JavaScriptObject getController();
 
-    void openElement(GNavigatorAction element, NativeEvent event);
+    Long openElement(GNavigatorAction element, NativeEvent event);
 
     void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows);
 }

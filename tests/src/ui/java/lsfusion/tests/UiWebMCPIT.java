@@ -1577,12 +1577,25 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}"));
         assertThat(page.locator("[lsfusion-container='UiWebMCP.uiWebMCPItems']")).isVisible();
         assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).hasCount(0);
-        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCP\"}}"));
-        assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).isVisible();
+        assertOpensForm("UiWebMCP.uiWebMCP", "UiWebMCP.uiWebMCP");
         assertEquals(CLIENT_TOOL + " error: Navigator element 'UiWebMCP.uiWebMCPNoSuchElement' not found",
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPNoSuchElement\"}}"));
         assertEquals(CLIENT_TOOL + " error: unknown field `form`: `args` of activate has element",
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"form\":\"UiWebMCP.uiWebMCP\"}}"));
+    }
+
+    // activate answers once the form it opens is open: the agent reads the state right after the answer - a wait for
+    // the form on the page first would hide an answer made before the action reached SHOW, or with the loading tab
+    @Test
+    public void activateWaitsForTheFormToOpen() {
+        loadWithAgent();
+        assertOpensForm("UiWebMCP.uiWebMCPSlowOpen", "UiWebMCP.uiWebMCP");
+    }
+
+    private void assertOpensForm(String element, String name) {
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + element + "\"}}"));
+        assertEquals(name, state(NAVIGATOR_STATE, "answer => answer.forms.filter(form => form.current && !form.loading).map(form => form.name).join()"));
+        assertThat(page.locator("[lsfusion-form='" + name + "']")).isVisible();
     }
 
     // ... and in the mobile layout, which a narrow page gets - an agent's browser pane, ChatGPT's 549 px wide -, the
@@ -1600,8 +1613,7 @@ public class UiWebMCPIT extends UiTest {
                 call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}"));
         assertThat(menu.locator("[lsfusion-container='UiWebMCP.uiWebMCP']")).hasCount(1); // the menu shows its name
         assertEquals("{} true", state(NAVIGATOR_STATE, "answer => JSON.stringify(answer.windows) + ' ' + !!answer.menu.byName['UiWebMCP.uiWebMCP']")); // ... and the state, in its menu
-        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCP\"}}"));
-        assertThat(page.locator("[lsfusion-form='UiWebMCP.uiWebMCP']")).isVisible();
+        assertOpensForm("UiWebMCP.uiWebMCP", "UiWebMCP.uiWebMCP");
         assertThat(menu).not().containsClass("show");
     }
 
@@ -1624,12 +1636,12 @@ public class UiWebMCPIT extends UiTest {
         assertThat(page.locator("[lsfusion-container='" + items + "']")).isVisible();
         assertEquals("true", state(NAVIGATOR_STATE, inWindows(items)));
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + items + "\"}}"));
-        Locator form = form(items);
-        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
 
         // the open form, by the address a call of it takes
         assertEquals("[{\"caption\":\"WebMCP items\",\"current\":true,\"label\":\"\",\"name\":\"" + items + "\",\"window\":\"System.forms\"}]",
                 state(NAVIGATOR_STATE, "answer => JSON.stringify(window.uiWebMCPShape(answer.forms))"));
+        Locator form = form(items);
+        assertThat(form.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
         String address = state(NAVIGATOR_STATE, "answer => JSON.stringify((({name, label, window}) => ({name, label, window}))(answer.forms[0]))");
         assertEquals("3", call(CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + ",\"form\":" + address + "}", ROWS));
 
@@ -2265,18 +2277,28 @@ public class UiWebMCPIT extends UiTest {
                 + " it cannot be taken back and may have run already."));
     }
 
-    // an exec of the navigator whose action asks, and fails once answered: the call is told the question - the
-    // navigator's controller knows the call its exec is for -, and its answer is the failure, which the server sends
-    // to the request's continuation: the navigator's controller rejects the exec's Promise then too, as a form's does.
-    // The box saying why is the call's to wait for till it is closed, as its request's is
+    // an exec of the navigator whose action asks, and fails once answered - and an activate of its element, which
+    // answers its request's Promise as exec does: the call is told the question - the navigator's controller knows the
+    // call its exec is for -, and its answer is the failure, which the server sends to the request's continuation: the
+    // navigator's controller rejects the call's Promise then too, as a form's does. The box saying why is the call's to
+    // wait for till it is closed, as its request's is
     @Test
     public void aNavigatorCallFailingAfterItsQuestionAnswersTheFailure() {
+        assertNavigatorFailure("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
+    }
+
+    @Test
+    public void activateReportsItsActionsQuestionAndFailure() {
+        assertNavigatorFailure(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPAskCrash\"}}");
+    }
+
+    private void assertNavigatorFailure(String tool, String arguments) {
         loadWithAgent();
-        String[] asked = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
+        String[] asked = interim(8, tool, arguments);
         assertAsks(asked, "question", "Crash?", "[\"yes\",\"no\"]");
         assertFailureShown(interim(8, OPERATION_TOOL, operation(asked[1], "yes")), "uiWebMCPCrash: the action failed");
         String failed = call(OPERATION_TOOL, operation(asked[1], "close"));
-        assertTrue(failed, failed.startsWith("lsfusion_exec error: ") && failed.contains("uiWebMCPCrash: the action failed"));
+        assertTrue(failed, failed.startsWith(tool + " error: ") && failed.contains("uiWebMCPCrash: the action failed"));
         assertThat(dialog("uiWebMCPCrash: the action failed")).hasCount(0);
         reported("uiWebMCPCrash: the action failed");
     }

@@ -118,8 +118,8 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
             // but lose the browser event the optimistic form open wants, so unwrap it here
             activate: function (canonicalName, event) {
                 var browserEvent = event && event.nativeEvent ? event.nativeEvent : (event || null);
-                var error = thisObj.@GNavigatorActionDispatcher::activate(Ljava/lang/String;Lcom/google/gwt/dom/client/NativeEvent;)(canonicalName, browserEvent);
-                if (error) throw new Error(error);
+                var promise = thisObj.@GNavigatorActionDispatcher::activate(*)(canonicalName, browserEvent);
+                if (promise) return promise;
             },
             // state() - what the navigator has open and shows, read
             state: function () {
@@ -128,25 +128,25 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
         });
     }-*/;
 
-    private String activate(String canonicalName, NativeEvent event) {
+    private JavaScriptObject activate(String canonicalName, NativeEvent event) {
         GNavigatorElement element = navigatorController.getElement(canonicalName);
         // the root is found too, but activating a folder selects it in the window that draws it, and none draws the root
         if (element == null || element == navigatorController.getRoot())
-            return "Navigator element '" + canonicalName + "' not found";
+            throw GwtClientUtils.refusal("Navigator element '" + canonicalName + "' not found");
         // SHOWIF is not a security boundary, but activating by name must not reach past what the navigator shows - and it
         // shows no element that is hidden, or that is in a hidden folder (GAbstractNavigatorView.forEachDrawn)
         GNavigatorElement hiddenBy = element.getHiddenBy();
         if (hiddenBy != null)
-            return "Navigator element '" + canonicalName + "' is hidden"
-                    + (hiddenBy != element ? ", as its folder '" + hiddenBy.canonicalName + "' is" : "");
+            throw GwtClientUtils.refusal("Navigator element '" + canonicalName + "' is hidden"
+                    + (hiddenBy != element ? ", as its folder '" + hiddenBy.canonicalName + "' is" : ""));
         // the mobile layout has no windows to show a folder's elements in (MainFrame builds a menu of every element
         // instead of the navigator's views), so there a folder is not activated, only an action in it
         if (MainFrame.mobile && element.isFolder())
-            return "Navigator element '" + canonicalName + "' is a folder, which the mobile layout does not activate:"
-                    + " activate an action in it";
+            throw GwtClientUtils.refusal("Navigator element '" + canonicalName + "' is a folder, which the mobile layout does not activate:"
+                    + " activate an action in it");
 
-        navigatorController.activate(element, event);
-        return null;
+        Long requestIndex = navigatorController.activate(element, event);
+        return requestIndex != null ? GwtClientUtils.handled(requestPromise(requestIndex).promise) : null;
     }
 
     @Override

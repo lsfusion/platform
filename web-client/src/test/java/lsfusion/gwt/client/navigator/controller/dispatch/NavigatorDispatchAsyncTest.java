@@ -346,7 +346,7 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     // nothing the navigator's dispatcher hands it here opens or hides a form; and nothing it sends goes anywhere
     private static GNavigatorController navigator() {
         return new GNavigatorController(null) {
-            @Override public void activate(GNavigatorElement element, NativeEvent event) { }
+            @Override public Long activate(GNavigatorElement element, NativeEvent event) { return null; }
             @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
         };
     }

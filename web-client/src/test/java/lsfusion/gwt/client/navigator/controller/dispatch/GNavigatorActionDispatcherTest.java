@@ -4,13 +4,22 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.ui.SimplePanel;
+import com.google.gwt.user.client.ui.Widget;
+import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GClientWebAction;
 import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
+import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
+import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestAction;
+import lsfusion.gwt.client.form.controller.FormsController;
+import lsfusion.gwt.client.form.controller.GFormControllerTest;
 import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.property.async.GAsyncNoWaitExec;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.GNavigatorFolder;
@@ -21,8 +30,10 @@ import lsfusion.gwt.client.navigator.view.GAbstractNavigatorView;
 import lsfusion.gwt.client.navigator.window.GAbstractWindow;
 import lsfusion.gwt.client.navigator.window.GCustomWindowNavigator;
 import lsfusion.gwt.client.navigator.window.GNavigatorWindow;
+import lsfusion.gwt.client.navigator.window.view.WindowsController;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -41,7 +52,7 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
     @Override protected void gwtSetUp() {
         JsniTestSupport.installMapDelete();
         navigator = new GNavigatorController(null) {
-            @Override public void activate(GNavigatorElement element, NativeEvent event) { activated.add(element); }
+            @Override public Long activate(GNavigatorElement element, NativeEvent event) { activated.add(element); return null; }
             @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
         };
         GNavigatorElement root = element(new GNavigatorFolder(), "System.root", null);
@@ -73,6 +84,64 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         assertEquals(1, activated.size());
         assertSame(users, activated.get(0));
     }
+
+    // Both an ordinary action and one the client starts optimistically send their request during activate. The caller
+    // gets that request's Promise and can read what the action changed as soon as it resolves.
+    public void testActivateWaitsForItsRequest() {
+        JsniTestSupport.installResizeObserver();
+        JsniTestSupport.installPageSetup();
+        GFormControllerTest.installPageHelpers();
+        FormsController forms = new FormsController(new WindowsController() {
+            public Widget getWindowView(GAbstractWindow window) { return null; }
+        }) {
+            public <T extends net.customware.gwt.dispatch.shared.Result> long syncDispatch(NavigatorRequestAction<T> action, RequestCountingAsyncCallback<T> callback) { return 7; }
+            public long asyncDispatch(ExecuteNavigatorAction action, RequestCountingAsyncCallback<ServerResponseResult> callback) { return 8; }
+            public GNavigatorActionDispatcher getDispatcher() { return dispatcher; }
+        };
+        GNavigatorController actions = new GNavigatorController(forms) {
+            @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
+        };
+        actions.setRoot(navigator.getRoot());
+        dispatcher = new GNavigatorActionDispatcher(forms, actions);
+        JavaScriptObject controller = actions.getController();
+        JavaScriptObject first = dispatcher.requestPromise(7).promise;
+        assertTrue("An ignored activate could give an unhandled rejection", activateHandled(controller, users.canonicalName, first));
+        users.asyncExec = new GAsyncNoWaitExec();
+        JavaScriptObject second = (JavaScriptObject) JsniTestSupport.call(controller, "activate", users.canonicalName);
+        assertSame(dispatcher.requestPromise(8).promise, second);
+
+        List<String> settled = new ArrayList<>();
+        JsniTestSupport.then(first, value -> settled.add("first"), error -> fail(error));
+        JsniTestSupport.then(second, value -> settled.add("second"), error -> fail(error));
+        delayTestFinish(5000);
+        JsniTestSupport.later(this::reportUncaughtException, () -> {
+            assertTrue(settled.isEmpty());
+            dispatcher.dispatchServerResponse(new ServerResponseResult(new GAction[0], 7, false), null, null);
+            JsniTestSupport.later(this::reportUncaughtException, () -> {
+                assertEquals(Collections.singletonList("first"), settled);
+                dispatcher.dispatchServerResponse(new ServerResponseResult(new GAction[0], 8, false), null, null);
+                JsniTestSupport.later(this::reportUncaughtException, () -> {
+                    assertEquals(Arrays.asList("first", "second"), settled);
+                    finishTest();
+                });
+            });
+        });
+    }
+
+    // A view that used activate before it returned a Promise ignores it. The platform already shows the failure.
+    private static native boolean activateHandled(JavaScriptObject controller, String name, JavaScriptObject promise) /*-{
+        var caught = promise['catch'], handled = false;
+        promise['catch'] = function (handler) {
+            handled = true;
+            return caught.call(this, handler);
+        };
+        try {
+            return controller.activate(name) === promise && handled;
+        } finally {
+            promise['catch'] = caught;
+        }
+    }-*/;
+
     public void testAnElementHiddenIsRefused() {
         users.hide = true;
         assertEquals("Navigator element 'Test.users' is hidden", activate(navigator.getController(), "Test.users"));

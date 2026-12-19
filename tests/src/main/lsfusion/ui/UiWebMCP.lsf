@@ -15,6 +15,11 @@ FORM uiWebMCPOther 'WebMCP other'
     PROPERTIES() uiWebMCPNote
 ;
 uiWebMCPLabelled 'WebMCP labelled' () { SHOW 'labelled' = uiWebMCP NOWAIT NEWSESSION; }
+// a form opened a moment after its element is activated: an activate answered at once finds no form yet, or its loading tab
+uiWebMCPSlowOpen 'Open after a delay' () {
+    sleep(1000);
+    SHOW uiWebMCP NOWAIT NEWSESSION;
+}
 
 // what the methods of a form are called on: a list of items with a filter group, an action of a row, and their tree
 CLASS UiWebMCPItem 'Item';
@@ -270,6 +275,8 @@ NAVIGATOR {
         NEW uiWebMCPItem;
         NEW uiWebMCPChrome;
         NEW uiWebMCPTabList;
+        NEW uiWebMCPSlowOpen;
+        NEW uiWebMCPAskCrash;
     }
 }
 

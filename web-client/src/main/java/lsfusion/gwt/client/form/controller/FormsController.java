@@ -918,12 +918,21 @@ public abstract class FormsController {
         });
     }
     // there is no event when the element is activated from code rather than by a click, and then no modifier is held
-    public void executeNavigatorAction(GNavigatorElement element, NativeEvent event, boolean sync) {
-        Function<GPushAsyncResult, Long> execute = push -> executeNavigatorAction(element.canonicalName, event != null && event.getCtrlKey(), sync, 1, push);
+    public Long executeNavigatorAction(GNavigatorElement element, NativeEvent event, boolean sync) {
+        // ... and the request it sends, whose Promise the navigator's controller answers (activate): sent here, while
+        // the call runs, on the optimistic open too - which may put off showing its placeholder, or activate a form
+        // open already -, null where nothing is sent
+        Result<Long> requestIndex = new Result<>();
+        Function<GPushAsyncResult, Long> execute = push -> {
+            long index = executeNavigatorAction(element.canonicalName, event != null && event.getCtrlKey(), sync, 1, push);
+            requestIndex.set(index);
+            return index;
+        };
         if (element.asyncExec != null)
             element.asyncExec.exec(this, null, null, event instanceof Event ? (Event) event : null, new GAsyncExecutor(getDispatcher(), execute, sync));
         else
             execute.apply(null);
+        return requestIndex.result;
     }
     public void executeNotificationAction(Integer id, String result, Runnable onRequestFinished) {
         FormContainer currentForm = onRequestFinished == null ? MainFrame.getCurrentForm() : null;

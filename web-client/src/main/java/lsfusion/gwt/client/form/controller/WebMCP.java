@@ -743,7 +743,7 @@ public class WebMCP {
     private static native JavaScriptObject getNavigatorMethods()/*-{
         return {
             activate: { takes: ['element'],
-                does: "Activate a navigator element, as a click on it does: its form opens, its action runs, its folder is shown. `element` is its name, from the element's `lsfusion-container`. Answers at once, before the form opens or the action is done; the action's failure is not this call's. In the mobile layout (`nav-mobile` on the page's root), a menu of all the elements, a folder is refused: activate an action in it." }
+                does: "Activate a navigator element, as a click on it does: its form opens, its action runs, its folder is shown. `element` is its name, from the element's `lsfusion-container`. Answers once the form is open or the action is done - the action's failure is this call's -, a folder at once. In the mobile layout (`nav-mobile` on the page's root), a menu of all the elements, a folder is refused: activate an action in it." }
         };
     }-*/;
 
