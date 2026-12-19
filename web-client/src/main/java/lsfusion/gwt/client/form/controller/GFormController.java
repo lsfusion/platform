@@ -3125,11 +3125,22 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         TableReport report = table.match(
                 grid -> new GroupReport(grid.groupObject.ID, preferences, MainFrame.jasperReportsIgnorePageMargins),
                 tree -> new TreeGroupReport(tree.groups.get(0).ID, preferences));
+        // a report an agent's call asks for answers the call its file instead of opening it for the user - decided as the
+        // request is made: the call runs up to it, and the answer comes later
+        report.returnFile = actionDispatcher.isRunningOperation();
         syncDispatch(report, new SimpleRequestCallback<GroupReportResult>() {
             @Override
             public void onSuccess(GroupReportResult result) {
-                GwtClientUtils.openFile(result.filename, false, null);
-                promise.resolve();
+                if (report.returnFile) {
+                    JavaScriptObject file = jsonParse(result.file);
+                    String url = JSValueConverter.toString(getOwnField(file, "url"));
+                    if (url != null)
+                        setField(file, "url", getAppStaticWebURL(url));
+                    promise.resolve(file);
+                } else {
+                    GwtClientUtils.openFile(result.file, false, null);
+                    promise.resolve();
+                }
             }
 
             @Override

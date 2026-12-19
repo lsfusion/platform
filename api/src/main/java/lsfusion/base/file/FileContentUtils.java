@@ -14,8 +14,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Transport-agnostic text/binary classification and UTF-8 helpers for classpath file reads,
- * used by both the plain-HTTP {@code /files} path and MCP.
+ * Classpath reads, eval results and the page's exports use the same rules to decide whether
+ * the bytes of a file can be given as text.
  */
 public final class FileContentUtils {
 

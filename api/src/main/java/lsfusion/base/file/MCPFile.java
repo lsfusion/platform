@@ -10,11 +10,21 @@ import java.util.Locale;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
+// A FILE AS THE TOOLS ANSWER IT - a result of lsfusion_eval, the export of the page's lsfusion_client -: its type, name,
+// MIME type and size, and its content, a text as `text`, a small binary as `base64`, else a link (`url`) the caller
+// makes, the content named as a file parameter names it (FileClass), so that an answer's file can be the next call's
 public final class MCPFile {
     private MCPFile() {}
 
     public static final int MAX_INLINE_FILE_BYTES = 10 * 1024 * 1024;
     public static final int MAX_INLINE_BINARY_BYTES = 64 * 1024;
+
+    // ... a file that is the whole answer: a text too big to be in it is a link too
+    public static JSONObject render(FileData file, String fileName, Supplier<String> url) {
+        JSONObject item = new JSONObject();
+        render(item, file, fileName, MAX_INLINE_FILE_BYTES, null, url);
+        return item;
+    }
 
     // ... and one of an eval's results, which share the call's budget: a text that does not fit is omitted (omitText), as
     // the eval marks it. Returns the number of bytes charged to the inline budget. A link costs nothing, its bytes

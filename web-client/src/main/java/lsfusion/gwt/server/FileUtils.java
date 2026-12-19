@@ -602,9 +602,11 @@ public class FileUtils {
         return saveData.apply(null);
     }
 
+    public static final String DEFAULT_REPORT_NAME = "lsfReport";
+
     public static String exportFile(FileData file, String displayName) {
         try {
-            return FileUtils.saveActionFile(file.getRawFile(), file.getExtension(), nvl(displayName, "lsfReport"));
+            return FileUtils.saveActionFile(file.getRawFile(), file.getExtension(), nvl(displayName, DEFAULT_REPORT_NAME));
         } catch (Exception e) {
             throw Throwables.propagate(e);
         }

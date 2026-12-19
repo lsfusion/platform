@@ -1,12 +1,15 @@
 package lsfusion.tests;
 
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.assertions.LocatorAssertions;
+import org.json.JSONObject;
 import org.junit.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
@@ -515,6 +518,51 @@ public class UiWebMCPIT extends UiTest {
     }
     private static String formMethod(String method, String args) {
         return "{\"method\":\"" + method + "\",\"args\":" + args + ",\"form\":{}}";
+    }
+
+    // an agent's export answers the file, which a download would give the user: a grid's and a tree's, the tree's with
+    // the item under a, though its node is hidden while a is closed
+    @Test
+    public void theClientToolAnswersTheWorkbookOfAGridAndOfATree() throws Exception {
+        openItems();
+        for (String table : new String[] {"i", "items"}) {
+            JSONObject file = export(table);
+            assertTrue(file.getInt("size") < 64 * 1024 && !file.has("url"));
+            byte[] bytes = Base64.getDecoder().decode(file.getString("base64"));
+            assertEquals(file.getInt("size"), bytes.length);
+            assertTrue(table, workbook(bytes).contains(">c<"));
+        }
+    }
+
+    // ... a workbook too big for the answer by its link, which gives the whole table, past the rows the page has read
+    @Test
+    public void theClientToolAnswersALinkToABigWorkbook() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedReport");
+        loadWithAgent();
+        Locator items = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems");
+        assertThat(items.locator("td[lsfusion-container='PROPERTY(name)']").first()).isVisible();
+        JSONObject file = export("i");
+        assertTrue(file.getInt("size") >= 64 * 1024 && !file.has("base64"));
+        String url = file.getString("url");
+        assertTrue(url, url.contains("/file/static/") && url.contains("/lsfReport.xlsx"));
+        APIResponse response = page.context().request().get(webClient() + url);
+        assertEquals(200, response.status());
+        byte[] bytes = response.body();
+        assertEquals(file.getInt("size"), bytes.length);
+        assertTrue(workbook(bytes).contains("Report item 5000"));
+    }
+
+    private JSONObject export(String table) {
+        JSONObject answer = new JSONObject(callForm("export", "{\"table\":\"" + table + "\"}"));
+        // the first report may take longer than the ten seconds a call is answered in
+        for (int i = 0; i < 2 && "running".equals(answer.optString("status")); i++)
+            answer = new JSONObject(call(OPERATION_TOOL, operation(answer.getString("operation"))));
+        JSONObject file = answer.getJSONObject("result");
+        assertEquals("file", file.getString("type"));
+        assertEquals("lsfReport.xlsx", file.getString("fileName"));
+        assertEquals("xlsx", file.getString("extension"));
+        assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", file.getString("mimeType"));
+        return file;
     }
 
     // the controller of the form the user is in, kept as window.uiWebMCPController: an INTERNAL CLIENT action's function

@@ -3,13 +3,15 @@ package lsfusion.gwt.client.controller.remote.action.form;
 import net.customware.gwt.dispatch.shared.Result;
 
 public class GroupReportResult implements Result {
-    
-    public String filename;
+
+    // the file's download path for the user, or, for an agent's call (TableReport.returnFile), the file as the tools
+    // answer it (MCPFile), as JSON
+    public String file;
 
     public GroupReportResult() {
     }
 
-    public GroupReportResult(String filename) {
-        this.filename = filename;
+    public GroupReportResult(String file) {
+        this.file = file;
     }
 }

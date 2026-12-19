@@ -344,6 +344,16 @@ uiWebMCPSeedMany () {
     APPLY;
 }
 
+// rows enough for a workbook over 64 KiB, compressed as it is
+uiWebMCPSeedReport () {
+    uiWebMCPSeedItems();
+    FOR iterate(INTEGER k, 1, 5000) NEW i = UiWebMCPItem DO {
+        uiWebMCPName(i) <- 'Report item ' + k;
+        uiWebMCPQuantity(i) <- k;
+    }
+    APPLY;
+}
+
 uiWebMCPExtra 'Extra' = DATA STRING[100] ();
 
 uiWebMCPDropCustomization () {

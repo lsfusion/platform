@@ -69,6 +69,8 @@ import lsfusion.gwt.client.controller.remote.action.form.ControllerExecAction;
 import lsfusion.gwt.client.controller.remote.action.form.GetStatistics;
 import lsfusion.gwt.client.controller.remote.action.form.GroupReport;
 import lsfusion.gwt.client.controller.remote.action.form.GroupReportResult;
+import lsfusion.gwt.client.controller.remote.action.form.TableReport;
+import lsfusion.gwt.client.controller.remote.action.form.TreeGroupReport;
 import lsfusion.gwt.client.controller.remote.action.form.ChangeMode;
 import lsfusion.gwt.client.controller.remote.action.form.ChangeGroupObject;
 import lsfusion.gwt.client.controller.remote.action.form.ChangePropertyActive;
@@ -575,7 +577,9 @@ public class GFormControllerTest extends GWTTestCase {
     }
     // ... and the toolbar's asks, answered without changing the form's state.
     private AskServer asks() {
-        FiltersForm form = new FiltersForm(false);
+        return asks(new FiltersForm(false));
+    }
+    private AskServer asks(FiltersForm form) {
         form.form.sessionID = "asks" + (++asksForms);
         AskServer asks = new AskServer(form);
         server = asks;
@@ -592,9 +596,13 @@ public class GFormControllerTest extends GWTTestCase {
         @Override
         boolean takes(Action<?> action) {
             return (action instanceof GetPriorityAsyncValues || action instanceof GetAsyncValues
-                    || action instanceof GetStatistics || action instanceof GroupReport || action instanceof ChangeMode
+                    || action instanceof GetStatistics || action instanceof TableReport || action instanceof ChangeMode
                     || action instanceof ExecuteBatch || action instanceof SetViewFilters)
                     && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+        }
+        void answerReport(int index, String file, String download) {
+            TableReport report = (TableReport) actions.get(index);
+            callbacks.get(index).onSuccess(new GroupReportResult(report.returnFile ? file : download));
         }
     }
 
@@ -663,6 +671,13 @@ public class GFormControllerTest extends GWTTestCase {
     private GroupServer groups() {
         GForm form = form("groups");
         form.sessionID = "groups" + (++groupsForms);
+        addTree(form);
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GroupServer groups = new GroupServer(new GFormController(formsController(), null, formContainer(), form, false, "groups", 0, null));
+        server = groups;
+        return groups;
+    }
+    private static void addTree(GForm form) {
         GTreeGroup tree = platformTree(form);
         for (int id : new int[] {90, 100}) {
             GGroupObject group = new GGroupObject();
@@ -673,10 +688,6 @@ public class GFormControllerTest extends GWTTestCase {
             GPropertyDraw property = column(form, id + 5, "name" + id, group);
             property.cellType = property.valueType;
         }
-        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
-        GroupServer groups = new GroupServer(new GFormController(formsController(), null, formContainer(), form, false, "groups", 0, null));
-        server = groups;
-        return groups;
     }
     private static int groupsForms;
     private static final class GroupServer extends Server {
@@ -1457,6 +1468,52 @@ public class GFormControllerTest extends GWTTestCase {
             });
         });
     }
+
+    // The operation has ended by the time the report comes back. Only the user's export opens a window, even
+    // when it was asked for before either of the agent's exports was answered.
+    public void testAnAgentsExportAnswersTheFileWithoutOpeningIt() {
+        FiltersForm form = new FiltersForm(false);
+        addTree(form.form);
+        AskServer asks = asks(form);
+        JavaScriptObject grid = agentExport(asks.controller, "items");
+        JavaScriptObject tree = agentExport(asks.controller, "t");
+        JavaScriptObject user = asks.controller.runTableReport(form.group.grid);
+        assertEquals(3, asks.actions.size());
+        assertTrue(asks.actions.get(0) instanceof GroupReport);
+        assertTrue(asks.actions.get(1) instanceof TreeGroupReport);
+        String file = "{\"type\":\"file\",\"base64\":\"AQ==\"}";
+        String link = "{\"type\":\"file\",\"url\":\"file/static/tree.xlsx\"}";
+        String download = "file/temp/grid.xlsx";
+        ArrayList<String> answers = new ArrayList<>(), opened = new ArrayList<>();
+        for (JavaScriptObject promise : new JavaScriptObject[] {grid, tree, user})
+            then(promise, (JavaScriptObject answer) -> answers.add(jsonStringify(answer)), error -> fail(error));
+        delayTestFinish(5000);
+        recordWindows(opened::add, () -> {
+            asks.answerReport(0, file, download);
+            asks.answerReport(1, link, "file/temp/tree.xlsx");
+            asks.answerReport(2, file, download);
+        });
+        later(() -> {
+            assertEquals(Arrays.asList(file, "{\"type\":\"file\",\"url\":\"" + GwtClientUtils.getAppStaticWebURL("file/static/tree.xlsx") + "\"}", null), answers);
+            assertEquals(Collections.singletonList(GwtClientUtils.getAppDownloadURL(download)), opened);
+            finishTest();
+        });
+    }
+    private static native JavaScriptObject agentExport(GFormController form, String table) /*-{
+        var dispatcher = form.@lsfusion.gwt.client.form.controller.GFormController::actionDispatcher;
+        return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)({}, function () {
+            return form.@lsfusion.gwt.client.form.controller.GFormController::controller['export'](table);
+        });
+    }-*/;
+    private static native void recordWindows(Consumer<String> opened, Runnable run) /*-{
+        var open = $wnd.open;
+        $wnd.open = function (url) { opened.@java.util.function.Consumer::accept(*)(url); return {}; };
+        try {
+            run.@java.lang.Runnable::run()();
+        } finally {
+            $wnd.open = open;
+        }
+    }-*/;
 
     // The platform's export button calls this overload directly: a closed form must keep neither a queued report
     // nor its sync count, and must reject the report's own Promise.

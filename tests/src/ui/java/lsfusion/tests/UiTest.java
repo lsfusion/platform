@@ -21,6 +21,7 @@ import org.junit.Rule;
 import org.junit.rules.TestRule;
 import org.junit.runners.model.Statement;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.lang.annotation.ElementType;
@@ -50,6 +51,8 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static lsfusion.tests.TestServer.BASE;
@@ -510,6 +513,16 @@ public abstract class UiTest {
 
     protected static Locator text(Locator scope, String text) {
         return scope.getByText(text, new Locator.GetByTextOptions().setExact(true));
+    }
+
+    // what a workbook holds, the text of every part of it
+    protected static String workbook(byte[] workbook) throws IOException {
+        StringBuilder text = new StringBuilder();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(workbook))) {
+            for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry())
+                text.append(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        return text.toString();
     }
 
     protected List<String> requests() {

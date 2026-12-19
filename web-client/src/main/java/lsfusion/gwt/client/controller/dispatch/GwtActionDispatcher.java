@@ -101,6 +101,9 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // request made elsewhere while it runs - by a view's code the call runs, through another form's controller - is not
     // the call's, which does not wait for it
     private JavaScriptObject runningOperation;
+    public boolean isRunningOperation() {
+        return runningOperation != null;
+    }
     public JavaScriptObject runOperation(JavaScriptObject operation, JavaScriptObject run) {
         JavaScriptObject handled = handledOperation;
         runningOperation = handledOperation = operation;

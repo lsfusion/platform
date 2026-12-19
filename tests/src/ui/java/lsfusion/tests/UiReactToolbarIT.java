@@ -5,14 +5,9 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import org.junit.Test;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
@@ -258,16 +253,6 @@ public class UiReactToolbarIT extends UiTest {
     // the names in the platform's grid
     private static Locator names(Locator form) {
         return form.locator("td[lsfusion-container='PROPERTY(name)']");
-    }
-
-    // what a workbook holds, the text of every part of it
-    private static String workbook(byte[] workbook) throws IOException {
-        StringBuilder text = new StringBuilder();
-        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(workbook))) {
-            for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry())
-                text.append(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
-        }
-        return text.toString();
     }
 
     // the form's own action: the dearer item renamed and the change applied, which a manual update holds back

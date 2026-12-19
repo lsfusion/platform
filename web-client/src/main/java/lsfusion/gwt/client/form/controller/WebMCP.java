@@ -703,7 +703,7 @@ public class WebMCP {
             changeListView: { takes: ['group', 'view'],
                 does: "Show the group's table as another of its views: `grid`, `pivot`, `map`, `calendar`, `custom`." },
             'export': { alone: true, takes: ['table'],
-                does: "Export the table's rows to a file, which the user gets." },
+                does: "Answers the table's rows as a file, as lsfusion_eval answers one: `text`, `base64`, a `url` of a big one." },
             expand: { takes: ['group', 'row'],
                 does: "Open `row`, a node of a tree's group." },
             collapse: { takes: ['group', 'row'],
