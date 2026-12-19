@@ -638,15 +638,18 @@ public class WebMCP {
                     var property = given.column != null ? { property: given.property, column: given.column } : given.property;
                     return row != null ? controller.changeProperty(property, row, given.value) : controller.changeProperty(property, given.value);
                 } },
-            getValues: { alone: true, takes: ['property', 'row', 'value', 'options'], optional: ['row', 'options'],
-                // ... and this one the row among its options, options of another shape the controller refuses; its
-                // answer is made JSON here, where the form is, which a row's objects' values are written by
+            getValues: { alone: true, takes: ['property', 'row', 'value', 'options', 'column'], optional: ['row', 'options', 'column'],
+                // ... and this one the row - and the column - among its options, options of another shape the
+                // controller refuses; its answer is made JSON here, where the form is, which a row's objects' values
+                // are written by
                 call: function (form, controller, given, row) {
                     var options = given.options, isOptions = options == null || @lsfusion.gwt.client.base.GwtClientUtils::isJSObject(*)(options);
-                    return controller.getValues(given.property, given.value, row != null && isOptions ? Object.assign({}, options, { row: row }) : options)
+                    if (isOptions && (row != null || given.column != null))
+                        options = Object.assign({}, options, row != null ? { row: row } : null, given.column != null ? { column: given.column } : null);
+                    return controller.getValues(given.property, given.value, options)
                             .then(function (answer) { return lookupAnswer(answer, form); });
                 },
-                does: "The values the form suggests for the property in `row` (the current row when none) by the text `value`, `''` for any; `options` `{column, mode, count}`: `column`, of a property grouped in columns; `mode` `objects` (the default), the objects the value is picked among, `values`, the property's values, `change`, what its change suggests; `count`, how many more than the server suggests. Answers `[{displayString, rawString, key, objectValues}]`; in `objects` mode `key` and `objectValues` name, as `row`, the row of the property's group the value is of - not in a tree's group below its first. Of a group of one object of a custom class the key is the object's id, which `changeProperty` takes as a value of such an object." },
+                does: "The values the form suggests for the property in `row` (the current row when none) by the text `value`, `''` for any; `options` `{mode, count}`: `mode` `objects` (the default), the objects the value is picked among, `values`, the property's values, `change`, what its change suggests; `count`, how many more than the server suggests. For a property grouped in columns, give its `column`. Answers `[{displayString, rawString, key, objectValues}]`; in `objects` mode `key` and `objectValues` name, as `row`, the row of the property's group the value is of - not in a tree's group below its first. Of a group of one object of a custom class the key is the object's id, which `changeProperty` takes as a value of such an object." },
             changeOrders: { takes: ['table', 'orders'],
                 does: "An array `[{property, column, desc}]` replaces sortings in priority order in every group, including omitted groups - `column` of a property grouped in columns. It keeps sortings on properties with no integration name (NOEXTID) or with one the group repeats, even with `[]`. Sortings the state omits only because the integration name is empty or contains a dot are removed if left out. One `{property, column, desc}` changes the sorting by that property and column. Omit `desc` to remove it." },
             resetOrders: { takes: ['table'],

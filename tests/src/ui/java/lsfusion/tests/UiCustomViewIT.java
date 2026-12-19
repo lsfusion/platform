@@ -452,7 +452,7 @@ public class UiCustomViewIT extends UiTest {
         assertEquals("controller.change(): " + noRow, // a 0 is a row given too
                 cells.nth(1).evaluate("button => { try { button.testController.change(5, 0); } catch (e) { return e.message; } }"));
         assertEquals("controller.getValues(): " + noRow,
-                cells.nth(1).evaluate("button => { try { button.testController.getValues('1', 0); } catch (e) { return e.message; } }"));
+                cells.nth(1).evaluate("button => { try { button.testController.getValues('1', {row: {}}); } catch (e) { return e.message; } }"));
 
         value(form, "uiCustomViewCount").locator(".ui-custom-react-cell").click();
         assertThat(value(form, "uiCustomViewCountEcho")).hasText("10");

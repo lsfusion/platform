@@ -899,6 +899,8 @@ public class UiWebMCPIT extends UiTest {
                 // ... beside a property: a key that is no row of the property's group, and a property that has no rows
                 {"changeProperty", "{\"property\":\"i.quantity\",\"row\":0,\"value\":1}", "the call names no row of group 'i' the form shows"},
                 {"getValues", "{\"property\":\"i.name\",\"row\":0,\"value\":\"\"}", "the call names no row of group 'i' the form shows"},
+                // ... a column, beside the options, of a property not grouped in columns
+                {"getValues", "{\"property\":\"i.name\",\"value\":\"\",\"column\":0}", "'name' is not grouped in columns, so there is no column to name"},
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + ",\"value\":\"x\"}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
                 // ... with no value too, where the key would be taken for the value
                 {"changeProperty", "{\"property\":\"uiWebMCPNote\",\"row\":" + cKey + "}", "'uiWebMCPNote' names a property of the form level, which has no rows"},
@@ -1664,6 +1666,8 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(description, description.contains("- `changeOrders(table, orders)` — ") && description.contains("- `export(table)` — "));
         // ... one it can do without in brackets
         assertTrue(description, description.contains("- `changeProperty(property[, row][, value][, column])` — ") && description.contains("- `getStatistics(group, type[, property][, column])` — "));
+        // ... a column last, after the options too
+        assertTrue(description, description.contains("- `getValues(property[, row], value[, options][, column])` — "));
     }
 
     @Test

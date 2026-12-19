@@ -5931,8 +5931,8 @@ public class GReactFormDataTest extends GWTTestCase {
         assertTrue(flag(field(hidden.snapshots[2], "items"), "manual"));
     }
 
-    // a member's lookup names the query first and its options last - the mode, how many more suggestions -, and is the
-    // form's Promise; a member the form does not show refuses it, as it refuses a change
+    // a member's lookup names the query first and the rest in its options - the mode, how many more suggestions -, and
+    // is the form's Promise; a member the form does not show refuses it, as it refuses a change
     public void testAMembersLookupReadsTheQueryAndItsOptions() {
         Fixture f = new Fixture();
         JavaScriptObject member = member(f.sa, null, "single");
@@ -5946,24 +5946,22 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(3, f.lookups.size());
     }
 
-    // ... its row after the query, as a member's change takes one after the value - the row, its handle, its key, a
-    // string key too, which a query named first is not mistaken for -, only on a list property's member; the options
-    // after it, or in its place where it names none, told from it by their type
+    // ... its row in its options as a member's change takes one - the row, its handle, its key, a string key too, which a
+    // query named first is not mistaken for -, only on a list property's member, the options' other fields beside it
     public void testAMembersLookupTakesItsRowAsAChangeDoes() {
         Fixture f = new Fixture();
-        JavaScriptObject member = member(f.sa, "items", "price"), rows = rowForms(f.row("2"));
-        for (int i = 0; i < length(rows); i++)
-            call(member, "getValues", "ab", at(rows, i));
-        call(member, "getValues", "ab", f.row("2"), parse("{\"mode\":\"values\"}"));
+        JavaScriptObject member = member(f.sa, "items", "price"), options = rowOptions(f.row("2"));
+        for (int i = 0; i < length(options); i++)
+            call(member, "getValues", "ab", at(options, i));
+        call(member, "getValues", "ab", rowAndMode(f.row("2"), "values"));
         assertEquals(Arrays.asList("lookup items.price.getValues() price@2 ab objects 0", "lookup items.price.getValues() price@2 ab objects 0",
                 "lookup items.price.getValues() price@2 ab objects 0", "lookup items.price.getValues() price@2 ab objects 0",
                 "lookup items.price.getValues() price@2 ab values 0"), f.lookups);
-        assertRefusal("belongs to no object group", refusedWith(member(f.sa, null, "single"), "getValues", "ab", at(rows, 0)));
-        assertRefusal("is a panel property", refusedWith(member(f.sb, "items", "panel"), "getValues", "ab", at(rows, 0)));
-        assertRefusal("unknown field 'row'", refusedWith(member, "getValues", "ab", parse("{\"row\": \"2\"}"))); // the row is no option
+        assertRefusal("belongs to no object group", refusedWith(member(f.sa, null, "single"), "getValues", "ab", at(options, 0)));
+        assertRefusal("is a panel property", refusedWith(member(f.sb, "items", "panel"), "getValues", "ab", at(options, 0)));
+        assertRefusal("; the options argument has row, mode, count, column", refusedWith(member, "getValues", "ab", f.row("2"))); // the row is an option
     }
-    // the forms a row is named in: the row, its handle, its key, its key as a string
-    private static native JavaScriptObject rowForms(JavaScriptObject row) /*-{ return [row, row.objects, row.key, String(row.key)]; }-*/;
+    private static native JavaScriptObject rowAndMode(JavaScriptObject row, String mode) /*-{ return {row: row, mode: mode}; }-*/;
 
     // ... and a mistake in them is thrown at the call, the form not asked - falsy values and explicit nulls too
     public void testAMistakeInAMembersLookupIsThrown() {
@@ -5971,8 +5969,8 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject member = member(f.sa, null, "single");
         for (Object query : Arrays.asList(null, 3.0, false))
             assertRefusal("controller.single.getValues(): takes the query, as a string", refusedWith(member, "getValues", query, null));
-        for (String row : Arrays.asList("false", "0", "\"\"", "[]")) // no object: a row, which a property of no group has not
-            assertRefusal("belongs to no object group", refusedWith(member, "getValues", "ab", parse(row)));
+        for (String options : Arrays.asList("false", "0", "\"\"", "[]"))
+            assertRefusal("the options argument must be an object", refusedWith(member, "getValues", "ab", parse(options)));
         assertRefusal("unknown field 'typo'", refusedWith(member, "getValues", "ab", parse("{\"typo\":true}")));
         assertRefusal("unknown mode 'typo'", refusedWith(member, "getValues", "ab", parse("{\"mode\":\"typo\"}")));
         for (String options : Arrays.asList("{\"mode\":3}", "{\"mode\":null}", "{\"mode\":false}"))
@@ -7964,8 +7962,8 @@ public class GReactFormDataTest extends GWTTestCase {
 
     // the member names the cell: change(value, row, column), the column named as a row is - the column of the entry,
     // its handle, its key, as a number or a string, its objects' values -, the row left out the current one; the cell shows the value and
-    // says it is loading, alone. A panel one's names no row, change(value, null, column). exec and getValues name it the
-    // same way, the options after it
+    // says it is loading, alone. A panel one's names no row, change(value, null, column). exec names it the same way,
+    // its options after it; getValues names it in its options, {row, column}
     public void testAMemberOfAPropertyInColumnsNamesTheColumn() {
         Fixture f = Fixture.withColumns();
         f.apply(f.kindsDelta(7, 8));
@@ -7981,7 +7979,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(Fixture.kind(8), f.changed);
         call(member, "exec", f.row("2"), column);
         assertEquals(twoEight, f.changed);
-        call(member, "getValues", "ab", f.row("2"), column);
+        call(member, "getValues", "ab", columnOptions(f.row("2"), column));
         assertEquals("lookup items.perKind.getValues() perKind@" + twoEight.toKeyString(f.form) + " ab objects 0", lastOf(f.lookups));
         // ... the cell the form shows the change in
         f.setValue(f.perKind, twoEight, 5);
@@ -7997,15 +7995,16 @@ public class GReactFormDataTest extends GWTTestCase {
         call(limit, "exec", null, column);
         assertEquals(Fixture.kind(8), f.changed);
         // ... its getValues names no row either: a row named there is refused
-        call(limit, "getValues", "ab", null, boxed(7));
+        call(limit, "getValues", "ab", columnOptions(null, boxed(7)));
         assertEquals("lookup items.kindLimit.getValues() kindLimit@" + Fixture.kind(7).toKeyString(f.form) + " ab objects 0", lastOf(f.lookups));
-        assertRefusal("is a panel property", refusedWith(limit, "getValues", "ab", boxed(7)));
+        assertRefusal("is a panel property", refusedWith(limit, "getValues", "ab", columnOptions(boxed(7), boxed(7))));
         f.setValue(f.kindLimit, Fixture.kind(7), 3);
         f.projection.flush();
         assertEquals(3.0, number(at(field(field(f.node(), "kindLimit"), "columns"), 0), "value"), 0.0);
         assertTrue(flag(at(field(field(f.node(), "kindLimit"), "columns"), 0), "loading"));
     }
     private static native JavaScriptObject columnOptions(JavaScriptObject row, JavaScriptObject column) /*-{ return {row: row, column: column}; }-*/;
+    private static native JavaScriptObject lookupOptions(JavaScriptObject row, JavaScriptObject column, String mode) /*-{ return {row: row, mode: mode, column: column}; }-*/;
 
     // ... exec's options after the column: exec(row, column, {event}) runs that event in that column's cell - a panel
     // one's exec(null, column, {event}) -, the second argument of such a call being always its column, an object of
@@ -8060,13 +8059,11 @@ public class GReactFormDataTest extends GWTTestCase {
                 refusedWith(quantity, "exec", parse("{}")));
         assertEquals(refusedAt, f.edits.size());
         // ... of a property grouped in COLUMNS the argument after the row is always the column, an object of the options'
-        // fields too; a lookup's options after it, and no more
+        // fields too; a lookup names it in its options
         assertRefusal("controller.items.perKind.exec(): 'perKind' is grouped in columns: that is no column the form shows of it now",
                 refusedWith(member, "exec", f.row("2"), groupChange));
-        call(member, "getValues", "ab", f.row("2"), column, parse("{\"mode\": \"values\"}"));
+        call(member, "getValues", "ab", lookupOptions(f.row("2"), column, "values"));
         assertEquals("lookup items.perKind.getValues() perKind@" + twoEight.toKeyString(f.form) + " ab values 0", lastOf(f.lookups));
-        assertRefusal("controller.items.perKind.getValues(): takes no more than the row, the column and the options",
-                refusedWith(member, "getValues", "ab", f.row("2"), column, parse("{}"), parse("{}")));
         JavaScriptObject cell = GReactFormData.makePropertyMember(new GReactFormData.PropertyMember() {
             public GPropertyDraw getProperty() { return f.perKind; }
             public GReactFormData.Verbs getVerbs() { return f.verbs; }
@@ -8098,14 +8095,14 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.items.perKind.parse(): 'perKind' is grouped in columns: name the column",
                 refusedWith(member, "parse", "5", f.row("2")));
     }
-    // ... and a column named by its objects' values where its object has an option's name, as the argument after the
-    // row: the column, not the options
+    // ... and a column named by its objects' values where its object has an option's name: exec's argument after the
+    // row is the column, not the options; a lookup's `column` the column, not its `count`
     public void testAColumnNamedByAnObjectOfAnOptionsNameIsTheColumn() {
         Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.kinds.objects.get(0).sID = "count"; });
         f.apply(f.kindsDelta(7, 8));
         GGroupObjectValue twoEight = GGroupObjectValue.getFullKey(f.two, Fixture.kind(8));
         JavaScriptObject member = member(f.sa, "items", "perKind");
-        call(member, "getValues", "ab", f.row("2"), parse("{\"count\": 8}"));
+        call(member, "getValues", "ab", columnOptions(f.row("2"), parse("{\"count\": 8}")));
         assertEquals("lookup items.perKind.getValues() perKind@" + twoEight.toKeyString(f.form) + " ab objects 0", lastOf(f.lookups));
         call(member, "exec", f.row("2"), parse("{\"count\": 8}"));
         assertEquals(twoEight, f.changed);

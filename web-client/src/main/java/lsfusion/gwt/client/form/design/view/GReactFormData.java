@@ -3927,18 +3927,20 @@ public class GReactFormData {
         return verbs.changeViewFilters(group, result, null);
     }
 
-    // a PROPERTY'S SUGGESTION LIST - getValues(value[, row[, column]][, {mode, count}]) of its member,
-    // getValues(name, value[, {row, column, mode, count}]) of the form's controller -: the Promise of the list the server
-    // offers for the cell the call names, from the lookup `mode` picks (objects, values, change), `count` more than the
-    // server's own number - refused while the form refuses a request, as a toolbar's count is -; the options' own fields
-    // `fields`, and the cell's key read by the caller, as it names rows and columns (key: the current objects for none)
-    private static JavaScriptObject lookupValues(Verbs verbs, String surface, GPropertyDraw property, String value, JavaScriptObject options, String fields, Supplier<GGroupObjectValue> key) {
+    // a PROPERTY'S SUGGESTION LIST - getValues(value[, {row, mode, count}]) of its member, getValues(name, value[,
+    // ...]) of the form's controller -: the Promise of the list the server offers for the cell the call names, from the
+    // lookup `mode` picks (objects, values, change), `count` more than the server's own number - refused while the form
+    // refuses a request, as a toolbar's count is -; the cell's key read from `row` by the caller, as it names rows
+    // (key: the current objects for none) - and from `column`, of a property grouped in COLUMNS. The row is whatever the
+    // author gave - a data row, its handle, a key: a number, a string, a Java object -, so its reader is typed as JSNI
+    // hands the value over, not through a generic, whose bridge would check it as a JS object
+    private static JavaScriptObject lookupValues(Verbs verbs, String surface, GPropertyDraw property, String value, JavaScriptObject options, CellKey key) {
         String errorPrefix = controllerPrefix(surface);
         if (value == null)
             throw refusal(errorPrefix + "takes the query, as a string");
         if (GwtClientUtils.isUndefinedOrNull(options))
             options = newBareObject();
-        checkAuthorObject(errorPrefix, options, "the options argument", fields);
+        checkAuthorObject(errorPrefix, options, "the options argument", "row,mode,count," + COLUMN);
         String mode = hasOwnField(options, "mode") ? getOwnString(options, "mode") : ServerResponse.OBJECTS;
         if (mode == null)
             throw refusal(errorPrefix + "'mode' must be the lookup's name, as a string");
@@ -3950,7 +3952,10 @@ public class GReactFormData {
         if (actionSID.equals(ServerResponse.CHANGE) && property.select != null && !property.select.changeValue)
             throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, changed by its options: they are all in its select.list");
         int count = readCount(errorPrefix, options, "count", 0);
-        return verbs.getPropertyValues(surface, property, key.get(), value, actionSID, count);
+        return verbs.getPropertyValues(surface, property, key.read(getOwnField(options, "row"), getOwnField(options, COLUMN)), value, actionSID, count);
+    }
+    private interface CellKey {
+        GGroupObjectValue read(JavaScriptObject row, JavaScriptObject column);
     }
     private interface RowKey {
         GGroupObjectValue read(JavaScriptObject row);
@@ -4334,9 +4339,7 @@ public class GReactFormData {
     private JavaScriptObject getValues(String surface, String name, String value, JavaScriptObject options) {
         String errorPrefix = controllerPrefix(surface);
         GPropertyDraw property = readFormProperty(form, errorPrefix, name);
-        return lookupValues(verbs, surface, property, value, options, "row,column,mode,count", () -> {
-            JavaScriptObject row = isUndefinedOrNull(options) ? null : getOwnField(options, "row");
-            JavaScriptObject column = isUndefinedOrNull(options) ? null : getOwnField(options, COLUMN);
+        return lookupValues(verbs, surface, property, value, options, (row, column) -> {
             GGroupObjectValue columnKey = readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), column);
             if (GwtClientUtils.isUndefinedOrNull(row))
                 return columnKey;
@@ -5028,14 +5031,14 @@ public class GReactFormData {
             GGroupObjectValue key = getMemberKey(errorPrefix, objectOrKey, column);
             return changeCell(getVerbs(), errorPrefix, getProperty(), key, actionSID, value, () -> getCellValue(errorPrefix, key));
         }
-        // ... getValues(value[, row[, column]][, {mode, count}]): the Promise of the suggestion list of the cell the call
-        // names (readCall, lookupValues), by a member the form shows
-        default JavaScriptObject getValues(String surface, String value, int count, JavaScriptObject first, JavaScriptObject second, JavaScriptObject third) {
-            String errorPrefix = controllerPrefix(surface);
-            MemberCall call = readCall(errorPrefix, count, first, second, third);
-            return lookupValues(getVerbs(), surface, getProperty(), value, call.options, "mode,count", () -> {
+        // ... getValues(value[, {row, mode, count}]): the Promise of the suggestion list of the cell the call names
+        // (lookupValues), its row read as a member names one - and its `column`, of a property grouped in COLUMNS -, by
+        // a member the form shows
+        default JavaScriptObject getValues(String surface, String value, JavaScriptObject options) {
+            return lookupValues(getVerbs(), surface, getProperty(), value, options, (row, column) -> {
+                String errorPrefix = controllerPrefix(surface);
                 checkShown(errorPrefix);
-                return getMemberKey(errorPrefix, call.row, call.column);
+                return getMemberKey(errorPrefix, row, column);
             });
         }
         default void checkShown(String errorPrefix) {
@@ -5062,9 +5065,10 @@ public class GReactFormData {
                 return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", arguments.length, first === undefined ? null : first, second === undefined ? null : second, third === undefined ? null : third);
             },
             //   .getValues(value)       the Promise of its suggestions for the current object
-            //   .getValues(value, row[, column][, {mode, count}])   ... for that row and column, from that lookup, that many more
-            getValues: function (value, first, second, third) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::getValues(*)(prefix + "getValues()", typeof value === 'string' ? value : null, Math.max(arguments.length - 1, 0), first === undefined ? null : first, second === undefined ? null : second, third === undefined ? null : third);
+            //   .getValues(value, {row, mode, count})   ... for that row, from that lookup, that many more
+            //   .getValues(value, {row, column})        ... in that column, of a property grouped in COLUMNS
+            getValues: function (value, options) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::getValues(*)(prefix + "getValues()", typeof value === 'string' ? value : null, options);
             },
             //   .format(value)          the text the platform shows for the value in the current cell       .format(value, row)   ... in that row's
             //   .format(value, row, column)   ... in that column, of a property grouped in COLUMNS - a panel one's .format(value, null, column)
