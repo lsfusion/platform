@@ -3,9 +3,12 @@ package lsfusion.tests;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.remote.RMIUtils;
 import lsfusion.interop.action.ClientAction;
+import lsfusion.interop.action.ConfirmClientAction;
 import lsfusion.interop.action.ControllerCallbackClientAction;
 import lsfusion.interop.action.ControllerExceptionClientAction;
 import lsfusion.interop.action.ControllerResultClientAction;
+import lsfusion.interop.action.MessageClientAction;
+import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
@@ -26,9 +29,12 @@ import org.junit.Assert;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import javax.swing.JOptionPane;
+import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -206,6 +212,40 @@ public class ExternalApiDisabledIT {
         } finally {
             navigator.close();
         }
+    }
+
+    // The client sends back only the last action's result. If the navigator's first request asks a question, the
+    // question must stay last and the error in the customization must be reported once, after the answer.
+    @Test
+    public void aBrokenCustomizationLeavesTheQuestionLast() throws Exception {
+        String token = noauth("HttpRoleSettings.hrsInterpreterUser&p=eadCustomize", "");
+        String code = "NAVIGATOR { eadNoSuchElement 'Renamed'; }";
+        int runs = Integer.parseInt(noauth("HttpNavigatorAction.hnaReadRuns", ""));
+        call("HttpExtendCode.hecSetBroken&p=" + URLEncoder.encode(code, StandardCharsets.UTF_8), "", "Authorization", "Bearer " + token);
+        try {
+            RemoteNavigatorInterface navigator = navigator(new AuthenticationToken(token));
+            try {
+                ServerResponse question = navigator.eval(0, -1, "ASK 'Run?' DO HttpNavigatorAction.hnaRun();", true, new Object[0], null);
+                Assert.assertTrue(question.resumeInvocation);
+                Assert.assertEquals(ConfirmClientAction.class, question.actions[question.actions.length - 1].getClass());
+                Assert.assertEquals(0, customizationErrors(question));
+
+                ServerResponse answer = navigator.continueServerInvocation(question.requestIndex, -1, 0, JOptionPane.YES_OPTION);
+                Assert.assertFalse(answer.resumeInvocation);
+                Assert.assertEquals(String.valueOf(runs + 1), noauth("HttpNavigatorAction.hnaReadRuns", ""));
+                Assert.assertEquals(1, customizationErrors(answer));
+                Assert.assertEquals(0, customizationErrors(navigator.voidNavigatorAction(1, -1, -1)));
+            } finally {
+                navigator.close();
+            }
+        } finally {
+            call("HttpExtendCode.hecReset", "", "Authorization", "Bearer " + token);
+        }
+    }
+
+    private static long customizationErrors(ServerResponse response) {
+        return Arrays.stream(response.actions).filter(action -> action instanceof MessageClientAction &&
+                ((MessageClientAction) action).textMessage.contains("eadNoSuchElement")).count();
     }
 
     // the UI's guest - a client with no login, once the UI is open to anonymous access - starts as a logged-in user does : its

@@ -665,8 +665,10 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
         if (!paused && getInvocationsCount() <= 1)
             pendingActions.add(0, getNavigatorChangesAction());
 
-        // the code is read as the connection is initialized, when there is no answer to put a message into yet
-        String error = customizeError != null ? customizeError.getAndSet(null) : null;
+        // the code is read as the connection is initialized, when there is no answer to put a message into yet. An answer
+        // that pauses ends with the action the server waits for the result of - the client sends back only the last
+        // action's -, so the message waits for one that does not, as the navigator's changes do
+        String error = !paused && customizeError != null ? customizeError.getAndSet(null) : null;
         if (error != null)
             pendingActions.add(new MessageClientAction(ThreadLocalContext.localize("{logics.customize.error}") + "\n" + error, ThreadLocalContext.localize("{logics.customize}")));
 
