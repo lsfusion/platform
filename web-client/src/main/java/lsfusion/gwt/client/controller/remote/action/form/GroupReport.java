@@ -2,18 +2,15 @@ package lsfusion.gwt.client.controller.remote.action.form;
 
 import lsfusion.gwt.client.form.object.table.grid.user.design.GFormUserPreferences;
 
-public class GroupReport extends FormRequestCountingAction<GroupReportResult> {
-    public Integer groupObjectID;
-    public GFormUserPreferences preferences;
+public class GroupReport extends TableReport {
     public boolean jasperReportsIgnorePageMargins;
 
     @SuppressWarnings({"UnusedDeclaration"})
     public GroupReport() {
     }
 
-    public GroupReport(Integer groupObjectID, GFormUserPreferences preferences, boolean jasperReportsIgnorePageMargins) {
-        this.groupObjectID = groupObjectID;
-        this.preferences = preferences;
+    public GroupReport(int groupObjectID, GFormUserPreferences preferences, boolean jasperReportsIgnorePageMargins) {
+        super(groupObjectID, preferences);
         this.jasperReportsIgnorePageMargins = jasperReportsIgnorePageMargins;
     }
 }

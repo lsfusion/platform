@@ -3121,9 +3121,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     private JavaScriptObject reportPromise(GGridProperty table) {
         PendingPromise promise = newRequestPromise();
-        FormRequestCountingAction<GroupReportResult> report = table.match(
-                grid -> new GroupReport(grid.groupObject.ID, getUserPreferences(), MainFrame.jasperReportsIgnorePageMargins),
-                tree -> new TreeGroupReport(tree.groups.get(0).ID, getUserPreferences()));
+        GFormUserPreferences preferences = getUserPreferences();
+        TableReport report = table.match(
+                grid -> new GroupReport(grid.groupObject.ID, preferences, MainFrame.jasperReportsIgnorePageMargins),
+                tree -> new TreeGroupReport(tree.groups.get(0).ID, preferences));
         syncDispatch(report, new SimpleRequestCallback<GroupReportResult>() {
             @Override
             public void onSuccess(GroupReportResult result) {
