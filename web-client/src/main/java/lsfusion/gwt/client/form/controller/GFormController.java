@@ -560,9 +560,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         handled(promise.promise);
         return promise;
     }
-    private static native void handled(JavaScriptObject promise) /*-{
-        promise['catch'](function () { });
-    }-*/;
     // ... the batch's, while it runs (batch): what each call made in it returns
     private RequestPromise batchPromise;
     // ... the Promise kept under a request's index while it runs (GwtActionDispatcher.requestPromise), handled
@@ -616,9 +613,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         }
     }
     private static JavaScriptObject closedPromise(String refusal) {
-        JavaScriptObject promise = GController.rejectedControllerPromise(refusal);
-        handled(promise);
-        return promise;
+        return handled(GController.rejectedControllerPromise(refusal));
     }
     // ... and of a view's call that has no request to make and knows it before it asks the form - a custom grid view's
     // view filter on a property that is none of its columns -: the Promise of a call that tells there is none

@@ -2224,6 +2224,12 @@ public class GwtClientUtils {
     public static native boolean isThenable(JavaScriptObject value)/*-{
         return value != null && typeof value.then === 'function';
     }-*/;
+    // The platform shows the failure even where the view ignores the Promise. A caller that waits for it
+    // must still get the rejection, so return the original Promise.
+    public static native JavaScriptObject handled(JavaScriptObject promise) /*-{
+        promise['catch'](function () { });
+        return promise;
+    }-*/;
     // what ask answers, as a Promise: the answer, as convert gives it to JS, or the error
     public static <T> JavaScriptObject answerPromise(BiConsumer<Consumer<T>, Consumer<Throwable>> ask, Function<T, Object> convert) {
         return newPromise((resolve, reject) -> ask.accept(
