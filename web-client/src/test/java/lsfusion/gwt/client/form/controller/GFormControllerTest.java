@@ -52,6 +52,7 @@ import lsfusion.gwt.client.base.view.popup.PopupMenuPanel;
 import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
+import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
@@ -184,6 +185,7 @@ import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
 import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
 import lsfusion.gwt.client.form.object.table.grid.view.GStateTableView;
+import lsfusion.gwt.client.form.property.cell.classes.controller.FileCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.view.HTMLTextCellRenderer;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
@@ -1504,6 +1506,17 @@ public class GFormControllerTest extends GWTTestCase {
         return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)({}, function () {
             return form.@lsfusion.gwt.client.form.controller.GFormController::controller['export'](table);
         });
+    }-*/;
+
+    // RAWFILE admits any file, but the chooser has always had its single empty extension.
+    public void testTheRawFileChooserKeepsItsEmptyExtension() {
+        GCustomStaticFormatFileType type = new GCustomStaticFormatFileType();
+        type.validExtensions = Collections.singletonList("");
+        assertNull(new FileCellEditor.Upload(type).getValidExtensions());
+        assertEquals(".", fileInput(new FileCellEditor(null, false, type)).getAttribute("accept"));
+    }
+    private static native Element fileInput(FileCellEditor editor) /*-{
+        return editor.@lsfusion.gwt.client.form.property.cell.classes.controller.FileCellEditor::createFileInputElement()();
     }-*/;
     private static native void recordWindows(Consumer<String> opened, Runnable run) /*-{
         var open = $wnd.open;
