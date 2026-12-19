@@ -378,7 +378,7 @@ A field the filter does not know, a group the form does not have and a window th
 
 In addition to the [value format requirements](#value-formats), three restrictions apply. A call refuses a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
 
-What the form's controller cannot name is not in the state — properties with `NOEXTID` and properties whose integration name is empty, contains a dot or occurs twice in their group. A sorting or a condition on such a property is not in `orders` or `filters` either. Passing `orders` back to `changeOrders` or `filters` to `changeFilters` keeps the sortings and conditions on `NOEXTID` properties in place, and the sortings on properties whose integration name occurs twice. It removes the other omitted sortings and conditions.
+What the form's controller cannot name is not in the state — properties with `NOEXTID` and properties whose integration name is empty, contains a dot or occurs twice in their group. Its `orders` and `filters`, as a React view's, omit only the sortings and conditions on properties with `NOEXTID` or an integration name that occurs twice in their group, and the conditions on actions, and passing them back to `changeOrders` or `changeFilters` keeps those in place.
 
 When passing back [sortings and conditions on columns](React_trees_sortings_selection.md#columns), remove entries for columns that are gone. Keep entries with `column: ''` for the current objects of the column groups.
 

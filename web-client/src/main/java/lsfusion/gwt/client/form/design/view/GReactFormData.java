@@ -1297,9 +1297,16 @@ public class GReactFormData {
         abstract JavaScriptObject changeAll(String surface, GGridProperty table, JavaScriptObject items);
         abstract JavaScriptObject changeOne(String surface, GGridProperty table, JavaScriptObject item);
 
-        // whether an item can be on the property - and so be listed -, and which rule it fails, in words
-        abstract boolean canList(GPropertyDraw property);
-        abstract String whyNot(GPropertyDraw property);
+        // whether an item can be on the property - and so be listed -: one the table's lists name (hasListName) -, and
+        // which rule it fails, in words
+        boolean canList(GPropertyDraw property) {
+            return hasListName(form, property);
+        }
+        String whyNot(GPropertyDraw property) {
+            if (property.integrationSID == null)
+                return "no integration SID";
+            return "its integration SID is drawn more than once on the group";
+        }
         // ... and the column an item the AUTHOR wrote names (readAuthorObject): its property, by the name the table's
         // lists give it - an object carrying only fields this call knows (readListName) -, refused, by the same rule,
         // where no item can be on it; and, of a property grouped in COLUMNS, its `column`, one of those the form has
@@ -1326,17 +1333,6 @@ public class GReactFormData {
     private final class OrdersTableList extends TableList {
         OrdersTableList() {
             super("orders", "an order", ORDER_FIELDS, "sorted");
-        }
-        // A sorting names one property of the whole group, as readOneProperty does. For a group's
-        // CUSTOM chosen at runtime the server could not check that name across columns and panel properties.
-        boolean canList(GPropertyDraw property) {
-            return property.integrationSID != null
-                    && form.countPropertyDraws(property.groupObject, property.integrationSID) == 1;
-        }
-        String whyNot(GPropertyDraw property) {
-            if (property.integrationSID == null)
-                return "no integration SID";
-            return "its integration SID is drawn more than once on the group";
         }
         @Override
         JavaScriptObject changeAll(String surface, GGridProperty table, JavaScriptObject orders) {
@@ -1388,13 +1384,15 @@ public class GReactFormData {
         FiltersTableList() {
             super("filters", "a condition", FILTER_CONDITION_FIELDS, "filtered");
         }
-        // can a condition be on this property (isProjectableCondition), and which rule it fails
+        // can a condition be on this property (canListCondition), and which rule it fails
+        @Override
         boolean canList(GPropertyDraw property) {
-            return isProjectableCondition(property);
+            return canListCondition(form, property);
         }
+        @Override
         String whyNot(GPropertyDraw property) {
-            if (property.integrationSID == null)
-                return "no integration SID";
+            if (!hasListName(form, property))
+                return super.whyNot(property);
             return "an action, which the server is never asked to filter by";
         }
         // the conditions an array states, each a new one, named in a message by its place in the array: the list the
@@ -1419,7 +1417,7 @@ public class GReactFormData {
         @Override
         JavaScriptObject changeAll(String surface, GGridProperty table, JavaScriptObject conditions) {
             ArrayList<GPropertyFilter> result = readConditions(controllerPrefix(surface), table, conditions);
-            return verbs.changeUserFilters(table.getGroups(), () -> getUserFilters(table).changeConditions(result, GReactFormData::isProjectableCondition));
+            return verbs.changeUserFilters(table.getGroups(), () -> getUserFilters(table).changeConditions(result, this::canList));
         }
         // ... one condition, in the working list - those an earlier call of a batch stated included -: a value given
         // its property as a property's FILTER gives one (FilterPart.change), in the place of the FIRST active one on
@@ -5121,6 +5119,19 @@ public class GReactFormData {
     static boolean isProjectableCondition(GPropertyDraw property) {
         return property.integrationSID != null && property.canBeFiltered();
     }
+    // ... and can a table's lists NAME a property - an item of them be on it, and so be listed, by a view (ListPart) and
+    // by the form's state (GFormState.writeLists) alike -: by its integration SID, the one property of its group of
+    // that name (readStateProperty), as readOneProperty takes one. A form that projects a part of a group's state has
+    // no such name twice (FormView.checkStateNames), but a group's CUSTOM chosen at runtime is no form the server
+    // checked the names of, nor is a form the platform draws, whose lists the form's controller states (changeOrders,
+    // changeFilters) - an array leaving an item it cannot name where it is
+    static boolean hasListName(GForm form, GPropertyDraw property) {
+        return property.integrationSID != null && form.countPropertyDraws(property.groupObject, property.integrationSID) == 1;
+    }
+    // ... of a condition, on such a property that can be filtered by (isProjectableCondition)
+    static boolean canListCondition(GForm form, GPropertyDraw property) {
+        return hasListName(form, property) && isProjectableCondition(property);
+    }
 
     // what the author typed, as a message names it: every controller entry point is given the member path it was
     // reached by ("g.change()", "g.qty.change()", "batch()"), so an error quotes the call that is in the view's source
@@ -5229,12 +5240,11 @@ public class GReactFormData {
     }
     // ... and the property typing on a column filters by, where it is not the column itself (QUICKFILTER: the platform's
     // grid starts its condition on it, GGridPropertyTable), named so: none where the table's `filters` cannot name it -
-    // a property of no group of the table, one no condition can be on (isProjectableCondition), or one whose name its
-    // group draws twice, which a condition naming it is refused for (readOneProperty)
+    // a property of no group of the table, or one no condition the lists name can be on (canListCondition) - whose name
+    // its group draws twice, which a condition naming it is refused for (readOneProperty), among them
     private String getQuickFilterName(GPropertyDraw column) {
         GPropertyDraw filter = column.quickFilterProperty;
-        if (filter == null || filter == column || !isProjectableCondition(filter)
-                || form.countPropertyDraws(filter.groupObject, filter.integrationSID) != 1)
+        if (filter == null || filter == column || !canListCondition(form, filter))
             return null;
         GGridProperty table = column.groupObject.getDrawComponent();
         return table.getGroups().contains(filter.groupObject) ? getListName(table, filter) : null;

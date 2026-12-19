@@ -4637,18 +4637,23 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // a condition set elsewhere on what no condition the projection names can be on - an action, a property with no
-    // integration SID - is left out of `filters`, the rest listed in their order, and the
-    // console says which and why, once per property however many times the list comes
+    // integration SID, one whose integration SID its group carries twice (a CUSTOM chosen at runtime, whose names no
+    // server checked) - is left out of `filters`, the rest listed in their order, and the console says which and why,
+    // once per property however many times the list comes; an array the member states keeps them where they are, as
+    // it keeps such sortings
     public void testAConditionTheProjectionCannotNameIsLeftOutAndSaidOnce() {
         Fixture f = new Fixture(fixture -> {
             fixture.filtersBesideRows();
             fixture.property(75, "approve", fixture.group, true, fixture.a).valueType = GActionType.instance;
             fixture.property(77, "hidden", fixture.group, true, fixture.a).integrationSID = null;
+            fixture.property(78, "twice", fixture.group, true, fixture.a);
+            fixture.property(79, "twiceToo", fixture.group, true, fixture.a).integrationSID = "twice";
         });
         ArrayList<GPropertyFilter> conditions = new ArrayList<>();
         conditions.add(new GPropertyFilter(new GFilter(byName(f.form, "approve")), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
         conditions.add(new GPropertyFilter(new GFilter(f.price), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.GREATER));
         conditions.add(new GPropertyFilter(new GFilter(byName(f.form, "hidden")), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
+        conditions.add(new GPropertyFilter(new GFilter(byName(f.form, "twice")), f.group, GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
         JavaScriptObject errors = spyConsoleErrors();
         try {
             f.reportFilters(dtos(conditions));
@@ -4656,16 +4661,19 @@ public class GReactFormDataTest extends GWTTestCase {
             JavaScriptObject filters = field(f.node(), "filters");
             assertEquals(1, length(filters));
             assertEquals("price", text(at(filters, 0), "property"));
-            assertEquals(2, countMatching(errors, "data.items.filters"));
+            assertEquals(3, countMatching(errors, "data.items.filters"));
             assertEquals(1, countMatching(errors, "an action"));
             assertEquals(1, countMatching(errors, "no integration SID"));
+            assertEquals(1, countMatching(errors, "drawn more than once"));
             conditions.remove(1); // another list with the same ones in it: nothing said twice
             f.reportFilters(dtos(conditions));
             f.projection.flush();
-            assertEquals(2, countMatching(errors, "data.items.filters"));
+            assertEquals(3, countMatching(errors, "data.items.filters"));
         } finally {
             restoreConsole(errors);
         }
+        callChange(field(field(f.sa.controller, "items"), "filters"), parse("[{\"property\": \"price\", \"value\": 2}]"));
+        assertEquals("changeFilters items approve= null= twice= price" + f.price.getDefaultCompare(), lastOf(f.filtersCalls));
     }
 
     // what the member refuses, the form is not handed at all - a condition on an action, one on a property grouped in

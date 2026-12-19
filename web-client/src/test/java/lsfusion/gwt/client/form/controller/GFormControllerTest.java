@@ -1041,6 +1041,25 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("\"Run it?\"", jsonStringify(field(entry, "askConfirm")));
         assertNull(jsonStringify(field(entry, "askConfirmMessage")));
     }
+    // the form's state lists what a sorting or a condition can be on - and the sortings and the conditions - as a React
+    // view's lists do, on the properties those lists name (GReactFormData.hasListName): one whose integration name has a
+    // dot too, which no entry of the state's has - the classic changeProperty splits a name there -, but none whose name
+    // its group carries twice, which no list names
+    public void testTheStateListsWhatAReactViewsListsName() {
+        ColumnsForm columns = new ColumnsForm("plain", "dotted", "twice", "twiceToo");
+        columns.property("dotted").integrationSID = "with.dot";
+        columns.property("twiceToo").integrationSID = "twice";
+        JavaScriptObject group = field(field((JavaScriptObject) call(columns.controller.controller, "state"), "groups"), "r");
+        for (String list : new String[] {"orderProperties", "filterProperties"}) {
+            String listed = jsonStringify(field(group, list));
+            assertTrue(list + ": " + listed, listed.contains("\"property\":\"plain\"") && listed.contains("\"property\":\"with.dot\"")
+                    && !listed.contains("\"property\":\"twice\""));
+        }
+        JavaScriptObject properties = field(group, "properties");
+        assertNotNull(jsonStringify(field(properties, "plain")));
+        assertNull(jsonStringify(field(properties, "with.dot")));
+        assertNull(jsonStringify(field(properties, "twice")));
+    }
     // A PROPERTY GROUPED IN COLUMNS is in the state by column, as the form's controllers of it have it, whoever draws
     // it: its entry lists the columns the form has of it - each named as a row is, by its key and its objects' values,
     // and `hidden` where its SHOWIF hides it -, each with what is read by the column, of a panel one its value too; a

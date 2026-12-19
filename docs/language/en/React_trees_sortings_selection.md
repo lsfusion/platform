@@ -208,7 +208,7 @@ the part it is not told about.
 its identity across renders in which the sortings stay the same — a change to a property value, to the rows or to the
 current object leaves it as it was — so a view can compare it across renders and memoize on it.
 
-A sorting on a property with no integration SID (`NOEXTID`) is omitted, with a message in the console.
+A sorting on a property with no integration SID (`NOEXTID`), or with one its group has twice, is omitted, with a message in the console.
 
 Passing `data.<group>.orders` back to `orders.change` keeps such a sorting in place, with its direction.
 

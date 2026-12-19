@@ -460,19 +460,19 @@ public class GFormState {
     }
 
     // ... of a table - a list group's grid, or a tree -: its sortings and its user filters, the working list of the
-    // table's model - its first group's -, as a React view's lists give them: no condition a view lists none of
-    // (isProjectableCondition) - an action's, which the platform's list holds while it has no value -; what a sorting
-    // or a condition can be on (orderProperties, filterProperties), the apply mode and whether any conditions wait
-    // for an apply (filtersManual, filtersPending)
+    // table's model - its first group's -, as a React view's lists give them, on the properties the lists name
+    // (hasListName, canListCondition) - no condition on an action, which the platform's list holds while it has no
+    // value -; what a sorting or a condition can be on (orderProperties, filterProperties), the apply mode and whether
+    // any conditions wait for an apply (filtersManual, filtersPending)
     // - changeOrders and changeFilters take them back
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         GGroupObject group = table.getGroups().get(0);
         GUserFiltersController userFilters = form.getUserFiltersController(group);
-        Predicate<GPropertyDraw> listed = property -> model.isNamed(property) && isProjectableCondition(property);
-        setField(node, "orders", writeOrders(table, form.getUserOrdersController(group), model::isNamed, model));
-        setField(node, "orderProperties", getOrderProperties(model, table, model::isNamed));
-        setField(node, "filters", writeConditions(table, userFilters.getConditions(), listed, GValueFormat.JSON, model));
-        setField(node, "filterProperties", getFilterProperties(model, table, listed, GValueFormat.JSON));
+        Predicate<GPropertyDraw> sorted = property -> hasListName(model, property), filtered = property -> canListCondition(model, property);
+        setField(node, "orders", writeOrders(table, form.getUserOrdersController(group), sorted, model));
+        setField(node, "orderProperties", getOrderProperties(model, table, sorted));
+        setField(node, "filters", writeConditions(table, userFilters.getConditions(), filtered, GValueFormat.JSON, model));
+        setField(node, "filterProperties", getFilterProperties(model, table, filtered, GValueFormat.JSON));
         setField(node, "filtersManual", userFilters.isManual());
         setField(node, "filtersPending", userFilters.isPending());
     }

@@ -127,7 +127,8 @@ which reads back as `NULL`. A property filtered by no more is one the array leav
 To stop filtering by one column, omit the conditions on that column.
 
 A condition set elsewhere is not listed when it is on a property with no integration SID (`NOEXTID`), which the
-projection has no name for, or on an action, which is not something a form is filtered by. The console says which and why.
+projection has no name for, on one whose integration SID its group has twice, which names neither, or on an action,
+which is not something a form is filtered by. The console says which and why.
 
 Passing `data.<group>.filters` back through the array form therefore leaves those conditions where they are, as changing
 ONE condition never changes the conditions on other properties.
@@ -167,7 +168,8 @@ the properties of all its groups, those of the upper groups first. Each is an ob
 | `defaultCompare` | The one that editor starts with — the one the design named, which need not be one of `compares` |
 | `echoSymbols` | `true` where the platform shows the property's value as `*` characters ([`echoSymbols`](React_projection.md#option-list), a password), so a condition's value is hidden too; absent otherwise |
 
-An action and a property with no integration SID are not listed: a view can state no condition on them.
+An action, a property with no integration SID and one whose integration SID its group has twice are not listed: a
+view can state no condition on them.
 Nor is a file property: a condition on one is listed in `filters` all the same, and is stated with no value alone, as
 above.
 
