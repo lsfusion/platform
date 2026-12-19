@@ -94,7 +94,7 @@ public class UiReactFiltersIT extends UiTest {
                 {"{property: 'nope', value: 'x'}", "unknown property 'nope' of object group 'i'"},
                 {"{property: 'name', compare: '~~', value: 'x'}", "unknown compare '~~'"},
                 {"{property: 'name', compare: 'IN ARRAY', value: 'x'}", "'IN ARRAY' is no comparison of a filter condition"},
-                {"{property: 'name', value: 'x', foo: 1}", "unknown field 'foo'; a condition has property, column, compare, value, negation, or"},
+                {"{property: 'name', value: 'x', foo: 1}", "unknown field 'foo'; a condition has property, compare, value, negation, or, column"},
                 {"{property: 'name', value: 'x', negation: 'yes'}", "'negation' must be true or false"},
                 {"{property: 'name', value: 'x', or: 1}", "'or' must be true or false"},
                 {"{property: 'uiRflAct', value: 'x'}", "'uiRflAct' cannot be filtered by here: an action, which the server is never asked to filter by"},
@@ -102,8 +102,8 @@ public class UiReactFiltersIT extends UiTest {
                 {"{property: 'uiRflPriceIn', value: 1}", "'uiRflPriceIn' is grouped in columns: name the column - one of its entry's `columns`, its objects handle, its key, or its objects' values, {}"},
                 {"[{property: 'name', value: 'x'}, {property: 'nope', value: 1}]", "condition 1: unknown property 'nope' of object group 'i'"},
                 {"{value: 'x'}", "a condition has no 'property'"},
-                {"7", "a condition must be an object {property, column, compare, value, negation, or}"},
-                {"['name']", "condition 0: a condition must be an object {property, column, compare, value, negation, or}"}};
+                {"7", "a condition must be an object {property, compare, value, negation, or, column}"},
+                {"['name']", "condition 0: a condition must be an object {property, compare, value, negation, or, column}"}};
         for (String[] mistake : mistakes)
             assertEquals(mistake[0], change + mistake[1], view.drawn().refusal("controller.i.filters.change(" + mistake[0] + ")"));
         view.drawn().call("controller.i.filters.change({property: 'price', compare: '>', value: 1})");

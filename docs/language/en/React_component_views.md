@@ -38,7 +38,7 @@ of the component itself, which a container around it would have.
 Inside what a React container draws, the component
 has a view of its own, and the container places it with `<Platform name="TOOLBARSYSTEM(j)"/>`, its entry in the container's
 data, and its parts in the data of its own view. A property the platform draws in the rows it draws is placed per row
-with [`<Platform>`](React_platform_components.md#live-editor); it places nothing else.
+with [`<Platform name row/>`](React_platform_components.md#live-editor). For a property grouped in columns, add `column`. The view places nothing else.
 
 [Restrictions on `custom`](DESIGN_statement.md#component-properties).
 
@@ -79,13 +79,13 @@ FORM items
 The component of a property draws one cell: a cell of the table, or the value of the property on a panel.
 
 - `data` contains the cell's `value` and [cell attributes](React_projection.md#option-locations). It also includes `defaultValue` and the [property fields](React_projection.md#option-list) `type`, `action`, `valueType`, `change`, `contextMenu`, `askConfirm` and `notNull`, and [`noSort`](React_trees_sortings_selection.md#no-sort). Each field is present under the same conditions as in the projection.
-- `controller` is the property's [member](React_view_controller.md#members) for that cell — `change(value)`, `exec([{event}])` and `getValues(query, {mode, count})`, each returning the `Promise` of its request, and `format(value)` and `parse(text)` — with the form's controller as `controller.form`.
+- `controller` is the property's [member](React_view_controller.md#members) for that cell — `change(value)`, `exec()`, `exec(null, {event})` and `getValues(query, {mode, count})`, each returning the `Promise` of its request, and `format(value)` and `parse(text)` — with the form's controller as `controller.form`.
 
-The controller is bound to the displayed cell, including its column for a property grouped in columns. In a table it uses the cell's row, and on a panel it uses the current object. These methods take neither a row nor a column. With [`CUSTOM`](Properties_and_actions_block.md#options), the component changes the value only through these calls. Clicking or typing in the cell starts neither the default editor nor `editFunction`. Whether the cell may be changed is checked by the server, as for a classic render function, so a change of a read-only cell is not made.
+A call takes no row: in a table it changes the row of the cell, whichever row is current, and on a panel the current object of the form. For a property grouped in columns, a call also uses the displayed cell's column without taking a column argument. With [`CUSTOM`](Properties_and_actions_block.md#options), the component changes the value only through these calls. Clicking or typing in the cell starts neither the default editor nor `editFunction`. Whether the cell may be changed is checked by the server, as for a classic render function, so a change of a read-only cell is not made.
 
 A table reuses the element of a cell for another row when its rows are sorted or scrolled. The component stays mounted then and keeps its state: it receives the `data` of the other row, and its `controller`, which stays the same object, changes the row the cell shows at the moment of the call — after an `await` too.
 
-A view that draws the rows itself places such a property as any other property the platform draws, with [`<Platform>`](React_platform_components.md#live-editor), and the component is drawn [in that view's tree](#embedded).
+A view that draws the rows itself places such a property as any other property the platform draws, with [`<Platform name row/>`](React_platform_components.md#live-editor), and the component is drawn [in that view's tree](#embedded). For a property grouped in columns, the view also passes `column` to `<Platform>`.
 
 #### The component of a group {#group-component}
 
@@ -98,7 +98,7 @@ The component is given its one group, with no name above it:
 
 By default, the component also gets the [sortings](React_trees_sortings_selection.md#orders) in `data.orders`, the sortable properties in `data.orderProperties` and the member `controller.orders.change(...)`. If the design places `ORDERS(g)`, the component gets none of these and both names are available to columns.
 
-[`List`](React_rendering.md#rendering-rows) and [`BucketScope`](React_rendering.md#bucketing) are given no `group` there. A property the form gives a view of its own — `NOCUSTOM`, or a `CUSTOM` render function — is not drawn by the component but placed by it in each row, without the group prefix, for example [`<Platform name="quantity" row={row}/>`](React_platform_components.md#live-editor) or, for a [grouped property](React_trees_sortings_selection.md#columns), `<Platform name="quantity" row={row} column={column}/>`; the component places nothing else.
+[`List`](React_rendering.md#rendering-rows) and [`BucketScope`](React_rendering.md#bucketing) are given no `group` there. A property the form gives a view of its own — `NOCUSTOM`, or a `CUSTOM` render function — is not drawn by the component but placed by it in each row, by its name alone: [`<Platform name="quantity" row={row}/>`](React_platform_components.md#live-editor). For a [grouped property](React_trees_sortings_selection.md#columns), use `<Platform name="quantity" row={row} column={column}/>`. The component places nothing else.
 
 The element the component is drawn in fills the place of the table — the size the design gives the table (`height`, `fill`; a table with none grows with what is drawn in it), or, where a React view places the grid, the size of [its host](React_platform_components.md#host) —, and what does not fit there goes as the table's [`overflowHorz` and `overflowVert`](DESIGN_statement.md#component-properties) say, as in the view of any component: by default it scrolls, so rows drawn one after another scroll in a box of the view's own, which [`useSeekOnScroll`](React_rendering.md#seek-on-scroll) follows. The focus that comes to the table goes on to that element, so the keys that scroll — `PageUp`, `PageDown`, `Home`, `End`, the arrows — scroll it, as they scroll a container with the focus inside it. A component that scrolls its rows in a box of its own — below a header that stays in place, for example — gives its top element `height: 100%`. The toolbar switches the component with the platform's other views of the rows. The toolbar and the user filters of the group remain the platform's, which draws them around the component, so `data` and `controller` have no entries for them.
 

@@ -1319,9 +1319,10 @@ public class GReactFormData {
     }
     // the SORTINGS of a table, as a call states them: read - each naming its property by the name `orders` gives it,
     // not by a member: a state is data, written in the shape the projection publishes it (readColumn) - and handed
-    // to the table's user orders (GUserOrdersController). An order is {property, column, desc}, the SAME shape `orders`
-    // projects and, but for `column`, the .lsf ORDER operator reads. One with no `desc` takes the sorting on that
-    // column off. An array replaces the sortings the view can list, in priority order within each group.
+    // to the table's user orders (GUserOrdersController). An order is {property, desc} - with `column`, of a property
+    // grouped in COLUMNS -, the SAME shape `orders` projects and, but for `column`, the .lsf ORDER operator reads. One
+    // with no `desc` takes the sorting on that column off. An array replaces the sortings the view can list, in priority
+    // order within each group.
     private final class OrdersTableList extends TableList {
         OrdersTableList() {
             super("orders", "an order", ORDER_FIELDS, "sorted");
@@ -5126,7 +5127,7 @@ public class GReactFormData {
     // named by its `property`, read by one rule for both (readAuthorObject), the name by one lookup for both, the
     // group's (readStateProperty) - and a member reads its call as a property member reads its own, and hands the form
     // (Verbs) only what the call names
-    private static final String ORDER_FIELDS = "property,column,desc";
+    private static final String ORDER_FIELDS = "property,desc,column";
 
     // an object the AUTHOR wrote - a condition, a sorting - named by its `property`: the three shape questions every
     // such object gets, and their four messages, once. An unknown field is refused rather than ignored because a typo'd
@@ -5151,7 +5152,7 @@ public class GReactFormData {
             throw refusal(errorPrefix + "unknown field '" + unknown + "'; " + what + " has " + fieldList);
     }
 
-    private static final String FILTER_CONDITION_FIELDS = "property,column,compare,value,negation,or";
+    private static final String FILTER_CONDITION_FIELDS = "property,compare,value,negation,or,column";
     // ... and the options of a property filter's change, any of them, each read as a condition's field
     private static final String FILTER_OPTIONS = "compare,negation,or";
 
@@ -5161,7 +5162,7 @@ public class GReactFormData {
     static JavaScriptObject writeCondition(GGridProperty table, GPropertyFilter condition, GValueFormat format, GFormObjects form) {
         GPropertyDraw property = condition.column.property;
         JavaScriptObject entry = newObject();
-        writeColumn(entry, table, condition.column, form);
+        setField(entry, "property", getListName(table, property));
         setField(entry, "compare", condition.compare.toString());
         // the FILTER type, the one the platform's own filter editor uses for this cell
         // - and the one a condition is read back with (readFilterCondition)
@@ -5170,6 +5171,7 @@ public class GReactFormData {
         setField(entry, "negation", condition.negation);
         // GPropertyFilter.junction is the conjunction flag; .lsf says `or`
         setField(entry, "or", !condition.junction);
+        writeColumn(entry, condition.column, form);
         return entry;
     }
     // ... a table's conditions, each so, but for those on a property the list cannot name: `filters`'
@@ -5182,28 +5184,28 @@ public class GReactFormData {
         return array;
     }
     // ... and a table's sortings, of its groups, group by group, each in its priority order, in the shape a list gives
-    // one: its column as the table's lists name it (writeColumn), and `desc` - but for those on a property the list
-    // cannot name: `orders`' (OrdersPart.updateOrders), and the form's state's (GFormState)
+    // one: its property as the table's lists name it, `desc` and its column (writeColumn) - but for those on a property
+    // the list cannot name: `orders`' (OrdersPart.updateOrders), and the form's state's (GFormState)
     static JavaScriptObject writeOrders(GGridProperty table, GUserOrdersController userOrders, Predicate<GPropertyDraw> listed, GFormObjects form) {
         JavaScriptObject array = emptyArray();
         userOrders.forEachOrder((column, ascending) -> {
             GPropertyDraw property = column.property;
             if (listed.test(property)) {
                 JavaScriptObject entry = newObject();
-                writeColumn(entry, table, column, form);
+                setField(entry, "property", getListName(table, property));
                 setField(entry, "desc", !ascending);
+                writeColumn(entry, column, form);
                 push(array, entry);
             }
         });
         return array;
     }
 
-    // an item's column as a list gives it: its property, named as the table's lists name it, and, of a property grouped
-    // in COLUMNS, its `column`, the column's key - what a view reads it hands back -, a column whose key is the empty
-    // one's text, '' - of one string object whose value is empty -, by its objects' values: '' is read back as the
-    // current objects of the column groups (readColumn)
-    private static void writeColumn(JavaScriptObject entry, GGridProperty table, Column column, GFormObjects form) {
-        setField(entry, "property", getListName(table, column.property));
+    // an item's column as a list gives it, after the item's own fields: of a property grouped in COLUMNS, its `column`,
+    // the column's key - what a view reads it hands back -, a column whose key is the empty one's text, '' - of one
+    // string object whose value is empty -, by its objects' values: '' is read back as the current objects of the column
+    // groups (readColumn)
+    private static void writeColumn(JavaScriptObject entry, Column column, GFormObjects form) {
         if (column.property.hasColumnGroupObjects()) {
             if (!column.columnKey.isEmpty() && column.columnKey.toKeyString(form).isEmpty())
                 setField(entry, COLUMN, column.columnKey.writeObjectValues(form, GValueFormat.JS));

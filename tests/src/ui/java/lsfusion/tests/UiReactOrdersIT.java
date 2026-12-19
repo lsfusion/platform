@@ -80,11 +80,11 @@ public class UiReactOrdersIT extends UiTest {
                 refusal("controller.o.orders.change({property: 'price', desc: true})"));
         assertEquals(change + "unknown property 'pName' of object group 'o'",
                 refusal("controller.o.orders.change({property: 'pName', desc: true})"));
-        assertEquals(change + "unknown field 'dir'; an order has property, column, desc",
+        assertEquals(change + "unknown field 'dir'; an order has property, desc, column",
                 refusal("controller.o.orders.change({property: 'name', dir: true})"));
         assertEquals(change + "order 1: 'name' is already in this list",
                 refusal("controller.o.orders.change([{property: 'name'}, {property: 'name', desc: true}])"));
-        assertEquals(change + "an order must be an object {property, column, desc}", refusal("controller.o.orders.change('name')"));
+        assertEquals(change + "an order must be an object {property, desc, column}", refusal("controller.o.orders.change('name')"));
 
         board("controller.o.orders.change({property: 'qty', desc: true})");
         assertThat(orders).hasText("price asc, name desc, qty desc");

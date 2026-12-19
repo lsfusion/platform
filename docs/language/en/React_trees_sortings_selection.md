@@ -9,9 +9,10 @@ A [React view](React_views.md) reads the state of the parts it draws from `props
 
 #### Tree rows {#tree-rows}
 
-A group of a tree is projected like any other group, with [restrictions on `COLUMNS`](React_projection.md#columns): what a container has of it is what its own components put there,
-and where the TREE's rows are drawn that is `list`, `byKey`, `keys` and the rows themselves. Each of those rows says
-where it sits in the hierarchy:
+A group of a tree is projected like any other group: what a container has of it is what its own components put there,
+and where the TREE's rows are drawn that is `list`, `byKey`, `keys` and the rows themselves.
+For properties grouped in columns, the [restrictions on `COLUMNS`](React_projection.md#columns) apply.
+Each of those rows says where it sits in the hierarchy:
 
 ```js
 {
@@ -139,10 +140,10 @@ For a group `g` outside a tree, the view drawing the rows gets `data.g.orders` b
 | Field | Meaning |
 | --- | --- |
 | `property` | The sorted property's integration SID — on a [tree](#trees)'s node, with its group's name, as below |
-| `column` | The column's key, for a property [grouped in columns](#columns); its `objectValues` where the key is empty too |
 | `desc` | Whether it sorts descending |
+| `column` | The column's key, for a property [grouped in columns](#columns); its `objectValues` where the key is empty too |
 
-[`ORDER ... FROM`](FILTER_ORDER_operators.md) applies the sorting without `column` and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names).
+[`ORDER ... FROM`](FILTER_ORDER_operators.md) applies this same structure and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names). Neither has `column`: `ORDER` skips a sorting by a property grouped in columns, and `ORDERS` writes such a sorting without its column.
 
 Beside `orders`, `orderProperties` lists the properties the user can sort by. Each entry is `{property, caption}`, with the same name and design caption as in [`filterProperties`](React_filters_and_toolbar.md#filters). If the design provides no caption, `caption` is `null`.
 
@@ -168,15 +169,15 @@ The view that receives `orders` also gets `controller.<group>.orders.change(...)
 
 The [form controller](Form_and_navigator_controllers.md#across-containers) can change the sortings by name with `controller.form.changeOrders('g', …)` in any of these cases.
 
-`controller.<group>.orders.change(order)` changes **one** sorting. A sorting by a property or one of its columns keeps its priority when its direction changes. A new sorting goes at the end of the list. An entry without `desc` removes the sorting it names.
+`controller.<group>.orders.change(order)` changes **one** sorting. A sorting by a property keeps its priority when its direction changes. A new sorting goes at the end of the list. An entry without `desc` removes the sorting it names. For a property grouped in columns, these rules apply to each column separately.
 
 `controller.<group>.orders.change(orders)` replaces only the sortings that `orders` can list, as with [user filters](React_filters_and_toolbar.md#replacing-the-list). The other sortings keep their places. The entries in the array take the places of the listed sortings in priority order. If the array is shorter, the remaining listed sortings are removed. Extra entries go after the last sorting replaced, or at the end of the list if there were no listed sortings.
 
 `controller.g.orders.change([])` removes the sortings listed in `data.g.orders`. To remove all the group's user sortings, including those omitted from the list, call `controller.form.resetOrders('g')`.
 
-The controller refuses an unknown property, a column that the property does not have, and a list that names the same
-property and column twice. A property grouped in columns requires `column`. Every other property is named by
-`property` alone.
+A list naming one property twice is refused, and so is a name the group does not contain. Use `property` alone to name a property.
+For a property grouped in columns, also specify `column`. The list can name different columns of the same property.
+The controller refuses an unknown column or a list that names the same property and column twice.
 
 The controller sends the group's entire list immediately. The view updates `orders` before the sorted rows arrive. A response to an earlier request leaves the change in place.
 
@@ -286,13 +287,14 @@ the range on the rows of `list` at once, before the server answers — unless `'
 
 The columns are the list properties and actions the view draws in its rows, in the order of `properties`: an action's
 column can be the current one and is in a range of columns, as in the platform's table, so the keyboard of the view
-reaches a button in a row. A property grouped in columns contributes each of its shown columns, in the order of
-`columns`. Properties grouped under the same name with the same column groups (`COLUMNS 'name' (k)`) interleave
-by column, as in the platform's table (`qty A`, `price A`, `qty B`, `price B`).
+reaches a button in a row. The entry of a column — the one its caption is in — has `current`, whether the column is the
+current one, and `selected`, whether the range of selected columns holds it. A cell is selected where its row and its
+column are.
 
-The entry with the column's caption has `current` for the current column and `selected` for columns in the selected
-range. This is the property entry or, for a property grouped in columns, the column object in `columns`. A cell is
-selected when both its row and its column are selected.
+A property grouped in columns contributes each of its shown columns, in the order of `columns`.
+Each column object in `columns` has its own `current` and `selected`.
+Properties grouped under the same name with the same column groups (`COLUMNS 'name' (k)`) interleave
+by column, as in the platform's table (`qty A`, `price A`, `qty B`, `price B`).
 
 The members that change the selection are on the group's member where its rows are drawn, and only there:
 
@@ -300,7 +302,7 @@ The members that change the selection are on the group's member where its rows a
 | --- | --- |
 | `change(row[, {selection}])` | Makes the row current and changes the selected rows |
 | `change({to: 'home'}[, {selection}])`, `change({to: 'end'}[, {selection}])` | Changes the selection on a [move to the first or last row](React_view_controller.md#first-last-row) |
-| `properties.change(column[, {selection}])` | Makes the column current and changes the selected columns. Pass the property name or, for a property grouped in columns, `{property, column}`. For the latter, making a column current also makes the corresponding objects of its column groups current, as in the platform's table |
+| `properties.change(column[, {selection}])` | Makes the column current, named by its property, and changes the selected columns. For a property grouped in columns, pass `{property, column}`. Making a column current also makes the corresponding objects of its column groups current, as in the platform's table |
 | `selectAll()` | Selects all the rows the filters leave and all the columns. The current row and the current column stay |
 
 Each returns the `Promise` of its request. What a call does to the selection, `selection` says:
@@ -344,8 +346,9 @@ The form sees this selection as it sees the selection in the platform's table: t
 is the active property ([`ACTIVE PROPERTY`](ACTIVE_operator.md)), and the form's
 [`SELECT` and `SELECT PROPERTY` events](Event_block.md) occur.
 
-A column the form does not show now cannot be made current, nor can one the grid's keys skip —
-its entry's [`focusable`](React_projection.md#column-layout) is `false` —, and a name that is not a column is refused. A group of a tree has no selection: its `change` takes a row only, with no `selection` but `'keep'`.
+A column the form does not show now — its entry is `hidden` — cannot be made current, nor can one the grid's keys skip —
+its entry's [`focusable`](React_projection.md#column-layout) is `false` —, and a name that is not a column is refused. For a property grouped in columns, a hidden column is absent from `columns`.
+A group of a tree has no selection: its `change` takes a row only, with no `selection` but `'keep'`.
 `useSeekOnScroll` moves the current row with `'keep'`, as a scroll of the platform's table
 leaves its selection.
 
@@ -353,10 +356,9 @@ The selection is the view's that draws the rows. Another container changes it th
 `controller.form.changeObject('<group>', row, {selection})`, `changeColumn('<group>', column, {selection})` and
 `selectAll('<group>')` ([across containers](Form_and_navigator_controllers.md#across-containers)).
 
-Where the platform's table draws the rows, the same calls change the table's own selection. The table can make a
-visible column current when the user can move to it. For a property grouped in columns, pass `{property, column}`
-with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes). A name that two properties
-of the group carry is refused; give the properties explicit EXTIDs.
+Where the platform's table draws the rows, the same calls change the table's own selection: a column is made current where the table shows it now and lets the user move to it.
+A name shared by two properties of the group is refused. Give the properties explicit EXTIDs.
+For a property grouped in columns, pass `{property, column}` with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes).
 
 While the table shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused,
 as they are for a group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.
@@ -372,9 +374,10 @@ gives with one more member in the same place as the members above:
 | --- | --- |
 | `properties.onActivate(handler)` | Gives the view's handler of the activation of a column, and returns the function that takes it back |
 
-The handler is called with the property's name each time the form activates the column — the column that is current
+The handler is called with the column's name each time the form activates the column — the column that is current
 already too —, at once, before the form is told the active property: the field the focus leaves loses it first, as in
-the platform's table, so its blur does not take the active property back from the column. A column the form does not
+the platform's table, so its blur does not take the active property back from the column.
+For a property grouped in columns, the handler receives the property's name. A column the form does not
 show now, or one whose [`focusable`](DESIGN_statement.md) is `FALSE`, is not activated, and the handler is not called.
 What the handler throws is logged, and the column is made current all the same. A handler given after the activation is
 not called for it: a view that the form's opening draws may give its handler only after the form's `ON INIT` activates
@@ -435,6 +438,6 @@ The view takes the browser's `copy` and `paste` events itself and gives the text
 ```
 
 Another container copies and pastes through the form's controller, `controller.form.copy('<group>')` and
-`paste('<group>', text)`, which are refused where the selection's calls are. In the platform's table, these calls
-include columns of properties grouped in columns. Action columns are excluded, and multiple values paste nothing
-while an action column is current.
+`paste('<group>', text)`. These calls are refused where the selection's calls are. In these calls over the platform's table,
+a column of an action is none of the cells, and several values are not pasted while such a column is the current one.
+The calls include columns of properties grouped in columns.

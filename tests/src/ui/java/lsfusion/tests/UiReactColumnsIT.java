@@ -124,7 +124,7 @@ public class UiReactColumnsIT extends UiTest {
         // lists with B's key
         board.call("controller.form.changeOrders('i', [{property: 'qty', column: " + items + ".properties.qty.columns[1].objectValues, desc: true}])");
         assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 12
-        assertEquals(board.value("JSON.stringify([{property: 'qty', column: data.i.qty.columns[0].key, desc: true}])"),
+        assertEquals(board.value("JSON.stringify([{property: 'qty', desc: true, column: data.i.qty.columns[0].key}])"),
                 board.value("JSON.stringify(" + items + ".orders)"));
         close(form);
     }
