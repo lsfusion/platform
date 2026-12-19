@@ -3858,7 +3858,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 refusedWith(quantity, "exec", null, parse("{\"event\": \"nope\"}")));
         assertEquals("controller.items.quantity.exec(): 'quantity' asks for a value for 'rename', which no call can give",
                 refusedWith(quantity, "exec", null, parse("{\"event\": \"rename\"}")));
-        assertEquals("controller.items.quantity.exec(): unknown field 'row'; the options argument has event",
+        assertEquals("controller.items.quantity.exec(): unknown field 'row'; the options has event",
                 refusedWith(quantity, "exec", null, parse("{\"row\": 1}")));
         // a property whose menu has no group change
         assertEquals("controller.single.exec(): 'single' has no event 'groupChange': it has 'change' and the events of its 'contextMenu'",
@@ -8008,11 +8008,11 @@ public class GReactFormDataTest extends GWTTestCase {
 
     // ... exec's options after the column: exec(row, column, {event}) runs that event in that column's cell - a panel
     // one's exec(null, column, {event}) -, the second argument of such a call being always its column, an object of
-    // the options' fields too; a property not in columns takes its options by their type - after the row, after the
-    // place of a column left empty, in the row's place -, options with neither running the change event, and no more
-    // than the row, the column and the options; a panel one's call naming its column in the row's place is refused,
-    // as a row is; a cell component's member, whose cell is its own (ReactCellRenderer), runs exec({event}) of such a
-    // property in its cell. format and parse name the cell as change does - its row and its column, a panel one's
+    // the options' fields too; a property not in columns takes its options after the row, each argument read in its
+    // place - options in the row's place are a row, options naming no event are refused -, three arguments naming a
+    // column, which such a property refuses but for none, and no more than the row, the column and the options; a panel
+    // one's call naming its column in the row's place is refused, as a row is; a cell component's member, whose cell is
+    // its own (ReactCellRenderer), runs exec(null, {event}) of such a property in its cell. format and parse name the cell as change does - its row and its column, a panel one's
     // after a null row -, read by that cell's pattern, and refuse a call that names no column
     public void testAMemberOfAPropertyInColumnsNamesTheColumnBeforeExecsOptionsAndToFormat() {
         Fixture f = new Fixture(fixture -> {
@@ -8046,17 +8046,24 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("'kindLimit' is a panel property", refusedWith(limit, "parse", "7", boxed(7)));
         assertEquals(edits, f.edits.size());
         JavaScriptObject quantity = member(f.sa, "items", "quantity");
-        call(quantity, "exec", f.row("2"), null, groupChange); // the place of a column left empty
+        call(quantity, "exec", f.row("2"), groupChange); // not in columns: the options after the row
         assertEquals("cell quantity groupChange@" + f.two.toKeyString(f.form), lastOf(f.edits));
-        call(quantity, "exec", groupChange); // in the row's place: the current object
-        assertEquals("cell quantity groupChange@", lastOf(f.edits));
-        call(quantity, "exec", f.row("2"), parse("{}")); // no event named: its change event
-        assertEquals("cell quantity@" + f.two.toKeyString(f.form), lastOf(f.edits));
+        int sent = f.edits.size();
+        call(quantity, "exec", f.row("2"), null, groupChange); // three arguments: the place of a column left empty
+        assertEquals(sent + 1, f.edits.size());
+        assertEquals("cell quantity groupChange@" + f.two.toKeyString(f.form), lastOf(f.edits));
+        int refusedAt = f.edits.size();
+        assertRefusal("controller.items.quantity.exec(): 'quantity' is not grouped in columns, so there is no column to name",
+                refusedWith(quantity, "exec", f.row("2"), boxed(7), groupChange));
+        assertRefusal("controller.items.quantity.exec(): 'quantity' is not grouped in columns, so there is no column to name",
+                refusedWith(quantity, "exec", f.row("2"), groupChange, null)); // the options in the column's place
+        // ... read in their places, none told by its type: options in the row's place are a row, options naming no event
+        // are refused, as before COLUMNS
+        assertRefusal("controller.items.quantity.exec(): expects a row of 'items'", refusedWith(quantity, "exec", groupChange));
+        assertRefusal("controller.items.quantity.exec(): 'event' must be the name of an event, as a string",
+                refusedWith(quantity, "exec", f.row("2"), parse("{}")));
         assertRefusal("controller.items.quantity.exec(): takes no more than the row, the column and the options",
                 refusedWith(quantity, "exec", f.row("2"), null, groupChange, groupChange));
-        int refusedAt = f.edits.size(); // ... and in the row's place options name the event: an object naming none may be a row gone wrong
-        assertRefusal("controller.items.quantity.exec(): takes the options in the row's place with their event",
-                refusedWith(quantity, "exec", parse("{}")));
         assertEquals(refusedAt, f.edits.size());
         // ... of a property grouped in COLUMNS the argument after the row is always the column, an object of the options'
         // fields too; a lookup names it in its options
@@ -8078,10 +8085,6 @@ public class GReactFormDataTest extends GWTTestCase {
             public String getCellPattern(GGroupObjectValue key) { return null; }
         }, "");
         call(cell, "exec", null, groupChange);
-        assertEquals("cell perKind groupChange@" + twoEight.toKeyString(f.form), lastOf(f.edits));
-        int sent = f.edits.size();
-        call(cell, "exec", groupChange);
-        assertEquals(sent + 1, f.edits.size());
         assertEquals("cell perKind groupChange@" + twoEight.toKeyString(f.form), lastOf(f.edits));
         // ... the pattern of the cell named: its own in that row and column, else the property's
         assertEquals("5.0 kg", formatAt(member, 5, f.row("2"), column));

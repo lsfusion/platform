@@ -4863,20 +4863,6 @@ public class GReactFormData {
         });
     }
 
-    // the handle of a key, as a call names a row by it (GGroupObjectValue.fromHandle)
-    private static native JavaScriptObject asHandle(GGroupObjectValue key) /*-{ return key; }-*/;
-    // what a member's call gives after its value, in its order (PropertyMember.readCall): the row - none: the current
-    // object -, the column, of a property grouped in COLUMNS, and the call's options
-    static final class MemberCall {
-        final JavaScriptObject row, column, options;
-
-        MemberCall(JavaScriptObject row, JavaScriptObject column, JavaScriptObject options) {
-            this.row = row;
-            this.column = column;
-            this.options = options;
-        }
-    }
-
     // A PROPERTY'S MEMBER - change, exec, getValues -, as makePropertyMember puts it on a controller: of a property a
     // view draws, its entry (ReactPropertyEntry), whose call names a row of the view's or none; of a property the
     // platform draws with a React component of its own, the cell the component stands in (ReactCellRenderer), whose
@@ -4894,33 +4880,10 @@ public class GReactFormData {
         // the key of the cell a call names: EMPTY, the current objects, where it names no row - with the key of the
         // column it names, of a property grouped in COLUMNS
         GGroupObjectValue getMemberKey(String errorPrefix, JavaScriptObject objectOrKey, JavaScriptObject column);
-        // ... and whether a call names that column, always the second argument after the value: a view's member of a
-        // property grouped in COLUMNS does; a cell component's names none, its cell being its own (ReactCellRenderer)
+        // ... and whether exec names that column, right after the row, before the options, as change names it after
+        // the row: a view's member of a property grouped in COLUMNS does; a cell component's names none, its cell being
+        // its own (ReactCellRenderer)
         boolean namesColumn();
-        // ... and what a call gives after its value, `count` arguments: the row and the column in their places - the
-        // column right after the row where the call names one (namesColumn), so that nothing there is guessed - and the
-        // call's options last. Where it names none, the options are told by their type, as the classic changeProperty
-        // tells a row from a value (GFormController.isChangeObject): the last argument given, an object that is no row
-        // of the data and no handle (resolveObject) - in the row's place too, and after the place of a column left
-        // empty. A row told so is handed on as its handle, its `objects` read once
-        default MemberCall readCall(String errorPrefix, int count, JavaScriptObject first, JavaScriptObject second, JavaScriptObject third) {
-            if (count > 3)
-                throw refusal(errorPrefix + "takes no more than the row, the column and the options");
-            if (namesColumn())
-                return new MemberCall(first, second, third);
-            JavaScriptObject[] given = {first, second, third};
-            int last = given.length - 1;
-            while (last >= 0 && isUndefinedOrNull(given[last]))
-                last--;
-            if (last < 0 || !isJSObject(given[last])) // no options: a column or a third argument is refused where it is read
-                return new MemberCall(first, second, third);
-            GGroupObjectValue key = GGroupObjectValue.resolveObject(given[last]);
-            if (key != null) { // a row, a column of the data or a handle: no options either
-                JavaScriptObject handle = asHandle(key);
-                return new MemberCall(last == 0 ? handle : first, last == 1 ? handle : second, last == 2 ? handle : third);
-            }
-            return new MemberCall(last > 0 ? first : null, last > 1 ? second : null, given[last]);
-        }
         // ... and the value of that cell, a change not answered yet included: what a pick is made against
         PValue getCellValue(String errorPrefix, GGroupObjectValue key);
         // ... and the pattern its value is written and read by: the cell's PATTERN where the form computes one, else the
@@ -4938,40 +4901,42 @@ public class GReactFormData {
                 throw refusal(errorPrefix + "the value is missing - pass null to clear it, or call exec() to run the property's change event");
             return changeValue(errorPrefix, objectOrKey, column, GEditBindingMap.CHANGE, value); // a value given is never a group change (GFormController.getCellChangeSID)
         }
-        // ... exec([row[, column]][, {event}]): an event of the property run with no value given - its change event, or
-        // the action, where no `event` is named (a group change of a list property while the group change mode is on, as
-        // a click on its cell); else the one named: 'change', or an event of its context menu - the platform's own
+        // ... exec([row[, {event}]]): an event of the property run with no value given - its change event, or the
+        // action, where no `event` is named (a group change of a list property while the group change mode is on, as a
+        // click on its cell); else the one named: 'change', or an event of its context menu - the platform's own
         // 'groupChange' and 'editObject' among them where its menu offers them -, as the entry's `contextMenu` gives
-        // them -, in the cell the call names (readCall). A value the platform asks for before it runs the event - its
-        // input; a group change asks it first too - is asked in the cell the event is run in, and a call has none: the
-        // view gives a property's value itself, and an action's no call can give. One the event asks for only as it runs
-        // finds no cell either, and is cancelled (GFormActionDispatcher)
-        default JavaScriptObject exec(String surface, int count, JavaScriptObject first, JavaScriptObject second, JavaScriptObject third) {
+        // them. A value the platform asks for before it runs the event - its input; a group change asks it first too -
+        // is asked in the cell the event is run in, and a call has none: the view gives a property's value itself, and
+        // an action's no call can give. One the event asks for only as it runs finds no cell either, and is cancelled
+        // (GFormActionDispatcher). The arguments are read in their places, none told by its type. Of a property grouped
+        // in COLUMNS exec(row, column[, {event}]), the column after the row, as change names it (namesColumn); three
+        // arguments name it on any member, `count` of them given - a column refused where the property is not grouped
+        // in columns, as change refuses it (getMemberKey)
+        default JavaScriptObject exec(String surface, int count, JavaScriptObject objectOrKey, JavaScriptObject second, JavaScriptObject third) {
             String errorPrefix = controllerPrefix(surface);
+            if (count > 3)
+                throw refusal(errorPrefix + "takes no more than the row, the column and the options");
+            boolean namesColumn = namesColumn() || count > 2;
+            JavaScriptObject column = namesColumn ? second : null, options = namesColumn ? third : second;
             GPropertyDraw property = getProperty();
-            MemberCall call = readCall(errorPrefix, count, first, second, third);
-            JavaScriptObject options = call.options;
-            String actionSID = null;
-            if (!isUndefinedOrNull(options)) {
-                checkAuthorObject(errorPrefix, options, "the options argument", "event");
-                if (hasOwnField(options, "event")) {
-                    actionSID = getOwnString(options, "event");
-                    if (actionSID == null)
-                        throw refusal(errorPrefix + "'event' must be the name of an event, as a string");
-                    LinkedHashMap<String, String> contextMenu = property.getContextMenuItems();
-                    if (!actionSID.equals(GEditBindingMap.CHANGE) && (contextMenu == null || !contextMenu.containsKey(actionSID)))
-                        throw refusal(errorPrefix + "'" + property.integrationSID + "' has no event '" + actionSID
-                                + "': it has 'change' and the events of its 'contextMenu'");
-                } else if (options == first) // in the row's place: an object naming no event may be a row gone wrong, and would run the change event on the current object
-                    throw refusal(errorPrefix + "takes the options in the row's place with their event, {event}; exec() runs the change event on the current object");
-            }
-            if (actionSID == null)
+            String actionSID;
+            if (isUndefinedOrNull(options))
                 actionSID = GFormController.getCellChangeSID(property, false);
+            else {
+                checkAuthorObject(errorPrefix, options, "the options", "event");
+                actionSID = getOwnString(options, "event");
+                if (actionSID == null)
+                    throw refusal(errorPrefix + "'event' must be the name of an event, as a string");
+                LinkedHashMap<String, String> contextMenu = property.getContextMenuItems();
+                if (!actionSID.equals(GEditBindingMap.CHANGE) && (contextMenu == null || !contextMenu.containsKey(actionSID)))
+                    throw refusal(errorPrefix + "'" + property.integrationSID + "' has no event '" + actionSID
+                            + "': it has 'change' and the events of its 'contextMenu'");
+            }
             if (asksInput(property, actionSID))
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' asks for a value" + (property.isAction()
                         ? ", which no call can give an action" : !actionSID.equals(GEditBindingMap.CHANGE)
                         ? " for '" + actionSID + "', which no call can give" : ", which a view gives itself: call change(value)"));
-            return changeValue(errorPrefix, call.row, call.column, actionSID, UNDEFINED);
+            return changeValue(errorPrefix, objectOrKey, column, actionSID, UNDEFINED);
         }
         // format(value[, row[, column]]): the text the platform's grid shows for a value in the cell a call names - the
         // renderer of the type the cell is drawn by, with the cell's pattern and the user's formats; none for none. Not of
@@ -5061,8 +5026,8 @@ public class GReactFormData {
             //   .exec()                 run its change event on the current object       .exec(row)   ... on that row
             //   .exec(row, {event})     ... that event of it: 'groupChange', 'editObject', a context menu action's
             //   .exec(row, column[, {event}])   ... in that column, of a property grouped in COLUMNS - a panel one's .exec(null, column)
-            exec: function (first, second, third) {
-                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", arguments.length, first === undefined ? null : first, second === undefined ? null : second, third === undefined ? null : third);
+            exec: function (object, second, third) {
+                return propertyMember.@lsfusion.gwt.client.form.design.view.GReactFormData.PropertyMember::exec(*)(prefix + "exec()", arguments.length, object === undefined ? null : object, second === undefined ? null : second, third === undefined ? null : third);
             },
             //   .getValues(value)       the Promise of its suggestions for the current object
             //   .getValues(value, {row, mode, count})   ... for that row, from that lookup, that many more
