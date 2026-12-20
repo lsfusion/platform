@@ -2297,18 +2297,10 @@ public class GReactFormData {
         public int getEndSelectColumn() {
             return endSelectColumn;
         }
-        // the current column from now on: the entry of the one that was and of the one that is rebuilt, each saying it
-        // (emitColumn)
+        // the current column from now on, the form told of it by the move (changeGridColumn)
         @Override
         public void updateCurrentColumn(int current) {
-            if (current == currentColumn)
-                return;
-            GridColumn previous = getColumn(currentColumn);
-            currentColumn = current;
-            ReactColumnPropertyEntry entry = columns.get(current).entry;
-            if (previous != null && previous.entry != entry)
-                previous.entry.updateEntry();
-            entry.updateEntry();
+            setSelection(current, startSelectColumn, endSelectColumn);
         }
         // ... ACTIVATE PROPERTY of one: the current column, as the platform's grid makes it current
         // (GGridPropertyTable.activateColumn) - a column the form shows now, which the grid's keys do not skip -, and
@@ -2339,26 +2331,36 @@ public class GReactFormData {
             if (activateHandler == handler)
                 activateHandler = null;
         }
-        // ... and the range of columns selected, between two columns, as the platform's table sets its own
-        // (GGridTable.updateColumnSelection): the entry of every column it changes rebuilt, each saying it
-        // (emitColumn) - and what it changes for the server (addSelectedColumn)
+        // ... and the range of columns selected, as the platform's table sets its own
+        // (GGridTable.updateColumnSelection), and what it changes for the server
         @Override
         public ArrayList<GGridTable.ColumnSelection> updateColumnSelection(int newStart, int newEnd) {
             ArrayList<GGridTable.ColumnSelection> changes = new ArrayList<>();
             if (newEnd == endSelectColumn && newStart == startSelectColumn) return changes;
 
-            NativeHashMap<ReactColumnPropertyEntry, Boolean> changed = new NativeHashMap<>(); // each once: the columns of a property grouped in COLUMNS share it
-            GGridSelection.forColumnChanges(startSelectColumn, endSelectColumn, newStart, newEnd, (i, set) -> {
-                changed.put(columns.get(i).entry, true);
-                addSelectedColumn(i, changes, set);
-            });
-
-            startSelectColumn = newStart;
-            endSelectColumn = newEnd;
-
-            changed.foreachKey(ReactColumnPropertyEntry::updateEntry);
+            GGridSelection.forColumnChanges(startSelectColumn, endSelectColumn, newStart, newEnd,
+                    (i, set) -> addSelectedColumn(i, changes, set));
+            setSelection(currentColumn, newStart, newEnd);
 
             return changes;
+        }
+        // Several columns may share an entry - rebuild each entry once (emitColumn).
+        public void setSelection(int current, int start, int end) {
+            if (current == currentColumn && start == startSelectColumn && end == endSelectColumn)
+                return;
+
+            NativeHashMap<ReactColumnPropertyEntry, Boolean> changed = new NativeHashMap<>();
+            for (int i = 0; i < columns.size(); i++) {
+                boolean wasSelected = GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, i);
+                if ((i == currentColumn) != (i == current) ||
+                        GGridSelection.isColumnSelected(start, end, i) != wasSelected)
+                    changed.put(columns.get(i).entry, true);
+            }
+
+            currentColumn = current;
+            startSelectColumn = start;
+            endSelectColumn = end;
+            changed.foreachKey(ReactColumnPropertyEntry::updateEntry);
         }
         // ... of the columns the form reads as selected (SELECT PROPERTY) and shows now
         void addSelectedColumn(int column, ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, boolean set) {
