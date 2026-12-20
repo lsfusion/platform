@@ -16,6 +16,22 @@ A database created by an earlier platform version keeps its users and roles as t
   registered users, see the note on their restrictions in
   [`Security`](docs/paradigm/en/System_Security.md).
 
+### An OAuth2 login finds a user by e-mail only when the provider verifies the e-mail
+
+A login through an OAuth2 provider finds an existing user with the same e-mail, and writes the
+e-mail to a user, only when the provider verifies it: its `email_verified` attribute is `true`, or,
+when it sends no such attribute, `E-mail verified by the provider` is set for the provider on the
+`OAUTH2` tab of the `Users` form (`Administration > System > Security > Users`). Of the standard
+providers only Google sends `email_verified`.
+
+What an upgrading application can notice: a login through GitHub, Facebook, Yandex or another
+provider without the attribute no longer finds the user it used to find by e-mail. The login is
+refused while the `Disable role` flag of `selfRegister` is set, and creates a new user while it is
+not; the next logins find that new user. If a provider gives only e-mails it has verified, set the
+flag for it before its users log in. Where a login has already created a new user, delete that user
+too: the next login finds the old one again. Users created by a login through a provider are found
+by their login, as before. No setting restores the previous behavior for all providers at once.
+
 ### `orders`, `filters`, `filterGroups` and `filtersProperty` are properties of `System`
 
 `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without `FROM` apply the value of a local
