@@ -33,6 +33,9 @@ public interface GGridSelectionController {
     int getStartSelectColumn();
     int getEndSelectColumn();
     ArrayList<GGridTable.ColumnSelection> updateColumnSelection(int newStart, int newEnd);
+    // ... and both as a change of the columns leaves them (GGridSelection.SelectedColumns.keepSelection), set
+    // without a word: the form is told after
+    void setSelection(int current, int start, int end);
 
     // its cells, as the clipboard takes them: whether a column's are any of them, the text of one as it is copied,
     // and the pattern a value pasted into one is read by - of a row it has not too

@@ -3694,6 +3694,7 @@ public class GFormControllerTest extends GWTTestCase {
         columns.choose("c");
         columns.hide("c");
         assertEquals("b", columns.selected());
+        assertEquals("b..b", columns.range());
     }
     // a column gone on the left of the selected one leaves the selection on it. The grid moves the columns that stay to
     // their new places before it removes the gone ones, and a move shifted the selection as if the moved column were
@@ -3715,13 +3716,23 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("a", columns.selected());
         assertEquals("a", columns.active());
     }
-    // ... on its right where none on its left takes the focus
+    // ... on its right where none on its left takes the focus. The only column of the range went, so the new
+    // one alone is selected. The move used to clear the row selected too
     public void testASelectedColumnGoneLeavesTheSelectionOnItsRightNeighbourWhereNoneOnItsLeftTakesTheFocus() {
         ColumnsForm columns = new ColumnsForm("-a", "b", "c", "d");
-        columns.choose("b");
-        columns.hide("b");
-        assertEquals("c", columns.selected());
-        assertEquals("c", columns.active());
+        try {
+            columns.chooseUpTo("c");
+            call(columns.controller.controller, "changeColumn", "r", "b");
+            assertEquals("b..b", columns.range());
+            assertEquals("1", rowsSelected(columns.grid(), columns.form));
+            columns.hide("b");
+            assertEquals("c", columns.selected());
+            assertEquals("c", columns.active());
+            assertEquals("c..c", columns.range());
+            assertEquals("1", rowsSelected(columns.grid(), columns.form));
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(columns.group);
+        }
     }
     // a column gone on the left of a selected range of columns leaves the range on its columns - what a copy and a
     // paste take. A move shifted an end on the moved column as if that column were removed: here b..d ended as d..d
@@ -3732,6 +3743,235 @@ public class GFormControllerTest extends GWTTestCase {
         columns.hide("a");
         assertEquals("b..d", columns.range());
     }
+    // the columns of a selected range the server has as selected (SELECT PROPERTY), told what a change of the columns
+    // changes of them: a column that comes between the ends taken in, one that goes left out, an end gone leaving
+    // the range on what stays of it - the removal moved it to the last column, taking e in with it
+    public void testTheServerIsToldTheColumnsSelectedAsTheColumnsOfThePlatformsTableChange() {
+        ColumnsForm columns = new ColumnsForm("a", "b", "c", "d", "e");
+        for (GPropertyDraw property : columns.form.propertyDraws)
+            property.hasSelectProperty = true;
+        Server requests = columns.requests();
+        server = requests;
+        columns.hide("c");
+        JavaScriptObject form = columns.controller.controller;
+        call(form, "changeColumn", "r", "b");
+        call(form, "changeColumn", "r", "d", parse("{\"selection\": \"extend\"}"));
+        assertEquals("b..d", columns.range());
+        assertEquals("b,d", columns.selectedOnServer(requests));
+        columns.show("c");
+        assertEquals("b..d", columns.range());
+        assertEquals("b,c,d", columns.selectedOnServer(requests));
+        columns.hide("c");
+        assertEquals("b,d", columns.selectedOnServer(requests));
+        columns.hideSelected("b", requests);
+        assertEquals("d..d", columns.range());
+        assertEquals("d", columns.selectedOnServer(requests));
+    }
+    // ... both ends gone, the one column left of the range takes no focus. The current column goes past it to a,
+    // now the only column selected. The move to a used to leave no row selected
+    public void testAMoveOutsideWhatStaysOfTheRangeSelectsThatColumnAloneAndKeepsTheRowsSelected() {
+        ColumnsForm columns = new ColumnsForm("a", "b", "-c", "d", "e");
+        columns.property("d").hasActiveProperty = true;
+        server = columns.requests();
+        try {
+            columns.choose("b");
+            columns.chooseUpTo("d");
+            assertEquals("1", rowsSelected(columns.grid(), columns.form));
+            int from = server.actions.size();
+            columns.hide("b", "d");
+            assertEquals("a..a", columns.range());
+            assertEquals("1", rowsSelected(columns.grid(), columns.form));
+            assertEquals("a", columns.selected());
+            assertEquals(from + 1, server.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) server.actions.get(from);
+            assertEquals(columns.property("a").ID, change.propertyId);
+            assertTrue(change.focused);
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(columns.group);
+        }
+    }
+    // a panel field the form was told of last, with its column key and its focus, stays the active property when
+    // a column of the range goes - the current one too. The table took it back with each change of the selection
+    public void testAChangeOfTheColumnsSelectedLeavesThePanelPropertyActive() {
+        ColumnsForm columns = new ColumnsForm("a", "b", "c", "d");
+        columns.property("c").hasSelectProperty = columns.property("d").hasSelectProperty = true;
+        server = columns.requests();
+        JavaScriptObject form = columns.controller.controller;
+        call(form, "changeColumn", "r", "b");
+        call(form, "changeColumn", "r", "d", parse("{\"selection\": \"extend\"}"));
+        GPropertyDraw panel = new GPropertyDraw();
+        panel.ID = 20;
+        panel.hasActiveProperty = true;
+        GGroupObjectValue key = new GGroupObjectValue(10, 7);
+        columns.controller.updatePropertyActive(panel, key, true, null);
+        ChangePropertyActive change = columns.hideSelected("c", server);
+        assertEquals(panel.ID, change.propertyId);
+        assertEquals(key, change.columnKey);
+        assertTrue(change.focused);
+
+        columns.controller.updatePropertyActive(panel, key, false, null);
+        change = columns.hideSelected("d", server);
+        assertEquals("b", columns.selected());
+        assertEquals(panel.ID, change.propertyId);
+        assertEquals(key, change.columnKey);
+        assertFalse(change.focused);
+    }
+    // ... and where the form reads no selection, the table used to take the active property as a column went.
+    // It takes it only when it gets its first column again, as on opening the form
+    public void testTheTableLeavesThePanelFieldActiveUntilItGetsItsFirstColumnAgain() {
+        ColumnsForm columns = new ColumnsForm("a", "b");
+        server = columns.requests();
+        columns.choose("b");
+        GPropertyDraw panel = new GPropertyDraw();
+        panel.hasActiveProperty = true;
+        columns.controller.updatePropertyActive(panel, GGroupObjectValue.EMPTY, true, null);
+        int from = server.actions.size();
+        columns.hide("b");
+        columns.hide("a");
+        assertSame(panel, activeProperty(columns.controller));
+        assertEquals(from, server.actions.size());
+        columns.show("a");
+        assertEquals("a", columns.selected());
+        assertEquals("a..a", columns.range());
+        assertEquals("a", columns.active());
+        assertEquals(from + 1, server.actions.size());
+        assertEquals(columns.property("a").ID, ((ChangePropertyActive) server.actions.get(from)).propertyId);
+    }
+    // the selected column gone with no column left that takes the focus: the form is told the column the table keeps
+    // the selection on - none, where no column is left. Both ends gone used to leave only the last column selected
+    public void testTheFormIsToldTheColumnTheTableKeepsTheSelectionOnWhereNoneTakesTheFocus() {
+        ColumnsForm columns = new ColumnsForm("-a", "-b", "-c", "d");
+        columns.property("d").hasActiveProperty = columns.property("c").hasActiveProperty = true;
+        columns.property("b").hasSelectProperty = true;
+        server = columns.requests();
+        columns.grid().updateColumnSelection(0, 3); // all the columns, as on Select All
+        int from = server.actions.size();
+        columns.hide("a", "d");
+        assertEquals("c", columns.selected());
+        assertEquals("b..c", columns.range());
+        assertEquals(from + 1, server.actions.size());
+        assertEquals(columns.property("c").ID, ((ChangePropertyActive) server.actions.get(from)).propertyId);
+        columns.hide("b", "c");
+        assertEquals(-1, columns.grid().getStartSelectColumn());
+        assertEquals(-1, columns.grid().getEndSelectColumn());
+        assertEquals(from + 2, server.actions.size());
+        ChangePropertyActive gone = (ChangePropertyActive) server.actions.get(from + 1);
+        assertEquals(-1, gone.propertyId);
+        assertTrue(Arrays.equals(new int[] {columns.property("b").ID}, gone.changeSelectionProps));
+        assertFalse(gone.changeSelectionValues[0]);
+
+        // Select All can start a range with no current column. The first column to take the focus starts its own
+        columns.show("b", "c");
+        assertEquals(1, columns.grid().updateColumnSelection(0, 1).size());
+        columns.show("d");
+        assertEquals("d", columns.selected());
+        assertEquals("d..d", columns.range());
+    }
+    // a table with no current column - only FOCUSABLE FALSE columns - still updates the range and tells the server
+    // as columns come between its ends or an end goes after Select All
+    public void testASelectedRangeWithNoCurrentColumnUpdatesTheServerAsUnfocusableColumnsChange() {
+        ColumnsForm columns = new ColumnsForm("-a", "-b", "-c");
+        for (GPropertyDraw property : columns.form.propertyDraws)
+            property.hasSelectProperty = true;
+        Server requests = columns.requests();
+        server = requests;
+        columns.hide("b");
+        assertEquals(-1, columns.grid().getSelectedColumn());
+
+        call(columns.controller.controller, "selectAll", "r");
+        assertEquals(-1, columns.grid().getSelectedColumn());
+        assertEquals("a..c", columns.range());
+        assertEquals("a,c", columns.selectedOnServer(requests));
+
+        columns.show("b");
+        assertEquals(-1, columns.grid().getSelectedColumn());
+        assertEquals("a..c", columns.range());
+        assertEquals("a,b,c", columns.selectedOnServer(requests));
+
+        columns.hide("c");
+        assertEquals(-1, columns.grid().getSelectedColumn());
+        assertEquals("a..b", columns.range());
+        assertEquals("a,b", columns.selectedOnServer(requests));
+    }
+    // several columns disappearing at once from one end of a range shrink it across all of them to the first column
+    // that stays, and losing the current column with no focusable left neighbour skips unfocusable or gone columns on
+    // its right to reach the nearest focusable one
+    public void testMultipleGoneColumnsAtAnEndShrinkTheRangeAndSkipUnfocusableRightNeighbours() {
+        ColumnsForm left = new ColumnsForm("a", "b", "c", "d");
+        try {
+            left.choose("a");
+            left.chooseUpTo("d");
+            left.hide("a", "b");
+            assertEquals("c..d", left.range());
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(left.group);
+        }
+
+        ColumnsForm right = new ColumnsForm("a", "b", "c", "d");
+        try {
+            right.choose("a");
+            right.chooseUpTo("d");
+            right.hide("c", "d");
+            assertEquals("a..b", right.range());
+            assertEquals("b", right.selected());
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(right.group);
+        }
+
+        ColumnsForm skipUnfocusable = new ColumnsForm("-a", "b", "-c", "d");
+        skipUnfocusable.choose("b");
+        skipUnfocusable.hide("b");
+        assertEquals("d", skipUnfocusable.selected());
+        assertEquals("d..d", skipUnfocusable.range());
+        assertEquals("d", skipUnfocusable.active());
+
+        ColumnsForm skipGone = new ColumnsForm("-a", "b", "c", "d");
+        skipGone.choose("b");
+        skipGone.hide("b", "c");
+        assertEquals("d", skipGone.selected());
+        assertEquals("d..d", skipGone.range());
+        assertEquals("d", skipGone.active());
+    }
+    // hiding or showing a column rebuilds the table's cells in the DOM, and selectColumnsChanged() restores the
+    // column-select class on the cells of selected rows within the range
+    public void testThePlatformsTableKeepsTheColumnSelectClassInTheDOMAsColumnsChange() {
+        ColumnsForm columns = new ColumnsForm("a", "b", "c", "d");
+        JavaScriptObject form = columns.controller.controller;
+        call(form, "changeColumn", "r", "a");
+        call(form, "changeColumn", "r", "c", parse("{\"selection\": \"extend\"}"));
+        GFormChanges selectedRows = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> rowSelect = new NativeHashMap<>();
+        rowSelect.put(new GGroupObjectValue(columns.group.ID, 1), PValue.getPValue(true));
+        rowSelect.put(new GGroupObjectValue(columns.group.ID, 2), PValue.getPValue(true));
+        selectedRows.properties.put(columns.group.rowSelectReader, rowSelect);
+        columns.controller.applyRemoteChanges(selectedRows, 2);
+        DataGrid.flushUpdateDOM();
+        assertEquals("0,1,2|0,1,2", columnSelectCells(columns.grid()));
+
+        columns.hide("b");
+        DataGrid.flushUpdateDOM();
+        assertEquals("a..c", columns.range());
+        assertEquals("0,1|0,1", columnSelectCells(columns.grid()));
+
+        columns.show("b");
+        DataGrid.flushUpdateDOM();
+        assertEquals("a..c", columns.range());
+        assertEquals("0,1,2|0,1,2", columnSelectCells(columns.grid()));
+    }
+    // the indices of cells carrying `column-select` in each rendered data row of the table, rows separated by '|'
+    private static native String columnSelectCells(GGridTable grid) /*-{
+        var rows = grid.@lsfusion.gwt.client.base.view.grid.DataGrid::tableWidget.@lsfusion.gwt.client.base.view.grid.DataGrid.TableWidget::getDataRows()();
+        var out = [];
+        for (var i = 0; i < rows.length; i++) {
+            var cells = rows[i].cells, selected = [];
+            for (var j = 0; j < cells.length; j++)
+                if (cells[j].classList && cells[j].classList.contains('column-select')
+                        || (' ' + cells[j].className + ' ').indexOf(' column-select ') >= 0)
+                    selected.push(j);
+            out.push(selected.join(','));
+        }
+        return out.join('|');
+    }-*/;
     // A grid's SELECTION where the platform's table draws its rows is the table's own, stated by the same calls of the
     // form's controller as where a view draws them (GGridSelectionController), each the table's own request: a column
     // made current - the form's active property -, a range of columns started from it, run on to another or kept, the
@@ -3957,33 +4197,92 @@ public class GFormControllerTest extends GWTTestCase {
         }
         // columns hidden by their SHOWIFs, in one answer of the server's
         void hide(String... names) {
-            GFormChanges hidden = new GFormChanges();
+            showIf(null, names);
+        }
+        // ... one selected column hidden: the form told once, of that column alone left out
+        ChangePropertyActive hideSelected(String name, Server requests) {
+            int from = requests.actions.size();
+            hide(name);
+            assertEquals(from + 1, requests.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) requests.actions.get(from);
+            assertTrue(Arrays.equals(new int[] {property(name).ID}, change.changeSelectionProps));
+            assertFalse(change.changeSelectionValues[0]);
+            return change;
+        }
+        // ... and shown again
+        void show(String... names) {
+            showIf(true, names);
+        }
+        private void showIf(Boolean shown, String... names) {
+            GFormChanges changes = new GFormChanges();
             for (String name : names) {
                 NativeHashMap<GGroupObjectValue, PValue> showIf = new NativeHashMap<>();
-                showIf.put(GGroupObjectValue.EMPTY, null);
-                hidden.properties.put(property(name).showIfReader, showIf);
+                showIf.put(GGroupObjectValue.EMPTY, PValue.getPValue(shown));
+                changes.properties.put(property(name).showIfReader, showIf);
             }
-            controller.applyRemoteChanges(hidden, 2);
+            controller.applyRemoteChanges(changes, 2);
+        }
+        // its requests, taken by a server of its own - those answered (selectedOnServer)
+        int answered;
+        Server requests() {
+            form.sessionID = "columnsForm" + (++asksForms);
+            return new Server(controller) {
+                @Override
+                boolean takes(Action<?> action) {
+                    return action instanceof FormRequestCountingAction &&
+                            controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+                }
+            };
+        }
+        // the columns the server has as selected (SELECT PROPERTY), as the requests it took told it, in the form's
+        // order - each answered, as the server answers it: the page sends a few requests at a time, the next ones wait
+        String selectedOnServer(Server requests) {
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+            List<GPropertyDraw> selected = new ArrayList<>();
+            for (Action<?> action : requests.actions) {
+                int[] props;
+                boolean[] values;
+                if (action instanceof ChangePropertyActive) {
+                    ChangePropertyActive change = (ChangePropertyActive) action;
+                    props = change.changeSelectionProps;
+                    values = change.changeSelectionValues;
+                } else if (action instanceof SelectAll) {
+                    SelectAll all = (SelectAll) action;
+                    props = all.changeSelectionProps;
+                    values = all.changeSelectionValues;
+                } else
+                    continue;
+                for (int i = 0; props != null && i < props.length; i++) {
+                    GPropertyDraw property = form.getProperty(props[i]);
+                    selected.remove(property);
+                    if (values[i])
+                        selected.add(property);
+                }
+            }
+            List<String> names = new ArrayList<>();
+            for (GPropertyDraw property : form.propertyDraws)
+                if (selected.contains(property))
+                    names.add(property.sID);
+            return String.join(",", names);
         }
         // the property of the selected column - what a filter, the sum, a key in the grid read it by
         String selected() {
             return grid().getSelectedProperty().sID;
         }
-        // ... and the one the form was told last, by the grid's column handler, as the server's active property
+        // ... and the one the form was told last as the server's active property
         String active() {
             return activeProperty(controller).sID;
         }
         // the selected range of columns, from the column it was started at to the one it ends at
         String range() {
             GGridTable grid = grid();
-            return grid.getProperty(rangeEnd(grid, true)).sID + ".." + grid.getProperty(rangeEnd(grid, false)).sID;
+            return grid.getProperty(grid.getStartSelectColumn()).sID + ".."
+                    + grid.getProperty(grid.getEndSelectColumn()).sID;
         }
     }
     private static native GPropertyDraw activeProperty(GFormController controller) /*-{
         return controller.@lsfusion.gwt.client.form.controller.GFormController::prevPropertyActive;
-    }-*/;
-    private static native int rangeEnd(GGridTable grid, boolean start) /*-{
-        return start ? grid.@lsfusion.gwt.client.base.view.grid.DataGrid::startSelectColumn : grid.@lsfusion.gwt.client.base.view.grid.DataGrid::endSelectColumn;
     }-*/;
 
     // the key of a grid property the platform draws once per row of a grid its own React view draws (<Platform
@@ -5468,6 +5767,307 @@ public class GFormControllerTest extends GWTTestCase {
         var sid = grid.@lsfusion.gwt.client.form.object.table.grid.view.GGridTable::getGridColumn(I)(column).@lsfusion.gwt.client.form.object.table.grid.view.GGridTable.GridColumn::columnSID;
         return record.@lsfusion.gwt.client.form.object.table.view.GridDataRecord::isLoading(Ljava/lang/String;)(sid);
     }-*/;
+
+    // a property in COLUMNS gives the table its first column, d1 made current with it. The end of the range
+    // gone, d2 becomes current, the form told its key. The move used to leave d1 out of the range
+    public void testAColumnOfAPropertyInColumnsMadeCurrentByARemovalKeepsItsKeyAndTheRange() {
+        GForm form = form("columnsGone");
+        form.sessionID = "columnsGone" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 84, "qty", i), total = column(form, 85, "total", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.hasSelectProperty = total.hasSelectProperty = true;
+        GFormController controller = platformColumns(form, d, i, qty, total);
+        GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), d2 = new GGroupObjectValue(d.ID, 2);
+        try {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            assertEquals(1, server.actions.size());
+            assertEquals(d1, ((ChangeGroupObject) server.actions.get(0)).keyValues);
+            call(controller.controller, "changeColumn", "i", "total", parse("{\"selection\": \"extend\"}"));
+            int from = server.actions.size();
+            GFormChanges dropped = new GFormChanges();
+            dropped.dropProperties.add(total);
+            controller.applyRemoteChanges(dropped, 2);
+            assertEquals(from + 1, server.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) server.actions.get(from);
+            assertEquals(qty.ID, change.propertyId);
+            assertEquals(d2, change.columnKey);
+            assertTrue(Arrays.equals(new int[] {total.ID}, change.changeSelectionProps));
+            assertFalse(change.changeSelectionValues[0]);
+            assertEquals(d2, controller.getGroupController(d).getSelectedKey());
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+        }
+    }
+    // ... and when another property is active on the form, the grid's current column disappearing still makes the
+    // new current column's column-group objects current - both when the selection changes and when nothing else does
+    public void testAColumnGoneMakesTheNewCurrentColumnsGroupObjectsCurrentWhileAnotherPropertyIsActive() {
+        GForm form = form("columnsGonePanel");
+        form.sessionID = "columnsGonePanel" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 84, "qty", i), total = column(form, 85, "total", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.showIfReader = new GShowIfReader(qty.ID, i.ID);
+        total.hasSelectProperty = true;
+        GFormController controller = platformColumns(form, d, i, qty, total);
+        GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), d2 = new GGroupObjectValue(d.ID, 2);
+        GPropertyDraw panel = new GPropertyDraw();
+        panel.ID = 20;
+        panel.hasActiveProperty = true;
+        GGroupObjectValue panelKey = new GGroupObjectValue(10, 7);
+        try {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            call(controller.controller, "changeColumn", "i", "total");
+            controller.updatePropertyActive(panel, panelKey, true, null);
+            for (int k = 0; k < server.actions.size(); k++)
+                server.answerChanges(k);
+
+            int from = server.actions.size();
+            GFormChanges dropped = new GFormChanges();
+            dropped.dropProperties.add(total);
+            controller.applyRemoteChanges(dropped, 2);
+            assertEquals(from + 1, server.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) server.actions.get(from);
+            assertEquals(panel.ID, change.propertyId);
+            assertEquals(panelKey, change.columnKey);
+            assertEquals(d2, controller.getGroupController(d).getSelectedKey());
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            assertEquals(from + 2, server.actions.size());
+            assertEquals(d2, ((ChangeGroupObject) server.actions.get(from + 1)).keyValues);
+
+            // with no SELECT PROPERTY change, the form sends no ChangePropertyActive, yet d still moves to d1
+            from = server.actions.size();
+            GFormChanges hidden = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> showIf = new NativeHashMap<>();
+            showIf.put(d1, PValue.getPValue(true));
+            showIf.put(d2, null);
+            hidden.properties.put(qty.showIfReader, showIf);
+            controller.applyRemoteChanges(hidden, 3);
+            assertEquals(from, server.actions.size());
+            assertSame(panel, activeProperty(controller));
+            assertEquals(d1, controller.getGroupController(d).getSelectedKey());
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            assertEquals(from + 1, server.actions.size());
+            assertEquals(d1, ((ChangeGroupObject) server.actions.get(from)).keyValues);
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+        }
+    }
+    // a column change that leaves the current column in place does not move its column groups, a column disappearing
+    // from one grid leaves another grid's active column active, and an active column disappearing while unfocused is
+    // reported focused
+    public void testAChangeOfOneGridsColumnsLeavesAnotherGridAndUnchangedColumnGroupsAlone() {
+        GForm form = form("twoGridsSelection");
+        form.sessionID = "twoGridsSelection" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), g1 = platformGrid(form, 80, "g1"), g2 = platformGrid(form, 90, "g2");
+        GPropertyDraw qty = column(form, 84, "qty", g1), extra = column(form, 85, "extra", g1),
+                name = column(form, 95, "name", g2);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.showIfReader = new GShowIfReader(qty.ID, g1.ID);
+        extra.showIfReader = new GShowIfReader(extra.ID, g1.ID);
+        qty.hasSelectProperty = extra.hasSelectProperty = extra.hasActiveProperty = name.hasActiveProperty = true;
+        for (GPropertyDraw property : Arrays.asList(qty, extra, name))
+            property.cellType = property.valueType;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = controllerApart(form);
+        GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), d2 = new GGroupObjectValue(d.ID, 2),
+                r1 = new GGroupObjectValue(g1.ID, 1), r2 = new GGroupObjectValue(g2.ID, 1);
+        GFormChanges shown = new GFormChanges();
+        shown.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d2))); shown.objects.put(d, d1);
+        shown.gridObjects.put(g1, new ArrayList<>(Collections.singletonList(r1))); shown.objects.put(g1, r1);
+        shown.gridObjects.put(g2, new ArrayList<>(Collections.singletonList(r2))); shown.objects.put(g2, r2);
+        shown.properties.put(qty, new NativeHashMap<>());
+        shown.properties.put(extra, new NativeHashMap<>());
+        shown.properties.put(name, new NativeHashMap<>());
+        controller.applyRemoteChanges(shown, 1);
+        Server requests = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof FormRequestCountingAction
+                        && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        server = requests;
+        JavaScriptObject js = controller.controller;
+        int answered = 0;
+        try {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+
+            // gone == null with current column in COLUMNS: hiding extra leaves d on d2
+            call(js, "changeColumn", "g1", "extra");
+            call(js, "changeColumn", "g1", parse("{\"property\": \"qty\", \"column\": \"" + d1.toKeyString(form) + "\"}"),
+                    parse("{\"selection\": \"extend\"}"));
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+            controller.getGroupController(d).changeCurrentKey(d2);
+            assertEquals(d2, controller.getGroupController(d).getSelectedKey());
+
+            int from = requests.actions.size();
+            GFormChanges hideExtra = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> extraOff = new NativeHashMap<>();
+            extraOff.put(GGroupObjectValue.EMPTY, null);
+            hideExtra.properties.put(extra.showIfReader, extraOff);
+            controller.applyRemoteChanges(hideExtra, 2);
+            assertEquals(d2, controller.getGroupController(d).getSelectedKey());
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            assertEquals(from + 1, requests.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) requests.actions.get(from);
+            assertTrue(Arrays.equals(new int[] {extra.ID}, change.changeSelectionProps));
+            assertFalse(change.changeSelectionValues[0]);
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+
+            // another grid's column active stays active when g1's current column disappears (while d follows g1 to d2)
+            controller.getGroupController(d).changeCurrentKey(d1);
+            call(js, "changeColumn", "g2", "name");
+            assertSame(name, activeProperty(controller));
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+
+            from = requests.actions.size();
+            GFormChanges hideD1 = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> qtyShowIf = new NativeHashMap<>();
+            qtyShowIf.put(d1, null);
+            qtyShowIf.put(d2, PValue.getPValue(true));
+            hideD1.properties.put(qty.showIfReader, qtyShowIf);
+            controller.applyRemoteChanges(hideD1, 3);
+            assertEquals(from + 1, requests.actions.size());
+            change = (ChangePropertyActive) requests.actions.get(from);
+            assertEquals(name.ID, change.propertyId);
+            assertEquals(GGroupObjectValue.EMPTY, change.columnKey);
+            assertTrue(change.focused);
+            assertTrue(Arrays.equals(new int[] {qty.ID}, change.changeSelectionProps));
+            assertTrue(Arrays.equals(new GGroupObjectValue[] {d1}, change.changeSelectionColumnKeys));
+            assertFalse(change.changeSelectionValues[0]);
+            assertSame(name, activeProperty(controller));
+            assertEquals(d2, controller.getGroupController(d).getSelectedKey());
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+
+            // active column gone while prevPropertyActiveFocused == false is told focused
+            GFormChanges showExtra = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> extraOn = new NativeHashMap<>();
+            extraOn.put(GGroupObjectValue.EMPTY, PValue.getPValue(true));
+            showExtra.properties.put(extra.showIfReader, extraOn);
+            controller.applyRemoteChanges(showExtra, 4);
+            call(js, "changeColumn", "g1", "extra");
+            controller.updatePropertyActive(extra, GGroupObjectValue.EMPTY, false, null);
+            for (; answered < requests.actions.size(); answered++)
+                requests.answerChanges(answered);
+
+            from = requests.actions.size();
+            controller.applyRemoteChanges(hideExtra, 5);
+            assertEquals(from + 1, requests.actions.size());
+            change = (ChangePropertyActive) requests.actions.get(from);
+            assertEquals(qty.ID, change.propertyId);
+            assertEquals(d2, change.columnKey);
+            assertTrue(change.focused);
+            assertTrue(Arrays.equals(new int[] {extra.ID, qty.ID}, change.changeSelectionProps));
+            assertTrue(Arrays.equals(new GGroupObjectValue[] {GGroupObjectValue.EMPTY, d2}, change.changeSelectionColumnKeys));
+            assertTrue(Arrays.equals(new boolean[] {false, true}, change.changeSelectionValues));
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            DeferredRunner.get().commitDelayedGroupObjectChange(g1);
+            DeferredRunner.get().commitDelayedGroupObjectChange(g2);
+        }
+    }
+    // as the keys of a property in COLUMNS change in the platform's table - a key inserted between the ends, keys
+    // reordered, and the active current key hidden or removed (gone == current) -, the range and server selection stay
+    // in sync and the column group follows the new current column
+    public void testTheServerIsToldTheColumnsSelectedAsAColumnsPropertysKeysChange() {
+        GForm form = form("columnsKeysChange");
+        form.sessionID = "columnsKeysChange" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 84, "qty", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.showIfReader = new GShowIfReader(qty.ID, i.ID);
+        qty.hasSelectProperty = qty.hasActiveProperty = true;
+        GFormController controller = platformColumns(form, d, i, qty);
+        GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), d2 = new GGroupObjectValue(d.ID, 2), d3 = new GGroupObjectValue(d.ID, 3);
+        JavaScriptObject js = controller.controller;
+        GGridTable items = platformGridView(controller, i);
+        int answered = 0;
+        try {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": \"" + d1.toKeyString(form) + "\"}"));
+            call(js, "changeColumn", "i", parse("{\"property\": \"qty\", \"column\": \"" + d2.toKeyString(form) + "\"}"),
+                    parse("{\"selection\": \"extend\"}"));
+            for (; answered < server.actions.size(); answered++)
+                server.answerChanges(answered);
+            assertEquals(d2, controller.getGroupController(d).getSelectedKey());
+
+            // a key inserted between the ends is taken into the range and reported selected
+            int from = server.actions.size();
+            GFormChanges inserted = new GFormChanges();
+            inserted.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d3, d2)));
+            inserted.properties.put(qty, new NativeHashMap<>());
+            controller.applyRemoteChanges(inserted, 2);
+            assertEquals(from + 1, server.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) server.actions.get(from);
+            assertEquals(qty.ID, change.propertyId);
+            assertTrue(Arrays.equals(new int[] {qty.ID}, change.changeSelectionProps));
+            assertTrue(Arrays.equals(new GGroupObjectValue[] {d3}, change.changeSelectionColumnKeys));
+            assertTrue(change.changeSelectionValues[0]);
+            for (; answered < server.actions.size(); answered++)
+                server.answerChanges(answered);
+
+            // reordering the keys keeps the same columns selected and sends nothing
+            from = server.actions.size();
+            GFormChanges reordered = new GFormChanges();
+            reordered.gridObjects.put(d, new ArrayList<>(Arrays.asList(d2, d3, d1)));
+            reordered.properties.put(qty, new NativeHashMap<>());
+            controller.applyRemoteChanges(reordered, 3);
+            assertEquals(from, server.actions.size());
+            assertEquals(items.getGridColumnIndex(qty, d2), items.getSelectedColumn());
+            assertEquals(items.getGridColumnIndex(qty, d1), items.getStartSelectColumn());
+            assertEquals(items.getGridColumnIndex(qty, d2), items.getEndSelectColumn());
+
+            // the active current key hidden by SHOWIF (gone == current == prevPropertyActive) moves to d3
+            from = server.actions.size();
+            GFormChanges hidden = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> showIf = new NativeHashMap<>();
+            showIf.put(d2, null);
+            showIf.put(d3, PValue.getPValue(true));
+            showIf.put(d1, PValue.getPValue(true));
+            hidden.properties.put(qty.showIfReader, showIf);
+            controller.applyRemoteChanges(hidden, 4);
+            assertEquals(from + 1, server.actions.size());
+            change = (ChangePropertyActive) server.actions.get(from);
+            assertEquals(qty.ID, change.propertyId);
+            assertEquals(d3, change.columnKey);
+            assertTrue(change.focused);
+            assertTrue(Arrays.equals(new int[] {qty.ID}, change.changeSelectionProps));
+            assertTrue(Arrays.equals(new GGroupObjectValue[] {d2}, change.changeSelectionColumnKeys));
+            assertFalse(change.changeSelectionValues[0]);
+            assertEquals(d3, controller.getGroupController(d).getSelectedKey());
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+            assertEquals(from + 2, server.actions.size());
+            assertEquals(d3, ((ChangeGroupObject) server.actions.get(from + 1)).keyValues);
+            for (; answered < server.actions.size(); answered++)
+                server.answerChanges(answered);
+
+            // removing the active current key d3 from d's gridObjects moves to d1 and unselects d3
+            from = server.actions.size();
+            GFormChanges removed = new GFormChanges();
+            removed.gridObjects.put(d, new ArrayList<>(Collections.singletonList(d1)));
+            removed.objects.put(d, d1);
+            removed.properties.put(qty, new NativeHashMap<>());
+            controller.applyRemoteChanges(removed, 5);
+            assertEquals(from + 1, server.actions.size());
+            change = (ChangePropertyActive) server.actions.get(from);
+            assertEquals(qty.ID, change.propertyId);
+            assertEquals(d1, change.columnKey);
+            assertTrue(Arrays.equals(new int[] {qty.ID}, change.changeSelectionProps));
+            assertTrue(Arrays.equals(new GGroupObjectValue[] {d3}, change.changeSelectionColumnKeys));
+            assertFalse(change.changeSelectionValues[0]);
+            assertEquals(d1, controller.getGroupController(d).getSelectedKey());
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(d);
+        }
+    }
 
     // ... and such a column named to the form's controller, {property, column} - the column's key, which the table's
     // cells and headers carry (lsfusion-column) -: the table's current column, its property made active, and the column

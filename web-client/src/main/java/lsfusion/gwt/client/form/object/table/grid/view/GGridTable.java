@@ -225,6 +225,14 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
     }
 
     private final GGridSelection.SelectedColumns selectedColumns = new GGridSelection.SelectedColumns(this);
+    // ... and the selection a change of the columns leaves (updateColumns), set without a word: the form is told after
+    @Override
+    public void setSelection(int current, int start, int end) {
+        startSelectColumn = start;
+        endSelectColumn = end;
+        if (current >= 0)
+            setSelectedColumn(current);
+    }
 
     // ===== ITS SELECTION AS A CALL STATES IT (GGridSelectionController) - the form's controller's, of a view that
     // draws another container: what the calls ask of the rows a React view draws (GReactFormData.GridRowsPart), of
@@ -368,8 +376,9 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         if (columnsUpdated) {
             List<List<GPropertyDraw>> columnGroups = GGrid.getColumnGroups(getOrderedVisibleProperties(properties), property -> property);
 
-            // the columns as they stand: the selected one, if it goes, leaves the selection on its neighbour among them
+            // the columns as they stand: a neighbour of the selected column or of an end of the range is one of these
             int prevSelectedColumn = getSelectedColumn();
+            int prevStart = startSelectColumn, prevEnd = endSelectColumn;
             ArrayList<GridColumn> prevColumns = new ArrayList<>();
             for (int i = 0; i < getColumnCount(); i++)
                 prevColumns.add(getGridColumn(i));
@@ -406,28 +415,25 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
                     }
                 }
             }
-            // the selected column gone: the moves left it at the end, with the other gone columns, where the removal
-            // would give the selection to a column before it there, not to its neighbour - it goes to the nearest
-            // column that stays and takes the focus, as the columns stood, those on its left first, the handler told;
-            // with none, the removal keeps the selection in the grid
-            if (prevSelectedColumn >= 0 && getSelectedColumn() >= currentIndex) {
-                int kept = currentIndex;
-                int column = GGridSelection.getNearestFocusableColumn(prevSelectedColumn, prevColumns.size(), i -> {
-                    int nearest = getColumnIndex(prevColumns.get(i));
-                    return nearest < kept ? nearest : -1;
-                }, this::isFocusable);
-                if (column >= 0)
-                    changeSelectedColumn(column, FocusUtils.Reason.COLUMNCHANGE, null);
-            }
             // removing old columns
             columnsMap.foreachValue(columnsCollection -> columnsCollection.foreachValue(column -> {
                 removeGridColumn(column);
             }));
             columnsMap = newColumnsMap;
 
+            // what stays of the selection, the form told of it - the current column gone with no neighbour to go to
+            // left where DataGrid.removeColumn put it -, unless DataGrid made its first column current, a move that
+            // started a range and told the form
+            int fallback = getSelectedColumn();
+            if (prevSelectedColumn >= 0 || fallback < 0)
+                selectedColumns.keepSelection(prevSelectedColumn,
+                        prevSelectedColumn >= 0 ? prevColumns.get(prevSelectedColumn).property : null, prevStart,
+                        prevEnd, prevColumns.size(), i -> getColumnIndex(prevColumns.get(i)), fallback, form);
+
             updateLayoutWidth();
 
             columnsChanged();
+            selectColumnsChanged(); // DataGrid rebuilds the cells, even where the ends stayed in place
 
             columnsUpdated = false;
             captionsUpdated = false;

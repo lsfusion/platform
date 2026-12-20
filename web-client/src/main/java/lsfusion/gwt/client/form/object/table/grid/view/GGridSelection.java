@@ -80,6 +80,18 @@ public final class GGridSelection {
                     change.accept(i, true);
     }
 
+    // a range's end follows its column to its new place (position, -1 where gone) - with its column gone, the first
+    // one that stays on the way to the other end, as the columns stood. With none of the range left, neither end stays
+    private static int getRangeEnd(int end, int other, IntUnaryOperator position) {
+        int dir = end < other ? 1 : -1;
+        for (int i = end; i >= 0; i += dir) {
+            int column = position.applyAsInt(i);
+            if (column >= 0 || i == other)
+                return column;
+        }
+        return -1;
+    }
+
     // the current column gone, the nearest one that stays and takes the focus, as the columns stood - those on its
     // left first -, or none
     static int getNearestFocusableColumn(int current, int count, IntUnaryOperator position,
@@ -93,7 +105,8 @@ public final class GGridSelection {
     }
 
     // ... and the columns the form reads as selected (SELECT PROPERTY), as the grid told it last - by property and
-    // key, as a change of the columns moves their places
+    // key, as a change of the columns moves their places. A move and a change of the columns alike tell it what
+    // changes of those the range holds: those left out, then those taken in
     public static final class SelectedColumns {
         private final GGridSelectionController grid;
         private List<Column> told = new ArrayList<>();
@@ -122,5 +135,36 @@ public final class GGridSelection {
             told = selected;
             return changes;
         }
+
+        // ... and what a change of the columns leaves of the selection: each end of the range follows its column,
+        // or moves inwards to the first column of the range that stays (none staying, no range); the current column
+        // gone - of prevProperty - goes to the nearest focusable column as the columns stood, those on its left
+        // first, else to `fallback`, and starts a range of its own where it lies outside what stays of the range.
+        // The grid sets it (setSelection), and the form is told what went, what is current and what that changed
+        public void keepSelection(int prevCurrent, GPropertyDraw prevProperty, int prevStart, int prevEnd,
+                                  int prevCount, IntUnaryOperator position, int fallback, Transport form) {
+            int start = getRangeEnd(prevStart, prevEnd, position);
+            int end = getRangeEnd(prevEnd, prevStart, position);
+            int current = prevCurrent >= 0 ? position.applyAsInt(prevCurrent) : -1;
+            GPropertyDraw gone = null;
+            if (prevCurrent >= 0 && current < 0) {
+                gone = prevProperty;
+                current = getNearestFocusableColumn(prevCurrent, prevCount, position, grid::isFocusable);
+                if (current < 0)
+                    current = fallback;
+                if (current >= 0 && !isColumnSelected(start, end, current))
+                    start = end = current;
+            }
+            grid.setSelection(current, start, end);
+            form.updateGridSelection(gone, current >= 0 ? grid.getProperty(current) : null,
+                    current >= 0 ? grid.getColumnKey(current) : null, update());
+        }
+    }
+
+    // ... whom a grid tells what a change of its columns leaves of its selection (SelectedColumns.keepSelection):
+    // the form (GFormController), which decides whose property is active
+    public interface Transport {
+        void updateGridSelection(GPropertyDraw gone, GPropertyDraw current, GGroupObjectValue columnKey,
+                                 ArrayList<GGridTable.ColumnSelection> changes);
     }
 }

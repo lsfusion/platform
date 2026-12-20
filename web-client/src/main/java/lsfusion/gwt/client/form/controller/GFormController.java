@@ -79,6 +79,7 @@ import lsfusion.gwt.client.form.object.table.grid.user.design.GGridUserPreferenc
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
+import lsfusion.gwt.client.form.object.table.grid.view.GGridSelection;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
 import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelController;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
@@ -127,7 +128,7 @@ import static lsfusion.gwt.client.form.design.view.GReactFormData.readFormProper
 import static lsfusion.gwt.client.base.GwtSharedUtils.removeFromDoubleMap;
 import static lsfusion.gwt.client.form.property.cell.GEditBindingMap.isChangeEvent;
 
-public class GFormController implements EditManager, GReactFormData.Verbs, GReactFormData.Bindings, GUserOrdersController.Transport, GUserFiltersController.Transport {
+public class GFormController implements EditManager, GReactFormData.Verbs, GReactFormData.Bindings, GUserOrdersController.Transport, GUserFiltersController.Transport, GGridSelection.Transport {
 
     private static final ClientMessages messages = ClientMessages.Instance.get();
 
@@ -2738,6 +2739,25 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private GPropertyDraw prevPropertyActive;
+    private GGroupObjectValue prevPropertyActiveColumnKey;
+    private boolean prevPropertyActiveFocused;
+
+    // what a change of a grid's columns changes of the selection. The server sets the active property with it
+    // (FormInstance.updateActiveProperty), so it is told the form's own again - the user may be in a panel field
+    // or another grid - unless it was the current column that went, each property belonging to one grid;
+    // the column groups follow the new current column either way
+    @Override
+    public void updateGridSelection(GPropertyDraw gone, GPropertyDraw current, GGroupObjectValue columnKey,
+                                    ArrayList<GGridTable.ColumnSelection> changes) {
+        if (gone != null && current != null)
+            current.forColumnGroupRows(columnKey, (group, key) -> changeGroupObjectLater(group, key, null, null));
+
+        boolean activeGone = gone != null && gone == prevPropertyActive;
+        if (activeGone || !changes.isEmpty())
+            updatePropertyActive(activeGone ? current : prevPropertyActive,
+                    activeGone ? columnKey : prevPropertyActiveColumnKey, activeGone || prevPropertyActiveFocused,
+                    changes.isEmpty() ? null : changes);
+    }
 
     public void updatePropertyActive(GPropertyDraw property, GGroupObjectValue columnKey, boolean focused,
                                      ArrayList<GGridTable.ColumnSelection> changeSelectionColumns) {
@@ -2769,6 +2789,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         } else
             onExec.onCancel();
         prevPropertyActive = property;
+        prevPropertyActiveColumnKey = columnKey;
+        prevPropertyActiveFocused = focused;
     }
     
     public long setContainerCollapsed(GContainer container, boolean collapsed) {

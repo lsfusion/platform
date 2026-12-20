@@ -7665,6 +7665,7 @@ public class GReactFormDataTest extends GWTTestCase {
             public int getStartSelectColumn() { return 0; }
             public int getEndSelectColumn() { return 1; }
             public ArrayList<GGridTable.ColumnSelection> updateColumnSelection(int newStart, int newEnd) { asked.add("columns " + newStart + ".." + newEnd); return new ArrayList<>(); }
+            public void setSelection(int current, int start, int end) { }
             public boolean isClipboardColumn(int column) { return true; }
             public String getCopy(int row, int column) { return columns[column].integrationSID + row; }
             public String getPattern(int row, int column) { return "#" + row + column; }

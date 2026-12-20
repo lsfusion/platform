@@ -745,11 +745,13 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
         startSelectColumn = shiftIndexOnRemove(startSelectColumn, index);
         endSelectColumn = shiftIndexOnRemove(endSelectColumn, index);
 
+        // the selected column removed: its nearest neighbour that takes the focus, set, not moved to - what removes
+        // the columns says what the selection becomes (GGridTable.updateColumns)
         int selectedColumn = getSelectedColumn();
         if(index == selectedColumn && !columns.isEmpty()) {
             int column = nearestFocusableIndexOnRemove(index);
             if (column >= 0)
-                changeSelectedColumn(column, FocusUtils.Reason.COLUMNCHANGE, null);
+                setSelectedColumn(column);
             else // none takes the focus: the selection is still kept in the grid
                 setSelectedColumn(Math.min(index, columns.size() - 1));
         } else if (index <= selectedColumn)
