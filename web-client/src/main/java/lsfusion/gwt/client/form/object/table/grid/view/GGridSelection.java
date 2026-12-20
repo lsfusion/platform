@@ -64,22 +64,6 @@ public final class GGridSelection {
         return startSelectColumn >= 0 && column >= Math.min(startSelectColumn, endSelectColumn) && column <= Math.max(startSelectColumn, endSelectColumn);
     }
 
-    public interface ColumnChange {
-        void accept(int column, boolean set);
-    }
-    // the columns a change of the range changes: those it leaves out, then those it takes in - a range keeps the
-    // direction it was made in, so its bounds can be reversed
-    public static void forColumnChanges(int startSelectColumn, int endSelectColumn, int newStart, int newEnd, ColumnChange change) {
-        if (startSelectColumn >= 0)
-            for (int i = Math.min(startSelectColumn, endSelectColumn); i <= Math.max(startSelectColumn, endSelectColumn); i++)
-                if (!isColumnSelected(newStart, newEnd, i))
-                    change.accept(i, false);
-        if (newStart >= 0)
-            for (int i = Math.min(newStart, newEnd); i <= Math.max(newStart, newEnd); i++)
-                if (!isColumnSelected(startSelectColumn, endSelectColumn, i))
-                    change.accept(i, true);
-    }
-
     // a range's end follows its column to its new place (position, -1 where gone) - with its column gone, the first
     // one that stays on the way to the other end, as the columns stood. With none of the range left, neither end stays
     private static int getRangeEnd(int end, int other, IntUnaryOperator position) {

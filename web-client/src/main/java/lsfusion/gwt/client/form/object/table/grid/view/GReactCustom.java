@@ -200,9 +200,12 @@ public final class GReactCustom extends GPagedListView {
     public PValue getRowSelectValue(GGroupObjectValue key) {
         return getRows().getRowAttributeAt(grid.groupObject.rowSelectReader, key);
     }
-    // ... and nothing to draw: the component draws from what `state` publishes
+    // ... and, the delta over, what it changed of the selection told the form (GroupViewState.updateSelection) - not
+    // of a delta answering a request made before the view was set, which skips the view's update
+    // (GPlatformGridController.updateView) - and nothing to draw: the component draws from what `state` publishes
     @Override
     public void update(Boolean updateState) {
+        state.updateSelection();
         updateShown(updateState);
     }
 

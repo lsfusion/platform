@@ -60,10 +60,11 @@ public interface GTableController {
     GGroupController getGroupController(GGroupObject group);
 
     // ===== what the form asks of every table's rows alike, whoever draws them (GFormController.tableControllers): the
-    // delta applied, its index and its changes given - a table of the platform's draws it; the rows React draws only
-    // tell the filters and orders given to them, the projection publishing what React draws -; the form closing -
-    // what either keeps for the life of the page let go of: a table's views, the filters and orders -; and the
-    // user preferences of the table's views, a platform grid's only
+    // delta applied, its index and its changes given - a table of the platform's draws it; the rows React draws tell
+    // the filters and orders given to them, and a grid's rows the form what the delta changed of their selection, the
+    // projection publishing what React draws -; the form closing - what either keeps for the life of the page let go
+    // of: a table's views, the filters and orders -; and the user preferences of the table's views, a platform grid's
+    // only
     void update(long requestIndex, GFormChanges fc);
     void destroy();
     default void addUserPreferences(List<GGroupObjectUserPreferences> user, List<GGroupObjectUserPreferences> general) {

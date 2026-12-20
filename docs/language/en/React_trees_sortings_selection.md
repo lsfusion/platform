@@ -342,9 +342,12 @@ function onKeyDown(e, controller) {
 ```
 
 The form sees this selection as it sees the selection in the platform's table: the properties of
-[`SELECT`, `SELECT ACTIVE` and `SELECT PROPERTY`](Object_group_operator.md) return it, the current column
-is the active property ([`ACTIVE PROPERTY`](ACTIVE_operator.md)), and the form's
+[`SELECT`, `SELECT ACTIVE` and `SELECT PROPERTY`](Object_group_operator.md) return it, the column the view
+makes current is the active property ([`ACTIVE PROPERTY`](ACTIVE_operator.md)), and the form's
 [`SELECT` and `SELECT PROPERTY` events](Event_block.md) occur.
+A change to the columns leaves the active property unchanged unless the current column disappears while its
+property is active. In that case the property of the new current column becomes active, or none if none of the
+columns that remain can take the focus.
 
 A column the form does not show now — its entry is `hidden` — cannot be made current, nor can one the grid's keys skip —
 its entry's [`focusable`](React_projection.md#column-layout) is `false` —, and a name that is not a column is refused. For a property grouped in columns, a hidden column is absent from `columns`.

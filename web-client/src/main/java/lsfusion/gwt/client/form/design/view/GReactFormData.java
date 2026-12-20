@@ -152,8 +152,9 @@ public class GReactFormData {
     // The members are made here, beside the entries they mirror, and each holds the state it stands for (a
     // ReactPropertyEntry, a Part): a call through one reads what it names - the row, the value - from that state, and
     // hands the form the edit, which the form shows at once and sends at once or, inside a batch, when the batch ends
-    // (batch). The models of the table's user orders and filters send their lists through the form (Transport)
-    public interface Verbs {
+    // (batch). The models of the table's user orders and filters send their lists through the form (Transport), and
+    // a grid what a change of its columns leaves of its selection, as the platform's table (GGridSelection.Transport)
+    public interface Verbs extends GGridSelection.Transport {
         // ===== the current object of a group whose rows a view draws: one of those rows - and, of a grid's group, what
         // becomes of the rows selected (readSelection), null: the range stays, with what that changes of the rows the
         // view has, shown already (GridRowsPart.updateRowSelection) ...
@@ -346,6 +347,11 @@ public class GReactFormData {
         public GPropertyController getPropertyController(GPropertyDraw property) {
             PropertyEntry propertyEntry = getRows().getPropertyEntry(property);
             return propertyEntry != null ? propertyEntry : GPropertyController.NONE;
+        }
+        // ... and, the delta over, what it changed of the grid's selection told the form, as a grid a container draws
+        // tells it (GridTablePart.update)
+        public void updateSelection() {
+            getRows().updateSelection();
         }
         // ... and what the grid's view is asked of its rows and columns
         public int getRowCount() {
@@ -2053,6 +2059,10 @@ public class GReactFormData {
         boolean highlightDuplicate(GPropertyDraw property) {
             return false;
         }
+        // ... and, once a delta is over, the form told what it changed of the columns selected (updateSelection) - a
+        // grid's alone
+        void updateSelection() {
+        }
         // ACTIVATE PROPERTY of one of its columns (focusProperty) - a grid's alone: the server refuses it of a tree's
         void activateColumn(ReactColumnPropertyEntry column) {
         }
@@ -2107,9 +2117,15 @@ public class GReactFormData {
         // what is the grid's own of them, as the platform's grid keeps both (DataGrid): the current one, and the range
         // selected, between the column it starts from and the one it ends on - -1: none. The rows selected are the
         // server's (updateRowSelection)
-        final ArrayList<GridColumn> columns = new ArrayList<>();
+        ArrayList<GridColumn> columns = new ArrayList<>();
         final NativeHashMap<GridColumn, Integer> columnPositions = new NativeHashMap<>();
         int currentColumn = -1, startSelectColumn = -1, endSelectColumn = -1;
+        // ... and those the form reads as selected
+        final GGridSelection.SelectedColumns selectedColumns = new GGridSelection.SelectedColumns(this);
+        // ... and, for the neighbours of a column that goes, the columns and the selection as they stood
+        // before the first change of the columns. columnsChanged replaces the list, so it needs no copy
+        ArrayList<GridColumn> prevColumns;
+        int prevCurrent, prevStart, prevEnd;
         // the view's handler of ACTIVATE PROPERTY of one of its columns (activateColumn), the one it gave last - none
         // while it has given none, or has taken it back: one given after an activation is not called for it - a view the
         // form's opening draws may give it only after ON INIT activates a column, the entry saying `current`
@@ -2210,17 +2226,23 @@ public class GReactFormData {
         // its own copy of them - the form's list of a column group's rows changes before the server answers, and one
         // property's values may arrive before another's -, each key's columns those of the properties that show it.
         // Rebuilt as a property is shown or hidden and as the columns of one grouped in COLUMNS change. A place kept
-        // follows its column: none where it is gone, and no range where one of its ends is. The entry whose change it
-        // is, one whose current column is gone and one a column of which went in or out of the range are rebuilt, each
-        // once, saying it (emitColumn)
+        // follows its column: none where it is gone, and no range where one of its ends is, till the delta is over
+        // (updateSelection). The entry whose change it is, one whose current column is gone and one a column of which
+        // went in or out of the range are rebuilt, each once, saying it (emitColumn)
         @Override
         void columnsChanged(ReactColumnPropertyEntry changing) {
+            if (prevColumns == null) {
+                prevColumns = columns;
+                prevCurrent = currentColumn;
+                prevStart = startSelectColumn;
+                prevEnd = endSelectColumn;
+            }
             GridColumn current = getColumn(currentColumn), start = getColumn(startSelectColumn), end = getColumn(endSelectColumn);
             NativeHashMap<GridColumn, Boolean> selected = new NativeHashMap<>(); // the range's columns as they were
             for (int i = 0; i < columns.size(); i++)
                 if (GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, i))
                     selected.put(columns.get(i), true);
-            columns.clear();
+            columns = new ArrayList<>();
             columnPositions.clear();
             List<ReactColumnPropertyEntry> entries = new ArrayList<>();
             for (PropertyEntry propertyEntry : node.properties)
@@ -2256,6 +2278,17 @@ public class GReactFormData {
             }
             selected.foreachKey(gone -> changed.put(gone.entry, true));
             changed.foreachKey(ReactColumnPropertyEntry::updateEntry);
+        }
+        // The values may move a column before the same delta's SHOWIF hides it. Its neighbours are those it had
+        // before either change, as in the platform's table (GGridTable.updateColumns)
+        @Override
+        void updateSelection() {
+            if (prevColumns == null)
+                return;
+            ArrayList<GridColumn> prev = prevColumns;
+            prevColumns = null;
+            selectedColumns.keepSelection(prevCurrent, prevCurrent >= 0 ? prev.get(prevCurrent).entry.property : null,
+                    prevStart, prevEnd, prev.size(), i -> getPosition(prev.get(i)), -1, verbs);
         }
         private void addColumn(ReactColumnPropertyEntry entry, GGroupObjectValue columnKey) {
             GridColumn column = new GridColumn(entry, columnKey);
@@ -2335,17 +2368,15 @@ public class GReactFormData {
         // (GGridTable.updateColumnSelection), and what it changes for the server
         @Override
         public ArrayList<GGridTable.ColumnSelection> updateColumnSelection(int newStart, int newEnd) {
-            ArrayList<GGridTable.ColumnSelection> changes = new ArrayList<>();
-            if (newEnd == endSelectColumn && newStart == startSelectColumn) return changes;
-
-            GGridSelection.forColumnChanges(startSelectColumn, endSelectColumn, newStart, newEnd,
-                    (i, set) -> addSelectedColumn(i, changes, set));
             setSelection(currentColumn, newStart, newEnd);
-
-            return changes;
+            return selectedColumns.update();
         }
         // Several columns may share an entry - rebuild each entry once (emitColumn).
+        // Drop any snapshot left by a delta whose end did not run updateSelection (a CUSTOM view's update skipped
+        // for an old request index), so a later move does not bring it back
+        @Override
         public void setSelection(int current, int start, int end) {
+            prevColumns = null;
             if (current == currentColumn && start == startSelectColumn && end == endSelectColumn)
                 return;
 
@@ -2361,12 +2392,6 @@ public class GReactFormData {
             startSelectColumn = start;
             endSelectColumn = end;
             changed.foreachKey(ReactColumnPropertyEntry::updateEntry);
-        }
-        // ... of the columns the form reads as selected (SELECT PROPERTY) and shows now
-        void addSelectedColumn(int column, ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, boolean set) {
-            GridColumn gridColumn = columns.get(column);
-            if (gridColumn.entry.property.hasSelectProperty && gridColumn.entry.isShown())
-                changeSelectionColumns.add(new GGridTable.ColumnSelection(gridColumn.entry.property, gridColumn.columnKey, set));
         }
         // what a column says of itself, in its property's entry - of one grouped in COLUMNS, in its column's -: whether
         // it is the current one, and whether the range selected holds it - a cell is selected where its row and its
@@ -2708,7 +2733,8 @@ public class GReactFormData {
             return false;
         }
         // the platform's filter input and orders editor follow the rows here too: their columns may have changed.
-        // React draws the rows itself, so there is no platform table to show or hide them with
+        // React draws the rows itself, so there is no platform table to show or hide them with. A grid's rows also tell
+        // the form what the delta changed of their selection (GridTablePart.update)
         GFilterInputController filter;
         OrdersEditor ordersEditor;
         public void bindFilter(GFilterInputController filter) {
@@ -2749,6 +2775,11 @@ public class GReactFormData {
         // ... and their selection, the rows' part's own (GridRowsPart)
         public GGridSelectionController getSelectionController() {
             return currentPart();
+        }
+        @Override
+        public void update(long requestIndex, GFormChanges fc) {
+            currentPart().updateSelection();
+            super.update(requestIndex, fc);
         }
     }
     // ... of a TREE, one for all its groups: the rows' parts of its groups, each kept as it is made (TreeRowsPart), and

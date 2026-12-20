@@ -180,6 +180,7 @@ import lsfusion.gwt.client.form.object.table.GOrders;
 import lsfusion.gwt.client.form.order.user.controller.GPlatformOrdersController;
 import lsfusion.gwt.client.form.order.user.GUserOrdersController;
 import lsfusion.gwt.client.form.object.table.grid.view.GGridTable;
+import lsfusion.gwt.client.form.object.table.grid.view.GReactCustom;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
@@ -3971,6 +3972,100 @@ public class GFormControllerTest extends GWTTestCase {
             out.push(selected.join(','));
         }
         return out.join('|');
+    }-*/;
+    // a group's React CUSTOM view (GReactCustom) updates its selection as its columns change, telling the form the
+    // new current column and what left the range - and skips the update for a delta answering a request made before
+    // the view was set
+    public void testAReactCustomViewTellsTheFormTheSelectionAsItsColumnsChange() {
+        GForm form = form("reactCustomSelection");
+        form.sessionID = "reactCustomSelection" + (++asksForms);
+        GGroupObject group = platformGrid(form, 90, "items");
+        group.listViewType = GListViewType.CUSTOM;
+        group.customRenderFunction = "reactSelectionView";
+        GPropertyDraw a = column(form, 95, "a", group), b = column(form, 96, "b", group), c = column(form, 97, "c", group);
+        a.hasSelectProperty = b.hasSelectProperty = c.hasSelectProperty = true;
+        c.hasActiveProperty = true;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        JavaScriptObject restore = installReactView("reactSelectionView");
+        try {
+            GFormController controller = controllerApart(form);
+            Server requests = new Server(controller) {
+                @Override
+                boolean takes(Action<?> action) {
+                    return action instanceof FormRequestCountingAction
+                            && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+                }
+            };
+            server = requests;
+
+            GGroupObjectValue row = new GGroupObjectValue(group.ID, 1);
+            GFormChanges shown = new GFormChanges();
+            shown.gridObjects.put(group, new ArrayList<>(Collections.singletonList(row)));
+            shown.objects.put(group, row);
+            for (GPropertyDraw property : Arrays.asList(a, b, c)) {
+                NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+                values.put(row, PValue.getPValue(property.ID));
+                shown.properties.put(property, values);
+            }
+            controller.applyRemoteChanges(shown, 1);
+
+            GReactFormData.GroupViewState state = reactCustomState(controller, group);
+            JavaScriptObject properties = field(state.controller, "properties");
+            call(properties, "change", "a");
+            call(properties, "change", "c", parse("{\"selection\": \"extend\"}"));
+            for (int k = 0; k < requests.actions.size(); k++)
+                requests.answerChanges(k);
+
+            int from = requests.actions.size();
+            GFormChanges dropped = new GFormChanges();
+            dropped.dropProperties.add(c);
+            controller.applyRemoteChanges(dropped, 2);
+
+            assertEquals(from + 1, requests.actions.size());
+            ChangePropertyActive change = (ChangePropertyActive) requests.actions.get(from);
+            assertEquals(b.ID, change.propertyId);
+            assertTrue(Arrays.equals(new int[] {c.ID}, change.changeSelectionProps));
+            assertFalse(change.changeSelectionValues[0]);
+            JavaScriptObject data = reactCustomData(controller, group);
+            assertEquals("true true", jsonStringify(field(field(data, "b"), "current")) + " " + jsonStringify(field(field(data, "b"), "selected")));
+            assertEquals("false false", jsonStringify(field(field(data, "c"), "current")) + " " + jsonStringify(field(field(data, "c"), "selected")));
+
+            // a delta with requestIndex < setRequestIndex skips GReactCustom.update; a move drops its snapshot
+            requests.answerChanges(from);
+            reactCustomView(controller, group).setSetRequestIndex(10);
+            from = requests.actions.size();
+            GFormChanges stale = new GFormChanges();
+            stale.dropProperties.add(b);
+            controller.applyRemoteChanges(stale, 3);
+            assertEquals(from, requests.actions.size());
+            call(properties, "change", "a");
+            for (int k = from; k < requests.actions.size(); k++)
+                requests.answerChanges(k);
+            int afterMove = requests.actions.size();
+            controller.applyRemoteChanges(new GFormChanges(), 10);
+            assertEquals(afterMove, requests.actions.size());
+            data = reactCustomData(controller, group);
+            assertEquals("true true", jsonStringify(field(field(data, "a"), "current")) + " " + jsonStringify(field(field(data, "a"), "selected")));
+        } finally {
+            GwtClientUtils.call(restore);
+        }
+    }
+    private static native JavaScriptObject installReactView(String name) /*-{
+        var prev = $wnd.lsfusion;
+        $wnd.lsfusion = { custom: { isReactView: function (view) { return view === name; } } };
+        return function () { $wnd.lsfusion = prev; };
+    }-*/;
+    private static native GReactCustom reactCustomView(GFormController controller, GGroupObject group) /*-{
+        var rows = @lsfusion.gwt.client.form.controller.GFormControllerTest::tableController(*)(controller, group.@lsfusion.gwt.client.form.object.GGroupObject::grid);
+        return rows.@lsfusion.gwt.client.form.object.table.controller.GPlatformTableController::view;
+    }-*/;
+    private static native GReactFormData.GroupViewState reactCustomState(GFormController controller, GGroupObject group) /*-{
+        var view = @lsfusion.gwt.client.form.controller.GFormControllerTest::reactCustomView(*)(controller, group);
+        return view.@lsfusion.gwt.client.form.object.table.grid.view.GReactCustom::state;
+    }-*/;
+    private static native JavaScriptObject reactCustomData(GFormController controller, GGroupObject group) /*-{
+        var view = @lsfusion.gwt.client.form.controller.GFormControllerTest::reactCustomView(*)(controller, group);
+        return view.@lsfusion.gwt.client.form.object.table.grid.view.GReactCustom::root.@lsfusion.gwt.client.base.view.ReactRoot::lastData;
     }-*/;
     // A grid's SELECTION where the platform's table draws its rows is the table's own, stated by the same calls of the
     // form's controller as where a view draws them (GGridSelectionController), each the table's own request: a column

@@ -337,6 +337,15 @@ public class GReactFormDataTest extends GWTTestCase {
                     edits.add("column " + property.integrationSID + describeColumns(selection, form));
                     return batching ? batchPromise : requestPromise;
                 }
+                public void updateGridSelection(GPropertyDraw gone, GPropertyDraw current, GGroupObjectValue columnKey,
+                                                ArrayList<GGridTable.ColumnSelection> changes) {
+                    assertEquals(current == null, columnKey == null);
+                    if (gone != null || !changes.isEmpty())
+                        edits.add("gone " + (gone != null ? gone.integrationSID : "none") + " current "
+                                + (current != null ? current.integrationSID
+                                        + (columnKey.isEmpty() ? "" : "@" + columnKey.toKeyString(form)) : "none")
+                                + describeColumns(changes, form));
+                }
                 public JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys) { edits.add("copy" + names(properties, columnKeys, form)); return requestPromise; }
                 public JavaScriptObject copyText(String surface, String text) { edits.add("copy '" + text + "'"); return requestPromise; }
                 public JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys, List<List<String>> table, List<List<String>> patterns, boolean groupChange) {
@@ -630,15 +639,23 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject data() { return snapshots[0]; }
         JavaScriptObject node() { return field(data(), "items"); }
         JavaScriptObject row(String key) { return field(field(node(), "byKey"), key); }
-        // a delta, as the form hands it over: a group's rows and current object, a drop and a reader to the controller
-        // of the owner - a change, published once it is applied (GFormController.applyRemoteChanges)
+        // a delta, as the form hands it over: a group's rows and current object, a drop, the values before the extra
+        // readers, then each table's update - published once it is applied (GFormController.applyRemoteChanges)
         void apply(GFormChanges changes) {
             projection.change(() -> {
                 changes.gridObjects.foreachEntry(gridObjects::put); // before anything reads them (GFormController.applyChanges)
                 changes.gridObjects.foreachEntry((group, rows) -> controller(group).updateKeys(group, rows, changes, 0));
                 changes.objects.foreachEntry((group, key) -> controller(group).updateCurrentKey(key));
                 changes.dropProperties.forEach(controllers::drop);
-                changes.properties.foreachEntry((reader, values) -> controllers.update(reader, values, changes.updateProperties.contains(reader)));
+                updatePropertyChanges(changes, false);
+                updatePropertyChanges(changes, true);
+                controllers.gridRows.values().forEach(table -> table.update(0, changes));
+            });
+        }
+        private void updatePropertyChanges(GFormChanges changes, boolean extras) {
+            changes.properties.foreachEntry((reader, values) -> {
+                if ((reader instanceof GExtraPropertyReader) == extras)
+                    controllers.update(reader, values, changes.updateProperties.contains(reader));
             });
         }
         // the form's controller of a group (GFormController.groupControllers): the part React draws the rows as - for
@@ -697,6 +714,8 @@ public class GReactFormDataTest extends GWTTestCase {
         public JavaScriptObject scrollCurrentObject(GGroupObject group, boolean toEnd, GChangeSelection selection) { return null; }
         public JavaScriptObject selectAllRows(GGroupObject group, NativeHashMap<GGroupObjectValue, PValue> selectionRows, ArrayList<GGridTable.ColumnSelection> selection) { return null; }
         public JavaScriptObject changeActiveProperty(GGroupObject group, GPropertyDraw property, ArrayList<GGridTable.ColumnSelection> selection) { return null; }
+        public void updateGridSelection(GPropertyDraw gone, GPropertyDraw current, GGroupObjectValue columnKey,
+                                        ArrayList<GGridTable.ColumnSelection> changes) { }
         public JavaScriptObject copySelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys) { return null; }
         public JavaScriptObject copyText(String surface, String text) { return null; }
         public JavaScriptObject pasteSelection(String surface, ArrayList<GPropertyDraw> properties, ArrayList<GGroupObjectValue> columnKeys, List<List<String>> table, List<List<String>> patterns, boolean groupChange) { return null; }
@@ -979,7 +998,7 @@ public class GReactFormDataTest extends GWTTestCase {
     // and the projection ask it: whether its controls are shown, and the toggle, which tells the toolbar, as the panel
     // does; how many times it was told that what draws the rows has changed; and what it was asked, in order, the
     // FILTERS box and the mode it answers with
-    private static final class PanelDouble extends GFilterInputController {
+    private static class PanelDouble extends GFilterInputController {
         GToolbarController<?> toolbar;
         PanelDouble() {
             super(null, null, null);
@@ -7195,6 +7214,77 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("selectAll rows 1+ 2+", lastOf(f.edits)); // every column is selected already - the rows say it by the answer
         assertEquals("price,quantity", join(field(f.node(), "properties"))); // the names, as they were
     }
+    // ... and a property between the ends dropped and shown again: left out of the columns selected, then taken
+    // in again, the form told each - it kept one it had dropped as selected, and one shown in the range was not
+    public void testAGridTellsTheColumnsSelectedAsAPropertyIsDroppedAndShownAgain() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            total[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.quantity.hasSelectProperty = true;
+        });
+        GFormChanges shown = new GFormChanges(); put(shown, total[0], f.one, 100); put(shown, total[0], f.two, 200);
+        f.apply(shown);
+        JavaScriptObject items = field(f.sa.controller, "items");
+        call(field(items, "properties"), "change", "total");
+        call(items, "selectAll");
+        assertTrue(lastOf(f.edits).endsWith(" quantity+"));
+        f.apply(drop(f.quantity));
+        assertEquals("gone none current total quantity-", lastOf(f.edits));
+        GFormChanges whole = new GFormChanges(); put(whole, f.quantity, f.one, 1); put(whole, f.quantity, f.two, 2);
+        f.apply(whole);
+        assertEquals("gone none current total quantity+", lastOf(f.edits));
+    }
+    // ... whereas a plain property at an end of the range dropped moves that end inward, and shown again it stays
+    // outside the range - as in the platform's table
+    public void testAGridMovesARangesEndInwardWhenAPlainPropertyIsDropped() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            total[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.price.hasSelectProperty = fixture.quantity.hasSelectProperty = total[0].hasSelectProperty = true;
+        });
+        GFormChanges shown = new GFormChanges(); put(shown, total[0], f.one, 100); put(shown, total[0], f.two, 200);
+        f.apply(shown);
+        JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
+        call(properties, "change", "price");
+        call(properties, "change", "total", parse("{\"selection\": \"extend\"}"));
+        f.apply(drop(f.price));
+        assertEquals("gone none current total price-", lastOf(f.edits));
+        assertEquals("false false, false true", columns(f.node()));
+        assertEquals("true true", columnOf(f.node(), "total"));
+        int told = f.edits.size();
+        GFormChanges whole = new GFormChanges(); put(whole, f.price, f.one, 10); put(whole, f.price, f.two, 20);
+        f.apply(whole);
+        assertEquals(told, f.edits.size());
+        assertEquals("false false, false true", columns(f.node()));
+        assertEquals("true true", columnOf(f.node(), "total"));
+        call(items, "copy");
+        assertEquals("copy '1\t100'", lastOf(f.edits));
+    }
+    // ... and one between the ends hidden as every column is selected (selectAll): not selected yet, then taken into
+    // the range once shown again, kept as told: a second selectAll() tells nothing of it, a move off tells it is not
+    public void testAGridTellsAColumnHiddenBetweenTheEndsAsAllIsSelectedOnceItIsShownAgain() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            total[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.quantity.hasSelectProperty = true;
+        });
+        GFormChanges shown = new GFormChanges(); put(shown, total[0], f.one, 100); put(shown, total[0], f.two, 200);
+        f.apply(shown);
+        JavaScriptObject items = field(f.sa.controller, "items");
+        call(field(items, "properties"), "change", "total");
+        f.apply(drop(f.quantity));
+        call(items, "selectAll");
+        assertTrue(lastOf(f.edits).startsWith("selectAll"));
+        assertFalse(lastOf(f.edits).contains("quantity"));
+        GFormChanges whole = new GFormChanges(); put(whole, f.quantity, f.one, 1); put(whole, f.quantity, f.two, 2);
+        f.apply(whole);
+        assertEquals("gone none current total quantity+", lastOf(f.edits));
+        call(items, "selectAll");
+        assertTrue(lastOf(f.edits).startsWith("selectAll"));
+        assertFalse(lastOf(f.edits).contains("quantity"));
+        call(field(items, "properties"), "change", "total");
+        assertEquals("column total quantity-", lastOf(f.edits));
+    }
     // the current column outside the range and every column of the range dropped leaves no range, so copy takes
     // the current cell rather than an empty text
     public void testAGridCopiesItsCurrentCellOnceTheRangeApartFromItIsDropped() {
@@ -7207,6 +7297,378 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("true false, false false", columns(f.node()));
         call(items, "copy");
         assertEquals("copy '10'", lastOf(f.edits));
+    }
+    // ... and those a delta brings into the range, once the delta is over: 7 and 8 come before its end at 6, the same
+    // delta's SHOWIF hides 8 - the form told of 7 alone, not of 8 selected and then not
+    public void testAGridTellsTheColumnsSelectedOncePerDelta() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.perKind.hasSelectProperty = true; });
+        f.apply(f.kindsDelta(6));
+        JavaScriptObject items = field(f.sa.controller, "items");
+        call(field(items, "properties"), "change", "quantity");
+        call(items, "selectAll");
+        assertTrue(lastOf(f.edits).endsWith(" perKind@6+"));
+
+        int from = f.edits.size();
+        GFormChanges delta = f.kindsDelta(7, 8, 6);
+        delta.properties.putAll(showIfs(f, true, true, null).properties);
+        f.apply(delta);
+        assertEquals(Collections.singletonList("gone none current quantity perKind@7+"),
+                f.edits.subList(from, f.edits.size()));
+    }
+    // a current column gone used to leave none current. The grid goes to the first on its left that takes the
+    // focus, past quantity and before one on its right - with none left that takes it, to none
+    public void testAGridLosingItsCurrentColumnLooksToItsLeftFirst() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.quantity.focusable = false; });
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 7}"));
+        f.apply(f.kindsDelta(8));
+        assertEquals("gone perKind current price", lastOf(f.edits));
+        assertTrue(flag(field(f.node(), "price"), "current"));
+        assertTrue(isFalse(at(field(field(f.node(), "perKind"), "columns"), 0), "current"));
+
+        call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 8}"));
+        f.apply(drop(f.price));
+        f.apply(drop(f.perKind));
+        assertEquals("gone perKind current none", lastOf(f.edits));
+        assertTrue(isFalse(field(f.node(), "quantity"), "current"));
+    }
+    // ... the form told which change of the selection took the current column too: it may have another property
+    // active
+    public void testAGridTellsTheFormWhetherItsCurrentColumnWentWithASelectedOne() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.perKind.hasSelectProperty = true; });
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject items = field(f.sa.controller, "items");
+        call(field(items, "properties"), "change", parse("{\"property\": \"perKind\", \"column\": 8}"));
+        call(items, "selectAll");
+        f.apply(f.kindsDelta(8));
+        assertEquals("gone none current perKind@8 perKind@7-", lastOf(f.edits));
+        f.apply(drop(f.perKind));
+        assertEquals("gone perKind current quantity perKind@8-", lastOf(f.edits));
+        assertTrue(flag(field(f.node(), "quantity"), "current"));
+    }
+    // ... and the current column gone with its neighbour in one delta: the form knew last, and is told only of
+    // the move to 6
+    public void testAGridTellsTheFormWhereTwoChangesOfItsCurrentColumnLeaveIt() {
+        GPropertyDraw[] last = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            fixture.addColumns();
+            last[0] = fixture.property(94, "last", fixture.group, true, fixture.a);
+            last[0].columnGroupObjects = fixture.perKind.columnGroupObjects;
+        });
+        GFormChanges shown = f.kindsDelta(6, 7);
+        put(shown, last[0], GGroupObjectValue.getFullKey(f.one, Fixture.kind(6)), 1);
+        put(shown, last[0], GGroupObjectValue.getFullKey(f.one, Fixture.kind(7)), 1);
+        f.apply(shown);
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        call(properties, "change", parse("{\"property\": \"last\", \"column\": 7}"));
+        int from = f.edits.size();
+        GFormChanges delta = drop(last[0]);
+        put(delta, f.perKind.showIfReader, Fixture.kind(6), true);
+        put(delta, f.perKind.showIfReader, Fixture.kind(7), null);
+        f.apply(delta);
+        assertEquals(Collections.singletonList("gone last current perKind@6"), f.edits.subList(from, f.edits.size()));
+        JavaScriptObject perKind = field(f.node(), "perKind");
+        assertEquals("6", columnKeys(perKind));
+        assertTrue(flag(at(field(perKind, "columns"), 0), "current"));
+    }
+    // The values put 8 between 6 and 7 before the SHOWIF hides 7. Both the range's end and the current column
+    // go to 6, the neighbour 7 had before the delta. The grid lost both, or took 8 for that neighbour
+    public void testAGridFindsTheNeighbourOfAHiddenColumnBeforeTheSameDeltaMovesIt() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.perKind.hasSelectProperty = true; });
+        f.apply(f.kindsDelta(6, 7, 8));
+        JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
+        call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 6}"));
+        call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 7}"),
+                parse("{\"selection\": \"extend\"}"));
+        int from = f.edits.size();
+        GFormChanges delta = f.kindsDelta(6, 8, 7);
+        delta.properties.putAll(showIfs(f, true, null, true).properties);
+        f.apply(delta);
+        JavaScriptObject perKind = field(f.node(), "perKind"), columns = field(perKind, "columns");
+        assertEquals("6,8", columnKeys(perKind));
+        assertTrue(flag(at(columns, 0), "current") && flag(at(columns, 0), "selected"));
+        assertTrue(isFalse(at(columns, 1), "current") && isFalse(at(columns, 1), "selected"));
+        assertEquals(Collections.singletonList("gone perKind current perKind@6 perKind@7-"),
+                f.edits.subList(from, f.edits.size()));
+        call(items, "copy");
+        assertEquals("copy '106'", lastOf(f.edits));
+    }
+    // ... and a neighbour the form drops in the same delta never takes the focus, whichever order the drops arrive in
+    public void testAGridLosingItsCurrentColumnSkipsANeighbourDroppedInTheSameDelta() {
+        Fixture f = Fixture.withColumns();
+        for (List<GPropertyDraw> drops : Arrays.asList(Arrays.asList(f.perKind, f.quantity),
+                Arrays.asList(f.quantity, f.perKind))) {
+            GFormChanges shown = f.kindsDelta(7);
+            put(shown, f.quantity, f.one, 1);
+            put(shown, f.quantity, f.two, 2);
+            f.apply(shown);
+            JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+            call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 7}"));
+            int from = f.edits.size();
+            // dropProperties is a set: give the controllers the drops in each order ourselves
+            f.projection.change(() -> {
+                drops.forEach(f.controllers::drop);
+                f.controllers.gridRows.get(f.group).update(0, drop(f.perKind, f.quantity));
+            });
+            assertEquals("true true, false false", columns(f.node()));
+            assertEquals(Collections.singletonList("gone perKind current price"),
+                    f.edits.subList(from, f.edits.size()));
+        }
+    }
+    // ... and a plain property dropped moves the current column to its neighbour, selected alone when outside the range
+    public void testAGridMovesOffAPlainPropertyDroppedAndSelectsItsNeighbourAlone() {
+        Fixture f = new Fixture(fixture -> fixture.price.hasSelectProperty = fixture.quantity.hasSelectProperty = true);
+        call(field(field(f.sa.controller, "items"), "properties"), "change", "price");
+        f.apply(drop(f.price));
+        assertEquals("false false, true true", columns(f.node()));
+        assertEquals("gone price current quantity price- quantity+", lastOf(f.edits));
+    }
+    // ... and when the whole selected range disappears - dropped with the current column outside it, or with no
+    // focusable column left - the form is still told each previously selected column left the selection, and what
+    // was told is cleared so selecting it again tells the form once more
+    public void testAGridUnselectsColumnsOnTheServerWhenTheWholeRangeDisappears() {
+        Fixture f = new Fixture(fixture -> fixture.quantity.hasSelectProperty = true);
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        call(properties, "change", "quantity");
+        assertEquals("column quantity quantity+", lastOf(f.edits));
+        call(properties, "change", "price", parse("{\"selection\": \"keep\"}"));
+        assertEquals("true false, false true", columns(f.node()));
+
+        int from = f.edits.size();
+        f.apply(drop(f.quantity));
+        assertEquals(Collections.singletonList("gone none current price quantity-"), f.edits.subList(from, f.edits.size()));
+        assertEquals("true false, false false", columns(f.node()));
+
+        GFormChanges whole = new GFormChanges(); put(whole, f.quantity, f.one, 1); put(whole, f.quantity, f.two, 2);
+        f.apply(whole);
+        call(properties, "change", "quantity");
+        assertEquals("column quantity quantity+", lastOf(f.edits));
+
+        Fixture g = new Fixture(fixture -> {
+            fixture.addColumns();
+            fixture.quantity.focusable = false;
+            fixture.perKind.hasSelectProperty = true;
+        });
+        g.apply(g.kindsDelta(8));
+        g.apply(drop(g.price));
+        from = g.edits.size();
+        call(field(field(g.sa.controller, "items"), "properties"), "change", parse("{\"property\": \"perKind\", \"column\": 8}"));
+        assertEquals(Arrays.asList("batch", "column perKind perKind@8+", "current 8", "sent"), g.edits.subList(from, g.edits.size()));
+        from = g.edits.size();
+        g.apply(drop(g.perKind));
+        assertEquals(Collections.singletonList("gone perKind current none perKind@8-"), g.edits.subList(from, g.edits.size()));
+    }
+    // a move drops any column snapshot left by a delta whose updateSelection did not run (a CUSTOM view's update
+    // skipped for an old request index) - a no-op move too -, so a later update does not roll the selection back
+    public void testAMoveDropsASnapshotLeftByADeltaWhoseUpdateDidNotRun() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            total[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.price.hasSelectProperty = fixture.quantity.hasSelectProperty = total[0].hasSelectProperty = true;
+        });
+        GFormChanges shown = new GFormChanges(); put(shown, total[0], f.one, 100); put(shown, total[0], f.two, 200);
+        f.apply(shown);
+        JavaScriptObject properties = field(field(f.sa.controller, "items"), "properties");
+        call(properties, "change", "price");
+        assertEquals("true true, false false", columns(f.node()));
+
+        f.projection.change(() -> f.controllers.drop(total[0]));
+        call(properties, "change", "quantity");
+        assertEquals("false false, true true", columns(f.node()));
+
+        int from = f.edits.size();
+        f.projection.change(() -> f.controllers.gridRows.get(f.group).update(0, new GFormChanges()));
+        assertEquals("false false, true true", columns(f.node()));
+        assertEquals(from, f.edits.size());
+
+        // a no-op move drops the snapshot too, before the early return in setSelection
+        Fixture noop = new Fixture(fixture -> fixture.price.hasSelectProperty = fixture.quantity.hasSelectProperty = true);
+        JavaScriptObject noopProperties = field(field(noop.sa.controller, "items"), "properties");
+        call(noopProperties, "change", "price");
+        call(noopProperties, "change", "quantity", parse("{\"selection\": \"extend\"}"));
+        assertEquals("false true, true true", columns(noop.node()));
+
+        noop.projection.change(() -> noop.controllers.drop(noop.price));
+        assertEquals("false false, true false", columns(noop.node()));
+        call(noopProperties, "change", "quantity", parse("{\"selection\": \"keep\"}"));
+        from = noop.edits.size();
+        noop.projection.change(() -> noop.controllers.gridRows.get(noop.group).update(0, new GFormChanges()));
+        assertEquals("false false, true false", columns(noop.node()));
+        assertEquals(from, noop.edits.size());
+
+        // the same through a group CUSTOM view's state, whose update is what an old request index skips
+        GPropertyDraw[] viewTotal = new GPropertyDraw[1];
+        Fixture custom = new Fixture(fixture -> {
+            fixture.rowsByThePlatform();
+            viewTotal[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.price.hasSelectProperty = fixture.quantity.hasSelectProperty = viewTotal[0].hasSelectProperty = true;
+        });
+        JavaScriptObject[] viewData = new JavaScriptObject[1];
+        GReactFormData.GroupViewState view = custom.projection.addGroupView(custom.group.grid, custom.controllers.formController,
+                data -> viewData[0] = data, rows -> null);
+        viewData[0] = view.getData();
+        deliverGroupView(custom, view, custom.price, custom.quantity, viewTotal[0]);
+        JavaScriptObject viewProperties = field(view.controller, "properties");
+        call(viewProperties, "change", "price");
+        custom.projection.flush();
+        assertEquals("true true, false false", columns(viewData[0]));
+
+        custom.projection.change(() -> view.getPropertyController(viewTotal[0]).dropProperty(viewTotal[0]));
+        call(viewProperties, "change", "quantity");
+        custom.projection.flush();
+        assertEquals("false false, true true", columns(viewData[0]));
+
+        from = custom.edits.size();
+        custom.projection.change(view::updateSelection);
+        assertEquals("false false, true true", columns(viewData[0]));
+        assertEquals(from, custom.edits.size());
+    }
+    // a group's CUSTOM view keeps its selection as its columns change once its updateSelection runs, moving the
+    // current column and telling the form what went and what left the range
+    public void testAGroupCustomViewUpdatesItsSelectionWhenAColumnIsDropped() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            fixture.rowsByThePlatform();
+            total[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.price.hasSelectProperty = fixture.quantity.hasSelectProperty = total[0].hasSelectProperty = true;
+        });
+        JavaScriptObject[] viewData = new JavaScriptObject[1];
+        GReactFormData.GroupViewState view = f.projection.addGroupView(f.group.grid, f.controllers.formController,
+                data -> viewData[0] = data, rows -> null);
+        viewData[0] = view.getData();
+        deliverGroupView(f, view, f.price, f.quantity, total[0]);
+
+        JavaScriptObject properties = field(view.controller, "properties");
+        call(properties, "change", "price");
+        call(properties, "change", "total", parse("{\"selection\": \"extend\"}"));
+        f.projection.flush();
+        assertEquals("false true, false true", columns(viewData[0]));
+        assertEquals("true true", columnOf(viewData[0], "total"));
+
+        int from = f.edits.size();
+        f.projection.change(() -> {
+            view.getPropertyController(total[0]).dropProperty(total[0]);
+            view.updateSelection();
+        });
+        assertEquals(Collections.singletonList("gone total current quantity total-"), f.edits.subList(from, f.edits.size()));
+        assertEquals("false true, true true", columns(viewData[0]));
+        assertEquals("false false", columnOf(viewData[0], "total"));
+    }
+    // rows and initial values handed to a group's CUSTOM view state, as GReactCustom forwards them
+    private static void deliverGroupView(Fixture f, GReactFormData.GroupViewState view, GPropertyDraw... properties) {
+        f.projection.change(() -> {
+            GGroupController rows = view.getTableController().getGroupController(f.group);
+            rows.updateKeys(f.group, rows(f.one, f.two), null, 0);
+            rows.updateCurrentKey(f.one);
+            for (int i = 0; i < properties.length; i++) {
+                NativeHashMap<GGroupObjectValue, PValue> values = new NativeHashMap<>();
+                values.put(f.one, PValue.getPValue((i + 1) * 10));
+                values.put(f.two, PValue.getPValue((i + 1) * 20));
+                view.getPropertyController(properties[i]).updateValue(properties[i], values, false);
+            }
+            view.updateSelection();
+        });
+    }
+    // hidden plain columns stay out of the grid's columns: selectAll skips a hidden edge column (so returning it
+    // leaves it unselected) and handles no shown columns, paste skips a hidden middle column for both a single value
+    // and a table, and a single value pasted after a separate range disappears fills the current cell
+    public void testAGridPastesAndSelectsAllOverShownColumnsOnly() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            total[0] = fixture.property(73, "total", fixture.group, true, fixture.a);
+            fixture.price.hasSelectProperty = true;
+        });
+        GFormChanges shown = new GFormChanges(); put(shown, total[0], f.one, 100); put(shown, total[0], f.two, 200);
+        f.apply(shown);
+        JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
+
+        f.apply(drop(f.price));
+        call(items, "selectAll");
+        assertTrue(lastOf(f.edits).startsWith("selectAll"));
+        assertFalse(lastOf(f.edits).contains("price"));
+        assertEquals("false false, false true", columns(f.node()));
+        assertEquals("false true", columnOf(f.node(), "total"));
+        int told = f.edits.size();
+        GFormChanges restorePrice = new GFormChanges(); put(restorePrice, f.price, f.one, 10); put(restorePrice, f.price, f.two, 20);
+        f.apply(restorePrice);
+        assertEquals(told, f.edits.size());
+        assertEquals("false false, false true", columns(f.node()));
+
+        call(properties, "change", "price");
+        call(properties, "change", "total", parse("{\"selection\": \"extend\"}"));
+        f.apply(drop(f.quantity));
+        call(items, "paste", "7");
+        assertEquals("paste price total [[7, 7]] by [[null, null]]", lastOf(f.edits));
+        call(properties, "change", "price", parse("{\"selection\": \"keep\"}"));
+        call(items, "paste", "1\t2");
+        assertEquals("paste price total [[1, 2]] by [[null, null]]", lastOf(f.edits));
+
+        GFormChanges restoreQuantity = new GFormChanges(); put(restoreQuantity, f.quantity, f.one, 1); put(restoreQuantity, f.quantity, f.two, 2);
+        f.apply(restoreQuantity);
+        call(properties, "change", "quantity");
+        call(properties, "change", "price", parse("{\"selection\": \"keep\"}"));
+        f.apply(drop(f.quantity));
+        call(items, "paste", "9");
+        assertEquals("paste price [[9]] by [[null]]", lastOf(f.edits));
+
+        f.apply(drop(f.price, total[0]));
+        call(items, "selectAll");
+        assertEquals("selectAll rows 1+ 2+", lastOf(f.edits));
+    }
+    // a plain list property that has never been delivered stays out of the grid's columns: it cannot be made current
+    // and selectAll leaves it out
+    public void testAnUndeliveredPlainColumnIsExcludedFromSelection() {
+        GPropertyDraw[] extra = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> {
+            extra[0] = fixture.property(73, "extra", fixture.group, true, fixture.a);
+            extra[0].hasSelectProperty = true;
+        });
+        JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
+        int edits = f.edits.size();
+        assertRefusal("controller.items.properties.change(): 'extra' is no column of 'items' to make current",
+                refusedWith(properties, "change", "extra"));
+        assertEquals(edits, f.edits.size());
+
+        call(items, "selectAll");
+        assertTrue(lastOf(f.edits).startsWith("selectAll"));
+        assertFalse(lastOf(f.edits).contains("extra"));
+        f.projection.flush();
+        assertEquals("false false", columnOf(f.node(), "extra"));
+        assertEquals("false true, false true", columns(f.node()));
+    }
+    // GridTablePart updates the grid's selection before notifying its filter input and orders editor, so both
+    // already see the moved current column rather than falling back to the first column
+    public void testGridTablePartUpdatesSelectionBeforeNotifyingFilterAndOrders() {
+        GPropertyDraw[] total = new GPropertyDraw[1];
+        Fixture f = new Fixture(fixture -> total[0] = fixture.property(73, "total", fixture.group, true, fixture.a));
+        GFormChanges shown = new GFormChanges(); put(shown, total[0], f.one, 100); put(shown, total[0], f.two, 200);
+        f.apply(shown);
+        GGridController grid = f.controllers.gridRows.get(f.group);
+        GPropertyDraw[] seenByFilter = new GPropertyDraw[1], seenByOrders = new GPropertyDraw[1];
+        int[] selectedAtFilter = new int[1], selectedAtOrders = new int[1];
+        grid.bindFilter(new PanelDouble() {
+            @Override public void update() {
+                super.update();
+                seenByFilter[0] = grid.getSelectedFilterProperty();
+                selectedAtFilter[0] = grid.getSelectionController().getSelectedColumn();
+            }
+        });
+        grid.bindOrders(new GTableController.OrdersEditor() {
+            @Override public void updateOrders() {
+                seenByOrders[0] = grid.getSelectedFilterProperty();
+                selectedAtOrders[0] = grid.getSelectionController().getSelectedColumn();
+            }
+            @Override public void setVisible(boolean visible) { }
+            @Override public void destroy() { }
+        });
+
+        call(field(field(f.sa.controller, "items"), "properties"), "change", "total");
+        f.apply(drop(total[0]));
+        assertSame(f.quantity, seenByFilter[0]);
+        assertSame(f.quantity, seenByOrders[0]);
+        assertEquals(1, selectedAtFilter[0]);
+        assertEquals(1, selectedAtOrders[0]);
     }
     // ... an action drawn in its rows is a column of it, as in the platform's grid: it can be the current column - the
     // keyboard of the view reaches a button in a row - and a range of columns holds it, but the clipboard takes none of
@@ -8280,7 +8742,7 @@ public class GReactFormDataTest extends GWTTestCase {
     // a grid's columns are its properties' columns: each column of a property grouped in COLUMNS is one, in its place
     // among them, and says whether it is the current one and whether the range selected holds it; made current -
     // named by {property, column} -, it makes the object of its column group current too, as the platform's table
-    // does. The clipboard is of those columns
+    // does. The clipboard is of those columns, and the form is told of those it reads as selected as they come and go
     public void testAGridSelectsTheColumnsOfAPropertyInColumns() {
         Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.perKind.hasSelectProperty = true; });
         f.apply(f.kindsDelta(7, 8));
@@ -8315,24 +8777,32 @@ public class GReactFormDataTest extends GWTTestCase {
         GFormChanges unselected = new GFormChanges();
         put(unselected, f.group.rowSelectReader, f.one, null);
         f.apply(unselected);
-        // a column that comes or goes between the ends is in the range while it is shown
+        // a column that comes or goes between the ends is in the range while it is shown - the form told it is
+        // selected, and that it is not once it goes
         f.apply(f.kindsDelta(7, 9, 8));
+        assertEquals("gone none current perKind@8 perKind@9+", lastOf(f.edits));
         call(items, "copy");
         assertEquals("copy '1\t107\t109\t108'", lastOf(f.edits));
         assertTrue(flag(at(field(field(f.node(), "perKind"), "columns"), 1), "selected"));
         f.apply(f.kindsDelta(7, 8));
+        assertEquals("gone none current perKind@8 perKind@9-", lastOf(f.edits));
         call(items, "copy");
         assertEquals("copy '1\t107\t108'", lastOf(f.edits));
-        // with an end gone there is no range
+        // the end gone leaves the range up to 7, now current too - the form told of 8 alone and of 7's column key.
+        // The grid dropped the range and the current column together
+        from = f.edits.size();
         f.apply(f.kindsDelta(7));
+        assertEquals(Collections.singletonList("gone perKind current perKind@7 perKind@8-"),
+                f.edits.subList(from, f.edits.size()));
         assertEquals("7", columnKeys(field(f.node(), "perKind")));
         call(items, "copy");
-        assertEquals("copy ''", lastOf(f.edits));
+        assertEquals("copy '1\t107'", lastOf(f.edits));
         f.projection.flush();
-        assertTrue(isFalse(at(field(field(f.node(), "perKind"), "columns"), 0), "selected"));
-        assertTrue(isFalse(field(f.node(), "quantity"), "selected")); // ... the other columns' entries say it too
+        columns = field(field(f.node(), "perKind"), "columns");
+        assertTrue(flag(at(columns, 0), "selected") && flag(at(columns, 0), "current"));
+        assertTrue(flag(field(f.node(), "quantity"), "selected"));
         call(properties, "change", "price");
-        assertEquals("column price", lastOf(f.edits));
+        assertEquals("column price perKind@7-", lastOf(f.edits));
     }
 
     // a range and a table pasted from its first column take the properties under one COLUMNS name in turn for
@@ -8473,51 +8943,67 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject columns = field(field(f.node(), "perKind"), "columns");
         assertTrue(flag(at(columns, 0), "current") && flag(at(columns, 1), "selected"));
 
-        f.apply(showIfs(f, null, null, null));
+        f.apply(drop(f.perKind));
+        assertEquals("gone perKind current quantity", lastOf(f.edits));
         int edits = f.edits.size();
         f.controller(f.perKind).focusProperty(f.perKind);
         assertEquals(edits, f.edits.size());
-        assertSame(f.price, rows.getSelectedFilterProperty());
+        assertSame(f.quantity, rows.getSelectedFilterProperty());
         assertEquals(GGroupObjectValue.EMPTY, rows.getSelectedColumnKey());
     }
 
     // the grid keeps its columns as the platform's table does, as those of a property grouped in COLUMNS change: the
-    // current column and the ends of the range selected follow their columns - swapped, or with one come before them -;
-    // an end gone, hidden by its SHOWIF, leaves no range, which its coming back does not bring back, and so does the
-    // current column
+    // current column and the ends of the range selected follow their columns - swapped, or with one come before them -,
+    // the server told nothing: the same columns are selected. An end hidden by its SHOWIF used to leave no range -
+    // it goes to the other end here, and stays there when its column comes back. With that one gone too the
+    // column to its left becomes current and starts a range
     public void testAGridKeepsItsColumnsAsThoseOfAPropertyInColumnsChange() {
-        Fixture f = Fixture.withColumns();
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.perKind.hasSelectProperty = true; });
         f.apply(f.kindsDelta(7, 8));
         JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
         call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 7}"));
         call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 8}"), parse("{\"selection\": \"extend\"}"));
         call(items, "copy");
         assertEquals("copy '107\t108'", lastOf(f.edits));
+        int told = f.edits.size();
         f.apply(f.kindsDelta(8, 7));
+        assertEquals(told, f.edits.size());
         call(items, "copy");
         assertEquals("copy '108\t107'", lastOf(f.edits));
+        told = f.edits.size();
         f.apply(f.kindsDelta(6, 8, 7));
+        assertEquals(told, f.edits.size());
         call(items, "copy");
         assertEquals("copy '108\t107'", lastOf(f.edits));
         f.projection.flush();
         JavaScriptObject columns = field(field(f.node(), "perKind"), "columns");
         assertTrue(isFalse(at(columns, 0), "selected") && flag(at(columns, 1), "current") && flag(at(columns, 2), "selected"));
 
-        f.apply(showIfs(f, true, null, true)); // 7, the range's start, hidden: the current column alone
+        f.apply(showIfs(f, true, null, true)); // 7, the range's start, hidden: 8 alone selected
+        assertEquals("gone none current perKind@8 perKind@7-", lastOf(f.edits));
         call(items, "copy");
         assertEquals("copy '108'", lastOf(f.edits));
         f.projection.flush();
         columns = field(field(f.node(), "perKind"), "columns");
-        assertTrue(flag(at(columns, 1), "current") && isFalse(at(columns, 1), "selected"));
+        assertTrue(flag(at(columns, 1), "current") && flag(at(columns, 1), "selected"));
+        told = f.edits.size();
         f.apply(showIfs(f, true, true, true));
+        assertEquals(told, f.edits.size());
         call(items, "copy");
         assertEquals("copy '108'", lastOf(f.edits));
         f.projection.flush();
         columns = field(field(f.node(), "perKind"), "columns");
         assertTrue(isFalse(at(columns, 2), "selected") && flag(at(columns, 1), "current"));
-        f.apply(showIfs(f, true, true, null)); // ... and the current column hidden: none
+        int from = f.edits.size();
+        f.apply(showIfs(f, true, true, null)); // ... and 8 hidden: 6 current and alone selected
+        assertEquals(Collections.singletonList("gone perKind current perKind@6 perKind@8- perKind@6+"),
+                f.edits.subList(from, f.edits.size()));
+        assertEquals("6,7", columnKeys(field(f.node(), "perKind")));
+        columns = field(field(f.node(), "perKind"), "columns");
+        assertTrue(flag(at(columns, 0), "current") && flag(at(columns, 0), "selected"));
+        assertTrue(isFalse(at(columns, 1), "current") && isFalse(at(columns, 1), "selected"));
         call(items, "copy");
-        assertEquals("copy ''", lastOf(f.edits));
+        assertEquals("copy '106'", lastOf(f.edits));
     }
     // the SHOWIF of perKind in the columns of 6, 7 and 8
     private static GFormChanges showIfs(Fixture f, Boolean six, Boolean seven, Boolean eight) {
