@@ -1,11 +1,11 @@
 MODULE UiNavigatorInput;
 
-REQUIRE TestUtils, SystemEvents;
+REQUIRE TestUtils, SystemEvents, Time, Utils;
 
 uiNavigatorInputAttempt = DATA STRING[50] ();
 uiNavigatorInputAnswer = DATA STRING[100] (STRING[50]);
 
-uiNavigatorInputAsk 'Ask in the navigator' () {
+uiNavigatorInputAsk 'Ask string' () {
     INPUT s = STRING[100] DO
         uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- s;
     ELSE
@@ -17,6 +17,39 @@ uiNavigatorInputThroughController 'Ask through the navigator controller' () {
     INTERNAL CLIENT 'uiNavigatorInputThroughController';
 }
 
+uiNavigatorInputAskInt 'Ask integer' () {
+    INPUT n = INTEGER DO
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- STRING[100](n);
+    ELSE
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
+    APPLY;
+}
+
+uiNavigatorInputAskDate 'Ask date' () {
+    INPUT d = DATE DO
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- toDateISO(d);
+    ELSE
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
+    APPLY;
+}
+
+uiNavigatorInputAskBoolean 'Ask boolean' () {
+    INPUT b = BOOLEAN DO
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- (IF b THEN 'true' ELSE 'false');
+    ELSE
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
+    APPLY;
+}
+
+uiNavigatorInputAskFile 'Ask file' () {
+    INPUT f = FILE DO {
+        fileToString(f);
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- STRING[100](resultString());
+    } ELSE
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
+    APPLY;
+}
+
 onWebClientInit() + {
     onWebClientInit('UiNavigatorInput.js') <- 1;
 }
@@ -25,6 +58,10 @@ NAVIGATOR {
     NEW FOLDER uiNavigatorInput 'UI navigator input' WINDOW toolbar {
         NEW uiNavigatorInputAsk;
         NEW uiNavigatorInputThroughController;
+        NEW uiNavigatorInputAskInt;
+        NEW uiNavigatorInputAskDate;
+        NEW uiNavigatorInputAskBoolean;
+        NEW uiNavigatorInputAskFile;
     }
 }
 
@@ -33,7 +70,12 @@ uiNavigatorInputSeed (STRING[50] attempt) {
     APPLY;
 }
 
-uiNavigatorInputCheck (STRING[50] attempt) {
-    assertEquals(uiNavigatorInputAnswer(attempt), 'cancelled',
-                 CONCAT ' ', 'navigator INPUT result:', (OVERRIDE uiNavigatorInputAnswer(attempt), 'none'), '(expected cancelled)');
+uiNavigatorInputCheck (STRING[50] attempt, STRING[100] expected) {
+    assertEquals(uiNavigatorInputAnswer(attempt), expected,
+                 CONCAT ' ', 'navigator INPUT result:', (OVERRIDE uiNavigatorInputAnswer(attempt), 'none'), '(expected', expected, ')');
+}
+
+uiNavigatorInputCheckToday (STRING[50] attempt) {
+    assertEquals(uiNavigatorInputAnswer(attempt), toDateISO(currentDate()),
+                 CONCAT ' ', 'navigator DATE INPUT result:', (OVERRIDE uiNavigatorInputAnswer(attempt), 'none'), '(expected', toDateISO(currentDate()), ')');
 }

@@ -86,6 +86,11 @@ public class FileCellEditor extends ARequestValueCellEditor implements KeepCellE
     }
 
     @Override
+    public boolean hasCommitValue() {
+        return false;
+    }
+
+    @Override
     public GUserInputResult getCommitResult(Element parent, Integer contextAction) throws InvalidEditException {
         if (!upload.isUploaded())
             throw new InvalidEditException();

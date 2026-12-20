@@ -309,6 +309,10 @@ public interface ClientMessages extends Messages {
 
     String cannotOpenFileWindow();
 
+    String input();
+    String chooseFile();
+    String dropFileHere();
+
     class Instance {
         private static final ClientMessages instance = GWT.create(ClientMessages.class);
 

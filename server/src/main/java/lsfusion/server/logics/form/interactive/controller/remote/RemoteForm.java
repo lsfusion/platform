@@ -1028,7 +1028,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         Async[] result = form.getAsyncValues(propertyDraw, keys, actionSID, value, neededCount, optimistic, optimisticRun, getRemoteContext(), getStack());
 
         if (logger.isDebugEnabled()) {
-            logger.debug(String.format("getAsyncValues Action. propertyDrawID: %s. Result: %s", propertyDraw.getSID(), result));
+            logger.debug(String.format("getAsyncValues Action. propertyDrawID: %s. Result: %s", propertyDraw != null ? propertyDraw.getSID() : propertyID, result));
         }
 
         return result;

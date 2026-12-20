@@ -45,6 +45,11 @@ public class CustomTextCellEditor extends TextBasedCellEditor implements CustomC
     }
 
     @Override
+    public boolean hasCommitValue() {
+        return true;
+    }
+
+    @Override
     public PValue getCommitValue(Element parent, Integer contextAction) throws InvalidEditException {
         if(CustomReplaceCellEditor.hasGetValue(customEditor))
             return CustomCellEditor.super.getCommitValue(parent, contextAction);

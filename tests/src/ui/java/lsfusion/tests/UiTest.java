@@ -80,7 +80,7 @@ public abstract class UiTest {
     // the console line of an error the client reports itself, which GExceptionManager logs with gwt-log - nothing
     // else in the client does - as "(file:line) date time [ERROR] message": an exception GWT hands to MainFrame (an
     // "Error" box shows it too), like a renderer's, a request's failure, even one a retry got over. The client's other
-    // console errors - the cancel of an input with no cell, what a custom view shows as its error - are by design, and
+    // console errors - what a custom view shows as its error - are by design, and
     // only listed
     private static final Pattern CLIENT_ERROR = Pattern.compile("^\\([^)]*\\) [^\\[\\n]*\\[ERROR] ");
     private static final String[] SERVER_SETTINGS = {

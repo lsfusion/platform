@@ -29,6 +29,10 @@ public interface CustomCellEditor extends RequestValueCellEditor { // ,RequestVa
         CustomReplaceCellEditor.clear(getCustomEditor(), getCustomElement(cellParent), cancel);
     }
 
+    default boolean hasCommitValue() {
+        return CustomReplaceCellEditor.hasGetValue(getCustomEditor());
+    }
+
     default PValue getCommitValue(Element parent, Integer contextAction) throws InvalidEditException {
         JavaScriptObject value = CustomReplaceCellEditor.getValue(getCustomEditor(), getCustomElement(parent));
         // "canceled" if we want to cancel

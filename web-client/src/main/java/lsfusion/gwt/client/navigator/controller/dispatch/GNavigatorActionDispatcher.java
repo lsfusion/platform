@@ -16,7 +16,6 @@ import lsfusion.gwt.client.controller.remote.action.navigator.ThrowInNavigatorAc
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GController;
 import lsfusion.gwt.client.form.controller.dispatch.ExceptionResult;
-import lsfusion.gwt.client.form.property.cell.view.GUserInputResult;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.controller.GNavigatorController;
 import lsfusion.gwt.client.view.MainFrame;
@@ -90,10 +89,8 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
     @Override
     public Object execute(GRequestUserInputAction action) {
         // the navigator has no cell to ask for a value in - what asks for it is a navigator action or a call of its
-        // controller: the input is cancelled, as a user cancels one, and the action asking for it goes on as it then would
-        // (an INPUT's ELSE)
-        GwtClientUtils.consoleError("an input is cancelled, as a user cancels one: there is no cell to enter it in, since what asked for it is a navigator action or a call of the navigator's controller");
-        return GUserInputResult.canceled;
+        // controller: ask the user in a modal dialog hosting the editor of the input's type (no LIST suggestions yet)
+        return requestUserInput(action, null);
     }
 
     @Override

@@ -20,9 +20,6 @@ public class UiKeysIT extends UiTest {
 
     private static final String FOLDER = "UiKeys.uiKeys";
 
-    // the console line of the client cancelling an input it has no cell to enter in
-    private static final String NO_CELL = "there is no cell to enter it in";
-
     // a filter group a React view of its container places, under its SHOWIF: its key is not taken while it is hidden -
     // its entry says so and its host is hidden -, and is once it is shown. The filter group's own React view (#1901)
     @Test
@@ -128,9 +125,8 @@ public class UiKeysIT extends UiTest {
     }
 
     // actions a React view draws that ask a value: the key of one whose input the platform knows ahead is not taken,
-    // and a call of its exec() is refused - neither has a cell to enter the value in -; one that asks only as it runs
-    // runs, by its key and by its exec(), and its input is cancelled, as a user cancels one, saying so on the console -
-    // no error dialog, no editor (#1894)
+    // and a call of its exec() is refused; one that asks only as it runs runs, by its key and by its exec(), and asks
+    // the user in the input dialog
     @Test
     public void anActionAskingAValue() throws Exception {
         Locator form = open(FOLDER, "UiKeys.uiKeysAsking");
@@ -140,24 +136,34 @@ public class UiKeysIT extends UiTest {
         form.locator(".ui-keys-exec-uiKeysAsk").click();
         assertThat(form.locator(".ui-keys-said")).containsText("'uiKeysAsk' asks for a value, which no call can give an action");
         board.focus();
-        cancelled(() -> pressAndWait("Control+F9"));
-        assertThat(log).hasText("asked later");
-        cancelled(() -> form.locator(".ui-keys-exec-uiKeysAskLater").click());
-        assertThat(log).hasText("asked later, asked later");
+        press("Control+F9");
+        Locator dialog = page.locator(".modal-content");
+        dialog.locator("input").fill("by key");
+        dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true)).click();
+        assertThat(dialog).hasCount(0);
+        assertThat(log).hasText("asked later, answered by key");
+        form.locator(".ui-keys-exec-uiKeysAskLater").click();
+        dialog.locator("input").fill("by exec");
+        dialog.locator("input").press("Enter");
+        assertThat(dialog).hasCount(0);
+        assertThat(log).hasText("asked later, answered by key, asked later, answered by exec");
         idle();
         assertThat(page.locator(".modal-content")).hasCount(0);
-        assertThat(page.locator("input:focus")).hasCount(0);
         close(form);
     }
 
     // a form's own event that asks a value - the current item changed by a click on a row -: there is no cell to enter
-    // it in, and the input is cancelled, as a user cancels one, saying so on the console - no error dialog (#1894)
+    // it in, so the user is asked in the input dialog
     @Test
     public void aFormsEventAskingAValue() throws Exception {
         String[] items = seed();
         Locator form = open(FOLDER, "UiKeys.uiKeysEvent");
-        cancelled(() -> name(form, items[1]).click());
-        log("asked on " + items[1]);
+        name(form, items[1]).click();
+        Locator dialog = page.locator(".modal-content");
+        dialog.locator("input").fill("on event");
+        dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true)).click();
+        assertThat(dialog).hasCount(0);
+        log("asked on " + items[1], "answered on event");
         idle();
         assertThat(page.locator(".modal-content")).hasCount(0);
         close(form);
@@ -418,11 +424,6 @@ public class UiKeysIT extends UiTest {
     // what the bound actions did since the seed, in turn
     private void log(String... done) throws Exception {
         check("UiKeys.uiKeysCheckLog", String.join(", ", done));
-    }
-
-    // what runs cancels an input it has no cell to enter in, saying so on the console
-    private void cancelled(Runnable run) {
-        page.waitForConsoleMessage(new Page.WaitForConsoleMessageOptions().setPredicate(message -> message.text().contains(NO_CELL)), run);
     }
 
     // a double click as a hand makes it: its first press selects the row, as select does, its second one - with the

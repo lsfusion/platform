@@ -7,6 +7,7 @@ import com.google.gwt.typedarrays.shared.ArrayBuffer;
 import com.google.gwt.typedarrays.shared.Uint8Array;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
+import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.xhr.client.XMLHttpRequest;
 import lsfusion.gwt.client.action.*;
@@ -31,11 +32,13 @@ import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.LogClientExceptionAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GController;
+import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.controller.WebMCP;
 import lsfusion.gwt.client.form.controller.dispatch.ExceptionResult;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
+import lsfusion.gwt.client.form.property.cell.controller.InputDialog;
 import lsfusion.gwt.client.form.view.FormContainer;
 import lsfusion.gwt.client.form.view.FormDockable;
 import lsfusion.gwt.client.navigator.window.GFormActivateType;
@@ -453,6 +456,14 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             executeNoResultNative("print", new Object[]{action.fileData, null, null, action.printerName, !action.autoPrint},
                     () -> GwtClientUtils.openFile(action.reportFileName, action.autoPrint, action.autoPrintTimeout));
         }
+    }
+
+    // asks for an input with no cell to enter it in, in a modal dialog hosting the editor of its type - used by the
+    // navigator, and by a form when what asked for the input was not a change made in a cell (a form's event, a
+    // controller's call, a key of what a React view draws)
+    protected Object requestUserInput(GRequestUserInputAction action, BiConsumer<String, AsyncCallback<GFormController.GAsyncResult>> asyncValues) {
+        return executeAsyncResult(onResult -> new InputDialog(action, asyncValues, getController(),
+                result -> onResult.accept(result, null)).show(getPopupOwner()));
     }
 
     @Override

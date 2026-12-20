@@ -18,21 +18,22 @@ public class LogicalCellRenderer extends InputBasedCellRenderer {
     @Override
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext updateContext) {
         assert isTagInput(updateContext.getRendererType());
-        InputElement input = getInputElement(element);
+        updateInput(getInputElement(element), value, threeState);
+        return false;
+    }
 
+    public static void updateInput(InputElement input, PValue value, boolean threeState) {
         boolean newValue;
         if(threeState) {
-            Boolean value3s = get3sBooleanValue(value);
+            Boolean value3s = PValue.get3SBooleanValue(value);
             newValue = value3s != null && value3s;
             setIndeterminate(input, value3s == null);
             setDefaultIndeterminate(input, value3s == null);
         } else
-            newValue = getBooleanValue(value);
+            newValue = PValue.getBooleanValue(value);
 
         input.setChecked(newValue);
         input.setDefaultChecked(newValue);
-
-        return false;
     }
 
     private static native void setIndeterminate(InputElement element, boolean indeterminate) /*-{

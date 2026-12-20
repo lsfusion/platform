@@ -5,21 +5,29 @@ import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
+import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GClientWebAction;
+import lsfusion.gwt.client.action.GRequestUserInputAction;
 import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GStringType;
+import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
+import lsfusion.gwt.client.form.property.GExtInt;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.async.GAsyncNoWaitExec;
+import lsfusion.gwt.client.form.property.async.GInputList;
+import lsfusion.gwt.client.form.property.cell.classes.controller.suggest.GCompletionType;
+import lsfusion.gwt.client.form.property.cell.view.GUserInputResult;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.GNavigatorFolder;
@@ -193,6 +201,64 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         assertEquals("Navigator element 'System.root' not found", activate(navigator.getController(), "System.root"));
         assertTrue(activated.isEmpty());
     }
+
+    // an INPUT asked in the navigator opens InputDialog and sends the entered value (or canceled) back to the server;
+    // a LIST input shows no suggestions in the navigator and still lets the user enter and commit a value
+    public void testAnInputAsksInDialog() {
+        JsniTestSupport.installResizeObserver();
+        JsniTestSupport.installPageSetup();
+        GFormControllerTest.installPageHelpers();
+        List<Object> continued = new ArrayList<>();
+        GNavigatorActionDispatcher inputDispatcher = new GNavigatorActionDispatcher(null, navigator) {
+            @Override
+            protected void onServerInvocationResponse(ServerResponseResult response) {}
+            @Override
+            protected void continueServerInvocation(long requestIndex, Object actionResult, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
+                continued.add(actionResult);
+            }
+        };
+
+        GStringType stringType = new GStringType(new GExtInt(50), false, false);
+        inputDispatcher.dispatchServerResponse(new ServerResponseResult(
+                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null, null, null) }, 1, true), null, null);
+        assertTrue(enterInDialog("from navigator", ClientMessages.Instance.get().ok()));
+        assertEquals(1, continued.size());
+        GUserInputResult first = (GUserInputResult) continued.get(0);
+        assertFalse(first.isCanceled());
+        assertEquals("from navigator", PValue.getStringValue(first.getPValue()));
+
+        inputDispatcher.dispatchServerResponse(new ServerResponseResult(
+                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null,
+                        new GInputList(GCompletionType.STRICT, null), null) }, 2, true), null, null);
+        assertTrue(enterInDialog("manual", ClientMessages.Instance.get().ok()));
+        assertEquals(2, continued.size());
+        GUserInputResult second = (GUserInputResult) continued.get(1);
+        assertFalse(second.isCanceled());
+        assertEquals("manual", PValue.getStringValue(second.getPValue()));
+
+        inputDispatcher.dispatchServerResponse(new ServerResponseResult(
+                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null, null, null) }, 3, true), null, null);
+        assertTrue(enterInDialog("", ClientMessages.Instance.get().cancel()));
+        assertEquals(3, continued.size());
+        assertSame(GUserInputResult.canceled, continued.get(2));
+    }
+
+    private static native boolean enterInDialog(String text, String buttonText) /*-{
+        var dialogs = $doc.querySelectorAll('.modal-content');
+        for (var i = dialogs.length - 1; i >= 0; i--) {
+            var input = dialogs[i].querySelector('input, textarea');
+            if (!input)
+                continue;
+            input.value = text;
+            var buttons = dialogs[i].querySelectorAll('button');
+            for (var j = 0; j < buttons.length; j++)
+                if (buttons[j].textContent === buttonText) {
+                    buttons[j].click();
+                    return true;
+                }
+        }
+        return false;
+    }-*/;
 
     // INTERNAL CLIENT 'lsfTestResult' TO a DATE, then TO an INTEGER: a function's result is read by the type the action
     // returns - one the type refuses (JSValueConverter.convertFromJSValue) fails the action, as an exception of the

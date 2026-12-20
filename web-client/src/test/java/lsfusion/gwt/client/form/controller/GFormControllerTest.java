@@ -164,7 +164,9 @@ import lsfusion.gwt.client.form.property.async.GAsyncAddRemove;
 import lsfusion.gwt.client.form.property.async.GAsyncCloseForm;
 import lsfusion.gwt.client.form.property.async.GAsyncEventExec;
 import lsfusion.gwt.client.form.property.async.GAsyncInput;
+import lsfusion.gwt.client.form.property.async.GInputList;
 import lsfusion.gwt.client.form.property.async.GPushAsyncInput;
+import lsfusion.gwt.client.form.property.cell.classes.controller.suggest.GCompletionType;
 import lsfusion.gwt.client.form.property.panel.view.ActionOrPropertyPanelValue;
 import lsfusion.gwt.client.form.property.panel.view.PanelRenderer;
 import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
@@ -174,6 +176,7 @@ import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.controller.CancelReason;
 import lsfusion.gwt.client.form.property.cell.controller.EndReason;
 import lsfusion.gwt.client.form.property.cell.view.GUserInputResult;
+import lsfusion.interop.action.ServerResponse;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GListViewController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
@@ -233,7 +236,7 @@ import static lsfusion.gwt.client.base.jsni.JsniTestSupport.then;
 // a grid of its own is built with the form's containers, before the controllers, and is sized by the grid's columns,
 // which the form counts before it builds the layout. A delta goes to the controller of each owner it carries something
 // of, and what React keeps nothing of has one that keeps nothing: what the delta carries of it is dropped, and the
-// rest of the delta applied. An input the server asks for with no cell to enter it in is cancelled. A key is
+// rest of the delta applied. An input the server asks for with no cell to enter it in opens a modal dialog. A key is
 // pressed in the page, and handed to the form's bindings as the form's listener hands it (press). The form's
 // dispatcher is told of requests sent and answered, with nothing sent, and its timer runs as it does (inTurn). A
 // property's lookup is the Promise of its own answers, given as the server gives them (LookupServer), and a view's change
@@ -543,11 +546,17 @@ public class GFormControllerTest extends GWTTestCase {
         var jQueryUI = {draggable: noop, resizable: noop};
         var jQuery = function () { return jQueryUI; };
         jQuery.fn = jQueryUI;
-        // HtmlUnit lacks Node.isConnected, which a refused host's takeover checks before placing into it.
+        // HtmlUnit lacks Node.isConnected, which a refused host's takeover checks before placing into it,
+        // and input.validity, which TextBasedCellEditor.isPatternMismatch reads on commit.
         if (!("isConnected" in $doc.documentElement))
             Object.defineProperty($wnd.Node.prototype, "isConnected", {
                 get: function () { return $doc.documentElement.contains(this); }
             });
+        if (!("validity" in $doc.createElement("input"))) {
+            var valid = { patternMismatch: false };
+            Object.defineProperty($wnd.HTMLInputElement.prototype, "validity", { get: function () { return valid; } });
+            Object.defineProperty($wnd.HTMLTextAreaElement.prototype, "validity", { get: function () { return valid; } });
+        }
         var helpers = {
             initCaptionHtmlOrText: noop, setCaptionHtmlOrText: function (element, value) { element.textContent = value; },
             setCaptionNodeText: noop, initDataHtmlOrText: noop,
@@ -556,7 +565,8 @@ public class GFormControllerTest extends GWTTestCase {
             removeAttributeOrStyle: noop, setGlobalClassName: noop, setReadonlyNative: noop, setReadonlyClass: noop,
             setReadonlyHeur: noop, setReadonlyType: noop, setDisabledNative: noop, setDisabledClass: noop,
             setDisabledType: noop, addShowCollapsedContainerEvent: noop, showFocusNotification: noop,
-            containsHtmlTag: function () { return false; },
+            containsHtmlTag: function () { return null; },
+            sanitizeHtml: function (s) { return s; },
             hasLongStringWithoutSpacesAndHTMLTags: function () { return false; },
             createPlainObject: function () { return {}; },
             createFocusElement: function (tag) { return $doc.createElement(tag); },
@@ -4502,17 +4512,95 @@ public class GFormControllerTest extends GWTTestCase {
     }
 
     // an input asks for its value in the cell the change asking for it was made in; one asked for by no such change - a
-    // view's call, a key of what a React view draws, a form's event - finds no cell: it is cancelled, as a user cancels
-    // one, the action asking for it going on as it then would, and the console says why. The client used to open its
-    // editor in no cell and fail the server's answer - an Internal Server Error
-    public void testAnInputWithNoCellToEnterItInIsCancelled() {
-        GFormController controller = new GFormController(null, null, formContainer(), leafGridForm(), false, "leafGrid", 0, null);
-        GFormActionDispatcher dispatcher = new GFormActionDispatcher(controller); // as the form's after such a change: no cell
-        Object[] answer = new Object[1];
-        String said = consoleErrorsOf(() -> answer[0] = dispatcher.execute(new GRequestUserInputAction(GIntegerType.instance, null, false, false, null, null, null)));
-        assertSame(GUserInputResult.canceled, answer[0]);
-        assertTrue(said, said.contains("no cell to enter it in"));
+    // view's call, a key of what a React view draws, a form's event - has no cell, so the user is asked in a modal
+    // dialog hosting the editor of the input's type
+    public void testAnInputWithNoCellToEnterItInOpensDialog() {
+        ChangeServer changes = changes();
+        call(changes.controller.controller, "exec", "act");
+        assertEquals(1, changes.actions.size());
+        changes.answer(0, true, new GRequestUserInputAction(GIntegerType.instance, null, false, false, null, null, null));
+
+        assertTrue(enterInInputDialog("42", ClientMessages.Instance.get().ok()));
+        assertEquals(2, changes.actions.size());
+        ContinueInvocation continuation = (ContinueInvocation) changes.actions.get(1);
+        GUserInputResult result = (GUserInputResult) continuation.actionResult;
+        assertFalse(result.isCanceled());
+        assertEquals(Integer.valueOf(42), PValue.getIntegerValue(result.getPValue()));
+        changes.answer(1, false);
     }
+
+    // a LIST input asked on a form with no cell asks the form's async values with no property (propertyID -1, empty
+    // key, ServerResponse.INPUT), sequenced through the form's lookups, and commits the chosen value
+    public void testAnInputListWithNoCellAsksFormAsyncValuesWithNoProperty() {
+        GForm form = form("inputList");
+        form.sessionID = "inputList" + (++changesForms);
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        GFormController controller = new GFormController(formsController(), null, formContainer(), form, false, "inputList", 0, null);
+        Server inputServer = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return (action instanceof ControllerExecAction || action instanceof ContinueInvocation || action instanceof GetPriorityAsyncValues)
+                        && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        server = inputServer;
+
+        call(controller.controller, "exec", "act");
+        assertEquals(1, inputServer.actions.size());
+        inputServer.answer(0, true, new GRequestUserInputAction(
+                new GStringType(new GExtInt(50), false, false), null, false, false, null,
+                new GInputList(GCompletionType.NON_STRICT, null), null));
+
+        assertEquals(2, inputServer.actions.size());
+        GetPriorityAsyncValues lookup = (GetPriorityAsyncValues) inputServer.actions.get(1);
+        assertEquals(-1, lookup.propertyID);
+        assertEquals(GGroupObjectValue.EMPTY, lookup.columnKey);
+        assertEquals(ServerResponse.INPUT, lookup.actionSID);
+        assertEquals("", lookup.value);
+
+        inputServer.callbacks.get(1).onSuccess(new ListResult(new ArrayList<>(Arrays.asList(
+                new GAsync("Alpha", "Alpha", null), new GAsync("Beta", "Beta", null)))));
+        assertTrue(clickSuggestion("Alpha"));
+
+        delayTestFinish(5000);
+        JsniTestSupport.later(this::reportUncaughtException, () -> {
+            assertEquals(3, inputServer.actions.size());
+            ContinueInvocation continuation = (ContinueInvocation) inputServer.actions.get(2);
+            GUserInputResult result = (GUserInputResult) continuation.actionResult;
+            assertFalse(result.isCanceled());
+            assertEquals("Alpha", PValue.getStringValue(result.getPValue()));
+            inputServer.answer(2, false);
+            finishTest();
+        });
+    }
+
+    private static native boolean enterInInputDialog(String text, String buttonText) /*-{
+        var dialogs = $doc.querySelectorAll('.modal-content');
+        for (var i = dialogs.length - 1; i >= 0; i--) {
+            var input = dialogs[i].querySelector('input, textarea');
+            if (!input)
+                continue;
+            input.value = text;
+            var buttons = dialogs[i].querySelectorAll('button');
+            for (var j = 0; j < buttons.length; j++)
+                if (buttons[j].textContent === buttonText) {
+                    buttons[j].click();
+                    return true;
+                }
+        }
+        return false;
+    }-*/;
+
+    private static native boolean clickSuggestion(String text) /*-{
+        var items = $doc.querySelectorAll('.dropdown-item');
+        for (var i = 0; i < items.length; i++)
+            if (items[i].textContent === text) {
+                items[i].dispatchEvent(new $wnd.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+                return true;
+            }
+        return false;
+    }-*/;
+
     // what the client writes on the console as an error while run runs (GwtClientUtils.consoleError)
     private static native String consoleErrorsOf(Runnable run) /*-{
         var said = [], error = console.error;

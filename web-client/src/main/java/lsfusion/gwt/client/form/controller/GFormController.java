@@ -94,7 +94,6 @@ import lsfusion.gwt.client.form.property.*;
 import lsfusion.gwt.client.form.property.async.*;
 import lsfusion.gwt.client.form.property.cell.GEditBindingMap;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
-import lsfusion.gwt.client.form.property.cell.classes.controller.CustomReplaceCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.controller.RequestCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.controller.RequestValueCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.view.InputBasedCellRenderer;
@@ -3920,14 +3919,24 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         getAsyncValues(value, property, columnKey, actionSID, editIndex, checkLast(editIndex, callback), increaseValuesNeededCount);
     }
 
-    private void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {
-        GGroupObjectValue currentKey = getFullCurrentKey(property, columnKey);
+    // suggestions for an INPUT asked on this form with no cell to enter it in (InputDialog): the server takes the list
+    // of the input it waits for (FormInstance.getAsyncValues, ServerResponse.INPUT), so the request names no property
+    // and no row
+    public void getInputAsyncValues(String value, AsyncCallback<GAsyncResult> callback) {
+        int editIndex = editAsyncIndex++;
+        getAsyncValues(value, -1, GGroupObjectValue.EMPTY, ServerResponse.INPUT, editIndex, checkLast(editIndex, callback), 0);
+    }
 
-        Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
+    private void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {
+        getAsyncValues(value, property.ID, getFullCurrentKey(property, columnKey), actionSID, editIndex, fCallback, increaseValuesNeededCount);
+    }
+
+    private void getAsyncValues(String value, int propertyID, GGroupObjectValue currentKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {
+        Runnable runPessimistic = () -> getPessimisticValues(propertyID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
         // a row named by its key (GUnreadObject) the server finds among its group's rows under the form's lock, which
         // the optimistic request goes around (RemoteForm.getAsyncValues): such a lookup is queued at once
         if (!editAsyncUsePessimistic && !currentKey.hasUnreadObject())
-            dispatcher.executePriority(new GetPriorityAsyncValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
+            dispatcher.executePriority(new GetPriorityAsyncValues(propertyID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
                 @Override
                 public void onFailure(Throwable caught) {
                     fCallback.onFailure(caught);
@@ -4041,16 +4050,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                      Consumer<CancelReason> cancel, EditContext editContext, String editAsyncValuesSID, String customChangeFunction) {
         GPropertyDraw property = editContext.getProperty();
 
-        RequestValueCellEditor cellEditor;
-        boolean hasCustomEditor = customChangeFunction != null && !customChangeFunction.equals("DEFAULT");
-        if (hasCustomEditor) // see LsfLogics.g propertyCustomView rule
-            cellEditor = CustomReplaceCellEditor.create(this, property, type, customChangeFunction);
-        else {
-            if(property.echoSymbols) // disabling dropdown if echo
-                inputList = null;
-
-            cellEditor = type.createCellEditor(this, property, inputList, inputListActions, editContext, multipleInput);
-        }
+        RequestValueCellEditor cellEditor = RequestValueCellEditor.create(this, property, type, inputList, inputListActions, editContext, multipleInput, customChangeFunction);
 
         if (cellEditor != null) {
             boolean canUseChangeValueForRendering = editContext.canUseChangeValueForRendering(type);
@@ -4060,7 +4060,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             if(!hasOldValue) { // property.baseType.equals(type) actually there should be something like compatible, but there is no such method for now, so we'll do this check in editors
                 assert oldValue == null;
                 oldValue = editContext.getValue();
-                if(oldValue != null && !canUseChangeValueForRendering && !hasCustomEditor) {
+                if(oldValue != null && !canUseChangeValueForRendering && !RequestValueCellEditor.hasCustomEditor(customChangeFunction)) {
                     try {
                         oldValue = type.parseString(PValue.getStringValue(oldValue), editContext.getRenderContext().getPattern());
                     } catch (ParseException e) {
