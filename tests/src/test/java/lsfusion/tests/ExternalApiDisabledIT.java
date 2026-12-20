@@ -124,7 +124,7 @@ public class ExternalApiDisabledIT {
     // administrator switches it on, and again once it is switched off
     @Test
     public void theFirstOAuthLoginIsRefusedWhileRegistrationIsDisabled() throws Exception {
-        RemoteLogicsInterface logics = RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort, "default", "RemoteLogicsLoader").getLogics();
+        RemoteLogicsInterface logics = logics();
         String userName = "eadProvider:eadOAuth";
         OAuth2Authentication login = oauthLogin(userName, "eadoauth@example.com");
         assertRefused(logics, login);
@@ -144,6 +144,54 @@ public class ExternalApiDisabledIT {
 
         // right after the switch off : the login above left the server keeping the value that let registration in
         assertRefused(logics, oauthLogin("eadProvider:eadOAuthLater", "eadoauthlater@example.com"));
+    }
+
+    // an OAuth login finds an existing user by its e-mail, and writes its e-mail to a user, only when the provider
+    // confirms it : by email_verified = true, or by the provider's emailVerified setting when no email_verified is sent
+    @Test
+    public void anOAuthLoginFindsAUserByItsEMailOnlyWhenTheProviderVerifiesIt() throws Exception {
+        RemoteLogicsInterface logics = logics();
+        String localUser = "eadEmailLocal";
+        String email = "eademail@example.com";
+        noauth("LockedUser.luNewUser&p=" + localUser, "");
+        Assert.assertEquals(email, noauth("LockedUser.luSetEmail&p=" + localUser + "&p=" + email, ""));
+
+        assertRefused(logics, oauthLogin("eadProvider:eadVerifyNone", email));
+
+        AuthenticationToken byAttr = logics.authenticateUser(oauthLogin("eadProvider:eadVerifyTrue", email, Boolean.TRUE));
+        Assert.assertEquals(localUser, call("LockedUser.luLogin", "", "Authorization", "Bearer " + byAttr.string));
+        Assert.assertFalse(userExists("eadProvider:eadVerifyTrue"));
+
+        // email_verified is of the email attribute, not of Yandex's default_email
+        Map<String, Object> defaultEmail = new HashMap<>();
+        defaultEmail.put("default_email", email);
+        defaultEmail.put("email_verified", Boolean.TRUE);
+        assertRefused(logics, new OAuth2Authentication("eadProvider:eadVerifyDefault", "eadProvider", "secretKey", defaultEmail));
+
+        noauth("HttpRegistration.hrEmailVerified&p=eadProvider&p=true", "");
+        try {
+            assertRefused(logics, oauthLogin("eadProvider:eadVerifyFalse", email, Boolean.FALSE));
+
+            AuthenticationToken byProvider = logics.authenticateUser(oauthLogin("eadProvider:eadVerifyProvider", email));
+            Assert.assertEquals(localUser, call("LockedUser.luLogin", "", "Authorization", "Bearer " + byProvider.string));
+            Assert.assertFalse(userExists("eadProvider:eadVerifyProvider"));
+        } finally {
+            noauth("HttpRegistration.hrEmailVerified&p=eadProvider", "");
+        }
+
+        noauth("HttpRegistration.hrEnable", "");
+        try {
+            String unverifiedNew = "eadProvider:eadVerifyNew";
+            AuthenticationToken created = logics.authenticateUser(oauthLogin(unverifiedNew, email));
+            Assert.assertEquals(unverifiedNew, call("LockedUser.luLogin", "", "Authorization", "Bearer " + created.string));
+            Assert.assertEquals("none", noauth("HttpRegistration.hrEmail&p=" + unverifiedNew, ""));
+
+            String verifiedNew = "eadProvider:eadVerifyNewTrue", verifiedEmail = "eadverifynew@example.com";
+            logics.authenticateUser(oauthLogin(verifiedNew, verifiedEmail, Boolean.TRUE));
+            Assert.assertEquals(verifiedEmail, noauth("HttpRegistration.hrEmail&p=" + verifiedNew, ""));
+        } finally {
+            noauth("HttpRegistration.hrDisable", "");
+        }
     }
 
     // the navigator's settings give the web agent's token to an authenticated call, by the navigator the web client
@@ -294,19 +342,28 @@ public class ExternalApiDisabledIT {
         return Assert.assertThrows(RemoteInternalException.class, () -> navigator.executeNavigatorAction(requestIndex, -1, name, type, null)).getMessage();
     }
 
+    private static RemoteLogicsInterface logics() throws Exception {
+        return RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort, "default", "RemoteLogicsLoader").getLogics();
+    }
+
     // a navigator of its own, as a client makes one after the login
     private static RemoteNavigatorInterface navigator(AuthenticationToken token) throws Exception {
         NavigatorInfo info = new NavigatorInfo(new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
                 ExternalRequest.EMPTY), null, null, null, null, null, null, null, null, null,
                 BaseUtils.getPlatformVersion(), BaseUtils.getApiVersion());
-        return RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort, "default", "RemoteLogicsLoader")
-                .getLogics().createNavigator(token, info);
+        return logics().createNavigator(token, info);
     }
 
     // as the web client names a provider's user, and with the web client's secret
     private static OAuth2Authentication oauthLogin(String userName, String email) {
+        return oauthLogin(userName, email, null);
+    }
+
+    private static OAuth2Authentication oauthLogin(String userName, String email, Boolean emailVerified) {
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put("email", email);
+        if (emailVerified != null)
+            userInfo.put("email_verified", emailVerified);
         userInfo.put("name", "First Last");
         return new OAuth2Authentication(userName, "eadProvider", "secretKey", userInfo);
     }

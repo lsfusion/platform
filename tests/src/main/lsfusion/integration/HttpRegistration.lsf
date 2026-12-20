@@ -1,6 +1,6 @@
 MODULE HttpRegistration;
 
-REQUIRE Security;
+REQUIRE Security, Authentication;
 
 // registration switched off and on as an administrator does it, by the role of the self-registered users. Open to the
 // calls of ExternalApiAccessIT and ExternalApiDisabledIT, which are anonymous on a server that lets only an
@@ -13,6 +13,19 @@ hrEnable () {
     disableRole(userRoleSID('selfRegister')) <- NULL;
     APPLY;
 } @@noauth;
+
+// an OAuth provider's emailVerified setting, as an administrator sets or clears it in the users form, and a user's e-mail
+hrEmailVerified (STRING provider, BOOLEAN verified) {
+    IF auth(provider) THEN
+        emailVerified(auth(provider)) <- verified;
+    ELSE IF verified THEN
+        NEW oa = OAuth2 {
+            id(oa) <- provider;
+            emailVerified(oa) <- TRUE;
+        }
+    APPLY;
+} @@noauth;
+hrEmail (ISTRING login) { RETURN OVERRIDE email(customUserLogin(login)), 'none'; } @@noauth;
 
 // an action that opens itself to no call : what a server that lets in only what an action opens refuses
 hrNotOpened () {
