@@ -321,6 +321,16 @@ public class McpToolsIT {
         Assert.assertTrue(kinds.toString(), kinds.getJSONObject(kinds.length() - 2).getJSONObject("properties").has("base64"));
     }
 
+    // what the page's `note` names was said only in the output schema, which reaches no model - Claude Code sends a
+    // tool's name, description and input schema: `params` of both tools say it
+    @Test
+    public void theParamsOfEvalAndExecSayWhatAParameterPastThemGets() throws Exception {
+        for (String name : Arrays.asList("lsfusion_eval", "lsfusion_exec")) {
+            String params = tool(name).getJSONObject("inputSchema").getJSONObject("properties").getJSONObject("params").getString("description");
+            Assert.assertTrue(params, params.endsWith("A parameter past `params` is NULL; the page's answer names it in `note`."));
+        }
+    }
+
     // The server runs the script itself. Where the user works - in the navigator, or with `form` in a form - it is run
     // by the application's page: a `form` is refused here, whatever it is - the call is not run elsewhere -, and so is
     // the `context` the tool had; each after what is wrong with the call itself, which the page sends here to be told

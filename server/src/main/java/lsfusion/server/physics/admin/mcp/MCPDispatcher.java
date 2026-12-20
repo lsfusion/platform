@@ -649,6 +649,10 @@ public class MCPDispatcher {
                 .put("inputSchema", input);
     }
 
+    // what the page's `note` of an eval or an exec names, said where a model reads it - in `params`, which both tools have:
+    // the outputSchema, which describes `note`, reaches no model
+    private static final String UNREACHED_PARAMS = "A parameter past `params` is NULL; the page's answer names it in `note`.";
+
     private static JSONObject evalDescriptor() {
         int largeTextKiB = MCPBinaryContent.LARGE_TEXT_THRESHOLD_BYTES / 1024;
         int inlineBinKiB = MCPBinaryContent.MAX_INLINE_BINARY_BYTES / 1024;
@@ -674,7 +678,7 @@ public class MCPDispatcher {
                                                         .put(new JSONObject().put("required", new JSONArray().put("base64")))
                                                         .put(new JSONObject().put("required", new JSONArray().put("type"))
                                                                 .put("properties", new JSONObject().put("type", new JSONObject().put("const", "file")))))))))
-                                .put("description", "Values bound positionally to the parameters of `run(...)` (`params[0]` → first, ...), each a JSON value parsed by its parameter's class: a string; a number as the string of its digits (`21`, `21.0`, `2.1e1` are `\"21\"`); a boolean as `\"true\"` / `\"false\"`; an array or an object, JSON data, as its text; `null` as `NULL` (an empty file for a parameter of no class); a file as `{base64|text, fileName?, extension?}` — an object that has `text` or `base64`, or says `type: \"file\"`, is always a file, so such JSON data goes as a string; a file entry of `results[]` with its content as it is."))
+                                .put("description", "Values bound positionally to the parameters of `run(...)` (`params[0]` → first, ...), each a JSON value parsed by its parameter's class: a string; a number as the string of its digits (`21`, `21.0`, `2.1e1` are `\"21\"`); a boolean as `\"true\"` / `\"false\"`; an array or an object, JSON data, as its text; `null` as `NULL` (an empty file for a parameter of no class); a file as `{base64|text, fileName?, extension?}` — an object that has `text` or `base64`, or says `type: \"file\"`, is always a file, so such JSON data goes as a string; a file entry of `results[]` with its content as it is. " + UNREACHED_PARAMS))
                         .put("form", new JSONObject().put("type", "object")
                                 .put("properties", new JSONObject()
                                         .put("name", strProp("`Namespace.form`."))
@@ -703,7 +707,7 @@ public class MCPDispatcher {
                 "**Where the action runs** depends on who calls the tool; the rest of this description holds for both:\n" +
                 "  - over `/mcp` — on the server, in a session of its own, discarded at the call's end unless the action applies it; MESSAGE output goes to `messages`, and the action reads the call's HTTP request (below); an action meant for the user's interface (`@@ui`) is queued for it, not run, the answer empty; `form` is refused.\n" +
                 "  - by the application's page, a browser's AI agent — where the user works, under the user's access rights, as an action the user started: a form it shows opens in the user's browser, a `MESSAGE` or a dialog is shown to the user, and a call that waits for the user's answer, or takes long, answers before it is done, with an `operation`, whose answer lsfusion_operation gives; so no `messages` (return values with `RETURN`) and no HTTP request. Without `form`, in the navigator, a new session per call; with `form`, in the form `form` addresses, `{}` being the one the user is in, in the form's session with its unsaved changes, kept when the form applies them. A file's `url` is a link of the page, needing the user's session; a large text stays in `results[]`; no 16 MiB cap.\n" +
-                "The answer does not say where the action ran; only the page's may carry `note`.\n\n" +
+                "The answer does not say where the action ran.\n\n" +
                 "**Over `/mcp`**, the request's headers, cookies, body and URL reach the action through the properties `/eval` fills — `headers[name]`, `cookies[name]`, etc. `messages` has the MESSAGE / PRINT MESSAGE output, a plain `MESSAGE` as its text, another with its type's prefix (`WARN: `, `ERROR: `, `INFO: `, `LOG: `, `SUCCESS: `), at most " + MCPEvalTool.MAX_MESSAGES_COUNT + " entries / " + msgTotalKiB + " KiB / " + msgPerEntryKiB + " KiB each, the rest as a `\"... N more messages omitted\"` entry. A call's body is capped at 16 MiB, ~12 MiB of binary in base64.\n\n" +
                 "**Error path:** an action that threw answers an error — `isError`, the failure's text in `content` — with any `messages` beside; over `/mcp`, unlike the MCP defaults, with no `structuredContent` and `messages` at the result's top level.";
     }
@@ -719,7 +723,7 @@ public class MCPDispatcher {
         properties.remove("script");
         properties.put("action", strProp("The action's name, `Namespace.action` — with the classes of its parameters where the name alone names several: `Namespace.action[CLASS1,CLASS2]`. To open a form from the page's navigator, call lsfusion_client `{method: \"activate\", args: {element}}` with the navigator element's name and no `form`."));
         // the eval tool's description tells the parameters
-        undescribed(properties.getJSONObject("params")).put("description", "Values bound positionally to the action's parameters, parsed as `params` of `" + TOOL_EVAL + "` are: an object that has `text` or `base64`, or says `type: \"file\"`, is a file.");
+        undescribed(properties.getJSONObject("params")).put("description", "Values bound positionally to the action's parameters, parsed as `params` of `" + TOOL_EVAL + "` are: an object that has `text` or `base64`, or says `type: \"file\"`, is a file. " + UNREACHED_PARAMS);
         undescribed(properties.getJSONObject("form")).put("description", "The form to run in, as `form` of `" + TOOL_EVAL + "`: the address of ONE open form, or `{}`, the form the user is in; only where the application's page calls the tool, refused over `/mcp`.");
         input.put("required", new JSONArray().put("action"));
         return descriptor
