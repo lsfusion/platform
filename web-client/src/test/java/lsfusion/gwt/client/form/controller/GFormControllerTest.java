@@ -193,6 +193,7 @@ import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
 import lsfusion.gwt.client.form.object.table.grid.view.GPivot;
 import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
 import lsfusion.gwt.client.form.object.table.grid.view.GStateTableView;
+import lsfusion.gwt.client.form.property.cell.classes.GFilesDTO;
 import lsfusion.gwt.client.form.property.cell.classes.controller.FileCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.view.HTMLTextCellRenderer;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
@@ -4572,6 +4573,151 @@ public class GFormControllerTest extends GWTTestCase {
             inputServer.answer(2, false);
             finishTest();
         });
+    }
+
+    // a cell's file input whose answer arrives without transient user activation (~5 s after the user's click) asks in
+    // InputDialog instead of starting FileCellEditor in the cell (where click() on a detached <input type="file"> would
+    // be silently ignored and wedge the form in editing); the file chosen in the dialog continues the invocation
+    public void testACellFileInputWithoutActivationAsksInDialog() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        RowsForm rows = new RowsForm();
+        rows.form.sessionID = "cellFileNoAct" + (++changesForms);
+        rows.qty.hasChangeAction = true;
+        rows.qty.asyncExecMap = Collections.emptyMap();
+        ChangeServer edits = new ChangeServer(new GFormController(formsController(), null, formContainer(), rows.form, false, "cellFileNoAct", 0, null), rows.qty);
+        server = edits;
+        GFormController controller = edits.controller;
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        FlowPanel host = new FlowPanel();
+        RootPanel.get().add(host);
+        try {
+            panel.place("i.qty", rows.one, rows.qty, host.getElement());
+            ActionOrPropertyPanelValue cell = rowValue(rowRenderer(panel, rows.qty, rows.one));
+            EventHandler handler = new EventHandler(Event.as(Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
+            controller.syncExecutePropertyEventAction(cell, handler, rows.qty, rows.one, null, GEditBindingMap.CHANGE, GEventSource.EDIT, index -> {});
+            assertEquals(1, edits.actions.size());
+
+            Element[] clickedOnAnswer = new Element[1];
+            JsniTestSupport.withUserActivation(Boolean.FALSE, () ->
+                    clickedOnAnswer[0] = JsniTestSupport.captureFileInputClick(() ->
+                            edits.answer(0, true, new GRequestUserInputAction(fileType, null, false, false, null, null, null))));
+            assertNull(clickedOnAnswer[0]);
+            assertFalse(controller.isEditing());
+            assertTrue(hasFileInputDialog());
+
+            Element chosenInput = JsniTestSupport.captureFileInputClick(() ->
+                    assertTrue(clickModalButton(ClientMessages.Instance.get().chooseFile())));
+            assertNotNull(chosenInput);
+            assertEquals("file", chosenInput.getAttribute("type"));
+
+            selectFileWithStubbedUpload(chosenInput, "report.txt");
+            assertFalse(hasFileInputDialog());
+            assertFalse(controller.isEditing());
+            assertEquals(2, edits.actions.size());
+            ContinueInvocation continuation = (ContinueInvocation) edits.actions.get(1);
+            GUserInputResult result = (GUserInputResult) continuation.actionResult;
+            assertFalse(result.isCanceled());
+            assertEquals("report.txt", ((GFilesDTO) PValue.getValue(result.getPValue())).fileName);
+            edits.answer(1, false);
+        } finally {
+            if (controller.isEditing())
+                controller.cancelEditing(CancelReason.FORCED);
+            hideModals();
+            RootPanel.get().remove(host);
+        }
+    }
+
+    // ... while with transient user activation still active, a cell's file input runs FileCellEditor in the cell as before
+    public void testACellFileInputWithActivationUsesCellEditor() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        RowsForm rows = new RowsForm();
+        rows.form.sessionID = "cellFileAct" + (++changesForms);
+        rows.qty.hasChangeAction = true;
+        rows.qty.asyncExecMap = Collections.emptyMap();
+        ChangeServer edits = new ChangeServer(new GFormController(formsController(), null, formContainer(), rows.form, false, "cellFileAct", 0, null), rows.qty);
+        server = edits;
+        GFormController controller = edits.controller;
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        FlowPanel host = new FlowPanel();
+        RootPanel.get().add(host);
+        try {
+            panel.place("i.qty", rows.one, rows.qty, host.getElement());
+            ActionOrPropertyPanelValue cell = rowValue(rowRenderer(panel, rows.qty, rows.one));
+            EventHandler handler = new EventHandler(Event.as(Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
+            controller.syncExecutePropertyEventAction(cell, handler, rows.qty, rows.one, null, GEditBindingMap.CHANGE, GEventSource.EDIT, index -> {});
+            assertEquals(1, edits.actions.size());
+
+            Element[] clickedOnAnswer = new Element[1];
+            JsniTestSupport.withUserActivation(Boolean.TRUE, () ->
+                    clickedOnAnswer[0] = JsniTestSupport.captureFileInputClick(() ->
+                            edits.answer(0, true, new GRequestUserInputAction(fileType, null, false, false, null, null, null))));
+            assertNotNull(clickedOnAnswer[0]);
+            assertEquals("file", clickedOnAnswer[0].getAttribute("type"));
+            assertTrue(controller.isEditing());
+            assertFalse(hasFileInputDialog());
+
+            selectFileWithStubbedUpload(clickedOnAnswer[0], "direct.txt");
+            assertFalse(controller.isEditing());
+            assertEquals(2, edits.actions.size());
+            ContinueInvocation continuation = (ContinueInvocation) edits.actions.get(1);
+            GUserInputResult result = (GUserInputResult) continuation.actionResult;
+            assertFalse(result.isCanceled());
+            assertEquals("direct.txt", ((GFilesDTO) PValue.getValue(result.getPValue())).fileName);
+            edits.answer(1, false);
+        } finally {
+            if (controller.isEditing())
+                controller.cancelEditing(CancelReason.FORCED);
+            hideModals();
+            RootPanel.get().remove(host);
+        }
+    }
+
+    private static native boolean hasFileInputDialog() /*-{
+        return !!$doc.querySelector('.modal-content .dialog-input-file-drop');
+    }-*/;
+
+    private static native boolean clickModalButton(String text) /*-{
+        var dialogs = $doc.querySelectorAll('.modal-content');
+        for (var i = dialogs.length - 1; i >= 0; i--) {
+            var buttons = dialogs[i].querySelectorAll('button');
+            for (var j = 0; j < buttons.length; j++)
+                if (buttons[j].textContent === text) {
+                    buttons[j].click();
+                    return true;
+                }
+        }
+        return false;
+    }-*/;
+
+    private static native void selectFileWithStubbedUpload(Element input, String fileName) /*-{
+        var origXHR = window.XMLHttpRequest, origFormData = window.FormData;
+        window.FormData = function () { this.append = function () {}; };
+        window.XMLHttpRequest = function () {
+            var loadHandler;
+            this.upload = { addEventListener: function () {} };
+            this.addEventListener = function (type, fn) { if (type === 'load') loadHandler = fn; };
+            this.open = function () {};
+            this.status = 200;
+            this.responseText = '';
+            this.send = function () { if (loadHandler) loadHandler(); };
+        };
+        try {
+            input.onchange.call({ files: [{ name: fileName, size: 4 }] });
+        } finally {
+            window.XMLHttpRequest = origXHR;
+            window.FormData = origFormData;
+        }
+    }-*/;
+
+    private static void hideModals() {
+        RootPanel root = RootPanel.get();
+        for (int i = root.getWidgetCount() - 1; i >= 0; i--)
+            if (root.getWidget(i) instanceof lsfusion.gwt.client.base.view.DialogModalWindow)
+                ((lsfusion.gwt.client.base.view.DialogModalWindow) root.getWidget(i)).hide();
     }
 
     private static native boolean enterInInputDialog(String text, String buttonText) /*-{

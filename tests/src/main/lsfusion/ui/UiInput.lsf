@@ -1,8 +1,8 @@
 MODULE UiInput;
 
-REQUIRE TestUtils;
+REQUIRE TestUtils, Utils;
 
-// the action UiInputIT answers in the browser, and the action it checks the answer with
+// the actions UiInputIT answers in the browser, and the action it checks the answer with
 
 uiInputAnswer = DATA STRING[100] ();
 
@@ -13,8 +13,22 @@ uiInputAsk 'Ask' () {
     }
 }
 
+uiInputAskFileSlowFlag = DATA LOCAL BOOLEAN ();
+uiInputAskFileSlow 'Ask file after delay' () {
+    uiInputAskFileSlowFlag() <- TRUE;
+    sleep(6000);
+    // IF with no ELSE keeps the input dynamic so it reaches the client in GRequestUserInputAction after sleep(6000)
+    IF uiInputAskFileSlowFlag() THEN
+        INPUT f = FILE DO {
+            fileToString(f);
+            uiInputAnswer() <- STRING[100](resultString());
+        } ELSE
+            uiInputAnswer() <- 'cancelled';
+    APPLY;
+}
+
 FORM uiInputDialog 'Input dialog'
-    PROPERTIES() uiInputAsk
+    PROPERTIES() uiInputAsk, uiInputAskFileSlow
 ;
 
 NAVIGATOR {
