@@ -1271,12 +1271,15 @@ public class DBManager extends LogicsManager implements InitializingBean {
         }
     }
 
-    private static class StrongValueRef<V> {
-        public V values;
-        public boolean obsolete;
-        public boolean finished;
+    private static class StrongValueRef<K, V> {
+        // the map keeps the key weakly, and a read makes it afresh : it's the only strong value to keep it from garbage collected
+        public final K param;
+        public V values; // published by the volatile write to finished
+        public volatile boolean obsolete;
+        public volatile boolean finished;
 
-        public StrongValueRef() {
+        public StrongValueRef(K param) {
+            this.param = param;
         }
     }
 
@@ -1346,18 +1349,18 @@ public class DBManager extends LogicsManager implements InitializingBean {
     }
 
     private static class StrongFlushedCache<K, V> implements FlushedCache<K, V> {
-        private final LRUWWEVSMap<ActionOrProperty<?>, K, StrongValueRef<V>> valueCache;
+        private final LRUWWEVSMap<ActionOrProperty<?>, K, StrongValueRef<K, V>> valueCache;
 
         public StrongFlushedCache(LRUUtil.Strategy expireStrategy) {
             valueCache = new LRUWWEVSMap<>(expireStrategy);
         }
 
         public V proceed(ActionOrProperty property, K param, SQLCallable<V> function) throws SQLException, SQLHandledException {
-            StrongValueRef<V> valueRef = valueCache.get(property, param);
+            StrongValueRef<K, V> valueRef = valueCache.get(property, param);
             if(valueRef != null && !valueRef.obsolete && valueRef.finished)
                 return valueRef.values;
 
-            valueRef = new StrongValueRef<>();
+            valueRef = new StrongValueRef<>(param);
             valueCache.put(property, param, valueRef);
 
             valueRef.values = function.call();
@@ -1367,7 +1370,7 @@ public class DBManager extends LogicsManager implements InitializingBean {
         }
 
         public void flush(ActionOrProperty property, K keys) {
-            StrongValueRef<V> strongValueRef = valueCache.get(property, keys);
+            StrongValueRef<K, V> strongValueRef = valueCache.get(property, keys);
             if (strongValueRef != null) {
                 strongValueRef.obsolete = true;
             }
