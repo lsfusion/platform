@@ -3887,8 +3887,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     // suggestions for an INPUT asked on this form with no cell to enter it in (InputDialog): the server takes the list
-    // of the input it waits for (FormInstance.getAsyncValues, ServerResponse.INPUT), so the request names no property
-    // and no row
+    // of the input it waits for (FormInstance.getInputAsyncValues), so the request names no property and no row
     public void getInputAsyncValues(String value, AsyncCallback<GAsyncResult> callback) {
         dispatcher.getInputAsyncValues(index -> new GetPriorityAsyncValues(-1, GGroupObjectValue.EMPTY, ServerResponse.INPUT, value, index, 0), callback);
     }

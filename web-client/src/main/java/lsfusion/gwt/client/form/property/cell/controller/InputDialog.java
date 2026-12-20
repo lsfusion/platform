@@ -28,7 +28,6 @@ import lsfusion.gwt.client.form.event.GKeyStroke;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
-import lsfusion.gwt.client.form.property.async.GInputList;
 import lsfusion.gwt.client.form.property.cell.classes.controller.CustomReplaceCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.controller.FileCellEditor;
 import lsfusion.gwt.client.form.property.cell.classes.controller.RequestEmbeddedCellEditor;
@@ -74,10 +73,7 @@ public class InputDialog extends DialogModalWindow implements EditManager {
 
         this.property = createProperty(action.readType);
         this.host = new EditorHost(Document.get().createDivElement());
-        // a navigator input has no async-values RPC yet: omit the list so SuggestBox does not open an empty
-        // loading dropdown or reject typed values client-side
-        GInputList inputList = asyncValues != null ? action.inputList : null;
-        this.editor = RequestValueCellEditor.create(this, property, action.readType, inputList, action.inputListActions, host, action.multipleInput, action.customChangeFunction);
+        this.editor = RequestValueCellEditor.create(this, property, action.readType, action.inputList, action.inputListActions, host, action.multipleInput, action.customChangeFunction);
         if (editor != null) {
             buildEditorBody();
             if (editor.hasCommitValue())
@@ -218,8 +214,7 @@ public class InputDialog extends DialogModalWindow implements EditManager {
 
     @Override
     public void getAsyncValues(String value, AsyncCallback<GFormController.GAsyncResult> callback) {
-        if (asyncValues != null)
-            asyncValues.accept(value, callback);
+        asyncValues.accept(value, callback);
     }
 
     @Override

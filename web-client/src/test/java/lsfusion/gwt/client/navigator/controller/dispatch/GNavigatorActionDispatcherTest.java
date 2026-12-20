@@ -3,22 +3,29 @@ package lsfusion.gwt.client.navigator.controller.dispatch;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
+import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.google.gwt.user.client.ui.RootPanel;
 import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GClientWebAction;
 import lsfusion.gwt.client.action.GRequestUserInputAction;
+import lsfusion.gwt.client.base.GAsync;
 import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
+import lsfusion.gwt.client.base.result.ListResult;
+import lsfusion.gwt.client.base.view.DialogModalWindow;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GStringType;
+import lsfusion.gwt.client.controller.remote.action.BaseAction;
 import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.GetNavigatorAsyncValues;
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
@@ -39,6 +46,7 @@ import lsfusion.gwt.client.navigator.window.GAbstractWindow;
 import lsfusion.gwt.client.navigator.window.GCustomWindowNavigator;
 import lsfusion.gwt.client.navigator.window.GNavigatorWindow;
 import lsfusion.gwt.client.navigator.window.view.WindowsController;
+import lsfusion.gwt.client.view.MainFrame;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,6 +54,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 // activate(canonicalName) of the navigator's controller does what clicking the element does, so it refuses what the
 // navigator does not show: an element hidden by its SHOWIF, or one in a folder hidden by its own
@@ -56,9 +65,11 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
     private GNavigatorController navigator;
     private GNavigatorElement folder, users;
     private GNavigatorActionDispatcher dispatcher;
+    private NavigatorDispatchAsync pageQueue;
 
     @Override protected void gwtSetUp() {
         JsniTestSupport.installMapDelete();
+        pageQueue = MainFrame.navigatorDispatchAsync;
         navigator = new GNavigatorController(null) {
             @Override public Long activate(GNavigatorElement element, NativeEvent event) { activated.add(element); return null; }
             @Override public void updateVisibility(Map<GAbstractWindow, Boolean> visibleWindows) { }
@@ -68,6 +79,14 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         users = element(new GNavigatorAction(), "Test.users", folder);
         navigator.setRoot(root);
         dispatcher = new GNavigatorActionDispatcher(null, navigator); // gives the navigator its controller
+    }
+
+    @Override protected void gwtTearDown() {
+        MainFrame.navigatorDispatchAsync = pageQueue;
+        RootPanel root = RootPanel.get();
+        for (int i = root.getWidgetCount() - 1; i >= 0; i--)
+            if (root.getWidget(i) instanceof DialogModalWindow)
+                ((DialogModalWindow) root.getWidget(i)).hide();
     }
     private static GNavigatorElement element(GNavigatorElement element, String canonicalName, GNavigatorElement parent) {
         element.canonicalName = canonicalName;
@@ -202,8 +221,7 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         assertTrue(activated.isEmpty());
     }
 
-    // an INPUT asked in the navigator opens InputDialog and sends the entered value (or canceled) back to the server;
-    // a LIST input shows no suggestions in the navigator and still lets the user enter and commit a value
+    // an INPUT asked in the navigator opens InputDialog and sends the entered value (or canceled) back to the server
     public void testAnInputAsksInDialog() {
         JsniTestSupport.installResizeObserver();
         JsniTestSupport.installPageSetup();
@@ -228,19 +246,69 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         assertEquals("from navigator", PValue.getStringValue(first.getPValue()));
 
         inputDispatcher.dispatchServerResponse(new ServerResponseResult(
-                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null,
-                        new GInputList(GCompletionType.STRICT, null), null) }, 2, true), null, null);
-        assertTrue(enterInDialog("manual", ClientMessages.Instance.get().ok()));
-        assertEquals(2, continued.size());
-        GUserInputResult second = (GUserInputResult) continued.get(1);
-        assertFalse(second.isCanceled());
-        assertEquals("manual", PValue.getStringValue(second.getPValue()));
-
-        inputDispatcher.dispatchServerResponse(new ServerResponseResult(
-                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null, null, null) }, 3, true), null, null);
+                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null, null, null) }, 2, true), null, null);
         assertTrue(enterInDialog("", ClientMessages.Instance.get().cancel()));
-        assertEquals(3, continued.size());
-        assertSame(GUserInputResult.canceled, continued.get(2));
+        assertEquals(2, continued.size());
+        assertSame(GUserInputResult.canceled, continued.get(1));
+    }
+
+    // a LIST input asked in the navigator sends GetNavigatorAsyncValues (initial and on typing, with monotonic index)
+    // and commits a picked suggestion, including for a strict (object) list
+    public void testAnInputListAsksNavigatorAsyncValuesAndCommitsPickedSuggestion() {
+        JsniTestSupport.installResizeObserver();
+        JsniTestSupport.installPageSetup();
+        GFormControllerTest.installPageHelpers();
+
+        List<BaseAction<?>> sent = new ArrayList<>();
+        List<AsyncCallback<ListResult>> answers = new ArrayList<>();
+        MainFrame.navigatorDispatchAsync = new NavigatorDispatchAsync(null) {
+            @Override
+            protected <A extends BaseAction<R>, R extends net.customware.gwt.dispatch.shared.Result> void gwtExecute(A action, Supplier<Integer> priority, Object id, AsyncCallback<R> callback) {
+                sent.add(action);
+                answers.add((AsyncCallback<ListResult>) callback);
+            }
+        };
+
+        List<Object> continued = new ArrayList<>();
+        GNavigatorActionDispatcher inputDispatcher = new GNavigatorActionDispatcher(null, navigator) {
+            @Override
+            protected void onServerInvocationResponse(ServerResponseResult response) {}
+            @Override
+            protected void continueServerInvocation(long requestIndex, Object actionResult, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
+                continued.add(actionResult);
+            }
+        };
+
+        GStringType stringType = new GStringType(new GExtInt(50), false, false);
+        inputDispatcher.dispatchServerResponse(new ServerResponseResult(
+                new GAction[] { new GRequestUserInputAction(stringType, null, false, false, null,
+                        new GInputList(GCompletionType.STRICT, null), null) }, 1, true), null, null);
+
+        assertEquals(1, sent.size());
+        GetNavigatorAsyncValues first = (GetNavigatorAsyncValues) sent.get(0);
+        assertEquals("", first.value);
+        assertEquals(0, first.index);
+        answers.get(0).onSuccess(new ListResult(new ArrayList<>(Arrays.asList(
+                new GAsync("Alpha", "Alpha", null), new GAsync("Beta", "Beta", null)))));
+
+        assertTrue(typeInDialog("Be"));
+        assertEquals(2, sent.size());
+        GetNavigatorAsyncValues second = (GetNavigatorAsyncValues) sent.get(1);
+        assertEquals("Be", second.value);
+        assertEquals(1, second.index);
+        answers.get(1).onSuccess(new ListResult(new ArrayList<>(Collections.singletonList(
+                new GAsync("Beta", "Beta", null)))));
+
+        assertTrue(GFormControllerTest.clickSuggestion("Beta"));
+
+        delayTestFinish(5000);
+        JsniTestSupport.later(this::reportUncaughtException, () -> {
+            assertEquals(1, continued.size());
+            GUserInputResult result = (GUserInputResult) continued.get(0);
+            assertFalse(result.isCanceled());
+            assertEquals("Beta", PValue.getStringValue(result.getPValue()));
+            finishTest();
+        });
     }
 
     private static native boolean enterInDialog(String text, String buttonText) /*-{
@@ -256,6 +324,19 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
                     buttons[j].click();
                     return true;
                 }
+        }
+        return false;
+    }-*/;
+
+    private static native boolean typeInDialog(String text) /*-{
+        var dialogs = $doc.querySelectorAll('.modal-content');
+        for (var i = dialogs.length - 1; i >= 0; i--) {
+            var input = dialogs[i].querySelector('input, textarea');
+            if (!input)
+                continue;
+            input.value = text;
+            input.dispatchEvent(new $wnd.KeyboardEvent('keyup', { bubbles: true, cancelable: true }));
+            return true;
         }
         return false;
     }-*/;

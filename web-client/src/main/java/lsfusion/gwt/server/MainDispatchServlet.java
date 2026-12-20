@@ -84,6 +84,7 @@ public class MainDispatchServlet extends net.customware.gwt.dispatch.server.stan
         registry.addHandler(new ThrowInNavigatorActionHandler(this));
         registry.addHandler(new GetRemoteNavigatorActionMessageHandler(this));
         registry.addHandler(new GetRemoteNavigatorActionMessageListHandler(this));
+        registry.addHandler(new GetNavigatorAsyncValuesHandler(this));
         registry.addHandler(new InterruptNavigatorHandler(this));
 
         //form

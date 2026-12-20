@@ -87,8 +87,8 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
     @Override
     public Object execute(GRequestUserInputAction action) {
         // the navigator has no cell to ask for a value in - what asks for it is a navigator action or a call of its
-        // controller: ask the user in a modal dialog hosting the editor of the input's type (no LIST suggestions yet)
-        return requestUserInput(action, null);
+        // controller: ask the user in a modal dialog hosting the editor of the input's type
+        return requestUserInput(action, navigatorController::getInputAsyncValues);
     }
 
     @Override

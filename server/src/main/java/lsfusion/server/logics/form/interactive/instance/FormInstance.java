@@ -1669,6 +1669,39 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         Settings settings = Settings.get();
         return list instanceof InputPropertyValueList && value.length() <= settings.getAsyncValuesTooShortThreshold() && !mode.isObjects() && !((InputPropertyValueList<P>)list).getInterfaceCost().rows.less(new Stat(settings.getAsyncValuesTooShortDataCompletionCount()));
     }
+    public static Async[] getInputAsyncValues(String value, int neededCount, Supplier<Boolean> optimisticRun, ExecutionStack stack, FormEnvironment<?> formEnv) throws SQLException, SQLHandledException {
+        InputValueList<?> listProperty;
+        AsyncMode asyncMode;
+        QueryEnvironment queryEnv;
+        InputContext<?> inputContext = ThreadLocalContext.lockInputContext();
+        try {
+            if (inputContext == null) // recheck
+                return new Async[] {Async.CANCELED};
+
+            listProperty = inputContext.list;
+            asyncMode = AsyncMapInput.getAsyncMode(inputContext.strict);
+
+            if (checkAsyncLength(listProperty, value, asyncMode))
+                return new Async[] {Async.NEEDMORE};
+
+            if (!inputContext.newSession)
+                for (Property<?> changeProp : listProperty.getChangeProps())
+                    if (changeProp.hasChanges(inputContext.context.getModifier()))
+                        return convertPropertyAsyncs(null, getAsyncValues(listProperty, inputContext.context, value, neededCount, asyncMode));
+
+            queryEnv = formEnv != null ? formEnv.getInstance().getQueryEnv() : inputContext.context.getQueryEnv();
+        } finally {
+            ThreadLocalContext.unlockInputContext();
+        }
+
+        // we need synchronized recheck to synchronously set the cancelable thread and check that this is the last request
+        // this way we'll guarantee that there is always one global request running (a single local one is guaranteed by regular local requests synchronization)
+        if (!optimisticRun.get())
+            return new Async[] {Async.CANCELED};
+
+        return convertPropertyAsyncs(null, inputContext.context.getDbManager().getAsyncValues(listProperty, queryEnv, stack, formEnv, value, neededCount, asyncMode));
+    }
+
     public <P extends PropertyInterface, X extends PropertyInterface> Async[] getAsyncValues(PropertyDrawInstance<P> propertyDraw, ImMap<ObjectInstance, ? extends ObjectValue> keys, String actionSID, String value, int neededCount, boolean optimistic, Supplier<Boolean> optimisticRun, FormInstanceContext context, ExecutionStack stack) throws SQLException, SQLHandledException {
         InputValueList<X> listProperty;
         AsyncDataConverter<X> converter;
@@ -1678,24 +1711,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         FormEnvironment formEnv = new FormEnvironment(null, propertyDraw, this);
         if (actionSID.equals(INPUT)) {
             assert optimistic;
-            InputContext<?> inputContext = ThreadLocalContext.lockInputContext();
-            try {
-                if (inputContext == null) // recheck
-                    return new Async[] {Async.CANCELED};
-
-                listProperty = (InputValueList<X>) inputContext.list;
-                converter = null;
-                asyncMode = AsyncMapInput.getAsyncMode(inputContext.strict);
-
-                if(checkAsyncLength(listProperty, value, asyncMode))
-                    return new Async[] {Async.NEEDMORE};
-
-                for(Property<X> changeProp : listProperty.getChangeProps())
-                    if (!inputContext.newSession && changeProp.hasChanges(inputContext.context.getModifier()))
-                        return convertPropertyAsyncs(converter, getAsyncValues(listProperty, inputContext.context, value, neededCount, asyncMode));
-            } finally {
-                ThreadLocalContext.unlockInputContext();
-            }
+            return getInputAsyncValues(value, neededCount, optimisticRun, stack, formEnv);
         } else {
             Result<String> rValue = new Result<>(value);
             PropertyDrawInstance.AsyncValueList<X> valueList = (PropertyDrawInstance.AsyncValueList<X>) propertyDraw.getAsyncValueList(actionSID, rValue, context, this, keys);

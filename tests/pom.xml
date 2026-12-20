@@ -90,6 +90,7 @@
                         <exclude>**/LockedUserIT.java</exclude>
                         <exclude>**/LazyNoWaitIT.java</exclude>
                         <exclude>**/ExternalApiDisabledIT.java</exclude>
+                        <exclude>**/NavigatorAsyncValuesIT.java</exclude>
                         <exclude>**/PasswordResetIT.java</exclude>
                     </excludes>
                 </configuration>
@@ -184,6 +185,7 @@
                                 <exclude>**/LockedUserIT.java</exclude>
                                 <exclude>**/LazyNoWaitIT.java</exclude>
                                 <exclude>**/ExternalApiDisabledIT.java</exclude>
+                                <exclude>**/NavigatorAsyncValuesIT.java</exclude>
                                 <exclude>**/PasswordResetIT.java</exclude>
                             </excludes>
                             <systemPropertyVariables>

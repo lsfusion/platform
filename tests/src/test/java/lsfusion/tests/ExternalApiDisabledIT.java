@@ -1,6 +1,5 @@
 package lsfusion.tests;
 
-import lsfusion.base.BaseUtils;
 import lsfusion.base.remote.RMIUtils;
 import lsfusion.interop.action.ClientAction;
 import lsfusion.interop.action.ConfirmClientAction;
@@ -12,17 +11,12 @@ import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
-import lsfusion.interop.connection.ComputerInfo;
-import lsfusion.interop.connection.ConnectionInfo;
-import lsfusion.interop.connection.UserInfo;
 import lsfusion.interop.connection.authentication.OAuth2Authentication;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
-import lsfusion.interop.navigator.NavigatorInfo;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
 import lsfusion.interop.session.ExternalRequest;
-import lsfusion.interop.session.SessionInfo;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Assert;
@@ -230,7 +224,7 @@ public class ExternalApiDisabledIT {
 
     // as the web client reads it after the login, by a navigator of its own
     private static String navigatorAgentToken(AuthenticationToken token) throws Exception {
-        RemoteNavigatorInterface navigator = navigator(token);
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, token);
         try {
             return LogicsSessionObject.getClientSettings(ExternalRequest.EMPTY, navigator, null).webAgentToken;
         } finally {
@@ -244,7 +238,7 @@ public class ExternalApiDisabledIT {
     @Test
     public void aNavigatorRunsAnActionByItsNameOnlyThroughItsController() throws Exception {
         String token = noauth("HttpRoleSettings.hrsUser&p=eadNavigatorUser", "");
-        RemoteNavigatorInterface navigator = navigator(new AuthenticationToken(token));
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(token));
         try {
             Assert.assertNull(exec(navigator, 0, "SystemEvents.onClientStartedApply[]"));
             Assert.assertNull(exec(navigator, 1, "SystemEvents.toggleLogsPinMode[]"));
@@ -271,7 +265,7 @@ public class ExternalApiDisabledIT {
         int runs = Integer.parseInt(noauth("HttpNavigatorAction.hnaReadRuns", ""));
         call("HttpExtendCode.hecSetBroken&p=" + URLEncoder.encode(code, StandardCharsets.UTF_8), "", "Authorization", "Bearer " + token);
         try {
-            RemoteNavigatorInterface navigator = navigator(new AuthenticationToken(token));
+            RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(token));
             try {
                 ServerResponse question = navigator.eval(0, -1, "ASK 'Run?' DO HttpNavigatorAction.hnaRun();", true, new Object[0], null);
                 Assert.assertTrue(question.resumeInvocation);
@@ -303,7 +297,7 @@ public class ExternalApiDisabledIT {
     public void theUIGuestRunsTheClientsOwnCalls() throws Exception {
         noauth("HttpClientSettings.hcsEnableUI&p=2", "");
         try {
-            RemoteNavigatorInterface navigator = navigator(AuthenticationToken.ANONYMOUS);
+            RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, AuthenticationToken.ANONYMOUS);
             try {
                 Assert.assertNull(exec(navigator, 0, "SystemEvents.onClientStartedApply[]"));
                 Assert.assertNull(exec(navigator, 1, "SystemEvents.toggleLogsPinMode[]"));
@@ -344,14 +338,6 @@ public class ExternalApiDisabledIT {
 
     private static RemoteLogicsInterface logics() throws Exception {
         return RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort, "default", "RemoteLogicsLoader").getLogics();
-    }
-
-    // a navigator of its own, as a client makes one after the login
-    private static RemoteNavigatorInterface navigator(AuthenticationToken token) throws Exception {
-        NavigatorInfo info = new NavigatorInfo(new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
-                ExternalRequest.EMPTY), null, null, null, null, null, null, null, null, null,
-                BaseUtils.getPlatformVersion(), BaseUtils.getApiVersion());
-        return logics().createNavigator(token, info);
     }
 
     // as the web client names a provider's user, and with the web client's secret

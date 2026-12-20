@@ -661,6 +661,12 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
     }
 
     @Override
+    public byte[] getAsyncValues(String value, int asyncIndex) throws RemoteException {
+        return executeAsyncValues(-1, 0, value, asyncIndex,
+                (actualValue, optimistic, optimisticRun) -> FormInstance.getInputAsyncValues(actualValue, Settings.get().getAsyncValuesNeededCount(), optimisticRun, getStack(), null));
+    }
+
+    @Override
     protected ServerResponse prepareResponse(long requestIndex, List<ClientAction> pendingActions, ExecutionStack stack, boolean forceLocalEvents, boolean paused) {
         if (!paused && getInvocationsCount() <= 1)
             pendingActions.add(0, getNavigatorChangesAction());

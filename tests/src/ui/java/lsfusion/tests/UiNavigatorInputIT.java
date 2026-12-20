@@ -136,6 +136,34 @@ public class UiNavigatorInputIT extends UiTest {
         check("UiNavigatorInput.uiNavigatorInputCheck", dropAttempt, droppedText);
     }
 
+    @Test
+    public void aNavigatorListAndObjectInputSuggestAndCommitPickedValue() throws Exception {
+        String tag = "opt" + System.nanoTime();
+        String apple = tag + " apple";
+        String apricot = tag + " apricot";
+        String banana = tag + " banana";
+        exec("UiNavigatorInput.uiNavigatorInputSeedOption", apple);
+        exec("UiNavigatorInput.uiNavigatorInputSeedOption", apricot);
+        exec("UiNavigatorInput.uiNavigatorInputSeedOption", banana);
+
+        pickSuggestion("UiNavigatorInput.uiNavigatorInputAskList", "list-" + tag, tag + " apr", apricot);
+        pickSuggestion("UiNavigatorInput.uiNavigatorInputAskObject", "obj-" + tag, tag + " ban", banana);
+    }
+
+    // the navigator's action asks for a value, the one suggested for the text is picked and answers it
+    private void pickSuggestion(String action, String attempt, String text, String value) throws Exception {
+        exec("UiNavigatorInput.uiNavigatorInputSeed", attempt);
+        open(FOLDER, action);
+        Locator dialog = inputDialog();
+        dialog.locator("input").pressSequentially(text);
+        Locator suggestion = page.locator(".lsf-dropdown:visible .dropdown-item");
+        assertThat(suggestion).hasCount(1);
+        assertThat(suggestion).hasText(value);
+        suggestion.click();
+        assertThat(dialog).hasCount(0);
+        check("UiNavigatorInput.uiNavigatorInputCheck", attempt, value);
+    }
+
     private Locator inputDialog() {
         return page.locator(".modal-content");
     }

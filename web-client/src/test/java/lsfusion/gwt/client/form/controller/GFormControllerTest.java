@@ -4883,7 +4883,7 @@ public class GFormControllerTest extends GWTTestCase {
         return false;
     }-*/;
 
-    private static native boolean clickSuggestion(String text) /*-{
+    public static native boolean clickSuggestion(String text) /*-{
         var items = $doc.querySelectorAll('.dropdown-item');
         for (var i = 0; i < items.length; i++)
             if (items[i].textContent === text) {

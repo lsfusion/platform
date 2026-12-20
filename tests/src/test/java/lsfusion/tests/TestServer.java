@@ -1,5 +1,17 @@
 package lsfusion.tests;
 
+import lsfusion.base.BaseUtils;
+import lsfusion.base.remote.RMIUtils;
+import lsfusion.interop.connection.AuthenticationToken;
+import lsfusion.interop.connection.ComputerInfo;
+import lsfusion.interop.connection.ConnectionInfo;
+import lsfusion.interop.connection.UserInfo;
+import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
+import lsfusion.interop.navigator.NavigatorInfo;
+import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
+import lsfusion.interop.session.ExternalRequest;
+import lsfusion.interop.session.SessionInfo;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -116,6 +128,15 @@ class TestServer {
     static HttpResponse<String> get(int port, String path) throws Exception {
         return HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).timeout(Duration.ofMinutes(1)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
+    }
+
+    // a navigator of its own, as a client makes one after the login
+    static RemoteNavigatorInterface navigator(int rmiPort, AuthenticationToken token) throws Exception {
+        NavigatorInfo info = new NavigatorInfo(new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
+                ExternalRequest.EMPTY), null, null, null, null, null, null, null, null, null,
+                BaseUtils.getPlatformVersion(), BaseUtils.getApiVersion());
+        return RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort, "default", "RemoteLogicsLoader")
+                .getLogics().createNavigator(token, info);
     }
 
     // all open at once : taken one by one, each closed before the next is opened, two of them could get the same port.

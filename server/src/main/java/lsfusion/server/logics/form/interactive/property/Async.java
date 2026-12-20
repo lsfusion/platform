@@ -1,12 +1,14 @@
 package lsfusion.server.logics.form.interactive.property;
 
+import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.form.interactive.changed.FormChanges;
-import lsfusion.server.logics.form.interactive.controller.remote.serialization.FormInstanceContext;
+import lsfusion.server.logics.form.interactive.controller.remote.serialization.ConnectionContext;
 import lsfusion.server.logics.form.interactive.instance.object.ObjectInstance;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
@@ -39,10 +41,23 @@ public class Async {
 //        return displayString.hashCode() * 31 + rawString.hashCode();
     }
 
-    public void serialize(FormInstanceContext context, DataOutputStream dataStream) throws IOException {
+    public void serialize(ConnectionContext context, DataOutputStream dataStream) throws IOException {
         FormChanges.serializeConvertFileValue(displayString, dataStream, context);
         FormChanges.serializeConvertFileValue(rawString, dataStream, context);
         serializeKey(dataStream, key);
+    }
+
+    public static byte[] serialize(ConnectionContext context, Async[] asyncs) {
+        try {
+            ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+            DataOutputStream dataStream = new DataOutputStream(outStream);
+            dataStream.writeInt(asyncs.length);
+            for (Async async : asyncs)
+                async.serialize(context, dataStream);
+            return outStream.toByteArray();
+        } catch (Exception e) {
+            throw Throwables.propagate(e);
+        }
     }
 
     public static void serializeKey(DataOutputStream outStream, Object key) throws IOException {

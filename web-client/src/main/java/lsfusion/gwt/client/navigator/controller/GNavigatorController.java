@@ -3,6 +3,7 @@ package lsfusion.gwt.client.navigator.controller;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.NativeEvent;
+import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.GNavigatorScheduler;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
@@ -11,8 +12,10 @@ import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.ContinueNavigatorAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorSchedulerAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.GetNavigatorAsyncValues;
 import lsfusion.gwt.client.controller.remote.action.navigator.ThrowInNavigatorAction;
 import lsfusion.gwt.client.form.controller.FormsController;
+import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.view.GAbstractNavigatorView;
@@ -86,6 +89,10 @@ public abstract class GNavigatorController implements GINavigatorController {
 
     public void throwInServerInvocation(long requestIndex, Throwable throwable, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
         MainFrame.syncDispatch(new ThrowInNavigatorAction(throwable, requestIndex, continueIndex), callback, true);
+    }
+
+    public void getInputAsyncValues(String value, AsyncCallback<GFormController.GAsyncResult> callback) {
+        MainFrame.navigatorDispatchAsync.getInputAsyncValues(index -> new GetNavigatorAsyncValues(value, index), callback);
     }
 
     @Override

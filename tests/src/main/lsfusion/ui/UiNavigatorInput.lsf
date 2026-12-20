@@ -5,9 +5,28 @@ REQUIRE TestUtils, SystemEvents, Time, Utils;
 uiNavigatorInputAttempt = DATA STRING[50] ();
 uiNavigatorInputAnswer = DATA STRING[100] (STRING[50]);
 
+CLASS UiNavigatorInputOption;
+uiNavigatorInputOptionName = DATA STRING[100] (UiNavigatorInputOption);
+
 uiNavigatorInputAsk 'Ask string' () {
     INPUT s = STRING[100] DO
         uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- s;
+    ELSE
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
+    APPLY;
+}
+
+uiNavigatorInputAskList 'Ask string with list' () {
+    INPUT s = STRING[100] LIST uiNavigatorInputOptionName(UiNavigatorInputOption o) DO
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- s;
+    ELSE
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
+    APPLY;
+}
+
+uiNavigatorInputAskObject 'Ask object' () {
+    INPUT o = UiNavigatorInputOption LIST uiNavigatorInputOptionName(o) DO
+        uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- uiNavigatorInputOptionName(o);
     ELSE
         uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'cancelled';
     APPLY;
@@ -57,6 +76,8 @@ onWebClientInit() + {
 NAVIGATOR {
     NEW FOLDER uiNavigatorInput 'UI navigator input' WINDOW toolbar {
         NEW uiNavigatorInputAsk;
+        NEW uiNavigatorInputAskList;
+        NEW uiNavigatorInputAskObject;
         NEW uiNavigatorInputThroughController;
         NEW uiNavigatorInputAskInt;
         NEW uiNavigatorInputAskDate;
@@ -67,6 +88,13 @@ NAVIGATOR {
 
 uiNavigatorInputSeed (STRING[50] attempt) {
     uiNavigatorInputAttempt() <- attempt;
+    APPLY;
+}
+
+uiNavigatorInputSeedOption (STRING[100] name) {
+    NEW o = UiNavigatorInputOption {
+        uiNavigatorInputOptionName(o) <- name;
+    }
     APPLY;
 }
 

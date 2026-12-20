@@ -25,6 +25,10 @@ public interface RemoteNavigatorInterface extends RemoteConnectionInterface {
 
     ServerResponse executeNavigatorSchedulerAction(long requestIndex, long lastReceivedRequestIndex, NavigatorScheduler navigatorScheduler) throws RemoteException;
 
+    // async events : waiting INPUT
+
+    byte[] getAsyncValues(String value, int index) throws RemoteException;
+
     void logClientException(String hostname, Throwable t) throws RemoteException;
 
     // separate methods, because used really often (and it will be an overhead using virtual navigator actions anyway)

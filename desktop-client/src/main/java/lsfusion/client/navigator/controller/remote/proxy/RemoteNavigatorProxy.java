@@ -50,6 +50,11 @@ public class RemoteNavigatorProxy<T extends RemoteNavigatorInterface> extends Re
     }
 
     @Override
+    public byte[] getAsyncValues(String value, int index) throws RemoteException {
+        return target.getAsyncValues(value, index);
+    }
+
+    @Override
     public void updateClientInfo(ClientInfo clientInfo) throws RemoteException {
         target.updateClientInfo(clientInfo);
     }

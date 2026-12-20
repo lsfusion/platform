@@ -1,19 +1,10 @@
 package lsfusion.tests;
 
-import lsfusion.base.BaseUtils;
-import lsfusion.base.remote.RMIUtils;
 import lsfusion.interop.action.FormClientAction;
 import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
-import lsfusion.interop.connection.ComputerInfo;
-import lsfusion.interop.connection.ConnectionInfo;
-import lsfusion.interop.connection.UserInfo;
 import lsfusion.interop.form.remote.RemoteFormInterface;
-import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
-import lsfusion.interop.navigator.NavigatorInfo;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
-import lsfusion.interop.session.ExternalRequest;
-import lsfusion.interop.session.SessionInfo;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -41,11 +32,7 @@ public class UiFormApiIT extends UiTest {
     // as the web server did, for a client of its own
     @Test
     public void theApplicationServerOpensAndChangesNoForm() throws Exception {
-        NavigatorInfo info = new NavigatorInfo(new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
-                new ExternalRequest(new ExternalRequest.Param[0])), null, null, null, null, null, null, null, null, null,
-                BaseUtils.getPlatformVersion(), BaseUtils.getApiVersion());
-        RemoteNavigatorInterface navigator = RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort(), "default", "RemoteLogicsLoader")
-                .getLogics().createNavigator(AuthenticationToken.ANONYMOUS, info);
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort(), AuthenticationToken.ANONYMOUS);
         try {
             try {
                 navigator.createFormExternal("{\"name\":\"UiFormApi.uiFormApiForm\"}");

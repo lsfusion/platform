@@ -3,7 +3,6 @@ package lsfusion.server.logics.form.interactive.controller.remote;
 import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.Pair;
-import lsfusion.base.Result;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
@@ -38,7 +37,6 @@ import lsfusion.server.base.controller.stack.StackMessage;
 import lsfusion.server.base.controller.stack.ThisMessage;
 import lsfusion.server.base.controller.thread.SyncType;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
-import lsfusion.server.base.controller.thread.ThreadUtils;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.data.value.DataObject;
@@ -283,22 +281,6 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             // init: what the init kept for the client runs, in the form's own request; later requests find it ended
             form.endInit();
         }, forceLocalEvents);
-    }
-
-    private static byte[] serializeAsyncs(FormInstanceContext context, Async[] asyncs) {
-        try {
-            ByteArrayOutputStream outStream = new ByteArrayOutputStream();
-            serializeAsyncs(asyncs, context, new DataOutputStream(outStream));
-            return outStream.toByteArray();
-        } catch (Exception e) {
-            throw Throwables.propagate(e);
-        }
-    }
-
-    private static void serializeAsyncs(Async[] asyncs, FormInstanceContext context, DataOutputStream dataStream) throws IOException {
-        dataStream.writeInt(asyncs.length);
-        for(Async async : asyncs)
-            async.serialize(context, dataStream);
     }
 
     private ImMap<ObjectInstance, DataObject> deserializeDataKeysValues(byte[] keysArray) throws IOException {
@@ -921,99 +903,11 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     @Override
     public byte[] getAsyncValues(long requestIndex, long lastReceivedRequestIndex, int propertyID, byte[] fullKey, String actionSID, String value, int asyncIndex, int increaseValuesNeededCount) throws RemoteException {
-        logger.info("getAsyncValues started: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + "), value : " + value);
-
-        FormInstanceContext context = getRemoteContext();
-
-        boolean wasInterrupted = false;
-        try {
-            // we're setting cacelable thread we're sure that global branch is used and it can be canceled without consequences
-            // however in some cases we might wanna cancel pessimistic requests too (when statement supports that), but it may cause some troubles because there is no transaction, so the consequences are unpredictable (plus it's pretty rare case)
-            Supplier<Boolean> setCancelableThread = () -> {
-                synchronized (asyncLock) {
-                    ServerLoggers.assertLog(asyncIndex <= asyncLastIndex, "ASYNC INDEX SHOULD BE LESS THAN ASYNC LAST INDEX");
-                    if (asyncIndex == asyncLastIndex) {
-                        asyncLastThread = Thread.currentThread();
-                        return true;
-                    }
-
-                    return false;
-                }
-            };
-
-            Result<String> actualValue = new Result<>(value);
-            synchronized (asyncLock) { // we check asyncLastIndex even for pessimistic requests since we don't want useless requests
-                if (asyncIndex >= asyncLastIndex) {
-                    Thread interruptThread = asyncLastThread;
-                    if (interruptThread != null && !Settings.get().isDisableAsyncValuesInterrupt()) {
-                        asyncInterruptingThreads.add(interruptThread);
-                        ThreadUtils.interruptThread(getContext(), interruptThread);
-                    }
-                    asyncLastIndex = asyncIndex;
-                } else
-                    actualValue.set(null); // canceling async values query, but we still need to register that request (in processRMIRequest)
-            }
-
-            Async[] result;
-            if(requestIndex >= 0)
-                result = processRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
-                    // we need to recheck since asyncLastIndex can be updated and we don't need this query anymore (actualValue will be set to null)
-                    synchronized (asyncLock) {
-                        ServerLoggers.assertLog(asyncIndex <= asyncLastIndex, "ASYNC INDEX SHOULD BE LESS THAN ASYNC LAST INDEX");
-                        if (asyncIndex != asyncLastIndex)
-                            actualValue.set(null);
-                    }
-
-                    return getAsyncValues(propertyID, fullKey, actionSID, actualValue.result, false, setCancelableThread, increaseValuesNeededCount);
-                });
-            else
-                result = getAsyncValues(propertyID, fullKey, actionSID, actualValue.result, true, setCancelableThread, increaseValuesNeededCount);
-
-            if(result == null)
-                return null;
-            return serializeAsyncs(context, result);
-        } catch (RemoteMessageException e) { // a row named by its key the group's list has not (deserializeRowKeysValues): the lookup's refusal
-            throw e;
-        } catch (Throwable t) { // interrupted for example
-//            if(ExceptionUtils.getRootCause(t) instanceof InterruptedException)
-            wasInterrupted = Thread.interrupted(); // we want to reset interrupted state, otherwise RemoteExceptionsAspect will rethrow InterruptedException to the client, where it is not always ignored (for example getPessimisticValues)
-
-            ServerLoggers.sqlSuppLog(t);
-//            throw Throwables.propagate(e);
-        } finally {
-            logger.info("getAsyncValues ended: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
-
-            synchronized (asyncLock) {
-                ServerLoggers.assertLog(asyncIndex <= asyncLastIndex, "ASYNC INDEX SHOULD BE LESS THAN ASYNC LAST INDEX");
-                if(asyncLastIndex == asyncIndex)
-                    asyncLastThread = null;
-
-                // the problem is that thread.interrupt and Thread.interrupted are not synchronized
-                // so if we see that thread was forced to be interrupted, but has not been interrupted yet, we do the sleep to "catch" it
-                if(asyncInterruptingThreads.remove(Thread.currentThread()) && !wasInterrupted) {
-                    try {
-                        logger.info("getAsyncValues before 1 sleep: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
-                        Thread.sleep(1000);
-                        logger.info("getAsyncValues before 2 sleep: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
-                        Thread.sleep(1000); // it seems that even if interrupt is done a tiny time before the first sleep, it's still not interrupted
-                        logger.info("getAsyncValues after 2 sleep: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
-                    } catch (InterruptedException e) {
-                    }
-                }
-            }
-        }
-        return serializeAsyncs(context, new Async[] {Async.CANCELED});
+        return executeAsyncValues(requestIndex, lastReceivedRequestIndex, value, asyncIndex,
+                (actualValue, optimistic, optimisticRun) -> getAsyncValues(propertyID, fullKey, actionSID, actualValue, optimistic, optimisticRun, increaseValuesNeededCount));
     }
 
-    private Thread asyncLastThread;
-    private final Set<Thread> asyncInterruptingThreads = SetFact.mAddRemoveSet();
-    private int asyncLastIndex = 0;
-    private final Object asyncLock = new Object();
-
-    public Async[] getAsyncValues(int propertyID, byte[] fullKey, String actionSID, String value, boolean optimistic, Supplier<Boolean> optimisticRun, int increaseValuesNeededCount) throws SQLException, SQLHandledException, IOException {
-        if(value == null)
-            return new Async[] {Async.CANCELED};
-
+    private Async[] getAsyncValues(int propertyID, byte[] fullKey, String actionSID, String value, boolean optimistic, Supplier<Boolean> optimisticRun, int increaseValuesNeededCount) throws SQLException, SQLHandledException, IOException {
         PropertyDrawInstance propertyDraw = form.getPropertyDraw(propertyID);
         // a row named by its objects' values - a custom class's by its id - comes in the queued lookup only, under the
         // form's lock (GFormController.getAsyncValues): refused with what says so, which the lookup's catch lets through to

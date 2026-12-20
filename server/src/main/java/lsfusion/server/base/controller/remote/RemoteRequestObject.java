@@ -6,6 +6,7 @@ import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.lambda.EFunction;
 import lsfusion.interop.action.*;
+import lsfusion.interop.base.exception.RemoteMessageException;
 import lsfusion.interop.base.remote.RemoteRequestInterface;
 import lsfusion.interop.session.ExternalRequest;
 import lsfusion.server.base.controller.context.Context;
@@ -34,6 +35,7 @@ import lsfusion.server.logics.action.controller.stack.NewThreadExecutionStack;
 import lsfusion.server.base.controller.stack.ExecutionStackAspect;
 import lsfusion.server.data.sql.SQLSession;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
+import lsfusion.server.base.controller.thread.ThreadUtils;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.data.type.TypeSerializer;
 import lsfusion.server.data.value.DataObject;
@@ -50,6 +52,7 @@ import lsfusion.server.logics.classes.data.ParseException;
 import lsfusion.server.logics.classes.data.file.FileClass;
 import lsfusion.server.logics.classes.data.file.JSONClass;
 import lsfusion.server.logics.form.interactive.changed.FormChanges;
+import lsfusion.server.logics.form.interactive.property.Async;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.NavigatorEntity;
 import lsfusion.server.logics.property.classes.infer.ClassType;
@@ -69,7 +72,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Supplier;
 
 import static com.google.common.base.Optional.fromNullable;
 
@@ -359,6 +364,105 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
 
     private static boolean isInTransaction() {
         return ThreadLocalContext.isInTransaction();
+    }
+
+    private Thread asyncLastThread;
+    private final Set<Thread> asyncInterruptingThreads = SetFact.mAddRemoveSet();
+    private int asyncLastIndex = 0;
+    private final Object asyncLock = new Object();
+
+    @FunctionalInterface
+    protected interface AsyncValuesCall {
+        Async[] run(String value, boolean optimistic, Supplier<Boolean> optimisticRun) throws SQLException, SQLHandledException, IOException;
+    }
+
+    // a request a later one has replaced (its value nulled) is cancelled
+    private static Async[] runAsyncValues(AsyncValuesCall call, String value, boolean optimistic, Supplier<Boolean> optimisticRun) throws SQLException, SQLHandledException, IOException {
+        return value == null ? new Async[] {Async.CANCELED} : call.run(value, optimistic, optimisticRun);
+    }
+
+    protected byte[] executeAsyncValues(long requestIndex, long lastReceivedRequestIndex, String value, int asyncIndex, AsyncValuesCall call) throws RemoteException {
+        ServerLoggers.remoteLogger.info("getAsyncValues started: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + "), value : " + value);
+
+        ConnectionContext context = getContext().getConnectionContext();
+        boolean wasInterrupted = false;
+        try {
+            // we're setting cancelable thread when we're sure that global branch is used and it can be canceled without consequences
+            // however in some cases we might wanna cancel pessimistic requests too (when statement supports that), but it may cause some troubles because there is no transaction, so the consequences are unpredictable (plus it's pretty rare case)
+            Supplier<Boolean> setCancelableThread = () -> {
+                synchronized (asyncLock) {
+                    ServerLoggers.assertLog(asyncIndex <= asyncLastIndex, "ASYNC INDEX SHOULD BE LESS THAN ASYNC LAST INDEX");
+                    if (asyncIndex == asyncLastIndex) {
+                        asyncLastThread = Thread.currentThread();
+                        return true;
+                    }
+
+                    return false;
+                }
+            };
+
+            Result<String> actualValue = new Result<>(value);
+            synchronized (asyncLock) { // we check asyncLastIndex even for pessimistic requests since we don't want useless requests
+                if (asyncIndex >= asyncLastIndex) {
+                    Thread interruptThread = asyncLastThread;
+                    if (interruptThread != null && !Settings.get().isDisableAsyncValuesInterrupt()) {
+                        asyncInterruptingThreads.add(interruptThread);
+                        ThreadUtils.interruptThread(getContext(), interruptThread);
+                    }
+                    asyncLastIndex = asyncIndex;
+                } else
+                    actualValue.set(null); // canceling async values query, but we still need to register that request (in processRMIRequest)
+            }
+
+            Async[] result;
+            if (requestIndex >= 0)
+                result = processRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
+                    // we need to recheck since asyncLastIndex can be updated and we don't need this query anymore (actualValue will be set to null)
+                    synchronized (asyncLock) {
+                        ServerLoggers.assertLog(asyncIndex <= asyncLastIndex, "ASYNC INDEX SHOULD BE LESS THAN ASYNC LAST INDEX");
+                        if (asyncIndex != asyncLastIndex)
+                            actualValue.set(null);
+                    }
+
+                    return runAsyncValues(call, actualValue.result, false, setCancelableThread);
+                });
+            else
+                result = runAsyncValues(call, actualValue.result, true, setCancelableThread);
+
+            if (result == null)
+                return null;
+            return Async.serialize(context, result);
+        } catch (RemoteMessageException e) { // the lookup's refusal
+            throw e;
+        } catch (Throwable t) { // interrupted for example
+//            if(ExceptionUtils.getRootCause(t) instanceof InterruptedException)
+            wasInterrupted = Thread.interrupted(); // we want to reset interrupted state, otherwise RemoteExceptionsAspect will rethrow InterruptedException to the client, where it is not always ignored (for example getPessimisticValues)
+
+            ServerLoggers.sqlSuppLog(t);
+//            throw Throwables.propagate(e);
+        } finally {
+            ServerLoggers.remoteLogger.info("getAsyncValues ended: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
+
+            synchronized (asyncLock) {
+                ServerLoggers.assertLog(asyncIndex <= asyncLastIndex, "ASYNC INDEX SHOULD BE LESS THAN ASYNC LAST INDEX");
+                if (asyncLastIndex == asyncIndex)
+                    asyncLastThread = null;
+
+                // the problem is that thread.interrupt and Thread.interrupted are not synchronized
+                // so if we see that thread was forced to be interrupted, but has not been interrupted yet, we do the sleep to "catch" it
+                if (asyncInterruptingThreads.remove(Thread.currentThread()) && !wasInterrupted) {
+                    try {
+                        ServerLoggers.remoteLogger.info("getAsyncValues before 1 sleep: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
+                        Thread.sleep(1000);
+                        ServerLoggers.remoteLogger.info("getAsyncValues before 2 sleep: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
+                        Thread.sleep(1000); // it seems that even if interrupt is done a tiny time before the first sleep, it's still not interrupted
+                        ServerLoggers.remoteLogger.info("getAsyncValues after 2 sleep: " + Thread.currentThread() + ", indices : (" + requestIndex + "," + lastReceivedRequestIndex + "," + asyncIndex + ")");
+                    } catch (InterruptedException e) {
+                    }
+                }
+            }
+        }
+        return Async.serialize(context, new Async[] {Async.CANCELED});
     }
 
     // ---- form/navigator JS controller: exec(action) / eval(script) / change(property) over the pausable channel ----
