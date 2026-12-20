@@ -2462,10 +2462,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public void asyncInput(EventHandler handler, EditContext editContext, ExecContext execContext, String actionSID, GAsyncInput asyncChange, GEventSource eventSource, ExecCallback onExec) {
-        if (editContext == null) { // no cell to host the editor on the controller / global change path - run on the server
-            syncExecutePropertyEventAction(null, handler, execContext.getProperty(), execContext.getFullKey(), null, actionSID, eventSource, onExec);
-            return;
-        }
         GInputList inputList = asyncChange.inputList;
         GInputListAction[] inputListActions = asyncChange.inputListActions;
 
@@ -2473,12 +2469,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // a mouse change is resolved to that action already (see GPropertyDraw.getEditEventSID), any other trigger would edit the raw id
         Integer dialogActionIndex = execContext.getProperty().getDialogInputActionIndex(inputListActions);
         if(dialogActionIndex != null) {
-            executePropertyEventAction(handler, editContext, inputListActions, GUserInputResult.singleValue(null, dialogActionIndex), actionSID, eventSource, onExec);
+            executePropertyEventAction(handler, editContext, execContext, inputListActions, GUserInputResult.singleValue(null, dialogActionIndex), actionSID, eventSource, onExec);
+            return;
+        }
+
+        if (editContext == null) { // no cell to host the editor on the controller / global change path - run on the server
+            syncExecutePropertyEventAction(null, handler, execContext.getProperty(), execContext.getFullKey(), null, actionSID, eventSource, onExec);
             return;
         }
 
         edit(asyncChange.changeType, handler, false, null, asyncChange.multipleInput, inputList, inputListActions, (value, onRequestExec) ->
-            executePropertyEventAction(handler, editContext, inputListActions, value, actionSID, eventSource, onExec.andThen(requestIndex -> { // onExec - setLoading
+            executePropertyEventAction(handler, editContext, execContext, inputListActions, value, actionSID, eventSource, onExec.andThen(requestIndex -> { // onExec - setLoading
                 // doing that after to set the last value (onExec recursively can also set value)
                 onRequestExec.accept(requestIndex); // pendingChangeProperty
         })), cancelReason -> onExec.onCancel(), editContext, actionSID, asyncChange.customEditFunction);
@@ -2486,9 +2487,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     private final static GAsyncNoWaitExec asyncExec = new GAsyncNoWaitExec();
 
-    private void executePropertyEventAction(EventHandler handler, EditContext editContext, GInputListAction[] inputListActions, GUserInputResult value, String actionSID, GEventSource eventSource, ExecCallback onExec) {
+    private void executePropertyEventAction(EventHandler handler, EditContext editContext, ExecContext execContext, GInputListAction[] inputListActions, GUserInputResult value, String actionSID, GEventSource eventSource, ExecCallback onExec) {
         GInputListAction contextAction = getContextAction(inputListActions, value);
-        executePropertyEventAction(contextAction != null ? contextAction.asyncExec : asyncExec, handler, editContext, editContext, actionSID, value, eventSource, onExec);
+        executePropertyEventAction(contextAction != null ? contextAction.asyncExec : asyncExec, handler, editContext, execContext, actionSID, value, eventSource, onExec);
     }
 
     private GInputListAction getContextAction(GInputListAction[] inputListActions, GUserInputResult value) {
@@ -2614,7 +2615,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     // for custom renderer, paste, quick access actions (in toolbar and keypress)
     private void executePropertyEventAction(EventHandler handler, ExecuteEditContext editContext, String actionSID, GEventSource eventSource, GUserInputResult value, ExecCallback onExec) {
-        executePropertyEventAction(handler, editContext, editContext.getProperty().getInputListActions(), value, actionSID, eventSource, onExec.andThen(requestIndex -> {
+        executePropertyEventAction(handler, editContext, editContext, editContext.getProperty().getInputListActions(), value, actionSID, eventSource, onExec.andThen(requestIndex -> {
             setLoading(editContext, requestIndex);
         }));
     }

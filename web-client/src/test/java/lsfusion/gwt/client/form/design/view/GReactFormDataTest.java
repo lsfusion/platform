@@ -3674,24 +3674,23 @@ public class GReactFormDataTest extends GWTTestCase {
         String refused = refusedChange(orders, parse("{\"property\": \"nosuch\", \"desc\": true}"));
         assertTrue(refused, refused.startsWith("controller.items.orders.change(): unknown property 'nosuch' of object group 'items'"));
     }
-    // a member's exec() runs the property's change event with no value given; a value the platform asks for before it
-    // runs the event - an input the client knows of in advance - is asked in the cell the change is made in, and a
-    // call has none: the call is refused with what the view does instead, and the form is handed nothing. It used to
-    // go out, the server asked for the value, and the client, opening its editor in no cell, failed the answer - an
-    // Internal Server Error. An event that asks for nothing in advance is run as it was
-    public void testAnExecOfAPropertyThatAsksForAValueIsRefused() {
+    // a member's exec() runs the property's change event with no value given, including where the platform asks for a
+    // value before it runs - an input the client knows of in advance, of a data property or an action -: the call
+    // reaches the form (where GFormController.asyncInput with no cell falls back to the server, which opens InputDialog)
+    public void testAnExecOfAPropertyOrActionThatAsksForAValueRunsIt() {
         Fixture f = new Fixture(r -> {
             asksForAString(r.single); // single = DATA STRING (): its change, an input of a string
             asksForAString(r.panel); // ... and an action that asks for a string first, INPUT s = STRING DO ...
             r.panel.valueType = GActionType.instance;
         });
-        assertRefusal("controller.single.exec(): 'single' asks for a value, which a view gives itself: call change(value)", refusedWith(member(f.sa, null, "single"), "exec", null));
-        assertRefusal("controller.items.panel.exec(): 'panel' asks for a value, which no call can give an action", refusedWith(member(f.sb, "items", "panel"), "exec", null));
-        assertTrue(f.edits.toString(), f.edits.isEmpty());
+        assertNull(refusedWith(member(f.sa, null, "single"), "exec", null));
+        assertNull(refusedWith(member(f.sb, "items", "panel"), "exec", null));
+        assertEquals(Arrays.asList("cell single@", "cell panel@"), f.edits);
+        assertEquals(Arrays.asList(PValue.UNDEFINED, PValue.UNDEFINED), f.sent);
 
         f.single.asyncExecMap = new HashMap<>(); // its change asks for nothing in advance - an ON CHANGE of its own, say
         assertNull(refusedWith(member(f.sa, null, "single"), "exec", null));
-        assertEquals(Arrays.asList("cell single@"), f.edits);
+        assertEquals(Arrays.asList("cell single@", "cell panel@", "cell single@"), f.edits);
     }
     private static void asksForAString(GPropertyDraw property) {
         property.asyncExecMap = new HashMap<>();
@@ -3835,12 +3834,12 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // what a change of a property is (N116, G3): `change` - a value given ('input'), typed against a list ('list'), the
-    // change run with none ('exec'), none where it has no change, nor for an action that asks a value first -, the
-    // events of its context menu a call can run as `contextMenu` - the platform's own group change and object edit
-    // among them where its menu has them, not one that asks a value -, and exec's `event`: 'change' or one of the menu,
-    // each sent as its event; any other refused, naming what it has. And `changeType`, the kind of the value change()
-    // takes where the property's value is of another - an object's name changed by its id -, as the form's state says
-    // it: none of an action that asks a value, which no call of a view gives
+    // change run with none ('exec', including an action that asks a value first, which exec() asks in the input
+    // dialog), none where it has no change -, the events of its context menu as `contextMenu` - the platform's own
+    // group change and object edit among them where its menu has them, and an event that asks a value first -, and
+    // exec's `event`: 'change' or one of the menu, each sent as its event; any other refused, naming what it has. And
+    // `changeType`, the kind of the value change() takes where the property's value is of another - an object's name
+    // changed by its id -: none of an action, whose member takes no value (GFormState gives it for changeProperty)
     public void testAPropertySaysWhatItsChangeIsAndExecRunsItsOtherEvents() {
         GPropertyDraw[] extra = new GPropertyDraw[3];
         Fixture f = new Fixture(r -> {
@@ -3865,8 +3864,8 @@ public class GReactFormDataTest extends GWTTestCase {
             extra[0] = r.property(81, "note", r.group, true, r.a); // WAIT: no asyncs sent, a value given all the same
             extra[0].hasChangeAction = true;
             extra[0].cellType = extra[0].externalChangeType = GIntegerType.instance;
-            extra[1] = r.property(82, "ask", r.group, true, r.a); // an action that asks a value first: no call makes it
-            extra[1].valueType = GActionType.instance;
+            extra[1] = r.property(82, "ask", r.group, true, r.a); // an action that asks a value first: exec() runs it
+            extra[1].valueType = extra[1].cellType = GActionType.instance;
             extra[1].hasChangeAction = true;
             extra[1].externalChangeType = string;
             extra[1].asyncExecMap.put(GEditBindingMap.CHANGE, new GAsyncInput(string, false, null, null, null));
@@ -3877,35 +3876,40 @@ public class GReactFormDataTest extends GWTTestCase {
         });
         assertEquals("number", text(field(f.node(), "customer"), "changeType"));
         assertEquals("undefined", typeOf(field(f.node(), "price"), "changeType")); // changed by a value of its kind
-        assertEquals("undefined", typeOf(field(f.node(), "ask"), "changeType"));
+        assertEquals("undefined", typeOf(field(f.node(), "ask"), "changeType")); // no member call passes a value to an action
         assertEquals("input", text(field(f.node(), "price"), "change"));
         assertEquals("list", text(field(f.node(), "quantity"), "change"));
         assertEquals("input", text(field(f.node(), "note"), "change"));
-        assertEquals("undefined", typeOf(field(f.node(), "ask"), "change"));
+        assertEquals("exec", text(field(f.node(), "ask"), "change"));
         assertEquals("exec", text(field(f.data(), "single"), "change"));
         assertEquals("exec", text(field(field(f.snapshots[1], "items"), "panel"), "change"));
         assertEquals("undefined", typeOf(field(f.node(), "price"), "contextMenu"));
         JavaScriptObject menu = field(field(f.node(), "quantity"), "contextMenu");
-        assertEquals(3, length(menu)); // not 'rename'
+        assertEquals(4, length(menu));
         assertEquals("groupChange", text(at(menu, 0), "event"));
         assertEquals("menuAction", text(at(menu, 2), "event"));
         assertEquals("Menu action", text(at(menu, 2), "caption"));
+        assertEquals("rename", text(at(menu, 3), "event"));
+        assertEquals("Rename", text(at(menu, 3), "caption"));
         JavaScriptObject entry = field(f.node(), "quantity"); // made once: the same array in every snapshot
         call(field(field(f.sa.controller, "items"), "properties"), "change", "quantity");
         f.projection.flush();
         assertNotSame(entry, field(f.node(), "quantity")); // the entry rebuilt - it is the current column now
         assertSame(menu, field(field(f.node(), "quantity"), "contextMenu"));
 
+        GFormChanges shown = new GFormChanges(); put(shown, extra[1], f.one, true); f.apply(shown);
+        int beforeAsk = f.edits.size();
+        assertNull(refusedWith(member(f.sa, "items", "ask"), "exec", null));
+        assertTrue(f.edits.get(beforeAsk), f.edits.get(beforeAsk).startsWith("cell ask@"));
+
         JavaScriptObject quantity = member(f.sa, "items", "quantity");
-        for (String event : new String[] {"groupChange", "editObject", "menuAction"}) {
+        for (String event : new String[] {"groupChange", "editObject", "menuAction", "rename"}) {
             int before = f.edits.size();
             execWith(quantity, parse("{\"event\": \"" + event + "\"}"));
             assertTrue(f.edits.get(before), f.edits.get(before).startsWith("cell quantity " + event + "@"));
         }
         assertEquals("controller.items.quantity.exec(): 'quantity' has no event 'nope': it has 'change' and the events of its 'contextMenu'",
                 refusedWith(quantity, "exec", null, parse("{\"event\": \"nope\"}")));
-        assertEquals("controller.items.quantity.exec(): 'quantity' asks for a value for 'rename', which no call can give",
-                refusedWith(quantity, "exec", null, parse("{\"event\": \"rename\"}")));
         assertEquals("controller.items.quantity.exec(): unknown field 'row'; the options has event",
                 refusedWith(quantity, "exec", null, parse("{\"row\": 1}")));
         // a property whose menu has no group change
@@ -6878,11 +6882,10 @@ public class GReactFormDataTest extends GWTTestCase {
         assertFalse(own(field(f.data(), "free"), "readOnly"));
     }
 
-    // a property a view draws takes its key where its change asks no value - its ON CHANGE runs an action -, as an
-    // action does. Not one whose change asks a value in the cell right away - a DATA property's default change, a
-    // scanner's field: the platform opens an editor in the cell for it, and the editor here is the view's -, nor one
-    // with no change
-    public void testAPropertysKeyIsTakenWhereItsChangeAsksNoValue() {
+    // a property a view draws takes its key wherever it has a change - both one whose change asks a value (a DATA
+    // property's default change, a scanner's field: pressing it asks in the input dialog) and one whose ON CHANGE runs
+    // an action -, as an action does; not one with no change
+    public void testAPropertysKeyIsTakenWhereItHasAChange() {
         GPropertyDraw[] p = new GPropertyDraw[3];
         Fixture f = new Fixture(fixture -> {
             p[0] = keyed(fixture.property(47, "barcode", null, false, fixture.b), 115, true); // F4: an input
@@ -6894,7 +6897,8 @@ public class GReactFormDataTest extends GWTTestCase {
         for (GPropertyDraw property : p)
             put(shown, property, GGroupObjectValue.EMPTY, 1);
         f.apply(shown);
-        assertNull(f.controllers.properties.get(p[0]).getBindingWidget(p[0]));
+        assertSame(f.viewWidget(f.b), f.controllers.properties.get(p[0]).getBindingWidget(p[0]));
+        assertTrue(pressed(f, p[0]));
         assertSame(f.viewWidget(f.b), f.controllers.properties.get(p[1]).getBindingWidget(p[1]));
         assertNull(f.controllers.properties.get(p[2]).getBindingWidget(p[2]));
     }

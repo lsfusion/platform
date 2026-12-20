@@ -95,18 +95,30 @@ public class UiKeysIT extends UiTest {
         form.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
     }
 
-    // a property a React view draws whose change asks a value: a call of its exec() is refused - the view gives the
-    // value itself - with no error dialog, and change(value) sets it (#1894)
+    // a property a React view draws whose change asks a value: its exec() and its key ask the user in the input
+    // dialog, and change(value) still sets it from the view
     @Test
     public void aPropertyAskingAValueTakesItFromItsView() throws Exception {
         Locator form = open(FOLDER, "UiKeys.uiKeysScan");
+        Locator dialog = page.locator(".modal-content");
         form.locator(".ui-keys-exec").click();
-        assertThat(form.locator(".ui-keys-said")).containsText("'uiKeysBarcode' asks for a value, which a view gives itself: call change(value)");
+        dialog.locator("input").fill("by exec");
+        // Enter, not OK: the change's suggestions drop down from the input over the dialog's buttons
+        dialog.locator("input").press("Enter");
+        assertThat(dialog).hasCount(0);
+        assertThat(form.locator(".ui-keys-value")).hasText("by exec");
+        form.locator(".ui-keys-scan").focus();
+        press("F4");
+        dialog.locator("input").fill("by key");
+        dialog.locator("input").press("Enter");
+        assertThat(dialog).hasCount(0);
+        assertThat(form.locator(".ui-keys-value")).hasText("by key");
         String barcode = String.valueOf(System.nanoTime());
         Locator input = form.locator(".ui-keys-barcode");
         input.fill(barcode);
         input.press("Enter");
         assertThat(form.locator(".ui-keys-value")).hasText(barcode);
+        idle();
         assertThat(page.locator(".modal-content")).hasCount(0);
         close(form);
     }
@@ -124,29 +136,35 @@ public class UiKeysIT extends UiTest {
         close(form);
     }
 
-    // actions a React view draws that ask a value: the key of one whose input the platform knows ahead is not taken,
-    // and a call of its exec() is refused; one that asks only as it runs runs, by its key and by its exec(), and asks
-    // the user in the input dialog
+    // actions a React view draws that ask a value - one whose input the platform knows ahead, and one that asks only
+    // as it runs -: both run by their key and by their exec(), and ask the user in the input dialog
     @Test
     public void anActionAskingAValue() throws Exception {
         Locator form = open(FOLDER, "UiKeys.uiKeysAsking");
-        Locator board = form.locator(".ui-keys-ask"), log = form.locator(".ui-keys-log");
+        Locator board = form.locator(".ui-keys-ask"), log = form.locator(".ui-keys-log"),
+                dialog = page.locator(".modal-content");
         board.focus();
-        pressAndWait("F9");
-        form.locator(".ui-keys-exec-uiKeysAsk").click();
-        assertThat(form.locator(".ui-keys-said")).containsText("'uiKeysAsk' asks for a value, which no call can give an action");
-        board.focus();
-        press("Control+F9");
-        Locator dialog = page.locator(".modal-content");
+        press("F9");
         dialog.locator("input").fill("by key");
         dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true)).click();
         assertThat(dialog).hasCount(0);
-        assertThat(log).hasText("asked later, answered by key");
-        form.locator(".ui-keys-exec-uiKeysAskLater").click();
+        assertThat(log).hasText("asked, answered by key");
+        form.locator(".ui-keys-exec-uiKeysAsk").click();
         dialog.locator("input").fill("by exec");
         dialog.locator("input").press("Enter");
         assertThat(dialog).hasCount(0);
-        assertThat(log).hasText("asked later, answered by key, asked later, answered by exec");
+        assertThat(log).hasText("asked, answered by key, asked, answered by exec");
+        board.focus();
+        press("Control+F9");
+        dialog.locator("input").fill("later by key");
+        dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true)).click();
+        assertThat(dialog).hasCount(0);
+        assertThat(log).hasText("asked, answered by key, asked, answered by exec, asked later, answered later by key");
+        form.locator(".ui-keys-exec-uiKeysAskLater").click();
+        dialog.locator("input").fill("later by exec");
+        dialog.locator("input").press("Enter");
+        assertThat(dialog).hasCount(0);
+        assertThat(log).hasText("asked, answered by key, asked, answered by exec, asked later, answered later by key, asked later, answered later by exec");
         idle();
         assertThat(page.locator(".modal-content")).hasCount(0);
         close(form);

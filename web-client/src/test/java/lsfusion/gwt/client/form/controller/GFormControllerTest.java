@@ -32,6 +32,7 @@ import lsfusion.gwt.client.RemoteDispatchAsync;
 import lsfusion.gwt.client.action.GControllerExceptionAction;
 import lsfusion.gwt.client.action.GRequestUserInputAction;
 import lsfusion.gwt.client.action.GProcessFormChangesAction;
+import lsfusion.gwt.client.base.AppStaticImage;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.base.GAsync;
 import lsfusion.gwt.client.form.property.panel.view.ActionOrPropertyValueController;
@@ -164,7 +165,9 @@ import lsfusion.gwt.client.form.property.async.GAsyncAddRemove;
 import lsfusion.gwt.client.form.property.async.GAsyncCloseForm;
 import lsfusion.gwt.client.form.property.async.GAsyncEventExec;
 import lsfusion.gwt.client.form.property.async.GAsyncInput;
+import lsfusion.gwt.client.form.property.async.GAsyncNoWaitExec;
 import lsfusion.gwt.client.form.property.async.GInputList;
+import lsfusion.gwt.client.form.property.async.GInputListAction;
 import lsfusion.gwt.client.form.property.async.GPushAsyncInput;
 import lsfusion.gwt.client.form.property.cell.classes.controller.suggest.GCompletionType;
 import lsfusion.gwt.client.form.property.panel.view.ActionOrPropertyPanelValue;
@@ -180,6 +183,7 @@ import lsfusion.interop.action.ServerResponse;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GListViewController;
 import lsfusion.gwt.client.form.object.table.controller.GPlatformTableController;
+import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
 import lsfusion.gwt.client.form.object.table.controller.GTableController;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.GOrders;
@@ -1121,6 +1125,7 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("\"column\"", jsonStringify(field(entry, "kind")));
         assertEquals("true", jsonStringify(field(entry, "action")));
         assertNull(jsonStringify(field(entry, "type")));
+        assertEquals("\"exec\"", jsonStringify(field(entry, "change")));
         assertEquals("\"string\"", jsonStringify(field(entry, "changeType")));
         assertEquals("\"Run it?\"", jsonStringify(field(entry, "askConfirm")));
         assertNull(jsonStringify(field(entry, "askConfirmMessage")));
@@ -4527,6 +4532,93 @@ public class GFormControllerTest extends GWTTestCase {
         GUserInputResult result = (GUserInputResult) continuation.actionResult;
         assertFalse(result.isCanceled());
         assertEquals(Integer.valueOf(42), PValue.getIntegerValue(result.getPValue()));
+        changes.answer(1, false);
+    }
+
+    // a React member's exec() and a key binding on a property whose change asks for a value known ahead (GAsyncInput)
+    // are no longer refused or skipped: GFormController.asyncInput with no edit context falls back to the server,
+    // which sends GRequestUserInputAction and opens InputDialog
+    public void testAReactExecAndBindingWithAsyncInputOpenDialog() {
+        ChangeServer changes = changes(form -> {
+            GPropertyDraw note = form.propertyDraws.get(0);
+            note.hasChangeAction = true;
+            note.hasUserChangeAction = true;
+            note.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE,
+                    new GAsyncInput(GIntegerType.instance, false, null, null, null));
+        });
+        GFormController controller = changes.controller;
+        GPropertyDraw note = changes.note;
+        controller.applyRemoteChanges(read(note, 1, new GFormChanges()), -1);
+
+        Object view = controller.getFormLayout().getContainerView(note.container);
+        call(field(reactController(view), "note"), "exec");
+        assertEquals(1, changes.actions.size());
+        ExecuteEventAction execAction = (ExecuteEventAction) changes.actions.get(0);
+        assertEquals(1, execAction.pushAsyncResults.length);
+        assertNull(execAction.pushAsyncResults[0]);
+        changes.answer(0, true, new GRequestUserInputAction(GIntegerType.instance, null, false, false, null, null, null));
+        assertTrue(enterInInputDialog("42", ClientMessages.Instance.get().ok()));
+        assertEquals(2, changes.actions.size());
+        GUserInputResult result = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+        assertFalse(result.isCanceled());
+        assertEquals(Integer.valueOf(42), PValue.getIntegerValue(result.getPValue()));
+        changes.answer(1, false);
+
+        GPropertyController propController = controller.getPropertyController(note);
+        assertNotNull(propController.getBindingWidget(note));
+        propController.onBinding(note, Event.as(Document.get().createKeyDownEvent(false, false, false, false, 115)));
+        assertEquals(3, changes.actions.size());
+        ExecuteEventAction keyAction = (ExecuteEventAction) changes.actions.get(2);
+        assertEquals(1, keyAction.pushAsyncResults.length);
+        assertNull(keyAction.pushAsyncResults[0]);
+        changes.answer(2, true, new GRequestUserInputAction(GIntegerType.instance, null, false, false, null, null, null));
+        assertTrue(enterInInputDialog("99", ClientMessages.Instance.get().ok()));
+        assertEquals(4, changes.actions.size());
+        GUserInputResult keyResult = (GUserInputResult) ((ContinueInvocation) changes.actions.get(3)).actionResult;
+        assertFalse(keyResult.isCanceled());
+        assertEquals(Integer.valueOf(99), PValue.getIntegerValue(keyResult.getPValue()));
+        changes.answer(3, false);
+    }
+
+    // an object property whose change is a picker dialog (disableInputList + INPUT_DIALOG context action) must run
+    // that dialog input action when triggered with no edit context (React member exec() or key binding), rather than
+    // falling to the server with no pushAsyncResult and asking for a raw object id in InputDialog
+    public void testAReactExecAndBindingWithDialogInputActionRunPickerNotServerInput() {
+        int dialogActionIndex = 3;
+        GInputListAction dialogAction = new GInputListAction(null, AppStaticImage.INPUT_DIALOG, new GAsyncNoWaitExec(), null, null, null, dialogActionIndex);
+        ChangeServer changes = changes(form -> {
+            GPropertyDraw note = form.propertyDraws.get(0);
+            note.hasChangeAction = true;
+            note.hasUserChangeAction = true;
+            note.disableInputList = true;
+            note.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE,
+                    new GAsyncInput(GLongType.instance, false, null, new GInputListAction[] { dialogAction }, null));
+        });
+        GFormController controller = changes.controller;
+        GPropertyDraw note = changes.note;
+        controller.applyRemoteChanges(read(note, 1, new GFormChanges()), -1);
+
+        Object view = controller.getFormLayout().getContainerView(note.container);
+        call(field(reactController(view), "note"), "exec");
+        assertEquals(1, changes.actions.size());
+        ExecuteEventAction execAction = (ExecuteEventAction) changes.actions.get(0);
+        assertEquals(1, execAction.pushAsyncResults.length);
+        assertTrue("exec() must push the dialog input action, got " + execAction.pushAsyncResults[0],
+                execAction.pushAsyncResults[0] instanceof GPushAsyncInput);
+        assertEquals(Integer.valueOf(dialogActionIndex),
+                ((GPushAsyncInput) execAction.pushAsyncResults[0]).result.getContextAction());
+        changes.answer(0, false);
+
+        GPropertyController propController = controller.getPropertyController(note);
+        assertNotNull(propController.getBindingWidget(note));
+        propController.onBinding(note, Event.as(Document.get().createKeyDownEvent(false, false, false, false, 115)));
+        assertEquals(2, changes.actions.size());
+        ExecuteEventAction keyAction = (ExecuteEventAction) changes.actions.get(1);
+        assertEquals(1, keyAction.pushAsyncResults.length);
+        assertTrue("key binding must push the dialog input action, got " + keyAction.pushAsyncResults[0],
+                keyAction.pushAsyncResults[0] instanceof GPushAsyncInput);
+        assertEquals(Integer.valueOf(dialogActionIndex),
+                ((GPushAsyncInput) keyAction.pushAsyncResults[0]).result.getContextAction());
         changes.answer(1, false);
     }
 

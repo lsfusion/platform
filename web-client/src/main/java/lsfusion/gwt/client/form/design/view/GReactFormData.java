@@ -3292,14 +3292,15 @@ public class GReactFormData {
         public void focusProperty(GPropertyDraw property) {
         }
         // its bindings - keys and mouse ones - (GFormController.initializeBindings): taken with the view that draws it
-        // while the form shows it, where it has a change that asks no value in the cell right away (asksValue) and is
-        // not READONLY on the form, and only with a cell to press them on - its cell for the current objects, a
-        // column's in the current row - the form does not show read only now (READONLYIF); with none, an event is left
-        // to the other bindings. Pressed, it runs the change event as the platform's binding of a cell does
-        // (pressProperty). Of a property grouped in COLUMNS the cell is in the first column the form shows of it, as
-        // the platform's grid takes a property's bindings on its first column (GGridTable.getBindingWidget)
+        // while the form shows it, where it has a user change action and is not READONLY on the form, and only with a
+        // cell to press them on - its cell for the current objects, a column's in the current row - the form does not
+        // show read only now (READONLYIF); with none, an event is left to the other bindings. Pressed, it runs the
+        // change event as the platform's binding of a cell does (pressProperty): if it asks for a value, the user
+        // enters it in the input dialog. Of a property grouped in COLUMNS the cell is in the first column the form
+        // shows of it, as the platform's grid takes a property's bindings on its first column
+        // (GGridTable.getBindingWidget)
         public Widget getBindingWidget(GPropertyDraw property) {
-            if (!shown || !property.hasUserChangeAction || property.isReadOnly() != null || asksValue())
+            if (!shown || !property.hasUserChangeAction || property.isReadOnly() != null)
                 return null;
             GGroupObjectValue columnKey = getFirstColumnKey();
             GGroupObjectValue cell = columnKey != null ? getCellKey(columnKey) : null;
@@ -5002,13 +5003,12 @@ public class GReactFormData {
         // action, where no `event` is named (a group change of a list property while the group change mode is on, as a
         // click on its cell); else the one named: 'change', or an event of its context menu - the platform's own
         // 'groupChange' and 'editObject' among them where its menu offers them -, as the entry's `contextMenu` gives
-        // them. A value the platform asks for before it runs the event - its input; a group change asks it first too -
-        // is asked in the cell the event is run in, and a call has none: the view gives a property's value itself, and
-        // an action's no call can give. One the event asks for only as it runs finds no cell either, and is cancelled
-        // (GFormActionDispatcher). The arguments are read in their places, none told by its type. Of a property grouped
-        // in COLUMNS exec(row, column[, {event}]), the column after the row, as change names it (namesColumn); three
-        // arguments name it on any member, `count` of them given - a column refused where the property is not grouped
-        // in columns, as change refuses it (getMemberKey)
+        // them. A value the event asks for - whether known ahead or only as it runs - is entered by the user in a modal
+        // dialog (GFormController.asyncInput falls back to the server, GFormActionDispatcher opens InputDialog). The
+        // arguments are read in their places, none told by its type. Of a property grouped in COLUMNS
+        // exec(row, column[, {event}]), the column after the row, as change names it (namesColumn); three arguments
+        // name it on any member, `count` of them given - a column refused where the property is not grouped in columns,
+        // as change refuses it (getMemberKey)
         default JavaScriptObject exec(String surface, int count, JavaScriptObject objectOrKey, JavaScriptObject second, JavaScriptObject third) {
             String errorPrefix = controllerPrefix(surface);
             if (count > 3)
@@ -5029,10 +5029,6 @@ public class GReactFormData {
                     throw refusal(errorPrefix + "'" + property.integrationSID + "' has no event '" + actionSID
                             + "': it has 'change' and the events of its 'contextMenu'");
             }
-            if (asksInput(property, actionSID))
-                throw refusal(errorPrefix + "'" + property.integrationSID + "' asks for a value" + (property.isAction()
-                        ? ", which no call can give an action" : !actionSID.equals(GEditBindingMap.CHANGE)
-                        ? " for '" + actionSID + "', which no call can give" : ", which a view gives itself: call change(value)"));
             return changeValue(errorPrefix, objectOrKey, column, actionSID, UNDEFINED);
         }
         // format(value[, row[, column]]): the text the platform's grid shows for a value in the cell a call names - the
@@ -5079,12 +5075,6 @@ public class GReactFormData {
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a file, which has no text to " + verb);
             if (property.select != null)
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection: its value is the text of its options, as `select` gives them");
-        }
-        // whether its change asks a value before it runs - its change type -, in the cell the change is made in, which
-        // neither a call nor a binding of a view has: exec() is refused, and no binding is taken (getBindingWidget) -
-        // the platform would open its editor there, and the editor is the view's
-        default boolean asksValue() {
-            return getProperty().getChangeType() != null;
         }
         // ... the cell a call names changed to the value it gives by the event `actionSID` (changeCell), a selection's
         // against the value of that cell

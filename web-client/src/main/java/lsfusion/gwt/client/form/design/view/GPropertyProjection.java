@@ -13,8 +13,6 @@ import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.PValue;
-import lsfusion.gwt.client.form.property.async.GAsyncEventExec;
-import lsfusion.gwt.client.form.property.async.GAsyncInput;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 
 import java.util.ArrayList;
@@ -76,18 +74,15 @@ public class GPropertyProjection {
     // ... and what a change of it is - the call a view makes for what the platform's cell does on it: a value given
     // ('input', change(value)) - typed against the list of values the platform suggests ('list', getValues(text,
     // {mode: 'change'}), then change(value)) -, or the change run with none ('exec', exec(): a form opened, an action
-    // run); none where it has no change, nor where no call of a view can make it: an action that asks a value first,
-    // which no call of a view can give - the agent's changeProperty gives it, the form's state saying its kind
-    // (GFormState.writeFacts). A value is given where the change takes one as a call gives it (externalChangeType, by which
-    // change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send - and none of
-    // a property shown as echo symbols, whose editor the platform gives no list (GFormController.edit)
+    // run - including one that asks for a value, which the user enters in the input dialog -); none where it has no
+    // change. A value is given where the change of a property takes one as a call gives it (externalChangeType, by
+    // which change() reads it), a WAIT one too; the list is the change's input's, which a WAIT one does not send - and
+    // none of a property shown as echo symbols, whose editor the platform gives no list (GFormController.edit)
     public static String getChangeKind(GPropertyDraw property) {
         if (!property.hasChangeAction)
             return null;
-        if (property.getExternalChangeType() == null)
+        if (property.isAction() || property.getExternalChangeType() == null)
             return "exec";
-        if (property.isAction())
-            return null;
         return property.getInputList() != null && !property.echoSymbols ? "list" : "input";
     }
     // WHAT THE PROPERTY IS, which a view that draws or lists it - sorts, filters it - reads: the kind of its value and its
@@ -131,27 +126,20 @@ public class GPropertyProjection {
     }
 
     // the events of its context menu a call can run (exec's `event`), in the menu's order, each with its caption - the
-    // platform's own group change and object edit among them where its menu offers them -, but one that asks a value
-    // first (asksInput); none where there are none. Made once by the one that gives it to a view with a member to run
-    // them - a React view's entry, a cell component -, so every snapshot has the same array
+    // platform's own group change and object edit among them where its menu offers them -; none where there are none.
+    // Made once by the one that gives it to a view with a member to run them - a React view's entry, a cell component
+    // -, so every snapshot has the same array
     public static JavaScriptObject getContextMenu(GPropertyDraw property) {
         JsArray<JavaScriptObject> items = emptyArray();
         LinkedHashMap<String, String> contextMenu = property.getContextMenuItems();
         if (contextMenu != null)
-            for (Map.Entry<String, String> item : contextMenu.entrySet())
-                if (!asksInput(property, item.getKey())) {
-                    JavaScriptObject menuItem = newObject();
-                    setField(menuItem, "event", item.getKey());
-                    setField(menuItem, "caption", item.getValue());
-                    push(items, menuItem);
-                }
+            for (Map.Entry<String, String> item : contextMenu.entrySet()) {
+                JavaScriptObject menuItem = newObject();
+                setField(menuItem, "event", item.getKey());
+                setField(menuItem, "caption", item.getValue());
+                push(items, menuItem);
+            }
         return items.length() > 0 ? items : null;
-    }
-    // whether an event of it asks a value before it runs - its input -, which the cell it is run in asks, and a call has
-    // none to ask in
-    public static boolean asksInput(GPropertyDraw property, String actionSID) {
-        GAsyncEventExec asyncExec = property.getAsyncEventExec(actionSID);
-        return asyncExec instanceof GAsyncInput && ((GAsyncInput) asyncExec).changeType != null;
     }
 
     // whether the keys of the grid a column is in skip it (focusable = FALSE): a call that makes the current column -

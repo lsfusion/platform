@@ -59,7 +59,7 @@ The keys and mouse bindings the design gives what a view draws work as in the st
 The platform binds them itself, and the view does nothing for them. A key works while the form shows its component — its entry is not `hidden` — and the view that draws it is shown, whatever element of the form the user presses it in, and it does what the platform's key does:
 
 - an action runs, as a click on its button. An action in the rows a view draws runs on the current row; with no current row the key is left to the other bindings. With `CONFIRM` the platform asks first in its dialog. For a member call see [confirmation](React_view_controller.md#confirmation).
-- a property whose change asks no value — its `ON CHANGE` handler runs an action — runs that handler;
+- a property runs its change event: if it asks for a value, the user enters it in a modal dialog, as when calling `exec`, while an `ON CHANGE` handler that asks no value runs directly;
 - a filter's key selects the filter, as the platform's widget does.
 
 The key of an action or a property the form shows read only (`READONLY`, `READONLYIF`) is not taken while it is: it is left to the other bindings.
@@ -68,10 +68,7 @@ A mouse binding is taken as in the standard form, where its modes let it: by def
 
 The binding modes of a key work as anywhere: with `showing=all` the key works while the form shows its component, whether the view is on the page or not, and a key of a property of an object group with `group=only` asks for the focus in a view of that group the platform draws — what a view draws belongs to no group.
 
-The platform does not bind:
-
-- the key of a property or an action that asks a value in a cell right away — the default change of a data property, an action that starts by asking a value (`INPUT`), a field a barcode scanner types into: the platform opens the editor for it in a cell, and that field is the view's. A view that needs such a key handles it itself;
-- the standard grid's [filter keys and typing](../paradigm/Interactive_view.md#userfilters), and `ENTER` down a column: over the rows a view draws there is no such grid, and the view uses the members of its [filter controls](React_filters_and_toolbar.md#filter-controls) and `filters.change`.
+The platform does not bind the standard grid's [filter keys and typing](../paradigm/Interactive_view.md#userfilters), or `ENTER` down a column: over the rows a view draws there is no such grid, and the view uses the members of its [filter controls](React_filters_and_toolbar.md#filter-controls) and `filters.change`.
 
 A view of the platform's that a view places with [`<Platform name/>`](React_platform_components.md#placing) keeps its keys, as it does anywhere: they work while its host is shown, and they stop working when the view hides the host — `<Platform>` hides it while its placed component's entry has `hidden` set.
 
