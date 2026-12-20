@@ -77,8 +77,17 @@ changedConnectionContext(User u) += TRUE IF (GROUP SUM 1 IF CHANGED(has(u, UserR
         (CHANGED(disableRole(r)) OR CHANGED(name(r)) OR CHANGED(sid(r)) OR CHANGED(droppedSecurityPolicy(r))))) OR
     (CHANGED(disableRole('default')) AND u IS User) OR CHANGED(logName(u)) OR
     CHANGED(dataExtendCode(u)) OR (CHANGED(dataExtendCode()) AND u IS User);
+// and here the user's login and lock : a call of the pool is let in by the login of its token (SecurityManager.getUser)
+changedConnectionContext(CustomUser u) += TRUE IF CHANGED(login(u)) OR CHANGED(isLocked(u));
+// a user made gets a version at once : a context built with none is never taken as it is (RemoteSession.servesAsIs)
+changedConnectionContext(User u) += TRUE IF SET(u IS User);
 WHEN changedConnectionContext(User u) DO
     connectionContextVersion(u) <- STRING(randomUUID());
+// a user with no version - made before the version was, or with no event run (an import of data only) - gets one as the
+// server starts
+onStarted() + {
+    connectionContextVersion(User u) <- STRING(randomUUID()) WHERE u IS User AND NOT connectionContextVersion(u);
+}
 
 // Forms
 FORM userRolesDialog '{security.user.roles}'

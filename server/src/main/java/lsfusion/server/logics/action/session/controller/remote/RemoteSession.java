@@ -27,7 +27,6 @@ import lsfusion.server.physics.exec.db.controller.manager.DBManager;
 import java.rmi.RemoteException;
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 public class RemoteSession extends RemoteConnection implements RemoteSessionInterface {
@@ -57,7 +56,7 @@ public class RemoteSession extends RemoteConnection implements RemoteSessionInte
     }
 
     // whether the session, taken from the pool for a call, serves it as it is : it is of the call's token and connection, the token
-    // is not expired, and what the context of the user is built of has not changed since (the version)
+    // is not expired, and what the context of the user is built of has not changed since (the version - none is never current)
     public boolean servesAsIs(AuthenticationToken token, ConnectionInfo connectionInfo) {
         if(Settings.get().isReinitAPISession() || !equalsConnectionContext(token, connectionInfo)) // none does if the context is built again on every call
             return false;
@@ -66,7 +65,7 @@ public class RemoteSession extends RemoteConnection implements RemoteSessionInte
         } catch (AuthenticationException e) {
             return false;
         }
-        return Objects.equals(readContextVersion(), contextVersion);
+        return contextVersion != null && contextVersion.equals(readContextVersion());
     }
 
     // the version of what the context of the user is built of (Security.connectionContextVersion) this context was built at,
