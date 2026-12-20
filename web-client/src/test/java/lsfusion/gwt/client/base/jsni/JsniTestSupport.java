@@ -144,4 +144,40 @@ public final class JsniTestSupport {
         GGroupObjectValue.setRowObjects(handle, key);
         return field(handle, "objects");
     }
+
+    // stubs navigator.userActivation (Boolean.TRUE -> active, Boolean.FALSE -> inactive, null -> absent) for run
+    public static native void withUserActivation(Boolean active, Runnable run) /*-{
+        var nav = $wnd.navigator;
+        var hadOwn = Object.prototype.hasOwnProperty.call(nav, 'userActivation');
+        var prev = hadOwn ? Object.getOwnPropertyDescriptor(nav, 'userActivation') : null;
+        var value = active == null ? undefined : { isActive: active.@java.lang.Boolean::booleanValue()() };
+        Object.defineProperty(nav, 'userActivation', { value: value, configurable: true, writable: true });
+        try {
+            run.@java.lang.Runnable::run()();
+        } finally {
+            if (hadOwn)
+                Object.defineProperty(nav, 'userActivation', prev);
+            else
+                delete nav.userActivation;
+        }
+    }-*/;
+
+    // intercepts HTMLInputElement.click() on <input type="file"> while run executes and returns the last clicked input
+    public static native com.google.gwt.dom.client.Element captureFileInputClick(Runnable run) /*-{
+        var captured = null;
+        var origClick = $wnd.HTMLInputElement.prototype.click;
+        $wnd.HTMLInputElement.prototype.click = function () {
+            if (this.type === 'file') {
+                captured = this;
+                return;
+            }
+            return origClick.apply(this, arguments);
+        };
+        try {
+            run.@java.lang.Runnable::run()();
+        } finally {
+            $wnd.HTMLInputElement.prototype.click = origClick;
+        }
+        return captured;
+    }-*/;
 }

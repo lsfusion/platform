@@ -89,7 +89,7 @@ public class InputDialog extends DialogModalWindow implements EditManager {
     private void buildEditorBody() {
         if (editor instanceof FileCellEditor) {
             // FileCellEditor.start() clicks a detached <input type="file">, which browsers ignore without transient
-            // user activation; a button click or a file drop supplies the activation and the event it expects
+            // user activation; when activation is gone, a button click or a file drop supplies it and the event it expects
             FlexPanel dropZone = new FlexPanel(true);
             GwtClientUtils.addClassName(dropZone, "dialog-input-file-drop");
             chooseFileButton = new FormButton(messages.chooseFile(), FormButton.ButtonStyle.PRIMARY,
@@ -152,6 +152,10 @@ public class InputDialog extends DialogModalWindow implements EditManager {
         EventHandler startHandler = new EventHandler(Event.as(Document.get().createKeyDownEvent(false, false, false, false, 0)));
         if (editor instanceof FileCellEditor) {
             FocusUtils.focus(chooseFileButton.getElement(), FocusUtils.Reason.SHOW);
+            // open the chooser at once while the user's click is still fresh; without activation click() would silently
+            // do nothing, so leave the dialog's button and drop zone to supply it
+            if (GwtClientUtils.hasUserActivation())
+                startFileEditor(startHandler);
             return;
         }
         Element el = host.getElement();

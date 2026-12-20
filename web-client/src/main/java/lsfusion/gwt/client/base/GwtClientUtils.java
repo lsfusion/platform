@@ -670,6 +670,14 @@ public class GwtClientUtils {
         return !!(nav && (nav.webdriver || (nav.userAgent && nav.userAgent.indexOf("HeadlessChrome") !== -1)));
     }-*/;
 
+    // whether the page currently has transient user activation (a recent trusted click or key, ~5 s in browsers),
+    // which browsers require for HTMLInputElement.click() on <input type="file"> to open the chooser instead of
+    // silently doing nothing
+    public static native boolean hasUserActivation() /*-{
+        var nav = $wnd.navigator;
+        return !!(nav && nav.userActivation && nav.userActivation.isActive);
+    }-*/;
+
     public static boolean isIEUserAgent() {
         String userAgent = getUserAgent();
         // надо бы как-то покрасивее определять браузер

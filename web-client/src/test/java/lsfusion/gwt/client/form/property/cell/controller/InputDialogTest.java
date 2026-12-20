@@ -269,7 +269,8 @@ public class InputDialogTest extends GWTTestCase {
         // file input commits automatically after upload, so there is no OK button
         assertNull(findButton(dialog.getElement(), ClientMessages.Instance.get().ok()));
 
-        Element clickedFileInput = clickFileChooserAndCaptureInput(dialog.getElement(), ClientMessages.Instance.get().chooseFile());
+        Element clickedFileInput = JsniTestSupport.captureFileInputClick(
+                () -> clickButton(dialog.getElement(), ClientMessages.Instance.get().chooseFile()));
         assertNotNull(clickedFileInput);
         assertEquals("file", clickedFileInput.getAttribute("type"));
         assertTrue(clickedFileInput.getPropertyBoolean("multiple"));
@@ -280,6 +281,58 @@ public class InputDialogTest extends GWTTestCase {
         assertEquals(1, results.size());
         assertSame(GUserInputResult.canceled, results.get(0));
         assertFalse(dialog.isAttached());
+    }
+
+    public void testFileOpensChooserAtOnceWithUserActivation() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        List<GUserInputResult> results = new ArrayList<>();
+        InputDialog[] dialog = new InputDialog[1];
+        Element[] clickedFileInput = new Element[1];
+        JsniTestSupport.withUserActivation(Boolean.TRUE, () ->
+                clickedFileInput[0] = JsniTestSupport.captureFileInputClick(() ->
+                        dialog[0] = showDialog(new GRequestUserInputAction(fileType, null, false, true, null, null, null), results)));
+
+        assertNotNull(clickedFileInput[0]);
+        assertEquals("file", clickedFileInput[0].getAttribute("type"));
+        assertTrue(clickedFileInput[0].getPropertyBoolean("multiple"));
+        assertEquals(".txt", clickedFileInput[0].getAttribute("accept"));
+        assertTrue(dialog[0].isAttached());
+
+        // chooser's cancel cancels the input as in a cell
+        fireOnCancel(clickedFileInput[0]);
+        assertEquals(1, results.size());
+        assertSame(GUserInputResult.canceled, results.get(0));
+        assertFalse(dialog[0].isAttached());
+    }
+
+    public void testFileWaitsForButtonWithoutUserActivation() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        for (Boolean active : new Boolean[] { Boolean.FALSE, null }) {
+            List<GUserInputResult> results = new ArrayList<>();
+            InputDialog[] dialog = new InputDialog[1];
+            Element[] clickedOnShow = new Element[1];
+            JsniTestSupport.withUserActivation(active, () ->
+                    clickedOnShow[0] = JsniTestSupport.captureFileInputClick(() ->
+                            dialog[0] = showDialog(new GRequestUserInputAction(fileType, null, false, false, null, null, null), results)));
+
+            assertNull(clickedOnShow[0]);
+            assertTrue(dialog[0].isAttached());
+            assertTrue(results.isEmpty());
+
+            Element clickedOnButton = JsniTestSupport.captureFileInputClick(
+                    () -> clickButton(dialog[0].getElement(), ClientMessages.Instance.get().chooseFile()));
+            assertNotNull(clickedOnButton);
+            assertEquals("file", clickedOnButton.getAttribute("type"));
+
+            fireOnCancel(clickedOnButton);
+            assertEquals(1, results.size());
+            assertSame(GUserInputResult.canceled, results.get(0));
+            assertFalse(dialog[0].isAttached());
+        }
     }
 
     public void testFileDropStartsFileEditor() {
@@ -499,30 +552,6 @@ public class InputDialogTest extends GWTTestCase {
 
     private static native boolean isIndeterminate(Element input) /*-{
         return !!input.indeterminate;
-    }-*/;
-
-    private static native Element clickFileChooserAndCaptureInput(Element root, String buttonText) /*-{
-        var captured = null;
-        var origClick = $wnd.HTMLInputElement.prototype.click;
-        $wnd.HTMLInputElement.prototype.click = function () {
-            if (this.type === 'file') {
-                captured = this;
-                return;
-            }
-            return origClick.apply(this, arguments);
-        };
-        try {
-            var buttons = root.querySelectorAll('button');
-            for (var i = 0; i < buttons.length; i++) {
-                if (buttons[i].textContent === buttonText) {
-                    buttons[i].click();
-                    break;
-                }
-            }
-        } finally {
-            $wnd.HTMLInputElement.prototype.click = origClick;
-        }
-        return captured;
     }-*/;
 
     private static native void fireOnCancel(Element input) /*-{

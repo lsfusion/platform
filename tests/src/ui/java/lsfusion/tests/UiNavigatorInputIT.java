@@ -106,21 +106,28 @@ public class UiNavigatorInputIT extends UiTest {
 
     @Test
     public void aNavigatorFileInputUploadsViaChooserAndDrop() throws Exception {
+        // with fresh user activation from the navigator click, the file chooser opens at once without clicking the dialog's button
         String chooseAttempt = "file-choose " + System.nanoTime();
         String chosenText = "chosen-" + System.nanoTime();
         exec("UiNavigatorInput.uiNavigatorInputSeed", chooseAttempt);
-        open(FOLDER, "UiNavigatorInput.uiNavigatorInputAskFile");
+        FileChooser chooser = page.waitForFileChooser(() -> open(FOLDER, "UiNavigatorInput.uiNavigatorInputAskFile"));
         Locator dialog = inputDialog();
-        FileChooser chooser = page.waitForFileChooser(() -> dialogButton(dialog, "Choose file...").click());
+        assertThat(dialog).hasCount(1);
         chooser.setFiles(new FilePayload("note.txt", "text/plain", chosenText.getBytes(StandardCharsets.UTF_8)));
         assertThat(dialog).hasCount(0);
         check("UiNavigatorInput.uiNavigatorInputCheck", chooseAttempt, chosenText);
 
+        // when transient activation has expired before the answer arrives, the dialog stays open for a drop (or button click)
         String dropAttempt = "file-drop " + System.nanoTime();
         String droppedText = "dropped-" + System.nanoTime();
         exec("UiNavigatorInput.uiNavigatorInputSeed", dropAttempt);
+        hold("ExecuteNavigatorAction");
         open(FOLDER, "UiNavigatorInput.uiNavigatorInputAskFile");
-        dialog.locator(".dialog-input-file-drop").evaluate("(el, text) => {"
+        page.waitForFunction("() => !navigator.userActivation.isActive");
+        // wait for the resumed response to finish before any locator/evaluate call: Playwright runs evaluations via
+        // CDP Runtime.callFunctionOn with userGesture: true, which would re-activate navigator.userActivation while the RPC is in flight
+        page.waitForResponse(response -> carries(response.request().postData(), "ExecuteNavigatorAction"), this::release).finished();
+        page.locator(".dialog-input-file-drop").evaluate("(el, text) => {"
                 + " const dt = new DataTransfer();"
                 + " dt.items.add(new File([text], 'dropped.txt', { type: 'text/plain' }));"
                 + " el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));"
