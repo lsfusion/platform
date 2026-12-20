@@ -25,9 +25,22 @@ lfFailedNoWait = DATA INTEGER () LAZY;
 lfFailedStrong = DATA INTEGER () LAZY STRONG;
 lfApplyFailingAfterCommit INTERNAL 'lsfusion.tests.ApplyFailingAfterCommitAction' ();
 
+// the cache of LAZY STRONG values keeps a read's parameter map by a weak key : without a strong reference to it in the
+// cached entry, the next garbage collection drops any cached value of a property with parameters (a parameterless one
+// uses the static empty map)
+lfStrong = DATA INTEGER (INTEGER) LAZY STRONG;
+lfStrongCached = DATA LOCAL BOOLEAN ();
+lfReadStrongCached INTERNAL 'lsfusion.tests.ReadStrongLazyValueCachedAction' (INTEGER);
+
 // a LAZY property is read from the cache as an argument, and from the database in an expression - the message, say
 lfAssertRead (INTEGER read, INTEGER expected, STRING property) {
     assertEquals(read, expected, property + ' read ' + read + ', not ' + expected);
+}
+
+// read with an action's parameter : lfStrong(1) with a literal is a join property of its own, not LAZY, not read through
+// lfStrong's cache
+lfAssertReadStrong (INTEGER key, INTEGER expected) {
+    lfAssertRead(lfStrong(key), expected, 'LAZY STRONG');
 }
 
 testLazyFlushedWithItsSetLetGo 'A change flushes the cached values of LAZY properties whose sets of reads were let go' () {
@@ -117,4 +130,14 @@ testLazyFlushedAfterACommitFailedOnceDone 'A commit that fails once done flushes
     lfAssertRead(lfFailedStrong(), 2, 'LAZY STRONG');
     lfFlush();
     lfAssertRead(lfFailedNoWait(), 2, 'LAZY NOWAIT');
+}
+
+testLazyStrongKeptAcrossGarbageCollection 'A LAZY STRONG property with a parameter keeps its cached value across garbage collection' () {
+    NEWSESSION {
+        lfStrong(1) <- 1;
+        APPLY;
+    }
+    lfAssertReadStrong(1, 1);
+    lfReadStrongCached(1);
+    assertTrue(lfStrongCached(), 'LAZY STRONG value with a parameter was dropped from the cache by garbage collection');
 }
