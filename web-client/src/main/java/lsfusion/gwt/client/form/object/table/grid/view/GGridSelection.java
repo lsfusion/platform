@@ -8,10 +8,12 @@ import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.property.PValue;
 
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
 
-// what a move makes of a grid's selection, for whoever draws the grid - the platform's table (GGridTable) and a React
-// view (GReactFormData.GridRowsPart): of its rows, a range the server keeps, of which the grid shows at once what it
-// has; and of its columns, a range the grid keeps itself, between the column it starts from and the one it ends on
+// what a move or a change of the columns makes of a grid's selection, for whoever draws it - the platform's table
+// (GGridTable) and a React view (GReactFormData.GridRowsPart): of its rows, a range the server keeps, of which the
+// grid shows at once what it has, and of its columns, a range the grid keeps itself between the two it chose
 public final class GGridSelection {
 
     // the rows whose selection a move from prevRow to row changes, of the rows the grid has (rowKey), by what it has
@@ -71,5 +73,17 @@ public final class GGridSelection {
             for (int i = Math.min(newStart, newEnd); i <= Math.max(newStart, newEnd); i++)
                 if (!isColumnSelected(startSelectColumn, endSelectColumn, i))
                     change.accept(i, true);
+    }
+
+    // the current column gone, the nearest one that stays and takes the focus, as the columns stood - those on its
+    // left first -, or none
+    static int getNearestFocusableColumn(int current, int count, IntUnaryOperator position,
+                                         IntPredicate focusable) {
+        for (int i = 0; i < count - 1; i++) {
+            int column = position.applyAsInt(i < current ? current - 1 - i : i + 1);
+            if (column >= 0 && focusable.test(column))
+                return column;
+        }
+        return -1;
     }
 }

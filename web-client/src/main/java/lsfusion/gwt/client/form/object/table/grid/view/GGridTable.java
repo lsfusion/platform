@@ -418,12 +418,11 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
             // column that stays and takes the focus, as the columns stood, those on its left first, the handler told;
             // with none, the removal keeps the selection in the grid
             if (prevSelectedColumn >= 0 && getSelectedColumn() >= currentIndex) {
-                int column = -1;
-                for (int i = 0; i < prevColumns.size() - 1 && column < 0; i++) {
-                    int nearest = getColumnIndex(prevColumns.get(i < prevSelectedColumn ? prevSelectedColumn - 1 - i : i + 1));
-                    if (nearest < currentIndex && isFocusable(nearest))
-                        column = nearest;
-                }
+                int kept = currentIndex;
+                int column = GGridSelection.getNearestFocusableColumn(prevSelectedColumn, prevColumns.size(), i -> {
+                    int nearest = getColumnIndex(prevColumns.get(i));
+                    return nearest < kept ? nearest : -1;
+                }, this::isFocusable);
                 if (column >= 0)
                     changeSelectedColumn(column, FocusUtils.Reason.COLUMNCHANGE, null);
             }
