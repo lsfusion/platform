@@ -3205,6 +3205,30 @@ public class GFormControllerTest extends GWTTestCase {
         assertSame(orders, controller.getUserOrdersController(group).getOrders(group));
     }
 
+    // The table is switched to another view, which has no columns yet. A delta older than the switch, a row change in
+    // flight, leaves the chips as they are.
+    public void testAnOrdersEditorKeepsItsSortingsOverADeltaOlderThanAViewSwitch() {
+        ColumnsForm columns = new ColumnsForm(grid -> {
+            placeOrders(grid);
+            grid.groupObject.isMap = true;
+        }, "price");
+        columns.form.sessionID = "ordersViewSwitch";
+        GFormController controller = columns.controller;
+        GGrid table = columns.group.grid;
+        LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
+        orders.put(new Column(columns.property("price"), GGroupObjectValue.EMPTY), true);
+        GFormChanges sorted = new GFormChanges();
+        sorted.userOrders.put(columns.group, orders);
+        controller.applyRemoteChanges(sorted, 2);
+        FlexPanel chips = orderChips(controller, table);
+        assertEquals(1, chips.getWidgetCount());
+
+        long[] switched = new long[1];
+        ((GListViewController) tableController(controller, table)).changeListView(GListViewType.MAP, requestIndex -> switched[0] = requestIndex);
+        controller.applyRemoteChanges(new GFormChanges(), (int) switched[0] - 1);
+        assertEquals(1, chips.getWidgetCount());
+    }
+
     // With ORDERS placed the header shows no direction. The same key matches the first row
     // in the first column and the second row in the sorted column.
     public void testQuickSearchUsesTheSortedColumnWithOrdersPlaced() {

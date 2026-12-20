@@ -1149,7 +1149,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public int getSelectedRow() { return selectedRow; }
         public void modifyGroupObject(GGroupObjectValue key, boolean add, int position) { }
         public void updateKeys(GGroupObject group, ArrayList<GGroupObjectValue> keys, GFormChanges fc, int requestIndex) { }
-        protected boolean updateView(long requestIndex, GFormChanges fc) { return false; }
+        protected boolean updateView(GFormChanges fc) { return false; }
         public void update(long requestIndex, GFormChanges fc) { }
         public void destroy() { }
         public void addUserPreferences(List<GGroupObjectUserPreferences> user, List<GGroupObjectUserPreferences> general) { }

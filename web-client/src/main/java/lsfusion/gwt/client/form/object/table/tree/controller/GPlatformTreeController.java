@@ -33,7 +33,7 @@ public final class GPlatformTreeController extends GPlatformTableController<GTre
 
     // shown while it has a column besides its hierarchical one
     @Override
-    protected boolean updateView(long requestIndex, GFormChanges fc) {
+    protected boolean updateView(GFormChanges fc) {
         view.update();
         return view.getColumnCount() > 1;
     }

@@ -256,16 +256,23 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
         view.setKeys(keys);
     }
 
-    // hidden with no columns once the answer to the request that set the view has come - before it, it has none yet
-    // draw only then too: a pivot takes its default layout from its first drawing; an earlier answer (a row change or
-    // an edit in flight at the switch) can have no columns, and its late refresh (pivot.js, 10 ms) makes that empty
-    // layout its own, opening the pivot with no rows
+    // a delta older than the request that set the view was computed for the previous view: wait for the switch's own
+    // answer before updating the view (a pivot takes its default layout from its first drawing; an earlier answer - a
+    // row change or an edit in flight at the switch - can have no columns, and its late refresh (pivot.js, 10 ms)
+    // makes that empty layout its own, opening the pivot with no rows), its visibility (it has no columns yet), or the
+    // filters and orders editor (which would read the new, still empty view). Initial open sets setRequestIndex to -1,
+    // so its first delta always passes
     @Override
-    protected boolean updateView(long requestIndex, GFormChanges fc) {
-        boolean viewSet = requestIndex >= view.getSetRequestIndex();
-        if (viewSet)
-            view.update(fc.updateStateObjects.get(groupObject));
-        return !(view.isNoColumns() && viewSet);
+    public void update(long requestIndex, GFormChanges fc) {
+        if (requestIndex >= view.getSetRequestIndex())
+            super.update(requestIndex, fc);
+    }
+
+    // hidden with no columns
+    @Override
+    protected boolean updateView(GFormChanges fc) {
+        view.update(fc.updateStateObjects.get(groupObject));
+        return !view.isNoColumns();
     }
 
     public List<GPropertyDraw> getGroupObjectProperties() {

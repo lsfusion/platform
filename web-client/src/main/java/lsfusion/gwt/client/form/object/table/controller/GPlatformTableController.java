@@ -175,7 +175,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     // ===== what the form asks of every table's rows (GTableController): the delta applied, its index and its changes
     // given - the view, then what is shown with it: the toolbar, the filters and the orders editor
     public void update(long requestIndex, GFormChanges fc) {
-        boolean visible = updateView(requestIndex, fc);
+        boolean visible = updateView(fc);
 
         GwtClientUtils.setGridVisible(gridView, visible);
 
@@ -194,7 +194,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
         }
     }
     // ... the view updated by a delta, and whether it is shown then
-    protected abstract boolean updateView(long requestIndex, GFormChanges fc);
+    protected abstract boolean updateView(GFormChanges fc);
     // the form is closing: the view is registered in MainFrame's static color-theme listener list, and from there it
     // keeps the whole form (the view holds this controller, and the controller holds the form controller). onClear is
     // where a custom view lets go of what its own render built - a third-party widget, a listener of its own - and
