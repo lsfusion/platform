@@ -214,24 +214,17 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
     @Override
     public ArrayList<ColumnSelection> updateColumnSelection(int newStart, int newEnd) {
-        ArrayList<ColumnSelection> changes = new ArrayList<>();
-        if (newEnd == endSelectColumn && newStart == startSelectColumn) return changes;
-
-        GGridSelection.forColumnChanges(startSelectColumn, endSelectColumn, newStart, newEnd, (i, set) -> addSelectedColumn(i, changes, set));
+        if (newEnd == endSelectColumn && newStart == startSelectColumn) return new ArrayList<>();
 
         this.startSelectColumn = newStart;
         this.endSelectColumn = newEnd;
 
         selectColumnsChanged();
 
-        return changes;
+        return selectedColumns.update();
     }
 
-    private void addSelectedColumn(int column, ArrayList<ColumnSelection> changeSelectionColumns, boolean set) {
-        GPropertyDraw property = getProperty(column);
-        if(property.hasSelectProperty)
-            changeSelectionColumns.add(new ColumnSelection(property, getColumnKey(column), set));
-    }
+    private final GGridSelection.SelectedColumns selectedColumns = new GGridSelection.SelectedColumns(this);
 
     // ===== ITS SELECTION AS A CALL STATES IT (GGridSelectionController) - the form's controller's, of a view that
     // draws another container: what the calls ask of the rows a React view draws (GReactFormData.GridRowsPart), of

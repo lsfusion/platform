@@ -4,9 +4,14 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.form.event.GChangeSelection;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.table.grid.controller.GGridSelectionController;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
+import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.view.Column;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
@@ -85,5 +90,37 @@ public final class GGridSelection {
                 return column;
         }
         return -1;
+    }
+
+    // ... and the columns the form reads as selected (SELECT PROPERTY), as the grid told it last - by property and
+    // key, as a change of the columns moves their places
+    public static final class SelectedColumns {
+        private final GGridSelectionController grid;
+        private List<Column> told = new ArrayList<>();
+
+        public SelectedColumns(GGridSelectionController grid) {
+            this.grid = grid;
+        }
+
+        public ArrayList<GGridTable.ColumnSelection> update() {
+            int start = grid.getStartSelectColumn(), end = grid.getEndSelectColumn();
+            List<Column> selected = new ArrayList<>();
+            if (start >= 0)
+                for (int i = Math.min(start, end); i <= Math.max(start, end); i++) {
+                    GPropertyDraw property = grid.getProperty(i);
+                    if (property.hasSelectProperty)
+                        selected.add(new Column(property, grid.getColumnKey(i)));
+                }
+
+            ArrayList<GGridTable.ColumnSelection> changes = new ArrayList<>();
+            for (Column column : told)
+                if (!selected.contains(column))
+                    changes.add(new GGridTable.ColumnSelection(column.property, column.columnKey, false));
+            for (Column column : selected)
+                if (!told.contains(column))
+                    changes.add(new GGridTable.ColumnSelection(column.property, column.columnKey, true));
+            told = selected;
+            return changes;
+        }
     }
 }
