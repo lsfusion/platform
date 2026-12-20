@@ -2255,6 +2255,16 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("behind the user", formNote());
     }
 
+    // ... what every such call's note says of it - sent, run again when its tool is called again, held up behind another
+    // action not to be taken back - is the operation tool's contract, which its description says
+    @Test
+    public void theOperationToolSaysACallAnsweredBeforeItIsDoneHasBeenSent() {
+        loadWithAgent();
+        String description = (String) page.evaluate("name => window.uiWebMCPTools[name].description", OPERATION_TOOL);
+        assertTrue(description, description.contains("Such a call has been sent: called again, its tool runs it again; held up behind another action,"
+                + " it cannot be taken back and may have run already."));
+    }
+
     // an exec of the navigator whose action asks, and fails once answered: the call is told the question - the
     // navigator's controller knows the call its exec is for -, and its answer is the failure, which the server sends
     // to the request's continuation: the navigator's controller rejects the exec's Promise then too, as a form's does.
