@@ -7195,6 +7195,19 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("selectAll rows 1+ 2+", lastOf(f.edits)); // every column is selected already - the rows say it by the answer
         assertEquals("price,quantity", join(field(f.node(), "properties"))); // the names, as they were
     }
+    // the current column outside the range and every column of the range dropped leaves no range, so copy takes
+    // the current cell rather than an empty text
+    public void testAGridCopiesItsCurrentCellOnceTheRangeApartFromItIsDropped() {
+        Fixture f = new Fixture();
+        JavaScriptObject items = field(f.sa.controller, "items"), properties = field(items, "properties");
+        call(properties, "change", "quantity");
+        call(properties, "change", "price", parse("{\"selection\": \"keep\"}"));
+        assertEquals("true false, false true", columns(f.node()));
+        f.apply(drop(f.quantity));
+        assertEquals("true false, false false", columns(f.node()));
+        call(items, "copy");
+        assertEquals("copy '10'", lastOf(f.edits));
+    }
     // ... an action drawn in its rows is a column of it, as in the platform's grid: it can be the current column - the
     // keyboard of the view reaches a button in a row - and a range of columns holds it, but the clipboard takes none of
     // it, an action having no value

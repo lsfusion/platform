@@ -2190,12 +2190,11 @@ public class GReactFormData {
             String errorPrefix = controllerPrefix(surface);
             return changeGridColumn(errorPrefix, node.group, this, target, options);
         }
-        // a column the user can move to: one the form shows now, which the grid's keys do not skip (focusable = FALSE),
-        // as the platform's grid's columns (DataGrid.isFocusable)
+        // a column the user can move to: one the grid's keys do not skip (focusable = FALSE), as the platform's grid's
+        // columns (DataGrid.isFocusable) - the grid has only the columns the form shows
         @Override
         public boolean isFocusable(int column) {
-            ReactColumnPropertyEntry entry = columns.get(column).entry;
-            return entry.isShown() && GGridPropertyTable.isFocusable(entry.property);
+            return GGridPropertyTable.isFocusable(columns.get(column).entry.property);
         }
         // ... selectAll(): every row the filter leaves - the server's, those the view has said so by its answer, the
         // form told which of them are not selected yet (GGridSelection.getAllRowChanges) - and every column; the
@@ -2203,16 +2202,17 @@ public class GReactFormData {
         JavaScriptObject selectAll() {
             return selectGridAll(node.group, this);
         }
-        // its columns: the list properties and actions React draws in these rows, in the order of data.<group>.properties
-        // - an action's a column the range goes over, though the clipboard skips it (isClipboardColumn) -, of one grouped
-        // in COLUMNS each column the form shows of it (getViewColumnKeys), properties under one COLUMNS name with the same
-        // column groups interleaving for each key, as in the platform's grid (GGrid.getColumnGroups): the keys of the
-        // first one, then those only another one has, each property's by its own copy of them - the form's list of a
-        // column group's rows changes before the server answers, and one property's values may arrive before
-        // another's -, each key's columns those of the properties that show it. Rebuilt as an entry is added and as
-        // such a property's columns change. A place kept follows its column: none where it is gone, and no range where
-        // one of its ends is; the entry whose change it is, one whose current column is gone and one a column of which
-        // went in or out of the range are rebuilt, each once, saying it (emitColumn)
+        // its columns: the shown list properties and actions React draws in these rows, in the order of
+        // data.<group>.properties - an action's a column the range goes over, though the clipboard skips it
+        // (isClipboardColumn) -, of one grouped in COLUMNS each column the form shows of it (getViewColumnKeys),
+        // properties under one COLUMNS name with the same column groups interleaving for each key, as in the platform's
+        // grid (GGrid.getColumnGroups): the keys of the first one, then those only another one has, each property's by
+        // its own copy of them - the form's list of a column group's rows changes before the server answers, and one
+        // property's values may arrive before another's -, each key's columns those of the properties that show it.
+        // Rebuilt as a property is shown or hidden and as the columns of one grouped in COLUMNS change. A place kept
+        // follows its column: none where it is gone, and no range where one of its ends is. The entry whose change it
+        // is, one whose current column is gone and one a column of which went in or out of the range are rebuilt, each
+        // once, saying it (emitColumn)
         @Override
         void columnsChanged(ReactColumnPropertyEntry changing) {
             GridColumn current = getColumn(currentColumn), start = getColumn(startSelectColumn), end = getColumn(endSelectColumn);
@@ -2224,7 +2224,7 @@ public class GReactFormData {
             columnPositions.clear();
             List<ReactColumnPropertyEntry> entries = new ArrayList<>();
             for (PropertyEntry propertyEntry : node.properties)
-                if (propertyEntry instanceof ReactColumnPropertyEntry && (!propertyEntry.property.hasColumnGroupObjects() || propertyEntry.isShown()))
+                if (propertyEntry instanceof ReactColumnPropertyEntry && propertyEntry.isShown())
                     entries.add((ReactColumnPropertyEntry) propertyEntry);
             for (List<ReactColumnPropertyEntry> group : GGrid.getColumnGroups(entries, entry -> entry.property)) {
                 LinkedHashMap<GGroupObjectValue, List<ReactColumnPropertyEntry>> byKey = new LinkedHashMap<>();
@@ -2409,12 +2409,10 @@ public class GReactFormData {
                     return true;
             return false;
         }
-        // its cells as the clipboard takes them: those of a column the form shows now, not an action's, which has no
-        // value (GGridTable.isClipboardColumn)
+        // its cells as the clipboard takes them: not an action's, which has no value (GGridTable.isClipboardColumn)
         @Override
         public boolean isClipboardColumn(int column) {
-            ReactColumnPropertyEntry entry = columns.get(column).entry;
-            return entry.isShown() && !entry.property.isAction();
+            return !columns.get(column).entry.property.isAction();
         }
         @Override
         public String getCopy(int row, int column) {
@@ -3355,17 +3353,14 @@ public class GReactFormData {
             this.rowsPart = rowsPart;
             columnReaders = getReaders(property, true);
             cellReaders = getReaders(property, false);
-            rowsPart.columnsChanged(this); // a column of its rows' grid from now on, hidden until it is delivered
+            updateEntry(); // hidden until it is delivered
         }
         // what it is drawn with - a column's attribute rebuilds the column entry, a cell's the cell
         void attribute(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
             values.update(reader, delivered, partial, reader.isColumnAttribute(property) ? key -> updateEntry() : this::valueChanged);
         }
-        void shownChanged() { // the column says it, and so does every cell - of one grouped in COLUMNS, other columns
-            if (property.hasColumnGroupObjects())
-                rowsPart.columnsChanged(this);
-            else
-                updateEntry();
+        void shownChanged() { // the column says it, the grid's columns change, and so does every cell
+            rowsPart.columnsChanged(this);
             for (GGroupObjectValue key : rowsPart.rows)
                 writeCell(key);
         }
