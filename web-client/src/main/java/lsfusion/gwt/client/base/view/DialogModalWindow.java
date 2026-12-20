@@ -110,9 +110,10 @@ public class DialogModalWindow extends ModalWindow {
         } else if (GKeyStroke.isSelectAllKeyEvent(nativeEvent)) {
             EventTarget target = nativeEvent.getEventTarget();
             Element targetElement = Element.is(target) ? Element.as(target) : null;
-            // select only the dialog's content instead of the whole document
+            // select only the dialog's content instead of the whole document - but not in an input, whose native select
+            // all is scoped to the input itself, as a form leaves it to the browser there (GFormController.isTextTarget)
             if (targetElement == null || targetElement == RootPanel.getBodyElement()
-                    || topmost.getElement().isOrHasChild(targetElement)) {
+                    || (topmost.getElement().isOrHasChild(targetElement) && !GwtClientUtils.isInput(targetElement))) {
                 GwtClientUtils.stopPropagation(nativeEvent);
                 CopyPasteUtils.selectElement(topmost.getBody().getElement());
             }
