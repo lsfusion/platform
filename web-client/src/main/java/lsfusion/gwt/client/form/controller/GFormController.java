@@ -3883,13 +3883,20 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, AsyncCallback<GAsyncResult> callback, int increaseValuesNeededCount) {
         if (refusesLookup(property, callback))
             return;
-        dispatcher.asyncLookup.request(callback, (editIndex, fCallback) -> getAsyncValues(value, property, columnKey, actionSID, editIndex, fCallback, increaseValuesNeededCount));
+        if (ServerResponse.INPUT.equals(actionSID)) // null: a lookup that cancels the last one as the editing ends
+            getInputAsyncValues(value, property.ID, callback);
+        else
+            dispatcher.asyncLookup.request(callback, (editIndex, fCallback) -> getAsyncValues(value, property, columnKey, actionSID, editIndex, fCallback, increaseValuesNeededCount));
     }
 
-    // suggestions for an INPUT asked on this form with no cell to enter it in (InputDialog): the server takes the list
-    // of the input it waits for (FormInstance.getInputAsyncValues), so the request names no property and no row
+    // suggestions for an INPUT asked on this form with no cell to enter it in (InputDialog)
     public void getInputAsyncValues(String value, AsyncCallback<GAsyncResult> callback) {
-        dispatcher.getInputAsyncValues(index -> new GetPriorityAsyncValues(-1, GGroupObjectValue.EMPTY, ServerResponse.INPUT, value, index, 0), callback);
+        getInputAsyncValues(value, -1, callback);
+    }
+
+    // the server takes the list of the input it waits for (FormInstance.getInputAsyncValues), so the request names no row
+    private void getInputAsyncValues(String value, int propertyID, AsyncCallback<GAsyncResult> callback) {
+        dispatcher.getInputAsyncValues(index -> new GetPriorityAsyncValues(propertyID, GGroupObjectValue.EMPTY, ServerResponse.INPUT, value, index, 0), callback);
     }
 
     private void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {

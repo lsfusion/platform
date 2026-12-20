@@ -4669,22 +4669,29 @@ public class GFormControllerTest extends GWTTestCase {
 
     // once an earlier lookup's optimistic answer fails (ListResult(null)), editAsyncUsePessimistic stays true until
     // finishEditing; an INPUT ... LIST lookup (ServerResponse.INPUT) serves a paused invocation holding the form's lock
-    // (and the server asserts optimistic for it), so the input dialog's lookup must still send GetPriorityAsyncValues,
-    // never the queued GetAsyncValues
+    // (and the server asserts optimistic for it), so both a cell's and the dialog's INPUT ... LIST must still send
+    // GetPriorityAsyncValues, never the queued GetAsyncValues
     public void testAnInputListAlwaysUsesPriorityAsyncValuesEvenAfterPessimisticFallback() {
         GStringType stringType = new GStringType(new GExtInt(50), false, false);
         RowsForm rows = new RowsForm();
         rows.form.sessionID = "inputPessimistic" + (++changesForms);
+        rows.qty.hasChangeAction = true;
+        rows.qty.asyncExecMap = Collections.emptyMap();
+        rows.qty.inputType = stringType.getValueInputType();
         GFormController controller = new GFormController(formsController(), null, formContainer(), rows.form, false, "inputPessimistic", 0, null);
         Server inputServer = new Server(controller) {
             @Override
             boolean takes(Action<?> action) {
-                return (action instanceof ControllerExecAction || action instanceof ContinueInvocation
-                        || action instanceof GetPriorityAsyncValues || action instanceof GetAsyncValues)
+                return (action instanceof ExecuteEventAction || action instanceof ControllerExecAction
+                        || action instanceof ContinueInvocation || action instanceof GetPriorityAsyncValues
+                        || action instanceof GetAsyncValues)
                         && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
             }
         };
         server = inputServer;
+        GPlatformRowsPanelController panel = controller.getRowsPanelController(rows.qty);
+        FlowPanel host = new FlowPanel();
+        RootPanel.get().add(host);
         try {
             // 1. An optimistic lookup returning null flips editAsyncUsePessimistic = true and falls back to GetAsyncValues
             AsyncCallback<GFormController.GAsyncResult> noop = new AsyncCallback<GFormController.GAsyncResult>() {
@@ -4716,8 +4723,32 @@ public class GFormControllerTest extends GWTTestCase {
             hideModals();
             assertEquals(5, inputServer.actions.size());
             inputServer.answer(4, false);
+
+            // 3. ... and so must a cell's
+            panel.place("i.qty", rows.one, rows.qty, host.getElement());
+            ActionOrPropertyPanelValue cell = rowValue(rowRenderer(panel, rows.qty, rows.one));
+            EventHandler handler = new EventHandler(Event.as(Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
+            controller.syncExecutePropertyEventAction(cell, handler, rows.qty, rows.one, null, GEditBindingMap.CHANGE, GEventSource.EDIT, index -> {});
+            assertEquals(6, inputServer.actions.size());
+            inputServer.answer(5, true, new GRequestUserInputAction(stringType, null, false, false, null,
+                    new GInputList(GCompletionType.NON_STRICT, null), null));
+
+            assertEquals(7, inputServer.actions.size());
+            assertTrue("cell INPUT ... LIST must send GetPriorityAsyncValues, got " + inputServer.actions.get(6),
+                    inputServer.actions.get(6) instanceof GetPriorityAsyncValues);
+            GetPriorityAsyncValues cellLookup = (GetPriorityAsyncValues) inputServer.actions.get(6);
+            assertEquals(ServerResponse.INPUT, cellLookup.actionSID);
+
+            // ... and the lookup that cancels it, sent as the editing ends before the answer
+            controller.cancelEditing(CancelReason.FORCED);
+            assertEquals(9, inputServer.actions.size());
+            assertNull(((GetPriorityAsyncValues) inputServer.actions.get(7)).value);
+            inputServer.answer(8, false);
         } finally {
+            if (controller.isEditing())
+                controller.cancelEditing(CancelReason.FORCED);
             hideModals();
+            RootPanel.get().remove(host);
         }
     }
 
