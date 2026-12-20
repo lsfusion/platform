@@ -200,6 +200,73 @@ testPoolTakesTheUsersCode 'A call made by a session of the pool sees the code sa
     }
 }
 
+testPoolLetsNoLockedUserIn 'A session of the pool lets no call of its user in once the user is locked' () {
+    hucNewUser('hucLocked');
+    TRY {
+        hucCall('HttpUserContext.hucNothing');
+        assertTrue(statusHttp() = 200, 'A call of the user answered ' + (OVERRIDE STRING(statusHttp()), 'nothing'));
+
+        NEWSESSION {
+            isLocked(CustomUser u) <- TRUE WHERE login(u) = 'hucLocked';
+            APPLY;
+        }
+        hucCallPooled('HttpUserContext.hucNothing');
+        assertTrue(statusHttp() = 401, 'A call of the locked user answered ' + (OVERRIDE STRING(statusHttp()), 'nothing'));
+    } FINALLY {
+        hucDropUser('hucLocked');
+    }
+}
+
+// the user the call is made as
+hucUser () { RETURN LONG(currentUser()); }
+
+testPoolTakesTheTokensUser 'A call made by a session of the pool is made as the user the login of its token names at the moment' () {
+    hucNewUser('hucMoved');
+    TRY {
+        // a name of the user's own
+        NEWSESSION {
+            firstName(CustomUser u) <- 'Huc' WHERE login(u) = 'hucMoved';
+            APPLY;
+        }
+        hucCall('HttpUserContext.hucUser');
+        hucAnswered(STRING(LONG(customUserLogin('hucMoved'))), 'A call of the user');
+
+        // the login of the token is given to another user
+        NEWSESSION {
+            login(CustomUser u) <- 'hucMovedFrom' WHERE login(u) = 'hucMoved';
+            NEW u = CustomUser {
+                login(u) <- 'hucMoved';
+            }
+            APPLY;
+        }
+        hucCallPooled('HttpUserContext.hucUser');
+        // the user that has the login now, read from the data
+        hucAnswered(STRING(LONG(GROUP MAX CustomUser u IF login(u) = 'hucMoved')), 'A second call by the token');
+    } FINALLY {
+        hucDropUser('hucMoved');
+        hucDropUser('hucMovedFrom');
+    }
+}
+
+testPoolLetsNoDeletedUserIn 'A session of the pool lets no call in once its user, with no version, is deleted' () {
+    hucNewUser('hucDeleted');
+    TRY {
+        // a user with no version, as one made before the version was
+        NEWSESSION {
+            connectionContextVersion(CustomUser u) <- NULL WHERE login(u) = 'hucDeleted';
+            APPLY;
+        }
+        hucCall('HttpUserContext.hucNothing');
+        assertTrue(statusHttp() = 200, 'A call of the user answered ' + (OVERRIDE STRING(statusHttp()), 'nothing'));
+
+        hucDropUser('hucDeleted');
+        hucCallPooled('HttpUserContext.hucNothing');
+        assertTrue(statusHttp() = 401, 'A call of the deleted user answered ' + (OVERRIDE STRING(statusHttp()), 'nothing'));
+    } FINALLY {
+        hucDropUser('hucDeleted');
+    }
+}
+
 // a session of the pool that refuses to cancel the changes of the call it served is closed : the call after it does not
 // see them. The call marks its own session so, as a session in a transaction told not to cancel in it is
 // (DataSession.cancelSession)
