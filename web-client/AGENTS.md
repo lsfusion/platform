@@ -18,6 +18,18 @@ A change of those methods, or of the code under them that decides what one takes
 
 The tool's description says only what a method does, takes and answers; what the state gives, the description of its `state` in the input schema says - a client may cut a tool's description short. What the tool is for is in `docs/paradigm/{en,ru}/MCP_server.md`.
 
+### What a description says, what an answer, what a refusal
+
+For every tool the page registers — its own, and the MCP server's (`MCPDispatcher`), whose descriptions and answers the page passes on — each thing the agent is told has its place, chosen by when it is true:
+
+- **The description and the input schema: the contract.** What a tool or a method does, takes and answers, what each field of the answer and an empty answer mean, what calling it again or behind another call does. A model reads no output schema — a client sends it a tool's name, description and input schema —, so a field's meaning is in that text. A description a client cuts is mended in the description — its shape, its size —, not by a hint in the answers.
+- **The answer: the data and the marks of this call.** `status`, `operation`, `waiting`, `behind`, `truncated`, `timedOut`: a client's own code may read the answer, so a state it branches on is a mark.
+- **A `note` of the answer**, a plain statement of fact and no instruction, only where the call ended in a way not every call does, and the fact follows neither from the call's arguments nor from the called tool's description: a step to another tool that the tool's description does not name — a call answered before it is done, with an `operation`, by any tool, the server's too, the note saying for it what lsfusion_operation's description says — or what the server alone knows (the parameters `params` gave no value). Never in place of a mark.
+- **No summary of what the answer already holds** — the agent derives it, as the platform stores nothing derivable without a measured need (`CODE_RULES.md` S2).
+- **A refusal: a call the tool does not carry.** It names the field, the value or the method to use; a call done in part, or done before a later step failed, says what stays done and how to go on without making it again.
+
+What the agent is to do — ask before a change, which tool first — is the guidance's (`docs/rules/{en,ru}/Rules_via_webapp.md`), not a description's.
+
 ## Checking the UI in headless Chrome (CDP)
 
 The recipe for the UI / visual verification that `../AGENTS.md` asks of a UI-shaped change; its evidence rule is there.

@@ -4,6 +4,10 @@ Module-specific rules for `server/`. The cross-cutting process, commit, issue,
 verification, rebuild, sister-repository, and documentation rules in `../AGENTS.md`
 still apply.
 
+## The MCP server's tools
+
+The application's page registers the tools of `/mcp` (`physics/admin/mcp`) as its own: what their descriptions say and what their answers carry - the contract in the description, the data and the marks of a call in its answer, a `note` only for what neither says, a refusal naming the way out - follows `../web-client/AGENTS.md`, "What a description says, what an answer, what a refusal".
+
 ## Running the server in development mode
 
 When starting BLB for local development or debugging, pass `-Dlsfusion.server.devmode=true`
