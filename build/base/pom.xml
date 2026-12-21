@@ -49,7 +49,15 @@
         <postgresql.version>42.2.8</postgresql.version>
     </properties>
 
+    <!-- Central first: lsfusion proxies Central too, so with lsfusion first a build from an empty local repository took all of Central from repo.lsfusion.org, whose Nexus limits requests a day -->
     <repositories>
+        <repository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
         <repository>
             <id>lsfusion</id>
             <name>lsFusion Public Repository</name>
@@ -62,6 +70,16 @@
 
     <!-- needed for resolving patched dependency in gwt-maven-plugin-->
     <pluginRepositories>
+        <pluginRepository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+            <releases>
+                <updatePolicy>never</updatePolicy>
+            </releases>
+        </pluginRepository>
         <pluginRepository>
             <id>lsfusion</id>
             <name>lsFusion Public Repository</name>
