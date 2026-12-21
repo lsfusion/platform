@@ -50,7 +50,7 @@ The form `computers` lists the computers (with creation, editing, and deletion),
 
 The lookup `contact[STRING]` finds a contact by email.
 
-### Users
+### Users {#users}
 
 | Class / property          | What it is                                                                       |
 |---------------------------|-----------------------------------------------------------------------------------|
@@ -62,6 +62,8 @@ The lookup `contact[STRING]` finds a contact by email.
 | `isLocked[CustomUser]`    | flag forbidding the user to sign in                                              |
 
 Lookups: `customUserLogin[ISTRING]` finds a user by login (case-insensitively), `customUserEmail[ISTRING]` finds one by email, `isLockedLogin[ISTRING]` reports whether the user with the given login is locked.
+
+In a new database, the server creates two users (`CustomUser`): `admin` (with the password from [`logics.initialAdminPassword`](Launch_parameters.md#initialadminpassword)) and `anonymous`, locked (`isLocked[CustomUser]`). No password is set for `anonymous`, so no password logs in as it, and unlocking it alone does not allow a login — a password has to be set too. Calls without a login run as `anonymous` (outside [development mode](Launch_parameters.md#devmode), where they run as `admin`). Locking `anonymous` forbids logging in as it without affecting calls without a login. In a database created by an earlier platform version, check that `anonymous` is locked (unless logging in as it is wanted).
 
 ### Passwords and tokens
 
@@ -88,7 +90,7 @@ The module keeps the configuration for the external authentication mechanisms.
 
 **LDAP**: `useLDAP[]` switches LDAP authentication on, while `serverLDAP[]`, `portLDAP[]`, `baseDNLDAP[]`, `userDNSuffixLDAP[]`, `allowOnlyBaseDNUsers[]`, `allowOnlyGroupUsers[]` are the connection and filtering settings. `useDefaultAuthentication[]` allows falling back to the built-in password authentication when LDAP is unavailable, and `disableEmailLoginFallback[]` restricts login lookup to the login only (no email fallback). `useServiceUser[]`, `serviceUser[]`, `serviceUserPassword[]` configure the service account used to read the directory.
 
-**OAuth2 (client role)**: the application delegates sign-in to an external provider (Google, GitHub, and so on). The class `OAuth2` holds one provider configuration — `id[OAuth2]`, `clientId[OAuth2]`, `clientSecret[OAuth2]`, `clientAuthenticationMethod[OAuth2]`, `scope[OAuth2]`, `authorizationUri[OAuth2]`, `tokenUri[OAuth2]`, `jwkSetUri[OAuth2]`, `userInfoUri[OAuth2]`, `userNameAttributeName[OAuth2]`, `clientName[OAuth2]`. The lookup `auth[STRING]` finds a provider by id. The `writeDefaultCredentials[]` action seeds the standard provider entries (GitHub, Google, Facebook, Yandex).
+**OAuth2 (client role)**: the application delegates sign-in to an external provider (Google, GitHub, and so on). The class `OAuth2` holds one provider configuration — `id[OAuth2]`, `clientId[OAuth2]`, `clientSecret[OAuth2]`, `clientAuthenticationMethod[OAuth2]`, `scope[OAuth2]`, `authorizationUri[OAuth2]`, `tokenUri[OAuth2]`, `jwkSetUri[OAuth2]`, `userInfoUri[OAuth2]`, `userNameAttributeName[OAuth2]`, `clientName[OAuth2]`. The lookup `auth[STRING]` finds a provider by id. The `writeDefaultCredentials[]` action seeds the standard provider entries (GitHub, Google, Facebook, Yandex). When the `disableRole[UserRole]` flag of the `selfRegister` role is set, the first OAuth2 sign-in does not create a new user (see [`Security`](System_Security.md#systemRoles)).
 
 **OAuth authorization server (server role)**: the application itself issues tokens so external apps can call its API on a user's behalf.
 
@@ -122,7 +124,7 @@ These actions are HTTP endpoints (marked with `@@api` or `@@noauth`). The ones m
 
 | Action                            | What it does                                                                  |
 |-----------------------------------|-------------------------------------------------------------------------------|
-| `registerUser[JSONFILE]`          | creates a `CustomUser` from a login, password, name, and email, after checking password strength and login uniqueness |
+| `registerUser[JSONFILE]`          | creates a `CustomUser` from a login, password, name, and email when `registrationDisabled[]` is not set, after checking password strength and login uniqueness |
 | `resetPassword[JSONFILE]`         | issues a reset token for the user found by login or email and emails the reset link, which leads to the web server at `webServerUrl[]`; while that address is not set, it sends nothing and answers with an error. Once the address is set, it answers the same `success` whether or not such a user exists, with no e-mail address, and sends a user at most one mail a minute: a second reset within it sends nothing, and the token of the first mail stays good |
 | `changePassword[JSONFILE]`        | sets a new password for the user holding the given reset token; a token is good for an hour after its mail is sent |
 | `send2FACode[JSONFILE]`           | generates a two-factor code (rate-limited) and emails it to the user of the given token, the one the password gave |
@@ -131,7 +133,7 @@ These actions are HTTP endpoints (marked with `@@api` or `@@noauth`). The ones m
 | `syncUsers[ISTRING, JSONFILE]`    | after a login, reconciles the logins a client has stored, returning the ones that exist and are not locked |
 | `getAuthToken[]`                  | exports the current request's authentication token                            |
 
-`onUserRegister[User]` is an abstract list of actions run for each newly registered user, available for extension.
+`onUserRegister[User]` is an abstract list of actions run for each newly registered user, available for extension. `registrationDisabled[]` is an abstract flag that disables `registerUser[JSONFILE]`: the [`Security`](System_Security.md#systemRoles) module implements it through the `disableRole[UserRole]` flag of the `selfRegister` role.
 
 ### Password policy and strength
 

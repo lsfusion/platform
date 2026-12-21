@@ -46,11 +46,13 @@ A user has one main role and any number of additional roles. The effective membe
 | `admin`        | Administrator   | shows detailed info; permits the `System.root` navigator folder and the view / change / edit-objects permissions on the `System_root` property group |
 | `readonly`     | Read only       | forbids the change permission on the `System_root` property group       |
 | `default`      | Default         | no initial rights                                                       |
-| `selfRegister` | New user        | forbids `System.root`, permits the `Authentication.account` folder      |
+| `selfRegister` | Self register   | disabled (`disableRole[UserRole]`), forbids `System.root`, permits the `Authentication.account` folder |
 
 Assignment is wired to user events: when a user is created (`SETCHANGED` on `User`), the `default` role is assigned, and the `admin` role too when the login equals `admin`. On self-registration (`onUserRegister`) the `selfRegister` role is assigned.
 
-Self-registration is turned off by the `disableRole[UserRole]` flag of the `selfRegister` role (`disableRole(userRoleSID('selfRegister')) <- TRUE`): `getServerSettings[]` exports it as `disableRegistration`, the web client's login page then shows no sign-up link and does not serve the registration page, and signing in through an OAuth2 provider no longer creates a new user. The `registerUser[JSONFILE]` API action itself is not restricted by the flag.
+The `disableRole[UserRole]` flag of the `selfRegister` role (`Disable role` on the `securityPolicy` form) disables self-registration: when set, `registrationDisabled[]` of the [`Authentication`](System_Authentication.md) module is `TRUE`, `registerUser[JSONFILE]` returns an error without creating a user, `getServerSettings[]` exports `disableRegistration` (the web client hides the sign-up link and does not serve the registration page), and the first sign-in through an OAuth2 provider does not create a new user. In a new database, this flag is set for `selfRegister`, so self-registration is disabled. In a database created by an earlier platform version, check the `Disable role` flag of `selfRegister`.
+
+Disabling a role means its permissions do not apply, so disabling `selfRegister` also stops applying its restrictions to users who have already registered (they keep the `default` role). Before disabling registration on a database where users have registered, give them their restrictions another way — for example, assign them a role with the restrictions they need, or lock them.
 
 ### Permissions
 

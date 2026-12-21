@@ -26,6 +26,7 @@ title: 'Установка при помощи Docker'
         - JAVA_OPTS=-Xmx10g
       ```    
       При поиске параметров запуска в переменных среды Spring автоматически преобразует их к верхнему регистру и заменяет точки на символы подчёркивания. В примере выше значения переменных среды подставятся в соответствующие параметры: `user.setLanguage` и `user.setCountry`.
+    - Задайте пароль пользователя `admin` переменной среды `LOGICS_INITIALADMINPASSWORD` ([`logics.initialAdminPassword`](Launch_parameters.md#initialadminpassword)) в `environment` сервиса `server` в `compose.yaml` до первого запуска новой базы данных.
     - Доступные образы контейнеров lsFusion:
         - [Сервер](https://hub.docker.com/r/lsfusion/server/tags)
         - [Клиент](https://hub.docker.com/r/lsfusion/client/tags)
@@ -109,6 +110,7 @@ title: 'Установка при помощи Docker'
 
   Запуск и настройка аналогичны шагам, описанным в разделе [Запуск платформы lsFusion](#docker-platform) с некоторыми особенностями:
   - Имя проекта Docker Compose по умолчанию равно значению тэга `artifactId`. Чтобы генерировалось другое имя проекта, переопределите свойство Maven `docker.compose.projectName`.
+  - При сборке с профилем `embed-server` сервер приложений запускается в сервисе `logics` вместо `server`, поэтому переменные среды сервера (включая `LOGICS_INITIALADMINPASSWORD`) задаются в `environment` сервиса `logics`.
 
 ---
 

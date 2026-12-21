@@ -50,7 +50,7 @@ title: 'Authentication'
 
 Поиск `contact[STRING]` находит контакт по адресу почты.
 
-### Пользователи
+### Пользователи {#users}
 
 | Класс / свойство          | Что это                                                                          |
 |---------------------------|-----------------------------------------------------------------------------------|
@@ -62,6 +62,8 @@ title: 'Authentication'
 | `isLocked[CustomUser]`    | признак, запрещающий пользователю вход                                           |
 
 Поиски: `customUserLogin[ISTRING]` находит пользователя по логину (без учёта регистра), `customUserEmail[ISTRING]` — по адресу почты, `isLockedLogin[ISTRING]` сообщает, заблокирован ли пользователь с указанным логином.
+
+В новой базе данных сервер создаёт двух пользователей `CustomUser`: `admin` (с паролем из [`logics.initialAdminPassword`](Launch_parameters.md#initialadminpassword)) и заблокированного `anonymous` (`isLocked[CustomUser]`). Пароль для `anonymous` не задан, поэтому войти под ним нельзя ни с каким паролем, и одной разблокировки для входа недостаточно — нужно также задать пароль. От имени `anonymous` выполняются вызовы без входа в систему (вне [режима разработки](Launch_parameters.md#devmode), где они выполняются от имени `admin`). Блокировка `anonymous` запрещает вход под ним и не мешает вызовам без входа. В базе данных, созданной в более ранней версии платформы, проверьте, что `anonymous` заблокирован (если вход под ним не требуется).
 
 ### Пароли и токены
 
@@ -88,7 +90,7 @@ title: 'Authentication'
 
 **LDAP**: `useLDAP[]` включает аутентификацию через LDAP, а `serverLDAP[]`, `portLDAP[]`, `baseDNLDAP[]`, `userDNSuffixLDAP[]`, `allowOnlyBaseDNUsers[]`, `allowOnlyGroupUsers[]` — настройки подключения и фильтрации. `useDefaultAuthentication[]` разрешает откатиться на встроенную парольную аутентификацию, когда LDAP недоступен, а `disableEmailLoginFallback[]` ограничивает поиск пользователя только логином (без поиска по почте). `useServiceUser[]`, `serviceUser[]`, `serviceUserPassword[]` задают служебную учётную запись для чтения каталога.
 
-**OAuth2 (роль клиента)**: приложение передаёт вход внешнему провайдеру (Google, GitHub и т. п.). Класс `OAuth2` хранит настройку одного провайдера — `id[OAuth2]`, `clientId[OAuth2]`, `clientSecret[OAuth2]`, `clientAuthenticationMethod[OAuth2]`, `scope[OAuth2]`, `authorizationUri[OAuth2]`, `tokenUri[OAuth2]`, `jwkSetUri[OAuth2]`, `userInfoUri[OAuth2]`, `userNameAttributeName[OAuth2]`, `clientName[OAuth2]`. Поиск `auth[STRING]` находит провайдера по идентификатору. Действие `writeDefaultCredentials[]` создаёт стандартные записи провайдеров (GitHub, Google, Facebook, Yandex).
+**OAuth2 (роль клиента)**: приложение передаёт вход внешнему провайдеру (Google, GitHub и т. п.). Класс `OAuth2` хранит настройку одного провайдера — `id[OAuth2]`, `clientId[OAuth2]`, `clientSecret[OAuth2]`, `clientAuthenticationMethod[OAuth2]`, `scope[OAuth2]`, `authorizationUri[OAuth2]`, `tokenUri[OAuth2]`, `jwkSetUri[OAuth2]`, `userInfoUri[OAuth2]`, `userNameAttributeName[OAuth2]`, `clientName[OAuth2]`. Поиск `auth[STRING]` находит провайдера по идентификатору. Действие `writeDefaultCredentials[]` создаёт стандартные записи провайдеров (GitHub, Google, Facebook, Yandex). Когда у роли `selfRegister` установлен признак `disableRole[UserRole]`, первый вход через OAuth2 не создаёт нового пользователя (см. [`Security`](System_Security.md#systemRoles)).
 
 **OAuth-сервер авторизации (роль сервера)**: приложение само выпускает токены, чтобы внешние приложения обращались к его API от имени пользователя.
 
@@ -122,7 +124,7 @@ title: 'Authentication'
 
 | Действие                          | Что делает                                                                    |
 |-----------------------------------|-------------------------------------------------------------------------------|
-| `registerUser[JSONFILE]`          | создаёт `CustomUser` из логина, пароля, имени и почты, проверив надёжность пароля и уникальность логина |
+| `registerUser[JSONFILE]`          | создаёт `CustomUser` из логина, пароля, имени и почты, если не установлен `registrationDisabled[]`, проверив надёжность пароля и уникальность логина |
 | `resetPassword[JSONFILE]`         | выпускает токен сброса для пользователя, найденного по логину или почте, и отправляет письмо со ссылкой, которая ведёт на веб-сервер по адресу `webServerUrl[]`; пока этот адрес не задан, ничего не отправляет и отвечает ошибкой. Если адрес задан, отвечает одним и тем же `success`, есть такой пользователь или нет, без адреса почты, и отправляет пользователю не больше одного письма в минуту: повторный сброс в эту минуту ничего не отправляет, и токен первого письма остаётся в силе |
 | `changePassword[JSONFILE]`        | задаёт новый пароль пользователю с указанным токеном сброса; токен действует час после отправки письма |
 | `send2FACode[JSONFILE]`           | генерирует код двухфакторной проверки (с ограничением частоты) и отправляет его письмом пользователю переданного токена — того, что дал пароль |
@@ -131,7 +133,7 @@ title: 'Authentication'
 | `syncUsers[ISTRING, JSONFILE]`    | после входа сверяет сохранённые клиентом логины, возвращая те, что существуют и не заблокированы |
 | `getAuthToken[]`                  | выгружает токен аутентификации текущего запроса                               |
 
-`onUserRegister[User]` — абстрактный список действий, выполняемых для каждого вновь зарегистрированного пользователя, доступный для расширения.
+`onUserRegister[User]` — абстрактный список действий, выполняемых для каждого вновь зарегистрированного пользователя, доступный для расширения. `registrationDisabled[]` — абстрактный признак, отключающий `registerUser[JSONFILE]`: модуль [`Security`](System_Security.md#systemRoles) реализует его через признак `disableRole[UserRole]` роли `selfRegister`.
 
 ### Политика и надёжность пароля
 

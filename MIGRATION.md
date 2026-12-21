@@ -2,6 +2,20 @@
 
 ## 7.0
 
+### Default users and self-registration on an existing database
+
+A database created by an earlier platform version keeps its users and roles as they are:
+
+- Set a password for `admin` via `Account > Change password`, or in the `Password` field of the
+  user's card opened from `Users` (`Administration > System > Security > Users`) - see
+  [`logics.initialAdminPassword`](docs/paradigm/en/Launch_parameters.md).
+- Check that `anonymous` is locked (`Locked` on the `Users` form), unless logging in as it is
+  wanted - see [`Authentication`](docs/paradigm/en/System_Authentication.md).
+- Check the `Disable role` flag of `selfRegister` on the `Security policy` form
+  (`Administration > System > Security > Security policy`) - before disabling it on a database with
+  registered users, see the note on their restrictions in
+  [`Security`](docs/paradigm/en/System_Security.md).
+
 ### `orders`, `filters`, `filterGroups` and `filtersProperty` are properties of `System`
 
 `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without `FROM` apply the value of a local

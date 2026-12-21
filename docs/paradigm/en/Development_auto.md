@@ -38,7 +38,7 @@ A description of working with IDE after it opens is located [here](IDE.md).
 
 ### Launching the client
 
-When using automatic installation, by default two shortcuts are created. The first shortcut opens a link in the browser to a locally installed web client. The second shortcut launches the desktop client. The administrator password (the "admin" user is the only user created by default) is the one specified during installation of the platform (empty by default).
+When using automatic installation, by default two shortcuts are created. The first shortcut opens a link in the browser to a locally installed web client. The second shortcut launches the desktop client. The password of the `admin` user is set during installation or with [`logics.initialAdminPassword`](Launch_parameters.md#initialadminpassword) before the first start of a new database.
 
 ![](../images/Development_auto_lsFusion.png)
 

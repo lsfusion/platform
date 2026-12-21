@@ -54,6 +54,8 @@ lsFusion **6** Server & Client (+ OpenJDK (**default-jdk / java-openjdk**), Post
 
 ## After Installation
 
+Automatic installation starts the application server, which creates the `admin` user with the password of [`logics.initialAdminPassword`](Launch_parameters.md#initialadminpassword) (on Windows the installer asks for it, and otherwise it is empty). If no password was set during installation, set one for `admin` via `Account > Change password`, or in the `Password` field of the user's card opened from `Users` (`Administration > System > Security > Users`).
+
 ### Ports
 
 After the installation is completed, the following will by default be locally installed on the computer and launched as services:
