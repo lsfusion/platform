@@ -5,6 +5,7 @@ import lsfusion.base.BaseUtils;
 import lsfusion.gwt.server.FileUtils;
 import lsfusion.http.controller.MainController;
 import lsfusion.interop.session.ExternalUtils;
+import org.apache.hc.core5.http.ContentType;
 import org.springframework.web.HttpRequestHandler;
 
 import javax.servlet.http.HttpServletRequest;
@@ -15,6 +16,12 @@ import java.nio.charset.Charset;
 public class DownloadFileRequestHandler implements HttpRequestHandler {
 
     public DownloadFileRequestHandler() {}
+
+    // a type a browser opens as a page that may run script: HTML, XHTML, SVG, any XML (a browser drops the spaces around a type)
+    private static boolean isPage(String mimeType) {
+        mimeType = mimeType.trim();
+        return mimeType.contains("html") || mimeType.endsWith("xml");
+    }
 
     @Override
     public void handleRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -43,9 +50,15 @@ public class DownloadFileRequestHandler implements HttpRequestHandler {
         String address = FileUtils.getDownloadAddress(prefix.substring(1) + fileName, request.getParameter("version"));
 
         Charset charset = ExternalUtils.downloadCharset;
-        response.setContentType(ExternalUtils.getContentType(extension, charset).toString());
+        ContentType contentType = ExternalUtils.getContentType(extension, charset);
+        response.setContentType(contentType.toString());
         //inline = open in browser, attachment = download
         response.addHeader(ExternalUtils.CONTENT_DISPOSITION_HEADER, ExternalUtils.getContentDisposition(displayName, extension, charset));
+        response.setHeader("X-Content-Type-Options", "nosniff"); // a file is shown only as its type
+        if(isPage(contentType.getMimeType())) { // shown in an origin of its own: no script, no form, no window, no session of the web client, no address of it in the requests it makes
+            response.setHeader("Content-Security-Policy", "sandbox");
+            response.setHeader("Referrer-Policy", "no-referrer");
+        }
         // expiration will be set in urlRewrite.xml /file (just to have it at one place)
 
         // in theory e-tag and last modified may be send but since we're using "version" it's not that necessary
