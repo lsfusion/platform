@@ -395,7 +395,9 @@ FORM writeMessage '{email.write.message}'
 
     PROPERTIES(e) subject
 
-    PROPERTIES() '' = messageText, '' = messageReply SHOWIF messageReply()
+    PROPERTIES() '' = messageText
+    PROPERTIES READONLY SHOWIF isWeb() AND messageReply() replyMessage '' = HTMLLINK(HTMLFILE(messageReply()))
+    PROPERTIES() SHOWIF isNative() AND messageReply() '' = messageReply
 
     OBJECTS ae = AttachmentEmail
     PROPERTIES(ae) '' = filename, '' = openFile GRID, '' = DELETE GRID
@@ -444,6 +446,9 @@ DESIGN writeMessage {
                     caption = '{email.reply}';
                     fill = 1;
                     height = 100;
+                    MOVE PROPERTY(replyMessage) {
+                        fill = 1;
+                    }
                     MOVE PROPERTY(messageReply()) {
                         fill = 1;
                         valueHeight = -1;

@@ -276,6 +276,34 @@ public class WrittenFilesTest {
     }
 
     @Test
+    public void servesAPageInAnOriginOfItsOwn() throws IOException { // a file of a type a browser opens as a page that may run script
+        // "xhtml+xml" is no extension of the known types: its type is "application/xhtml+xml"; "svg+xml " - with the space a browser drops
+        for (String extension : new String[]{"html", "xhtml", "svg", "xml", "xhtml+xml", "svg+xml "}) {
+            FileData page = new FileData(new RawFileData(("<html>" + Math.random() + "</html>").getBytes(StandardCharsets.UTF_8)), extension);
+            for (String url : new String[]{FileUtils.saveFormFile(page, null, null), FileUtils.saveFormFile(page, "page", null),
+                    FileUtils.saveActionFile(page.getRawFile(), extension, "page"), FileUtils.saveApplicationFile(page),
+                    FileUtils.saveWebFile("page." + extension, page.getRawFile(), settings(), false)}) {
+                Response response = download(url);
+                assertEquals(url, 200, response.status);
+                assertEquals(url, "sandbox", response.headers.get("Content-Security-Policy"));
+                assertEquals(url, "no-referrer", response.headers.get("Referrer-Policy"));
+                assertEquals(url, "nosniff", response.headers.get("X-Content-Type-Options"));
+            }
+        }
+
+        for (String extension : new String[]{"png", "pdf", "js", "css", "txt", "json", "unknown"}) { // "unknown": its type is "application/unknown", which a browser may take for a page by the content
+            FileData file = new FileData(new RawFileData(("<html>" + Math.random() + "</html>").getBytes(StandardCharsets.UTF_8)), extension);
+            for (String url : new String[]{FileUtils.saveFormFile(file, null, null), FileUtils.saveApplicationFile(file)}) {
+                Response response = download(url);
+                assertEquals(url, 200, response.status);
+                assertNull(url, response.headers.get("Content-Security-Policy"));
+                assertNull(url, response.headers.get("Referrer-Policy"));
+                assertEquals(url, "nosniff", response.headers.get("X-Content-Type-Options"));
+            }
+        }
+    }
+
+    @Test
     public void keepsAnUploadInTheUploadFolder() throws Exception {
         assertEquals(0, upload("SID1", "x/dummy").status);
         assertEquals(0, upload("SID1", "x/../../outside.txt").status);
@@ -350,7 +378,7 @@ public class WrittenFilesTest {
             int eq = parameter.indexOf('=');
             parameters.put(parameter.substring(0, eq), parameter.substring(eq + 1));
         }
-        String pathInfo = URLDecoder.decode(path.substring(FileUtils.DOWNLOAD_HANDLER.length()), "UTF-8");
+        String pathInfo = URLDecoder.decode(path.substring(FileUtils.DOWNLOAD_HANDLER.length()).replace("+", "%2B"), "UTF-8"); // "+" in a path is itself
 
         Response response = new Response();
         // through the request firewall every request to the web server passes
