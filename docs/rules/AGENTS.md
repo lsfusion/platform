@@ -27,12 +27,20 @@ Three kinds of article, with different budgets:
   it is the only thing that tells the assistant an article exists, and the
   session that motivated this structure went wrong precisely because nothing
   did. Changing the set of articles means changing the map in the same commit.
-- `Rules_<area>.md` are the six area articles: `properties`, `changes`, `view`, `custom`,
-  `physical`, `integration`. They reach the assistant only when it asks for one by name.
+- `Rules_<area>.md` are the seven area articles: `properties`, `changes`, `view`, `custom`,
+  `physical`, `performance`, `integration`. They reach the assistant only when it asks for one by name.
   Each must stay inside the tool-result envelope of the harnesses — under
   40 KB, against a measured 50 KB ceiling — because an article that arrives
   truncated defeats the whole point. Splitting one is a structural change: it
   needs a new row in the map and a trigger of its own.
+  A rule about a query that is too long, or slow to build or to execute —
+  the shape that causes it and the remedy — goes into `performance`. That
+  article is read ONLY to address an existing performance problem: its
+  trigger in the map names performance problems and no constructs, and
+  other articles point to it only when such a problem already exists. A
+  rule on when and how to use a construct stays in the article of that
+  construct, even when its reason is speed: only that article's trigger
+  reaches the assistant before the construct is written.
 - `Rules_via_<name>.md` are articles for four access kinds in two hierarchies.
   The base kinds are `dev` (source development through skills or a direct
   connection) and `app` (work in a running application). `idedev` extends `dev`

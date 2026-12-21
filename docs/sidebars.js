@@ -746,6 +746,7 @@ module.exports = {
             'rules/Rules_view',
             'rules/Rules_custom',
             'rules/Rules_physical',
+            'rules/Rules_performance',
             'rules/Rules_integration',
             {
               type: 'category',
