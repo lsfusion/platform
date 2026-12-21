@@ -18,9 +18,9 @@ import static lsfusion.tests.TestServer.BASE;
 
 /** What a start of the server does to the database an earlier start left: the migration file, the token key. Each test
  *  starts the server several times on a database of its own, each time with one of the logics in tests/migration: v1
- *  before the renames, v2 after them, with the migration.script that names them; tokenkey for the token key. That takes
- *  a few minutes, so the tests run only with -Dlsf.migrationTests=true. An action is called through the external http
- *  /exec, as in the behaviour tests. */
+ *  before the renames, v2 after them, with the migration.script that names them; tokenkey for the token key;
+ *  usermaterialized for a user materialization the start ignores. That takes a few minutes, so the tests run only with
+ *  -Dlsf.migrationTests=true. An action is called through the external http /exec, as in the behaviour tests. */
 public class LsfMigrationIT {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -51,6 +51,21 @@ public class LsfMigrationIT {
         try {
             run(database, "v1", "MigrationRename", false, "migrationSeed");
             run(database, "v2", "MigrationRename", false, "migrationCheck");
+        } finally {
+            TestServer.dropDatabase(database);
+        }
+    }
+
+    // #2074: a user materialization of a property whose expression has values for objects of other classes than its
+    // parameter ones put them into the table of its parameter classes, and the next start failed on the static objects;
+    // now such a materialization is ignored, on a light start too
+    @Test
+    public void wideUserMaterializationIgnored() throws Exception {
+        String database = "lsfusion_test_" + ProcessHandle.current().pid() + "_usermaterialized";
+        try {
+            run(database, "usermaterialized", "UserMaterializedWide", false, "umwSeed");
+            run(database, "usermaterialized", "UserMaterializedWide", true, "umwIgnored");
+            run(database, "usermaterialized", "UserMaterializedWide", false, "umwIgnored");
         } finally {
             TestServer.dropDatabase(database);
         }

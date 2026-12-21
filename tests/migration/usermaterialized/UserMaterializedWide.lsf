@@ -1,0 +1,26 @@
+MODULE UserMaterializedWide;
+
+REQUIRE Reflection, TestUtils;
+
+// #2074: umwName has values for every static object (caption is defined for StaticObject), not only for UmwStatus, so
+// materialized it would put rows of other classes into the table of UmwStatus, and the next start would fail on the
+// static objects. A user materialization of such a property is ignored: umwSeed sets it, umwIgnored checks it is not applied
+
+CLASS UmwStatus { new 'New', closed 'Closed' }
+TABLE umwStatus (UmwStatus);
+
+umwOverName = DATA STRING[100] (UmwStatus);
+umwName (UmwStatus s) = OVERRIDE umwOverName(s), caption(s);
+
+umwProperty () = propertyCanonicalName('UserMaterializedWide.umwName[UserMaterializedWide.UmwStatus]');
+
+umwSeed () {
+    assertNotNull(umwProperty(), 'no record of umwName');
+    userMaterialized(umwProperty()) <- TTRUE;
+    APPLY;
+}
+
+umwIgnored () {
+    assertNotNull(userMaterialized(umwProperty()), 'the user materialization of umwName is lost');
+    assertFalse(stored(umwProperty()), 'the user materialization of umwName is applied');
+}
