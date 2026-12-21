@@ -533,7 +533,7 @@ title: 'Rules: actions and data changes'
    the changes are copied to the parent session and the
    nested one is left standing, locals and all.
 
-5. After `APPLY`, the assistant MUST check `canceled()`
+5. After `APPLY`, the assistant MUST check `canceled[]`
    only when later logic depends on whether the save
    succeeded — to early-return, skip a follow-up side
    effect, or roll back staged work.
@@ -543,16 +543,76 @@ title: 'Rules: actions and data changes'
    add `IF canceled() THEN MESSAGE applyMessage()` after
    `APPLY` in interactive actions solely to report the
    failure — it duplicates the message the platform
-   already shows. Explicit surfacing via `applyMessage()`
+   already shows. Explicit surfacing via `applyMessage[]`
    or `throwException(applyMessage())` is required only
    for non-interactive callers (API endpoints, background
    integrations) where no dialog is shown.
 
-   If `APPLY` fails because of a constraint, the changes
-   remain unsaved in the current session, and any following
-   `APPLY` in the same session will also fail until the
-   offending data is fixed or the changes are discarded
-   (for example with `CANCEL`).
+   If `APPLY` fails because changes made before it violate a
+   constraint that is not `LOCAL`, they remain unsaved in the
+   current session, and any following `APPLY` in the same
+   session will also fail until the offending data is fixed
+   or the changes are discarded (for example with `CANCEL`).
+   Even an `APPLY` with no new changes fails on the same
+   constraint. The exception is a constraint restricted to a
+   form with `FORMS`: while that form is not open in the
+   session, the constraint is not checked, and an `APPLY`
+   there can save the rejected changes. Where the user is to
+   correct them on the form, they are left pending, as after
+   `IF canceled() THEN RETURN;` of rule 2. Otherwise the
+   assistant MUST NOT let a later save of other changes carry
+   a rejected change:
+   - An action that saves an edit at once — an `ON CHANGE`
+     handler on a form that changes a property and then
+     calls `APPLY` — leaves a rejected value on the form, and
+     every later save of the form's session fails. Instead,
+     where the edit is independent of the form's unsaved
+     changes (rule 2), the action makes and saves the change
+     in a session of its own, with the entered value as a
+     parameter (rule 3):
+     `INPUT p = NUMERIC[10,2] DO NEWSESSION { price(s) <- p; APPLY; }`,
+     reading `canceled[]`, if needed, inside the block. Such
+     a session does not belong to the form, so where
+     constraints or events are restricted to the form with
+     `FORMS`, the action names the form too:
+     `NEWSESSION FORMS skus`. Or, where the form's unsaved
+     changes may be saved or lost together with the edit, the
+     action discards them on failure:
+     `APPLY; IF canceled() THEN CANCEL;` (`CANCEL`, like a
+     successful `APPLY`, also resets the plain locals of the
+     form's session). Where the property has no
+     `ON CHANGE`, the edit is independent of the form's
+     unsaved changes and nothing is restricted to the form
+     with `FORMS`, the form option
+     `PROPERTIES(s) price NEWSESSION APPLY` saves in a session
+     of its own, while without a session option the `APPLY`
+     option applies the whole form session and leaves a
+     rejected value in it.
+   - When a form that stays open and edits nothing itself —
+     a list or a search form opened from the navigator —
+     opens a form that edits a record, the assistant gives
+     the editing form a session of its own:
+     `SHOW sku OBJECTS s = s NEWSESSION`, or the object
+     operators with `NEWSESSION` (rule 2). With no session
+     option, `SHOW` and `EDIT` open it in the session of the
+     calling form, and closing the editing form does not
+     cancel what a failed save left there.
+   - An action that calls `APPLY` several times in a row
+     checks `canceled[]` right after each one before going
+     on. After a rejected step it does `CANCEL`, reading
+     `applyMessage[]` first where the message is needed,
+     since `CANCEL` clears it too, or it ends there with
+     `RETURN` where its session ends with the action — that
+     of a `NEWSESSION` block or of an API call without the
+     `session` parameter — returning, if needed, the step
+     and the message to the caller as its result:
+     `RETURN JSON FROM step = 1, message = applyMessage();`.
+     When read only after the last `APPLY`, `canceled[]` and
+     `applyMessage[]` refer to it alone: it rechecks the
+     pending changes of an earlier rejected step, and its
+     message may name a later step's constraint that comes
+     earlier in the execution order instead of the one that
+     rejected the earlier step.
 
 6. The assistant SHOULD keep `NEWSESSION` blocks small
    and purpose-specific: isolate one unit of work,
