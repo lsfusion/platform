@@ -108,7 +108,7 @@ The module keeps the configuration for the external authentication mechanisms.
 
 The lookups `oauthClient[STRING]` and `oauthRefreshToken[STRING]` find a client and a refresh token by their string keys. The token-lifetime tunables `oauthAccessTokenExpiration[]`, `oauthRefreshTokenExpiration[]`, `oauthAuthCodeExpiration[]` (in minutes) override the built-in defaults when set. The form `oauthClient` edits one registered client.
 
-**Web client**: the web client gets the provider configuration from the server directly, not through the API. `webClientSecretKey[]` is the shared secret the web client presents to log in a user whom a provider has authenticated.
+**Web client**: the web client gets the OAuth2 provider configuration directly, not through the API, from the application server chosen by the login page's URL parameters ([`host`, `port`, `exportName`](Launch_parameters.md#connectapp)), or from the one configured for the web server when none are given. A login through those providers is taken by that same application server. `webClientSecretKey[]` is the shared secret the web client presents to log in a user whom a provider has authenticated.
 
 **Web server**: `webServerUrl[]` is the address of the web server set on the `options` form, as `webServerUrl[]` of [`Reflection`](System_Reflection.md), and stored here. The password reset mails lead to it.
 
