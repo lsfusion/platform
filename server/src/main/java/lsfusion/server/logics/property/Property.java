@@ -1262,12 +1262,65 @@ public abstract class Property<T extends PropertyInterface> extends ActionOrProp
 
         PropertyField field = new PropertyField(dbName, getType());
         fieldClassWhere = getClassWhere(mapTable, field);
-//        if(!fieldClassWhere.filterKeys(mapTable.table.getTableKeys()).meansCompatible(mapTable.table.getClasses()))
-//            field = field;
+        if(this instanceof AggregateProperty)
+            checkMaterializedClasses(mapTable);
         checkDuplicateFieldNames(field);
         mapTable.table.addField(field, fieldClassWhere);
 
         this.field = field;
+    }
+
+    // The table of a materialized property is chosen by its explicit parameter classes, but its values are calculated from the expression
+    // with no class filter. So if the expression has values for objects of other classes, those objects get into the table,
+    // and the next start fails during DB synchronization (for example f(Status s) = OVERRIDE overName(s), caption(s) MATERIALIZED).
+    private void checkMaterializedClasses(MapKeysTable<T> mapTable) {
+        String wrongClasses = getWrongMaterializedClasses(mapTable);
+        if(wrongClasses != null)
+            throw new ScriptParsingException("Materialized property " + this + " has values for objects that are not of its parameter classes," +
+                    " they get into table " + mapTable.table.getName() + " and break the next start:" + wrongClasses +
+                    "\nRestrict the expression to the parameter classes (for example, add IF param IS Class) or remove MATERIALIZED." +
+                    "\nIf the table already has such rows, start once without MATERIALIZED to drop them, then put it back.");
+    }
+
+    // The same check without an exception: a materialization set by the user (Reflection.userMaterialized) of such a property is ignored,
+    // because there is nothing to fix in the code.
+    public boolean hasWrongMaterializedClasses(TableFactory tableFactory, DBNamingPolicy policy) {
+        if(!(this instanceof AggregateProperty))
+            return false;
+
+        MapKeysTable<T> mapTable = this.mapTable;
+        if(mapTable == null)
+            mapTable = tableFactory.getMapTable(getOrderTableInterfaceClasses(AlgType.storedResolveType), policy);
+        return getWrongMaterializedClasses(mapTable) != null;
+    }
+
+    // The classes of the expression are calculated even on a light start, where the classes of a stored field are inferred from the explicit classes
+    // (AlgType.storedType), because otherwise the check would see nothing there, while the values are calculated from the expression all the same.
+    // There it is done before the stats of the tables are read, as a full start does for stored fields, so the assertion of aspectCalculateExpr is turned off
+    // (ignoreStatProps changes no value, only that assertion): classes don't depend on stats.
+    // Data classes are compared with an implicit cast, as everywhere in class checks (an INTEGER key table accepts a LONG expression).
+    private String getWrongMaterializedClasses(MapKeysTable<T> mapTable) {
+        ImplementTable table = mapTable.table;
+        ClassWhere<KeyField> tableClasses = table.getClasses();
+        ClassWhere<KeyField> keyClasses = new ClassWhere<>(ImplementTable.ignoreStatPropsNoException(() -> getClassWhere(CalcClassType.prevBase())), mapTable.mapKeys);
+        if(keyClasses.meansCompatible(tableClasses))
+            return null;
+
+        StringBuilder wrongParams = new StringBuilder();
+        for(T propertyInterface : getOrderInterfaces()) {
+            KeyField key = mapTable.mapKeys.get(propertyInterface);
+            ImSet<KeyField> keySet = SetFact.singleton(key);
+            ClassWhere<KeyField> paramClasses = keyClasses.filterKeys(keySet);
+            if(!paramClasses.meansCompatible(tableClasses.filterKeys(keySet))) {
+                String paramName = paramNames != null ? paramNames.get(propertyInterface) : null;
+                wrongParams.append("\n\tparameter ").append(paramName != null ? paramName : propertyInterface)
+                        .append(": table class ").append(table.getMapFields().get(key))
+                        .append(", expression class ").append(paramClasses.isTrue() ? "any" : paramClasses.getCommonParent(keySet).get(key));
+            }
+        }
+        if(wrongParams.length() == 0)
+            wrongParams.append("\n\ttable classes: ").append(tableClasses).append(", expression classes: ").append(keyClasses);
+        return wrongParams.toString();
     }
 
     public void destroyStored(DBNamingPolicy policy) {

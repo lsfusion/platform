@@ -971,7 +971,7 @@ public class DBManager extends LogicsManager implements InitializingBean {
             if (prop != null && !(prop.property instanceof StoredDataProperty)) {
                 Boolean materialized = (Boolean) values.get("materialized");
                 if (materialized) {
-                    if (!prop.property.isMarkedStored()) {
+                    if (!prop.property.isMarkedStored() && !prop.property.hasWrongMaterializedClasses(LM.tableFactory, namingPolicy)) { // otherwise it would stop the start, see Property.checkMaterializedClasses
                         LM.materialize(prop, namingPolicy);
                     }
                 } else {
