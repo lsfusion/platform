@@ -245,6 +245,26 @@ title: 'Rules: properties'
     an explicit `x IS SubClass` condition (or use a property
     declared on that subclass).
 
+    The choice among same-named properties by parameter class is
+    made statically at the call site across the whole transitive
+    `REQUIRE` closure (see
+    [search](../paradigm/Search_.md#concrete)):
+    - the assistant MUST declare a new parameter's class at its
+      first use (syntax rule 6) even when only one declaration
+      with that name is currently visible: adding a `REQUIRE`
+      anywhere in the dependency chain can bring in another
+      declaration and break startup with an `ambiguous name`
+      error;
+    - declaring a parameter with a subclass switches the
+      resolved same-named property to a more specific one if it
+      exists (`in(BaseClass g, SubClass c)` selects
+      `in[BaseClass, SubClass]` instead of
+      `in[BaseClass, BaseClass]`). To restrict a call to a
+      subclass without changing which property is selected, the
+      assistant MUST declare the parameter with the class of the
+      intended signature and add an `IS` condition
+      (`in(BaseClass g, BaseClass c) AND c IS SubClass`).
+
 16. In the `GROUP ... BY` operator the assistant MUST NOT
     list in the `BY` block the upper parameters used
     in the operator's expressions: each such parameter

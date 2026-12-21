@@ -41,7 +41,7 @@ The name of the candidate matches the search name (must always be specified expl
 
 ### Located in the current module or one of its dependencies {#module}
 
-The module in which the search is performed is the candidate's module or [depends on](Modules.md#depends) it, directly or through other modules.
+The module in which the search is performed is the candidate's module or [depends on](Modules.md#depends) it, directly or through other modules. The set of these modules is determined solely by the dependency graph and does not depend on module initialization order.
 
 ### Declared above (for elements of the module in which the search is performed) {#declared}
 
@@ -82,11 +82,15 @@ The candidate is a [local property](Data_properties_DATA.md#local) and:
 
 ### Classes of parameters intersect {#indirect}
 
-[Classes of the referring parameters](#call) [intersect](#indirectclasses) with [classes of the candidate's parameters](#decl).
+[Classes of the referring parameters](#call) [intersect](#indirectclasses) with [classes of the candidate's parameters](#decl). This selection condition is used in the *Local common* step (right after *Local* and before *Global*, only when [searching for a property inside an action](#locals) with [no namespace explicitly specified](#nonamespace)) and the *Global common* step (after *Global*, when [not searching for an abstract property](#notabstract)). Neither step performs the [selection of more specific classes of parameters](#concrete).
 
 ### Selection of more specific classes of parameters {#concrete}
 
 If the set of candidates includes properties `A` and `B` such that `A`'s parameter classes match `B`'s, then property `B` is removed from the set of candidates.
+
+Same-named properties (actions) with different parameter classes are distinct system elements, and the choice among them is made statically at the point of the call from the [parameter classes determined there](#call), not from an object's actual class at runtime. Specifying a narrower parameter class therefore changes the call's parameter classes and selects a more specific same-named property (action) if one is among the candidates.
+
+When a call parameter's class is unknown (`?`), it [matches](#directclasses) any parameter class of a candidate: such a call is unambiguous while only one candidate remains across all modules the current module [depends on](#module) (taking [priority namespaces](#priority) into account), whereas adding a dependency anywhere in the chain can bring in another candidate and make the call in an unchanged module ambiguous.
 
 ### Not searching for an abstract property {#notabstract}
 
@@ -128,6 +132,8 @@ Let's say that the classes of parameters `(A1, ..., An)` *intersect with* the cl
     -   `Ai` is unknown (equal to `?`)
     -   `Bi` is unknown (equal to `?`)
     -   `Ai` and `Bi` have a common descendant (more specifically, the set of descendant classes of `Bi` intersects with the set of descendant classes of `Ai`)
+
+Intersection applies only in the *Local common* and *Global common* steps (after the corresponding [matching](#directclasses) step, see [classes of parameters intersect](#indirect)): this is how a call whose argument has a base class binds to a property or action declared for a descendant class when no matching candidate is found. The call itself adds no class check or cast on the argument: for an argument outside the candidate's parameter class, the result is determined by the bound property or action itself (for example, a [primary property](Data_properties_DATA.md) returns `NULL`, see [property parameter classes](Properties.md#type)).
 
 #### Defining the classes of the referring parameters {#call}
 
@@ -194,7 +200,7 @@ test(C c, A a) {
     LOCAL f = INTEGER (B);
 
     f(c) <- 1; // will find the upper declaration - f[B]
-    MESSAGE f(a); // will find the upper declaration - f[B]
+    MESSAGE f(a); // in Local common (A and B intersect), will find local f[B] before global ResolveA.f[A]
     ResolveB.f(c) <- 1; // will find the upper declaration in ResolveB - ResolveB.f[B]
 }
 ```
