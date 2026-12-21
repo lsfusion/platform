@@ -1,0 +1,17 @@
+MODULE UiMailReply;
+
+REQUIRE System, Email;
+
+// UiMailReplyIT: opens Email.writeMessage with a quoted HTML letter
+
+uiMailReplyOpen 'Open reply' () {
+    writeMessage('from@example.com', 'to@example.com', NULL, NULL, 'Re: subject', NULL,
+                 '<p id="quoted">quoted</p><img src="x" onerror="window.top.lsfQuotedScript = 1">',
+                 'Yesterday, from@example.com');
+}
+
+NAVIGATOR {
+    NEW FOLDER uiMailReply 'UI mail reply' WINDOW toolbar {
+        NEW uiMailReplyOpen;
+    }
+}
