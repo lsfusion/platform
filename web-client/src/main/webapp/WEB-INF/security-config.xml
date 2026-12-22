@@ -124,11 +124,6 @@
 
         <custom-filter position="PRE_AUTH_FILTER" ref="urlAuthenticationFilter"/>
 
-        <!--
-            set this filter for /login only because at oauth2 authorization oauth2 provider redirects to /login.
-            and at this point oauth2ToLSFTokenFilter will convert OAuth2AuthenticationToken to LSFAuthenticationToken and set authentication.
-        -->
-        <custom-filter position="LAST" ref="oauth2ToLSFTokenFilter"/>
         <custom-filter after="FORM_LOGIN_FILTER" ref="twoFactorAuthFilter"/>
     </http>
 
@@ -161,7 +156,6 @@
     <b:bean id="successLoginHandler" class="lsfusion.http.authentication.LSFAuthenticationSuccessHandler">
         <b:constructor-arg ref="logicsProvider"/>
         <b:constructor-arg ref="servletContext"/>
-        <b:constructor-arg ref="lsfClientRegistrationRepository"/>
     </b:bean>
     <b:bean id="failureLoginHandler" class="lsfusion.http.authentication.LSFAuthenticationFailureHandler">
         <b:constructor-arg ref="logicsProvider"/>
@@ -170,13 +164,6 @@
     <b:bean id="successLogoutHandler" class="lsfusion.http.authentication.LSFSimpleUrlLogoutSuccessHandler"/>
 
     <b:bean id="restAuthenticationEntryPoint" class="lsfusion.http.authentication.RestAuthenticationEntryPoint"/>
-
-    <!--Convert OAuth2 authentication token to LSFAuthenticationToken-->
-    <b:bean id="oauth2ToLSFTokenFilter" class="lsfusion.http.authentication.OAuth2ToLSFTokenFilter">
-        <b:property name="logicsProvider" ref="logicsProvider"/>
-        <b:property name="thisServletContext" ref="servletContext"/>
-        <b:property name="clientRegistrations" ref="lsfClientRegistrationRepository"/>
-    </b:bean>
 
     <!--Authenticate by url get-params-->
     <b:bean id="urlAuthenticationFilter" class="lsfusion.http.authentication.LSFUrlAuthenticationFilter">
