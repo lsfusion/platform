@@ -111,5 +111,4 @@
 
     <!-- GWT browser selection -->
     <inherits name='com.bfr.client.Selection'/>
-    <inherits name="org.vectomatic.libgwtsvg"/>
 </module>
