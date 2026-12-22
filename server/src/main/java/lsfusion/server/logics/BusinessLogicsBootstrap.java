@@ -53,6 +53,11 @@ public class BusinessLogicsBootstrap {
             instanceCreated = true;
         } catch (Throwable t) {
             startLogError("Error creating logics instance: ", t);
+            // shortcut: there may be no settings to ask yet, so only a dryRun passed as a JVM parameter is seen;
+            // read the properties files and the environment too once a caller that needs the exit status sets it there
+            if (Boolean.getBoolean("settings.dryRun")) {
+                System.exit(1);
+            }
         }
 
         if (instanceCreated) {
