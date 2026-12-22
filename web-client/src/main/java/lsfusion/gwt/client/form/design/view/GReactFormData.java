@@ -2735,22 +2735,31 @@ public class GReactFormData {
         public boolean focusFirstWidget(FocusUtils.Reason reason) {
             return false;
         }
-        // the platform's filter input and orders editor follow the rows here too: their columns may have changed.
-        // React draws the rows itself, so there is no platform table to show or hide them with. A grid's rows also tell
-        // the form what the delta changed of their selection (GridTablePart.update)
+        // the platform's filter input and orders editor follow the rows here too, and so does what a React view says of
+        // their columns: those may have changed. React draws the rows itself, so there is no platform table to show or
+        // hide the platform's with. A grid's rows also tell the form what the delta changed of their selection
+        // (GridTablePart.update)
         GFilterInputController filter;
         OrdersEditor ordersEditor;
+        final List<Runnable> columnsViews = new ArrayList<>();
         public void bindFilter(GFilterInputController filter) {
             this.filter = filter;
         }
         public void bindOrders(OrdersEditor editor) {
             ordersEditor = editor;
         }
+        public void bindColumns(Runnable update) {
+            columnsViews.add(update);
+        }
         public void update(long requestIndex, GFormChanges fc) {
             if (filter != null)
                 filter.update();
             if (ordersEditor != null)
                 ordersEditor.updateOrders();
+            updateColumns();
+        }
+        void updateColumns() {
+            columnsViews.forEach(Runnable::run);
         }
         public void destroy() {
             if (filter != null)

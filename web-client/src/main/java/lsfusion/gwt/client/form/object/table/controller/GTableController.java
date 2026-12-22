@@ -56,6 +56,10 @@ public interface GTableController {
         void destroy();
     }
 
+    // ... and what a React view says of the columns above - of its lists and of its properties' FILTERs
+    // (GReactFormData.ListPart, FilterPart) -, any number of them, told as those two are
+    void bindColumns(Runnable update);
+
     // the form's controller of each group - the platform's table itself, or the group's rows' part
     GGroupController getGroupController(GGroupObject group);
 

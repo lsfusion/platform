@@ -1204,6 +1204,7 @@ public class GReactFormDataTest extends GWTTestCase {
         public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
         public List<Pair<Column, String>> getFilterColumns() { return null; }
         public List<Pair<Column, String>> getOrderColumns() { return null; }
+        public void bindColumns(Runnable update) { }
         public boolean focusFirstWidget(FocusUtils.Reason reason) { return false; }
         public void bindFilter(GFilterInputController filter) { }
         public void update(long requestIndex, GFormChanges fc) { }

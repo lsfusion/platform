@@ -44,6 +44,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     // wires none up (GFormController.initializeTable)
     private GFilterInputController filter;
     private OrdersEditor ordersEditor;
+    private final List<Runnable> columnsViews = new ArrayList<>();
 
     protected TableContainer gridView;
 
@@ -84,6 +85,9 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     public void bindOrders(OrdersEditor editor) {
         assert ordersEditor == null;
         ordersEditor = editor;
+    }
+    public void bindColumns(Runnable update) {
+        columnsViews.add(update);
     }
     public GGroupController getGroupController(GGroupObject group) {
         return this;
@@ -192,6 +196,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
             ordersEditor.updateOrders();
             ordersEditor.setVisible(visible);
         }
+        columnsViews.forEach(Runnable::run);
     }
     // ... the view updated by a delta, and whether it is shown then
     protected abstract boolean updateView(GFormChanges fc);
