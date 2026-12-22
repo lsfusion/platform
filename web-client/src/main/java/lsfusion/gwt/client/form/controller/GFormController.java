@@ -1164,7 +1164,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             rows.bindFilter(filters.input);
         // ... and its USER ORDERS - their model, and what shows and edits them (GReactFormData.createOrdersController):
         // the platform's table, its header, or the platform's ORDERS editor, bound to the rows as the filter input is
-        GUserOrdersController userOrders = reactData.createOrdersController(table, this, () -> platformTableControllers.get(table),
+        GUserOrdersController userOrders = reactData.createOrdersController(table, rows, this, () -> platformTableControllers.get(table),
                 model -> {
                     GPlatformOrdersController editor = new GPlatformOrdersController(formLayout, table.orders, rows, model);
                     rows.bindOrders(editor);
@@ -2896,6 +2896,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
     public boolean isBlocked() {
         return formContainer instanceof FormDockable && ((FormDockable) formContainer).hasBlockingForm();
+    }
+    // ... and what draws a table's rows, whoever it is: the columns its lists and its properties' FILTERs are said by
+    // (GFormState)
+    public GTableController getTableController(GGridProperty table) {
+        return tableControllers.get(table);
     }
     // ... and the views a grid's rows may be shown as, and the one they are, the grid's table's (GGridController): none
     // where React draws the rows - what the form's state says of them (GFormState)

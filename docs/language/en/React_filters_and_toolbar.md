@@ -155,14 +155,14 @@ can name of all its groups in one request, and a single condition is merged into
 
 #### Properties a condition can be on {#filter-properties}
 
-Beside `filters`, the user filters say what a condition can be on — `filterProperties`, design data, there from the
+Beside `filters`, the user filters say what a condition can be on — `filterProperties`, there from the
 start: the group's properties a condition can name, wherever they are drawn, in the form's order — on a tree's node,
 the properties of all its groups, those of the upper groups first. Each is an object:
 
 | Field | Meaning |
 | --- | --- |
 | `property` | The property, named as a condition names it |
-| `caption` | Its caption in the design, `null` where the design gives none |
+| `caption` | Its caption, as the platform's filter panel shows it: the one the user has given it in the [table's settings](../paradigm/User_interface.md) where the table is a grid the platform draws, else the `HEADER` value where the property has one, else the caption in the design. Where the one taken is empty, it is the property's name on the form |
 | `type` | The type of a condition's value: `string`, `number`, `date`, `boolean` or `json` — the FILTER type, by which `value` is read and written |
 | `compares` | The comparisons the platform's own filter editor offers for it, in the format used by `filters` |
 | `defaultCompare` | The one that editor starts with — the one the design named, which need not be one of `compares` |
@@ -173,7 +173,14 @@ view can state no condition on them.
 Nor is a file property: a condition on one is listed in `filters` all the same, and is stated with no value alone, as
 above.
 
-A property grouped in columns appears once in `filterProperties`.
+A property grouped in columns appears once in `filterProperties` and has `columns` in place of `caption`: its
+[columns](React_trees_sortings_selection.md#columns) in the platform's order, those its `SHOWIF` hides too, as the
+platform's filter panel offers them. Each has the `key`, `objectValues` and `objects` handle of the entry's column and
+its `caption`, so it can be passed as a condition's `column`.
+
+`filterProperties` is replaced when the table's columns a condition can be on, or their captions, change, whoever draws
+the rows. A property the table has no column of — a panel property, or one a group's React `CUSTOM` is not given because
+of its name — keeps the caption in the design; one grouped in columns has an empty `columns` then.
 
 ### Filter controls {#filter-controls}
 
@@ -316,7 +323,7 @@ controller.i.filter.name.change(null);                     // ... and not any mo
 
 | Field | Meaning |
 | --- | --- |
-| `caption` | The property's caption in the design, `null` where the design gives none |
+| `caption` | The property's caption, as in `filterProperties` |
 | `type` | The type of a condition's value: `string`, `number`, `date`, `boolean` or `json` — the FILTER type, by which `value` is read and written |
 | `echoSymbols` | `true` where the platform shows the property's value as `*` characters, as in `filterProperties`; absent otherwise |
 | `active` | Whether the filter has a condition — one comparing with `NULL` too, whose `value` is `null` as with none (`false` on a `BOOLEAN` property) |

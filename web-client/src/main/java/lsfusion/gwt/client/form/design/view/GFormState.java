@@ -3,6 +3,7 @@ package lsfusion.gwt.client.form.design.view;
 import com.google.gwt.core.client.JavaScriptObject;
 import lsfusion.gwt.client.GForm;
 import lsfusion.gwt.client.base.GDebugPoint;
+import lsfusion.gwt.client.base.Pair;
 import lsfusion.gwt.client.base.Result;
 import lsfusion.gwt.client.base.view.Collapsible;
 import lsfusion.gwt.client.classes.GClass;
@@ -21,6 +22,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.controller.GGroupController;
 import lsfusion.gwt.client.form.object.table.controller.GListViewController;
 import lsfusion.gwt.client.form.object.table.controller.GPropertyController;
+import lsfusion.gwt.client.form.object.table.controller.GTableController;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
@@ -28,6 +30,7 @@ import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
 import lsfusion.gwt.client.form.property.GValueFormat;
 import lsfusion.gwt.client.form.property.JSValueConverter;
+import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -343,11 +346,12 @@ public class GFormState {
     private JavaScriptObject writePropertyFilters(GGroupObject group) {
         JavaScriptObject filters = newBareObject();
         GUserFiltersController userFilters = form.getUserFiltersController(group);
+        List<Pair<Column, String>> columns = form.getTableController(group.getDrawComponent()).getFilterColumns();
         for (GFilter filter : group.getDrawComponent().filters)
             if (filter.property.groupObject == group && model.isNamed(filter.property)) {
                 GUserFilter slot = userFilters.getSlotEntry(filter);
                 if (slot != null)
-                    setField(filters, filter.property.integrationSID, writeFilter(filter, slot, GValueFormat.JSON));
+                    setField(filters, filter.property.integrationSID, writeFilter(slot, getColumnCaption(slot.condition.column, columns), GValueFormat.JSON));
             }
         return filters;
     }
@@ -466,11 +470,12 @@ public class GFormState {
     private void writeLists(JavaScriptObject node, GGridProperty table) {
         GGroupObject group = table.getGroups().get(0);
         GUserFiltersController userFilters = form.getUserFiltersController(group);
+        GTableController rows = form.getTableController(table);
         Predicate<GPropertyDraw> sorted = property -> hasListName(model, property), filtered = property -> canListCondition(model, property);
         setField(node, "orders", writeOrders(table, form.getUserOrdersController(group), sorted, model));
-        setField(node, "orderProperties", getOrderProperties(model, table, sorted));
+        setField(node, "orderProperties", getOrderProperties(model, table, sorted, rows.getOrderColumns(), GValueFormat.JSON));
         setField(node, "filters", writeConditions(table, userFilters.getConditions(), filtered, GValueFormat.JSON, model));
-        setField(node, "filterProperties", getFilterProperties(model, table, filtered, GValueFormat.JSON));
+        setField(node, "filterProperties", getFilterProperties(model, table, filtered, rows.getFilterColumns(), GValueFormat.JSON));
         setField(node, "filtersManual", userFilters.isManual());
         setField(node, "filtersPending", userFilters.isPending());
         setField(node, "filterControlsVisible", form.isFilterControlsVisible(table));

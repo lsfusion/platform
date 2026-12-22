@@ -293,7 +293,7 @@ public class GReactFormData {
             this.grid = grid;
             GridTablePart table = createGridTablePart(grid);
             GridRowsPart rows = table.rowsParts.get(grid.groupObject);
-            orders = grid.orders.isInForm() ? null : new OrdersPart(table.node, grid);
+            orders = grid.orders.isInForm() ? null : new OrdersPart(table.node, grid, table);
             Set<String> taken = new HashSet<>(GROUP_VIEW_NAMES);
             if (orders != null)
                 taken.addAll(Arrays.asList(ReactProjectionNames.ORDERS_PART.split(",")));
@@ -320,6 +320,13 @@ public class GReactFormData {
         public void updateOrders() {
             if (orders != null)
                 orders.updateOrders();
+        }
+        // ... and what its own list says of these rows' columns, as they change: the form updates no table of these rows
+        // with a delta (TablePart.update), the platform's grid is what it has
+        @Override
+        void commit() {
+            tableParts.get(grid).updateColumns();
+            super.commit();
         }
         // the group's member is the controller itself: its verbs and its properties' members beside the form's
         // controller and the batch
@@ -479,11 +486,11 @@ public class GReactFormData {
         return reactOrPlatform(filterControlsScope(table), state -> new FilterControlsPart(state.getOrCreateTableNode(table)), platform);
     }
     // The table's USER ORDERS have one view (ordersScope). The platform uses the header by default.
-    public GUserOrdersController createOrdersController(GGridProperty table, GUserOrdersController.Transport transport,
+    public GUserOrdersController createOrdersController(GGridProperty table, GTableController rows, GUserOrdersController.Transport transport,
                                                         Supplier<GUserOrdersController.View> header,
                                                         Function<GUserOrdersController, GUserOrdersController.View> editor) {
         GUserOrdersController userOrders = new GUserOrdersController(table.getGroups(), transport);
-        userOrders.setView(reactOrPlatform(ordersScope(table), state -> new OrdersPart(state.getOrCreateTableNode(table), table),
+        userOrders.setView(reactOrPlatform(ordersScope(table), state -> new OrdersPart(state.getOrCreateTableNode(table), table, rows),
                 () -> table.orders.isInForm() ? editor.apply(userOrders) : header.get()));
         tableOrders.put(table, userOrders);
         return userOrders;
@@ -507,13 +514,13 @@ public class GReactFormData {
         GUserFiltersController userFilters = new GUserFiltersController(table.getGroups(), table.filters, transport, toggle);
         for (GFilter filter : table.filters) {
             GUserFiltersController.View view = reactOrPlatform(filterScope(filter),
-                    state -> new FilterPart(state.getOrCreateGroupNode(filter.property.groupObject), filter, userFilters),
+                    state -> new FilterPart(state.getOrCreateGroupNode(filter.property.groupObject), filter, userFilters, rows),
                     () -> filter.isInForm() ? platform.addFilter(filter, userFilters) : null);
             if (view != null)
                 userFilters.addView(view);
         }
         GFilterInputController input = reactOrPlatform(filtersScope(table), state -> {
-            userFilters.addView(new FiltersPart(state.getOrCreateTableNode(table), table, userFilters));
+            userFilters.addView(new FiltersPart(state.getOrCreateTableNode(table), table, userFilters, rows));
             return new ReactFilterInputController(rows, toggle, userFilters);
         }, () -> platform.addBox(table.filtersContainer, userFilters));
         if (input != null)
@@ -1189,20 +1196,39 @@ public class GReactFormData {
     }
     // ... whose state is a LIST of its table's, under the list's name on the table's node (TableList.field) - its
     // sortings (OrdersPart), its user filters (FiltersPart) -, always there, empty while there is none, and whose
-    // member, beside the table's own, states it, as the list reads a call (TableList.change)
+    // member, beside the table's own, states it, as the list reads a call (TableList.change). Beside the list is what an
+    // item of it can be on: the properties the list names, by the columns the table's rows have for it, whoever draws
+    // them (updateProperties)
     private abstract class ListPart extends Part<OwnerNode> {
         final GGridProperty table; // whose list it is
         final TableList list; // ... and which
+        final GTableController rows;
+        private List<Pair<Column, String>> shownColumns; // the columns those properties are written by now
 
-        ListPart(OwnerNode node, GGridProperty table, TableList list) {
+        ListPart(OwnerNode node, GGridProperty table, TableList list, GTableController rows) {
             super(node);
             this.table = table;
             this.list = list;
+            this.rows = rows;
         }
         @Override
         void initialize() {
             setField(node.edit(), list.field, emptyArray());
+            updateProperties();
+            rows.bindColumns(this::updateProperties);
         }
+        // the columns asked for at each update of the table, as the platform's own editor of the list asks for them
+        // (GPlatformOrdersController), and the properties written anew only when they differ: a delta that changed
+        // nothing here leaves the view the objects it has
+        private void updateProperties() {
+            List<Pair<Column, String>> columns = getColumns();
+            if (columns.equals(shownColumns))
+                return;
+            shownColumns = columns;
+            writeProperties(columns);
+        }
+        abstract List<Pair<Column, String>> getColumns();
+        abstract void writeProperties(List<Pair<Column, String>> columns);
         @Override
         void putMember(JavaScriptObject ownerMember) {
             setField(ownerMember, list.field, makeListMember(list, table, node.getMemberPrefix() + list.field + ".change()"));
@@ -1218,14 +1244,17 @@ public class GReactFormData {
     }
     // The model replaces the list only when a group's sortings or their priority change.
     private final class OrdersPart extends ListPart implements GUserOrdersController.View {
-        OrdersPart(OwnerNode node, GGridProperty table) {
-            super(node, table, ordersList);
+        OrdersPart(OwnerNode node, GGridProperty table, GTableController rows) {
+            super(node, table, ordersList, rows);
         }
-        // what a sorting can be on, design data beside the list, as filterProperties is beside the conditions
+        // what a sorting can be on, as filterProperties is what a condition can be on
         @Override
-        void initialize() {
-            super.initialize();
-            setField(node.edit(), "orderProperties", getOrderProperties(form, table, list::canList));
+        List<Pair<Column, String>> getColumns() {
+            return rows.getOrderColumns();
+        }
+        @Override
+        void writeProperties(List<Pair<Column, String>> columns) {
+            setField(node.edit(), "orderProperties", getOrderProperties(form, table, list::canList, columns, GValueFormat.JS));
         }
         // A group's CUSTOM can be built before its model, so look it up when the grid passes on the change.
         @Override
@@ -1240,20 +1269,23 @@ public class GReactFormData {
     // of the table's user filters (GUserFiltersController), its active conditions - what the server is filtering by,
     // and in the manual apply mode what waits for the apply too -: the model tells the part whenever it changes, and
     // the array is rebuilt only then - so it keeps its identity across renders in which nothing states them anew. The
-    // part keeps only what it publishes. It is the view's view of them, the platform's panel being the other: the
-    // commands over them, where the platform wires them up, are an object of their own (ReactFilterInputController)
+    // part is the view's view of them, the platform's panel being the other: the commands over them, where the platform
+    // wires them up, are an object of their own (ReactFilterInputController)
     private final class FiltersPart extends ListPart implements GUserFiltersController.View {
         final GUserFiltersController userFilters;
 
-        FiltersPart(OwnerNode node, GGridProperty table, GUserFiltersController userFilters) {
-            super(node, table, filtersList);
+        FiltersPart(OwnerNode node, GGridProperty table, GUserFiltersController userFilters, GTableController rows) {
+            super(node, table, filtersList, rows);
             this.userFilters = userFilters;
         }
-        // ... and what a condition can be on, design data written once (filterProperties)
+        // ... and what a condition can be on (filterProperties)
         @Override
-        void initialize() {
-            super.initialize();
-            setField(node.edit(), "filterProperties", getFilterProperties(form, table, list::canList, GValueFormat.JS));
+        List<Pair<Column, String>> getColumns() {
+            return rows.getFilterColumns();
+        }
+        @Override
+        void writeProperties(List<Pair<Column, String>> columns) {
+            setField(node.edit(), "filterProperties", getFilterProperties(form, table, list::canList, columns, GValueFormat.JS));
         }
         // the table's user filters changed, whoever changed them - the server, a writer, the platform's input -: a view
         // shows their working list, a change waiting for the apply in the manual apply mode too
@@ -1740,17 +1772,32 @@ public class GReactFormData {
     private final class FilterPart extends StatePart<GroupNode> implements GUserFiltersController.View {
         final GFilter filter;
         final GUserFiltersController userFilters;
+        final GTableController rows;
+        private String caption; // the property's, as its table's lists say it now (ListPart)
 
-        FilterPart(GroupNode node, GFilter filter, GUserFiltersController userFilters) {
+        FilterPart(GroupNode node, GFilter filter, GUserFiltersController userFilters, GTableController rows) {
             super(node);
             this.filter = filter;
             this.userFilters = userFilters;
+            this.rows = rows;
+        }
+        @Override
+        void initialize() {
+            updateCaption(); // none before: writes the entry
+            rows.bindColumns(this::updateCaption);
+        }
+        private void updateCaption() {
+            String caption = getColumnCaption(new Column(filter.property, GGroupObjectValue.EMPTY), rows.getFilterColumns());
+            if (caption.equals(this.caption))
+                return;
+            this.caption = caption;
+            stateChanged();
         }
 
         // its entry: what its slot shows - an active entry, or its placeholder, which keeps what it remembers of its
         // condition
         void writeState() {
-            setField(node.editFilter(), filter.property.integrationSID, writeFilter(filter, userFilters.getSlotEntry(filter), GValueFormat.JS));
+            setField(node.editFilter(), filter.property.integrationSID, writeFilter(userFilters.getSlotEntry(filter), caption, GValueFormat.JS));
         }
         // its member, under the group's `filter`
         @Override
@@ -3861,13 +3908,13 @@ public class GReactFormData {
     }
     // ... the entry of a property's FILTER, as a view's data says it (FilterPart): its slot's condition - whether there is
     // one (`active`), its compare, negation and junction (`or`), as the slot remembers them with none too, and its
-    // value, null with none - and the property's caption and the kind its condition's value is of
-    static JavaScriptObject writeFilter(GFilter filter, GUserFilter slot, GValueFormat format) {
-        GPropertyDraw property = filter.property;
+    // value, null with none - and the property's caption (getColumnCaption) and the kind its condition's value is of
+    static JavaScriptObject writeFilter(GUserFilter slot, String caption, GValueFormat format) {
         GPropertyFilter condition = slot.condition;
+        GPropertyDraw property = condition.column.property;
         boolean active = slot.isActive();
         JavaScriptObject entry = newObject();
-        setFieldOrNull(entry, "caption", property.caption);
+        setField(entry, "caption", caption);
         setField(entry, "type", format.getTypeName(property.getFilterBaseType()));
         emitEchoSymbols(entry, property); // its value hidden as the platform's row of it hides it
         setField(entry, "active", active);
@@ -5095,30 +5142,42 @@ public class GReactFormData {
     }-*/;
 
     // The properties a table's lists can name in a view and in the form's state, wherever they are drawn,
-    // group by group in the form's order. Each editor adds what it needs beside the name and design caption.
-    private static JavaScriptObject getListProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> include,
-                                                      BiConsumer<JavaScriptObject, GPropertyDraw> write) {
+    // group by group in the form's order: each by its columns among `columns`, those the table's rows have for the
+    // list, with their captions. Each editor adds what it needs beside.
+    private static JavaScriptObject getListProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> include, List<Pair<Column, String>> columns,
+                                                      GValueFormat format, BiConsumer<JavaScriptObject, GPropertyDraw> write) {
         JavaScriptObject properties = emptyArray();
         for (GGroupObject group : table.getGroups())
             for (GPropertyDraw property : form.propertyDraws)
                 if (property.groupObject == group && include.test(property)) {
+                    List<GGroupObjectValue> columnKeys = new ArrayList<>();
+                    for (Pair<Column, String> column : columns)
+                        if (column.first.property == property)
+                            columnKeys.add(column.first.columnKey);
                     JavaScriptObject entry = newObject();
                     setField(entry, "property", getListName(table, property));
-                    setFieldOrNull(entry, "caption", property.caption);
+                    emitColumns(entry, property, columnKeys, form, format, (target, columnKey) ->
+                            setField(target, "caption", getColumnCaption(new Column(property, columnKey), columns)));
                     write.accept(entry, property);
                     push(properties, entry);
                 }
         return properties;
     }
+    // ... a column's caption among them, as the platform's editors of the lists show it, never empty
+    // (GPropertyDraw.getFilterColumn): the design's where the table has no such column, a property of a panel
+    static String getColumnCaption(Column column, List<Pair<Column, String>> columns) {
+        String caption = column.getCaption(columns);
+        return caption != null ? caption : column.property.getNotEmptyCaption();
+    }
 
     // A sorting can be listed even where the design forbids sorting by its property.
-    static JavaScriptObject getOrderProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed) {
-        return getListProperties(form, table, listed.and(property -> !property.noSort), (entry, property) -> {});
+    static JavaScriptObject getOrderProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed, List<Pair<Column, String>> columns, GValueFormat format) {
+        return getListProperties(form, table, listed.and(property -> !property.noSort), columns, format, (entry, property) -> {});
     }
 
     // A file's condition a view can take off but not state (readFilterCondition).
-    static JavaScriptObject getFilterProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed, GValueFormat format) {
-        return getListProperties(form, table, listed.and(property -> !(property.getFilterBaseType().getDataType() instanceof GFileType)),
+    static JavaScriptObject getFilterProperties(GForm form, GGridProperty table, Predicate<GPropertyDraw> listed, List<Pair<Column, String>> columns, GValueFormat format) {
+        return getListProperties(form, table, listed.and(property -> !(property.getFilterBaseType().getDataType() instanceof GFileType)), columns, format,
                 (entry, property) -> {
                     setField(entry, "type", format.getTypeName(property.getFilterBaseType()));
                     JavaScriptObject compares = emptyArray();

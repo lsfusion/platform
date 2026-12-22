@@ -56,6 +56,7 @@ import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
+import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.action.GAction;
@@ -184,6 +185,7 @@ import lsfusion.gwt.client.form.object.table.grid.view.GReactCustom;
 import lsfusion.gwt.client.form.object.table.view.GridDataRecord;
 import lsfusion.gwt.client.form.order.user.GPropertyOrderDTO;
 import lsfusion.gwt.client.form.object.table.grid.view.GListViewType;
+import lsfusion.gwt.client.form.object.table.grid.view.GPivot;
 import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
 import lsfusion.gwt.client.form.object.table.grid.view.GStateTableView;
 import lsfusion.gwt.client.form.property.cell.classes.controller.FileCellEditor;
@@ -1156,6 +1158,636 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(limits[0], limits[1]);
         assertEquals(rows[0], rows[1]);
     }
+    // ... and its orderProperties and filterProperties list the table's columns of a property grouped in COLUMNS - those
+    // a SHOWIF hides in filterProperties alone, `columns` in place of `caption` -, each `{key, objectValues, caption}` in
+    // JSON, and the live caption of a plain property, whoever draws the property
+    public void testTheStateListsAColumnsPropertysShownColumnsAndLiveCaptions() {
+        String[] orders = new String[2], filtersList = new String[2];
+        for (int i = 0; i < 2; i++) {
+            boolean react = i == 0;
+            FiltersForm filters = new FiltersForm(false);
+            filters.form.sessionID = "stateColumnsLists" + i;
+            filters.inColumns(react);
+            filters.price.caption = "Price";
+            filters.price.hasDynamicCaption = true;
+            attributeReaders(filters.price, filters.group.ID);
+            if (react)
+                for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
+                    column.cellType = column.valueType;
+            else
+                filters.platformRows();
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            filters.deliverColumns(controller);
+            GFormChanges priceCaption = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> captions = new NativeHashMap<>();
+            captions.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live price"));
+            priceCaption.properties.put(filters.price.captionReader, captions);
+            controller.applyRemoteChanges(priceCaption, 2);
+
+            JavaScriptObject items = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
+            orders[i] = jsonStringify(field(items, "orderProperties"));
+            filtersList[i] = jsonStringify(field(items, "filterProperties"));
+            for (String list : new String[] {"orderProperties", "filterProperties"}) {
+                JavaScriptObject properties = field(items, list);
+                JavaScriptObject perKind = findByProperty(properties, "perKind");
+                JavaScriptObject price = findByProperty(properties, "price");
+                assertFalse(list, own(perKind, "caption"));
+                assertEquals(list, tableColumns(list), jsonStringify(field(perKind, "columns")));
+                assertEquals(list, "\"Live price\"", jsonStringify(field(price, "caption")));
+                assertFalse(list, own(price, "columns"));
+            }
+        }
+        assertEquals(orders[0], orders[1]);
+        assertEquals(filtersList[0], filtersList[1]);
+    }
+    // a group's React CUSTOM view built at form opening or switched to at runtime starts from design captions and empty
+    // `columns` (matching its own fresh entries), updates as the server delivers to it, and stops receiving updates once
+    // switched back to GRID
+    public void testReactCustomListsShownColumnsAtFormOpeningAndOnRuntimeSwitch() {
+        JavaScriptObject restore = installReactView("ReactCards");
+        try {
+            // form opening in CUSTOM: starts from design captions and empty columns until the first delivery arrives
+            FiltersForm opening = new FiltersForm(false);
+            opening.form.sessionID = "reactCustomOpening";
+            opening.inColumns(false);
+            opening.platformRows();
+            opening.group.listViewType = GListViewType.CUSTOM;
+            opening.group.customRenderFunction = "ReactCards";
+            opening.price.caption = "Price";
+            opening.price.hasDynamicCaption = true;
+            attributeReaders(opening.price, opening.group.ID);
+            opening.deliver(true);
+            GFormController openController = opening.controller();
+            dispatchApart(openController);
+            JavaScriptObject openProperties = field(reactCustomData(openController, opening.group.grid), "orderProperties");
+            assertEquals("\"Price\"", jsonStringify(field(findByProperty(openProperties, "price"), "caption")));
+            assertEquals("[]", jsonStringify(field(findByProperty(openProperties, "perKind"), "columns")));
+
+            opening.deliverColumns(openController);
+            GFormChanges openCaption = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> openCaptions = new NativeHashMap<>();
+            openCaptions.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live price"));
+            openCaption.properties.put(opening.price.captionReader, openCaptions);
+            openController.applyRemoteChanges(openCaption, 2);
+            openProperties = field(reactCustomData(openController, opening.group.grid), "orderProperties");
+            assertEquals("\"Live price\"", jsonStringify(field(findByProperty(openProperties, "price"), "caption")));
+            assertEquals("[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"}]",
+                    withoutObjects(field(findByProperty(openProperties, "perKind"), "columns")));
+
+            // runtime switch from GRID to CUSTOM: starts static/empty until the server's forceRefresh delivers to the new view
+            FiltersForm runtime = new FiltersForm(false);
+            runtime.form.sessionID = "reactCustomRuntime";
+            runtime.inColumns(false);
+            runtime.platformRows();
+            runtime.group.customRenderFunction = "ReactCards";
+            runtime.price.caption = "Price";
+            runtime.price.hasDynamicCaption = true;
+            attributeReaders(runtime.price, runtime.group.ID);
+            runtime.deliver(true);
+            GFormController controller = runtime.controller();
+            dispatchApart(controller);
+            runtime.deliverColumns(controller);
+
+            GListViewController views = (GListViewController) tableController(controller, runtime.group.grid);
+            long[] switched = new long[1];
+            views.changeListView(GListViewType.CUSTOM, requestIndex -> switched[0] = requestIndex);
+            Object customView = tableView(controller, runtime.group.grid);
+            JavaScriptObject initial = field(reactCustomData(customView), "orderProperties");
+            assertEquals("\"Price\"", jsonStringify(field(findByProperty(initial, "price"), "caption")));
+            assertEquals("[]", jsonStringify(field(findByProperty(initial, "perKind"), "columns")));
+
+            // a delta older than the switch reaches the entries of the new view, and its list says their columns
+            GFormChanges older = new GFormChanges();
+            older.properties.put(runtime.perKind, new NativeHashMap<>());
+            controller.applyRemoteChanges(older, (int) switched[0] - 1);
+            JavaScriptObject early = reactCustomData(customView);
+            String entryColumns = withoutObjects(field(field(early, "perKind"), "columns"));
+            assertTrue(entryColumns, entryColumns.contains("\"key\":8"));
+            assertEquals("[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"perKind\"},{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"perKind\"}]",
+                    withoutObjects(field(findByProperty(field(early, "orderProperties"), "perKind"), "columns")));
+
+            runtime.deliverColumns(controller);
+            GFormChanges liveCaption = new GFormChanges(); // ... the price's values too, which the view is new to
+            NativeHashMap<GGroupObjectValue, PValue> captions = new NativeHashMap<>(), prices = new NativeHashMap<>();
+            captions.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live price"));
+            prices.put(new GGroupObjectValue(runtime.group.ID, 1), PValue.getPValue(5));
+            liveCaption.properties.put(runtime.price, prices);
+            liveCaption.properties.put(runtime.price.captionReader, captions);
+            controller.applyRemoteChanges(liveCaption, 2);
+            JavaScriptObject replaced = reactCustomData(customView);
+            JavaScriptObject properties = field(replaced, "orderProperties");
+            assertEquals("\"Live price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+            assertEquals("[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"}]",
+                    withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+
+            // switching back to GRID drops the replaced GReactCustom view so later deltas do not touch it
+            views.changeListView(GListViewType.GRID, requestIndex -> {});
+            GFormChanges afterSwitch = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> afterCaptions = new NativeHashMap<>();
+            afterCaptions.put(GGroupObjectValue.EMPTY, PValue.getPValue("After switch"));
+            afterSwitch.properties.put(runtime.price.captionReader, afterCaptions);
+            controller.applyRemoteChanges(afterSwitch, 3);
+            assertSame(replaced, reactCustomData(customView));
+        } finally {
+            GwtClientUtils.call(restore);
+        }
+    }
+    // a platform-drawn grid's list properties stay live in a separate React view's filterProperties and orderProperties:
+    // COLUMNS properties list their shown columns (following delivery, SHOWIF, HEADER and drop, reading the view's own
+    // column keys rather than optimistically mutated currentGridObjects), HEADER captions on plain properties follow,
+    // panel properties drawn by the platform outside React stay static, and unchanged deltas preserve array identity
+    public void testPlatformGridListPropertiesUpdateInReactFiltersAndOrders() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.form.sessionID = "platformGridListProperties";
+        filters.inColumns(false);
+        filters.platformRows();
+        filters.boxInBoard();
+        filters.ordersInBoard();
+        filters.price.caption = "Price";
+        filters.price.hasDynamicCaption = true;
+        attributeReaders(filters.price, filters.group.ID);
+        filters.deliver(true);
+        GFormController controller = filters.controller();
+
+        JavaScriptObject items = field(published(filters.view(controller)), "items");
+        JavaScriptObject ordersBefore = field(items, "orders");
+        String[] lists = {"filterProperties", "orderProperties"};
+        for (String list : lists) {
+            JavaScriptObject properties = field(items, list);
+            assertEquals(list, "\"Price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(properties, "limit"), "columns")));
+        }
+
+        // first delivery: perKind lists column 7, and 8, hidden by SHOWIF, to filter by alone; platform panel property limit
+        // stays static
+        filters.deliverColumns(controller);
+        items = field(published(filters.view(controller)), "items");
+        assertSame(ordersBefore, field(items, "orders"));
+        for (String list : lists) {
+            JavaScriptObject properties = field(items, list);
+            JavaScriptObject perKind = findByProperty(properties, "perKind");
+            assertFalse(list, own(perKind, "caption"));
+            assertEquals(list, tableColumns(list), withoutObjects(field(perKind, "columns")));
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(properties, "limit"), "columns")));
+        }
+
+        // SHOWIF only: column 8 becomes shown in both lists
+        GGroupObjectValue one = new GGroupObjectValue(filters.group.ID, 1),
+                seven = new GGroupObjectValue(filters.columnKinds.ID, 7),
+                eight = new GGroupObjectValue(filters.columnKinds.ID, 8),
+                nine = new GGroupObjectValue(filters.columnKinds.ID, 9);
+        GFormChanges showEight = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> showIfs = new NativeHashMap<>();
+        showIfs.put(seven, PValue.getPValue(true));
+        showIfs.put(eight, PValue.getPValue(true));
+        showEight.properties.put(filters.perKind.showIfReader, showIfs);
+        controller.applyRemoteChanges(showEight, 2);
+        items = field(published(filters.view(controller)), "items");
+        String bothKinds = "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8\"}]";
+        for (String list : lists)
+            assertEquals(list, bothKinds, withoutObjects(field(findByProperty(field(items, list), "perKind"), "columns")));
+
+        // HEADER captions on a plain list property and on a COLUMNS column update both lists
+        GFormChanges captionsDelta = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> priceCaptions = new NativeHashMap<>();
+        priceCaptions.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live price"));
+        captionsDelta.properties.put(filters.price.captionReader, priceCaptions);
+        NativeHashMap<GGroupObjectValue, PValue> perKindCaptions = new NativeHashMap<>();
+        perKindCaptions.put(seven, PValue.getPValue("Kind 7 live"));
+        perKindCaptions.put(eight, PValue.getPValue("Kind 8"));
+        captionsDelta.properties.put(filters.perKind.captionReader, perKindCaptions);
+        controller.applyRemoteChanges(captionsDelta, 3);
+        items = field(published(filters.view(controller)), "items");
+        String bothLive = "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7 live\"},{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8\"}]";
+        for (String list : lists) {
+            JavaScriptObject properties = field(items, list);
+            assertEquals(list, "\"Live price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+            assertEquals(list, bothLive, withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+        }
+
+        // an optimistic remove on the column group mutates currentGridObjects in place, yet a delta on items keeps
+        // both columns because the list reads the table's own columns rather than currentGridObjects
+        controller.getGroupController(filters.columnKinds).modifyGroupObject(eight, false, -1);
+        assertEquals(Collections.singletonList(seven), controller.getColumnKeys(filters.perKind));
+        GFormChanges priceAgain = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> priceCaptions2 = new NativeHashMap<>();
+        priceCaptions2.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live price 2"));
+        priceAgain.properties.put(filters.price.captionReader, priceCaptions2);
+        controller.applyRemoteChanges(priceAgain, 4);
+        items = field(published(filters.view(controller)), "items");
+        for (String list : lists) {
+            JavaScriptObject properties = field(items, list);
+            assertEquals(list, "\"Live price 2\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+            assertEquals(list, bothLive, withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+        }
+        controller.getGroupController(filters.columnKinds).modifyGroupObject(eight, true, 1);
+
+        // a partial cell delivery and an empty delta leave both list property arrays and orders identical
+        JavaScriptObject filtersBeforeUnchanged = field(items, "filterProperties");
+        JavaScriptObject ordersPropsBeforeUnchanged = field(items, "orderProperties");
+        GFormChanges partial = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> cell = new NativeHashMap<>();
+        cell.put(GGroupObjectValue.getFullKey(one, seven), PValue.getPValue(999));
+        partial.properties.put(filters.perKind, cell);
+        partial.updateProperties.add(filters.perKind);
+        controller.applyRemoteChanges(partial, 5);
+        controller.applyRemoteChanges(new GFormChanges(), 6);
+        items = field(published(filters.view(controller)), "items");
+        assertSame(filtersBeforeUnchanged, field(items, "filterProperties"));
+        assertSame(ordersPropsBeforeUnchanged, field(items, "orderProperties"));
+        assertSame(ordersBefore, field(items, "orders"));
+
+        // dropProperties clears perKind's columns; a whole delivery with a new column key restores and extends them
+        GFormChanges drop = new GFormChanges();
+        drop.dropProperties.add(filters.perKind);
+        controller.applyRemoteChanges(drop, 7);
+        items = field(published(filters.view(controller)), "items");
+        for (String list : lists)
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(field(items, list), "perKind"), "columns")));
+
+        GFormChanges restore = new GFormChanges();
+        restore.gridObjects.put(filters.columnKinds, new ArrayList<>(Arrays.asList(seven, eight, nine)));
+        NativeHashMap<GGroupObjectValue, PValue> restoredValues = new NativeHashMap<>();
+        restoredValues.put(GGroupObjectValue.getFullKey(one, seven), PValue.getPValue(107));
+        restoredValues.put(GGroupObjectValue.getFullKey(one, eight), PValue.getPValue(108));
+        restoredValues.put(GGroupObjectValue.getFullKey(one, nine), PValue.getPValue(109));
+        restore.properties.put(filters.perKind, restoredValues);
+        NativeHashMap<GGroupObjectValue, PValue> threeShowIfs = new NativeHashMap<>();
+        threeShowIfs.put(seven, PValue.getPValue(true));
+        threeShowIfs.put(eight, PValue.getPValue(true));
+        threeShowIfs.put(nine, PValue.getPValue(true));
+        restore.properties.put(filters.perKind.showIfReader, threeShowIfs);
+        NativeHashMap<GGroupObjectValue, PValue> threeCaptions = new NativeHashMap<>();
+        threeCaptions.put(seven, PValue.getPValue("Kind 7"));
+        threeCaptions.put(eight, PValue.getPValue("Kind 8"));
+        threeCaptions.put(nine, PValue.getPValue("Kind 9"));
+        restore.properties.put(filters.perKind.captionReader, threeCaptions);
+        controller.applyRemoteChanges(restore, 8);
+        items = field(published(filters.view(controller)), "items");
+        String threeKinds = "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8\"},{\"key\":9,\"objectValues\":{\"kinds\":9},\"caption\":\"Kind 9\"}]";
+        for (String list : lists)
+            assertEquals(list, threeKinds, withoutObjects(field(findByProperty(field(items, list), "perKind"), "columns")));
+    }
+    // ... and when the platform grid shows a group's React CUSTOM (GReactCustom), a separate React FILTERS / ORDERS
+    // view reads its columns and captions through GReactCustom, from the rows of its own part
+    public void testPlatformGridListPropertiesOverReactCustomReadGroupViewEntries() {
+        JavaScriptObject restore = installReactView("ReactCards");
+        try {
+            FiltersForm filters = new FiltersForm(false);
+            filters.form.sessionID = "platformCustomListProperties";
+            filters.inColumns(false);
+            filters.platformRows();
+            filters.boxInBoard();
+            filters.ordersInBoard();
+            filters.group.listViewType = GListViewType.CUSTOM;
+            filters.group.customRenderFunction = "ReactCards";
+            filters.price.caption = "Price";
+            filters.price.hasDynamicCaption = true;
+            attributeReaders(filters.price, filters.group.ID);
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+
+            filters.deliverColumns(controller);
+            GGroupObjectValue seven = new GGroupObjectValue(filters.columnKinds.ID, 7),
+                    eight = new GGroupObjectValue(filters.columnKinds.ID, 8);
+            JavaScriptObject items = field(published(filters.view(controller)), "items");
+            String[] lists = {"filterProperties", "orderProperties"};
+            for (String list : lists) {
+                assertEquals(list, tableColumns(list), withoutObjects(field(findByProperty(field(items, list), "perKind"), "columns")));
+                assertEquals(list, "[]", withoutObjects(field(findByProperty(field(items, list), "limit"), "columns")));
+            }
+
+            GFormChanges showEight = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> showIfs = new NativeHashMap<>();
+            showIfs.put(seven, PValue.getPValue(true));
+            showIfs.put(eight, PValue.getPValue(true));
+            showEight.properties.put(filters.perKind.showIfReader, showIfs);
+            NativeHashMap<GGroupObjectValue, PValue> priceCaptions = new NativeHashMap<>();
+            priceCaptions.put(GGroupObjectValue.EMPTY, PValue.getPValue("Card price"));
+            showEight.properties.put(filters.price.captionReader, priceCaptions);
+            controller.applyRemoteChanges(showEight, 2);
+            items = field(published(filters.view(controller)), "items");
+            for (String list : lists) {
+                JavaScriptObject properties = field(items, list);
+                assertEquals(list, "\"Card price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+                assertEquals(list, "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8\"}]",
+                        withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            }
+
+            GFormChanges drop = new GFormChanges();
+            drop.dropProperties.add(filters.perKind);
+            controller.applyRemoteChanges(drop, 3);
+            items = field(published(filters.view(controller)), "items");
+            for (String list : lists)
+                assertEquals(list, "[]", withoutObjects(field(findByProperty(field(items, list), "perKind"), "columns")));
+        } finally {
+            GwtClientUtils.call(restore);
+        }
+    }
+    // a platform-drawn tree's HEADER captions across upper and lower groups stay live in a React view's
+    // filterProperties and orderProperties, keeping array identity on unchanged deltas
+    public void testPlatformTreeListPropertiesTrackHeaderCaptionsInReactFiltersAndOrders() {
+        GContainer[] controls = new GContainer[1];
+        GFormController controller = catalogTree(form -> {
+            form.sessionID = "platformTreeListProperties";
+            GGroupObject cat = form.groupObjects.get(0), item = form.groupObjects.get(1);
+            GTreeGroup tree = cat.parent;
+            controls[0] = container(50, "controls", form.mainContainer);
+            controls[0].custom = "TreeControls";
+            controls[0].react = true;
+            tree.filtersContainer.container = controls[0];
+            controls[0].children.add(tree.filtersContainer);
+            tree.orders.nativeSID = "c" + tree.orders.ID;
+            tree.orders.sID = "ORDERS(TREE " + tree.name + ")";
+            layout(tree.orders);
+            controls[0].add(tree.orders);
+            GPropertyDraw catName = form.propertyDraws.get(0), itemName = form.propertyDraws.get(1);
+            catName.caption = "Category";
+            catName.hasDynamicCaption = true;
+            attributeReaders(catName, cat.ID);
+            itemName.caption = "Item";
+            itemName.hasDynamicCaption = true;
+            attributeReaders(itemName, item.ID);
+        });
+        Object view = controller.getFormLayout().getContainerView(controls[0]);
+        JavaScriptObject treeNode = field(published(view), "t");
+        String[] lists = {"filterProperties", "orderProperties"};
+        for (String list : lists) {
+            JavaScriptObject properties = field(treeNode, list);
+            assertEquals(list, "\"Category\"", jsonStringify(field(findByProperty(properties, "c.catName"), "caption")));
+            assertEquals(list, "\"Item\"", jsonStringify(field(findByProperty(properties, "i.itemName"), "caption")));
+        }
+
+        GPropertyDraw catName = controller.getForm().propertyDraws.get(0), itemName = controller.getForm().propertyDraws.get(1);
+        GFormChanges liveCaptions = new GFormChanges();
+        NativeHashMap<GGroupObjectValue, PValue> catCap = new NativeHashMap<>(), itemCap = new NativeHashMap<>();
+        catCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live category"));
+        itemCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live item"));
+        liveCaptions.properties.put(catName.captionReader, catCap);
+        liveCaptions.properties.put(itemName.captionReader, itemCap);
+        controller.applyRemoteChanges(liveCaptions, 2);
+
+        treeNode = field(published(view), "t");
+        for (String list : lists) {
+            JavaScriptObject properties = field(treeNode, list);
+            assertEquals(list, "\"Live category\"", jsonStringify(field(findByProperty(properties, "c.catName"), "caption")));
+            assertEquals(list, "\"Live item\"", jsonStringify(field(findByProperty(properties, "i.itemName"), "caption")));
+        }
+
+        // echoing the same captions and an empty delta leave both list property arrays identical
+        JavaScriptObject filtersBefore = field(treeNode, "filterProperties");
+        JavaScriptObject ordersBefore = field(treeNode, "orderProperties");
+        controller.applyRemoteChanges(liveCaptions, 3);
+        controller.applyRemoteChanges(new GFormChanges(), 4);
+        treeNode = field(published(view), "t");
+        assertSame(filtersBefore, field(treeNode, "filterProperties"));
+        assertSame(ordersBefore, field(treeNode, "orderProperties"));
+    }
+    // on a runtime view switch (GRID -> PIVOT -> CUSTOM -> GRID) over a React FILTERS / ORDERS view listing a COLUMNS
+    // and a HEADER property, an older delta arriving after the switch (requestIndex < view.getSetRequestIndex()) does
+    // not wipe filterProperties / orderProperties to empty / static; the switch's own answer fills them from the new view
+    public void testRuntimeViewSwitchSkipsStaleDeltaBeforeFillingReactListProperties() {
+        JavaScriptObject restore = installReactView("ReactCards");
+        JavaScriptObject previousDollar = installPivotStub();
+        try {
+            FiltersForm filters = new FiltersForm(false);
+            filters.form.sessionID = "runtimeSwitchListProperties";
+            filters.inColumns(false);
+            filters.platformRows();
+            filters.boxInBoard();
+            filters.ordersInBoard();
+            filters.group.customRenderFunction = "ReactCards";
+            filters.price.caption = "Price";
+            filters.price.hasDynamicCaption = true;
+            attributeReaders(filters.price, filters.group.ID);
+            pivotReady(filters.form);
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            dispatchApart(controller);
+
+            GGroupObjectValue one = new GGroupObjectValue(filters.group.ID, 1),
+                    seven = new GGroupObjectValue(filters.columnKinds.ID, 7),
+                    eight = new GGroupObjectValue(filters.columnKinds.ID, 8);
+            filters.deliverColumns(controller);
+            GFormChanges gridPrice = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> gridPriceCap = new NativeHashMap<>();
+            gridPriceCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Grid price"));
+            gridPrice.properties.put(filters.price.captionReader, gridPriceCap);
+            controller.applyRemoteChanges(gridPrice, 0);
+
+            String[] lists = {"filterProperties", "orderProperties"};
+            JavaScriptObject items = field(published(filters.view(controller)), "items");
+            for (String list : lists) {
+                JavaScriptObject properties = field(items, list);
+                assertEquals(list, "\"Grid price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+                assertEquals(list, tableColumns(list), withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            }
+
+            // switch GRID -> PIVOT: an older delta before the switch's answer leaves both lists untouched
+            GListViewController views = (GListViewController) tableController(controller, filters.group.grid);
+            long[] switchReq = new long[1];
+            views.changeListView(GListViewType.PIVOT, requestIndex -> switchReq[0] = requestIndex);
+            assertTrue(stateView(controller, filters.group.grid) instanceof GPivot);
+
+            JavaScriptObject filtersBefore = field(items, "filterProperties");
+            JavaScriptObject ordersBefore = field(items, "orderProperties");
+            controller.applyRemoteChanges(new GFormChanges(), (int) switchReq[0] - 1);
+            items = field(published(filters.view(controller)), "items");
+            assertSame(filtersBefore, field(items, "filterProperties"));
+            assertSame(ordersBefore, field(items, "orderProperties"));
+            for (String list : lists) {
+                JavaScriptObject properties = field(items, list);
+                assertEquals(list, "\"Grid price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+                assertEquals(list, tableColumns(list), withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            }
+
+            // the switch's own answer fills the pivot and updates both lists with its columns
+            GFormChanges pivotAnswer = new GFormChanges();
+            pivotAnswer.gridObjects.put(filters.group, new ArrayList<>(Collections.singletonList(one)));
+            pivotAnswer.objects.put(filters.group, one);
+            pivotAnswer.gridObjects.put(filters.columnKinds, new ArrayList<>(Arrays.asList(seven, eight)));
+            pivotAnswer.objects.put(filters.columnKinds, seven);
+            NativeHashMap<GGroupObjectValue, PValue> pivotValues = new NativeHashMap<>();
+            pivotValues.put(GGroupObjectValue.getFullKey(one, seven), PValue.getPValue(107));
+            pivotValues.put(GGroupObjectValue.getFullKey(one, eight), PValue.getPValue(108));
+            pivotAnswer.properties.put(filters.perKind, pivotValues);
+            NativeHashMap<GGroupObjectValue, PValue> bothShowIfs = new NativeHashMap<>();
+            bothShowIfs.put(seven, PValue.getPValue(true));
+            bothShowIfs.put(eight, PValue.getPValue(true));
+            pivotAnswer.properties.put(filters.perKind.showIfReader, bothShowIfs);
+            NativeHashMap<GGroupObjectValue, PValue> pivotCaptions = new NativeHashMap<>();
+            pivotCaptions.put(seven, PValue.getPValue("Kind 7"));
+            pivotCaptions.put(eight, PValue.getPValue("Kind 8"));
+            pivotAnswer.properties.put(filters.perKind.captionReader, pivotCaptions);
+            NativeHashMap<GGroupObjectValue, PValue> priceVals = new NativeHashMap<>();
+            priceVals.put(one, PValue.getPValue(10));
+            pivotAnswer.properties.put(filters.price, priceVals);
+            NativeHashMap<GGroupObjectValue, PValue> pivotPriceCap = new NativeHashMap<>();
+            pivotPriceCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Pivot price"));
+            pivotAnswer.properties.put(filters.price.captionReader, pivotPriceCap);
+            controller.applyRemoteChanges(pivotAnswer, (int) switchReq[0]);
+
+            items = field(published(filters.view(controller)), "items");
+            String bothKinds = "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8\"}]";
+            for (String list : lists) {
+                JavaScriptObject properties = field(items, list);
+                assertEquals(list, "\"Pivot price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+                assertEquals(list, bothKinds, withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            }
+
+            // switch PIVOT -> CUSTOM (a group's React CUSTOM): an older delta leaves both lists untouched
+            views.changeListView(GListViewType.CUSTOM, requestIndex -> switchReq[0] = requestIndex);
+            filtersBefore = field(items, "filterProperties");
+            ordersBefore = field(items, "orderProperties");
+            controller.applyRemoteChanges(new GFormChanges(), (int) switchReq[0] - 1);
+            items = field(published(filters.view(controller)), "items");
+            assertSame(filtersBefore, field(items, "filterProperties"));
+            assertSame(ordersBefore, field(items, "orderProperties"));
+
+            GFormChanges customAnswer = new GFormChanges();
+            customAnswer.gridObjects.put(filters.group, new ArrayList<>(Collections.singletonList(one)));
+            customAnswer.objects.put(filters.group, one);
+            customAnswer.gridObjects.put(filters.columnKinds, new ArrayList<>(Collections.singletonList(eight)));
+            customAnswer.objects.put(filters.columnKinds, eight);
+            NativeHashMap<GGroupObjectValue, PValue> customValues = new NativeHashMap<>();
+            customValues.put(GGroupObjectValue.getFullKey(one, eight), PValue.getPValue(208));
+            customAnswer.properties.put(filters.perKind, customValues);
+            NativeHashMap<GGroupObjectValue, PValue> eightShown = new NativeHashMap<>();
+            eightShown.put(eight, PValue.getPValue(true));
+            customAnswer.properties.put(filters.perKind.showIfReader, eightShown);
+            NativeHashMap<GGroupObjectValue, PValue> customCaptions = new NativeHashMap<>();
+            customCaptions.put(eight, PValue.getPValue("Kind 8 custom"));
+            customAnswer.properties.put(filters.perKind.captionReader, customCaptions);
+            customAnswer.properties.put(filters.price, priceVals);
+            NativeHashMap<GGroupObjectValue, PValue> customPriceCap = new NativeHashMap<>();
+            customPriceCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Custom price"));
+            customAnswer.properties.put(filters.price.captionReader, customPriceCap);
+            controller.applyRemoteChanges(customAnswer, (int) switchReq[0]);
+
+            items = field(published(filters.view(controller)), "items");
+            String kind8Custom = "[{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8 custom\"}]";
+            for (String list : lists) {
+                JavaScriptObject properties = field(items, list);
+                assertEquals(list, "\"Custom price\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+                assertEquals(list, kind8Custom, withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            }
+
+            // switch CUSTOM -> GRID: an older delta leaves both lists untouched even if it carries property values
+            // (GGridTable has not run updateColumns yet); the switch's own answer fills them
+            views.changeListView(GListViewType.GRID, requestIndex -> switchReq[0] = requestIndex);
+            filtersBefore = field(items, "filterProperties");
+            ordersBefore = field(items, "orderProperties");
+            GFormChanges staleGridDelta = new GFormChanges();
+            staleGridDelta.properties.put(filters.perKind, customValues);
+            controller.applyRemoteChanges(staleGridDelta, (int) switchReq[0] - 1);
+            items = field(published(filters.view(controller)), "items");
+            assertSame(filtersBefore, field(items, "filterProperties"));
+            assertSame(ordersBefore, field(items, "orderProperties"));
+
+            GFormChanges gridAnswer = new GFormChanges();
+            gridAnswer.gridObjects.put(filters.group, new ArrayList<>(Collections.singletonList(one)));
+            gridAnswer.objects.put(filters.group, one);
+            gridAnswer.gridObjects.put(filters.columnKinds, new ArrayList<>(Collections.singletonList(seven)));
+            gridAnswer.objects.put(filters.columnKinds, seven);
+            NativeHashMap<GGroupObjectValue, PValue> gridValues = new NativeHashMap<>();
+            gridValues.put(GGroupObjectValue.getFullKey(one, seven), PValue.getPValue(307));
+            gridAnswer.properties.put(filters.perKind, gridValues);
+            NativeHashMap<GGroupObjectValue, PValue> sevenShown = new NativeHashMap<>();
+            sevenShown.put(seven, PValue.getPValue(true));
+            gridAnswer.properties.put(filters.perKind.showIfReader, sevenShown);
+            NativeHashMap<GGroupObjectValue, PValue> gridCaptions = new NativeHashMap<>();
+            gridCaptions.put(seven, PValue.getPValue("Kind 7 grid"));
+            gridAnswer.properties.put(filters.perKind.captionReader, gridCaptions);
+            gridAnswer.properties.put(filters.price, priceVals);
+            NativeHashMap<GGroupObjectValue, PValue> gridBackCap = new NativeHashMap<>();
+            gridBackCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Grid again"));
+            gridAnswer.properties.put(filters.price.captionReader, gridBackCap);
+            controller.applyRemoteChanges(gridAnswer, (int) switchReq[0]);
+
+            items = field(published(filters.view(controller)), "items");
+            String kind7Grid = "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7 grid\"}]";
+            for (String list : lists) {
+                JavaScriptObject properties = field(items, list);
+                assertEquals(list, "\"Grid again\"", jsonStringify(field(findByProperty(properties, "price"), "caption")));
+                assertEquals(list, kind7Grid, withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            }
+        } finally {
+            restorePivotStub(previousDollar);
+            GwtClientUtils.call(restore);
+        }
+    }
+    // perKind's columns as deliverColumns brings them: 7, and 8, which its SHOWIF hides, to filter by alone
+    private static String tableColumns(String list) {
+        return "[{\"key\":7,\"objectValues\":{\"kinds\":7},\"caption\":\"Kind 7\"}"
+                + ("filterProperties".equals(list) ? ",{\"key\":8,\"objectValues\":{\"kinds\":8},\"caption\":\"Kind 8\"}]" : "]");
+    }
+    private static void pivotReady(GForm form) {
+        for (GPropertyDraw property : form.propertyDraws) {
+            if (property.lastReaders == null)
+                property.lastReaders = new ArrayList<>();
+            if (property.showIfReader == null)
+                property.showIfReader = new GShowIfReader(property.ID, property.groupObject != null ? property.groupObject.ID : -1);
+            if (property.captionReader == null)
+                property.captionReader = new GCaptionReader(property.ID, property.groupObject != null ? property.groupObject.ID : -1);
+            if (property.propertyFormName == null)
+                property.propertyFormName = property.sID;
+        }
+    }
+    private static native JavaScriptObject installPivotStub() /*-{
+        var previous = $wnd.$;
+        var stub = function (el) {
+            return {
+                pivotUI: function () {},
+                find: function (selector) {
+                    return {
+                        append: function () {},
+                        get: function () { return selector === ".pvtRendererArea" ? el : null; },
+                        each: function () {}
+                    };
+                }
+            };
+        };
+        stub.extend = function () { return {}; };
+        stub.pivotUtilities = {
+            subtotal_renderers: {},
+            plotly_renderers: {},
+            SubtotalPivotData: {},
+            PivotData: {},
+            sortAs: function () { return function () { return 0; }; }
+        };
+        $wnd.$ = stub;
+        return previous;
+    }-*/;
+    private static native void restorePivotStub(JavaScriptObject previous) /*-{
+        if (previous === undefined)
+            delete $wnd.$;
+        else
+            $wnd.$ = previous;
+    }-*/;
+    private static native void enter(Runnable run) /*-{
+        $entry(function () {
+            run.@java.lang.Runnable::run()();
+        })();
+    }-*/;
+    private static native String withoutObjects(JavaScriptObject array) /*-{
+        return JSON.stringify(array.map(function (item) {
+            var copy = {};
+            for (var key in item)
+                if (key !== 'objects')
+                    copy[key] = item[key];
+            return copy;
+        }));
+    }-*/;
+    private static JavaScriptObject findByProperty(JavaScriptObject properties, String name) {
+        for (int i = 0, size = GwtClientUtils.jsArrayLength(properties); i < size; i++) {
+            JavaScriptObject item = GwtClientUtils.jsArrayGet(properties, i);
+            if (name.equals(GwtClientUtils.getOwnString(item, "property")))
+                return item;
+        }
+        return null;
+    }
     // ... and says what a change of it is, the question it asks first, the kind of value it takes, as of a property not
     // in columns: the page's agent changes it, changeProperty naming its column with it (readClassicProperty)
     public void testTheStateSaysAChangeOfAPropertyInColumns() {
@@ -1341,14 +1973,17 @@ public class GFormControllerTest extends GWTTestCase {
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
         var drift = [], drawn = {};
         // a value as JSON, an object's fields in the order of their names - which writer wrote one first is no
-        // difference -, an array's items in theirs
+        // difference, and a handle (`objects`, rowOnly) left out -, an array's items in theirs
         var canon = function (value) {
             if (Array.isArray(value))
                 return value.map(canon);
             if (value === null || typeof value !== 'object')
                 return value;
             var sorted = {};
-            Object.keys(value).sort().forEach(function (key) { sorted[key] = canon(value[key]); });
+            Object.keys(value).sort().forEach(function (key) {
+                if (!(key in rowOnly))
+                    sorted[key] = canon(value[key]);
+            });
             return sorted;
         };
         var same = function (what, view, state) {
@@ -3271,6 +3906,16 @@ public class GFormControllerTest extends GWTTestCase {
             GwtClientUtils.call(restore);
         }
     }
+    private static native Object tableView(GFormController controller, GGrid grid) /*-{
+        var rows = @lsfusion.gwt.client.form.controller.GFormControllerTest::tableController(*)(controller, grid);
+        return rows.@lsfusion.gwt.client.form.object.table.controller.GPlatformTableController::view;
+    }-*/;
+    private static JavaScriptObject reactCustomData(GFormController controller, GGrid grid) {
+        return reactCustomData(tableView(controller, grid));
+    }
+    private static native JavaScriptObject reactCustomData(Object view) /*-{
+        return view.@lsfusion.gwt.client.form.object.table.grid.view.GReactCustom::root.@lsfusion.gwt.client.base.view.ReactRoot::lastData;
+    }-*/;
 
     // With ORDERS placed the header shows no direction. The same key matches the first row
     // in the first column and the second row in the sorted column.
@@ -4877,6 +5522,7 @@ public class GFormControllerTest extends GWTTestCase {
     public void testAPlatformColumnIsOneHandlePerColumn() {
         RowsForm rows = new RowsForm();
         GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        kinds.objects.get(0).type = GLongType.instance;
         GGrid grid = rows.group.grid;
         GContainer board = container(30, "board", rows.form.mainContainer);
         board.custom = "Board"; board.react = true;
@@ -7612,6 +8258,166 @@ public class GFormControllerTest extends GWTTestCase {
         assertValue(4, rowCondition(placed).value.value);
     }
 
+    // the form's state says the live HEADER caption of a property's FILTER, whoever draws the property, falling back
+    // to its design caption where none is set
+    public void testTheStateSaysTheHeaderCaptionOfAFilter() {
+        for (boolean react : new boolean[] {true, false}) {
+            FiltersForm filters = new FiltersForm(true);
+            filters.form.sessionID = "stateFilterHeader" + react;
+            filters.price.caption = "Price";
+            filters.price.hasDynamicCaption = true;
+            attributeReaders(filters.price, filters.group.ID);
+            if (!react)
+                filters.platformRows();
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            JavaScriptObject before = field(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "filter"), "price");
+            assertEquals("\"Price\"", jsonStringify(field(before, "caption")));
+
+            GFormChanges header = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> captions = new NativeHashMap<>();
+            captions.put(GGroupObjectValue.EMPTY, PValue.getPValue("  Live price  "));
+            header.properties.put(filters.price.captionReader, captions);
+            controller.applyRemoteChanges(header, 2);
+
+            JavaScriptObject after = field(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "filter"), "price");
+            assertEquals("\"Live price\"", jsonStringify(field(after, "caption")));
+        }
+    }
+
+    // ... and of a property grouped in COLUMNS, its slot's column's caption - the HEADER of that column, the property's
+    // name on the form where that is empty -, and the design's where the slot is on the EMPTY key, the current objects of
+    // its column groups, no column of the table
+    public void testTheStateSaysTheColumnsCaptionOfAFilterOfAPropertyInColumns() {
+        for (boolean react : new boolean[] {true, false}) {
+            FiltersForm filters = new FiltersForm(true);
+            filters.form.sessionID = "stateFilterColumnCaption" + react;
+            filters.inColumnsFirst();
+            filters.perKind.caption = "Per kind";
+            filters.perKind.cellType = filters.perKind.valueType;
+            filters.perKind.hasDynamicCaption = true;
+            attributeReaders(filters.perKind, filters.group.ID);
+            filterIn(31, filters.perKind, filters.form.mainContainer, filters.group.grid);
+            if (!react)
+                filters.platformRows();
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+
+            GGroupObjectValue kind1 = new GGroupObjectValue(filters.kinds.ID, 1), kind2 = new GGroupObjectValue(filters.kinds.ID, 2);
+            GFormChanges header = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> captions = new NativeHashMap<>();
+            captions.put(kind1, PValue.getPValue("  Kind 1  "));
+            captions.put(kind2, PValue.getPValue("  Kind 2  "));
+            header.properties.put(filters.perKind.captionReader, captions);
+            controller.applyRemoteChanges(header, 2);
+
+            JavaScriptObject perKind = field(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "filter"), "perKind");
+            assertEquals("\"Kind 1\"", jsonStringify(field(perKind, "caption")));
+
+            // an empty HEADER of the slot's column, its neighbour's value notwithstanding
+            GFormChanges cleared = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> partly = new NativeHashMap<>();
+            partly.put(kind1, null);
+            partly.put(kind2, PValue.getPValue("  Kind 2  "));
+            cleared.properties.put(filters.perKind.captionReader, partly);
+            controller.applyRemoteChanges(cleared, 3);
+            perKind = field(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "filter"), "perKind");
+            assertEquals("\"perKind\"", jsonStringify(field(perKind, "caption")));
+        }
+
+        // when the slot is on the EMPTY column key, its caption falls back to the design caption
+        FiltersForm empty = new FiltersForm(true);
+        empty.form.sessionID = "stateFilterEmptyColumnCaption";
+        empty.inColumns(false);
+        empty.perKind.caption = "Per kind";
+        filterIn(31, empty.perKind, empty.form.mainContainer, empty.group.grid);
+        empty.deliver(true);
+        GFormController controller = empty.controller();
+        empty.deliverColumns(controller);
+        JavaScriptObject perKind = field(field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "filter"), "perKind");
+        assertEquals("\"Per kind\"", jsonStringify(field(perKind, "caption")));
+    }
+
+    // a property's FILTER drawn by React over a platform-drawn grid follows its property's HEADER across the three
+    // filter-input shapes: FILTERS box drawn by React, FILTERS box drawn by the platform, and no filter input (box
+    // absent and showFilters off); an echoed caption and an empty delta keep `filter` identical, a condition change
+    // keeps the live caption, and an empty HEADER gives the property's name on the form
+    public void testAReactFilterOverAPlatformGridTracksHeaderAcrossBoxVariants() {
+        // {reactBox, filtersBoxInDesign, showFilters}
+        boolean[][] variants = {
+                {true, false, true},   // FILTERS box drawn by React (ReactFilterInputController)
+                {false, true, true},   // FILTERS box drawn by the platform (GPlatformFilterInputController)
+                {false, false, false}, // no filter input: box absent and showFilters off
+        };
+        for (int v = 0; v < variants.length; v++) {
+            boolean reactBox = variants[v][0], filtersBox = variants[v][1], showFilters = variants[v][2];
+            String label = "variant " + v + " (reactBox=" + reactBox + ", filtersBox=" + filtersBox + ", showFilters=" + showFilters + ")";
+            FiltersForm filters = new FiltersForm(filtersBox);
+            filters.form.sessionID = "reactFilterPlatformGrid" + v;
+            filters.platformRows();
+            if (reactBox)
+                filters.boxInBoard();
+            filters.group.grid.toolbar.showFilters = showFilters;
+            filters.price.caption = "Price";
+            filters.price.hasDynamicCaption = true;
+            attributeReaders(filters.price, filters.group.ID);
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            dispatchApart(controller);
+
+            GFilterInputController input = ((GPlatformTableController<?, ?, ?>) tableController(controller, filters.group.grid)).getFilter();
+            if (reactBox)
+                assertTrue(label, input != null && !(input instanceof GPlatformFilterInputController));
+            else if (showFilters) {
+                assertTrue(label, input instanceof GPlatformFilterInputController);
+                assertEquals(label, filtersBox, input.hasFiltersContainer());
+            } else
+                assertNull(label, input);
+
+            JavaScriptObject initial = field(field(published(filters.view(controller)), "items"), "filter");
+            assertEquals(label, "\"Price\"", jsonStringify(field(field(initial, "price"), "caption")));
+
+            GFormChanges first = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> captions = new NativeHashMap<>();
+            captions.put(GGroupObjectValue.EMPTY, PValue.getPValue("  Live price  "));
+            first.properties.put(filters.price.captionReader, captions);
+            controller.applyRemoteChanges(first, 2);
+
+            JavaScriptObject updated = field(field(published(filters.view(controller)), "items"), "filter");
+            assertNotSame(label, initial, updated);
+            assertEquals(label, "\"Price\"", jsonStringify(field(field(initial, "price"), "caption")));
+            assertEquals(label, "\"Live price\"", jsonStringify(field(field(updated, "price"), "caption")));
+
+            // echoing the same resolved caption and an empty delta keep `filter` identical
+            GFormChanges echo = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> same = new NativeHashMap<>();
+            same.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live price"));
+            echo.properties.put(filters.price.captionReader, same);
+            controller.applyRemoteChanges(echo, 3);
+            controller.applyRemoteChanges(new GFormChanges(), 4);
+            assertSame(label, updated, field(field(published(filters.view(controller)), "items"), "filter"));
+
+            // a new HEADER rewrites `filter`; changing the condition keeps it; an empty HEADER gives the property's name
+            GFormChanges second = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> revised = new NativeHashMap<>();
+            revised.put(GGroupObjectValue.EMPTY, PValue.getPValue("Updated price"));
+            second.properties.put(filters.price.captionReader, revised);
+            controller.applyRemoteChanges(second, 5);
+            assertEquals(label, "\"Updated price\"", jsonStringify(field(field(field(field(published(filters.view(controller)), "items"), "filter"), "price"), "caption")));
+
+            filters.change(controller, "price", 42.0);
+            assertEquals(label, 42.0, filterValue(filters.view(controller), "price"), 0);
+            assertEquals(label, "\"Updated price\"", jsonStringify(field(field(field(field(published(filters.view(controller)), "items"), "filter"), "price"), "caption")));
+
+            GFormChanges cleared = new GFormChanges();
+            NativeHashMap<GGroupObjectValue, PValue> none = new NativeHashMap<>();
+            none.put(GGroupObjectValue.EMPTY, null);
+            cleared.properties.put(filters.price.captionReader, none);
+            controller.applyRemoteChanges(cleared, 6);
+            assertEquals(label, "\"price\"", jsonStringify(field(field(field(field(published(filters.view(controller)), "items"), "filter"), "price"), "caption")));
+        }
+    }
+
     // ... beside a column of another property - a FILTER's beside the column a new condition starts on, a quick filter's
     // beside the current cell's - a property is on that column's key only where both are grouped in the same COLUMNS,
     // else on the column of the current objects of its column groups
@@ -8438,6 +9244,7 @@ public class GFormControllerTest extends GWTTestCase {
                 property.columnGroupObjects = new ArrayList<>(Collections.singletonList(columnKinds));
                 property.showIfReader = new GShowIfReader(property.ID, group.ID);
                 attributeReaders(property, group.ID);
+                property.hasDynamicCaption = true;
                 property.cellType = property.valueType;
             }
         }
@@ -8515,6 +9322,14 @@ public class GFormControllerTest extends GWTTestCase {
             if (box.container != null)
                 box.container.children.remove(box);
             box.container = board; board.children.add(box);
+        }
+        // ... and ORDERS(items) drawn by the board too
+        void ordersInBoard() {
+            GOrders orders = group.grid.orders;
+            orders.nativeSID = "c" + orders.ID;
+            orders.sID = "ORDERS(items)";
+            layout(orders);
+            board.add(orders);
         }
         // ... and FILTERCONTROLS(items) drawn by the board too: the controls a view draws, their apply always there
         void controlsInBoard() {

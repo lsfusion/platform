@@ -555,6 +555,7 @@ public class GReactFormDataTest extends GWTTestCase {
             for (GPropertyDraw property : Arrays.asList(perKind, kindLimit)) {
                 property.columnGroupObjects = new ArrayList<>(Arrays.asList(kinds));
                 property.captionReader = new GCaptionReader(property.ID, 10);
+                property.hasDynamicCaption = true;
                 property.cellType = property.valueType; // as the server sends both
                 keyed(property, 118, false); // ... and a change that asks no value, which exec() runs
             }
@@ -962,6 +963,7 @@ public class GReactFormDataTest extends GWTTestCase {
                 changes.objects.foreachEntry((group, key) -> controllers.groups.get(group).updateCurrentKey(key));
                 changes.dropProperties.forEach(controllers::drop);
                 changes.properties.foreachEntry((reader, values) -> controllers.update(reader, values, changes.updateProperties.contains(reader)));
+                controllers.treeRows.values().forEach(table -> table.update(requestIndex, changes));
             });
         }
         // the server reporting a group's user filters, as the form takes them (FormFilters.report)
@@ -1112,6 +1114,7 @@ public class GReactFormDataTest extends GWTTestCase {
     private static GPropertyDraw property(GForm form, int id, String name, GGroupObject group, boolean list, GContainer scope) {
         GPropertyDraw property = new GPropertyDraw();
         property.ID = id; property.nativeSID = "p" + id; property.sID = name; property.integrationSID = name;
+        property.propertyFormName = name;
         property.groupObject = group; property.isList = list; property.container = scope;
         property.valueType = GIntegerType.instance;
         property.valueAlignmentHorz = GFlexAlignment.START; // the server resolves one for every property
@@ -1149,8 +1152,10 @@ public class GReactFormDataTest extends GWTTestCase {
         public int getSelectedRow() { return selectedRow; }
         public void modifyGroupObject(GGroupObjectValue key, boolean add, int position) { }
         public void updateKeys(GGroupObject group, ArrayList<GGroupObjectValue> keys, GFormChanges fc, int requestIndex) { }
+        final ArrayList<Runnable> columnsViews = new ArrayList<>();
+        public void bindColumns(Runnable update) { columnsViews.add(update); }
         protected boolean updateView(GFormChanges fc) { return false; }
-        public void update(long requestIndex, GFormChanges fc) { }
+        public void update(long requestIndex, GFormChanges fc) { columnsViews.forEach(Runnable::run); }
         public void destroy() { }
         public void addUserPreferences(List<GGroupObjectUserPreferences> user, List<GGroupObjectUserPreferences> general) { }
         public void updateCurrentKey(GGroupObjectValue currentKey) { }
@@ -1172,7 +1177,10 @@ public class GReactFormDataTest extends GWTTestCase {
         public GPropertyDraw getSelectedFilterProperty() { return selectedProperty; }
         public GGroupObjectValue getSelectedColumnKey() { return selectedColumnKey; }
         public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) { return selectedValue; }
-        public List<Pair<Column, String>> getFilterColumns() { return null; }
+        // ... and the columns it has, with their captions, as a test gives them: to sort by and to filter by alike
+        final ArrayList<Pair<Column, String>> columns = new ArrayList<>();
+        public List<Pair<Column, String>> getFilterColumns() { return new ArrayList<>(columns); }
+        public List<Pair<Column, String>> getOrderColumns() { return new ArrayList<>(columns); }
         // ... and as the rows of a group's grid the platform draws, which give themselves to the group's toolbar
         // (GGridController): their views - a test's, where it gives some -, and how many times they were asked for
         // their buttons, which only the platform's toolbar asks for
@@ -1202,8 +1210,8 @@ public class GReactFormDataTest extends GWTTestCase {
         public GGroupObjectValue getSelectedColumnKey() { return GGroupObjectValue.EMPTY; }
         public int getSelectedRow() { return -1; }
         public PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) { return null; }
-        public List<Pair<Column, String>> getFilterColumns() { return null; }
-        public List<Pair<Column, String>> getOrderColumns() { return null; }
+        public List<Pair<Column, String>> getFilterColumns() { return Collections.emptyList(); }
+        public List<Pair<Column, String>> getOrderColumns() { return Collections.emptyList(); }
         public void bindColumns(Runnable update) { }
         public boolean focusFirstWidget(FocusUtils.Reason reason) { return false; }
         public void bindFilter(GFilterInputController filter) { }
@@ -1302,7 +1310,7 @@ public class GReactFormDataTest extends GWTTestCase {
             }
             GFilterControlsToggle toggle = new GFilterControlsToggle(() -> { }, controls != null ? controls : GFilterControlsController.NONE, toolbar);
             GReactFormData.FiltersControllers tableFilters = projection.createFiltersControllers(table, rows, transport, toggle, GReactFormData.PlatformFilters.NONE);
-            GUserOrdersController tableOrders = projection.createOrdersController(table, transport, () -> (GUserOrdersController.View) rows, model -> () -> { });
+            GUserOrdersController tableOrders = projection.createOrdersController(table, rows, transport, () -> (GUserOrdersController.View) rows, model -> () -> { });
             for (GGroupObject group : table.getGroups())
                 initializeGroupControllers(group, rows.getGroupController(group), tableOrders, tableFilters.userFilters);
         }
@@ -3400,7 +3408,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("price", text(at(properties, 0), "property"));
         assertEquals("Price", text(at(properties, 0), "caption"));
         assertEquals("panel", text(at(properties, 1), "property"));
-        assertTrue(isNullField(at(properties, 1), "caption"));
+        assertEquals("panel", text(at(properties, 1), "caption")); // none in the design: its name on the form
         assertEquals("perColumn", text(at(properties, 2), "property")); // a sorting names one of its columns
         assertFalse(own(f.node(), "orders"));
         assertFalse(own(f.node(), "orderProperties"));
@@ -3504,12 +3512,14 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(Boolean.FALSE, platform.userOrdersController().getDirection(column(platform.price)));
     }
 
-    // an orders-only view beside a tree gets one list, grouped top down and named as its filters name properties; the
-    // view of the tree's rows gets none
+    // an orders-only view beside a tree gets one list, grouped top down and named as its filters name properties, with
+    // the captions of its columns now; the view of the tree's rows gets none
     public void testOrdersOfATreeAreProjectedOnlyWhereTheyArePlaced() {
         TreeFixture f = new TreeFixture(t -> {
             t.column(63, "rank", t.cat).caption = "Rank";
-            t.column(64, "price", t.item).caption = "Price";
+            GPropertyDraw price = t.column(64, "price", t.item);
+            price.caption = "Price";
+            price.captionReader = new GCaptionReader(64, t.item.ID);
             t.b().add(t.tree.orders);
         });
         f.projection.flush();
@@ -3518,6 +3528,12 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject properties = field(data, "orderProperties");
         assertEquals("cat.rank", text(at(properties, 0), "property"));
         assertEquals("item.price", text(at(properties, 1), "property"));
+        assertEquals("Price", text(at(properties, 1), "caption"));
+        GFormChanges header = f.page();
+        put(header, byName(f.form, "price"), f.i15, 150);
+        put(header, byName(f.form, "price").captionReader, GGroupObjectValue.EMPTY, "Unit price");
+        f.apply(header);
+        assertEquals("Unit price", text(at(field(field(f.sb.data, "t"), "orderProperties"), 1), "caption"));
         LinkedHashMap<Column, Boolean> orders = new LinkedHashMap<>();
         orders.put(column(byName(f.form, "price")), false);
         f.controllers.userOrders.get(f.item).updateOrders(f.item, orders);
@@ -4411,6 +4427,249 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("logo.svg", text(at(field(f.node(), "filters"), 1), "value"));
     }
 
+    // ... what a sorting and a condition can be on say each column's caption as its entry has it: a plain property's
+    // live caption - its HEADER where set, else its static caption - with no `columns`, and a property grouped in
+    // COLUMNS with `columns` in place of `caption` - each column the table's rows have `{key, objectValues, caption}` with
+    // the `objects` handle in the platform's order, SHOWIF-hidden ones to filter by alone; passing a list's column object
+    // itself to orders.change sorts by it; the array is replaced when a caption or the columns it says change
+    public void testWhatASortingOrAConditionCanBeOnSaysEachColumnsCaption() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.addColumns();
+            fixture.ordersIn(fixture.c);
+            fixture.filtersApart();
+            fixture.price.hasDynamicCaption = true;
+        });
+        f.apply(f.kindsDelta(7, 8));
+        JavaScriptObject node = field(f.snapshots[2], "items");
+        String[] lists = {"orderProperties", "filterProperties"};
+        JavaScriptObject[] before = new JavaScriptObject[lists.length];
+        for (int i = 0; i < lists.length; i++) {
+            String list = lists[i];
+            JavaScriptObject properties = before[i] = field(node, list);
+            JavaScriptObject perKind = findByProperty(properties, "perKind"), price = findByProperty(properties, "price");
+            assertFalse(list, own(perKind, "caption"));
+            JavaScriptObject columns = field(perKind, "columns");
+            assertEquals(list, "[{\"key\":7,\"objectValues\":{\"kind\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kind\":8},\"caption\":\"Kind 8\"}]",
+                    withoutObjects(columns));
+            assertEquals(list, Fixture.kind(8), GGroupObjectValue.resolveObject(at(columns, 1)));
+            assertEquals(list, "Price", text(price, "caption"));
+            assertFalse(list, own(price, "columns"));
+        }
+
+        // a list's column carries the `objects` handle, so passing the column object itself to orders.change sorts by it
+        JavaScriptObject orders = field(field(f.sc.controller, "items"), "orders");
+        JavaScriptObject column = at(field(findByProperty(before[0], "perKind"), "columns"), 1);
+        callChange(orders, orderOn("perKind", column, true));
+        Column eight = new Column(f.perKind, Fixture.kind(8));
+        assertEquals(Collections.singletonList(eight), new ArrayList<>(f.sorted.keySet()));
+        assertEquals(Boolean.FALSE, f.sorted.get(eight));
+
+        // a delivery that changes nothing either list says leaves both arrays identical
+        int publicationsBefore = f.publications[2];
+        GFormChanges valuesOnly = new GFormChanges();
+        put(valuesOnly, f.price, f.one, 99);
+        f.apply(valuesOnly);
+        assertEquals(publicationsBefore, f.publications[2]);
+        node = field(f.snapshots[2], "items");
+        for (int i = 0; i < lists.length; i++)
+            assertSame(lists[i], before[i], field(node, lists[i]));
+
+        // a column hidden by SHOWIF leaves the columns to sort by, replacing the array without mutating the previously
+        // published one, and stays among those to filter by, whose array stays as it is
+        f.apply(showIfs(f, null, true, null));
+        node = field(f.snapshots[2], "items");
+        assertNotSame(before[0], field(node, lists[0]));
+        assertSame(before[1], field(node, lists[1]));
+        assertEquals("[{\"key\":7,\"objectValues\":{\"kind\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kind\":8},\"caption\":\"Kind 8\"}]",
+                withoutObjects(field(findByProperty(before[0], "perKind"), "columns")));
+        before[0] = field(node, lists[0]);
+        assertEquals("[{\"key\":7,\"objectValues\":{\"kind\":7},\"caption\":\"Kind 7\"}]",
+                withoutObjects(field(findByProperty(before[0], "perKind"), "columns")));
+        callChange(field(field(f.sc.controller, "items"), "filters"), conditionOn("perKind", at(field(findByProperty(before[1], "perKind"), "columns"), 1), 8));
+        assertEquals(eight, f.userFilters().getConditions().get(0).column);
+
+        // a live caption change of a COLUMNS column replaces the arrays with the new caption
+        GFormChanges columnCaption = new GFormChanges();
+        put(columnCaption, f.perKind.captionReader, Fixture.kind(7), "  Seven  ");
+        put(columnCaption, f.perKind.captionReader, Fixture.kind(8), "Kind 8");
+        f.apply(columnCaption);
+        node = field(f.snapshots[2], "items");
+        for (int i = 0; i < lists.length; i++) {
+            String list = lists[i];
+            JavaScriptObject properties = field(node, list);
+            assertNotSame(list, before[i], properties);
+            assertEquals(list, "[{\"key\":7,\"objectValues\":{\"kind\":7},\"caption\":\"Seven\"}" + (i == 0 ? "]" : ",{\"key\":8,\"objectValues\":{\"kind\":8},\"caption\":\"Kind 8\"}]"),
+                    withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            before[i] = properties;
+        }
+
+        // a plain property with a HEADER gives its live caption, replacing the array without mutating the previous one
+        GFormChanges caption = new GFormChanges();
+        put(caption, f.price.captionReader, GGroupObjectValue.EMPTY, "  Unit price  ");
+        f.apply(caption);
+        node = field(f.snapshots[2], "items");
+        for (int i = 0; i < lists.length; i++) {
+            String list = lists[i];
+            JavaScriptObject properties = field(node, list);
+            assertNotSame(list, before[i], properties);
+            assertEquals(list, "Price", text(findByProperty(before[i], "price"), "caption"));
+            assertEquals(list, "Unit price", text(findByProperty(properties, "price"), "caption"));
+            before[i] = properties;
+        }
+
+        // echoing the same caption leaves both arrays identical
+        GFormChanges sameCaption = new GFormChanges();
+        put(sameCaption, f.price.captionReader, GGroupObjectValue.EMPTY, "  Unit price  ");
+        f.apply(sameCaption);
+        node = field(f.snapshots[2], "items");
+        for (int i = 0; i < lists.length; i++)
+            assertSame(lists[i], before[i], field(node, lists[i]));
+    }
+    // ... and when the form drops a property grouped in COLUMNS, its item in both lists has no columns (the arrays
+    // replaced), until a delivery brings the property back
+    public void testWhatASortingOrAConditionCanBeOnListsNoColumnsOfADroppedProperty() {
+        Fixture f = new Fixture(fixture -> { fixture.addColumns(); fixture.ordersIn(fixture.c); fixture.filtersApart(); });
+        f.apply(f.kindsDelta(7, 8));
+        String[] lists = {"orderProperties", "filterProperties"};
+        JavaScriptObject node = field(f.snapshots[2], "items");
+        JavaScriptObject[] before = new JavaScriptObject[lists.length];
+        for (int i = 0; i < lists.length; i++)
+            before[i] = field(node, lists[i]);
+
+        f.apply(drop(f.perKind));
+        node = field(f.snapshots[2], "items");
+        for (int i = 0; i < lists.length; i++) {
+            String list = lists[i];
+            JavaScriptObject properties = field(node, list);
+            assertNotSame(list, before[i], properties);
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+            before[i] = properties;
+        }
+
+        GFormChanges restore = new GFormChanges();
+        put(restore, f.perKind, GGroupObjectValue.getFullKey(f.one, Fixture.kind(7)), 107);
+        put(restore, f.perKind, GGroupObjectValue.getFullKey(f.one, Fixture.kind(8)), 108);
+        f.apply(restore);
+        node = field(f.snapshots[2], "items");
+        for (int i = 0; i < lists.length; i++) {
+            String list = lists[i];
+            JavaScriptObject properties = field(node, list);
+            assertNotSame(list, before[i], properties);
+            assertEquals(list, "[{\"key\":7,\"objectValues\":{\"kind\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kind\":8},\"caption\":\"Kind 8\"}]",
+                    withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+        }
+    }
+    // what stays static in orderProperties / filterProperties (design caption, empty `columns`): a property that is no
+    // column of the table, a panel's, whoever draws it, and a list property omitted from a group's React CUSTOM because of
+    // a name collision
+    public void testListedPropertyThatIsNoColumnOfTheTableStaysStatic() {
+        GPropertyDraw[] platformPanels = new GPropertyDraw[2];
+        Fixture f = new Fixture(fixture -> {
+            fixture.addColumns();
+            fixture.ordersIn(fixture.c);
+            fixture.filtersApart();
+            GPropertyDraw platformNote = platformPanels[0] = fixture.property(95, "platformNote", fixture.group, false, fixture.form.mainContainer);
+            platformNote.caption = "Platform note";
+            platformNote.hasDynamicCaption = true;
+            platformNote.captionReader = new GCaptionReader(95, 10);
+            GPropertyDraw platformLimit = platformPanels[1] = fixture.property(96, "platformLimit", fixture.group, false, fixture.form.mainContainer);
+            platformLimit.columnGroupObjects = new ArrayList<>(Collections.singletonList(fixture.kinds));
+            platformLimit.captionReader = new GCaptionReader(96, 10);
+        });
+        JavaScriptObject node = field(f.snapshots[2], "items");
+        JavaScriptObject ordersBefore = field(node, "orderProperties"), filtersBefore = field(node, "filterProperties");
+        int pubsBefore = f.publications[2];
+
+        GFormChanges delta = f.kindsDelta(7, 8);
+        put(delta, platformPanels[0].captionReader, GGroupObjectValue.EMPTY, "Live note");
+        put(delta, platformPanels[1], Fixture.kind(7), 7);
+        put(delta, platformPanels[1].captionReader, Fixture.kind(7), "Platform 7");
+        f.apply(delta);
+
+        // platformNote and platformLimit are panel properties the platform draws, and kindLimit is one of React's: they
+        // stay static, while perKind, a column, says its columns
+        node = field(f.snapshots[2], "items");
+        for (String list : new String[] {"orderProperties", "filterProperties"}) {
+            JavaScriptObject properties = field(node, list);
+            assertEquals(list, "Platform note", text(findByProperty(properties, "platformNote"), "caption"));
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(properties, "platformLimit"), "columns")));
+            assertEquals(list, "[]", withoutObjects(field(findByProperty(properties, "kindLimit"), "columns")));
+            assertEquals(list, "[{\"key\":7,\"objectValues\":{\"kind\":7},\"caption\":\"Kind 7\"},{\"key\":8,\"objectValues\":{\"kind\":8},\"caption\":\"Kind 8\"}]",
+                    withoutObjects(field(findByProperty(properties, "perKind"), "columns")));
+        }
+        assertTrue(f.publications[2] > pubsBefore);
+        assertNotSame(ordersBefore, field(node, "orderProperties"));
+        assertNotSame(filtersBefore, field(node, "filterProperties"));
+
+        // a list property omitted from a group's React CUSTOM because its integration SID collides with a reserved
+        // group-view name gets no entry (GPropertyController.NONE) and stays static in the list
+        GPropertyDraw[] colliding = new GPropertyDraw[2];
+        Fixture custom = new Fixture(fixture -> {
+            fixture.rowsByThePlatform();
+            fixture.addColumns();
+            fixture.price.hasDynamicCaption = true;
+            GPropertyDraw listCol = colliding[0] = fixture.property(97, "list", fixture.group, true, fixture.form.mainContainer);
+            listCol.caption = "List col";
+            listCol.hasDynamicCaption = true;
+            listCol.captionReader = new GCaptionReader(97, 10);
+            GPropertyDraw keysCol = colliding[1] = fixture.property(98, "keys", fixture.group, true, fixture.form.mainContainer);
+            keysCol.columnGroupObjects = new ArrayList<>(Collections.singletonList(fixture.kinds));
+            keysCol.captionReader = new GCaptionReader(98, 10);
+        });
+        custom.gridObjects.put(custom.kinds, rows(Fixture.kind(7), Fixture.kind(8)));
+        JavaScriptObject[] published = new JavaScriptObject[1];
+        JavaScriptObject consoleLog = spyConsoleErrors();
+        GReactFormData.GroupViewState view;
+        try {
+            view = custom.projection.addGroupView(custom.group.grid, custom.controllers.formController,
+                    data -> published[0] = data, rows -> null);
+            assertEquals(2, countMatching(consoleLog, "is not given to the group's CUSTOM"));
+        } finally {
+            restoreConsole(consoleLog);
+        }
+        assertSame(GPropertyController.NONE, view.getPropertyController(colliding[0]));
+        assertSame(GPropertyController.NONE, view.getPropertyController(colliding[1]));
+
+        custom.projection.change(() -> {
+            NativeHashMap<GGroupObjectValue, PValue> priceCap = new NativeHashMap<>();
+            priceCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Unit price"));
+            view.getPropertyController(custom.price).updateLabel(custom.price.captionReader, priceCap, false);
+            view.getPropertyController(custom.price).updateValue(custom.price, new NativeHashMap<>(), false);
+            NativeHashMap<GGroupObjectValue, PValue> listCap = new NativeHashMap<>();
+            listCap.put(GGroupObjectValue.EMPTY, PValue.getPValue("Live list"));
+            view.getPropertyController(colliding[0]).updateLabel(colliding[0].captionReader, listCap, false);
+            NativeHashMap<GGroupObjectValue, PValue> keysCap = new NativeHashMap<>();
+            keysCap.put(Fixture.kind(7), PValue.getPValue("Keys 7"));
+            view.getPropertyController(colliding[1]).updateLabel(colliding[1].captionReader, keysCap, false);
+            view.getPropertyController(colliding[1]).updateValue(colliding[1], new NativeHashMap<>(), false);
+        });
+        JavaScriptObject customOrders = field(published[0], "orderProperties");
+        assertEquals("Unit price", text(findByProperty(customOrders, "price"), "caption"));
+        assertEquals("List col", text(findByProperty(customOrders, "list"), "caption"));
+        assertEquals("[]", withoutObjects(field(findByProperty(customOrders, "keys"), "columns")));
+    }
+    private static JavaScriptObject findByProperty(JavaScriptObject properties, String name) {
+        for (int i = 0; i < length(properties); i++)
+            if (name.equals(text(at(properties, i), "property")))
+                return at(properties, i);
+        return null;
+    }
+    private static native JavaScriptObject orderOn(String property, JavaScriptObject column, boolean desc) /*-{
+        return {property: property, column: column, desc: desc};
+    }-*/;
+    private static native JavaScriptObject conditionOn(String property, JavaScriptObject column, double value) /*-{
+        return {property: property, column: column, value: value};
+    }-*/;
+    private static native String withoutObjects(JavaScriptObject array) /*-{
+        return JSON.stringify(array.map(function (item) {
+            var copy = {};
+            for (var key in item)
+                if (key !== 'objects')
+                    copy[key] = item[key];
+            return copy;
+        }));
+    }-*/;
+
     // the filters say what a condition can be on - beside the conditions, where FILTERS(g) is, even with no property of
     // the group drawn there: the group's properties a condition can be stated on, in the form's order - not an action,
     // not one with no name, and not a file, whose condition can only be taken off -, each
@@ -4442,7 +4701,7 @@ public class GReactFormDataTest extends GWTTestCase {
             compares.append(compares.length() == 0 ? "" : ",").append(compare);
         assertEquals(compares.toString(), join(field(price, "compares")));
         assertEquals("string", text(at(properties, 4), "type"));
-        assertTrue(isNullField(at(properties, 1), "caption")); // none in the design
+        assertEquals("quantity", text(at(properties, 1), "caption")); // none in the design: its name on the form
         // a property's entry says nothing of filtering; and where the filters are not, there is no catalog
         JavaScriptObject priceEntry = field(field(f.snapshots[0], "items"), "price");
         assertFalse(own(priceEntry, "compares"));
@@ -5326,7 +5585,9 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         assertTrue(has(field(f.data, "t"), "current")); // there from the start: an empty tree has no current row
         assertTrue(isNullField(field(f.data, "t"), "current"));
-        f.apply(closedPage(f));
+        GFormChanges page = closedPage(f);
+        put(page, columns[0], f.i16, 150);
+        f.apply(page);
         assertTrue(isNullField(field(f.data, "t"), "current")); // rows, none chosen
         GFormChanges chosen = new GFormChanges(); // the server reporting an item, the path above it with it
         chosen.objects.put(f.item, f.i15);
@@ -7050,6 +7311,70 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         assertEquals(31.0, number(field(field(f.snapshots[1], "items"), "panel"), "value"), 0);
         assertSame(filters, field(field(f.snapshots[1], "items"), "filter"));
+    }
+
+    // a property's FILTER says its column's caption - its HEADER where it has one, else its design caption, the
+    // property's name on the form where that is empty -, and a new HEADER value rewrites the FILTER's entry without
+    // mutating the previously published `filter` object; an echoed
+    // caption leaves `filter` identical, both over a React-drawn table and over a platform-drawn one, whose rows tell it
+    // once a delta (GTableController.bindColumns); a panel property, no column of the table, stays static
+    public void testAFilterSaysItsPropertysHeaderCaption() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.price.hasDynamicCaption = true;
+            fixture.filterIn(fixture.c, fixture.price);
+        });
+        JavaScriptObject initial = field(field(f.snapshots[2], "items"), "filter");
+        assertEquals("Price", text(field(initial, "price"), "caption"));
+
+        GFormChanges first = new GFormChanges();
+        put(first, f.price.captionReader, GGroupObjectValue.EMPTY, "  Unit price  ");
+        f.apply(first);
+        JavaScriptObject updated = field(field(f.snapshots[2], "items"), "filter");
+        assertNotSame(initial, updated);
+        assertEquals("Price", text(field(initial, "price"), "caption"));
+        assertEquals("Unit price", text(field(updated, "price"), "caption"));
+
+        // echoing the same HEADER value leaves `filter` identical
+        int pubs = f.publications[2];
+        GFormChanges same = new GFormChanges();
+        put(same, f.price.captionReader, GGroupObjectValue.EMPTY, "  Unit price  ");
+        f.apply(same);
+        assertEquals(pubs, f.publications[2]);
+        assertSame(updated, field(field(f.snapshots[2], "items"), "filter"));
+
+        // changing the filter's condition keeps the live HEADER caption, and an empty HEADER gives the property's name
+        callChange(field(member(f.sc, "items", "filter"), "price"), 42.0);
+        f.projection.flush();
+        assertEquals("Unit price", text(field(field(field(f.snapshots[2], "items"), "filter"), "price"), "caption"));
+        GFormChanges cleared = new GFormChanges();
+        put(cleared, f.price.captionReader, GGroupObjectValue.EMPTY, null);
+        f.apply(cleared);
+        assertEquals("price", text(field(field(field(f.snapshots[2], "items"), "filter"), "price"), "caption"));
+
+        // over a platform-drawn table a FILTER says the caption the table has for the column once it has applied a delta,
+        // keeping `filter` identical when that does not change; a panel property's, no column of the table, the design's
+        GPropertyDraw[] note = new GPropertyDraw[1];
+        Fixture platform = new Fixture(fixture -> {
+            fixture.rowsByThePlatform();
+            fixture.filterIn(fixture.c, fixture.price);
+            note[0] = fixture.property(95, "platformNote", fixture.group, false, fixture.form.mainContainer);
+            note[0].caption = "Platform note";
+            fixture.filterIn(fixture.c, note[0]);
+        });
+        JavaScriptObject before = field(field(platform.snapshots[2], "items"), "filter");
+        assertEquals("Price", text(field(before, "price"), "caption"));
+        platform.platform.columns.add(new Pair<>(new Column(platform.price, GGroupObjectValue.EMPTY), "Platform price"));
+        platform.apply(new GFormChanges());
+        JavaScriptObject after = field(field(platform.snapshots[2], "items"), "filter");
+        assertNotSame(before, after);
+        assertEquals("Platform price", text(field(after, "price"), "caption"));
+        assertEquals("Platform note", text(field(after, "platformNote"), "caption"));
+        int platformPubs = platform.publications[2];
+        platform.apply(new GFormChanges());
+        assertEquals(platformPubs, platform.publications[2]);
+        callChange(field(member(platform.sc, "items", "filter"), "price"), 42.0);
+        platform.projection.flush();
+        assertEquals("Platform price", text(field(field(field(platform.snapshots[2], "items"), "filter"), "price"), "caption"));
     }
 
     // the FILTER of a tree group's property is on that group's node, as a filter group of a tree's group is - not on
