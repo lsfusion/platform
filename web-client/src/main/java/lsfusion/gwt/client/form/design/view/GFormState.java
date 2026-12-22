@@ -351,7 +351,7 @@ public class GFormState {
             if (filter.property.groupObject == group && model.isNamed(filter.property)) {
                 GUserFilter slot = userFilters.getSlotEntry(filter);
                 if (slot != null)
-                    setField(filters, filter.property.integrationSID, writeFilter(slot, getColumnCaption(slot.condition.column, columns), GValueFormat.JSON));
+                    setField(filters, filter.property.integrationSID, writeFilter(slot, getColumnCaption(slot.condition.column, columns), GValueFormat.JSON, model));
             }
         return filters;
     }

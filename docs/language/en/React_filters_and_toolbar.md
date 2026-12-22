@@ -62,8 +62,8 @@ and leaves the group's other conditions, and their order, alone:
 - it takes the place of the FIRST condition on the same property — a range is two conditions on one property, and its
   other bound stays —, keeping what it does not state of that condition's comparison, negation and `or`.
   For a property grouped in columns, it takes the place of the first condition on the same property and column;
-- when there is none, it takes the place of the property's [filter](#property-filters), where the group has one, else
-  is appended — the default way, either way.
+- when there is none, it takes the place of the property's [filter](#property-filters), where the group has one — on that
+  column, for a property grouped in columns —, else is appended; the default way, either way.
 
 So `{property: 'price', value: 300}` turns `price > 100 OR …` into `price > 300 OR …`. A condition with no `value` —
 absent, `null`, `''`, or one its type reads as `NULL`: `false` of a `BOOLEAN` property (a `TBOOLEAN`'s `false` is a
@@ -391,7 +391,8 @@ DESIGN items {
 ```
 
 A value committed in the row is the filter's, sent as any change is; a condition the view states on the property
-shows in it. For F3 over a view's conditions, the property must be in `filterProperties`, or be a file property
+shows in it — of a property grouped in columns, a condition on the filter's column alone. For F3 over a view's
+conditions, the property must be in `filterProperties`, or be a file property
 ([Custom filter panel](#custom-filter-panel)). Where the toolbar turns the platform's filters off
 (`showFilters = FALSE`), nobody draws such a filter, as in a form with no React view.
 

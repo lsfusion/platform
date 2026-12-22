@@ -8418,6 +8418,29 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // ... and the state says the column of the FILTER of a property grouped in COLUMNS - its slot's, the one the
+    // platform's row of it took, beside the column a new condition starts on: that column where it is the property's
+    // own, else '', the current objects of its column groups -, named as a condition's `column` names one, after the
+    // FILTER's other fields; the FILTER of any other property says none
+    public void testTheStateSaysTheColumnOfAFilterOfAPropertyInColumns() {
+        for (boolean first : new boolean[] {true, false}) {
+            FiltersForm filters = new FiltersForm(true);
+            filters.form.sessionID = "stateFilterColumn" + first;
+            if (first) // perKind first in the form: a new condition starts on its first column, of kind 1
+                filters.inColumnsFirst();
+            else // ... or on price, a column of no COLUMNS
+                filters.inColumns(false);
+            filterIn(31, filters.perKind, filters.form.mainContainer, filters.group.grid);
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            JavaScriptObject filter = field(field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items"), "filter");
+            String perKind = jsonStringify(field(filter, "perKind"));
+            assertTrue(perKind, perKind.endsWith(",\"value\":null,\"column\":" + (first ? "1" : "\"\"") + "}"));
+            String price = jsonStringify(field(filter, "price"));
+            assertTrue(price, price.endsWith(",\"value\":null}"));
+        }
+    }
+
     // ... beside a column of another property - a FILTER's beside the column a new condition starts on, a quick filter's
     // beside the current cell's - a property is on that column's key only where both are grouped in the same COLUMNS,
     // else on the column of the current objects of its column groups

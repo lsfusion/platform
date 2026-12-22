@@ -1797,7 +1797,7 @@ public class GReactFormData {
         // its entry: what its slot shows - an active entry, or its placeholder, which keeps what it remembers of its
         // condition
         void writeState() {
-            setField(node.editFilter(), filter.property.integrationSID, writeFilter(userFilters.getSlotEntry(filter), caption, GValueFormat.JS));
+            setField(node.editFilter(), filter.property.integrationSID, writeFilter(userFilters.getSlotEntry(filter), caption, GValueFormat.JS, form));
         }
         // its member, under the group's `filter`
         @Override
@@ -3908,8 +3908,10 @@ public class GReactFormData {
     }
     // ... the entry of a property's FILTER, as a view's data says it (FilterPart): its slot's condition - whether there is
     // one (`active`), its compare, negation and junction (`or`), as the slot remembers them with none too, and its
-    // value, null with none - and the property's caption (getColumnCaption) and the kind its condition's value is of
-    static JavaScriptObject writeFilter(GUserFilter slot, String caption, GValueFormat format) {
+    // value, null with none - and the property's caption (getColumnCaption) and the kind its condition's value is of;
+    // and, of a property grouped in COLUMNS, which the form's state gives the FILTER of (GFormState), the column of its
+    // slot, the one the platform's row of it took (GPlatformFilterController), named as a condition's `column` names one
+    static JavaScriptObject writeFilter(GUserFilter slot, String caption, GValueFormat format, GFormObjects form) {
         GPropertyFilter condition = slot.condition;
         GPropertyDraw property = condition.column.property;
         boolean active = slot.isActive();
@@ -3922,6 +3924,7 @@ public class GReactFormData {
         setField(entry, "negation", condition.negation);
         setField(entry, "or", !condition.junction); // GPropertyFilter.junction is the conjunction flag
         setField(entry, "value", active ? format.convert(property.getFilterBaseType(), null, condition.value.value) : null);
+        writeColumn(entry, condition.column, form);
         return entry;
     }
     // ... and the entry of a filter group, as a view's data and the form's state (GFormState) say it: the filter
