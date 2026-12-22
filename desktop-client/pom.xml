@@ -178,6 +178,13 @@
         <dependency>
             <groupId>net.atlanticbb</groupId>
             <artifactId>shef</artifactId>
+            <exclusions>
+                <!-- only shef's HTMLEditorPane and SourceCodeEditor use it, the client's rich editor uses neither -->
+                <exclusion>
+                    <groupId>net.atlanticbb</groupId>
+                    <artifactId>novaworx-syntax</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>
