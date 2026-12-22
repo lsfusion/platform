@@ -681,12 +681,13 @@ property - was read by JS coercion for a logical and a number: `"false"` was wri
 as `TRUE`, `"many"`, `[]` or `NaN` to an `INTEGER` as `0` and `true` as `1`, and the text of a
 `DOUBLE` or a `NUMERIC` reached the server as a string. Now a logical is `true` or `false`, its
 text - `"true"` or `"false"`, in any case - or a number, `0` being `false`; a number is a number or
-its text; an empty text is `NULL`. A value of another kind is refused with an error that names it.
+its text; an empty text is `NULL`. A string is a string: another value given for one failed on the
+server. A value of another kind is refused with an error that names it.
 
 What an upgrading application can notice:
 
-- JavaScript that gave such a value now fails with `"yes" is not a logical` or `"many" is not a
-  number`. The fix is to give a value of its kind.
+- JavaScript that gave such a value now fails with `"yes" is not a logical`, `"many" is not a
+  number` or `5 is not a string`. The fix is to give a value of its kind.
 - A row's handle (`row.objects`) given as the value of an object property set it to `NULL` with no
   error; it is refused now. An object is given by its id.
 - An `INTERNAL CLIENT` function whose result the class of its `TO` property does not read - `"yes"`

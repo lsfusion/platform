@@ -60,6 +60,9 @@ public class JSValueConverter {
             return fromOwnString((GDataType) type, value, "a color", "'#rrggbb'");
         if (type instanceof GIntervalType)
             return fromOwnString((GDataType) type, value, "an interval", "'<from>.<to>', its bounds in milliseconds");
+        // ... and a value of any other type is a string: what is none, its class on the server would fail to cast
+        if (type != null && !GwtClientUtils.isJSString(value))
+            throw GwtClientUtils.refusal(describe(value) + " is not a string");
 
         return PValue.getPValue(toString(value));
     }

@@ -9,10 +9,14 @@ import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GDoubleType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GJSONTextType;
+import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GNumericType;
+import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.classes.data.GTimeType;
+import lsfusion.gwt.client.classes.data.GXMLType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
@@ -157,6 +161,18 @@ public class JSValueConverterTest extends GWTTestCase {
             assertRefused("a time: a time is the form's local one, given with no offset - '10:30:15', as the form's time zone has it",
                     GTimeType.instance, "\"10:30:15" + offset + "\"");
         }
+    }
+
+    // Anything given for a string went to the server as it was, where its class failed to cast it.
+    public void testAStringIsReadOnlyFromAString() {
+        for (GType type : new GType[]{new GStringType(GExtInt.UNLIMITED, false, false), GXMLType.instance, GJSONTextType.instance}) {
+            assertEquals("", read(type, "\"\""));
+            assertEquals("5", read(type, "\"5\""));
+            assertNull(read(type, "null"));
+            for (String value : new String[]{"5", "0", "false", "[]", "{\"text\":\"abc\"}"})
+                assertRefused("a string", type, value);
+        }
+        assertEquals("[{}]", read(GJSONType.instance, "[{}]")); // a JSON is what it is given as
     }
 
     // The shorter strings are read just as strictly as the state's. A refusal names the forms of the value taken.
