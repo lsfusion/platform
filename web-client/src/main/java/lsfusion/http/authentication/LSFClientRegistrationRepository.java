@@ -3,14 +3,18 @@ package lsfusion.http.authentication;
 import com.google.common.base.Throwables;
 import lsfusion.http.controller.LogicsRequestHandler;
 import lsfusion.http.provider.logics.LogicsProvider;
+import lsfusion.interop.logics.LogicsConnection;
 import lsfusion.interop.logics.LogicsSessionObject;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.lang.NonNull;
+import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenDecoderFactory;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 import org.springframework.util.Assert;
 
 import javax.servlet.http.HttpServletRequest;
@@ -19,31 +23,42 @@ import java.rmi.RemoteException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class LSFClientRegistrationRepository extends LogicsRequestHandler implements ClientRegistrationRepository, Iterable<ClientRegistration> {
-    private Map<String, ClientRegistration> registrations;
+public class LSFClientRegistrationRepository extends LogicsRequestHandler implements ClientRegistrationRepository, Iterable<ClientRegistration>, JwtDecoderFactory<ClientRegistration> {
+    private final Map<LogicsConnection, Map<String, ClientRegistration>> registrations = new ConcurrentHashMap<>();
+    private final Map<ClientRegistration, JwtDecoder> jwtDecoders = new ConcurrentHashMap<>();
 
     public LSFClientRegistrationRepository(LogicsProvider logicsProvider) {
         super(logicsProvider);
     }
 
     @Override
-    public synchronized ClientRegistration findByRegistrationId(String registrationId) {
+    public ClientRegistration findByRegistrationId(String registrationId) {
         Assert.hasText(registrationId, "registrationId cannot be empty");
         return getRegistrations().get(registrationId);
     }
 
+    // Spring Security keeps one decoder for a registration id, and application servers may have clients of the same id
+    @Override
+    public JwtDecoder createDecoder(ClientRegistration clientRegistration) {
+        return jwtDecoders.computeIfAbsent(clientRegistration, registration -> new OidcIdTokenDecoderFactory().createDecoder(registration));
+    }
+
+    // the clients of the request's application server, on a provider's redirect back of the one the login started on
     private Map<String, ClientRegistration> getRegistrations() {
-        if (registrations == null) {
-            HttpServletRequest request = LSFRemoteAuthenticationProvider.getHttpServletRequest();
-            List<ClientRegistration> clientRegistrations;
-            try {
-                clientRegistrations = runRequest(request, (sessionObject, retry) -> getOauth2ClientCredentials(sessionObject));
-            } catch (IOException e) {
-                throw Throwables.propagate(e);
-            }
-            registrations = createRegistrationsMap(clientRegistrations);
+        HttpServletRequest request = LSFRemoteAuthenticationProvider.getHttpServletRequest();
+        HttpServletRequest startRequest = LSFOAuth2AuthorizationRequestRepository.getStartRequest(request);
+        try {
+            return runRequest(startRequest != null ? startRequest : request, (sessionObject, retry) -> {
+                Map<String, ClientRegistration> serverRegistrations = registrations.get(sessionObject.connection);
+                if (serverRegistrations == null) {
+                    registrations.putIfAbsent(sessionObject.connection, createRegistrationsMap(getOauth2ClientCredentials(sessionObject)));
+                    serverRegistrations = registrations.get(sessionObject.connection);
+                }
+                return serverRegistrations;
+            });
+        } catch (IOException e) {
+            throw Throwables.propagate(e);
         }
-        return registrations;
     }
 
     private Map<String, ClientRegistration> createRegistrationsMap(List<ClientRegistration> registrations) {

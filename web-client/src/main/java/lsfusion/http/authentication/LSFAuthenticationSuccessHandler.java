@@ -4,7 +4,7 @@ import com.google.common.base.Throwables;
 import lsfusion.base.Pair;
 import lsfusion.base.ServerUtils;
 import lsfusion.gwt.client.base.exception.AppServerNotAvailableDispatchException;
-import lsfusion.http.controller.ExternalRequestHandler;
+import lsfusion.http.controller.MainController;
 import lsfusion.http.provider.logics.LogicsProvider;
 import lsfusion.interop.base.exception.LockedException;
 import lsfusion.interop.base.exception.RemoteMessageException;
@@ -95,7 +95,14 @@ public class LSFAuthenticationSuccessHandler extends SimpleUrlAuthenticationSucc
         return path.equals("/oauth/authorize");
     }
 
-    // the login of an OAuth provider to the login of the application server, null if the server refuses it
+    // with no saved request an OAuth login opens the application server it started on
+    @Override
+    protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response) {
+        HttpServletRequest startRequest = LSFOAuth2AuthorizationRequestRepository.getStartRequest(request);
+        return startRequest != null ? MainController.getURLPreservingParameters("/main", null, startRequest) : super.determineTargetUrl(request, response);
+    }
+
+    // the login of an OAuth provider to the login of the application server it started on, null if the server refuses it
     private Authentication convertToken(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException {
         if (!(authentication instanceof OAuth2AuthenticationToken))
             return authentication;
@@ -109,8 +116,9 @@ public class LSFAuthenticationSuccessHandler extends SimpleUrlAuthenticationSucc
         String username = authorizedClientRegistrationId + ":" + principal.getName();
         LSFAuthenticationToken lsfAuthentication;
         String authSecret = servletContext.getInitParameter(AUTH_SECRET_KEY);
+        HttpServletRequest startRequest = LSFOAuth2AuthorizationRequestRepository.getStartRequest(request);
         try {
-            Pair<AuthenticationToken, Locale> authLocale = logicsProvider.runRequest(request, (LogicsSessionObject sessionObject, boolean retry) -> {
+            Pair<AuthenticationToken, Locale> authLocale = logicsProvider.runRequest(startRequest, (LogicsSessionObject sessionObject, boolean retry) -> {
                 try {
                     Map<String, Object> userInfo = new HashMap<>(principal.getAttributes());
                     AuthenticationToken authToken = sessionObject.remoteLogics.authenticateUser(new OAuth2Authentication(username, authSecret, userInfo));
@@ -122,7 +130,8 @@ public class LSFAuthenticationSuccessHandler extends SimpleUrlAuthenticationSucc
 
             lsfAuthentication = new LSFAuthenticationToken(username, null, authLocale.first, authLocale.second);
         } catch (org.springframework.security.authentication.LockedException | RemoteMessageException e) {
-            ExternalRequestHandler.processFailedAuthentication(request, response, e, null);
+            request.getSession(true).setAttribute("SPRING_SECURITY_LAST_EXCEPTION", e);
+            response.sendRedirect(MainController.getDirectUrl("/login", startRequest));
             lsfAuthentication = null;
         } catch (AppServerNotAvailableDispatchException e) {
             throw Throwables.propagate(e);

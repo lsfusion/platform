@@ -10,12 +10,15 @@ import org.junit.Test;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.ui.ModelMap;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static lsfusion.http.Fakes.fake;
 import static org.junit.Assert.assertEquals;
@@ -56,7 +59,7 @@ public class MainControllerTest {
     public void loginPageLinksTheDesktopClientAtTheAddress() {
         HttpServletRequest request = request(null, "x=\"&{run.desktop.client}$5");
         ModelMap model = new ModelMap();
-        assertEquals("login", controller(server("<a href=\"{runDesktopQuery}&p=1\">{run.desktop.client}</a>")).processLogin(model, request));
+        assertEquals("login", processLogin(controller(server("<a href=\"{runDesktopQuery}&p=1\">{run.desktop.client}</a>")), model, request));
         assertEquals("<a href=\"/exec?x=&quot;&amp;{run.desktop.client}$5&amp;action=Security.generateJnlp&p=1\">" + ServerMessages.getString(request, "run.desktop.client") + "</a>",
                 model.get("jnlpUrls"));
     }
@@ -66,10 +69,20 @@ public class MainControllerTest {
     public void loginPageLinksTheOAuthClientsWithItsQuery() {
         MainController controller = controller(server(null, oauthClient("google")));
         ModelMap first = new ModelMap(), second = new ModelMap();
-        controller.processLogin(first, request(null, "x=1"));
-        controller.processLogin(second, request(null, "x=2"));
+        processLogin(controller, first, request(null, "x=1"));
+        processLogin(controller, second, request(null, "x=2"));
         assertEquals(Collections.singletonMap("google", "/oauth2/authorization/google?x=1"), first.get("urls"));
         assertEquals(Collections.singletonMap("google", "/oauth2/authorization/google?x=2"), second.get("urls"));
+    }
+
+    // with the request bound to the thread, as web.xml's RequestContextFilter binds it
+    private static String processLogin(MainController controller, ModelMap model, HttpServletRequest request) {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            return controller.processLogin(model, request);
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 
     private static void assertScriptString(String value, Object literal) {
@@ -100,7 +113,7 @@ public class MainControllerTest {
         return fake(LogicsProvider.class, (method, args) -> {
             switch (method) {
                 case "getServerSettings": return settings;
-                case "runRequest": return Arrays.asList(oauthClients);
+                case "runRequest": return Arrays.stream(oauthClients).collect(Collectors.toMap(ClientRegistration::getRegistrationId, client -> client));
                 default: return null;
             }
         });

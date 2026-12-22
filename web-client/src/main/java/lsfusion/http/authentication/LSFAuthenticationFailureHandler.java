@@ -5,12 +5,15 @@ import lsfusion.http.provider.logics.LogicsProvider;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+
+import static lsfusion.base.BaseUtils.nvl;
 
 public class LSFAuthenticationFailureHandler extends SimpleUrlAuthenticationFailureHandler {
 
@@ -48,7 +51,11 @@ public class LSFAuthenticationFailureHandler extends SimpleUrlAuthenticationFail
 
         saveException(request, exception);
 
-        getRedirectStrategy().sendRedirect(request, response, getCachedRequest("/login", request));
+        HttpServletRequest startRequest = LSFOAuth2AuthorizationRequestRepository.getStartRequest(request);
+        String url = startRequest != null ? MainController.getURLPreservingParameters("/login", null, startRequest) :
+                     exception instanceof OAuth2AuthenticationException ? nvl(LSFLoginUrlAuthenticationEntryPoint.requestCache.getRequest(request), "/login") : // a redirect back to no started login
+                     getCachedRequest("/login", request);
+        getRedirectStrategy().sendRedirect(request, response, url);
     }
 
     public static String getCachedRequest(String defaultURL, HttpServletRequest request) {
