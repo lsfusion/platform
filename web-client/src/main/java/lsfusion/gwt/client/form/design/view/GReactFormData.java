@@ -1107,15 +1107,10 @@ public class GReactFormData {
                 panel.addView(this::placeCurrent);
         }
         // ... the CURRENT OBJECT of a group in PANEL view, which shows it alone and has no rows: data.<group>.current,
-        // written as a row of a list is (GGroupObjectValue.registerRow) - its key and its objects' values, as the form's
+        // written as a row of a list is (GValueFormat.writeRowKey) - its key and its objects' values, as the form's
         // state gives it -, null while there is none
         void placeCurrent(GGroupObjectValue current) {
-            JavaScriptObject row = null;
-            if (current != null) {
-                row = newObject();
-                GGroupObjectValue.registerRow(row, current, form);
-            }
-            setField(edit(), "current", row);
+            setField(edit(), "current", current != null ? GValueFormat.JS.writeRowKey(current, form) : null);
         }
         // data.<group>.filter: the entries of the FILTERs of its properties drawn here, each by its property's
         // integration name (FilterPart) - one object for them all, with no prototype, as a name is application data,
@@ -2015,8 +2010,7 @@ public class GReactFormData {
                 String keyString = key.toKeyString(form);
                 JavaScriptObject row = getField(previous, keyString);
                 if (row == null) {
-                    row = newObject();
-                    GGroupObjectValue.registerRow(row, key, form);
+                    row = GValueFormat.JS.writeRowKey(key, form);
                     fillRowAttributes(row, key);
                     // the node holds panel properties and platform-drawn columns too
                     for (PropertyEntry propertyEntry : node.properties)
@@ -2451,9 +2445,9 @@ public class GReactFormData {
         }
     }
     private static final String VIEW_FILTERS = "viewFilters";
-    // a property grouped in COLUMNS: its entry's columns, and what names one of them beside the property's name
-    // in an item of a list or in the options of a call
-    private static final String COLUMNS = "columns", COLUMN = "column";
+    // what names a column of a property grouped in COLUMNS, beside the property's name, in an item of a list or in the
+    // options of a call
+    private static final String COLUMN = "column";
     // ... of a group of a TREE: its rows say where they hang in it, from the hierarchy sent beside them. A node's
     // children are rows of its own group, when that one recurses, or of the group below; the tree draws all its groups,
     // so the rows of each of them are here, each group's its part - and what the rows of one group state about those
@@ -3099,22 +3093,10 @@ public class GReactFormData {
             ArrayList<GGroupObjectValue> columnKeys = getViewColumnKeys();
             return columnKeys.isEmpty() ? null : columnKeys.get(0);
         }
-        // what its entry says by column: of a property grouped in COLUMNS `columns`, one object per column the form
-        // shows, in their order - the column's key and its `objects` handle, as a row has them, and what `emit` writes
-        // of it -; of any other that is written on the entry itself, its one column's
+        // what its entry says by column (GPropertyProjection.emitColumns): of a property grouped in COLUMNS, by each the
+        // form shows
         void emitColumns(JavaScriptObject entry, BiConsumer<JavaScriptObject, GGroupObjectValue> emit) {
-            if (!property.hasColumnGroupObjects()) {
-                emit.accept(entry, GGroupObjectValue.EMPTY);
-                return;
-            }
-            JavaScriptObject columns = emptyArray();
-            for (GGroupObjectValue columnKey : getViewColumnKeys()) {
-                JavaScriptObject column = newObject();
-                GGroupObjectValue.registerRow(column, columnKey, form);
-                emit.accept(column, columnKey);
-                push(columns, column);
-            }
-            setField(entry, COLUMNS, columns);
+            GPropertyProjection.emitColumns(entry, property, getViewColumnKeys(), form, GValueFormat.JS, emit);
         }
         // ... as the form has them now, with a whole delivery of its values - the server sends its values whole
         // whenever the rows of its column groups change, and the form has those rows by then, as the platform's view of

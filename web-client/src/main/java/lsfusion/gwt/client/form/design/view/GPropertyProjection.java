@@ -19,6 +19,7 @@ import lsfusion.gwt.client.form.property.cell.view.RendererType;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -181,6 +182,23 @@ public class GPropertyProjection {
         String field = reader.getAttributeField(pvalue); // the no-value case is the reader's own default
         if (field != null && isPresent(value))
             setField(entry, field, value);
+    }
+
+    // what an entry says by column, written by `write`: on the entry itself, its one column's; or, of a property grouped
+    // in COLUMNS, on `columns`, one object per column, in their order, each named as a row is (GValueFormat.writeRowKey)
+    public static void emitColumns(JavaScriptObject entry, GPropertyDraw property, List<GGroupObjectValue> columnKeys, GFormObjects form,
+                                   GValueFormat format, BiConsumer<JavaScriptObject, GGroupObjectValue> write) {
+        if (!property.hasColumnGroupObjects()) {
+            write.accept(entry, GGroupObjectValue.EMPTY);
+            return;
+        }
+        JavaScriptObject columns = emptyArray();
+        for (GGroupObjectValue columnKey : columnKeys) {
+            JavaScriptObject column = format.writeRowKey(columnKey, form);
+            write.accept(column, columnKey);
+            push(columns, column);
+        }
+        setField(entry, "columns", columns);
     }
 
     // a row's cells of a property grouped in COLUMNS, by the column's key - any string, even __proto__
