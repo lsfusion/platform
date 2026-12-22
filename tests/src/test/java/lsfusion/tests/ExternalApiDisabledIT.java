@@ -308,7 +308,7 @@ public class ExternalApiDisabledIT {
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put("email", email);
         userInfo.put("name", "First Last");
-        return new OAuth2Authentication(userName, "secretKey", userInfo);
+        return new OAuth2Authentication(userName, "eadProvider", "secretKey", userInfo);
     }
 
     // the first login of a provider's user refused, with no user created

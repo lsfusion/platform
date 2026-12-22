@@ -10,14 +10,16 @@ public class OAuth2Authentication extends Authentication {
     private static final String YANDEX_NAME = "real_name";
     private static final String YANDEX_EMAIL = "default_email";
 
+    private final String registrationId;
     private final String authSecret;
     private final String email;
     private String firstName;
     private String lastName;
     private final Map<String, String> attributes = new HashMap<>();
 
-    public OAuth2Authentication(String login, String authSecret, Map<String, Object> userInfo) {
+    public OAuth2Authentication(String login, String registrationId, String authSecret, Map<String, Object> userInfo) {
         super(login);
+        this.registrationId = registrationId;
         this.authSecret = authSecret;
         for (String key : userInfo.keySet()) {
             Object attributeValue = userInfo.get(key);
@@ -45,6 +47,10 @@ public class OAuth2Authentication extends Authentication {
 
     public Map<String, String> getAttributes() {
         return attributes;
+    }
+
+    public String getRegistrationId() {
+        return this.registrationId;
     }
 
     public String getAuthSecret() {

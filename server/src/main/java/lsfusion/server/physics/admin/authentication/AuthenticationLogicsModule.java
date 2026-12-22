@@ -78,6 +78,7 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
 
     public LP webClientSecret;
     public LP clientCredentials;
+    public LP emailVerified;
 
     // OAuth-server: client registry
     public LP clientIdOAuthClient;
@@ -227,6 +228,7 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
 
         webClientSecret = findProperty("webClientSecretKey[]");
         clientCredentials = findProperty("clientCredentials[]");
+        emailVerified = findProperty("emailVerified[STRING]");
 
         // OAuth-server lookups
         clientIdOAuthClient = findProperty("clientId[OAuthClient]");

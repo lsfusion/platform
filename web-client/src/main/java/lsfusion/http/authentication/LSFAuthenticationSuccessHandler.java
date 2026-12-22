@@ -121,7 +121,7 @@ public class LSFAuthenticationSuccessHandler extends SimpleUrlAuthenticationSucc
             Pair<AuthenticationToken, Locale> authLocale = logicsProvider.runRequest(startRequest, (LogicsSessionObject sessionObject, boolean retry) -> {
                 try {
                     Map<String, Object> userInfo = new HashMap<>(principal.getAttributes());
-                    AuthenticationToken authToken = sessionObject.remoteLogics.authenticateUser(new OAuth2Authentication(username, authSecret, userInfo));
+                    AuthenticationToken authToken = sessionObject.remoteLogics.authenticateUser(new OAuth2Authentication(username, authorizedClientRegistrationId, authSecret, userInfo));
                     return new Pair<>(authToken, LSFRemoteAuthenticationProvider.getUserLocale(sessionObject, authentication, authToken, request));
                 } catch (LockedException le) {
                     throw new org.springframework.security.authentication.LockedException(le.getMessage());

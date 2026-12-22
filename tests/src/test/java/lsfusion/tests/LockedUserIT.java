@@ -77,9 +77,10 @@ public class LockedUserIT {
             String userName = user[0];
             Map<String, Object> userInfo = new HashMap<>();
             userInfo.put("email", user[1]);
+            userInfo.put("email_verified", Boolean.TRUE);
             userInfo.put("name", "First Last");
             try {
-                logics().authenticateUser(new OAuth2Authentication(userName, "secretKey", userInfo));
+                logics().authenticateUser(new OAuth2Authentication(userName, "luProvider", "secretKey", userInfo));
                 Assert.fail("the OAuth provider's user " + userName + " logged in as a locked user");
             } catch (LockedException e) {
                 // refused

@@ -424,8 +424,11 @@ public class SecurityManager extends LogicsManager implements InitializingBean {
                 if ((webClientAuthSecret == null || !webClientAuthSecret.equals(getWebClientSecret())))
                     throw new AuthenticationException(getString("exceptions.incorrect.web.client.auth.token"));
 
+                // an e-mail the provider does not confirm neither finds a user nor is written to one
+                String email = oauth2.getEmail() != null && isEmailVerified(oauth2, session) ? oauth2.getEmail() : null;
+
                 // Because user data can change on the oauth2 provider side - we will update userParameters on each authentication.
-                userObjectAndLogin = initAndUpdateUser(session, stack, oauth2.getUserName(), () -> BaseUtils.generatePassword(20, false, true), oauth2.getFirstName(), oauth2.getLastName(), oauth2.getEmail(), Collections.singletonList("selfRegister"), true, oauth2.getAttributes());
+                userObjectAndLogin = initAndUpdateUser(session, stack, oauth2.getUserName(), () -> BaseUtils.generatePassword(20, false, true), oauth2.getFirstName(), oauth2.getLastName(), email, Collections.singletonList("selfRegister"), true, oauth2.getAttributes());
                 if(userObjectAndLogin == null)
                     throw new LoginException();
             }
@@ -437,6 +440,15 @@ public class SecurityManager extends LogicsManager implements InitializingBean {
         } catch (SQLException | SQLHandledException e) {
             throw Throwables.propagate(e);
         }
+    }
+
+    // the provider confirms its e-mail by the email_verified attribute, which is of the email attribute, or, when it sends
+    // no such attribute, by the provider's emailVerified setting
+    private boolean isEmailVerified(OAuth2Authentication oauth2, DataSession session) throws SQLException, SQLHandledException {
+        Map<String, String> attributes = oauth2.getAttributes();
+        if (attributes.containsKey("email_verified"))
+            return "true".equals(attributes.get("email_verified")) && attributes.get("email") != null;
+        return authenticationLM.emailVerified.read(session, new DataObject(oauth2.getRegistrationId())) != null;
     }
 
     private void logLdapException(javax.security.auth.login.LoginException e) {

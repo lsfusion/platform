@@ -154,10 +154,12 @@ tokenUri 'Token URI' = DATA STRING (OAuth2);
 jwkSetUri 'Jwk set URI' = DATA STRING (OAuth2);
 userInfoUri 'User info URI' = DATA STRING (OAuth2);
 userNameAttributeName 'Username attribute name' = DATA STRING (OAuth2);
+emailVerified 'E-mail verified by the provider' = DATA BOOLEAN (OAuth2);
 clientName 'Client name' = DATA STRING (OAuth2);
 
 auth (id) = GROUP AGGR OAuth2 oa BY id(oa);
 clientName(STRING str) = clientName(auth(str));
+emailVerified(STRING str) = emailVerified(auth(str));
 
 // OAuth Authorization Server — we issue tokens for external apps (MCP, mobile, integrations).
 // `OAuth2` above is the *client* role (we delegate user login to Google/GitHub/...);
@@ -721,6 +723,7 @@ FORM customUsers '{authentication.users}'
                       jwkSetUri,
                       userInfoUri,
                       userNameAttributeName,
+                      emailVerified,
                       clientName
     PROPERTIES() use2FA, twoFaRateLimitSeconds, twoFaExpirySeconds, twoFaMaxAttempts
     PROPERTIES () webClientSecretKey
@@ -797,6 +800,9 @@ DESIGN customUsers {
                 MOVE BOX (auth){
                     GRID (auth){
                         captionHeight = 50;
+                    }
+                    PROPERTY(emailVerified(auth)) {
+                        tooltip = 'Set for a provider whose e-mails are verified by the provider: an OAuth login then finds the user with its e-mail, and writes the e-mail to a user, even when the provider sends no email_verified attribute';
                     }
                 }
             }
