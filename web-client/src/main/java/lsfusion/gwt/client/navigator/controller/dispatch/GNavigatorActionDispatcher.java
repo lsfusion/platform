@@ -8,11 +8,9 @@ import lsfusion.gwt.client.base.view.PopupOwner;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
 import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
-import lsfusion.gwt.client.controller.remote.action.navigator.ContinueNavigatorAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorControllerChangeAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorControllerEvalAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorControllerExecAction;
-import lsfusion.gwt.client.controller.remote.action.navigator.ThrowInNavigatorAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GController;
 import lsfusion.gwt.client.form.controller.dispatch.ExceptionResult;
@@ -63,12 +61,12 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
 
     @Override
     protected void throwInServerInvocation(long requestIndex, Throwable t, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
-        MainFrame.syncDispatch(new ThrowInNavigatorAction(t, requestIndex, continueIndex), callback, true);
+        navigatorController.throwInServerInvocation(requestIndex, t, continueIndex, callback);
     }
 
     @Override
     protected void continueServerInvocation(long requestIndex, Object actionResult, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
-        MainFrame.syncDispatch(new ContinueNavigatorAction(actionResult, requestIndex, continueIndex), callback, true);
+        navigatorController.continueServerInvocation(requestIndex, actionResult, continueIndex, callback);
     }
 
     @Override

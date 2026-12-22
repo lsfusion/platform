@@ -7,7 +7,11 @@ import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.GNavigatorScheduler;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
+import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
+import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
+import lsfusion.gwt.client.controller.remote.action.navigator.ContinueNavigatorAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorSchedulerAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.ThrowInNavigatorAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.navigator.GNavigatorAction;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
@@ -74,6 +78,14 @@ public abstract class GNavigatorController implements GINavigatorController {
                 return super.getOnRequestFinished();
             }
         }, false);
+    }
+
+    public void continueServerInvocation(long requestIndex, Object actionResult, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
+        MainFrame.syncDispatch(new ContinueNavigatorAction(actionResult, requestIndex, continueIndex), callback, true);
+    }
+
+    public void throwInServerInvocation(long requestIndex, Throwable throwable, int continueIndex, RequestAsyncCallback<ServerResponseResult> callback) {
+        MainFrame.syncDispatch(new ThrowInNavigatorAction(throwable, requestIndex, continueIndex), callback, true);
     }
 
     @Override
