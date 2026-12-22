@@ -5347,7 +5347,9 @@ public class GReactFormData {
     // ... and the property typing on a column filters by, where it is not the column itself (QUICKFILTER: the platform's
     // grid starts its condition on it, GGridPropertyTable), named so: none where the table's `filters` cannot name it -
     // a property of no group of the table, or one no condition the lists name can be on (canListCondition) - whose name
-    // its group draws twice, which a condition naming it is refused for (readOneProperty), among them
+    // its group draws twice, which a condition naming it is refused for (readOneProperty), among them. A HACK, left as it
+    // is: the property is named alone, so where it is grouped in COLUMNS no column of it is said, and a condition by that
+    // name alone is refused for want of one
     private String getQuickFilterName(GPropertyDraw column) {
         GPropertyDraw filter = column.quickFilterProperty;
         if (filter == null || filter == column || !canListCondition(form, filter))
