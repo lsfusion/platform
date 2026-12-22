@@ -236,9 +236,10 @@ public class FileCellEditor extends ARequestValueCellEditor implements KeepCellE
             uploader = current;
             try {
                 current.addFilesToQueue(files);
-                if (fileInfos.isEmpty())
+                if (fileInfos.isEmpty()) { // the uploader queues no empty file, nor says so: there is nothing to wait for
                     uploader = null;
-                else
+                    failed.accept(null);
+                } else
                     current.startUpload();
             } catch (RuntimeException e) {
                 uploader = null;

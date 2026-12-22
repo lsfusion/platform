@@ -408,6 +408,19 @@ public class InputDialogTest extends GWTTestCase {
         }
     }
 
+    // The uploader queues no empty file: nothing was sent, and the input was neither given nor cancelled.
+    public void testAnEmptyFileCancelsTheInput() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        List<GUserInputResult> results = new ArrayList<>();
+        InputDialog dialog = showDialog(new GRequestUserInputAction(fileType, null, false, false, null, null, null), results);
+        dispatchDropWithFile(query(dialog.getElement(), ".dialog-input-file-drop"), "empty.txt", 0);
+        assertEquals(1, results.size());
+        assertSame(GUserInputResult.canceled, results.get(0));
+        assertFalse(dialog.isAttached());
+    }
+
     public void testColorRendersColorInputAndCommits() {
         List<GUserInputResult> results = new ArrayList<>();
         InputDialog dialog = showDialog(new GRequestUserInputAction(GColorType.instance, new ColorDTO("ff0000"), true, false, null, null, null), results);
@@ -650,9 +663,12 @@ public class InputDialogTest extends GWTTestCase {
         window.FormData = uploads.formData;
     }-*/;
 
-    private static native void dispatchDropWithFile(Element dropZone, String fileName) /*-{
+    private static void dispatchDropWithFile(Element dropZone, String fileName) {
+        dispatchDropWithFile(dropZone, fileName, 4);
+    }
+    private static native void dispatchDropWithFile(Element dropZone, String fileName, int size) /*-{
         var ev = new $wnd.Event('drop', { bubbles: true, cancelable: true });
-        ev.dataTransfer = { files: [{ name: fileName, size: 4 }] };
+        ev.dataTransfer = { files: [{ name: fileName, size: size }] };
         dropZone.dispatchEvent(ev);
     }-*/;
 
