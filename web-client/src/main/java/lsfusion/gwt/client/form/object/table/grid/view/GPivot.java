@@ -185,7 +185,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         // parameters, and a name that still clashes (columns of one property, a caption changed at runtime, the pivot's
         // own column attribute) a number. The clashes are of the captions of the form's design, among all the properties
         // of the list, shown or not - a property hidden is not even in the pivot -, so that showing or hiding one renames
-        // no other: the pivot's layout keeps its attributes by their names, and one renamed would drop out of it
+        // no other
         Map<String, Integer> designCaptions = new HashMap<>();
         for (GPropertyDraw formProperty : form.getForm().propertyDraws)
             if (formProperty.groupObject == grid.groupObject && formProperty.isList)
@@ -287,6 +287,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
 
     @Override
     protected void updateView() {
+        NativeStringMap<Column> prevColumnMap = columnMap;
         columnMap = new NativeStringMap<>();
         aggrCaptions = new ArrayList<>();
         Aggregator aggregator = Aggregator.create();
@@ -295,6 +296,8 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
 
         if(firstUpdateView != null) // we need to read data first, to know property captions
             initDefaultConfig(grid);
+        else
+            config = overrideCaptions(config, prevColumnMap, getColumnCaptions());
 
         config = overrideAggregators(config, getAggregators(aggregator), systemColumns);
         config = overrideCallbacks(config, getCallbacks());
@@ -359,8 +362,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         // sorted as the group is: by the user orders the form has for it, reported by the server by now (the data is
         // read), each by its own column, but for a column the pivot does not have (a hidden one, say); a sort direction
         // is ascending, as an order is
-        Map<Column, String> orderCaptionMap = new HashMap<>();
-        columnMap.foreachEntry((key, value) -> orderCaptionMap.putIfAbsent(value, key));
+        NativeHashMap<Column, String> orderCaptionMap = getColumnCaptions();
         form.getUserOrdersController(gridController.groupObject).forEachOrder((column, ascending) -> {
             String caption = orderCaptionMap.get(column);
             if (caption != null)
@@ -368,6 +370,12 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         });
 
         config = getDefaultConfig(columns, splitCols, rows, splitRows, inclusions, sortCols, rendererName, aggregatorName, settings);
+    }
+
+    private NativeHashMap<Column, String> getColumnCaptions() {
+        NativeHashMap<Column, String> captions = new NativeHashMap<>();
+        columnMap.foreachEntry((caption, column) -> captions.put(column, caption));
+        return captions;
     }
 
     // the count the server adds to every list group, COUNT(<group>)
@@ -528,6 +536,29 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
             exclusions: Object.assign({}, config.exclusions, newExclusions)
         });
     }-*/;
+
+    // the layout keeps the columns by their captions: a column whose caption has changed keeps its place in it - the first
+    // drawing may well come before the data, under the captions of the design. The filters and the sortings have the captions
+    // of the measures among their values, so any value there that is the same as a changed caption changes with it
+    private native WrapperObject overrideCaptions(WrapperObject config, NativeStringMap<Column> prevColumnMap, NativeHashMap<Column, String> captions)/*-{
+        function rename(value) {
+            return Array.isArray(value) ? value.map(rename) : @GPivot::getNewCaption(*)(value, prevColumnMap, captions);
+        }
+        return Object.assign({}, config, {
+            rows: rename(config.rows),
+            cols: rename(config.cols),
+            inclusions: Object.fromEntries(rename(Object.entries(config.inclusions))),
+            exclusions: Object.fromEntries(rename(Object.entries(config.exclusions))),
+            sortCols: config.sortCols.map(function (sortCol) {
+                return Object.assign({}, sortCol, {value: rename(sortCol.value)});
+            })
+        });
+    }-*/;
+
+    private static String getNewCaption(String caption, NativeStringMap<Column> prevColumnMap, NativeHashMap<Column, String> captions) {
+        Column column = prevColumnMap.get(caption);
+        return column != null ? GwtSharedUtils.nvl(captions.get(column), caption) : caption; // null for a column not shown now
+    }
 
     private native WrapperObject overrideDataClass(WrapperObject config, boolean subTotal)/*-{
         return Object.assign({}, config, {

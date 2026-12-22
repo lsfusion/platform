@@ -6,8 +6,8 @@ REQUIRE System, SystemEvents;
 // back to its table before an update there, on the platform's toolbar and on the toolbar a React view draws
 // (UiPivot.js), the pivot of a group whose design hides the XLS export button, a pivot switched on before a row
 // change is answered, pivots with a PIVOT LAST quantity by a name, a number and a date-time, one with the three of
-// them under the same caption, ones with properties captioned alike, and ones with a measure and no rows or columns -,
-// and the action it seeds the items with
+// them under the same caption, ones with properties captioned alike, ones with a measure and no rows or columns, and
+// one with a layout of its own -, and the action it seeds the items with
 
 CLASS UiPivotItem 'Item';
 uiPivotName 'Name' = DATA STRING[50] (UiPivotItem);
@@ -167,6 +167,23 @@ FORM uiPivotMeasures 'Measures list, no rows'
     PIVOT i MEASURES uiPivotQuantity(i)
 ;
 
+// a group opened as its pivot with a layout of its own, a row per item, from the last one by name, and the quantity the
+// only measure, both under a HEADER the form's action changes, and changes back; words of six letters and more would get
+// a soft hyphen in the pivot
+uiPivotRenamed = DATA LOCAL BOOLEAN ();
+uiPivotNameHeader () = IF uiPivotRenamed() THEN 'Good' ELSE 'Item';
+uiPivotQuantityHeader () = IF uiPivotRenamed() THEN 'Boxes' ELSE 'Pairs';
+uiPivotRenameColumns 'Rename' () { uiPivotRenamed() <- NOT uiPivotRenamed(); }
+
+FORM uiPivotLayout 'A layout of its own'
+    OBJECTS i = UiPivotItem PIVOT
+    PROPERTIES(i) READONLY uiPivotName HEADER uiPivotNameHeader(), uiPivotQuantity HEADER uiPivotQuantityHeader()
+    PROPERTIES() uiPivotRenameColumns
+    FILTERS uiPivotShown(i)
+    ORDERS uiPivotName(i) DESC
+    PIVOT i ROWS uiPivotName(i) MEASURES uiPivotQuantity(i)
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -187,6 +204,7 @@ NAVIGATOR {
         NEW uiPivotSameCaptionHidden;
         NEW uiPivotMeasure;
         NEW uiPivotMeasures;
+        NEW uiPivotLayout;
     }
 }
 

@@ -21,7 +21,8 @@ import static org.junit.Assert.assertTrue;
 
 // a group's pivot in the web client: what a group in manual update holds back once it is back from its pivot, the pivot
 // of a group whose design hides the XLS export button, a pivot switched on before a row change is answered, PIVOT LAST
-// quantities, quantities with the same caption, and a measure with no rows or columns
+// quantities, quantities with the same caption, a measure with no rows or columns, and columns renamed in a layout of the
+// pivot's own
 public class UiPivotIT extends UiTest {
 
     private static final String RENDER_ERROR = "An error occurred rendering the PivotTable results.";
@@ -202,7 +203,7 @@ public class UiPivotIT extends UiTest {
     }
 
     // ... and with the second one hidden, the first keeps the name it has when both are shown: showing or hiding a
-    // property renames no other, which would drop out of the pivot's layout (#1978)
+    // property renames no other (#1978)
     @Test
     public void aPropertyKeepsItsNameWhenOneWithTheSameCaptionIsHidden() throws Exception {
         seed();
@@ -239,6 +240,44 @@ public class UiPivotIT extends UiTest {
         assertThat(form.getByText(RENDER_ERROR)).hasCount(0);
         assertEquals("the errors the page logged", "", String.join("\n", errors));
         close(form);
+    }
+
+    // a column whose HEADER changes keeps its place in the pivot's layout: the items stay in the rows and the quantity
+    // their only measure, sorted by the item, as the form is, then by the quantity. The layout keeps the columns by their
+    // captions, and one renamed dropped out of it - when the form opened already, since the pivot is first drawn before
+    // its data comes, under the captions of the design -, which left this pivot with no rows and no quantity
+    @Test
+    public void aRenamedColumnKeepsItsPlaceInTheLayout() throws Exception {
+        long id = System.nanoTime();
+        String cherry = "Cherry " + id, apple = "Apple " + id, banana = "Banana " + id;
+        exec("UiPivot.uiPivotSeed", cherry, apple, banana); // 100, 200 and 300
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotLayout");
+        assertLayout(form, "Item", "Pairs", cherry, banana, apple);
+        action(form, "uiPivotRenameColumns").click();
+        assertLayout(form, "Good", "Boxes", cherry, banana, apple);
+
+        measures(form).dblclick();
+        assertLayout(form, "Good", "Boxes", cherry, apple, banana);
+        action(form, "uiPivotRenameColumns").click();
+        assertLayout(form, "Item", "Pairs", cherry, apple, banana);
+        close(form);
+    }
+
+    // the pivot has these items in its rows, in this order, under this name, and their quantities and the total under that
+    // of the only measure
+    private static void assertLayout(Locator form, String name, String quantity, String... items) {
+        Locator pivot = form.locator(".subtotalouterdiv");
+        assertThat(pivot.locator("th.pvtAxisLabel").filter(new Locator.FilterOptions().setHasText(Pattern.compile("^" + name + "$")))).hasCount(1);
+        assertThat(pivot.locator("th.pvtRowLabel")).hasText(items);
+        assertThat(measures(form)).hasText(new String[]{quantity});
+        for (String cell : new String[]{"100", "200", "300", "600"})
+            assertThat(cellOf(pivot, cell)).hasCount(1);
+        assertThat(form.getByText(RENDER_ERROR)).hasCount(0);
+    }
+
+    // the names of the pivot's measures, over their values
+    private static Locator measures(Locator form) {
+        return form.locator(".subtotalouterdiv th.pvtColLabel");
     }
 
     // an attribute of the pivot named exactly so, in the list of the attributes; the pattern runs in javascript, which
