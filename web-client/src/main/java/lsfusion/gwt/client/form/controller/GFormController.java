@@ -982,18 +982,19 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         String refusal = getBatchOrClosedRefusal(surface);
         if (refusal != null)
             return GController.rejectedControllerPromise(refusal);
-        int editIndex = editAsyncIndex++;
+        AsyncLookup asyncLookup = dispatcher.asyncLookup;
+        int editIndex = asyncLookup.next();
         PendingPromise values = new PendingPromise();
         getAsyncValues(value, property, key, actionSID, editIndex, new AsyncCallback<GAsyncResult>() {
             PendingPromise pending = values; // what the next answer settles: the lookup's Promise, then a `more`
             @Override
             public void onFailure(Throwable caught) {
-                receiveLookup(editIndex);
+                asyncLookup.receive(editIndex);
                 pending.reject(caught.getMessage(), false);
             }
             @Override
             public void onSuccess(GAsyncResult result) {
-                receiveLookup(editIndex);
+                asyncLookup.receive(editIndex);
                 if (result.asyncs != null && !result.needMoreSymbols) {
                     JavaScriptObject answer = convertToJSObject(result);
                     PendingPromise more = result.moreRequests ? new PendingPromise() : null;
@@ -1006,7 +1007,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 // no suggestions: rejected with why, as exec / eval are with the server's message - the query too short
                 // for the server to search, said as the platform's editor says it, the lookup cancelled for a later one,
                 // or no list in its mode
-                boolean cancelled = result.asyncs == null && hasLaterLookup(editIndex);
+                boolean cancelled = result.asyncs == null && asyncLookup.hasLater(editIndex);
                 String message;
                 if (result.needMoreSymbols)
                     message = messages.needMoreSymbols();
@@ -3842,40 +3843,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
     private String editAsyncValuesSID;
     private boolean editAsyncUsePessimistic; // optimimization
-    // shouldn't be zeroed when editing ends, since we assume that there is only one live input on the form
-    private int editAsyncIndex;
-    private int editLastReceivedAsyncIndex;
-    // we don't want to proceed results if "later" request results where proceeded
-    private AsyncCallback<GAsyncResult> checkLast(int index, AsyncCallback<GAsyncResult> callback) {
-        return new AsyncCallback<GAsyncResult>() {
-            @Override
-            public void onFailure(Throwable caught) {
-                if(receiveLookup(index))
-                    callback.onFailure(caught);
-            }
-
-            @Override
-            public void onSuccess(GAsyncResult result) {
-                if(receiveLookup(index)) {
-                    if(!result.moreRequests && hasLaterLookup(index))
-                        result = new GAsyncResult(result.asyncs, result.needMoreSymbols, true);
-                    callback.onSuccess(result);
-                }
-            }
-        };
-    }
-    // an answer of a lookup received: whether it is the latest one so far, the last received then - checkLast drops one
-    // that is not; a member's lookup takes every answer of its own, and orders the others' all the same
-    private boolean receiveLookup(int index) {
-        if(index < editLastReceivedAsyncIndex)
-            return false;
-        editLastReceivedAsyncIndex = index;
-        return true;
-    }
-    // ... and whether a later lookup of the form has been asked since
-    private boolean hasLaterLookup(int index) {
-        return index < editAsyncIndex - 1;
-    }
 
     // synchronous call (with request indices, etc.)
     private void getPessimisticValues(int propertyID, GGroupObjectValue columnKey, String actionSID, String value, int index, int increaseValuesNeededCount, AsyncCallback<GAsyncResult> callback) {
@@ -3887,7 +3854,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
             @Override
             public void onSuccess(ListResult result) {
-                callback.onSuccess(convertAsyncResult(result));
+                callback.onSuccess(AsyncLookup.convertResult(result));
             }
         });
     }
@@ -3916,28 +3883,24 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, AsyncCallback<GAsyncResult> callback, int increaseValuesNeededCount) {
         if (refusesLookup(property, callback))
             return;
-        int editIndex = editAsyncIndex++;
-        getAsyncValues(value, property, columnKey, actionSID, editIndex, checkLast(editIndex, callback), increaseValuesNeededCount);
+        dispatcher.asyncLookup.request(callback, (editIndex, fCallback) -> getAsyncValues(value, property, columnKey, actionSID, editIndex, fCallback, increaseValuesNeededCount));
     }
 
     // suggestions for an INPUT asked on this form with no cell to enter it in (InputDialog): the server takes the list
     // of the input it waits for (FormInstance.getAsyncValues, ServerResponse.INPUT), so the request names no property
     // and no row
     public void getInputAsyncValues(String value, AsyncCallback<GAsyncResult> callback) {
-        int editIndex = editAsyncIndex++;
-        getAsyncValues(value, -1, GGroupObjectValue.EMPTY, ServerResponse.INPUT, editIndex, checkLast(editIndex, callback), 0);
+        dispatcher.getInputAsyncValues(index -> new GetPriorityAsyncValues(-1, GGroupObjectValue.EMPTY, ServerResponse.INPUT, value, index, 0), callback);
     }
 
     private void getAsyncValues(String value, GPropertyDraw property, GGroupObjectValue columnKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {
-        getAsyncValues(value, property.ID, getFullCurrentKey(property, columnKey), actionSID, editIndex, fCallback, increaseValuesNeededCount);
-    }
+        GGroupObjectValue currentKey = getFullCurrentKey(property, columnKey);
 
-    private void getAsyncValues(String value, int propertyID, GGroupObjectValue currentKey, String actionSID, int editIndex, AsyncCallback<GAsyncResult> fCallback, int increaseValuesNeededCount) {
-        Runnable runPessimistic = () -> getPessimisticValues(propertyID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
+        Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
         // a row named by its key (GUnreadObject) the server finds among its group's rows under the form's lock, which
         // the optimistic request goes around (RemoteForm.getAsyncValues): such a lookup is queued at once
         if (!editAsyncUsePessimistic && !currentKey.hasUnreadObject())
-            dispatcher.executePriority(new GetPriorityAsyncValues(propertyID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
+            dispatcher.executePriority(new GetPriorityAsyncValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
                 @Override
                 public void onFailure(Throwable caught) {
                     fCallback.onFailure(caught);
@@ -3949,7 +3912,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                         editAsyncUsePessimistic = true;
                         runPessimistic.run();
                     } else {
-                        GAsyncResult asyncResult = convertAsyncResult(result);
+                        GAsyncResult asyncResult = AsyncLookup.convertResult(result);
                         if(asyncResult.moreRequests)
                             runPessimistic.run();
                         fCallback.onSuccess(asyncResult);
@@ -4009,24 +3972,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         JavaScriptObject data = GwtClientUtils.newObject();
         GwtClientUtils.setField(data, "data", JSValueConverter.fromObject(results));
         return data;
-    }
-
-    private static GAsyncResult convertAsyncResult(ListResult result) {
-        boolean needMoreSymbols = false;
-        boolean moreResults = false;
-        ArrayList<GAsync> values = result.value;
-        if(values.size() > 0) {
-            GAsync lastResult = values.get(values.size() - 1);
-            if(lastResult.equals(GAsync.RECHECK)) {
-                values = removeLast(values);
-
-                moreResults = true;
-            } else if(values.size() == 1 && (lastResult.equals(GAsync.CANCELED) || lastResult.equals(GAsync.NEEDMORE))) { // ignoring CANCELED results
-                needMoreSymbols = lastResult.equals(GAsync.NEEDMORE);
-                values = needMoreSymbols ? new ArrayList<>() : null;
-            }
-        }
-        return new GAsyncResult(values, needMoreSymbols, moreResults);
     }
 
     public void edit(GType type, EventHandler handler, boolean hasOldValue, PValue setOldValue, GInputList inputList, GInputListAction[] inputListActions, BiConsumer<GUserInputResult, Consumer<Long>> afterCommit, Consumer<CancelReason> cancel, EditContext editContext, String actionSID, String customChangeFunction) {

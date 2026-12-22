@@ -4667,6 +4667,60 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
+    // once an earlier lookup's optimistic answer fails (ListResult(null)), editAsyncUsePessimistic stays true until
+    // finishEditing; an INPUT ... LIST lookup (ServerResponse.INPUT) serves a paused invocation holding the form's lock
+    // (and the server asserts optimistic for it), so the input dialog's lookup must still send GetPriorityAsyncValues,
+    // never the queued GetAsyncValues
+    public void testAnInputListAlwaysUsesPriorityAsyncValuesEvenAfterPessimisticFallback() {
+        GStringType stringType = new GStringType(new GExtInt(50), false, false);
+        RowsForm rows = new RowsForm();
+        rows.form.sessionID = "inputPessimistic" + (++changesForms);
+        GFormController controller = new GFormController(formsController(), null, formContainer(), rows.form, false, "inputPessimistic", 0, null);
+        Server inputServer = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return (action instanceof ControllerExecAction || action instanceof ContinueInvocation
+                        || action instanceof GetPriorityAsyncValues || action instanceof GetAsyncValues)
+                        && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        server = inputServer;
+        try {
+            // 1. An optimistic lookup returning null flips editAsyncUsePessimistic = true and falls back to GetAsyncValues
+            AsyncCallback<GFormController.GAsyncResult> noop = new AsyncCallback<GFormController.GAsyncResult>() {
+                @Override public void onFailure(Throwable caught) {}
+                @Override public void onSuccess(GFormController.GAsyncResult result) {}
+            };
+            controller.getAsyncValues("a", rows.qty, rows.one, GEditBindingMap.CHANGE, noop, 0);
+            assertEquals(1, inputServer.actions.size());
+            assertTrue(inputServer.actions.get(0) instanceof GetPriorityAsyncValues);
+            inputServer.callbacks.get(0).onSuccess(new ListResult(null));
+            assertEquals(2, inputServer.actions.size());
+            assertTrue(inputServer.actions.get(1) instanceof GetAsyncValues);
+            inputServer.callbacks.get(1).onSuccess(new ListResult(new ArrayList<>()));
+
+            // 2. The input dialog's INPUT ... LIST lookup while editAsyncUsePessimistic is true must use GetPriorityAsyncValues
+            call(controller.controller, "exec", "act");
+            assertEquals(3, inputServer.actions.size());
+            inputServer.answer(2, true, new GRequestUserInputAction(stringType, null, false, false, null,
+                    new GInputList(GCompletionType.NON_STRICT, null), null));
+
+            assertEquals(4, inputServer.actions.size());
+            assertTrue("dialog INPUT ... LIST must send GetPriorityAsyncValues, got " + inputServer.actions.get(3),
+                    inputServer.actions.get(3) instanceof GetPriorityAsyncValues);
+            GetPriorityAsyncValues dialogLookup = (GetPriorityAsyncValues) inputServer.actions.get(3);
+            assertEquals(-1, dialogLookup.propertyID);
+            assertEquals(ServerResponse.INPUT, dialogLookup.actionSID);
+            inputServer.callbacks.get(3).onSuccess(new ListResult(new ArrayList<>()));
+
+            hideModals();
+            assertEquals(5, inputServer.actions.size());
+            inputServer.answer(4, false);
+        } finally {
+            hideModals();
+        }
+    }
+
     // a cell's file input whose answer arrives without transient user activation (~5 s after the user's click) asks in
     // InputDialog instead of starting FileCellEditor in the cell (where click() on a detached <input type="file"> would
     // be silently ignored and wedge the form in editing); the file chosen in the dialog continues the invocation

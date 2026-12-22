@@ -7,10 +7,13 @@ import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import lsfusion.gwt.client.base.AsyncCallbackEx;
 import lsfusion.gwt.client.base.busy.GBusyDialogDisplayer;
+import lsfusion.gwt.client.base.result.ListResult;
 import lsfusion.gwt.client.base.view.PopupOwner;
 import lsfusion.gwt.client.controller.dispatch.GWTDispatch;
 import lsfusion.gwt.client.controller.remote.action.*;
 import lsfusion.gwt.client.controller.remote.action.form.GetAsyncValues;
+import lsfusion.gwt.client.form.controller.AsyncLookup;
+import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.controller.dispatch.FormClosedException;
 import lsfusion.gwt.client.form.controller.dispatch.QueuedAction;
 import lsfusion.gwt.client.view.ServerMessageProvider;
@@ -18,6 +21,7 @@ import net.customware.gwt.dispatch.shared.Result;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 public abstract class RemoteDispatchAsync implements ServerMessageProvider {
@@ -27,6 +31,8 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
     protected long lastReceivedRequestIndex = -1;
 
     private final LinkedList<QueuedAction> q = new LinkedList<>();
+
+    public final AsyncLookup asyncLookup = new AsyncLookup(); // the lookups of suggestions, in the order the remote is asked for them
 
     private GBusyDialogDisplayer busyDialogDisplayer;
 
@@ -50,6 +56,21 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
 
     public <A extends PriorityAction<R>, R extends Result> void executePriority(final A action, final PriorityAsyncCallback<R> callback) {
         gwtExecute((BaseAction<R>) action, () -> priorityExec, new Object(), callback);
+    }
+
+    // suggestions for the INPUT the remote waits for, asked past the queue: the invocation that waits holds it
+    public void getInputAsyncValues(IntFunction<PriorityAction<ListResult>> createAction, AsyncCallback<GFormController.GAsyncResult> callback) {
+        asyncLookup.request(callback, (index, fCallback) -> executePriority(createAction.apply(index), new PriorityAsyncCallback<ListResult>() {
+            @Override
+            public void onFailure(Throwable caught) {
+                fCallback.onFailure(caught);
+            }
+
+            @Override
+            public void onSuccess(ListResult result) {
+                fCallback.onSuccess(AsyncLookup.convertResult(result));
+            }
+        }));
     }
 
     public int syncCount;
