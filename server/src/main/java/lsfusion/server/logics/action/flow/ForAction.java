@@ -320,6 +320,8 @@ public class ForAction<I extends PropertyInterface> extends ExtendContextAction<
                 ImSet<I> noInlineInterfaces = extNoInline;
                 MSet<SessionDataProperty> mLocals = SetFact.mSet();
                 if (Property.depends(ifProp.property, StoredDataProperty.set)) { // нужно создать сначала материалайзить условие for по аналогии с проталкиванием
+                    if(!forIsFull()) // see createForDataProp
+                        return null;
                     noInlineIfProp = createForDataProp(mLocals, null);// делаем SET в session свойство, и подменяем условие на это свойство
                     mResult.add(PropertyFact.createSetAction(addObject != null ? innerInterfaces.removeIncl(addObject) : innerInterfaces, context, null, noInlineIfProp, ifProp));
                     noInlineInterfaces = noInline;
@@ -360,6 +362,8 @@ public class ForAction<I extends PropertyInterface> extends ExtendContextAction<
             return null;
 
         if(addObject != null) {
+            if(!forIsFull()) // see createForDataProp
+                return null;
             MSet<SessionDataProperty> mLocals = SetFact.mSet();
             PropertyMapImplement<?, I> result = createForDataProp(mLocals, addClass);
             return PropertyFact.createListAction(context, ListFact.<ActionMapImplement<?, I>>toList(
@@ -427,6 +431,8 @@ public class ForAction<I extends PropertyInterface> extends ExtendContextAction<
 
             if (Property.depends(ifProp.property, pushChangedProps) || // если есть stored свойства (а не чисто session) или меняет условия
                     Property.depends(ifProp.property, StoredDataProperty.set) || !noSelectTop) {
+                if(!forIsFull()) // see createForDataProp
+                    return null;
                 pushProp = createForDataProp(mLocals, null); // делаем SET в session свойство, и подменяем условие на это свойство
                 mResult.add(PropertyFact.createSetAction(innerInterfaces, context, pushProp, ifProp, orders, ordersNotNull, selectTop));
             }
@@ -449,6 +455,7 @@ public class ForAction<I extends PropertyInterface> extends ExtendContextAction<
         return PropertyFact.createTrue();
     }
 
+    // the condition is materialized into a property of the FOR parameters' classes, so a FOR whose condition does not give each of them a class (for example FOR LONG(A a) == x without a IS A) is not compiled this way: executed as it is, it reports the incorrect set operation as any other FOR does
     private PropertyMapImplement<ClassPropertyInterface, I> createForDataProp(MSet<SessionDataProperty> mLocals, ValueClass valueClass) {
         assert forIsFull();
         return createForDataProp(ifProp != null ? ifProp : getTrueProperty(), mapInterfaces, valueClass, mLocals);

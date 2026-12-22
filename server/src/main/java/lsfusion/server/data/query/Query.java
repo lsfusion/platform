@@ -636,6 +636,10 @@ public class Query<K,V> extends IQuery<K,V> {
             });});
     }
 
+    public static RuntimeException getIncorrectTypeOrOperationException() {
+        return new RuntimeException(ThreadLocalContext.localize("{exceptions.mix.of.types.or.incorrect.set.operation}"));
+    }
+
     // создаем запрос с IsClassExpr'ами
     @IdentityInstanceLazy
     @Pack
@@ -644,7 +648,7 @@ public class Query<K,V> extends IQuery<K,V> {
         for(KeyExpr expr : mapKeys.valueIt()) {
             ClassReader reader = expr.getReader(where);
             if(reader == null)
-                throw new RuntimeException(ThreadLocalContext.localize("{exceptions.mix.of.types.or.incorrect.set.operation}"));
+                throw getIncorrectTypeOrOperationException();
             reader.prepareClassesQuery(expr, where, mReadExprs, baseClass);
         }
         for(Expr expr : properties.valueIt())

@@ -52,6 +52,18 @@ public class PropertyOrderSet<T extends PropertyInterface> {
         return where.and(AggrExpr.getOrderWhere(orders, ordersNotNull));
     }
 
+    // the same check as in Query.getClassQuery: a key whose class the where does not give (for example FOR LONG(A a) == x without a IS A) has nothing to iterate over
+    // a false where gives no key a class, but there is nothing to add then; not the full where: a key that only a NULL order has is still a key without a class
+    public void checkKeyTypes() {
+        if(isEmpty())
+            return;
+
+        Where fullWhere = getFullWhere();
+        for(KeyExpr key : mapKeys.valueIt())
+            if(key.getType(fullWhere) == null)
+                throw Query.getIncorrectTypeOrOperationException();
+    }
+
     @IdentityInstanceLazy
     private Query<T,Expr> getExecuteQuery() {
         QueryBuilder<T, Expr> query = new QueryBuilder<>(mapKeys, getFullWhere());
