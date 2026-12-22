@@ -1,9 +1,11 @@
 package lsfusion.gwt.client.form.property.cell.controller;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.InputElement;
 import com.google.gwt.junit.client.GWTTestCase;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.RootPanel;
 import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.action.GRequestUserInputAction;
@@ -351,6 +353,61 @@ public class InputDialogTest extends GWTTestCase {
         assertFalse(dialog.isAttached());
     }
 
+    // a file dropped while another is being sent replaces it: of the first neither the upload goes on, nor its loading box
+    // comes up in a second, over the dialog or after it has closed
+    public void testAFileDroppedOverOneBeingSentReplacesIt() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        List<GUserInputResult> results = new ArrayList<>();
+        InputDialog dialog = showDialog(new GRequestUserInputAction(fileType, null, false, false, null, null, null), results);
+        Element dropZone = query(dialog.getElement(), ".dialog-input-file-drop");
+        JavaScriptObject uploads = stubUploads();
+        try {
+            dispatchDropWithFile(dropZone, "first.txt");
+            assertEquals("sent", uploadStates(uploads));
+            dispatchDropWithFile(dropZone, "second.txt");
+            assertEquals("aborted,sent", uploadStates(uploads));
+
+            clickButton(dialog.getElement(), ClientMessages.Instance.get().cancel());
+            assertEquals("aborted,aborted", uploadStates(uploads));
+            assertEquals(1, results.size());
+        } finally {
+            restoreUploads(uploads);
+        }
+        delayTestFinish(10000);
+        new Timer() {
+            @Override
+            public void run() {
+                assertNull(query(Document.get().getDocumentElement(), ".dialog-loading-progress"));
+                finishTest();
+            }
+        }.schedule(1500); // LoadingBox comes up in a second
+    }
+
+    // a file chosen when the one given before has been sent, and the dialog closed with it, is not sent to no one
+    public void testAFileChosenAfterTheDialogHasClosedIsNotSent() {
+        GCustomStaticFormatFileType fileType = new GCustomStaticFormatFileType();
+        fileType.validExtensions = Collections.singletonList("txt");
+
+        List<GUserInputResult> results = new ArrayList<>();
+        InputDialog dialog = showDialog(new GRequestUserInputAction(fileType, null, false, false, null, null, null), results);
+        JavaScriptObject uploads = stubUploads();
+        try {
+            Element chooser = JsniTestSupport.captureFileInputClick(
+                    () -> clickButton(dialog.getElement(), ClientMessages.Instance.get().chooseFile()));
+            dispatchDropWithFile(query(dialog.getElement(), ".dialog-input-file-drop"), "first.txt");
+            finishUpload(uploads);
+            assertEquals(1, results.size());
+            assertFalse(dialog.isAttached());
+
+            chooseFile(chooser, "second.txt");
+            assertEquals("sent", uploadStates(uploads));
+        } finally {
+            restoreUploads(uploads);
+        }
+    }
+
     public void testColorRendersColorInputAndCommits() {
         List<GUserInputResult> results = new ArrayList<>();
         InputDialog dialog = showDialog(new GRequestUserInputAction(GColorType.instance, new ColorDTO("ff0000"), true, false, null, null, null), results);
@@ -559,9 +616,43 @@ public class InputDialogTest extends GWTTestCase {
             input.oncancel();
     }-*/;
 
+    // the uploads' requests, answered by finishUpload only
+    private static native JavaScriptObject stubUploads() /*-{
+        var uploads = { xhr: window.XMLHttpRequest, formData: window.FormData, states: [] };
+        window.FormData = function () { this.append = function () {}; };
+        window.XMLHttpRequest = function () {
+            var index;
+            this.upload = { addEventListener: function () {} };
+            this.addEventListener = function (type, fn) { if (type === 'load') uploads.load = fn; };
+            this.open = function () {};
+            this.status = 200;
+            this.responseText = '';
+            this.send = function () { index = uploads.states.push('sent') - 1; };
+            this.abort = function () { uploads.states[index] = 'aborted'; };
+        };
+        return uploads;
+    }-*/;
+
+    private static native void finishUpload(JavaScriptObject uploads) /*-{
+        uploads.load();
+    }-*/;
+
+    private static native void chooseFile(Element input, String fileName) /*-{
+        input.onchange.call({ files: [{ name: fileName, size: 4 }] });
+    }-*/;
+
+    private static native String uploadStates(JavaScriptObject uploads) /*-{
+        return uploads.states.join(',');
+    }-*/;
+
+    private static native void restoreUploads(JavaScriptObject uploads) /*-{
+        window.XMLHttpRequest = uploads.xhr;
+        window.FormData = uploads.formData;
+    }-*/;
+
     private static native void dispatchDropWithFile(Element dropZone, String fileName) /*-{
         var ev = new $wnd.Event('drop', { bubbles: true, cancelable: true });
-        ev.dataTransfer = { files: [{ name: fileName }] };
+        ev.dataTransfer = { files: [{ name: fileName, size: 4 }] };
         dropZone.dispatchEvent(ev);
     }-*/;
 

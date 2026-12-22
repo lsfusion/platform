@@ -43,6 +43,9 @@ public class FileCellEditor extends ARequestValueCellEditor implements KeepCellE
     }
 
     private void addFilesToUploader(JsArray files, Element parent, Widget popupOwnerWidget) {
+        if (!isThisCellEditor()) // chosen after the file given before has been sent, which ended the editing
+            return;
+
         JsArray validFiles = JsArray.createArray().cast();
         for (int i = 0; i < files.length(); i++) {
             File file = files.get(i).cast();
@@ -55,6 +58,8 @@ public class FileCellEditor extends ARequestValueCellEditor implements KeepCellE
             cancel();
             return;
         }
+
+        stop(parent, true, false); // InputDialog starts the editor again for a file given while another is being sent: the new one replaces it
 
         loadingBox = new LoadingBox(this::cancel);
         upload.start(validFiles, loadingBox::setProgress, () -> {
