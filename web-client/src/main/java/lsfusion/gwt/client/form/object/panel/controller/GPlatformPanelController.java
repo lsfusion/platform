@@ -157,7 +157,10 @@ public abstract class GPlatformPanelController extends GPlatformPropertyControll
     @Override
     public void updateShowIfValues(GShowIfReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
         GPropertyDraw property = formController.getProperty(reader.propertyID);
-        propertyControllers.get(property).setShowIfs(values);
+        GPropertyPanelController propertyController = propertyControllers.get(property);
+        if (propertyController == null) // not there yet, as for an attribute (updateAttribute)
+            return;
+        propertyController.setShowIfs(values);
 
         updatedProperties.put(property, TRUE); // in grid it is a little bit different (when removing showif, updatedProperties is not flagged), however it's not that important
     }

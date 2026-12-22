@@ -3228,6 +3228,49 @@ public class GFormControllerTest extends GWTTestCase {
         controller.applyRemoteChanges(new GFormChanges(), (int) switched[0] - 1);
         assertEquals(1, chips.getWidgetCount());
     }
+    // a SHOWIF that comes with none of its property's values, in an answer older than the switch to a group's React CUSTOM,
+    // of a property the platform draws in the view's rows (PROPERTY(perKind(i)) { custom = NULL; }): the panel it is
+    // drawn in is made with the view and has no such property yet - the switch's own answer brings it, with its SHOWIF
+    public void testAShowIfOlderThanAViewSwitchComesBeforeThePropertyThePlatformDraws() {
+        JavaScriptObject restore = installReactView("ReactCards");
+        try {
+            FiltersForm filters = new FiltersForm(false);
+            filters.form.sessionID = "showIfOlderThanSwitch";
+            filters.inColumns(false);
+            filters.platformRows();
+            filters.group.customRenderFunction = "ReactCards";
+            RowsForm.perRow(filters.perKind, new GInputBindingEvent(null, ANY));
+            filters.perKind.platformDrawn = false; // ... in a group's CUSTOM, not in the grid the group is in first
+            filters.perKind.explicitCustom = true;
+            filters.deliver(true);
+            GFormController controller = filters.controller();
+            dispatchApart(controller);
+            filters.deliverColumns(controller);
+
+            long[] switched = new long[1];
+            ((GListViewController) tableController(controller, filters.group.grid)).changeListView(GListViewType.CUSTOM, requestIndex -> switched[0] = requestIndex);
+            GPlatformRowsPanelController panel = controller.getRowsPanelController(filters.perKind);
+            GGroupObjectValue one = new GGroupObjectValue(filters.group.ID, 1), seven = new GGroupObjectValue(filters.columnKinds.ID, 7), eight = new GGroupObjectValue(filters.columnKinds.ID, 8);
+            GFormChanges older = new GFormChanges(); // it shows both columns
+            NativeHashMap<GGroupObjectValue, PValue> showIfs = new NativeHashMap<>();
+            showIfs.put(seven, PValue.getPValue(true));
+            showIfs.put(eight, PValue.getPValue(true));
+            older.properties.put(filters.perKind.showIfReader, showIfs);
+            controller.applyRemoteChanges(older, (int) switched[0] - 1);
+            assertFalse(panel.isPropertyShown(filters.perKind));
+
+            GFormChanges own = new GFormChanges(); // the switch's own: the rows, and the property, its SHOWIF hiding 8
+            own.gridObjects.put(filters.group, new ArrayList<>(Arrays.asList(one, new GGroupObjectValue(filters.group.ID, 2))));
+            own.objects.put(filters.group, one);
+            controller.applyRemoteChanges(own, (int) switched[0]);
+            filters.deliverColumns(controller, (int) switched[0]);
+            assertTrue(panel.isPropertyShown(filters.perKind));
+            assertTrue(panel.isColumnShown(filters.perKind, seven));
+            assertFalse(panel.isColumnShown(filters.perKind, eight));
+        } finally {
+            GwtClientUtils.call(restore);
+        }
+    }
 
     // With ORDERS placed the header shows no direction. The same key matches the first row
     // in the first column and the second row in the sorted column.
@@ -5615,7 +5658,7 @@ public class GFormControllerTest extends GWTTestCase {
             deliver(qty);
         }
         // a property the platform draws in every row, with the binding given
-        GPropertyDraw perRow(GPropertyDraw property, GInputBindingEvent binding) {
+        static GPropertyDraw perRow(GPropertyDraw property, GInputBindingEvent binding) {
             property.platformDrawn = true; // PROPERTY(qty(i)) { custom = NULL; }: the platform draws it in every row
             property.cellType = GIntegerType.instance; // ... its editor of its base type, as the server gives it
             layout(property); // ... and lays it out as the server says (ClientComponentToGwtConverter.convertPropertyDraw)
@@ -8403,6 +8446,9 @@ public class GFormControllerTest extends GWTTestCase {
         // 8'; the SHOWIFs hiding the column of 8 - unless columnsShown -; both properties' values held back by the server
         // (GPendingReader), which it says once for all their columns
         void deliverColumns(GFormController controller) {
+            deliverColumns(controller, 1);
+        }
+        void deliverColumns(GFormController controller, int requestIndex) {
             GGroupObjectValue seven = new GGroupObjectValue(columnKinds.ID, 7), eight = new GGroupObjectValue(columnKinds.ID, 8);
             GFormChanges changes = new GFormChanges();
             changes.gridObjects.put(columnKinds, new ArrayList<>(Arrays.asList(seven, eight))); changes.objects.put(columnKinds, seven);
@@ -8428,7 +8474,7 @@ public class GFormControllerTest extends GWTTestCase {
             }
             changes.properties.put(perKind.backgroundReader, red);
             changes.properties.put(limit.backgroundReader, green);
-            controller.applyRemoteChanges(changes, 1);
+            controller.applyRemoteChanges(changes, requestIndex);
         }
         // a column with no FILTER, first in the form: the one a new condition starts on, a view having no current
         // column
