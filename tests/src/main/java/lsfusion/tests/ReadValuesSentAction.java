@@ -1,6 +1,8 @@
 package lsfusion.tests;
 
 import com.google.common.base.Throwables;
+import lsfusion.base.ReflectionUtils;
+import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.DataObject;
@@ -12,6 +14,7 @@ import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.changed.FormChanges;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
+import lsfusion.server.logics.form.interactive.instance.property.PropertyReaderInstance;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
@@ -23,7 +26,8 @@ import java.util.Set;
 // (FormChanges.getGroupProperties, which the answer's JSON is made of), read the way the form reads that answer - a form
 // opened with no client never does it by itself. A property the client does not show - on a page its tab strip does not
 // show, in a collapsed container - is not read: the answer only says it is hidden. Each property of the form is marked in
-// valueSentInForm by its name in the form
+// valueSentInForm by its name in the form, and in extraSentInForm with each extra - its caption, footer, background, ... -
+// the answer carries of it
 public class ReadValuesSentAction extends InternalAction {
 
     public ReadValuesSentAction(ScriptingLogicsModule LM, ValueClass... classes) {
@@ -33,8 +37,10 @@ public class ReadValuesSentAction extends InternalAction {
     @Override
     public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
         LP<?> sent;
+        LP<?> extraSent;
         try {
             sent = findProperty("valueSentInForm[STRING]");
+            extraSent = findProperty("extraSentInForm[STRING,STRING]");
         } catch (ScriptingErrorLog.SemanticErrorException e) {
             throw Throwables.propagate(e);
         }
@@ -47,5 +53,10 @@ public class ReadValuesSentAction extends InternalAction {
                 values.add(property);
         for (PropertyDrawInstance<?> property : form.properties)
             sent.change(values.contains(property) ? true : null, context, new DataObject(property.getSID()));
+
+        ImMap<PropertyReaderInstance, ?> readers = (ImMap<PropertyReaderInstance, ?>) ReflectionUtils.getPrivateFieldValue(changes, "properties");
+        for (PropertyReaderInstance reader : readers.keyIt())
+            if (reader instanceof PropertyDrawInstance.ExtraReaderInstance)
+                extraSent.change(true, context, new DataObject(reader.getPropertyDraw().getSID()), new DataObject(((PropertyDrawInstance<?>.ExtraReaderInstance) reader).getType().name()));
     }
 }

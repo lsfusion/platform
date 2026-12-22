@@ -6,8 +6,9 @@ REQUIRE System, SystemEvents;
 // back to its table before an update there, on the platform's toolbar and on the toolbar a React view draws
 // (UiPivot.js), the pivot of a group whose design hides the XLS export button, a pivot switched on before a row
 // change is answered, pivots with a PIVOT LAST quantity by a name, a number and a date-time, one with the three of
-// them under the same caption, ones with properties captioned alike, ones with a measure and no rows or columns, and
-// one with a layout of its own -, and the action it seeds the items with
+// them under the same caption, ones with properties captioned alike, ones with a measure and no rows or columns, one
+// with a layout of its own, and one whose rows the server groups, with a column per period -, and the actions it seeds
+// the items and the periods with
 
 CLASS UiPivotItem 'Item';
 uiPivotName 'Name' = DATA STRING[50] (UiPivotItem);
@@ -184,6 +185,38 @@ FORM uiPivotLayout 'A layout of its own'
     PIVOT i ROWS uiPivotName(i) MEASURES uiPivotQuantity(i)
 ;
 
+// a group opened as its pivot whose three items fill a page of it, so that the server groups them, not the client: the
+// quantity in a column per period, under the period's name; the form's actions rename the periods shown and add one,
+// each in a session of its own
+CLASS UiPivotPeriod 'Period';
+uiPivotPeriodName 'Name' = DATA STRING[50] (UiPivotPeriod);
+uiPivotPeriodShown = DATA BOOLEAN (UiPivotPeriod); // the periods of the test that seeded last
+uiPivotPeriodQuantity 'Quantity' (UiPivotItem i, UiPivotPeriod p) = uiPivotQuantity(i) IF uiPivotPeriodShown(p);
+
+uiPivotRenamePeriods 'Rename' () {
+    NEWSESSION {
+        uiPivotPeriodName(UiPivotPeriod p) <- STRING[50](uiPivotPeriodName(p) + ' renamed') WHERE uiPivotPeriodShown(p);
+        APPLY;
+    }
+}
+
+uiPivotAddPeriod 'Add' () {
+    NEWSESSION {
+        NEW p = UiPivotPeriod { uiPivotPeriodName(p) <- 'Added'; uiPivotPeriodShown(p) <- TRUE; }
+        APPLY;
+    }
+}
+
+FORM uiPivotGrouped 'Grouped by the server'
+    OBJECTS p = UiPivotPeriod
+    FILTERS uiPivotPeriodShown(p)
+    OBJECTS i = UiPivotItem PIVOT PAGESIZE 3
+    PROPERTIES(i) READONLY uiPivotName
+    PROPERTIES(i, p) READONLY uiPivotPeriodQuantity COLUMNS (p) HEADER uiPivotPeriodName(p)
+    PROPERTIES() uiPivotRenamePeriods, uiPivotAddPeriod
+    FILTERS uiPivotShown(i)
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -205,6 +238,7 @@ NAVIGATOR {
         NEW uiPivotMeasure;
         NEW uiPivotMeasures;
         NEW uiPivotLayout;
+        NEW uiPivotGrouped;
     }
 }
 
@@ -214,5 +248,13 @@ uiPivotSeed (STRING[50] first, STRING[50] second, STRING[50] third) {
     NEW i = UiPivotItem { uiPivotName(i) <- first; uiPivotQuantity(i) <- 100; uiPivotShown(i) <- TRUE; }
     NEW i = UiPivotItem { uiPivotName(i) <- second; uiPivotQuantity(i) <- 200; uiPivotShown(i) <- TRUE; }
     NEW i = UiPivotItem { uiPivotName(i) <- third; uiPivotQuantity(i) <- 300; uiPivotShown(i) <- TRUE; }
+    APPLY;
+}
+
+// two periods shown from now on
+uiPivotSeedPeriods (STRING[50] first, STRING[50] second) {
+    uiPivotPeriodShown(UiPivotPeriod p) <- NULL;
+    NEW p = UiPivotPeriod { uiPivotPeriodName(p) <- first; uiPivotPeriodShown(p) <- TRUE; }
+    NEW p = UiPivotPeriod { uiPivotPeriodName(p) <- second; uiPivotPeriodShown(p) <- TRUE; }
     APPLY;
 }

@@ -1,0 +1,39 @@
+MODULE GroupedPivot;
+
+REQUIRE TestUtils;
+
+// a pivot whose rows fill a page of their group is grouped by the server: of what is read by the rows it then sends the
+// values the pivot groups by and sums, and nulls for the others, and does not read the rest again, the colors, say. Before
+// the fix it read nothing else at all again, whatever changed: the pivot kept the old name of a column whose HEADER
+// changed, and gave a new column the name of its property on the form, and a property in the panel of the group kept its
+// old value, until the form was refreshed or the view switched
+
+CLASS GpItem 'Item';
+gpQuantity 'Quantity' = DATA INTEGER (GpItem);
+gpTitle = DATA LOCAL STRING[20] ();
+
+FORM gpItems 'Items'
+    OBJECTS i = GpItem PAGESIZE 2
+    PROPERTIES(i) READONLY quantity = gpQuantity HEADER gpTitle() BACKGROUND (IF gpTitle() = 'Boxes' THEN RGB(255, 0, 0))
+    PROPERTIES() READONLY title = gpTitle DRAW i PANEL
+;
+
+testAGroupedPivotIsSentWhatItDraws 'A pivot whose rows the server groups is sent a changed HEADER of a column and a changed value of the panel, and not a changed background' () {
+    NEW i = GpItem { gpQuantity(i) <- 1; }
+    NEW i = GpItem { gpQuantity(i) <- 10; }
+    gpTitle() <- 'Pieces';
+    SHOW gpItems NOWAIT {
+        changeListView('i', 'PIVOT');
+        forceUpdate('i');
+        readValuesSent();
+        assertTrue(extraSentInForm('quantity', 'CAPTION') AND extraSentInForm('quantity', 'BACKGROUND') AND valueSentInForm('title'),
+            'a group switched to its pivot was not sent whole: the steps no longer reach what they test');
+
+        gpTitle() <- 'Boxes';
+        forceUpdate('i');
+        readValuesSent();
+        assertTrue(extraSentInForm('quantity', 'CAPTION'), 'a pivot whose rows the server groups was not sent the changed HEADER of its column');
+        assertTrue(valueSentInForm('title'), 'the panel of a pivot whose rows the server groups was not sent the changed value of its property');
+        assertFalse(extraSentInForm('quantity', 'BACKGROUND'), 'the server read again the background of the rows, which a pivot whose rows it groups does not draw');
+    };
+}

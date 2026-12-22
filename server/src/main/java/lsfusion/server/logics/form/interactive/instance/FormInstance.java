@@ -2893,7 +2893,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         }
 
         // since we return null for all not needed props they are not updated (except when keys are updated and we need to resend nulls)
-        if(toDraw != null && toDraw.groupMode != null && !(propertyDraw instanceof PropertyDrawInstance && (toDraw.groupMode.need((PropertyDrawInstance) propertyDraw) || groupUpdated(groupObjects, UPDATED_KEYS))))
+        // what is not read by the rows is updated as ever: a pivot needs the captions of it, the rest (a footer, say) is read for nothing
+        if(toDraw != null && toDraw.groupMode != null && groupObjects.contains(toDraw) && !(propertyDraw instanceof PropertyDrawInstance && (toDraw.groupMode.need((PropertyDrawInstance) propertyDraw) || groupUpdated(groupObjects, UPDATED_KEYS))))
             return false;
 
         return propertyUpdated(propertyObjectInstance, groupObjects, changedProps, hidden);
@@ -3022,7 +3023,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     private void fillChangedReader(PropertyReaderInstance propertyReader, GroupObjectInstance toDraw, MFormChanges result, ImSet<GroupObjectInstance> columnGroupGrids, boolean hidden, boolean update, boolean wasShown, MExclMap<PropertyReaderInstance, ImSet<GroupObjectInstance>> readProperties, ImSet<PropertyDrawInstance> changedDrawProps, ChangedData changedProps, FormInstanceContext context) throws SQLException, SQLHandledException {
-        PropertyObjectInstance<?> drawProperty = propertyReader.getReaderProperty(); // actually in pivot mode we care only for AggrReaderInstance but that gonna be checked in propertyUpdated
+        PropertyObjectInstance<?> drawProperty = propertyReader.getReaderProperty(); // actually in pivot mode of what is read by the rows we care only for AggrReaderInstance but that gonna be checked in propertyUpdated
         if(drawProperty == null)
             return;
 

@@ -21,8 +21,8 @@ import static org.junit.Assert.assertTrue;
 
 // a group's pivot in the web client: what a group in manual update holds back once it is back from its pivot, the pivot
 // of a group whose design hides the XLS export button, a pivot switched on before a row change is answered, PIVOT LAST
-// quantities, quantities with the same caption, a measure with no rows or columns, and columns renamed in a layout of the
-// pivot's own
+// quantities, quantities with the same caption, a measure with no rows or columns, columns renamed in a layout of the
+// pivot's own, and the columns of a pivot whose rows the server groups
 public class UiPivotIT extends UiTest {
 
     private static final String RENDER_ERROR = "An error occurred rendering the PivotTable results.";
@@ -278,6 +278,40 @@ public class UiPivotIT extends UiTest {
     // the names of the pivot's measures, over their values
     private static Locator measures(Locator form) {
         return form.locator(".subtotalouterdiv th.pvtColLabel");
+    }
+
+    // a column whose HEADER changes while the pivot is shown is renamed there at once, also when the server groups the
+    // pivot's rows, which fill a page of the group, and one added then is under its HEADER: the server read nothing of the
+    // columns of such a group but the values it groups by and sums, and the pivot kept the old name, and gave the added one
+    // the property's name on the form, until the form was refreshed or the view switched
+    @Test
+    public void theColumnsOfAPivotTheServerGroupsFollowTheirHeader() throws Exception {
+        String[] periods = seedPeriods();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotGrouped");
+        assertPeriods(form, periods);
+        action(form, "uiPivotRenamePeriods").click();
+        assertPeriods(form, periods[0] + " renamed", periods[1] + " renamed");
+        action(form, "uiPivotAddPeriod").click();
+        assertPeriods(form, periods[0] + " renamed", periods[1] + " renamed", "Added");
+        close(form);
+    }
+
+    // the columns of the pivot per period are these, each under its period's name with the quantity of the three items
+    private static void assertPeriods(Locator form, String... periods) {
+        Locator pivot = form.locator(".subtotalouterdiv");
+        assertThat(cellOf(pivot, "600")).hasCount(periods.length);
+        for (String period : periods)
+            assertThat(pivot.locator("th[title='" + period + "']")).hasCount(1);
+        assertThat(form.getByText(RENDER_ERROR)).hasCount(0);
+    }
+
+    // three items and two periods, the periods under names no other attempt has, as the items
+    private String[] seedPeriods() throws Exception {
+        seed();
+        long id = System.nanoTime();
+        String[] periods = {"May " + id, "June " + id};
+        exec("UiPivot.uiPivotSeedPeriods", periods);
+        return periods;
     }
 
     // an attribute of the pivot named exactly so, in the list of the attributes; the pattern runs in javascript, which
