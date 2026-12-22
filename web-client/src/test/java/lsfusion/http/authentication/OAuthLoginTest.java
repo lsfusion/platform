@@ -144,6 +144,14 @@ public class OAuthLoginTest {
         assertFailed("[authorization_request_not_found] ", "/main?" + OTHER_SERVER + "&x=1", redirect(redirect, session));
     }
 
+    // from the login page OAuthAuthorizeHandler sends to
+    @Test
+    public void aLoginReturnsToTheConsentPageItWasNeededFor() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String state = start(OTHER_SERVER + "&returnTo=/oauth/authorize?client_id=x", session);
+        assertTaken(OTHER, "/oauth/authorize?client_id=x", redirect("code=c&state=" + state, session));
+    }
+
     @Test
     public void theClientsOfAnApplicationServerAreReadOnce() throws Exception {
         for (String server : new String[]{null, OTHER_SERVER, null, OTHER_SERVER})

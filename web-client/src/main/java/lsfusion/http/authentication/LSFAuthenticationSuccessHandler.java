@@ -27,6 +27,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import static lsfusion.base.BaseUtils.nvl;
+
 public class LSFAuthenticationSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private static final String AUTH_SECRET_KEY = "authSecret";
@@ -62,7 +64,7 @@ public class LSFAuthenticationSuccessHandler extends SimpleUrlAuthenticationSucc
         // survives a login session rotation that can drop the session attribute on some servlet
         // containers, which would otherwise bounce the user to the app instead of OAuth consent.
         // Restricted to a local /oauth/authorize path to avoid an open redirect.
-        String returnTo = request.getParameter("returnTo");
+        String returnTo = nvl(LSFOAuth2AuthorizationRequestRepository.getStartRequest(request), request).getParameter("returnTo"); // a login through a provider has it in the request it started with
         if (isValidOAuthReturnTo(returnTo)) {
             getRedirectStrategy().sendRedirect(request, response, returnTo);
             return;
