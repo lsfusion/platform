@@ -419,10 +419,7 @@ public class GFilterConditionView extends FlexPanel implements HasNativeSID {
     // ... and a column's caption, as the table has it now - of the columns a condition can be on
     // (GTableController.getFilterColumns)
     private String getCaption(Column column) {
-        for (Pair<Column, String> filterColumn : rows.getFilterColumns())
-            if (filterColumn.first.equals(column))
-                return filterColumn.second;
-        return null;
+        return column.getCaption(rows.getFilterColumns());
     }
 
     // shown or hidden - by its SHOWIF, with its table - with its caption, a widget apart where its container aligns

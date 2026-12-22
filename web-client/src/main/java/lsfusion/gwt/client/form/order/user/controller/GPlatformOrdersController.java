@@ -34,12 +34,9 @@ public final class GPlatformOrdersController implements GTableController.OrdersE
         List<Pair<Column, String>> columns = rows.getOrderColumns();
         List<Pair<Pair<Column, String>, Boolean>> orders = new ArrayList<>();
         userOrders.forEachOrder((column, ascending) -> {
-            if (!column.property.noSort)
-                for (Pair<Column, String> shown : columns)
-                    if (shown.first.equals(column)) {
-                        orders.add(new Pair<>(shown, ascending));
-                        break;
-                    }
+            String caption = column.property.noSort ? null : column.getCaption(columns);
+            if (caption != null)
+                orders.add(new Pair<>(new Pair<>(column, caption), ascending));
         });
         if (orders.equals(shownOrders))
             return;
@@ -60,11 +57,8 @@ public final class GPlatformOrdersController implements GTableController.OrdersE
     }
     // The server may have hidden the column or sorted by it while the menu was open.
     public void addOrder(Column column) {
-        for (Pair<Column, String> shown : rows.getOrderColumns())
-            if (shown.first.equals(column) && canAddOrder(column)) {
-                changeOrder(column, true);
-                return;
-            }
+        if (canAddOrder(column) && column.getCaption(rows.getOrderColumns()) != null)
+            changeOrder(column, true);
     }
     public void changeOrder(Column column, Boolean ascending) {
         userOrders.changeOrder(column, ascending);
