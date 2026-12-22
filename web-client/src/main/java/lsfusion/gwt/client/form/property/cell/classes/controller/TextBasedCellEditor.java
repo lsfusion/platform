@@ -450,8 +450,10 @@ public abstract class TextBasedCellEditor extends InputBasedCellEditor {
                 editManager.getAsyncValues(query, new AsyncCallback<GFormController.GAsyncResult>() {
                     @Override
                     public void onFailure(Throwable caught) {
-                        if (isThisCellEditor()) //  && suggestBox.isSuggestionListShowing()
+                        if (isThisCellEditor()) { //  && suggestBox.isSuggestionListShowing()
+                            suggestBox.updateDecoration(false);
                             cancelAndFlushDelayed(execTimer);
+                        }
                         resultReceived.set(true);
                     }
 

@@ -256,8 +256,10 @@ public abstract class TextFieldPropertyEditor extends JFormattedTextField implem
 
                     @Override
                     public void failure(Throwable t) {
-                        if (isThisCellEditor()) // suggestBox.comboBox.isPopupVisible()
+                        if (isThisCellEditor()) { // suggestBox.comboBox.isPopupVisible()
+                            suggestBox.updateLoading(false);
                             cancelAndFlushDelayed(execTimer);
+                        }
                     }
                 });
     }
