@@ -14,6 +14,7 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.client.UnsafeNativeLong;
 import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.InputElement;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.Node;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -4951,6 +4952,27 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
     private static native void change(JavaScriptObject drawn) /*-{ drawn.controller.change(); }-*/;
+
+    // the platform draws a logical's value in a filter as a checkbox where a React component draws its cell, which has no
+    // tag then: with none the filter's value failed as it was drawn
+    public void testAFilterOfALogicalAReactComponentDrawsIsACheckbox() {
+        JavaScriptObject restore = installReactView("ReactFlag");
+        try {
+            RowsForm rows = new RowsForm();
+            drawn(rows, GLogicalType.instance, null, null);
+            GFormController controller = rows.controller();
+            rows.qty.customRenderFunction = "ReactFlag"; // the form's own cell of it is not what is checked
+            GDataFilterPropertyValue value = new GDataFilterPropertyValue(new GPropertyFilter(new GFilter(rows.qty), rows.group, GGroupObjectValue.EMPTY, null, GCompare.EQUALS),
+                    controller, changed -> {}, reason -> {});
+            value.updateValue(PValue.getPValue(true));
+            InputElement checkbox = InputBasedCellRenderer.getInputElement(value.getElement());
+            assertEquals("checkbox", checkbox.getType());
+            assertTrue(checkbox.isChecked());
+            value.destroy();
+        } finally {
+            GwtClientUtils.call(restore);
+        }
+    }
 
     // a value typed as a text is not typed in the checkbox the cell has drawn, where editing started with nothing to type
     // in: it is asked in InputDialog

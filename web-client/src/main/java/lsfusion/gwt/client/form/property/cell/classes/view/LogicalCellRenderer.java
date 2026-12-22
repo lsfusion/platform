@@ -15,9 +15,15 @@ public class LogicalCellRenderer extends InputBasedCellRenderer {
         this.threeState = threeState;
     }
 
+    // drawn as a checkbox whatever the tag, which is the cell's: none when a custom renderer draws the cell, a React
+    // component, say, while the platform draws the property's value in a filter
+    @Override
+    protected boolean isTagInput(RendererType rendererType) {
+        return true;
+    }
+
     @Override
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext updateContext) {
-        assert isTagInput(updateContext.getRendererType());
         updateInput(getInputElement(element), value, threeState);
         return false;
     }
