@@ -660,9 +660,10 @@ They work over the view's rows as over the standard grid, with what those rows c
 
 - the toolbar has the buttons that need no table: the filter button, the count of the rows, the export and the manual
   update — not the view type switch, the settings or the sum of a column;
-- the filter panel's conditions can be on the columns the view includes, by their captions, and a new one starts on [the
-  cell a condition is added on](#filter-controls). The panel states them as the group's list, the one a `FILTER` action
-  sets, and the view's rows follow it;
+- the filter panel's conditions can be on the columns the view includes, by their captions — of a property grouped in
+  columns, on those its `SHOWIF` hides too —, and a new one starts on [the cell a condition is added
+  on](#filter-controls). The panel states them as the group's list, the one a `FILTER` action sets, and the view's rows
+  follow it;
 - where the view draws the conditions too — it gets the group's `filters` —, the platform builds no panel: its controls
   and the toolbar's filter button give the [commands over the view's conditions](#custom-filter-panel);
 - the keys of the platform's grid are not there, so the controls open from the toolbar's filter button — the

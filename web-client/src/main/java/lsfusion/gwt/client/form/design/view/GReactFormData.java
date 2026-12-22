@@ -1930,10 +1930,10 @@ public class GReactFormData {
             return null;
         }
         // a platform-drawn column's too: the platform's, which draws its cells - an edit's before the server answers,
-        // as a grid's
+        // as a grid's; none in a column its SHOWIF hides, which is drawn nowhere
         PValue getSelectedValue(GPropertyDraw property, GGroupObjectValue columnKey) {
             PropertyEntry propertyEntry = getPropertyEntry(property);
-            return propertyEntry != null && currentKey != null ? propertyEntry.getValueAt(property, GGroupObjectValue.getFullKey(currentKey, columnKey)) : null;
+            return propertyEntry != null && currentKey != null && propertyEntry.isColumnShown(property, columnKey) ? propertyEntry.getValueAt(property, GGroupObjectValue.getFullKey(currentKey, columnKey)) : null;
         }
         // the entry a property of these rows has on their node, null for none
         PropertyEntry getPropertyEntry(GPropertyDraw property) {
@@ -2712,21 +2712,22 @@ public class GReactFormData {
             return rowsParts.get(property.groupObject).getSelectedValue(property, columnKey);
         }
         public List<Pair<Column, String>> getFilterColumns() {
-            return getColumns(PropertyEntry::isFilterColumn);
+            return getColumns(PropertyEntry::isFilterColumn, entry -> entry.columnKeys);
         }
         public List<Pair<Column, String>> getOrderColumns() {
-            return getColumns(PropertyEntry::isShownColumn);
+            return getColumns(PropertyEntry::isShownColumn, PropertyEntry::getViewColumnKeys);
         }
         // Each group's columns in the form's order - of a property grouped in COLUMNS each column the form shows of it
-        // (getViewColumnKeys) -, with the captions the rows show, as in the platform's grid.
-        private List<Pair<Column, String>> getColumns(Predicate<PropertyEntry> include) {
+        // (getViewColumnKeys), and to filter by one its SHOWIF hides too -, with the captions the rows show, as in the
+        // platform's grid (GTableView.getFilterColumns).
+        private List<Pair<Column, String>> getColumns(Predicate<PropertyEntry> include, Function<PropertyEntry, ArrayList<GGroupObjectValue>> columnKeys) {
             List<Pair<Column, String>> columns = new ArrayList<>();
             for (GGroupObject group : node.groups)
                 for (PropertyEntry entry : rowsParts.get(group).node.properties)
                     if (include.test(entry)) {
                         GPropertyDraw property = entry.property;
                         NativeHashMap<GGroupObjectValue, PValue> captions = property.captionReader != null ? entry.values.get(property.captionReader) : null;
-                        for (GGroupObjectValue columnKey : entry.getViewColumnKeys())
+                        for (GGroupObjectValue columnKey : columnKeys.apply(entry))
                             columns.add(property.getFilterColumn(columnKey, property.getCaption(captions, columnKey)));
                     }
             return columns;

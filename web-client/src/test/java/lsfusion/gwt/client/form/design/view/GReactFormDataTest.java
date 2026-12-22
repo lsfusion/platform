@@ -5860,6 +5860,21 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("changeFilters items quantity=", f.filtersCalls.get(0));
         assertFalse(rows.focusFirstWidget(FocusUtils.Reason.APPLYFILTER)); // the focus is the view's
     }
+    // ... of a property grouped in COLUMNS, each column of it, one its SHOWIF hides too, which can be filtered by and not
+    // sorted by, and whose value starts no condition, as over the platform's table
+    public void testTheRowsReactDrawsGiveAColumnAShowIfHidesToFilterByAlone() {
+        Fixture f = Fixture.withColumns();
+        f.apply(f.kindsDelta(7, 8));
+        f.apply(showIfs(f, null, true, null)); // the column of 8 hidden
+        GTableController rows = f.controllers.gridRows.get(f.group);
+        Pair<Column, String> seven = new Pair<>(new Column(f.perKind, Fixture.kind(7)), "Kind 7"), eight = new Pair<>(new Column(f.perKind, Fixture.kind(8)), "Kind 8");
+        assertTrue(rows.getFilterColumns().containsAll(Arrays.asList(seven, eight)));
+        assertTrue(rows.getOrderColumns().contains(seven));
+        assertFalse(rows.getOrderColumns().contains(eight));
+        f.controller(f.group).updateCurrentKey(f.one);
+        assertEquals(PValue.getPValue(107), rows.getSelectedValue(f.perKind, Fixture.kind(7)));
+        assertNull(rows.getSelectedValue(f.perKind, Fixture.kind(8)));
+    }
     // ... and the filter input controller over them, given to them once it is made, is told by them that they have
     // changed, once per delta, and let go of when the form closes - a group's grid's rows and a tree's alike -, as a
     // table of the platform's does with the one over it (GTableController.update, destroy)
