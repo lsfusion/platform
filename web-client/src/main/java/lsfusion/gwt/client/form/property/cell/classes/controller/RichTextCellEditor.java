@@ -26,7 +26,7 @@ public class RichTextCellEditor extends ARequestValueCellEditor implements Reque
     public void start(EventHandler handler, Element parent, RenderContext renderContext, boolean notFocusable, PValue oldValue) {
         this.oldValue = getEditorValue(parent);
 
-        String value = handler != null ? TextBasedCellEditor.checkStartEvent(handler.event, parent, null) : null;
+        String value = TextBasedCellEditor.checkStartEvent(handler.event, parent, null);
         boolean selectAll = value == null;
 
         if(value == null) {

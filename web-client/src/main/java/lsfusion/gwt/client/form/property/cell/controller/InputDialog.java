@@ -144,8 +144,7 @@ public class InputDialog extends DialogModalWindow implements EditManager {
     }
 
     private void start() {
-        // editors dereference handler.event unconditionally (TextBasedCellEditor.startText, GKeyStroke)
-        EventHandler startHandler = new EventHandler(Event.as(Document.get().createKeyDownEvent(false, false, false, false, 0)));
+        EventHandler startHandler = EventHandler.none();
         if (editor instanceof FileCellEditor) {
             FocusUtils.focus(chooseFileButton.getElement(), FocusUtils.Reason.SHOW);
             // open the chooser at once while the user's click is still fresh; without activation click() would silently

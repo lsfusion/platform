@@ -104,9 +104,9 @@ public class FileCellEditor extends ARequestValueCellEditor implements KeepCellE
 
     @Override
     public void start(EventHandler handler, Element parent, RenderContext renderContext, boolean notFocusable, PValue oldValue) {
-        Event event;
+        Event event = handler.event;
         Widget popupOwnerWidget = renderContext.getPopupOwnerWidget();
-        if(handler != null && GKeyStroke.isDropEvent(event = handler.event)) {
+        if(GKeyStroke.isDropEvent(event)) {
             drop(event, parent, popupOwnerWidget);
         } else {
             click(parent, createFileInputElement(), popupOwnerWidget);

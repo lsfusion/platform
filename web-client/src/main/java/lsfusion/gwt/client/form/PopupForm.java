@@ -31,9 +31,9 @@ public class PopupForm extends EditingForm {
 
         @Override
         public void start(EventHandler handler, Element parent, RenderContext renderContext, boolean notFocusable, PValue oldValue) {
-            Event event;
+            Event event = handler.event;
             parentElement = parent;
-            if(handler != null && DataGrid.isMouseEvent(event = handler.event)) {
+            if(DataGrid.isMouseEvent(event)) {
                 popupElement = Element.as(event.getEventTarget());
             } else {
                 popupElement = parent;

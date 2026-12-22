@@ -4076,7 +4076,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         }
 
         this.cellEditor = cellEditor; // not sure if it should before or after startEditing, but definitely after removeAllChildren, since it leads to blur for example
-        cellEditor.start(handler, element, renderContext, notFocusable, oldValue); //need to be after this.cellEditor = cellEditor, because there is commitEditing in start in LogicalCellEditor
+        cellEditor.start(handler != null ? handler : EventHandler.none(), element, renderContext, notFocusable, oldValue); //need to be after this.cellEditor = cellEditor, because there is commitEditing in start in LogicalCellEditor
 
         FocusUtils.endFocusTransaction();
     }

@@ -4920,6 +4920,38 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // a custom renderer's change with no value starts with no event, and its cell takes the value the change asks for as
+    // after a click: a text typed in the cell, a logical flipped - the editors failed with no event, the form left editing
+    public void testACustomRenderersChangeWithNoValueAsksInItsCell() {
+        customChange(new GStringType(), edits -> {
+            assertTrue(edits.controller.isEditing());
+            assertEquals("text", edits.controller.getEditElement().getFirstChildElement().getAttribute("type"));
+            assertEquals(1, edits.actions.size()); // ... with no error sent to the server
+        });
+        customChange(GLogicalType.instance, edits -> {
+            assertFalse(edits.controller.isEditing());
+            GUserInputResult result = (GUserInputResult) ((ContinueInvocation) edits.actions.get(1)).actionResult;
+            assertTrue(PValue.getBooleanValue(result.getPValue()));
+            edits.answer(1, false);
+        });
+    }
+    private void customChange(GDataType type, Consumer<ChangeServer> check) {
+        JavaScriptObject drawn = installCustomRenderer("changingRenderer");
+        try {
+            changeCell(rows -> {
+                known(rows, null);
+                rows.qty.customRenderFunction = "changingRenderer";
+                drawn(rows, type, null, null);
+            }, (edits, cell) -> change(drawn), (edits, cell) -> {
+                edits.answer(0, true, new GRequestUserInputAction(type, null, false, false, null, null, null));
+                check.accept(edits);
+            });
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "changingRenderer");
+        }
+    }
+    private static native void change(JavaScriptObject drawn) /*-{ drawn.controller.change(); }-*/;
+
     // a value typed as a text is not typed in the checkbox the cell has drawn, where editing started with nothing to type
     // in: it is asked in InputDialog
     public void testACheckboxAsksATextInDialog() {
@@ -5020,6 +5052,13 @@ public class GFormControllerTest extends GWTTestCase {
 
     // the first row's cell of qty, drawn by the platform, changed as a click on it changes it
     private void changeCell(Consumer<RowsForm> set, BiConsumer<ChangeServer, ActionOrPropertyPanelValue> check) {
+        changeCell(set, (edits, cell) -> {
+            EventHandler handler = new EventHandler(Event.as(Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
+            edits.controller.executePropertyEventAction(handler, cell, cell, GEditBindingMap.CHANGE, GEventSource.EDIT, index -> {});
+        }, check);
+    }
+    // ... or as change changes it
+    private void changeCell(Consumer<RowsForm> set, BiConsumer<ChangeServer, ActionOrPropertyPanelValue> change, BiConsumer<ChangeServer, ActionOrPropertyPanelValue> check) {
         RowsForm rows = new RowsForm();
         rows.form.sessionID = "cellChanges" + (++changesForms);
         rows.qty.hasChangeAction = true;
@@ -5031,8 +5070,7 @@ public class GFormControllerTest extends GWTTestCase {
             GPlatformRowsPanelController panel = edits.controller.getRowsPanelController(rows.qty);
             panel.place("i.qty", rows.one, rows.qty, host.getElement());
             ActionOrPropertyPanelValue cell = rowValue(rowRenderer(panel, rows.qty, rows.one));
-            EventHandler handler = new EventHandler(Event.as(Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
-            edits.controller.executePropertyEventAction(handler, cell, cell, GEditBindingMap.CHANGE, GEventSource.EDIT, index -> {});
+            change.accept(edits, cell);
             check.accept(edits, cell);
         } finally {
             if (edits.controller.isEditing())
