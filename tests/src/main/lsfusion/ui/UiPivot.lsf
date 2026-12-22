@@ -7,8 +7,8 @@ REQUIRE System, SystemEvents;
 // (UiPivot.js), the pivot of a group whose design hides the XLS export button, a pivot switched on before a row
 // change is answered, pivots with a PIVOT LAST quantity by a name, a number and a date-time, one with the three of
 // them under the same caption, ones with properties captioned alike, ones with a measure and no rows or columns, one
-// with a layout of its own, and one whose rows the server groups, with a column per period -, and the actions it seeds
-// the items and the periods with
+// with a layout of its own, and two whose rows the server groups, with a column per period and with a PIVOT LAST
+// quantity -, and the actions it seeds the items and the periods with
 
 CLASS UiPivotItem 'Item';
 uiPivotName 'Name' = DATA STRING[50] (UiPivotItem);
@@ -217,6 +217,33 @@ FORM uiPivotGrouped 'Grouped by the server'
     FILTERS uiPivotShown(i)
 ;
 
+// ... and grouped by the kind, the items of 100 and 200 in one row and the one of 300 in another, the quantity taken from
+// the last item by name; the form's actions make the item of 100 the last of all, and add an item of 240 after it, each in
+// a session of its own
+uiPivotKind 'Kind' (UiPivotItem i) = IF uiPivotQuantity(i) < 250 THEN 'Low' ELSE 'High' IF i IS UiPivotItem;
+
+uiPivotMoveLast 'Move' () {
+    NEWSESSION {
+        uiPivotName(UiPivotItem i) <- STRING[50]('X ' + uiPivotName(i)) WHERE uiPivotShown(i) AND uiPivotQuantity(i) = 100;
+        APPLY;
+    }
+}
+
+uiPivotAddLast 'Add' () {
+    NEWSESSION {
+        NEW i = UiPivotItem { uiPivotName(i) <- 'Y'; uiPivotQuantity(i) <- 240; uiPivotShown(i) <- TRUE; }
+        APPLY;
+    }
+}
+
+FORM uiPivotGroupedLast 'Grouped by the server, PIVOT LAST'
+    OBJECTS i = UiPivotItem PIVOT PAGESIZE 3
+    PROPERTIES(i) READONLY uiPivotKind, uiPivotQuantity PIVOT LAST (uiPivotName(i))
+    PROPERTIES() uiPivotMoveLast, uiPivotAddLast
+    FILTERS uiPivotShown(i)
+    PIVOT i ROWS uiPivotKind(i) MEASURES uiPivotQuantity(i)
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -239,6 +266,7 @@ NAVIGATOR {
         NEW uiPivotMeasures;
         NEW uiPivotLayout;
         NEW uiPivotGrouped;
+        NEW uiPivotGroupedLast;
     }
 }
 

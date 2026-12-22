@@ -22,7 +22,7 @@ import static org.junit.Assert.assertTrue;
 // a group's pivot in the web client: what a group in manual update holds back once it is back from its pivot, the pivot
 // of a group whose design hides the XLS export button, a pivot switched on before a row change is answered, PIVOT LAST
 // quantities, quantities with the same caption, a measure with no rows or columns, columns renamed in a layout of the
-// pivot's own, and the columns of a pivot whose rows the server groups
+// pivot's own, and the columns and the PIVOT LAST quantity of a pivot whose rows the server groups
 public class UiPivotIT extends UiTest {
 
     private static final String RENDER_ERROR = "An error occurred rendering the PivotTable results.";
@@ -302,6 +302,31 @@ public class UiPivotIT extends UiTest {
         assertThat(cellOf(pivot, "600")).hasCount(periods.length);
         for (String period : periods)
             assertThat(pivot.locator("th[title='" + period + "']")).hasCount(1);
+        assertThat(form.getByText(RENDER_ERROR)).hasCount(0);
+    }
+
+    // a PIVOT LAST quantity of a pivot the server groups is that of the item now last, in its row and in the total, once an
+    // order changes: the server read again neither the quantity, which had not changed, nor the order, and the pivot kept
+    // the quantity of the item last before until the form was refreshed or the view switched. So it is once an item is
+    // added after all the others: the rows had the right quantities, but the client finds the last of them for the total
+    // by their orders, which the server did not send for the rows grouped anew
+    @Test
+    public void aLastMeasureOfAPivotTheServerGroupsFollowsItsOrder() throws Exception {
+        seed();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotGroupedLast");
+        assertLast(form, "300", "300", "200");
+        action(form, "uiPivotMoveLast").click();
+        assertLast(form, "100", "300", "100");
+        action(form, "uiPivotAddLast").click();
+        assertLast(form, "240", "300", "240");
+        close(form);
+    }
+
+    // the total of the pivot and its quantities of the high and the low items are these, each by the last item of its own
+    private static void assertLast(Locator form, String... quantities) {
+        Locator pivot = form.locator(".subtotalouterdiv");
+        assertThat(pivot.locator("th.pvtRowLabel")).hasText(new String[]{"High", "Low"});
+        assertThat(pivot.locator("td")).hasText(quantities);
         assertThat(form.getByText(RENDER_ERROR)).hasCount(0);
     }
 

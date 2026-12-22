@@ -37,3 +37,48 @@ testAGroupedPivotIsSentWhatItDraws 'A pivot whose rows the server groups is sent
         assertFalse(extraSentInForm('quantity', 'BACKGROUND'), 'the server read again the background of the rows, which a pivot whose rows it groups does not draw');
     };
 }
+
+// ... with a column of PIVOT LAST the server sends the value of the last row of each group, and the orders that make it the
+// last, for the client to find the last of the groups by, for the totals. Before the fix it took no notice of a changed
+// order, and sent the values of groups read again, or of a column aggregated later, without the orders: the pivot kept the
+// value of a row that was no longer the last, and its totals were wrong, until the form was refreshed or the view switched
+gpKind 'Kind' = DATA STRING[20] (GpItem);
+gpDay 'Day' = DATA INTEGER (GpItem);
+gpNumber 'Number' = DATA INTEGER (GpItem);
+
+FORM gpLastItems 'Last items'
+    OBJECTS i = GpItem PAGESIZE 2
+    PROPERTIES(i) READONLY kind = gpKind, day = gpDay, quantity = gpQuantity PIVOT LAST (gpDay(i), gpNumber(i))
+;
+
+assertLastSent (STRING step) {
+    readValuesSent();
+    assertTrue(valueSentInForm('quantity') AND extraSentInForm('quantity', 'LAST0') AND extraSentInForm('quantity', 'LAST1'),
+        'a pivot whose rows the server groups was not sent its PIVOT LAST column with its orders: ' + step);
+}
+
+testAGroupedPivotIsSentItsLastRows 'A pivot whose rows the server groups is sent a PIVOT LAST column with its orders once it aggregates it, an order changes or the rows are grouped anew, and without them once its values change' () {
+    NEW i = GpItem { gpKind(i) <- 'Fruit'; gpQuantity(i) <- 1; gpDay(i) <- 1; gpNumber(i) <- 1; }
+    NEW i = GpItem { gpKind(i) <- 'Fruit'; gpQuantity(i) <- 10; gpDay(i) <- 2; gpNumber(i) <- 2; }
+    SHOW gpLastItems NOWAIT {
+        changeListView('i', 'PIVOT');
+        changePivotGroups('i', 'kind', NULL);
+        readShown();
+        assertTrue((GROUP SUM 1 IF shownInForm(GpItem i)) = 1, 'the server did not group the rows of a pivot: the steps no longer reach what they test');
+
+        changePivotGroups('i', 'kind', 'quantity');
+        assertLastSent('the column aggregated');
+
+        gpQuantity(GpItem i) <- gpQuantity(i) + 1 WHERE i IS GpItem;
+        readValuesSent();
+        assertTrue(valueSentInForm('quantity'), 'a pivot whose rows the server groups was not sent the changed values of its PIVOT LAST column');
+        assertFalse(extraSentInForm('quantity', 'LAST0') OR extraSentInForm('quantity', 'LAST1'), 'the server read the orders of PIVOT LAST again for changed values');
+
+        gpDay(GpItem i) <- 3 WHERE gpDay(i) = 1;
+        assertLastSent('its first order changed');
+        gpNumber(GpItem i) <- 3 WHERE gpNumber(i) = 1;
+        assertLastSent('its second order changed');
+        changePivotGroups('i', 'day', 'quantity');
+        assertLastSent('the rows grouped by another column');
+    };
+}

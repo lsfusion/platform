@@ -27,7 +27,7 @@ import java.util.Set;
 // opened with no client never does it by itself. A property the client does not show - on a page its tab strip does not
 // show, in a collapsed container - is not read: the answer only says it is hidden. Each property of the form is marked in
 // valueSentInForm by its name in the form, and in extraSentInForm with each extra - its caption, footer, background, ... -
-// the answer carries of it
+// and each order of its PIVOT LAST - LAST0, LAST1, ... - the answer carries of it
 public class ReadValuesSentAction extends InternalAction {
 
     public ReadValuesSentAction(ScriptingLogicsModule LM, ValueClass... classes) {
@@ -55,8 +55,14 @@ public class ReadValuesSentAction extends InternalAction {
             sent.change(values.contains(property) ? true : null, context, new DataObject(property.getSID()));
 
         ImMap<PropertyReaderInstance, ?> readers = (ImMap<PropertyReaderInstance, ?>) ReflectionUtils.getPrivateFieldValue(changes, "properties");
-        for (PropertyReaderInstance reader : readers.keyIt())
+        for (PropertyReaderInstance reader : readers.keyIt()) {
+            String extra = null;
             if (reader instanceof PropertyDrawInstance.ExtraReaderInstance)
-                extraSent.change(true, context, new DataObject(reader.getPropertyDraw().getSID()), new DataObject(((PropertyDrawInstance<?>.ExtraReaderInstance) reader).getType().name()));
+                extra = ((PropertyDrawInstance<?>.ExtraReaderInstance) reader).getType().name();
+            else if (reader instanceof PropertyDrawInstance.LastReaderInstance)
+                extra = "LAST" + ((PropertyDrawInstance<?>.LastReaderInstance) reader).index;
+            if (extra != null)
+                extraSent.change(true, context, new DataObject(reader.getPropertyDraw().getSID()), new DataObject(extra));
+        }
     }
 }

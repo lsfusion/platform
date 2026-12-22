@@ -2879,6 +2879,9 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     private boolean propertyUpdated(PropertyReaderInstance propertyDraw, GroupObjectInstance toDraw, PropertyObjectInstance propertyObjectInstance, ImSet<GroupObjectInstance> groupObjects, ImSet<PropertyDrawInstance> changedDrawProps, ChangedData changedProps, boolean hidden, FormInstanceContext context) throws SQLException, SQLHandledException {
+        if (propertyDraw instanceof AggrReaderInstance) // an order of PIVOT LAST is needed along with the property it is of
+            propertyDraw = ((AggrReaderInstance) propertyDraw).getAggrProperty();
+
         if (propertyDraw instanceof PropertyDrawInstance) {
             if (changedDrawProps.contains((PropertyDrawInstance) propertyDraw))
                 return true;
@@ -2896,6 +2899,12 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         // what is not read by the rows is updated as ever: a pivot needs the captions of it, the rest (a footer, say) is read for nothing
         if(toDraw != null && toDraw.groupMode != null && groupObjects.contains(toDraw) && !(propertyDraw instanceof PropertyDrawInstance && (toDraw.groupMode.need((PropertyDrawInstance) propertyDraw) || groupUpdated(groupObjects, UPDATED_KEYS))))
             return false;
+
+        // with any of the orders of PIVOT LAST changed the last row of a group can be another one, and the value and all the orders with it
+        if(toDraw != null && toDraw.groupMode != null && propertyDraw instanceof PropertyDrawInstance)
+            for(PropertyObjectInstance<?> order : ((PropertyDrawInstance<?>) propertyDraw).propertiesAggrLast)
+                if(propertyUpdated(order, groupObjects, changedProps, hidden))
+                    return true;
 
         return propertyUpdated(propertyObjectInstance, groupObjects, changedProps, hidden);
     }
