@@ -54,7 +54,8 @@ contract. **R4** A container is the union of its parts.
 
 Tests: **T1** Tests use the existing API. **T2** A mirror has a parity test.
 
-Commits: **K1** One concern per commit. **K2** Each commit shows the final form of what it adds. **K3** Minimal diff.
+Commits: **K1** One concern per commit; wherever possible, first the refactorings, with no change of behaviour, then the
+functionality. **K2** Each commit shows the final form of what it adds. **K3** Minimal diff.
 
 ## Do it the platform's way
 
@@ -655,17 +656,21 @@ by value, its exceptions listed with their reasons.
 
 ## Commits
 
-### K1. One concern per commit
+### K1. One concern per commit, refactorings first
 
-A refactoring is a commit of its own, before the change that needs it, and changes no behaviour. A pre-existing bug met
-on the way is a commit of its own, with its test; so is platform support a feature needs. Fixes of one shape at several
-places are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its own.
+Wherever possible, a change starts with the refactorings it needs (code moved, extracted, renamed or generalized for
+what follows), in commits of their own that change no behaviour; the functionality comes only after them. A pre-existing
+bug met on the way is a commit of its own, with its test; so is platform support a feature needs. Fixes of one shape at
+several places are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its
+own.
 
-*Why:* a reviewer reads a series commit by commit, to see how the design is built.
+*Why:* a reviewer reads a series commit by commit, to see how the design is built; in a diff that also moves or renames
+code, a change of behaviour is easy to miss.
 
-*Example:* `bfc476180d` (the database ensured by a start task of its own, no change of behaviour) comes before
-`754929a6fb`, which needs it. `90c44c6460` — profiling each request of a batch by its kind, and logging the batch with
-each request's arguments, is a commit of its own after `a3c425faa5`, which made the batch.
+*Example:* `319a6f6b3d` (the conversion of an OAuth login moved from a filter into the handler of a successful login, no
+change of behaviour) comes before `01f83ca300`, which isolates the logins per application server. `90c44c6460` —
+profiling each request of a batch by its kind, and logging the batch with each request's arguments, is a commit of its
+own after `a3c425faa5`, which made the batch.
 
 ### K2. Each commit shows the final form of what it adds
 
