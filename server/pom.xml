@@ -236,6 +236,12 @@
             <groupId>org.apache.httpcomponents.client5</groupId>
             <artifactId>httpclient5</artifactId>
         </dependency>
+        <!-- only for the UnicodeSet of LDAPAuthenticationService.isVisiblyValid (letters, digits, punctuation, spaces).
+             Character.getType gives the same set, but by the Unicode version of the running JDK: on JDK 25 (Unicode 16,
+             as ICU 77) the check gives the same result for every character, while older JDKs reject what later Unicode
+             versions added (JDK 21 - 11 BMP characters, JDK 8/11 - hundreds, among them Georgian Mtavruli and recent
+             CJK ideographs), and such an LDAP attribute would stop being saved. So replace it with the JDK once the
+             minimal Java is 25; the version in dependencyManagement stays for web-client's GraalJS -->
         <dependency>
             <groupId>com.ibm.icu</groupId>
             <artifactId>icu4j</artifactId>
