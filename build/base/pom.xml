@@ -245,18 +245,7 @@
     <!-- DEPENDENCY VERSIONS -->
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <groupId>com.google.guava</groupId>
-                <artifactId>guava</artifactId>
-                <version>${google.guava.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.postgresql</groupId>
-                <artifactId>postgresql</artifactId>
-                <version>${postgresql.version}</version>
-            </dependency>
-
-            <!-- Platform modules -->
+            <!-- Platform modules only, libraries go to platform-base: logics inherit this list, so a library here would replace the one their server is built with -->
             <dependency>
                 <groupId>lsfusion.platform</groupId>
                 <artifactId>logics</artifactId>

@@ -675,3 +675,18 @@ What an upgrading application can notice:
   `TRUE` before, fails with `'Y' is not a logical: true or false is required`. Such a field can be
   imported into a string property and converted.
 - `0` and `"false"` are imported into a `BOOLEAN` as `NULL`, where they were `TRUE`.
+
+### Versions of guava and the PostgreSQL driver are not inherited from the parent `pom.xml`
+
+The parent `lsfusion.platform.build:logics` no longer sets the versions of `com.google.guava:guava`
+and `org.postgresql:postgresql`: an application gets them, like the other libraries of the platform,
+in the versions its server is built with.
+
+What an upgrading application can notice:
+
+- A `pom.xml` that declares one of the two without a version stops building with
+  `'dependencies.dependency.version' for com.google.guava:guava:jar is missing`. The fix is to drop
+  the declaration, since the server brings the library, or to give the version - the platform's own
+  are `${google.guava.version}` and `${postgresql.version}`.
+- A library of the application that brings a guava of its own can now decide its version, which
+  `mvn dependency:tree` shows. Declaring guava with a version settles it.
