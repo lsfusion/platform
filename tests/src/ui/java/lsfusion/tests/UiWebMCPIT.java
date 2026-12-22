@@ -1065,6 +1065,42 @@ public class UiWebMCPIT extends UiTest {
         }
     }
 
+    // a property grouped in COLUMNS is named with its column, `column` last, beside the row - its key as the form's
+    // state gives it, or its objects' values -: getValues suggests the values of that column (of a text: a lookup of
+    // values reads them as text), changeProperty changes the cell of the row in that column alone; with no column both
+    // are refused, saying how a column is named
+    @Test
+    public void aMethodNamesTheColumnOfAPropertyInColumns() throws Exception {
+        String s = String.valueOf(System.nanoTime());
+        exec("UiReactColumns.uiRcSeed", s);
+        loadWithAgent();
+        Locator form = open("UiReactColumns.uiRc", "UiReactColumns.uiRcBoard");
+        assertThat(form.locator(".ui-rc-caption")).hasText(new String[] {s + "-A", s + "-B"});
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-1", s + "-2"}); // the first row the current one
+        String groups = "{\"form\":{},\"state\":{\"groups\":[\"i\"]}}", items = "answer => JSON.stringify(answer.groups.i.";
+        String a = state(groups, items + "properties.qty.columns[0].key)"),
+                b = state(groups, items + "properties.qty.columns[1].objectValues)"),
+                second = state(groups, items + "rows[1].key)");
+        String values = "{\"property\":\"i.label\",\"value\":\"\",\"options\":{\"mode\":\"values\"}";
+        String suggested = "answer => JSON.stringify(answer.result.map(value => value.rawString).sort())";
+        assertEquals("[\"L11\",\"L21\"]", call(CLIENT_TOOL, formMethod("getValues", values + ",\"column\":" + a + "}"), suggested));
+        assertEquals("[\"L12\",\"L22\"]", call(CLIENT_TOOL, formMethod("getValues", values + ",\"column\":" + b + "}"), suggested));
+
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.qty\",\"row\":" + second + ",\"value\":55,\"column\":" + b + "}"));
+        check("UiReactColumns.uiRcCheckQty", s + "-2", s + "-B", "55");
+        check("UiReactColumns.uiRcCheckQty", s + "-2", s + "-A", "21");
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-B", "12");
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.qty\",\"value\":33,\"column\":" + a + "}")); // the current row's
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-A", "33");
+
+        String error = CLIENT_TOOL + " error: ";
+        for (String[] refused : new String[][] {{"getValues", values + "}", "label"}, {"changeProperty", "{\"property\":\"i.qty\",\"value\":1}", "qty"}}) {
+            String refusal = callForm(refused[0], refused[1]);
+            assertTrue(refusal, refusal.startsWith(error) && refusal.contains("'" + refused[2] + "' is grouped in columns: name the column"));
+        }
+        close(form);
+    }
+
     // ... and a row a React view draws, which has the key in its rows: the tool finds it among the rows the form has,
     // whoever draws them
     @Test

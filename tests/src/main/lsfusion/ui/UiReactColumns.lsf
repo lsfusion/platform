@@ -17,6 +17,7 @@ uiRcKindHidden = DATA LOCAL NESTED BOOLEAN (UiRcKind); // the SHOWIF of a column
 
 uiRcQty 'Qty' = DATA INTEGER (UiRcItem, UiRcKind);
 uiRcNote 'Note' = DATA INTEGER (UiRcItem, UiRcKind);
+uiRcLabel 'Label' = DATA STRING[40] (UiRcItem, UiRcKind); // a text by column, whose values the page's tool looks up
 uiRcSuffix = DATA STRING[50] ();
 
 uiRcHideA 'Hide A' () { uiRcKindHidden(UiRcKind k) <- TRUE WHERE uiRcKindName(k) == uiRcSuffix() + '-A'; }
@@ -32,6 +33,7 @@ FORM uiRcBoard 'Columns'
     PROPERTIES(i, k) qty = uiRcQty COLUMNS (k) HEADER uiRcKindName(k) SHOWIF NOT uiRcKindHidden(k) APPLY
     PROPERTIES(i, k) note = uiRcNote NOCUSTOM COLUMNS (k) APPLY
     PROPERTIES(i, k) stamp = uiRcNote NOCUSTOM COLUMNS (k) ON CHANGE { uiRcNote(i, k) <- 999; APPLY; }
+    PROPERTIES(i, k) label = uiRcLabel COLUMNS (k)
     PROPERTIES() uiRcHideA
     FILTERS uiRcShown(i)
     ORDERS name
@@ -54,7 +56,8 @@ NAVIGATOR {
     }
 }
 
-// two items and two kinds, A and B: the quantity of item n in A is n1, in B n2, its note 100 more
+// two items and two kinds, A and B: the quantity of item n in A is n1, in B n2, its note 100 more, its label L and the
+// quantity
 uiRcSeed (STRING[50] suffix) {
     uiRcShown(UiRcItem i) <- NULL;
     uiRcKindShown(UiRcKind k) <- NULL;
@@ -69,6 +72,7 @@ uiRcSeed (STRING[50] suffix) {
     FOR uiRcShown(UiRcItem i) AND uiRcKindShown(UiRcKind k) DO {
         uiRcQty(i, k) <- (IF uiRcName(i) == suffix + '-1' THEN 10 ELSE 20) + (IF uiRcKindName(k) == suffix + '-A' THEN 1 ELSE 2);
         uiRcNote(i, k) <- 100 + uiRcQty(i, k);
+        uiRcLabel(i, k) <- 'L' + STRING(uiRcQty(i, k));
     }
     APPLY;
 }
