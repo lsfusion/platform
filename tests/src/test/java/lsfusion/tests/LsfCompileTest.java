@@ -51,7 +51,10 @@ public class LsfCompileTest {
     @Parameterized.Parameters(name = "{0}")
     public static Collection<Object[]> corpus() throws IOException {
         List<Object[]> cases = new ArrayList<>();
-        cases.add(new Object[]{"ok", compile("ok", "/ok/*"), null});
+        cases.add(new Object[]{"ok", compile("ok", "logics.includePaths=/ok/*"), null});
+        // no module of the corpus : a server that cannot even create its Spring context, here because its port is no
+        // number, has to end a dryRun with a failure too, not with the exit code of a logic that compiled
+        cases.add(new Object[]{"brokenContext", compile("brokenContext", "rmi.port=abc"), Collections.singletonList("Error creating logics instance")});
 
         Path fail = BASE.resolve("compile/fail");
         try (Stream<Path> modules = Files.walk(fail)) {
@@ -61,7 +64,7 @@ public class LsfCompileTest {
                 String file = fail.relativize(module).toString().replace('\\', '/');
                 String name = file.substring(0, file.length() - ".lsf".length()); // the case is the .lsf and its .expected together
                 String includePaths = "/fail/" + file + (Files.isDirectory(fail.resolve(name)) ? ";/fail/" + name + "/*" : "");
-                cases.add(new Object[]{"fail/" + name, compile("fail/" + name, includePaths), expectedLines(fail.resolve(name + ".expected"))});
+                cases.add(new Object[]{"fail/" + name, compile("fail/" + name, "logics.includePaths=" + includePaths), expectedLines(fail.resolve(name + ".expected"))});
             }
         }
         return cases;
@@ -83,10 +86,10 @@ public class LsfCompileTest {
         return BASE.resolve("target/compile-" + name.replace('/', '-') + ".log");
     }
 
-    private static Future<Integer> compile(String name, String includePaths) {
+    private static Future<Integer> compile(String name, String setting) {
         return SERVERS.submit(() -> {
             Process server = TestServer.start(TestServer.classPath(BASE.resolve("compile")), log(name), JVM_OPTIONS,
-                    "settings.dryRun=true", "logics.includePaths=" + includePaths);
+                    "settings.dryRun=true", setting);
             if (!server.waitFor(10, TimeUnit.MINUTES)) { // a compiler that loops would hold the build until someone stops it
                 server.destroyForcibly();
                 return null;
