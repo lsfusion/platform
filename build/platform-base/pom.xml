@@ -93,7 +93,6 @@
 
         <gwt.log.version>3.3.2</gwt.log.version>
         <gwt.dnd.version>3.3.4</gwt.dnd.version>
-        <gin.version>2.1.2</gin.version>
         <gwt.dispatch.version>1.2.0</gwt.dispatch.version>
         <moxieapps.gwt.uploader.version>1.1.0</moxieapps.gwt.uploader.version>
         <gwt.selection.version>1.1</gwt.selection.version>
@@ -605,11 +604,6 @@
                 <groupId>javax.ejb</groupId>
                 <artifactId>javax.ejb-api</artifactId>
                 <version>${javax.ejb.api.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.google.gwt.inject</groupId>
-                <artifactId>gin</artifactId>
-                <version>${gin.version}</version>
             </dependency>
             <dependency>
                 <groupId>net.customware.gwt.dispatch</groupId>

@@ -70,8 +70,6 @@
 
     <!-- - - - - - - - - - - BASE - - - - - - - - - - - - - - - - -->
 
-    <!-- GIN configuration -->
-    <inherits name="com.google.gwt.inject.Inject"/>
     <inherits name="net.customware.gwt.dispatch.Dispatch"/>
     <inherits name="com.bfr.client.Selection"/>
 
