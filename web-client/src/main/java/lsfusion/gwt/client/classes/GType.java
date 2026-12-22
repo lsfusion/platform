@@ -35,6 +35,11 @@ public abstract class GType implements Serializable {
     public RequestValueCellEditor createCellEditor(EditManager editManager, GPropertyDraw editProperty, GInputList inputList, GInputListAction[] inputListActions, EditContext editContext, boolean multipleInput) {
         return null;
     }
+    // whether the cell can take the type's editor, by the inputs of the two types, whatever DESIGN has set for the cell;
+    // where it can not, the value is asked in the input dialog, which draws the editor itself (GFormActionDispatcher)
+    public boolean canEditIn(EditContext editContext) {
+        return getValueInputType().canEditIn(editContext.getProperty().getRenderType(editContext.getRendererType()).getValueInputType());
+    }
 
     public GSize getValueWidth(GFont font, GPropertyDraw propertyDraw, boolean needNotNull, boolean globalCaptionIsDrawn) {
         if(propertyDraw.charWidth != -1)

@@ -25,4 +25,8 @@ public class GRichTextType extends GTextType {
     public RequestValueCellEditor createCellEditor(EditManager editManager, GPropertyDraw editProperty, GInputList inputList, GInputListAction[] inputListActions, EditContext editContext, boolean multipleInput) {
         return new RichTextCellEditor(editManager, editProperty);
     }
+    @Override
+    public boolean canEditIn(EditContext editContext) { // edited in the Quill its renderer has drawn, not in a text area
+        return editContext.getProperty().getCellRenderer(editContext.getRendererType()) instanceof RichTextCellRenderer;
+    }
 }

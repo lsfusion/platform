@@ -129,10 +129,10 @@ public class GFormActionDispatcher extends GwtActionDispatcher {
     public Object execute(GRequestUserInputAction action) {
         // an input asks for its value in the cell the change asking for it was made in; what is no such change - a view's
         // call, a key of what a React view draws, a form's event - has no cell, so the user is asked in a modal dialog
-        // hosting the editor of the input's type. A cell's file input whose answer arrived after transient user
-        // activation expired also goes to the dialog: FileCellEditor clicks a detached <input type="file">, which
-        // browsers ignore without activation, leaving the form stuck in editing with no way out
-        if (editContext == null || (action.readType instanceof GFileType && !GwtClientUtils.hasUserActivation()))
+        // hosting the editor of the input's type. So it is where the cell can not take that editor (GType.canEditIn), and
+        // for a file input whose answer arrived after transient user activation expired: FileCellEditor clicks a detached
+        // <input type="file">, which browsers ignore without activation, leaving the form stuck in editing with no way out
+        if (editContext == null || !action.readType.canEditIn(editContext) || (action.readType instanceof GFileType && !GwtClientUtils.hasUserActivation()))
             return requestUserInput(action, form::getInputAsyncValues);
         return executeAsyncResult(onResult -> {
             // we'll be optimists and assume that this value will stay

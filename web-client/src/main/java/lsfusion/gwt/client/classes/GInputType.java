@@ -33,6 +33,17 @@ public class GInputType implements Serializable {
         return name.equals("checkbox");
     }
 
+    // whether a value is typed in it, as most types' are, and not picked, as in a checkbox or a color's palette
+    public boolean isTyped() {
+        return !isLogical() && !name.equals("color");
+    }
+
+    // whether what is edited in an input of this type can be in one of the other: a line of text wherever a value is typed,
+    // a checkbox's, a palette's and a text area's only in one of their own
+    public boolean canEditIn(GInputType inputType) {
+        return name.equals(inputType.name) || isTyped() && inputType.isTyped() && !isMultilineText();
+    }
+
     public boolean isYear() {
         return name.equals("year");
     }

@@ -27,8 +27,57 @@ uiInputAskFileSlow 'Ask file after delay' () {
     APPLY;
 }
 
+// a value whose editor edits what the cell of its class has drawn - a checkbox, a rich text -, asked by a button: known to
+// the client ahead, and as the action runs
+uiInputAskBoolean 'Ask boolean' () {
+    INPUT b = BOOLEAN DO {
+        uiInputAnswer() <- (IF b THEN 'yes' ELSE 'no');
+        APPLY;
+    }
+}
+
+uiInputAskBooleanLater 'Ask boolean as it runs' () {
+    uiInputAskFileSlowFlag() <- TRUE;
+    IF uiInputAskFileSlowFlag() THEN
+        uiInputAskBoolean();
+}
+
+uiInputAskRich 'Ask rich text' () {
+    INPUT r = RICHTEXT DO {
+        uiInputAnswer() <- STRING[100](r);
+        APPLY;
+    }
+}
+
+// a value asked in a cell with an input of another kind: a text by a checkbox, a color by a number, a color and a text of
+// several lines by a button
+uiInputChecked 'Checked' = DATA BOOLEAN ();
+uiInputNumber 'Number' = DATA INTEGER ();
+
+uiInputForget 'Forget the answer' () {
+    uiInputAnswer() <- 'none';
+    APPLY;
+}
+
+uiInputColor 'Ask color' () {
+    INPUT c = COLOR DO {
+        uiInputAnswer() <- IF c = RGB(255, 0, 0) THEN 'red' ELSE 'another color';
+        APPLY;
+    }
+}
+
+uiInputText 'Ask text' () {
+    INPUT t = TEXT DO {
+        uiInputAnswer() <- STRING[100](replace(t, '\n', '|'));
+        APPLY;
+    }
+}
+
 FORM uiInputDialog 'Input dialog'
-    PROPERTIES() uiInputAsk, uiInputAskFileSlow
+    PROPERTIES() uiInputAsk, uiInputAskFileSlow, uiInputAskBoolean, uiInputAskBooleanLater, uiInputAskRich,
+        uiInputForget, uiInputColor, uiInputText
+    PROPERTIES() uiInputChecked ON CHANGE uiInputAsk(),
+        uiInputNumber ON CHANGE uiInputColor()
 ;
 
 NAVIGATOR {

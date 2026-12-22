@@ -1,10 +1,14 @@
 package lsfusion.gwt.client.form.controller;
 
 import com.google.gwt.dom.client.Document;
+import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GColorType;
+import lsfusion.gwt.client.classes.data.GTextType;
 import lsfusion.gwt.client.form.filter.user.controller.GFilterInputController;
 import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.form.filter.user.controller.GPlatformFilterController;
 import lsfusion.gwt.client.form.filter.user.controller.GPlatformFilterInputController;
+import lsfusion.gwt.client.form.property.cell.classes.view.InputBasedCellRenderer;
 import lsfusion.gwt.client.view.MainFrame;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.Scheduler;
@@ -54,11 +58,14 @@ import lsfusion.gwt.client.classes.GActionType;
 import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
+import lsfusion.gwt.client.classes.data.GDataType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GLongType;
+import lsfusion.gwt.client.classes.data.GRichTextType;
+import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GStringType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.action.GAction;
@@ -224,6 +231,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import static lsfusion.gwt.client.GFormChanges.GPropertyReadType.DRAW;
@@ -4853,6 +4861,194 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // an editor that edits what its type's renderer has drawn - a logical's checkbox - has none in a cell of another type
+    // (an integer's here, as in an action's button): the input is asked in InputDialog and not answered unasked, whether
+    // the server asks for it as the change runs or the client knows of it ahead
+    public void testACellOfAnotherTypeAsksALogicalInDialog() {
+        for (boolean known : new boolean[] {false, true})
+            changeCell(rows -> known(rows, known ? GLogicalType.instance : null), (edits, cell) -> {
+                assertTrue(edits.actions.get(0) instanceof ExecuteEventAction);
+                assertNull(((ExecuteEventAction) edits.actions.get(0)).pushAsyncResults[0]);
+
+                edits.answer(0, true, new GRequestUserInputAction(GLogicalType.instance, null, false, false, null, null, null));
+                assertEquals(1, edits.actions.size()); // asked, not answered
+                assertFalse(edits.controller.isEditing());
+                toggleInputDialog();
+                assertTrue(clickModalButton(ClientMessages.Instance.get().ok()));
+                assertEquals(2, edits.actions.size());
+                GUserInputResult result = (GUserInputResult) ((ContinueInvocation) edits.actions.get(1)).actionResult;
+                assertFalse(result.isCanceled());
+                assertTrue(PValue.getBooleanValue(result.getPValue()));
+                edits.answer(1, false);
+            });
+    }
+
+    // ... and a rich text's, which edits the Quill its renderer has drawn: started in a cell with none - a text's too, whose
+    // input is of the same type - it failed, the form left editing
+    public void testACellOfAnotherTypeDoesNotEditARichTextInIt() {
+        for (GType cellType : new GType[] {GIntegerType.instance, new GTextType()})
+            changeCell(rows -> {
+                known(rows, new GRichTextType());
+                drawn(rows, cellType, null, null);
+            }, (edits, cell) -> {
+                assertFalse(edits.controller.isEditing());
+                assertEquals(1, edits.actions.size());
+                assertNull(((ExecuteEventAction) edits.actions.get(0)).pushAsyncResults[0]);
+                edits.answer(0, false); // a request left running keeps the page blocked, for the next tests' clicks too
+            });
+    }
+
+    // ... while a logical a custom renderer draws is flipped where it is, as a checkbox is: no dialog, its drawing kept
+    public void testALogicalACustomRendererDrawsIsFlippedInItsCell() {
+        JavaScriptObject drawn = installCustomRenderer("customLogicalRenderer");
+        try {
+            changeCell(rows -> {
+                known(rows, GLogicalType.instance);
+                rows.qty.valueType = rows.qty.cellType = GLogicalType.instance;
+                rows.qty.customRenderFunction = "customLogicalRenderer";
+                rows.deliver(new Serializable[] {null, null}, rows.qty);
+            }, (edits, cell) -> {
+                assertFalse(edits.controller.isEditing());
+                assertFalse(cleared(drawn)); // its drawing kept
+                assertEquals(0, RootPanel.get().getElement().getElementsByTagName("input").getLength());
+                GPushAsyncInput pushed = (GPushAsyncInput) ((ExecuteEventAction) edits.actions.get(0)).pushAsyncResults[0];
+                assertTrue(PValue.getBooleanValue(pushed.result.getPValue()));
+                edits.answer(0, false);
+            });
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "customLogicalRenderer");
+        }
+    }
+
+    // a value typed as a text is not typed in the checkbox the cell has drawn, where editing started with nothing to type
+    // in: it is asked in InputDialog
+    public void testACheckboxAsksATextInDialog() {
+        for (boolean known : new boolean[] {false, true})
+            changeCell(rows -> {
+                known(rows, known ? new GStringType() : null);
+                drawn(rows, GLogicalType.instance, "input", null);
+            }, (edits, cell) -> {
+                edits.answer(0, true, new GRequestUserInputAction(new GStringType(), null, false, false, null, null, null));
+                assertFalse(edits.controller.isEditing());
+                assertTrue(enterInInputDialog("reason", ClientMessages.Instance.get().ok()));
+                GUserInputResult result = (GUserInputResult) ((ContinueInvocation) edits.actions.get(1)).actionResult;
+                assertEquals("reason", PValue.getStringValue(result.getPValue()));
+                edits.answer(1, false);
+            });
+    }
+
+    // ... nor is any value entered in an input it can not be: a text in a palette, a color or a text of several lines in one
+    // line, whether the cell has drawn it or is to
+    public void testACellWithAnInputOfAnotherKindAsksInDialog() {
+        checkAskedInDialog(GColorType.instance, new GStringType());
+        checkAskedInDialog(new GStringType(), GColorType.instance);
+        checkAskedInDialog(GIntegerType.instance, GColorType.instance);
+        checkAskedInDialog(new GStringType(), new GTextType());
+        checkAskedInDialog(GActionType.instance, GColorType.instance);
+        checkAskedInDialog(GActionType.instance, new GTextType());
+        checkAskedInDialog(GLogicalType.instance, new GCustomStaticFormatFileType()); // chosen in the system's dialog, over this one
+    }
+    private void checkAskedInDialog(GType cellType, GDataType asked) {
+        for (String tag : new String[] {null, "input"})
+            if (tag == null || cellType != GActionType.instance)
+                changeCell(rows -> {
+                    known(rows, asked);
+                    drawn(rows, cellType, tag, null);
+                }, (edits, cell) -> {
+                    assertFalse(edits.controller.isEditing());
+                    edits.answer(0, true, new GRequestUserInputAction(asked, null, false, false, null, null, null));
+                    assertFalse(edits.controller.isEditing());
+                    assertTrue(clickModalButton(ClientMessages.Instance.get().cancel()));
+                    edits.answer(1, false);
+                });
+    }
+
+    // ... while a line of text is typed in the cell where its input is typed in, DESIGN's and echo symbols' too, and a custom
+    // editor extends it whatever is asked
+    public void testACellWithAnInputTypedInAsksInIt() {
+        assertEquals("text", inputDrawnFor(GActionType.instance, null, new GStringType()));
+        assertEquals("textarea", inputDrawnFor(new GTextType(), null, new GStringType()));
+
+        assertEquals("email", inputDrawnFor(new GStringType(), "email", new GStringType()));
+        assertEquals("color", inputDrawnFor(new GStringType(), "color", new GStringType()));
+        assertEquals("text", inputDrawnFor(GJSONType.instance, "text", GJSONType.instance));
+        assertEquals("password", inputDrawnFor(GIntegerType.instance, "password", new GStringType()));
+        assertEquals("password", inputDrawnFor(GActionType.instance, "password", new GStringType()));
+        assertEquals("range", inputDrawnFor(GActionType.instance, "range", GIntegerType.instance));
+
+        defineTextEditor();
+        assertEquals("text", inputDrawnFor(GActionType.instance, null, GColorType.instance, "testTextEditor"));
+    }
+
+    // the input drawn in a cell of the type, whose own input is inputType - its type's for null -, as its change asks for a
+    // value of asked
+    private String inputDrawnFor(GType cellType, String inputType, GDataType asked) {
+        return inputDrawnFor(cellType, inputType, asked, null);
+    }
+    private String inputDrawnFor(GType cellType, String inputType, GDataType asked, String customEditFunction) {
+        String[] drawn = new String[1];
+        changeCell(rows -> {
+            rows.qty.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE, new GAsyncInput(asked, false, null, null, customEditFunction));
+            drawn(rows, cellType, null, inputType);
+        }, (edits, cell) -> {
+            assertTrue(edits.controller.isEditing());
+            Element input = cell.getElement().getFirstChildElement();
+            drawn[0] = input.getTagName().equalsIgnoreCase("textarea") ? "textarea" : input.getAttribute("type");
+        });
+        return drawn[0];
+    }
+    private static native void defineTextEditor() /*-{
+        $wnd.testTextEditor = function () {
+            return { renderInput: function (element, controller) {} };
+        };
+    }-*/;
+
+    // the cell of qty is of the type, empty and drawn as the tag, its input of inputType - of the type's own for null
+    private static void drawn(RowsForm rows, GType type, String tag, String inputType) {
+        rows.qty.valueType = rows.qty.cellType = type;
+        rows.qty.tag = tag;
+        rows.qty.inputType = inputType != null ? new GInputType(inputType) : type == GActionType.instance ? null : type.getValueInputType();
+        rows.deliver(new Serializable[] {null, null}, rows.qty);
+    }
+
+    // the change of qty asks for a value of the type, known to the client ahead; for null, as it runs
+    private static void known(RowsForm rows, GDataType type) {
+        rows.qty.asyncExecMap = type == null ? Collections.emptyMap() :
+                Collections.singletonMap(GEditBindingMap.CHANGE, new GAsyncInput(type, false, null, null, null));
+    }
+
+    // the first row's cell of qty, drawn by the platform, changed as a click on it changes it
+    private void changeCell(Consumer<RowsForm> set, BiConsumer<ChangeServer, ActionOrPropertyPanelValue> check) {
+        RowsForm rows = new RowsForm();
+        rows.form.sessionID = "cellChanges" + (++changesForms);
+        rows.qty.hasChangeAction = true;
+        set.accept(rows);
+        ChangeServer edits = new ChangeServer(new GFormController(formsController(), null, formContainer(), rows.form, false, "cellChanges", 0, null), rows.qty);
+        FlowPanel host = new FlowPanel();
+        RootPanel.get().add(host);
+        try {
+            GPlatformRowsPanelController panel = edits.controller.getRowsPanelController(rows.qty);
+            panel.place("i.qty", rows.one, rows.qty, host.getElement());
+            ActionOrPropertyPanelValue cell = rowValue(rowRenderer(panel, rows.qty, rows.one));
+            EventHandler handler = new EventHandler(Event.as(Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, false, false)));
+            edits.controller.executePropertyEventAction(handler, cell, cell, GEditBindingMap.CHANGE, GEventSource.EDIT, index -> {});
+            check.accept(edits, cell);
+        } finally {
+            if (edits.controller.isEditing())
+                edits.controller.cancelEditing(CancelReason.FORCED);
+            dispatcher(edits.controller).getBusyDialogDisplayer().stop(true); // the cancelled input's request, no answer coming
+            hideModals();
+            RootPanel.get().remove(host);
+            replaceService(edits.pageService); // here, not as the test ends: it may change more than one cell
+        }
+    }
+
+    // a click on the input dialog's checkbox, as the browser reports it
+    private static native void toggleInputDialog() /*-{
+        var checkbox = $doc.querySelector('.modal-content input[type=checkbox]');
+        checkbox.dispatchEvent(new $wnd.Event('change', { bubbles: true }));
+    }-*/;
+
     private static native boolean hasFileInputDialog() /*-{
         return !!$doc.querySelector('.modal-content .dialog-input-file-drop');
     }-*/;
@@ -6497,11 +6693,13 @@ public class GFormControllerTest extends GWTTestCase {
             return {
                 render: function () { },
                 update: function (element, controller) { drawn.updates++; drawn.controller = controller; },
-                clear: function () { }
+                clear: function () { drawn.cleared = true; }
             };
         };
         return drawn;
     }-*/;
+    // ... whether its drawing was cleared
+    private static native boolean cleared(JavaScriptObject drawn) /*-{ return !!drawn.cleared; }-*/;
     // ... how many times it was updated
     private static native int updates(JavaScriptObject drawn) /*-{ return drawn.updates; }-*/;
     // ... and its change to a value, as the renderer makes it - the refusal's message, null if the change is not refused
@@ -6826,6 +7024,10 @@ public class GFormControllerTest extends GWTTestCase {
         }
         // the rows, and the values of these properties in this order, as the server sends them as the form opens
         void deliver(GPropertyDraw... properties) {
+            deliver(new Serializable[] {1, 2}, properties);
+        }
+        // ... the two rows' values given
+        void deliver(Serializable[] values, GPropertyDraw... properties) {
             GFormChangesDTO changes = GFormChangesTest.noChanges();
             changes.objectsGroupIds = new int[] {group.ID}; changes.objects = new GGroupObjectValue[] {one};
             changes.gridObjectsGroupIds = new int[] {group.ID}; changes.gridObjects = new ArrayList[] {new ArrayList<>(Arrays.asList(one, two))};
@@ -6835,7 +7037,7 @@ public class GFormControllerTest extends GWTTestCase {
             for (int i = 0; i < properties.length; i++) {
                 changes.properties[i] = new GPropertyReaderDTO(properties[i].ID, DRAW, -1);
                 changes.propertiesValueKeys[i] = new GGroupObjectValue[] {one, two};
-                changes.propertiesValueValues[i] = new Serializable[] {1, 2};
+                changes.propertiesValueValues[i] = values;
             }
             form.firstActions = GFormChangesTest.firstActions(changes);
         }

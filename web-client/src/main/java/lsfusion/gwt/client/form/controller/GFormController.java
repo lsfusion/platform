@@ -2474,8 +2474,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             return;
         }
 
-        if (editContext == null) { // no cell to host the editor on the controller / global change path - run on the server
-            syncExecutePropertyEventAction(null, handler, execContext.getProperty(), execContext.getFullKey(), null, actionSID, eventSource, onExec);
+        // no cell to host the editor - none on the controller / global change path, or one that can not take the type's
+        // editor -: run on the server, which asks for the value (GFormActionDispatcher.execute)
+        if (editContext == null || !(RequestValueCellEditor.hasCustomEditor(asyncChange.customEditFunction) || asyncChange.changeType.canEditIn(editContext))) {
+            syncExecutePropertyEventAction(editContext, handler, execContext.getProperty(), execContext.getFullKey(), null, actionSID, eventSource, onExec);
             return;
         }
 

@@ -48,4 +48,75 @@ public class UiInputIT extends UiTest {
         check("UiInput.uiInputCheckAnswer", content);
         close(form);
     }
+
+    // a button asking for a logical has no checkbox to flip, nor a rich text's editor to edit in: the user is asked in the
+    // input dialog, whether the client knows of the input ahead or learns of it as the action runs. It took a TRUE unasked
+    @Test
+    public void aButtonAskingALogicalOrARichTextAsksInDialog() throws Exception {
+        Locator form = open("UiInput.uiInput", "UiInput.uiInputDialog");
+        Locator dialog = page.locator(".modal-content");
+        Locator ok = dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true));
+        for (String action : new String[] {"uiInputAskBoolean", "uiInputAskBooleanLater"}) {
+            Locator ask = form.locator("[lsfusion-container='PROPERTY(" + action + "())']");
+            ask.click();
+            assertThat(dialog.locator("input[type=checkbox]")).not().isChecked();
+            ok.click();
+            assertThat(dialog).hasCount(0);
+            check("UiInput.uiInputCheckAnswer", "no");
+            ask.click();
+            dialog.locator("input[type=checkbox]").click();
+            ok.click();
+            assertThat(dialog).hasCount(0);
+            check("UiInput.uiInputCheckAnswer", "yes");
+        }
+        form.locator("[lsfusion-container='PROPERTY(uiInputAskRich())']").click();
+        String text = "rich " + System.nanoTime();
+        dialog.locator(".ql-editor").pressSequentially(text);
+        ok.click();
+        assertThat(dialog).hasCount(0);
+        check("UiInput.uiInputCheckAnswer", "<p>" + text + "</p>");
+        close(form);
+    }
+
+    // a text can not be typed in a checkbox, where editing started all the same, with nothing to type in
+    @Test
+    public void aCheckboxAskingATextAsksInDialog() throws Exception {
+        Locator form = open("UiInput.uiInput", "UiInput.uiInputDialog");
+        cell(form, "uiInputChecked").locator("input").click();
+        Locator dialog = page.locator(".modal-content");
+        String text = "reason " + System.nanoTime();
+        dialog.locator("input").fill(text);
+        dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true)).click();
+        assertThat(dialog).hasCount(0);
+        check("UiInput.uiInputCheckAnswer", text);
+        close(form);
+    }
+
+    // ... nor a color or a text of several lines in the one line a button or a number has: their own inputs are in the dialog
+    @Test
+    public void aColorAndATextOfSeveralLinesAreAskedInDialog() throws Exception {
+        Locator form = open("UiInput.uiInput", "UiInput.uiInputDialog");
+        Locator dialog = page.locator(".modal-content");
+        Locator ok = dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("OK").setExact(true));
+        for (String name : new String[] {"uiInputColor", "uiInputNumber"}) {
+            action(form, "uiInputForget").click();
+            check("UiInput.uiInputCheckAnswer", "none");
+            cell(form, name).click();
+            dialog.locator("input[type=color]").fill("#ff0000");
+            ok.click();
+            assertThat(dialog).hasCount(0);
+            check("UiInput.uiInputCheckAnswer", "red");
+        }
+        cell(form, "uiInputText").click();
+        String text = "first " + System.nanoTime();
+        dialog.locator("textarea").fill(text + "\nsecond");
+        ok.click();
+        assertThat(dialog).hasCount(0);
+        check("UiInput.uiInputCheckAnswer", text + "|second");
+        close(form);
+    }
+
+    private static Locator cell(Locator form, String name) {
+        return form.locator("[lsfusion-container='PROPERTY(" + name + "())']");
+    }
 }
