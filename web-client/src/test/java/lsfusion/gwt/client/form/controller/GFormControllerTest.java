@@ -4967,6 +4967,7 @@ public class GFormControllerTest extends GWTTestCase {
     // editor extends it whatever is asked
     public void testACellWithAnInputTypedInAsksInIt() {
         assertEquals("text", inputDrawnFor(GActionType.instance, null, new GStringType()));
+        assertEquals("text", inputDrawnFor(GActionType.instance, null, GIntegerType.instance)); // failed, a button having no input type
         assertEquals("textarea", inputDrawnFor(new GTextType(), null, new GStringType()));
 
         assertEquals("email", inputDrawnFor(new GStringType(), "email", new GStringType()));

@@ -116,6 +116,20 @@ public class UiInputIT extends UiTest {
         close(form);
     }
 
+    // an integer is typed in the button, which failed on it, having no input type of its own
+    @Test
+    public void aButtonAskingAnIntegerTakesIt() throws Exception {
+        Locator form = open("UiInput.uiInput", "UiInput.uiInputDialog");
+        cell(form, "uiInputInteger").click();
+        Locator input = cell(form, "uiInputInteger").locator("input");
+        String number = String.valueOf(System.nanoTime() % 1_000_000_000);
+        input.fill(number);
+        input.press("Enter");
+        assertThat(input).hasCount(0);
+        check("UiInput.uiInputCheckAnswer", number);
+        close(form);
+    }
+
     private static Locator cell(Locator form, String name) {
         return form.locator("[lsfusion-container='PROPERTY(" + name + "())']");
     }

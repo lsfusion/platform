@@ -73,9 +73,17 @@ uiInputText 'Ask text' () {
     }
 }
 
+// a number asked by a button, which has no input type of its own
+uiInputInteger 'Ask integer' () {
+    INPUT i = INTEGER DO {
+        uiInputAnswer() <- STRING[100](i);
+        APPLY;
+    }
+}
+
 FORM uiInputDialog 'Input dialog'
     PROPERTIES() uiInputAsk, uiInputAskFileSlow, uiInputAskBoolean, uiInputAskBooleanLater, uiInputAskRich,
-        uiInputForget, uiInputColor, uiInputText
+        uiInputForget, uiInputColor, uiInputText, uiInputInteger
     PROPERTIES() uiInputChecked ON CHANGE uiInputAsk(),
         uiInputNumber ON CHANGE uiInputColor()
 ;
