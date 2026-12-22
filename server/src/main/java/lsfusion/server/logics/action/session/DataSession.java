@@ -530,6 +530,8 @@ public class DataSession extends ExecutionEnvironment implements SessionChanges,
     }
 
     public <T extends PropertyInterface> SinglePropertyTableUsage<T> addObjects(String debugInfo, ConcreteCustomClass cls, PropertyOrderSet<T> set) throws SQLException, SQLHandledException {
+        set.checkKeyTypes();
+
         SinglePropertyTableUsage<T> table;
 
         SessionTableUsage<?, ?> matSetTable = null;
