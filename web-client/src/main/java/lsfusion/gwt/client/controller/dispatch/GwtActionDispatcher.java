@@ -108,12 +108,12 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         return runningOperation != null;
     }
     public JavaScriptObject runOperation(JavaScriptObject operation, JavaScriptObject run) {
-        JavaScriptObject handled = handledOperation;
+        JavaScriptObject running = runningOperation, handled = handledOperation;
         runningOperation = handledOperation = operation;
         try {
             return call(run);
         } finally {
-            runningOperation = null;
+            runningOperation = running;
             handledOperation = handled;
         }
     }

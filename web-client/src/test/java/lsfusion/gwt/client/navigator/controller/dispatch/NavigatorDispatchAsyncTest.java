@@ -97,6 +97,22 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         });
     }
 
+    // A nested call used to leave the rest of the outer one running for no operation.
+    public void testARequestAfterANestedCallIsTheOuterCalls() {
+        JavaScriptObject nested = operation();
+        run(dispatcher, asking, () -> {
+            exec("Test.inner", nested);
+            exec("Test.outer");
+        });
+        assertSame(nested, operationOf(dispatcher, 0));
+        assertSame(asking, operationOf(dispatcher, 1));
+    }
+    private static native void run(GwtActionDispatcher dispatcher, JavaScriptObject operation, Runnable run) /*-{
+        dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)(operation, function () {
+            run.@java.lang.Runnable::run()();
+        });
+    }-*/;
+
     // an exec asks the user, and the answer of another comes while the question is up: it is dispatched once the user
     // answers - not lost, nor held until the first one's continuation is answered
     public void testAnAnswerWaitsForTheQuestionAsked() {
