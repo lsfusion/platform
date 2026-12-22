@@ -1285,11 +1285,10 @@ public class DBManager extends LogicsManager implements InitializingBean {
 
     private <P extends PropertyInterface> PropertyAsync<P>[] readAsyncValues(InputValueList<P> list, QueryEnvironment env, ExecutionStack stack, FormEnvironment formEnv, String value, int neededCount, AsyncMode asyncMode) throws SQLException, SQLHandledException {
         return FormInstance.getAsyncValues(list, getThreadLocalSql(), env, LM.baseClass, Property.defaultModifier, () -> new FormInstance.ExecContext() {
-            private DataSession session;
+            private final DataSession session = createSession();
 
-            public ExecutionContext<?> getContext() throws SQLException {
-                session = createSession();
-                return new ExecutionContext<>(MapFact.EMPTY(), createSession(), stack, formEnv);
+            public ExecutionContext<?> getContext() {
+                return new ExecutionContext<>(MapFact.EMPTY(), session, stack, formEnv);
             }
 
             public void close() throws SQLException {

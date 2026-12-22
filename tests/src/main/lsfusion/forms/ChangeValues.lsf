@@ -11,11 +11,22 @@ cvName 'Name' = DATA STRING ();
 CLASS CvLot;
 cvQuantity = DATA INTEGER (CvLot);
 
+cvKeepSession INTERNAL 'lsfusion.tests.KeepSessionAction' ();
+cvSessionClosed = DATA LOCAL BOOLEAN ();
+cvReadKeptSession INTERNAL 'lsfusion.tests.ReadKeptSessionAction' ();
+
 FORM cvForm 'Change values'
     PROPERTIES() cvReadOnly = cvName READONLY, cvMessage = cvName ON CHANGE { MESSAGE 'changed'; },
                  cvInput = cvName ON CHANGE { INPUT s = STRING DO cvName() <- s; }, cvPlain = cvName,
                  cvInputQuantity = cvName ON CHANGE { INPUT s = STRING LIST cvQuantity(CvLot l) DO cvName() <- s; },
-                 cvInputLot = cvName ON CHANGE { INPUT l = CvLot LIST cvQuantity(l) DO cvName() <- STRING(cvQuantity(l)); }
+                 cvInputLot = cvName ON CHANGE { INPUT l = CvLot LIST cvQuantity(l) DO cvName() <- STRING(cvQuantity(l)); },
+                 cvListed = cvName ON CHANGE {
+                     INPUT s = STRING LIST {
+                         cvKeepSession();
+                         inputList(1) <- s + '1';
+                         inputList(2) <- s + '2';
+                     } DO cvName() <- s;
+                 }
 ;
 
 cvValues = DATA LOCAL STRING ();
@@ -48,6 +59,17 @@ testChangeValuesOfPlain 'A property changed by its own input is offered its valu
     SHOW cvForm NOWAIT {
         cvReadValues('cvPlain', 'a', 'change');
         assertEquals(cvValues(), 'abc', 'the values for a change of a plain property were ' + cvValues());
+    };
+}
+
+// the server closed another session, an unused one, and the session the action ran in was left open with its temporary
+// tables
+testChangeValuesOfListByAction 'The session the action of an input\'s list runs in is closed once the list is read' () {
+    SHOW cvForm NOWAIT {
+        cvReadValues('cvListed', 'a', 'change');
+        assertEquals(cvValues(), 'a1\na2', 'the values made by the action of the list were ' + cvValues());
+        cvReadKeptSession();
+        assertTrue(cvSessionClosed(), 'the session of the action of the list was left open');
     };
 }
 
