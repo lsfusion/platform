@@ -1077,6 +1077,45 @@ public class GFormControllerTest extends GWTTestCase {
         assertNull(jsonStringify(field(properties, "with.dot")));
         assertNull(jsonStringify(field(properties, "twice")));
     }
+    // ... and a tree's name what its calls read back, each property with its group: TREE t (i, i.u), the second a group
+    // of several objects, named by their names joined with dots, the first named as one of them is. i.u.x is x of the
+    // group i.u, for the lists, their calls and the call of its FILTER alike, and u.x of the group i, whose name would
+    // be the same, is in no list
+    public void testATreesListsNameWhatItsCallsReadBack() {
+        GFormController controller = catalogTree(form -> {
+            GPropertyDraw name = form.propertyDraws.get(0), x = form.propertyDraws.get(1);
+            name.groupObject.sID = "i"; x.groupObject.sID = "i.u";
+            x.integrationSID = "x";
+            GPropertyDraw dotted = column(form, 21, "u.x", name.groupObject);
+            dotted.cellType = dotted.valueType;
+            filterIn(35, x, form.mainContainer, x.groupObject.parent);
+        });
+        GPropertyDraw x = controller.getForm().propertyDraws.get(1);
+        JavaScriptObject form = controller.controller;
+        for (String list : new String[] {"orderProperties", "filterProperties"}) {
+            String listed = jsonStringify(field(treeState(form), list));
+            assertEquals(listed, 3, listed.split("\"property\":").length); // two of them
+            assertTrue(listed, listed.contains("\"property\":\"i.catName\"") && listed.contains("\"property\":\"i.u.x\""));
+        }
+
+        String orders = "[{\"property\":\"i.catName\",\"desc\":false},{\"property\":\"i.u.x\",\"desc\":true}]";
+        call(form, "changeOrders", "t", parse(orders));
+        assertEquals(Boolean.FALSE, controller.getUserOrdersController(x.groupObject).getDirection(new Column(x, GGroupObjectValue.EMPTY)));
+        assertEquals(orders, jsonStringify(field(treeState(form), "orders")));
+        call(form, "changeOrders", "t", field(treeState(form), "orders")); // and as the state gives them
+        assertEquals(orders, jsonStringify(field(treeState(form), "orders")));
+
+        call(form, "changeFilters", "t", parse("[{\"property\": \"i.u.x\", \"compare\": \">\", \"value\": 6}]"));
+        call(form, "changeFilters", "t", field(treeState(form), "filters"));
+        String filters = jsonStringify(field(treeState(form), "filters"));
+        assertTrue(filters, filters.startsWith("[{\"property\":\"i.u.x\",\"compare\":\">\",\"value\":6,"));
+        call(form, "changeFilter", "i.u.x", 4.0);
+        filters = jsonStringify(field(treeState(form), "filters"));
+        assertTrue(filters, filters.contains("\"property\":\"i.u.x\"") && filters.contains("\"value\":4,"));
+    }
+    private static JavaScriptObject treeState(JavaScriptObject form) {
+        return field(field((JavaScriptObject) call(form, "state"), "trees"), "t");
+    }
     // A PROPERTY GROUPED IN COLUMNS is in the state by column, as the form's controllers of it have it, whoever draws
     // it: its entry lists the columns the form has of it - each named as a row is, by its key and its objects' values,
     // and `hidden` where its SHOWIF hides it -, each with what is read by the column, of a panel one its value too; a

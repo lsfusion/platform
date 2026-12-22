@@ -5162,9 +5162,12 @@ public class GReactFormData {
     // that name (readStateProperty), as readOneProperty takes one. A form that projects a part of a group's state has
     // no such name twice (FormView.checkStateNames), but a group's CUSTOM chosen at runtime is no form the server
     // checked the names of, nor is a form the platform draws, whose lists the form's controller states (changeOrders,
-    // changeFilters) - an array leaving an item it cannot name where it is
+    // changeFilters) - an array leaving an item it cannot name where it is. In a tree, whose lists name a property with
+    // its group, the name has to name that group too (getNamedGroup)
     static boolean hasListName(GForm form, GPropertyDraw property) {
-        return property.integrationSID != null && form.countPropertyDraws(property.groupObject, property.integrationSID) == 1;
+        GGroupObject group = property.groupObject;
+        return property.integrationSID != null && form.countPropertyDraws(group, property.integrationSID) == 1
+                && (group == null || !group.isInTree() || getNamedGroup(group.parent.groups, getName(property)) == group);
     }
     // ... of a condition, on such a property that can be filtered by (isProjectableCondition)
     static boolean canListCondition(GForm form, GPropertyDraw property) {
@@ -5287,31 +5290,33 @@ public class GReactFormData {
         GGridProperty table = column.groupObject.getDrawComponent();
         return table.getGroups().contains(filter.groupObject) ? getListName(table, filter) : null;
     }
-    // ... and the property such a name names: the group's one property of that name; a tree's group the one its name
-    // starts with (readGroupProperty)
+    // ... and the property such a name names: the group's one property of that name; a tree's, of the group its name
+    // names (readGroupProperty)
     private GPropertyDraw readListName(String errorPrefix, GGridProperty table, String name) {
         return table.match(grid -> readStateProperty(errorPrefix, grid.groupObject, name, property -> property.integrationSID),
                 tree -> readGroupProperty(errorPrefix, tree.groups, name, " of tree '" + tree.name + "'"));
     }
     // a property named by its group's name and its own, as getName gives it: of the groups given (of: whose they are,
-    // as a message says it), the one whose name and a dot the name starts with, and the group's one property of the
-    // rest (readStateProperty); refused where none does. A group's name has dots where no view projects the group, a
-    // group of several objects being named by their names joined with dots (FormView.checkProjectedGroupSID), and an
-    // integration name may too, so where two groups' names start it, as a group named as the first object of another
-    // is, it does not say which
+    // as a message says it), the one the name names (getNamedGroup), and the group's one property of the rest
+    // (readStateProperty); refused where it names none
     private GPropertyDraw readGroupProperty(String errorPrefix, Iterable<GGroupObject> groups, String name, String of) {
-        GGroupObject named = null;
-        for (GGroupObject group : groups)
-            if (name.startsWith(group.getSID() + ".")) {
-                if (named != null)
-                    throw refusal(errorPrefix + "'" + name + "' starts with the names of groups '" + named.getSID()
-                            + "' and '" + group.getSID() + "'" + of + ", so it does not say which");
-                named = group;
-            }
+        GGroupObject named = getNamedGroup(groups, name);
         if (named == null)
             throw refusal(errorPrefix + "'" + name + "' names no property of a group" + of
                     + ": a property is named by its group's name and its own, <group>.<property>");
         return readStateProperty(errorPrefix, named, name.substring(named.getSID().length() + 1), GReactFormData::getName);
+    }
+    // ... the group such a name names: the one whose name and a dot it starts with, null for none. A group's name has
+    // dots where no view projects the group, a group of several objects being named by their names joined with dots
+    // (FormView.checkProjectedGroupSID), so the name of a group named as the first of them starts it too: the longest
+    // is the group - the one the last dot gives (readFormProperty) where the property's own name has none -, i.u.x being
+    // x of i.u, not u.x of i
+    private static GGroupObject getNamedGroup(Iterable<GGroupObject> groups, String name) {
+        GGroupObject named = null;
+        for (GGroupObject group : groups)
+            if (name.startsWith(group.getSID() + ".") && (named == null || group.getSID().length() > named.getSID().length()))
+                named = group;
+        return named;
     }
 
     // the property a STATE names - a sorting, a condition, a FILTER, a column the toolbar sums -: the group's ONE

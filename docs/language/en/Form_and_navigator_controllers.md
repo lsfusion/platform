@@ -217,7 +217,7 @@ controller.form.changeProperty({property: 'i.qty', column: column.objectValues},
 
 If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`.
 
-A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`.
+A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`. A group's name can contain dots, so the names of several groups, each followed by a dot, can start such a name. The longest of them is the group: `i.u.x` is the property `x` of the group `i.u`, not the property `u.x` of the group `i`. `changeFilter` reads its `<group>.<property>` in the same way.
 
 The filter controls' commands go to the table's filter input, whoever draws the conditions and wherever the controls are, if anywhere; where the platform makes none — it draws the conditions, and its toolbar turns its filters off —, the apply and the reset go to the table's user filters themselves, and the add, with no row to add to, is refused. `changeFilterControlsVisible` works where the toolbar's button shows and hides the platform's controls.
 
@@ -382,7 +382,7 @@ A field the filter does not know, a group the form does not have and a window th
 
 In addition to the [value format requirements](#value-formats), three restrictions apply. A call refuses a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
 
-What the form's controller cannot name is not in the state — properties with `NOEXTID` and properties whose integration name is empty, contains a dot or occurs twice in their group. Its `orders` and `filters`, as a React view's, omit only the sortings and conditions on properties with `NOEXTID` or an integration name that occurs twice in their group, and the conditions on actions, and passing them back to `changeOrders` or `changeFilters` keeps those in place.
+What the form's controller cannot name is not in the state — properties with `NOEXTID` and properties whose integration name is empty, contains a dot or occurs twice in their group. Its `orders` and `filters`, as a React view's, omit only the sortings and conditions on properties with `NOEXTID`, with an integration name that occurs twice in their group or, in a tree, with a name that is read as a property of another group, and the conditions on actions, and passing them back to `changeOrders` or `changeFilters` keeps those in place.
 
 When passing back [sortings and conditions on columns](React_trees_sortings_selection.md#columns), remove entries for columns that are gone. Keep entries with `column: ''` for the current objects of the column groups.
 

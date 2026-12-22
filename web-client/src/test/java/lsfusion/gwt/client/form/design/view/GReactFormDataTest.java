@@ -8219,8 +8219,8 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // ... and a tree the platform draws, no view projecting its groups, by the name of a group of several objects with
-    // no name of its own, theirs joined with dots; an unknown property of a group is refused as a grid's is, and a name
-    // two groups' names start - a group named as the first object of the other is - as not saying which
+    // no name of its own, theirs joined with dots; an unknown property of a group is refused as a grid's is, and of two
+    // groups whose names start a name - a group named as the first object of the other is - it names the longer one's
     public void testTheFormsControllerSortsATreeByAGroupNamedWithDots() {
         Function<String, TreeFixture> fixture = catName -> new TreeFixture(tree -> {
             tree.treeByThePlatform();
@@ -8235,9 +8235,9 @@ public class GReactFormDataTest extends GWTTestCase {
         assertRefusal("controller.form.changeOrders('t'): unknown property 'nope' of object group 'i.u'",
                 refusedWith(form, "changeOrders", "t", parse("{\"property\": \"i.u.nope\", \"desc\": true}")));
 
-        assertRefusal("controller.form.changeOrders('t'): 'i.u.unit.price' starts with the names of groups 'i' and 'i.u' of"
-                + " tree 't', so it does not say which", refusedWith(field(fixture.apply("i").sa.controller, "form"), "changeOrders",
-                "t", parse("{\"property\": \"i.u.unit.price\", \"desc\": true}")));
+        TreeFixture longer = fixture.apply("i");
+        call(field(longer.sa.controller, "form"), "changeOrders", "t", parse("{\"property\": \"i.u.unit.price\", \"desc\": true}"));
+        assertEquals("i i.u unit.price desc", lastOf(longer.verbs.sorted));
     }
 
     // ... and a table's user filters, whoever draws them, as their members state them: changeFilters by the table's
