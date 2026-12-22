@@ -1,0 +1,85 @@
+MODULE ForUntypedKey;
+
+REQUIRE TestUtils, Utils;
+
+// a loop whose condition gives its parameter no class has nothing to iterate over, and has to say so whatever its body
+// is: with NEW, or with a condition on stored data materialized before the body is executed at once, it used to fail
+// with a NullPointerException, "this.type" is null, on an assertion with -ea (#2050)
+
+CLASS ForUntypedItem;
+CLASS ForUntypedCopy;
+
+forUntypedId = DATA LOCAL LONG ();
+forUntypedStoredId = DATA LONG ();
+forUntypedOf = DATA LOCAL ForUntypedItem (ForUntypedCopy);
+forUntypedX = DATA LOCAL INTEGER (ForUntypedItem);
+forUntypedY = DATA LOCAL INTEGER (ForUntypedItem);
+
+forUntypedCopies () = GROUP SUM 1 IF ForUntypedCopy c IS ForUntypedCopy;
+
+forUntypedSeed () {
+    NEW i = ForUntypedItem {
+        forUntypedId() <- LONG(i);
+        forUntypedStoredId() <- LONG(i);
+    }
+}
+
+forUntypedAssertReported (STRING loop) {
+    assertTrue(messageCaughtException() LIKE '%{exceptions.mix.of.types.or.incorrect.set.operation}%', loop + ' failed with ' + (OVERRIDE messageCaughtException(), 'nothing'));
+}
+
+testForUntypedNew 'NEW in the body of a loop whose parameter has no class' () {
+    forUntypedSeed();
+    TRY {
+        FOR LONG(i) == forUntypedId() DO NEW c = ForUntypedCopy { }
+        fail('the loop did not fail');
+    } CATCH forUntypedAssertReported('FOR ... DO NEW');
+}
+
+testForUntypedNewOption 'The NEW option of a loop whose parameter has no class' () {
+    forUntypedSeed();
+    TRY {
+        FOR LONG(i) == forUntypedId() NEW c = ForUntypedCopy DO forUntypedOf(c) <- i;
+        fail('the loop did not fail');
+    } CATCH forUntypedAssertReported('FOR ... NEW');
+}
+
+testForUntypedBulkNew 'The bulk NEW whose WHERE gives its parameter no class' () {
+    forUntypedSeed();
+    TRY {
+        NEW ForUntypedCopy WHERE LONG(i) == forUntypedId();
+        fail('the bulk NEW did not fail');
+    } CATCH forUntypedAssertReported('NEW ... WHERE');
+}
+
+testForUntypedStored 'Several changes in the body of a loop by a stored value whose parameter has no class' () {
+    forUntypedSeed();
+    TRY {
+        FOR LONG(i) == forUntypedStoredId() DO {
+            forUntypedX(i) <- 1;
+            forUntypedY(i) <- 2;
+        }
+        fail('the loop did not fail');
+    } CATCH forUntypedAssertReported('FOR by a stored value');
+}
+
+testForUntypedNoInline 'A loop by a stored value with NOINLINE for one of its parameters, the other one with no class' () {
+    forUntypedSeed();
+    TRY {
+        FOR LONG(i) == forUntypedStoredId() AND iterate(INTEGER j, 1, 2) NOINLINE (j) DO forUntypedX(i) <- j;
+        fail('the loop did not fail');
+    } CATCH forUntypedAssertReported('FOR ... NOINLINE');
+}
+
+testForTypedNew 'The class of the parameter named, the same loops work' () {
+    forUntypedSeed();
+    FOR LONG(ForUntypedItem i) == forUntypedId() DO NEW c = ForUntypedCopy { forUntypedOf(c) <- i; }
+    assertEquals(forUntypedCopies(), 1, 'copies created: ' + forUntypedCopies());
+    assertEquals(LONG(GROUP MAX forUntypedOf(ForUntypedCopy c)), forUntypedId(), 'the copy is of another object');
+
+    FOR LONG(ForUntypedItem i) == forUntypedStoredId() DO {
+        forUntypedX(i) <- 1;
+        forUntypedY(i) <- 2;
+    }
+    assertEquals((GROUP SUM forUntypedX(ForUntypedItem i) + forUntypedY(i)), 3, 'the changes of the loop by a stored value');
+}
