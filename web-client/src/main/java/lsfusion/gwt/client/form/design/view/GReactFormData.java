@@ -4026,10 +4026,8 @@ public class GReactFormData {
         // an explicit change, which a pick gives the option's view, looks its own up
         if (actionSID.equals(ServerResponse.CHANGE) && property.select != null && !property.select.changeValue)
             throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection, changed by its options: they are all in its select.list, its change taking one of them or the value to set");
-        // a property shown as echo symbols (a password) looks no value up, as the platform's editors - of a change, of a
-        // condition - take no list for it (GFormController.edit)
         if (property.echoSymbols)
-            throw refusal(errorPrefix + "'" + property.integrationSID + "' shows its value as echo symbols: no values are looked up for it");
+            throw refusal(errorPrefix + GFormController.getEchoSymbolsReason(property));
         int count = readCount(errorPrefix, options, "count", 0);
         return verbs.getPropertyValues(surface, property, key.read(getOwnField(options, "row"), getOwnField(options, COLUMN)), value, actionSID, count);
     }

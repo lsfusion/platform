@@ -341,6 +341,38 @@ public class GFormControllerTest extends GWTTestCase {
             GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "refusedValueView");
         }
     }
+    // a classic view's lookup for a property shown as echo symbols (a password) fails, the reason on the console, as a
+    // React view's and the form's controller's are refused
+    public void testACustomViewLooksUpNoValuesForAPassword() {
+        GForm form = form("customLookup");
+        GGroupObject group = platformGrid(form, 90, "items");
+        group.listViewType = GListViewType.CUSTOM; group.customRenderFunction = "passwordView"; // CUSTOM 'passwordView'
+        GPropertyDraw password = column(form, 95, "password", group);
+        password.cellType = password.valueType;
+        password.echoSymbols = true;
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        JavaScriptObject view = installCustomView("passwordView");
+        try {
+            GFormController controller = controllerApart(form);
+            GGroupObjectValue row = new GGroupObjectValue(90, 1);
+            GFormChanges shown = new GFormChanges();
+            shown.gridObjects.put(group, new ArrayList<>(Collections.singletonList(row)));
+            shown.objects.put(group, row);
+            shown.properties.put(password, new NativeHashMap<>());
+            controller.applyRemoteChanges(shown, 1);
+
+            boolean[] failed = new boolean[1];
+            assertEquals("controller.items.password.getValues(): 'password' shows its value as echo symbols: no values are looked up for it",
+                    consoleErrorsOf(() -> lookUp(view, "password", () -> failed[0] = true)));
+            assertTrue(failed[0]);
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "passwordView");
+        }
+    }
+    // ... a lookup by the view's controller, for its failure
+    private static native void lookUp(JavaScriptObject view, String property, Runnable fail) /*-{
+        view.controller.getValues(property, "", function () { }, function () { fail.@java.lang.Runnable::run()(); });
+    }-*/;
     // ... and the deprecated changeProperties with such a value at its second cell changes no cell: the first cell keeps
     // its value, and its batch sends nothing (GSimpleStateTableView.changeJSProperties); on a closed form it is refused
     // as every batch is, not thrown

@@ -702,13 +702,15 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // lookup's failure callback called, the reason said on the console; a server call's promise rejected
     // (gController.getRefusal) -, not thrown: the code that makes it may run while fn does, re-entered - a custom grid
     // view's update, a CUSTOM cell renderer's, a custom cell editor, an INTERNAL CLIENT action -, and is not to be
-    // broken off by it. Every lookup with callbacks comes here (getAsyncValues): a custom grid view's, a renderer's, an
-    // editor's; a member's, which answers with a Promise, is refused before it asks, as a toolbar's count is
-    // (getBatchOrClosedRefusal)
+    // broken off by it. So is a lookup for a property shown as echo symbols (getEchoSymbolsReason). Every lookup with
+    // callbacks comes here (getAsyncValues): a custom grid view's, a renderer's, an editor's; a member's, which answers
+    // with a Promise, is refused before it asks, as a toolbar's count is (getBatchOrClosedRefusal)
     private boolean refusesLookup(GPropertyDraw property, AsyncCallback<GAsyncResult> callback) {
-        if (!dispatcher.isBatching())
+        boolean batching = dispatcher.isBatching();
+        if (!batching && !property.echoSymbols)
             return false;
-        String refusal = getBatchRefusal((property.groupObject != null ? property.groupObject.getSID() + "." : "") + property.integrationSID + ".getValues()");
+        String surface = (property.groupObject != null ? property.groupObject.getSID() + "." : "") + property.integrationSID + ".getValues()";
+        String refusal = batching ? getBatchRefusal(surface) : controllerPrefix(surface) + getEchoSymbolsReason(property);
         GwtClientUtils.consoleError(refusal);
         callback.onFailure(new RuntimeException(refusal));
         return true;
@@ -965,6 +967,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // ... and why the call is rejected then: said on the console by the classic grid view, thrown by a member
     public static String getUnknownModeReason(String mode) {
         return "unknown mode '" + mode + "'; expected 'objects' | 'values' | 'change'";
+    }
+    // ... and why none is looked up for a property shown as echo symbols (a password), as the platform's editors - of a
+    // change, of a condition - take no list for it (edit)
+    public static String getEchoSymbolsReason(GPropertyDraw property) {
+        return "'" + property.integrationSID + "' shows its value as echo symbols: no values are looked up for it";
     }
     // async value lookup (autocomplete / suggestion list) for a form-level / CUSTOM REACT property — the form-level twin
     // of the grid custom view's getAsyncValues (GSimpleStateTableView). The property is a member's own, or one the

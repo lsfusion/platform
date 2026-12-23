@@ -143,7 +143,7 @@ The `ok` callback receives `{ data, more }`, where the items of `data` have the 
 controller.getPropertyValues('name', query, result => { ... });
 ```
 
-Both lookup methods return no value. In the answer, `displayString` is the suggestion's display text, `rawString` its raw text, and `objects` depends on the lookup mode. In `'objects'` mode an item also has [`key` and `objectValues`](Form_and_navigator_controllers.md#row-identity-contract). An unknown column, an unknown mode or a failed lookup calls `fail()` if supplied. An unknown mode also logs the reason on the console. In `getPropertyValues`, a positive `count` requests more suggestions. The default is `0`, which the group's `getValues` shorthand always uses.
+Both lookup methods return no value. In the answer, `displayString` is the suggestion's display text, `rawString` its raw text, and `objects` depends on the lookup mode. In `'objects'` mode an item also has [`key` and `objectValues`](Form_and_navigator_controllers.md#row-identity-contract). An unknown column, an unknown mode, a property with [`echoSymbols`](DESIGN_statement.md#propertyprops) or a failed lookup calls `fail()` if supplied. An unknown mode and a property with `echoSymbols` also log the reason on the console. In `getPropertyValues`, a positive `count` requests more suggestions. The default is `0`, which the group's `getValues` shorthand always uses.
 
 #### List changes {#list-changes}
 
@@ -241,7 +241,7 @@ The requests of the `change` method and of the server calls through `controller.
 
 The cell's `change`, `changeValue` and `changeProperty` return no value. For `changeProperty`, the displayed array starts empty if the old value is `null`. By default the named field is replaced on matching items. The `'add'` and `'remove'` operations and the insertion position `index` work as for the object group's `changeProperty`. An explicit `changeValue` changes only the value sent to the action.
 
-The `ok` handler of `getValues` receives the result in the same format as a custom object group's [`getPropertyValues`](#value-lookup). Both cell lookups return no value and use the same `count` and failure callback. To pass a count without a failure callback, use `controller.getPropertyValues('name', query, ok, undefined, 20)`. A lookup during a batch calls `fail()` if supplied and logs the reason on the console.
+The `ok` handler of `getValues` receives the result in the same format as a custom object group's [`getPropertyValues`](#value-lookup). Both cell lookups return no value and use the same `count` and failure callback. To pass a count without a failure callback, use `controller.getPropertyValues('name', query, ok, undefined, 20)`. A lookup during a batch or for a property with [`echoSymbols`](DESIGN_statement.md#propertyprops) calls `fail()` if supplied and logs the reason on the console.
 
 In a table footer or pivot cell drawn with the property's renderer, changes and lookups do nothing and neither lookup callback is called. When the renderer draws a user filter's value, `change(value, renderValueSupplier)` commits `renderValueSupplier(oldValue)` as the filter value, where `oldValue` is the current filter value. Neither `getValues` nor `getPropertyValues` calls `ok` or `fail` in a user filter.
 
