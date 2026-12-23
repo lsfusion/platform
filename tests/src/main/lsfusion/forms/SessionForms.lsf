@@ -39,3 +39,35 @@ testNestedSessionKeepsWhatIsSeen 'A change the session of the form has seen is n
     };
     assertNull(sfBothChanged(), 'the event on both changes ran after one of them');
 }
+
+// NEWSESSION keeps its options in an action that is called for its result (TO) : the call makes the action again with
+// what RETURN writes to, and the session was made with no forms and with no classes to migrate
+sfRanInNewSession () {
+    NEWSESSION FORMS sfForm {
+        sfSource() <- 3;
+        executeLocalEvents();
+        RETURN sfRan();
+    }
+}
+
+testNewSessionFormsOfACallWithResult 'NEWSESSION FORMS keeps its forms in an action called for its result' () {
+    LOCAL NESTED ran = INTEGER ();
+    sfRanInNewSession() TO ran;
+    assertEquals(ran(), 3, 'the event of the form ran in the new session for ' + (OVERRIDE STRING(ran()), 'nothing'));
+}
+
+CLASS SfItem 'Item';
+sfCreate () {
+    NEWSESSION NESTED CLASSES {
+        NEW item = SfItem {
+            RETURN item;
+        }
+    }
+}
+
+testNewSessionClassesOfACallWithResult 'NEWSESSION NESTED CLASSES keeps the classes in an action called for its result' () {
+    LOCAL NESTED created = SfItem ();
+    sfCreate() TO created;
+    assertNotNull(created(), 'nothing was created');
+    assertTrue(created() IS SfItem, 'the created object has no class in the session of the call');
+}

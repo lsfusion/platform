@@ -42,14 +42,6 @@ public class NewSessionAction extends AroundAspectAction {
                                                           ActionMapImplement<?, I> action, boolean singleApply,
                                                           boolean newSQL,
                                                           FunctionSet<SessionDataProperty> explicitMigrateProps,
-                                                          boolean isNested) {
-        this(caption, innerInterfaces, action, singleApply, newSQL, explicitMigrateProps, false, isNested, null);
-    }
-
-    public <I extends PropertyInterface> NewSessionAction(LocalizedString caption, ImOrderSet<I> innerInterfaces,
-                                                          ActionMapImplement<?, I> action, boolean singleApply,
-                                                          boolean newSQL,
-                                                          FunctionSet<SessionDataProperty> explicitMigrateProps,
                                                           boolean migrateClasses,
                                                           boolean isNested, ImSet<FormEntity> fixedForms) {
         super(caption, innerInterfaces, action);
@@ -143,7 +135,7 @@ public class NewSessionAction extends AroundAspectAction {
 
     @Override
     protected <T extends PropertyInterface> ActionMapImplement<?, PropertyInterface> createAspectImplement(ImSet<PropertyInterface> interfaces, ActionMapImplement<?, PropertyInterface> action) {
-        return PropertyFact.createNewSessionAction(interfaces, action, singleApply, newSQL, explicitMigrateProps, isNested);
+        return PropertyFact.createNewSessionAction(interfaces, action, singleApply, newSQL, explicitMigrateProps, migrateClasses, isNested, fixedForms);
     }
 
     @Override

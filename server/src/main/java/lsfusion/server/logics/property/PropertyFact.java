@@ -55,6 +55,7 @@ import lsfusion.server.logics.form.interactive.action.edit.FormSessionScope;
 import lsfusion.server.logics.form.interactive.action.input.PushRequestAction;
 import lsfusion.server.logics.form.interactive.action.input.RequestAction;
 import lsfusion.server.logics.form.stat.SelectTop;
+import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 import lsfusion.server.logics.property.cases.ActionCase;
@@ -945,12 +946,12 @@ public class PropertyFact {
         PushRequestAction changeAction = new PushRequestAction(LocalizedString.NONAME, listInterfaces, action);
         return changeAction.getImplement(listInterfaces);
     }
-    public static <L extends PropertyInterface, P extends PropertyInterface> ActionMapImplement<?, L> createNewSessionAction(ImSet<L> innerInterfaces, ActionMapImplement<?, L> action, boolean singleApply, boolean newSQL, FunctionSet<SessionDataProperty> migrateSessionProperties, boolean isNested) {
-        return createNewSessionAction(innerInterfaces, action, LocalizedString.NONAME, singleApply, newSQL, migrateSessionProperties, isNested);
+    public static <L extends PropertyInterface, P extends PropertyInterface> ActionMapImplement<?, L> createNewSessionAction(ImSet<L> innerInterfaces, ActionMapImplement<?, L> action, boolean singleApply, boolean newSQL, FunctionSet<SessionDataProperty> migrateSessionProperties, boolean migrateClasses, boolean isNested, ImSet<FormEntity> fixedForms) {
+        return createNewSessionAction(innerInterfaces, action, LocalizedString.NONAME, singleApply, newSQL, migrateSessionProperties, migrateClasses, isNested, fixedForms);
     }
-    public static <L extends PropertyInterface, P extends PropertyInterface> ActionMapImplement<?, L> createNewSessionAction(ImSet<L> innerInterfaces, ActionMapImplement<?, L> action, LocalizedString caption, boolean singleApply, boolean newSQL, FunctionSet<SessionDataProperty> migrateSessionProperties, boolean isNested) {
+    public static <L extends PropertyInterface, P extends PropertyInterface> ActionMapImplement<?, L> createNewSessionAction(ImSet<L> innerInterfaces, ActionMapImplement<?, L> action, LocalizedString caption, boolean singleApply, boolean newSQL, FunctionSet<SessionDataProperty> migrateSessionProperties, boolean migrateClasses, boolean isNested, ImSet<FormEntity> fixedForms) {
         ImOrderSet<L> listInterfaces = innerInterfaces.toOrderSet();
-        NewSessionAction aggAction = new NewSessionAction(caption, listInterfaces, action, singleApply, newSQL, migrateSessionProperties, isNested);
+        NewSessionAction aggAction = new NewSessionAction(caption, listInterfaces, action, singleApply, newSQL, migrateSessionProperties, migrateClasses, isNested, fixedForms);
         return aggAction.getImplement(listInterfaces);
     }
     public static <T extends PropertyInterface> ActionMapImplement<?, T> createSessionScopeAction(FormSessionScope scope, ImSet<T> innerInterfaces, ActionMapImplement<?, T> action, FunctionSet<SessionDataProperty> migrateSessionProps) {
@@ -977,7 +978,7 @@ public class PropertyFact {
             action = createListAction(innerInterfaces, action, bareApply);
         }
         if(scope != null && scope.isNewSession()) // null scope - no session scope (run in the current session)
-            return createNewSessionAction(innerInterfaces, action, caption, false, false, migrateSessionProps, scope.isNestedSession());
+            return createNewSessionAction(innerInterfaces, action, caption, false, false, migrateSessionProps, false, scope.isNestedSession(), null);
         return action;
     }
     public static <L extends PropertyInterface, P extends PropertyInterface> ActionMapImplement<?, L> createNewThreadAction(ImSet<L> innerInterfaces, ActionMapImplement<?, L> action, PropertyInterfaceImplement<L> period, PropertyInterfaceImplement<L> delay, LP<?> notificationIdProp, NewThreadAction.ResultTarget resultTarget) {
