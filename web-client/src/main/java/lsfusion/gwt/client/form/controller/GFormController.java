@@ -519,6 +519,25 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return GFormState.readFilter(this, isUndefinedOrNull(filter) ? newBareObject() : filter).write();
     }
 
+    // the row and the value of a CLASSIC changeProperty:
+    //   (property)                - exec the property/action on the current row
+    //   (property, value)         - set the value on the current row
+    //   (property, row)           - exec it on that row
+    //   (property, row, value)    - set the value on that row - undefined: the current one
+    // one argument is decided by it ALONE (isRow), so the same argument always means the same: a bare key, which nothing
+    // tells from a value, is one
+    public static native JavaScriptObject readClassicRowAndValue(JavaScriptObject object, JavaScriptObject value, JavaScriptObject isRow) /*-{
+        if (value === undefined) {
+            if (object === undefined || isRow(object))
+                value = @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED;
+            else {
+                value = object;
+                object = null;
+            }
+        }
+        return { row: object === undefined ? null : object, value: value };
+    }-*/;
+
     // the (object, value) guess and the dispatch behind the CLASSIC changeProperty - the classic grid view's, which
     // forwards a property that is none of its own columns to it (#1655), and the form's controller's (addFormVerbs),
     // each giving its method, the call quoted with it and the name of the property - of {property, column}, its
