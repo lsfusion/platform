@@ -36,6 +36,7 @@ All code:
   caught.
 - **X3** Refuse rather than half-support.
 - **X4** The smallest solution: no optimization without a shown need; a minor feature yields to the structure.
+- **X5** The main case keeps its shape: a rare case is added to it.
 - **C1** Abstract bases for families of kinds; what siblings share lives once.
 - **C2** No type without a meaning of its own.
 - **C3** Siblings are symmetric.
@@ -378,6 +379,23 @@ with their `names`. `6e0ec50b88` — the arguments before `WITHIN ORDER` are gro
 documentation asks for one value per group; a first version proved it per argument with expression translators.
 `307849d385` — a quadratic removal of row renderers from one panel, which a profile showed, is fixed by a panel per
 property, not by lazy renderers.
+
+### X5. The main case keeps its shape: a rare case is added to it
+
+A call, an entry or a documented contract has the shape its main case needs, the case most callers have. What few
+callers have is added to it: a last optional argument, one more field, or a separate form of the call. The main case
+keeps its arguments, their order and how they are told apart; its documentation keeps its main sentences, the rare case
+getting sentences of its own after them. Sibling calls each keep their own main shape, even where the rare part then
+sits in different places (C3 holds for the main case). Inside, the two cases take one path, the main one with the added
+part empty (S3).
+
+*Why:* everybody reads and writes the main case; a rare one put in its middle makes each of them think of it.
+
+*Example:* `ade2604c74`, `78a9813f24`, `92c11c7ec1` — the support of properties grouped in `COLUMNS`, the rare case, had
+changed the calls for the others too, and the main sentences of the documentation: `exec` told its options from a row by
+their type, `getValues` took the row as an argument. A property with no columns is called as before again; one with
+columns names its column after the row, or as the last field of the options. `b0341505d1` — `changeProperty` takes a
+property by its name, and one with columns as `{property, column}`.
 
 ## Classes and names
 
