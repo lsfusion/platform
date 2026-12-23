@@ -60,6 +60,7 @@ import lsfusion.gwt.client.classes.GClass;
 import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
 import lsfusion.gwt.client.classes.data.GDataType;
+import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GJSONType;
@@ -68,6 +69,7 @@ import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GRichTextType;
 import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GStringType;
+import lsfusion.gwt.client.classes.data.GTimeType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GConfirmAction;
@@ -207,6 +209,9 @@ import lsfusion.gwt.client.form.object.table.grid.view.GSimpleStateTableView;
 import lsfusion.gwt.client.form.object.table.grid.view.GStateTableView;
 import lsfusion.gwt.client.form.property.cell.classes.GFilesDTO;
 import lsfusion.gwt.client.form.property.cell.classes.controller.FileCellEditor;
+import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
+import lsfusion.gwt.client.form.property.cell.classes.GTimeDTO;
+import lsfusion.gwt.client.form.property.cell.classes.GZDateTimeDTO;
 import lsfusion.gwt.client.form.property.cell.classes.view.HTMLTextCellRenderer;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
 import lsfusion.gwt.client.form.object.table.tree.controller.GTreeController;
@@ -6288,11 +6293,8 @@ public class GFormControllerTest extends GWTTestCase {
         PanelRenderer oneEight = rowRenderer(panel, rows.qty, GGroupObjectValue.getFullKey(rows.one, eight));
         assertSame(oneEight.getComponentViewWidget().getShowingWidget(), panel.getBindingWidget(rows.qty));
     }
-    // React gives up the old <Platform> after the form has removed its column, and a new host takes the renderer
-    // when the column comes back
-    public void testAPlatformHostTakesTheRendererOfAReturningColumn() {
-        RowsForm rows = new RowsForm();
-        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+    // the form given with a React container that draws the group's rows, its <Platform>s placing their cells
+    private static GContainer deliverOnBoard(RowsForm rows) {
         GGrid grid = rows.group.grid;
         GContainer board = container(30, "board", rows.form.mainContainer);
         board.custom = "Board"; board.react = true;
@@ -6300,6 +6302,14 @@ public class GFormControllerTest extends GWTTestCase {
         rows.form.mainContainer.children.remove(grid);
         grid.container = board; board.children.add(grid);
         rows.deliver();
+        return board;
+    }
+    // React gives up the old <Platform> after the form has removed its column, and a new host takes the renderer
+    // when the column comes back
+    public void testAPlatformHostTakesTheRendererOfAReturningColumn() {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        GContainer board = deliverOnBoard(rows);
         GFormController controller = rows.controller();
         JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
         GGroupObjectValue seven = new GGroupObjectValue(90, 7), eight = new GGroupObjectValue(90, 8);
@@ -6334,13 +6344,7 @@ public class GFormControllerTest extends GWTTestCase {
         RowsForm rows = new RowsForm();
         GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
         kinds.objects.get(0).type = GLongType.instance;
-        GGrid grid = rows.group.grid;
-        GContainer board = container(30, "board", rows.form.mainContainer);
-        board.custom = "Board"; board.react = true;
-        grid.custom = null; grid.react = false; // the board draws its rows
-        rows.form.mainContainer.children.remove(grid);
-        grid.container = board; board.children.add(grid);
-        rows.deliver();
+        GContainer board = deliverOnBoard(rows);
         GFormController controller = rows.controller();
         JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
         long big = 9007199254740992L;
@@ -6353,11 +6357,41 @@ public class GFormControllerTest extends GWTTestCase {
         assertSame(handle, columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, big))));
         assertNull(columnOf(placement, "items.qty", objects(new GGroupObjectValue(90, 7L))));
     }
-    // the rows of the column group alone, of LONG keys
-    private static GFormChanges kindRows(GGroupObject columnGroup, long... values) {
+    // ... and so are two columns whose keys are times that differ in their milliseconds alone - .123 and .124 of a TIME,
+    // a DATETIME, a ZDATETIME -: two handles, each the one of its column however a view names it - by its `objects`
+    // handle, by its key, by its objects' values as the view is given them
+    public void testAPlatformColumnOfATimeIsToldByItsMilliseconds() {
+        JsniTestSupport.installDates(); // a time's key and its value as a view has it are written through the page's dates
+        assertTwoPlatformColumns(GTimeType.instance, new GTimeDTO(10, 0, 0, 123), new GTimeDTO(10, 0, 0, 124));
+        assertTwoPlatformColumns(GDateTimeType.instance, new GDateTimeDTO(2026, 12, 18, 10, 0, 0, 123),
+                new GDateTimeDTO(2026, 12, 18, 10, 0, 0, 124));
+        assertTwoPlatformColumns(GZDateTimeType.instance, new GZDateTimeDTO(1797588000123L), new GZDateTimeDTO(1797588000124L));
+    }
+    private static void assertTwoPlatformColumns(GType type, Serializable value, Serializable other) {
+        RowsForm rows = new RowsForm();
+        GGroupObject kinds = columnGroup(rows, 90, "kind", GClassViewType.LIST);
+        kinds.objects.get(0).type = type;
+        GContainer board = deliverOnBoard(rows);
+        GFormController controller = rows.controller();
+        JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
+        controller.applyRemoteChanges(kindRows(kinds, value, other), 1);
+        assertNotSame(String.valueOf(type), handleOf(placement, rows.form, value), handleOf(placement, rows.form, other));
+    }
+    // ... of the column of this value, the same whatever of the column's entry names it
+    private static Object handleOf(JavaScriptObject placement, GForm form, Serializable value) {
+        JavaScriptObject column = JavaScriptObject.createObject();
+        GGroupObjectValue.registerRow(column, new GGroupObjectValue(90, value), form);
+        Object handle = columnOf(placement, "items.qty", field(column, "objects")); // the platform's key itself, no JS object
+        assertNotNull(handle);
+        for (String name : new String[] {"key", "objectValues"})
+            assertSame(name, handle, columnOf(placement, "items.qty", field(column, name)));
+        return handle;
+    }
+    // the rows of the column group alone, of keys of these values
+    private static GFormChanges kindRows(GGroupObject columnGroup, Serializable... values) {
         GFormChanges changes = new GFormChanges();
         ArrayList<GGroupObjectValue> keys = new ArrayList<>();
-        for (long value : values)
+        for (Serializable value : values)
             keys.add(new GGroupObjectValue(columnGroup.ID, value));
         changes.gridObjects.put(columnGroup, keys);
         return changes;
