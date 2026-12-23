@@ -17,7 +17,7 @@ Beyond the thread itself, it is useful to specify where it runs — which pool o
 
 #### Server-side execution
 
-A fixed-size server-side thread pool — thread actions run on the application server in its worker threads and share the change session with the calling code. Since change sessions are not thread-safe, the thread body is typically wrapped in a [new session](New_session_NEWSESSION_NESTEDSESSION.md). If a separate database transaction is required, a [new session on a separate SQL connection](New_session_NEWSESSION_NESTEDSESSION.md#newsql) is used. The pool size is given by an integer value. Delayed and periodic dispatches are served by the server-side pool scheduler.
+A fixed-size server-side thread pool — thread actions run on the application server in its worker threads and share the change session with the calling code. Since change sessions are not thread-safe, the thread body is typically wrapped in a [new session](New_session_NEWSESSION_NESTEDSESSION.md). If a separate database transaction is required, a [new session on a separate SQL connection](New_session_NEWSESSION_NESTEDSESSION.md#newsql) is used. The pool size is given by an integer value. Delayed and periodic dispatches are served by the server-side pool scheduler, including after the body of the operator has ended. A periodic dispatch is repeated until its action fails with an error or the server stops. The threads of the pool are released once the body of the operator and all its dispatches are over. If the dispatches have to go on after the SQL connection of the calling code is closed, for example after the user has logged out, the thread body is executed in a new session on a separate SQL connection.
 
 #### Client-side execution
 
