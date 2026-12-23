@@ -363,6 +363,8 @@ public abstract class GGridPropertyTable<T extends GridDataRecord, G extends GGr
             captionsUpdated = true;
             footersUpdated = true;
         }
+        if (reader == property.patternReader) // a cell's, but the footer is drawn by it too (getFooterPattern)
+            footersUpdated = true;
     }
 
     public void updateRowBackgroundValues(NativeHashMap<GGroupObjectValue, PValue> values) {

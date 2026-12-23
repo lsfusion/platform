@@ -75,6 +75,20 @@ public class UiGridIT extends UiTest {
         close(form);
     }
 
+    // a footer is drawn by the pattern a property gives its column, and drawn anew when that pattern alone changes: the
+    // grid drew its cells by the new one and left the footer in the old
+    @Test
+    public void aFooterFollowsItsColumnsPattern() throws Exception {
+        exec("UiGrid.uiGridSeed", "Item " + System.nanoTime()); // the footer takes the pattern the rows have
+
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridPatternChanged");
+        Locator footer = form.locator("tfoot th:not(.arrow-th)");
+        assertThat(footer).hasText("0007"); // the property's pattern, not the column's own
+        action(form, "uiGridShortenPattern").click();
+        assertThat(footer).hasText("007");
+        close(form);
+    }
+
     // a render function of a property named image is given the HTML of the image a cell names, and its string footer as
     // the text: the footer was converted as a cell is, as the image it names, and threw on the string - "createImageHTML
     // is not a function" in an Error box, the footer left empty

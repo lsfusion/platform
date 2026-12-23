@@ -47,6 +47,21 @@ FORM uiGridPatterns 'Patterns'
                            uiGridNumber FOOTER 42, uiGridNumberTotal = uiGridNumber FOOTER 7.0
 ;
 
+// a column whose pattern a property gives, which an action changes while the footer's value stays
+uiGridNumberPattern 'Number pattern' = DATA LOCAL STRING[20] ();
+uiGridShortenPattern 'Shorten the pattern' () { uiGridNumberPattern() <- '000'; }
+
+FORM uiGridPatternChanged 'Pattern changed'
+    OBJECTS i = UiGridItem
+    PROPERTIES(i) READONLY uiGridNumber FOOTER 7.0
+    PROPERTIES() uiGridShortenPattern
+    EVENTS ON INIT { uiGridNumberPattern() <- '0000'; }
+;
+
+DESIGN uiGridPatternChanged {
+    PROPERTY(uiGridNumber(i)) { pattern = uiGridNumberPattern(); }
+}
+
 // a column a render function draws (uiGridHtml), of a property named image, whose cells name an image each and whose
 // string footer is a text
 uiGridIcon (UiGridItem i) = 'bi bi-plus';
@@ -108,6 +123,7 @@ NAVIGATOR {
         NEW uiGridPictures;
         NEW uiGridFooters;
         NEW uiGridPatterns;
+        NEW uiGridPatternChanged;
         NEW uiGridIcons;
         NEW uiGridColors;
     }
