@@ -207,7 +207,7 @@ A value of any class arrives converted to a JS value in the same way as in the r
 
 The fourth argument of `update` is `null` for an ordinary `CUSTOM` cell renderer.
 
-Given together with [`SELECT`](Properties_and_actions_block.md#options), the render function draws the selection. The `value` passed to `update` contains the property's options, as for the platform's own selection element. The registered function is called with an object `{multi, notNull, html, changeValue}`: `multi` means a selection of several values, `notNull` means a value has to be selected, `html` means the options' views are HTML, and `changeValue` means a pick is passed to the property's explicit change as the option's view.
+Given together with [`SELECT`](Properties_and_actions_block.md#options), the render function draws the selection. The `value` passed to `update` contains all the property's options, however many there are, the ones picked with `selected`; where the property's own declaration has `SELECT 'input'`, only the ones picked. The registered function is called with an object `{multi, notNull, html, changeValue}`: `multi` means a selection of several values, `notNull` means a value has to be selected, `html` means the options' views are HTML, and `changeValue` means a pick is passed to the property's explicit change as the option's view.
 
 ### A property's controller {#property-controller}
 

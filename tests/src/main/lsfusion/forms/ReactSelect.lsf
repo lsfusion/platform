@@ -212,6 +212,44 @@ testRsAllOptionsForAReactView 'A React view is given all the options of a select
     }
 }
 
+// a link to one of the labels
+rsLabelOf = DATA RsLabel (RsOrder);
+rsOrderLabel 'Label' (RsOrder o) = rsLabelName(rsLabelOf(o));
+
+// fails unless a property of the open form the action runs in is sent all the 25 labels as its options and is drawn by
+// the render function `render`
+rsAssertAllLabels (STRING property, STRING render) {
+    readSent(property);
+    assertEquals((GROUP SUM 1 IF array(JSON(sentInForm(property)), INTEGER i)), 25, CONCAT '', property, ' was sent ',
+                 (OVERRIDE sentInForm(property), 'nothing'), ', not all the 25 labels');
+    assertEquals(renderInForm(property), render, CONCAT '', property, ' is drawn by ', (OVERRIDE renderInForm(property), 'nothing'),
+                 ', not by ', render);
+}
+
+FORM rsCustomLabels 'Labels drawn by CUSTOM'
+    OBJECTS o = RsOrder PANEL
+    PROPERTIES(o) label = rsOrderLabel SELECT CUSTOM 'rsStatusButtons', labels = rsLabels SELECT CUSTOM 'rsStatusButtons'
+    OBJECTS r = RsOrder CUSTOM 'RsRows'
+    PROPERTIES(r) rowLabel = rsOrderLabel SELECT, rowLabels = rsLabels SELECT
+;
+
+// a render function and the rows of a group's CUSTOM view, either of which may be a React component, were sent only the
+// options picked. The element the platform draws the rows' selection by, once the user switches the group to a table,
+// takes all of them too: an input would show each as picked
+testRsAllOptionsForACustom 'SELECT drawn by CUSTOM, of the property or of its group, is given all the options' () {
+    rsSeedLabels();
+    NEW o = RsOrder {
+        rsLabelOf(o) <- GROUP MAX RsLabel l IF rsLabelName(l) = 'label1';
+        rsLabelled(o, RsLabel l) <- TRUE WHERE rsLabelName(l) = 'label1';
+        SHOW rsCustomLabels OBJECTS o = o, r = o NOWAIT {
+            rsAssertAllLabels('label', 'rsStatusButtons');
+            rsAssertAllLabels('labels', 'rsStatusButtons');
+            rsAssertAllLabels('rowLabel', 'selectDropdown');
+            rsAssertAllLabels('rowLabels', 'selectDropdown');
+        };
+    }
+}
+
 // the platform's own element of a selection in each of its kinds the server picks, and what the server tells the client
 // to draw it by: the element SELECT names - a list, buttons, a button group, a drop-down list, an input -, the selection
 // - of one value that has to be there (a task's phase), of one value or none (its status), of several values (its tags)

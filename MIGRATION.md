@@ -706,3 +706,21 @@ What an upgrading application can notice:
   are `${google.guava.version}` and `${postgresql.version}`.
 - A library of the application that brings a guava of its own can now decide its version, which
   `mvn dependency:tree` shows. Declaring guava with a version settles it.
+
+### `SELECT` drawn by `CUSTOM` gives the view all the options
+
+The value of a property with `SELECT` and no element type, drawn by a render function - `CUSTOM` of
+the property - or in the rows of an object group with `CUSTOM`, held only the options picked where
+there were more than `maxInterfaceStatForValueDropdown` (`20`) of them. It now holds all the options,
+however many, in every row; the ones picked have `selected`.
+
+What an upgrading application can notice:
+
+- A render function that takes every option it is given for a picked one shows the others too. The
+  fix is to look at the option's `selected`.
+- Over a class of many objects the form is opened and updated slower. `SELECT 'input'` gives the
+  options picked alone, as before: written on the form for a selection of several values in the rows
+  of such a group, or in the property's own declaration, with no `SELECT` on the form, for one drawn
+  by a render function. `NOSELECT` gives the value with no options.
+- In the group's table view a selection of several values over so many options is a drop-down list
+  with check marks instead of an input.

@@ -1209,10 +1209,11 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
                     return null;
             }
 
-            // no automatic selection for the standard view, nor where the value is drawn as it is - by a render function,
-            // in the rows of a group's custom view: a JS one, which the server does not tell from a React one, and which
-            // the user may switch to the group's other views
-            if(!forceSelect && (Custom.NOCUSTOM.equals(custom.get()) || getCustom() != null || isGroupCustom(context)))
+            // by a render function, or in the rows of a group's custom view: a JS one, which the server does not tell from
+            // a React one, and which the user may switch to the group's other views
+            boolean customDrawn = getCustom() != null || isGroupCustom(context);
+            // no automatic selection for the standard view, nor where the value is drawn as it is
+            if(!forceSelect && (Custom.NOCUSTOM.equals(custom.get()) || customDrawn))
                 return null;
 
             PropertyObjectEntity<?> property = (PropertyObjectEntity<?>) actionOrProperty;
@@ -1238,6 +1239,9 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
                 options = forceSelect ? SelectOptions.ALL : SelectOptions.ALL_OR_NONE;
             else if(elementType != null)
                 options = elementType.equals("Input") ? SelectOptions.SELECTED : SelectOptions.ALL;
+            // ... of SELECT, a render function and the rows of a group's custom view too: either may be a React component
+            else if(customDrawn)
+                options = SelectOptions.ALL;
             else
                 options = SelectOptions.ALL_OR_SELECTED;
 
@@ -1276,7 +1280,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
                                     elementType = isMulti ? "Button" : "ButtonGroup";
                                 else
                                     elementType = "List";
-                            } else if (select.count <= Settings.get().getMaxInterfaceStatForValueDropdown() || (forceSelect && !isMulti)) {
+                            } else if (select.count <= Settings.get().getMaxInterfaceStatForValueDropdown() || (forceSelect && !isMulti) || options == SelectOptions.ALL) {
                                 elementType = "Dropdown";
                             } else {
                                 assert isMulti;
