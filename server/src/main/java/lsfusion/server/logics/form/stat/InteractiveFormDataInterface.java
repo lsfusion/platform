@@ -88,8 +88,8 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     }
 
     @Override
-    public BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() { // with user visible
-        return (key, value) -> form.getVisibleProperties(getInstance(key, form), value, preferences);
+    public BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() { // to get WYSIWYG
+        return (group, properties) -> properties.filterOrder(form::isShown);
     }
 
     @Override
@@ -147,7 +147,9 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
             // tree export: keep only the tree's group objects in the hierarchy, all other (sibling) group objects become value groups, so they are not queried (same idea as the single groupId branch above, but for the set of the tree's groups)
             ImSet<GroupObjectEntity> treeGroups = treeGroup.getGroups().getSet();
             ImSet<GroupObjectEntity> valueGroups = formEntity.getGroupsList().getSet().filterFn(element -> !treeGroups.contains(element));
-            return formEntity.getStaticHierarchy(isReport, valueGroups, getPropertyFilter());
+            // and, as in that branch, only the properties the form shows in them; each is read on the level it needs, not on the one it is drawn in
+            ImOrderSet<PropertyDrawEntity> properties = form.getPropertyEntitiesShownInGroups(treeGroups.mapSetValues(group -> getInstance(group, form)));
+            return formEntity.getStaticHierarchy(isReport, valueGroups, getShownFilter(properties));
         }
         return super.getHierarchy(isReport);
     }

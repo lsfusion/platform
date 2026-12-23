@@ -2403,33 +2403,20 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     public ImOrderSet<PropertyDrawEntity> getPropertyEntitiesShownInGroup(final GroupObjectInstance group) {
+        return getPropertyEntitiesShownInGroups(SetFact.singleton(group));
+    }
+    public ImOrderSet<PropertyDrawEntity> getPropertyEntitiesShownInGroups(ImSet<GroupObjectInstance> groups) {
         return properties.filterList(property -> {
-            return isShown.contains(property) && property.isProperty(context) && property.isList() && property.toDraw == group; // toDraw and not getApplyObject to get WYSIWYG
+            return isShown.contains(property) && property.isProperty(context) && property.isList() && groups.contains(property.toDraw); // toDraw and not getApplyObject to get WYSIWYG
         }).toOrderExclSet().mapOrderSetValues(value -> ((PropertyDrawInstance<?>)value).entity);
     }
 
-    public ImOrderSet<PropertyDrawEntity> getVisibleProperties(final GroupObjectInstance groupObject, ImOrderSet<PropertyDrawEntity> properties, FormUserPreferences preferences) {
-
-        final GroupObjectUserPreferences groupPreferences = getGroupPreferences(groupObject, preferences);
-        if (groupPreferences == null)
-            return properties;
-
-        return properties.filterOrder(property -> {
-            // to check hide we need FormView, now we don't have it and it is not that important
-            ColumnUserPreferences propertyPreferences = getPropertyPreferences(instanceFactory.getInstance(property), groupPreferences);
-            if (propertyPreferences == null)
-                return true;
-            
-            if(propertyPreferences.userHide != null && propertyPreferences.userHide)
-                return false;
-            
-            return propertyPreferences.userOrder != null;
-        });
+    public boolean isShown(PropertyDrawEntity<?, ?> property) {
+        return isShown.contains(instanceFactory.getInstance(property));
     }
 
     // should be the same as GridTable.getOrderedVisibleProperties 
     public ImOrderSet<PropertyDrawEntity> getOrderedVisibleProperties(GroupObjectInstance groupObject, ImOrderSet<PropertyDrawEntity> properties, FormUserPreferences preferences) {
-        // first part is skipped because props have been already filtered in getVisibleProperties
         GroupObjectUserPreferences groupPreferences = getGroupPreferences(groupObject, preferences);
         if (groupPreferences == null)
             return properties;

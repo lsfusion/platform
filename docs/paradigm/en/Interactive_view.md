@@ -17,6 +17,8 @@ In the web client, Ctrl+Home and Ctrl+End make the first or last row of the enti
 
 The button that exports a table to `XLSX` has a fallback for a result that would be too large. The [working parameter](Working_parameters.md) `minSizeForReportExportToCSV` turns it on: it is `-1` by default and there is no fallback, while at zero or above the platform compares the size of the collected data in bytes with it and, if the data is larger, returns the data as a `CSV` file with `;` as the separator instead of `XLSX`. In this file a property grouped in [columns](Form_structure.md#groupcolumns) takes one column, with its values for the current objects of the groups-in-columns, and none if its visibility condition is `NULL` for the current objects of the form.
 
+The file a table or a tree is exported to has no property hidden by its visibility condition (`SHOWIF`) or removed by the [design](Form_design.md), and no property of the group displayed in the [panel](#property). A tree exports a property grouped in columns as the `CSV` file above does.
+
 #### Copying and pasting {#clipboard}
 
 In the web client's table, copying selected cells produces text with one line per row and tabs between cell values. The cells are the intersection of the selected rows and the selected columns the form currently shows. A selected column that becomes hidden is excluded from copying and pasting. Without a selection, the current cell is copied. The selected rows can include rows not loaded into the table: the server reads them under the current filters and sortings.

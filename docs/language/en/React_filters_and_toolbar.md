@@ -630,7 +630,7 @@ the tree's rows:
 | on the node | member | what it does | the platform's button |
 | --- | --- | --- | --- |
 | `filterControlsVisible` | `filterControlsVisible.change(shown)` | whether the platform's filter controls of the tree are shown, as on a group's [toolbar](#toolbar) | the filter button |
-| | `export()` | the tree exported to Excel, the server's report of it | the export |
+| | `export()` | the tree exported to Excel with the properties the form shows in it, the server's report of it | the export |
 | | `expandCurrent()` | over the platform's tree: its selected node opened, and every node under it — a node with children only | expand current object |
 | | `expandTree()` | over the platform's tree: every node of the selected node's group under the nodes open above it, and of the groups below — all of the tree when the selected node is the top group's | expand whole tree |
 
