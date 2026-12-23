@@ -59,6 +59,20 @@ flag for it before its users log in. Where a login has already created a new use
 too: the next login finds the old one again. Users created by a login through a provider are found
 by their login, as before. No setting restores the previous behavior for all providers at once.
 
+### An OAuth2 or LDAP login finds no user by an e-mail the user gave itself
+
+An e-mail given at the registration, by the user itself or in a call without a login gets the flag
+`emailUnverified[CustomUser]`, and a login through an OAuth2 provider or LDAP does not find the user
+by it. The e-mails that exist at the upgrade have no flag, and a change of the e-mail by somebody
+else - an administrator, a provider, LDAP - clears it.
+
+What an upgrading application can notice: a user who registers with a password and then logs in
+through a provider with the same e-mail gets a second user, or is refused while the `Disable role`
+flag of `selfRegister` is set. To let such a login find the user, clear `E-mail not verified` in the
+user's card opened from `Users` (`Administration > System > Security > Users`). Where a login has
+already created a second user, delete that user too: the next login finds the first one. An
+application that verifies e-mails itself writes `NULL` to that property.
+
 ### An address with `user` and `password` logs in only the user who opens it
 
 A browser logs in by the `user` and `password` parameters of a web client address when the user opens

@@ -197,6 +197,54 @@ public class ExternalApiDisabledIT {
         }
     }
 
+    // an OAuth login does not find a user by an e-mail given at the registration, or by the user itself later, until an
+    // administrator clears the flag of the user. One a provider or another user gave is found at once
+    @Test
+    public void anOAuthLoginFindsNoUserByAnUnverifiedEMail() throws Exception {
+        RemoteLogicsInterface logics = logics();
+        String provider = "eadProvider:eadUnverified", user = "eadUnverified", email = "eadunverified@example.com", nextEmail = "eadunverifiednext@example.com";
+        String admin = noauth("HttpRoleSettings.hrsUser&p=eadUnverifiedAdmin", ""), byUserEmail = "eadunverifiedbyuser@example.com";
+        String byProvider = "eadProvider:eadUnverifiedByProvider", byProviderEmail = "eadunverifiedbyprovider@example.com";
+        noauth("HttpRegistration.hrEnable", "");
+        try {
+            register(user, email);
+            register("eadUnverifiedByUser", byUserEmail, "Authorization", "Bearer " + admin);
+            logics.authenticateUser(oauthLogin(byProvider, byProviderEmail, Boolean.TRUE));
+        } finally {
+            noauth("HttpRegistration.hrDisable", "");
+        }
+        assertRefused(logics, oauthLogin(provider, email, Boolean.TRUE));
+        assertRefused(logics, oauthLogin(provider, byUserEmail, Boolean.TRUE));
+        assertFinds(logics, provider, byProvider, byProviderEmail);
+
+        noauth("HttpRegistration.hrVerifyEmail&p=" + user, "");
+        String token = assertFinds(logics, provider, user, email);
+
+        setEmail(user, nextEmail, token);
+        assertRefused(logics, oauthLogin(provider, nextEmail, Boolean.TRUE));
+
+        setEmail(user, email, admin);
+        assertFinds(logics, provider, user, email);
+    }
+
+    private static void register(String login, String email, String... headers) throws Exception {
+        JSONObject registered = new JSONObject(call("Authentication.registerUser[JSONFILE]",
+                "[{\"login\":\"" + login + "\",\"password\":\"eadPassword1\",\"email\":\"" + email + "\"}]", headers));
+        Assert.assertTrue(registered.toString(), registered.has("success"));
+    }
+
+    // the OAuth login finds the user : the token of the user
+    private static String assertFinds(RemoteLogicsInterface logics, String provider, String user, String email) throws Exception {
+        String token = logics.authenticateUser(oauthLogin(provider, email, Boolean.TRUE)).string;
+        Assert.assertEquals(user, call("LockedUser.luLogin", "", "Authorization", "Bearer " + token));
+        return token;
+    }
+
+    // gives the user an e-mail by the call of the token's user
+    private static void setEmail(String user, String email, String token) throws Exception {
+        call("HttpRegistration.hrSetEmail&p=" + user + "&p=" + email, "", "Authorization", "Bearer " + token);
+    }
+
     // the navigator's settings give the web agent's token to an authenticated call, by the navigator the web client
     // reads them with and by the API, and not to a call made without a login : neither by the API nor by a navigator,
     // once the UI is open to anonymous access

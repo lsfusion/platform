@@ -47,6 +47,7 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
     public LP<?> loginCustomUser;
     public LP customUserLogin;
     public LP customUserEmail;
+    public LP customUserVerifiedEmail;
     public LP logNameCustomUser;
     public LP sha256PasswordCustomUser;
     public LP calculatedHash;
@@ -204,6 +205,7 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
         loginCustomUser = findProperty("login[CustomUser]");
         customUserLogin = findProperty("customUserLogin[ISTRING]");
         customUserEmail = findProperty("customUserEmail[ISTRING]");
+        customUserVerifiedEmail = findProperty("customUserVerifiedEmail[ISTRING]");
         logNameCustomUser = findProperty("logName[CustomUser]");
 
         sha256PasswordCustomUser = findProperty("sha256Password[CustomUser]");

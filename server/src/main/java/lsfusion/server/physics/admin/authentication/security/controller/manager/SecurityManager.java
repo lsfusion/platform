@@ -183,7 +183,7 @@ public class SecurityManager extends LogicsManager implements InitializingBean {
 
     // LDAP or OAuth authentication
     private Pair<DataObject, String> initAndUpdateUser(DataSession session, ExecutionStack stack, String userName, Supplier<String> password, String firstName, String lastName, String email, List<String> roles, boolean rolesOnlyIfNew, Map<String, String> attributes) throws SQLException, SQLHandledException {
-        Pair<DataObject, String> userObjectAndLogin = readUser(userName, email, session);
+        Pair<DataObject, String> userObjectAndLogin = readUser(userName, email, authenticationLM.customUserVerifiedEmail, session);
         // a locked user is refused before anything of it is changed
         if (userObjectAndLogin != null && authenticationLM.isLockedCustomUser.read(session, userObjectAndLogin.first) != null)
             throw new LockedException();
@@ -229,14 +229,14 @@ public class SecurityManager extends LogicsManager implements InitializingBean {
         return userObject;
     }
 
-    public Pair<DataObject, String> readUser(String login, String email, DataSession session) throws SQLException, SQLHandledException {
+    public Pair<DataObject, String> readUser(String login, String email, LP<?> customUserEmail, DataSession session) throws SQLException, SQLHandledException {
         DataObject userObject = readUser(login, session);
         if(userObject != null)
             return new Pair<>(userObject, login);
 
         boolean disableEmailLoginFallback = authenticationLM.disableEmailLoginFallback.read(session) != null;
         if(email != null && !disableEmailLoginFallback) {
-            ObjectValue readUser = authenticationLM.customUserEmail.readClasses(session, new DataObject(email));
+            ObjectValue readUser = customUserEmail.readClasses(session, new DataObject(email));
             if(!readUser.isNull()) {
                 userObject = (DataObject) readUser;
                 return new Pair<>(userObject, (String) authenticationLM.loginCustomUser.read(session, userObject));
@@ -410,7 +410,7 @@ public class SecurityManager extends LogicsManager implements InitializingBean {
 
                 if(userObjectAndLogin == null) {
                     if (useDefaultAuthentication)
-                        userObjectAndLogin = readUser(userName, userName, session);
+                        userObjectAndLogin = readUser(userName, userName, authenticationLM.customUserEmail, session);
 
                     if (userObjectAndLogin == null || userObjectAndLogin.second == null || !authenticationLM.checkPassword(session, userObjectAndLogin.first, password))
                         throw new LoginException();

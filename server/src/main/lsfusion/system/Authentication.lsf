@@ -87,6 +87,12 @@ lowerEmail(CustomUser c) = lower(email(c)) IF c IS CustomUser;
 customUserLowerEmail = GROUP LAST CustomUser customUser ORDER lowerLogin(customUser), customUser BY lowerEmail(customUser);
 customUserEmail(ISTRING email) = customUserLowerEmail(lower(email)) LAZY WAIT;
 
+// the e-mail was given at the registration, by the user itself or in a call without a login : a login through a provider
+// or LDAP does not find the user by it until an administrator clears the flag
+emailUnverified '{authentication.email.unverified}' = DATA BOOLEAN (CustomUser);
+customUserVerifiedLowerEmail = GROUP LAST CustomUser customUser ORDER lowerLogin(customUser), customUser WHERE NOT emailUnverified(customUser) BY lowerEmail(customUser);
+customUserVerifiedEmail(ISTRING email) = customUserVerifiedLowerEmail(lower(email)) LAZY WAIT;
+
 customUserLower(ISTRING[100] login) = customUserLowerLogin(login) @@deprecated('6.1');
 customUserNormalized(ISTRING[100] login) = customUserLogin(login);
 
@@ -338,6 +344,7 @@ registerUser(JSONFILE user) {
                 firstName(cu) <- firstName;
                 lastName(cu) <- lastName;
                 email(cu) <- email;
+                emailUnverified(cu) <- TRUE; // whoever registers : the event leaves out the call of another user
                 onUserRegister(cu);
                 APPLY;
                 EXPORT FROM success = '{registration.successful}';
@@ -511,6 +518,9 @@ clearPassResetToken () + {
 currentUser = NATIVE User ();
 currentUserName '{authentication.current.user.name}' () = name(currentUser());
 currentUserLogin () = login(currentUser());
+
+emailUnverified(CustomUser cu) <- cu == currentUser() OR currentAuthToken() == 'anonymous' WHEN CHANGED(email(cu));
+
 // the user of the connection may evaluate a script, and so write a customization code : the gate of /eval
 canEvaluate = NATIVE BOOLEAN ();
 
@@ -627,7 +637,7 @@ syncUsers (ISTRING[100] computer, JSONFILE users) + {
 FORM customUser '{authentication.custom.user}'
     OBJECTS u=CustomUser PANEL
     PROPERTIES(u) login, sha256Password ON CHANGE changeSHA256Password(u), isLocked ,
-                  firstName, lastName, email, phone, postAddress, birthday,
+                  firstName, lastName, email, emailUnverified, phone, postAddress, birthday,
                   useClientLocale, userLanguage SHOWIF NOT useClientLocale(u), userCountry SHOWIF NOT useClientLocale(u), 
                   useClientTimeZone, userTimeZone SHOWIF NOT useClientTimeZone(u), 
                   userTwoDigitYearStart,
@@ -656,6 +666,7 @@ DESIGN customUser {
                     MOVE PROPERTY(firstName(u));
                     MOVE PROPERTY(lastName(u));
                     MOVE PROPERTY(email(u));
+                    MOVE PROPERTY(emailUnverified(u));
                     MOVE PROPERTY(phone(u));
                     MOVE PROPERTY(postAddress(u));
                     MOVE PROPERTY(birthday(u));

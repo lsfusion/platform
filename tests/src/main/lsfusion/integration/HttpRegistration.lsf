@@ -25,6 +25,15 @@ hrEmailVerified (STRING provider, BOOLEAN verified) {
         }
     APPLY;
 } @@noauth;
+// as an administrator clears the flag in the user's card
+hrVerifyEmail (ISTRING login) {
+    emailUnverified(customUserLogin(login)) <- NULL;
+    APPLY;
+} @@noauth;
+hrSetEmail (ISTRING login, STRING email) {
+    email(customUserLogin(login)) <- email;
+    APPLY;
+} @@noauth;
 hrEmail (ISTRING login) { RETURN OVERRIDE email(customUserLogin(login)), 'none'; } @@noauth;
 
 // an action that opens itself to no call : what a server that lets in only what an action opens refuses

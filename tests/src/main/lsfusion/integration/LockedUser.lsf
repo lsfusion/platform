@@ -24,6 +24,7 @@ luNewUser (ISTRING login) {
 } @@noauth;
 luSetEmail (ISTRING login, STRING email) {
     email(luUser(login)) <- email;
+    emailUnverified(luUser(login)) <- NULL; // as an administrator's : the call itself is one without a login
     APPLY;
     RETURN email(luUser(login));
 } @@noauth;
