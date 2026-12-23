@@ -113,17 +113,18 @@ public class NewThreadAction extends AroundAspectAction {
 
         // Single completion future per dispatch, owned by aroundAspect. Settled by whichever
         // path terminates the work — server worker / notification consumer via runWithCompletion,
-        // sweep via Notification.onExpire, or the catch below on synchronous dispatch failure.
-        // For periodic we settle done right after a successful dispatch — register/unregister
-        // cancel out and the threadStack is not held across the (open-ended) schedule.
+        // the failed run of a periodic server worker, sweep via Notification.onExpire, or the
+        // catch below on synchronous dispatch failure.
         CompletableFuture<Void> done = new CompletableFuture<>();
-        context.getSession().registerThreadStack();
-        done.whenComplete((v, t) -> {
-            try {
-                context.getSession().unregisterThreadStack();
-            } catch (SQLException ignored) {
-            }
-        });
+        if (period == null) { // the (open-ended) schedule of a periodic one does not hold the threadStack
+            context.getSession().registerThreadStack();
+            done.whenComplete((v, t) -> {
+                try {
+                    context.getSession().unregisterThreadStack();
+                } catch (SQLException ignored) {
+                }
+            });
+        }
         // Counter is consumed at dispatch time (here, before any pool/notification work) so
         // slot order matches source order of NEWTHREAD calls, not completion order.
         final int counter = nextDispatchCounterIfNeeded(context.getScheduledService());
@@ -137,10 +138,6 @@ public class NewThreadAction extends AroundAspectAction {
                 } else {
                     dispatchToServerPool(context, (ServerFutureService) scheduledService, done, counter, delay, period);
                 }
-            }
-            if (period != null) {
-                // Periodic — schedule is armed; release threadStack now (no joiner, NOWAIT).
-                done.complete(null);
             }
             return FlowResult.FINISH;
         } catch (Throwable t) {
@@ -194,9 +191,8 @@ public class NewThreadAction extends AroundAspectAction {
      * For one-shot dispatches, {@code done} is settled by whichever path terminates the work —
      * the consumer firing via {@code runNotification} → {@link #runWithCompletion}, the system
      * sweep firing {@code onExpire}, or the caller's outer catch on synchronous dispatch failure.
-     * For {@code periodic} dispatches {@code done} is settled by aroundAspect right after a
-     * successful dispatch (PERIOD requires NOWAIT, no joiner waits on it); the entry stays in
-     * the global map across fires and the {@link RemoteNavigator.Notification#refreshLease()}
+     * For {@code periodic} dispatches no one waits on {@code done} (PERIOD requires NOWAIT); the
+     * entry stays in the global map across fires and the {@link RemoteNavigator.Notification#refreshLease()}
      * sliding lease drives map cleanup when the client stops firing.
      */
     private void dispatchAsNotification(final ExecutionContext<PropertyInterface> context, final CompletableFuture<Void> done, final ScheduledFutureService scheduledService, final int counter, final boolean periodic, long extraRetentionMs, IdHandler postPush) throws SQLException, SQLHandledException {
@@ -234,8 +230,8 @@ public class NewThreadAction extends AroundAspectAction {
      * Runs {@code action} and signals {@code done} accordingly. Skips the body if
      * {@code done} has already been settled (by retention timeout or by the
      * outer aroundAspect catch). Used by one-shot dispatches only — periodic dispatches run
-     * the inner action bare (done is settled by aroundAspect right after a successful dispatch,
-     * so the {@code isDone()} short-circuit would silently swallow every fire).
+     * the inner action bare (a run that succeeds is not their end, and with {@code done}
+     * settled by it the {@code isDone()} short-circuit would silently swallow every next one).
      */
     private static void runWithCompletion(Runnable action, CompletableFuture<Void> done) {
         if (done.isDone()) {
@@ -260,21 +256,26 @@ public class NewThreadAction extends AroundAspectAction {
 
         if (period != null) {
             // Periodic — fire-and-forget; PERIOD requires NOWAIT (so no result capture path).
-            executor.scheduleAtFixedRate(
-                    () -> run(context.override(ThreadLocalContext.getStack())),
-                    delay, period, TimeUnit.MILLISECONDS);
-            return;
+            // The executor repeats it until a run fails, and that run settles done.
+            executor.scheduleAtFixedRate(() -> {
+                try {
+                    run(context.override(ThreadLocalContext.getStack()));
+                } catch (Throwable t) {
+                    done.completeExceptionally(t);
+                    throw t;
+                }
+            }, delay, period, TimeUnit.MILLISECONDS);
+        } else {
+            executor.schedule(() -> runWithCompletion(
+                    () -> runAndCapture(context.override(ThreadLocalContext.getStack()), scheduledService, counter),
+                    done), delay, TimeUnit.MILLISECONDS);
         }
-
-        executor.schedule(() -> runWithCompletion(
-                () -> runAndCapture(context.override(ThreadLocalContext.getStack()), scheduledService, counter),
-                done), delay, TimeUnit.MILLISECONDS);
         if (scheduledService != null) {
             scheduledService.addFuture(done);
         } else {
             // raw NEWTHREAD outside any NEWEXECUTOR: ad-hoc executor goes away
-            // after the one-shot completes.
-            executor.shutdown();
+            // after the thread is over.
+            done.whenComplete((v, t) -> executor.shutdown());
         }
     }
 

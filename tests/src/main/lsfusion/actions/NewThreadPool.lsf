@@ -85,3 +85,41 @@ testNewExecutorNestedNoWait 'NEWEXECUTOR ... THREADS ... NOWAIT runs a thread th
     assertTrue(ntpStep('nested'), 'the thread that a thread started did not run');
     ntpAssertLetGo('executor-pool');
 }
+
+// a periodic thread keeps its pool until it fails, and no longer : without NEWEXECUTOR the pool's own thread stayed for
+// as long as the server ran
+testNewThreadPeriodFailed 'NEWTHREAD ... SCHEDULE PERIOD without NEWEXECUTOR lets its pool go once it fails' () {
+    ntpClear();
+
+    NEWTHREAD {
+        ntpMake('run');
+        throwException('the periodic thread');
+    } SCHEDULE PERIOD 100;
+
+    ntpWait('run');
+    assertTrue(ntpStep('run'), 'the periodic thread did not run');
+    ntpAssertLetGo('newthread-pool');
+}
+
+// in NEWEXECUTOR ... NOWAIT as well : the pool was closed as the body was over, which ended the repetition, and a thread
+// that the periodic one starts needs the pool open
+testNewExecutorNestedPeriod 'A periodic thread of NEWEXECUTOR ... THREADS ... NOWAIT goes on after the body, starts a thread and lets the pool go once it fails' () {
+    ntpClear();
+
+    NEWEXECUTOR {
+        NEWTHREAD NEWSESSION NEWSQL {
+            IF ntpStep('nested') THEN {
+                ntpMake('run again');
+                throwException('the periodic thread');
+            }
+            IF ntpStep('body is over') THEN
+                NEWTHREAD ntpMake('nested');
+        } SCHEDULE PERIOD 100;
+    } THREADS 2 NOWAIT;
+    ntpMake('body is over');
+
+    ntpWait('run again');
+    assertTrue(ntpStep('nested'), 'the periodic thread did not go on, or the thread it started did not run');
+    assertTrue(ntpStep('run again'), 'the periodic thread did not go on after it started another one');
+    ntpAssertLetGo('executor-pool');
+}
