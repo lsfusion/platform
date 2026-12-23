@@ -51,7 +51,8 @@ public class PropertyFormEntity extends AutoFinalFormEntity {
             }
         }
 
-        addFixedFilter(new FilterEntity<>(new PropertyObjectEntity<>(property, mapObjects)));
+        if(!objects.isEmpty()) // no rows to choose - no filter : read again after the check, the condition could only hide the message
+            addFixedFilter(new FilterEntity<>(new PropertyObjectEntity<>(property, mapObjects)));
 
         finalizeInit();
     }

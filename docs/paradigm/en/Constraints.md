@@ -29,7 +29,7 @@ For any non-`NULL` value [output](In_a_print_view_PRINT.md) the platform uses an
 
 -   one [group of objects](Form_structure.md#objects) with the objects corresponding to the parameters of the constrained property.
 -   properties with the matching classes and either belonging to [property group](Groups_of_properties_and_actions.md) `System.id` or explicitly specified when creating the constraint.
--   a [filter](Form_structure.md#filters) equal to the constrained property.
+-   a [filter](Form_structure.md#filters) equal to the constrained property, if this property has parameters.
 -   a global message defined by the developer when creating the constraint.
 
 ### Language
