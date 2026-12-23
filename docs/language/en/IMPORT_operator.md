@@ -60,11 +60,11 @@ The first passed file is used to automatically determine a flat file format by i
 
 - `groupId1, ..., groupIdM`
 
-    Names of object groups of the imported form for which you want to import data. [Simple IDs](IDs.md#id). Used only for importing a form from flat formats.
+    Names of object groups of the imported form for which you want to import data. [Simple IDs](IDs.md#id). Used only for importing a form from flat formats. For the [empty group](../paradigm/Static_view.md#empty), the keyword `ROOT` is specified instead of a name.
 
 - `fileExpr1, ..., fileExprM`
 
-    Expressions whose values are files that need to be imported for the specified object groups. The value of each expression must be an object of a file class (`FILE`, `RAWFILE`, `JSONFILE` etc. ). Used only to import forms from flat formats. For the [empty object group](../paradigm/Static_view.md#empty), the name `root` is used. 
+    Expressions whose values are files that need to be imported for the specified object groups. The value of each expression must be an object of a file class (`FILE`, `RAWFILE`, `JSONFILE` etc. ). Used only to import forms from flat formats.
 
 ### Import format
 

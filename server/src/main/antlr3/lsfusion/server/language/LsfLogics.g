@@ -3088,20 +3088,12 @@ importFormActionDefinitionBody[List<TypedParameter> context, ActionStatementCont
 importFormPropertyExpressions[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic, FormEntity formEntity] returns [LPWithParams property, OrderedMap<GroupObjectEntity, LPWithParams> properties]
 @init {
 	$properties = new OrderedMap<>();
-	GroupObjectEntity go = null;
 }
-	:  aliasedPE=importAliasedPropertyExpression[context, actions, dynamic] { if(inMainParseState()) { if($aliasedPE.alias == null) { $property = $aliasedPE.property; } else { $properties.put(self.findGroupObjectEntity(formEntity, $aliasedPE.alias), $aliasedPE.property); } } }
-		(',' nextGroupObject=ID { if(inMainParseState()) { go=self.findGroupObjectEntity(formEntity, $nextGroupObject.text); } } EQ nextPropertyExpression = propertyExpression[context, actions, dynamic] { if(inMainParseState()) { $properties.put(go, $nextPropertyExpression.property); } } )*
+	:	{ input.LA(2)==EQ }?
+		firstGroupObject=fileGroupObject[formEntity] EQ firstExpr=propertyExpression[context, actions, dynamic] { if(inMainParseState()) { $properties.put($firstGroupObject.groupObject, $firstExpr.property); } }
+		(',' nextGroupObject=fileGroupObject[formEntity] EQ nextExpr=propertyExpression[context, actions, dynamic] { if(inMainParseState()) { $properties.put($nextGroupObject.groupObject, $nextExpr.property); } } )*
+	|	expr=propertyExpression[context, actions, dynamic] { $property = $expr.property; }
 	;
-
-importAliasedPropertyExpression[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [String alias = null, LPWithParams property]
-    :
-        ( { input.LA(1)==ID && input.LA(2)==EQ }?
-          ( simpleName=ID { $alias = $simpleName.text; } )
-          EQ
-        )?
-        expr=propertyExpression[context, actions, dynamic] { $property = $expr.property; }
-    ;
 
 newThreadActionDefinitionBody[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [LAWithParams action]
 @init {
@@ -4040,10 +4032,14 @@ groupObjectTopOffsetMap[FormEntity formEntity, List<TypedParameter> context, Act
 groupObjectPropertyUsageMap[FormEntity formEntity] returns [OrderedMap<GroupObjectEntity, NamedPropertyUsage> pUsages]
 @init {
 	$pUsages = new OrderedMap<>();
-	GroupObjectEntity go = null;
 }
-	:	firstGroupObject=ID { if(inMainParseState()) { go=self.findGroupObjectEntity(formEntity, $firstGroupObject.text); } }  EQ firstPropertyUsage=propertyUsage { if(inMainParseState()) { $pUsages.put(go, $firstPropertyUsage.propUsage); } }
-		(',' nextGroupObject=ID { if(inMainParseState()) { go=self.findGroupObjectEntity(formEntity, $nextGroupObject.text); } } EQ nextPropertyUsage = propertyUsage { if(inMainParseState()) { $pUsages.put(go, $nextPropertyUsage.propUsage); } } )*
+	:	firstGroupObject=fileGroupObject[formEntity] EQ firstPropertyUsage=propertyUsage { if(inMainParseState()) { $pUsages.put($firstGroupObject.groupObject, $firstPropertyUsage.propUsage); } }
+		(',' nextGroupObject=fileGroupObject[formEntity] EQ nextPropertyUsage = propertyUsage { if(inMainParseState()) { $pUsages.put($nextGroupObject.groupObject, $nextPropertyUsage.propUsage); } } )*
+	;
+
+fileGroupObject[FormEntity formEntity] returns [GroupObjectEntity groupObject]
+	:	'ROOT' { $groupObject = GroupObjectEntity.NULL; }
+	|	name=ID { if(inMainParseState()) { $groupObject = self.findGroupObjectEntity(formEntity, $name.text); } }
 	;
 
 formActionObjectList[FormEntity formEntity, List<TypedParameter> context, List<TypedParameter> newContext, ActionStatementContext actions, boolean dynamic] returns [List<ObjectEntity> objects = new ArrayList<>(), List<FormActionProps> props = new ArrayList<>() ]

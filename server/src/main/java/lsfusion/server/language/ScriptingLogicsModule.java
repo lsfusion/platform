@@ -4676,7 +4676,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         if (exportType.isPlain()) {
             if (exportFiles.isEmpty()) {
                 if (singleExportFile != null) {
-                    errLog.emitSimpleError(parser, String.format("EXPORT %s TO single file not supported. Specify a file per object group: TO groupObject = property, ... (or use EXPORT FROM)", exportType));
+                    errLog.emitSimpleError(parser, String.format("EXPORT %s TO single file not supported. Specify a file per object group: TO groupObject = property, ..., ROOT = property for the empty one (or use EXPORT FROM)", exportType));
                 } else {
                     errLog.emitSimpleError(parser, "Output file(s) for export not specified");
                 }
@@ -5489,7 +5489,7 @@ public class ScriptingLogicsModule extends LogicsModule {
                     params.add(fProp);
                 }
             } else if(fileProp != null) {
-                errLog.emitSimpleError(parser, String.format("IMPORT %s FROM single file not supported", format));
+                errLog.emitSimpleError(parser, String.format("IMPORT %s FROM single file not supported. Specify a file per object group: FROM groupObject = file, ..., ROOT = file for the empty one", format));
             } else {
                 errLog.emitSimpleError(parser, "Input file(s) for import not specified");
             }

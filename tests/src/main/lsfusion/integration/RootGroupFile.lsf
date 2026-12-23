@@ -1,0 +1,123 @@
+MODULE RootGroupFile;
+
+REQUIRE TestUtils;
+
+// EXPORT of a form in a flat format writes a file per object group, and IMPORT reads such files. The file of the empty group
+// holds the properties without parameters and those of the passed objects and is given by the keyword ROOT. There used to be
+// no way to give it: the name the documentation had for it was looked up among the form's own groups
+
+rgfNote = DATA LOCAL STRING[20] ();
+rgfCount = DATA LOCAL INTEGER ();
+rgfItem = DATA LOCAL STRING[20] (INTEGER);
+
+FORM rgfItems 'A note, a count and the items'
+    PROPERTIES() note = rgfNote, count = rgfCount
+    OBJECTS i = INTEGER
+    PROPERTIES(i) item = rgfItem
+    FILTERS rgfItem(i)
+    ORDERS item
+;
+
+rgfRootFile = DATA LOCAL FILE ();
+rgfItemsFile = DATA LOCAL FILE ();
+
+rgfSeed () {
+    rgfRootFile() <- NULL; // or an export that writes nothing leaves the files of the one before it
+    rgfItemsFile() <- NULL;
+    rgfNote() <- 'a note';
+    rgfCount() <- 2;
+    rgfItem(0) <- 'ink';
+    rgfItem(1) <- 'pen';
+}
+
+rgfAssertFile (FILE file, TEXT expected, STRING what) {
+    assertEquals(TEXT(file), expected, CONCAT ' ', what, 'is', TEXT(file));
+}
+
+rgfClear () {
+    rgfNote() <- NULL;
+    rgfCount() <- NULL;
+    rgfItem(INTEGER i) <- NULL;
+}
+
+rgfImported () = CONCAT ';', rgfNote(), STRING(rgfCount()), (GROUP CONCAT rgfItem(INTEGER i), ',' ORDER i);
+
+rgfAssertImported (STRING expected, STRING what) {
+    assertEquals(rgfImported(), expected, CONCAT ' ', what, 'gives', rgfImported());
+}
+
+testRgfCsv 'EXPORT and IMPORT of a form in CSV take the file of the empty group by the keyword ROOT' () {
+    rgfSeed();
+    EXPORT rgfItems CSV HEADER TO ROOT = rgfRootFile, i = rgfItemsFile;
+    rgfAssertFile(rgfRootFile(), 'note;count\r\na note;2\r\n', 'the file of the empty group');
+    rgfAssertFile(rgfItemsFile(), 'item\r\nink\r\npen\r\n', 'the file of the items');
+
+    rgfClear();
+    IMPORT rgfItems CSV HEADER FROM ROOT = rgfRootFile(), i = rgfItemsFile();
+    rgfAssertImported('a note;2;ink,pen', 'IMPORT CSV');
+}
+
+testRgfFormats 'the other flat formats take the file of the empty group by the keyword ROOT too' () {
+    rgfSeed();
+    EXPORT rgfItems XLS HEADER TO i = rgfItemsFile, ROOT = rgfRootFile;
+    rgfClear();
+    IMPORT rgfItems XLS HEADER FROM i = rgfItemsFile(), ROOT = rgfRootFile();
+    rgfAssertImported('a note;2;ink,pen', 'IMPORT XLS');
+
+    rgfSeed();
+    EXPORT rgfItems XLSX HEADER TO i = rgfItemsFile, ROOT = rgfRootFile;
+    rgfClear();
+    IMPORT rgfItems XLS HEADER FROM i = rgfItemsFile(), ROOT = rgfRootFile();
+    rgfAssertImported('a note;2;ink,pen', 'IMPORT XLS of an XLSX');
+
+    rgfSeed();
+    EXPORT rgfItems DBF TO i = rgfItemsFile, ROOT = rgfRootFile;
+    rgfClear();
+    IMPORT rgfItems DBF FROM i = rgfItemsFile(), ROOT = rgfRootFile();
+    rgfAssertImported('a note;2;ink,pen', 'IMPORT DBF');
+
+    rgfSeed();
+    EXPORT rgfItems TABLE TO i = rgfItemsFile, ROOT = rgfRootFile;
+    rgfClear();
+    IMPORT rgfItems FROM i = rgfItemsFile(), ROOT = rgfRootFile(); // the format by the file's extension
+    rgfAssertImported('a note;2;ink,pen', 'IMPORT of a TABLE');
+}
+
+rgfNumber = DATA LOCAL STRING[20] (INTEGER);
+rgfOrder = DATA LOCAL INTEGER (INTEGER);
+
+FORM rgfOrderItems 'An order and its items'
+    OBJECTS o = INTEGER
+    PROPERTIES(o) number = rgfNumber
+    OBJECTS i = INTEGER
+    PROPERTIES(i) item = rgfItem
+    FILTERS rgfOrder(i) = o
+;
+
+testRgfPassedObject 'the properties of a passed object are exported to the file of the empty group' () {
+    rgfSeed();
+    rgfNumber(7) <- 'A-7';
+    rgfOrder(1) <- 7;
+    EXPORT rgfOrderItems OBJECTS o = 7 CSV HEADER TO ROOT = rgfRootFile, i = rgfItemsFile;
+    rgfAssertFile(rgfRootFile(), 'number\r\nA-7\r\n', 'the file of the passed order');
+    rgfAssertFile(rgfItemsFile(), 'item\r\npen\r\n', 'the file of its items');
+}
+
+FORM rgfRootItems 'A note and the items, their group named root'
+    PROPERTIES() note = rgfNote
+    OBJECTS root = INTEGER
+    PROPERTIES(root) item = rgfItem
+    FILTERS rgfItem(root)
+    ORDERS item
+;
+
+testRgfOwnGroup 'a form\'s own group named root is another one' () {
+    rgfSeed();
+    EXPORT rgfRootItems CSV HEADER TO ROOT = rgfRootFile, root = rgfItemsFile;
+    rgfAssertFile(rgfRootFile(), 'note\r\na note\r\n', 'the file of the empty group');
+    rgfAssertFile(rgfItemsFile(), 'item\r\nink\r\npen\r\n', 'the file of the form\'s own group');
+
+    rgfClear();
+    IMPORT rgfRootItems CSV HEADER FROM ROOT = rgfRootFile(), root = rgfItemsFile();
+    rgfAssertImported('a note;ink,pen', 'IMPORT with a group named root');
+}

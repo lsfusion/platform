@@ -184,11 +184,11 @@ When exporting to **JSON**, a string value that starts and ends with a square or
 
 - `groupId1, ..., groupIdM`
 
-    Names of object groups from the exported form for which you want to export data. [Simple IDs](IDs.md#id). Used only for exporting forms to flat formats.
+    Names of object groups from the exported form for which you want to export data. [Simple IDs](IDs.md#id). Used only for exporting forms to flat formats. For the [empty group](../paradigm/Static_view.md#empty), the keyword `ROOT` is specified instead of a name.
 
 - `propertyId1 , ..., propertyIdM`
 
-    [Property IDs](IDs.md#propertyid) to which the generated files for specified object groups will be written. These properties must not have parameters and their value must be of file classes (`FILE`, `RAWFILE`, `JSONFILE`, etc.). Used only for exporting forms to flat formats. For the [empty group](../paradigm/Static_view.md#empty) of objects, the name `root` is used. 
+    [Property IDs](IDs.md#propertyid) to which the generated files for specified object groups will be written. These properties must not have parameters and their value must be of file classes (`FILE`, `RAWFILE`, `JSONFILE`, etc.). Used only for exporting forms to flat formats.
 
 ## Examples
 

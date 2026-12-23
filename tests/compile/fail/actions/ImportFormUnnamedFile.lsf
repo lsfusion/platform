@@ -1,0 +1,15 @@
+MODULE ImportFormUnnamedFile;
+
+REQUIRE System;
+
+// a file with no group beside the files of the groups: it was taken without a word, and nothing read it
+importFormUnnamedFileItem = DATA LOCAL STRING[20] (INTEGER);
+
+FORM importFormUnnamedFile
+    OBJECTS i = INTEGER
+    PROPERTIES(i) importFormUnnamedFileItem
+;
+
+run (FILE f, FILE g) {
+    IMPORT importFormUnnamedFile CSV HEADER FROM f, i = g;
+}

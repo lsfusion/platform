@@ -40,7 +40,7 @@ Form import is the operation opposite to opening the form in the [structured vie
 IMPORT formName [importFormat] [FROM (fileExpr | groupId1 = fileExpr1 [, ..., groupIdM = fileExprM])]
 ```
 
-The hierarchical formats (**JSON**, **XML**) are read from one file, the flat ones (**CSV**, **XLS**, **DBF**, **TABLE**) from one file per object group. The empty group is named `root`. Without `FROM`, `System.importFile` is used.
+The hierarchical formats (**JSON**, **XML**) are read from one file, the flat ones (**CSV**, **XLS**, **DBF**, **TABLE**) from one file per object group. The empty group is given by the keyword `ROOT`. Without `FROM`, `System.importFile` is used.
 
 An imported form is restricted: objects of numeric or concrete user classes only, exactly one object per group, properties and filters changeable (as a rule, [data properties](Brief_logic.md#properties)). For every object read, the default value is written to each filter of its group: `FILTERS order(od) = o` records the link to the upper object, `FILTERS imported(o)` the mark of a read object. Without such a filter `System.imported[INTEGER]` is not filled. Flat import is a special case of it, with the form built by the platform itself. The mechanism is [in a structured view](../paradigm/In_a_structured_view_EXPORT_IMPORT.md), and the form's views are in [Brief: forms](Brief_view.md#forms).
 
@@ -139,7 +139,7 @@ TABLE
 
 The `TO` block sets the property without parameters, of a file class (`FILE`, `RAWFILE`, `JSONFILE` and so on), that the result is written to. When a list of properties is exported, and when a form is exported to a hierarchical format (**JSON**, **XML**), a single file is produced, and without `TO` it goes into the `System.exportFile` property. When the value class of the destination is `FILE`, the file extension matches the name of the format in lower case (`json`, `xml`, `csv`, `xls`, `xlsx`, `dbf`, `table`).
 
-When a form is exported to a flat format, each object group produces its own file, so the destination is set separately for each group — `TO groupId1 = propertyId1, ...`. Groups not listed are not exported: there is no `System.exportFile` fallback here. The [empty object group](../paradigm/Static_view.md#empty) is named `root`.
+When a form is exported to a flat format, each object group produces its own file, so the destination is set separately for each group — `TO groupId1 = propertyId1, ...`. Groups not listed are not exported: there is no `System.exportFile` fallback here. The [empty object group](../paradigm/Static_view.md#empty) is given by the keyword `ROOT`.
 
 ```lsf
 exportSku (Store store) {
