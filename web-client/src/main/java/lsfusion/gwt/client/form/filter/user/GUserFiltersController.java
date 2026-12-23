@@ -474,7 +474,9 @@ public final class GUserFiltersController {
     // row and its editor -, the others new, the ones left over gone. The places of the replaced ones are filled in the
     // list's order, its extra conditions put after the last of them, so the entries not replaced keep theirs; the
     // placeholders of the groups' slots after them all, a value given an empty FILTER following the list. A condition
-    // of no group of the table's is left out, and said on the console
+    // of no group of the table's is left out, and said on the console. Each group fills its own places, as its sortings
+    // do (GUserOrdersController.changeOrders): a tree's entries stand in any order of its groups, its list goes group
+    // by group
     private void replace(List<GUserFilter> replaced, List<GPropertyFilter> conditions, boolean reported) {
         List<GPropertyFilter> stated = new ArrayList<>();
         for (GPropertyFilter condition : conditions)
@@ -516,12 +518,17 @@ public final class GUserFiltersController {
         }
 
         Set<GUserFilter> places = new HashSet<>(replaced);
-        ArrayList<GUserFilter> result = GwtSharedUtils.replaceElements(entries, entry -> true, places::contains, Arrays.asList(matched));
-        Set<GGroupObject> replacedGroups = new HashSet<>();
+        // not the table's groups alone: a row on a property of another one (add) is replaced as well; in order, as the
+        // conditions of those with no place go to the end
+        Set<GGroupObject> replacedGroups = new LinkedHashSet<>();
         for (GUserFilter entry : replaced)
             replacedGroups.add(entry.condition.groupObject);
         for (GPropertyFilter condition : stated)
             replacedGroups.add(condition.groupObject);
+        List<GUserFilter> replacements = Arrays.asList(matched);
+        ArrayList<GUserFilter> result = new ArrayList<>(entries);
+        for (GGroupObject group : replacedGroups)
+            result = GwtSharedUtils.replaceElements(result, entry -> entry.condition.groupObject == group, places::contains, replacements);
         List<GUserFilter> placeholders = new ArrayList<>();
         for (GUserFilter entry : result)
             if (entry.placeholderOf != null && replacedGroups.contains(entry.condition.groupObject))

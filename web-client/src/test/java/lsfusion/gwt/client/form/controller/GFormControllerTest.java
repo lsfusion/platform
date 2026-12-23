@@ -7360,6 +7360,28 @@ public class GFormControllerTest extends GWTTestCase {
         captions.addAll(captions(input, filters));
         assertEquals(Arrays.asList("Category", "Item", "Category", "Item"), captions);
     }
+    // ... and the list the form's state gives of a tree's conditions, given back as it is, changes none (a bug fixed): the
+    // categories' condition it leaves out, on a property of no integration name, stays before their other one, though
+    // the items' stands before them both
+    public void testATreesFiltersGivenBackKeepTheOrderOfEachGroup() {
+        GFormController controller = catalogTree(form -> {
+            GPropertyDraw catCode = column(form, 21, "catCode", form.groupObjects.get(0));
+            catCode.cellType = catCode.valueType;
+            catCode.integrationSID = null;
+        });
+        GForm form = controller.getForm();
+        GPropertyDraw catName = form.propertyDraws.get(0), itemName = form.propertyDraws.get(1), catCode = form.getProperty(21);
+        GGroupObject cat = catName.groupObject;
+        for (GPropertyDraw property : new GPropertyDraw[] {itemName, catCode, catName})
+            controller.getUserFiltersController(cat).putCondition(new GPropertyFilter(new GFilter(property), property.groupObject,
+                    GGroupObjectValue.EMPTY, PValue.getPValue(1), GCompare.EQUALS));
+        ArrayList<GPropertyFilterDTO> catFilters = controller.getFilterDTOs(cat);
+
+        JavaScriptObject listed = field(treeState(controller.controller), "filters");
+        assertEquals(2, GwtClientUtils.jsArrayLength(listed)); // of the three
+        call(controller.controller, "changeFilters", "t", listed);
+        assertEquals(catFilters, controller.getFilterDTOs(cat));
+    }
     // ... the captions the platform's rows of FILTERs show, in the order the FILTERs are given
     private static List<String> captions(GFilterInputController input, GFilter... filters) {
         List<String> captions = new ArrayList<>();
