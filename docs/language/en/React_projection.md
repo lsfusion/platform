@@ -66,7 +66,7 @@ Each row contains:
 | Field | Meaning |
 | --- | --- |
 | `key` | A stable public id for the row — use it as the React key |
-| `current` | Whether the row is the current one in its group (`true` or `false`) |
+| `current` | `true` in the current row of the group; absent in the others |
 | `<integrationSID>` | Each list property, an object `{ value, ...cell attributes }` keyed by the property's integration SID — read its value as `.value`. For a property [grouped in columns](React_trees_sortings_selection.md#columns), the field holds one cell per column, keyed by `column.key` |
 | `objects` | An opaque row handle the controller uses to address the row |
 | `objectValues` | [Values of the row's objects](Form_and_navigator_controllers.md#row-identity-contract) |

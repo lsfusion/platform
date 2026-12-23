@@ -2247,9 +2247,7 @@ public class GFormControllerTest extends GWTTestCase {
                                         entry(what + "." + key, cell[key], other && other[key], only);
                                 else
                                     entry(what, cell, other, only);
-                            } else if (rowField === 'current') // the state says only the current one is
-                                same("rows[" + i + "].current", row.current, !!stated.current);
-                            else
+                            } else
                                 same("rows[" + i + "]." + rowField, row[rowField], stated[rowField]);
                         }
                     });
@@ -5941,7 +5939,8 @@ public class GFormControllerTest extends GWTTestCase {
             assertFalse(change.changeSelectionValues[0]);
             JavaScriptObject data = reactCustomData(controller, group);
             assertEquals("true true", jsonStringify(field(field(data, "b"), "current")) + " " + jsonStringify(field(field(data, "b"), "selected")));
-            assertEquals("false false", jsonStringify(field(field(data, "c"), "current")) + " " + jsonStringify(field(field(data, "c"), "selected")));
+            assertNull(field(field(data, "c"), "current"));
+            assertNull(field(field(data, "c"), "selected"));
 
             // a delta with requestIndex < setRequestIndex skips GReactCustom.update; a move drops its snapshot
             requests.answerChanges(from);

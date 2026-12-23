@@ -1641,7 +1641,7 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject panel = field(field(f.snapshots[1], "items"), "panel");
         f.controller(f.group).changeCurrentKey(null); // no current row: the rows say so...
         f.projection.flush();
-        assertFalse(flag(f.row("1"), "current"));
+        assertFalse(own(f.row("1"), "current"));
         assertSame(panel, field(field(f.snapshots[1], "items"), "panel")); // ... and a panel property stays, value and
         assertTrue(hasMember(f.sb, "items", "panel"));                     // member: the server reads it for the
         assertEquals(1, f.publications[1]);                                // current object itself
@@ -1763,12 +1763,12 @@ public class GReactFormDataTest extends GWTTestCase {
         assertSame(price, field(f.row("1"), "price"));
         assertNull(field(row, "selected"));
         assertTrue(flag(f.row("1"), "selected"));
-        // A row's current boolean and its range selection flag change independently.
+        // A row's current flag and its range selection flag change independently, each there only while it is set.
         f.controller(f.group).updateCurrentKey(f.two);
         f.projection.flush();
-        assertTrue(booleanField(f.row("1"), "current", false));
+        assertFalse(own(f.row("1"), "current"));
         assertTrue(flag(f.row("1"), "selected"));
-        assertTrue(booleanField(f.row("2"), "current", true));
+        assertTrue(flag(f.row("2"), "current"));
         assertFalse(own(f.row("2"), "selected"));
         assertFalse(own(f.row("1"), "isCurrent"));
         assertFalse(own(f.row("2"), "isCurrent"));
@@ -1776,8 +1776,8 @@ public class GReactFormDataTest extends GWTTestCase {
         put(unselected, f.group.rowSelectReader, f.one, null);
         f.apply(unselected);
         assertFalse(own(f.row("1"), "selected"));
-        assertTrue(booleanField(f.row("1"), "current", false));
-        assertTrue(booleanField(f.row("2"), "current", true));
+        assertFalse(own(f.row("1"), "current"));
+        assertTrue(flag(f.row("2"), "current"));
         JavaScriptObject node = f.node();
         GFormChanges boxCaption = new GFormChanges();
         put(boxCaption, f.box.captionReader, GGroupObjectValue.EMPTY, "Updated");
@@ -7700,13 +7700,13 @@ public class GReactFormDataTest extends GWTTestCase {
         f.apply(f.kindsDelta(8));
         assertEquals("gone perKind current price", lastOf(f.edits));
         assertTrue(flag(field(f.node(), "price"), "current"));
-        assertTrue(isFalse(at(field(field(f.node(), "perKind"), "columns"), 0), "current"));
+        assertFalse(own(at(field(field(f.node(), "perKind"), "columns"), 0), "current"));
 
         call(properties, "change", parse("{\"property\": \"perKind\", \"column\": 8}"));
         f.apply(drop(f.price));
         f.apply(drop(f.perKind));
         assertEquals("gone perKind current none", lastOf(f.edits));
-        assertTrue(isFalse(field(f.node(), "quantity"), "current"));
+        assertFalse(own(field(f.node(), "quantity"), "current"));
     }
     // ... the form told which change of the selection took the current column too: it may have another property
     // active
@@ -7763,7 +7763,7 @@ public class GReactFormDataTest extends GWTTestCase {
         JavaScriptObject perKind = field(f.node(), "perKind"), columns = field(perKind, "columns");
         assertEquals("6,8", columnKeys(perKind));
         assertTrue(flag(at(columns, 0), "current") && flag(at(columns, 0), "selected"));
-        assertTrue(isFalse(at(columns, 1), "current") && isFalse(at(columns, 1), "selected"));
+        assertFalse(own(at(columns, 1), "current") || own(at(columns, 1), "selected"));
         assertEquals(Collections.singletonList("gone perKind current perKind@6 perKind@7-"),
                 f.edits.subList(from, f.edits.size()));
         call(items, "copy");
@@ -8370,14 +8370,14 @@ public class GReactFormDataTest extends GWTTestCase {
         return new ArrayList<>(list.subList(list.size() - count, list.size()));
     }
     private static native String columnOf(JavaScriptObject node, String name) /*-{
-        return node[name].current + ' ' + node[name].selected;
+        return !!node[name].current + ' ' + !!node[name].selected;
     }-*/;
     private static native boolean frozenEdges(JavaScriptObject form) /*-{
         return form.HOME.to === 'home' && form.END.to === 'end' && Object.isFrozen(form.HOME) && Object.isFrozen(form.END);
     }-*/;
     // whether each of the fixture's columns is current and is selected, as its entry says it
     private static native String columns(JavaScriptObject node) /*-{
-        return ['price', 'quantity'].map(function (name) { return node[name].current + ' ' + node[name].selected; }).join(', ');
+        return ['price', 'quantity'].map(function (name) { return !!node[name].current + ' ' + !!node[name].selected; }).join(', ');
     }-*/;
 
     // ... and its CLIPBOARD. The cells are rows in columns, each side its own: the rows selected, the server's, while
@@ -9152,7 +9152,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals(Fixture.kind(8), f.chosen);
         f.projection.flush();
         JavaScriptObject columns = field(field(f.node(), "perKind"), "columns");
-        assertTrue(isFalse(at(columns, 0), "current") && isFalse(at(columns, 0), "selected"));
+        assertFalse(own(at(columns, 0), "current") || own(at(columns, 0), "selected"));
         assertTrue(flag(at(columns, 1), "current") && flag(at(columns, 1), "selected"));
         assertFalse(has(field(f.node(), "perKind"), "current")); // a column's, not the property's
         assertRefusal("controller.items.properties.change(): 'perKind' is no column of 'items'", refusedWith(properties, "change", "perKind"));
@@ -9162,7 +9162,8 @@ public class GReactFormDataTest extends GWTTestCase {
         call(field(f.sb.controller, "form"), "changeColumn", "items", parse("{\"property\": \"perKind\", \"column\": 8}"), parse("{\"selection\": \"extend\"}"));
         f.projection.flush();
         columns = field(field(f.node(), "perKind"), "columns");
-        assertTrue(flag(at(columns, 0), "selected") && flag(at(columns, 1), "selected") && isFalse(at(columns, 0), "current"));
+        assertTrue(flag(at(columns, 0), "selected") && flag(at(columns, 1), "selected"));
+        assertFalse(own(at(columns, 0), "current"));
         // ... the current row in them, and the rows selected, which the server copies, each column by its key
         call(items, "copy");
         assertEquals("copy '1\t107\t108'", lastOf(f.edits));
@@ -9250,7 +9251,7 @@ public class GReactFormDataTest extends GWTTestCase {
         call(properties, "change", "quantity");
         call(properties, "change", parse("{\"property\": \"pricePerKind\", \"column\": 8}"), parse("{\"selection\": \"extend\"}"));
         f.projection.flush();
-        assertTrue(isFalse(field(f.node(), "middle"), "selected"));
+        assertFalse(own(field(f.node(), "middle"), "selected"));
         f.apply(drop(f.perKind));
         f.projection.flush();
         assertTrue(flag(field(f.node(), "middle"), "selected"));
@@ -9282,7 +9283,7 @@ public class GReactFormDataTest extends GWTTestCase {
         f.projection.flush();
         JavaScriptObject perKind = field(f.node(), "perKind"), pricePerKind = field(f.node(), "pricePerKind");
         assertEquals("8", columnKeys(perKind));
-        assertTrue(isFalse(at(field(perKind, "columns"), 0), "current"));
+        assertFalse(own(at(field(perKind, "columns"), 0), "current"));
         assertTrue(flag(at(field(pricePerKind, "columns"), 1), "current"));
         call(items, "copy");
         assertEquals("copy '18'", lastOf(f.edits));
@@ -9376,7 +9377,8 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("copy '108\t107'", lastOf(f.edits));
         f.projection.flush();
         JavaScriptObject columns = field(field(f.node(), "perKind"), "columns");
-        assertTrue(isFalse(at(columns, 0), "selected") && flag(at(columns, 1), "current") && flag(at(columns, 2), "selected"));
+        assertFalse(own(at(columns, 0), "selected"));
+        assertTrue(flag(at(columns, 1), "current") && flag(at(columns, 2), "selected"));
 
         f.apply(showIfs(f, true, null, true)); // 7, the range's start, hidden: 8 alone selected
         assertEquals("gone none current perKind@8 perKind@7-", lastOf(f.edits));
@@ -9392,7 +9394,8 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("copy '108'", lastOf(f.edits));
         f.projection.flush();
         columns = field(field(f.node(), "perKind"), "columns");
-        assertTrue(isFalse(at(columns, 2), "selected") && flag(at(columns, 1), "current"));
+        assertFalse(own(at(columns, 2), "selected"));
+        assertTrue(flag(at(columns, 1), "current"));
         int from = f.edits.size();
         f.apply(showIfs(f, true, true, null)); // ... and 8 hidden: 6 current and alone selected
         assertEquals(Collections.singletonList("gone perKind current perKind@6 perKind@8- perKind@6+"),
@@ -9400,7 +9403,7 @@ public class GReactFormDataTest extends GWTTestCase {
         assertEquals("6,7", columnKeys(field(f.node(), "perKind")));
         columns = field(field(f.node(), "perKind"), "columns");
         assertTrue(flag(at(columns, 0), "current") && flag(at(columns, 0), "selected"));
-        assertTrue(isFalse(at(columns, 1), "current") && isFalse(at(columns, 1), "selected"));
+        assertFalse(own(at(columns, 1), "current") || own(at(columns, 1), "selected"));
         call(items, "copy");
         assertEquals("copy '106'", lastOf(f.edits));
     }

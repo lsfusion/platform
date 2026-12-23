@@ -183,7 +183,7 @@ function UiCustomViewCard({row, controller, caption}) {
     const h = React.createElement;
     return h('div', {
         className: 'ui-custom-card',
-        'data-current': String(row.current),
+        'data-current': row.current,
         'data-name-read-only': String(row.uiCustomViewName.readOnly === true)
     },
         h('button', {onClick: () => controller.change(row)}, row.uiCustomViewName.value),
@@ -227,7 +227,7 @@ window.UiCustomViewCardsOuter = function () {
 lsfusion.custom.register('UiCustomViewPlacedGrid', function ({data, controller}) {
     const h = React.createElement;
     return h('div', {className: 'ui-custom-placed-grid'},
-        data.list.map(row => h('div', {key: row.key, className: 'ui-custom-placed-row', 'data-current': String(row.current)},
+        data.list.map(row => h('div', {key: row.key, className: 'ui-custom-placed-row', 'data-current': row.current},
             h('button', {onClick: () => controller.change(row)}, row.uiCustomViewName.value),
             h(lsfusion.Platform, {name: 'uiCustomViewQuantity', row: row}),
             h(lsfusion.Platform, {name: 'standardQuantity', row: row, className: 'ui-custom-standard-cell'}))));

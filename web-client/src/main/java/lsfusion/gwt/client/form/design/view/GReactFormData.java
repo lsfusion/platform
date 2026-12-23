@@ -2021,7 +2021,7 @@ public class GReactFormData {
         }
         // a row's own attributes: whether it is the current one, and what the group's readers say of it
         void fillRowAttributes(JavaScriptObject row, GGroupObjectValue key) {
-            setField(row, "current", key.equals(currentKey));
+            setFlag(row, "current", key.equals(currentKey));
             for (GPropertyReader reader : rowReaders)
                 replaceAttribute(row, reader, values.get(reader, key));
         }
@@ -2395,8 +2395,8 @@ public class GReactFormData {
         @Override
         void emitColumn(JavaScriptObject target, ReactColumnPropertyEntry entry, GGroupObjectValue columnKey) {
             int index = getPosition(new GridColumn(entry, columnKey));
-            setField(target, "current", index >= 0 && index == currentColumn);
-            setField(target, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
+            setFlag(target, "current", index >= 0 && index == currentColumn);
+            setFlag(target, "selected", GGridSelection.isColumnSelected(startSelectColumn, endSelectColumn, index));
         }
         // ... and whether a cell of a property is shown apart where its value is the one of the row above, as the
         // platform's grid shows it (GGridTable.highlightDuplicateValue): the property's design, else the user's

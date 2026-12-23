@@ -500,7 +500,7 @@ this estimate, restoring the previous behaviour.
 
 ### React rows use `current` instead of `isCurrent`
 
-React row objects now expose `current` (`true` or `false`) instead of `isCurrent`, with no
+React row objects now expose `current` (`true` or absent) instead of `isCurrent`, with no
 compatibility alias. Update published custom JavaScript that reads `row.isCurrent` to read
 `row.current`. `current` is now reserved for projected row properties. Rename any property
 alias or `EXTID` that uses it. `row.selected` remains the independent range selection flag

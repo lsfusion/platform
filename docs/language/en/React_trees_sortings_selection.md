@@ -65,7 +65,7 @@ currently expanded, which is why, before anything is opened, its lower groups pr
 A row of a group below contains the path to its ancestors, so a row made current — through `change(row)`, or by the server —
 makes the rows on that path current in their groups as well. `current` follows the path up, as the platform's tree
 selects one node. The groups below it have no current row — the server clears their current objects when a row above is
-chosen. Every row in those groups has `current` set to `false` until a row is chosen there again.
+chosen. No row in those groups has `current` until a row is chosen there again.
 
 #### Expansion and collapse {#expand-collapse}
 
@@ -234,7 +234,7 @@ A property grouped in columns (`COLUMNS (k)`) has one column for each row of its
   `key`, `objectValues` and an `objects` handle, as a row does. With one column group shown as a list, `key` is the
   key of that group's row; a column group in `PANEL` view is in no column's key.
 - A list property's column contains `caption`, `image`, `footer`, `comment`, `tooltip` and `defaultValue` where
-  set. For properties the view draws in the grid's rows, the column also has [`current` and `selected`](#selection).
+  set. For properties the view draws in the grid's rows, the column also has [`current` and `selected`](#selection) while they are true.
   Property-level fields such as `type`, `notNull` and `hidden` are on the property entry.
 - For a list property, `row.<prop>` is an object without a prototype. It contains only the cells, each keyed by
   `String(column.key)`. Keys such as `value`, `loading` and `__proto__` work like any other key. For example,
@@ -287,12 +287,12 @@ the range on the rows of `list` at once, before the server answers — unless `'
 
 The columns are the list properties and actions the view draws in its rows, in the order of `properties`: an action's
 column can be the current one and is in a range of columns, as in the platform's table, so the keyboard of the view
-reaches a button in a row. The entry of a column — the one its caption is in — has `current`, whether the column is the
-current one, and `selected`, whether the range of selected columns holds it. A cell is selected where its row and its
-column are.
+reaches a button in a row. The entry of a column — the one its caption is in — has `current: true` while the column is
+the current one, and `selected: true` while the range of selected columns holds it; otherwise the field is absent. A
+cell is selected where its row and its column are.
 
 A property grouped in columns contributes each of its shown columns, in the order of `columns`.
-Each column object in `columns` has its own `current` and `selected`.
+Each column object in `columns` has its own `current` and `selected`, by the same rule.
 Properties grouped under the same name with the same column groups (`COLUMNS 'name' (k)`) interleave
 by column, as in the platform's table (`qty A`, `price A`, `qty B`, `price B`).
 
@@ -397,7 +397,7 @@ function Rows({ data, controller }) {
     React.useEffect(() => controller.i.properties.onActivate(name =>
         rows.current.querySelector(`[data-current="true"] [data-column="${name}"]`)?.focus()), [controller]);
     return <div ref={rows}>{data.i.list.map(row =>
-        <div key={row.key} data-current={String(row.current)}>
+        <div key={row.key} data-current={row.current}>
             {['name', 'qty'].map(name => <span key={name} data-column={name} tabIndex={-1}>{row[name].value}</span>)}
         </div>)}</div>;
 }
