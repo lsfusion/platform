@@ -71,3 +71,25 @@ testFormsOfFormsContainerNames 'The containers of a form another one is built fr
     assertPlaced('FormsOfForms.ffPlacedCopy', 'PANEL', 'BOX');
     assertPlaced('FormsOfForms.ffPlacedCopy', 'PANEL(FORM ffPlaced)', 'BOX(FORM ffPlaced)');
 }
+
+// a form that extends another one opens with the caption and the icon of its own FORM statement, and with that one's
+// where it gives none : that one's were put over its own, as the rest of the design is
+FORM ffTitled 'Titled' IMAGE 'edit.png'
+    PROPERTIES() ffLastInit
+;
+FORM ffTitledItself 'Titled itself' IMAGE 'load.png'
+    EXTEND FORMS ffTitled
+;
+FORM ffTitledByTheOther
+    EXTEND FORMS ffTitled
+;
+FORM ffTitledInPart 'Titled in part'
+    EXTEND FORMS ffTitled
+;
+
+testFormsOfFormsTitle 'A form that extends another one keeps its own caption and icon, and without them has those of the other' () {
+    assertTitled('FormsOfForms.ffTitledItself', 'Titled itself', 'load.png');
+    assertTitled('FormsOfForms.ffTitledByTheOther', 'Titled', 'edit.png');
+    assertTitled('FormsOfForms.ffTitledInPart', 'Titled in part', 'edit.png');
+    assertTitled('FormsOfForms.ffTitled', 'Titled', 'edit.png');
+}

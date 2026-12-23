@@ -517,7 +517,7 @@ scope {
 @after {
 	if (inMainParseState()) {
         if(initialDeclaration)
-            self.finalizeScriptedForm($formStatement::form, $text);
+            self.finalizeScriptedForm($formStatement::form, $declaration.caption, $declaration.icon, $text);
         else
             self.addScriptedExtend($formStatement::form.getForm(), point, $text);
 	}
@@ -621,18 +621,18 @@ formExtIDDeclaration
 	:	'FORMEXTID' id=stringLiteral { formExtID = $id.val; }
 	;
 
-formDeclaration returns [ScriptingFormEntity form]
+formDeclaration returns [ScriptingFormEntity form, LocalizedString caption, String icon]
 @init {
 	DebugInfo.DebugPoint point = getCurrentDebugPoint();
 }
 @after {
 	if (inMainParseState()) {
-		$form = self.createScriptedForm($formNameCaption.name, $formNameCaption.caption, point, $img.image);
+		$form = self.createScriptedForm($formNameCaption.name, point);
 	}
 }
 	:	'FORM' 
-		formNameCaption=simpleNameWithCaption
-		(img=imageOption)?
+		formNameCaption=simpleNameWithCaption { $caption = $formNameCaption.caption; }
+		(img=imageOption { $icon = $img.image; })?
 	;
 
 

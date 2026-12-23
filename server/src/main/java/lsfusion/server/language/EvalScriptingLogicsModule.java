@@ -416,8 +416,8 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
     // the first statement of a code that customizes a form, FORM f EXTEND FORMS NS.f (EvalUtils.wrapScript), declares the
     // copy : as it ends, the copy is linked to the code, as the code is to the form, and the form's names mean the copy
     @Override
-    public void finalizeScriptedForm(ScriptingFormEntity form, String script) {
-        super.finalizeScriptedForm(form, script);
+    public void finalizeScriptedForm(ScriptingFormEntity form, LocalizedString caption, String icon, String script) {
+        super.finalizeScriptedForm(form, caption, icon, script);
         if (customizedForm != null && form.getForm().getName().equals(customizedForm.getName()))
             form.getForm().setCustomizeLM(this);
     }

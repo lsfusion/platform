@@ -938,20 +938,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         group.setScriptInfo(script, debugPoint);
     }
 
-    public ScriptingFormEntity createScriptedForm(String formName, LocalizedString caption, DebugInfo.DebugPoint point, String icon) throws ScriptingErrorLog.SemanticErrorException {
+    public ScriptingFormEntity createScriptedForm(String formName, DebugInfo.DebugPoint point) throws ScriptingErrorLog.SemanticErrorException {
         parser.setDeclaredName(formName);
         checks.checkDuplicateForm(formName);
         
         Version version = getVersion();
         FormEntity formEntity = new FormEntity(true, elementCanonicalName(formName), version, point);
 
-        FormView formView = formEntity.view;
-        ContainerView mainContainer = formView.mainContainer;
-        if(caption == null)
-            caption = LocalizedString.create(BaseUtils.humanize(formName));
-        mainContainer.setCaption(caption, version);
-        if (icon != null)
-            mainContainer.setImage(icon, formView, version);
+        formEntity.view.mainContainer.setCaption(LocalizedString.create(BaseUtils.humanize(formName)), version);
 
         addFormEntity(formEntity);
         return new ScriptingFormEntity(this, formEntity);
@@ -983,9 +977,20 @@ public class ScriptingLogicsModule extends LogicsModule {
         return new ScriptingFormView(view, this);
     }
 
-    public void finalizeScriptedForm(ScriptingFormEntity form, String script) {
-        form.getForm().setScript(script);
-        form.getForm().finalizeInit(getVersion());
+    // the caption and the icon are the ones the FORM statement gives, null where it gives none. They are set as it ends :
+    // its EXTEND FORMS sets those of the form extended, with the rest of that form's design
+    public void finalizeScriptedForm(ScriptingFormEntity form, LocalizedString caption, String icon, String script) {
+        Version version = getVersion();
+        FormEntity formEntity = form.getForm();
+
+        FormView formView = formEntity.view;
+        if (caption != null)
+            formView.mainContainer.setCaption(caption, version);
+        if (icon != null)
+            formView.mainContainer.setImage(icon, formView, version);
+
+        formEntity.setScript(script);
+        formEntity.finalizeInit(version);
     }
 
     public void setAsDialogForm(ScriptingFormEntity form, String className, String objectID) throws ScriptingErrorLog.SemanticErrorException {
