@@ -393,7 +393,7 @@
                 </configuration>
             </plugin>
 
-            <!-- checks the logic without a database, run by hand : mvn process-resources exec:exec@dry-run -->
+            <!-- checks the logic without a database, run by hand : mvn compile exec:exec@dry-run -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>

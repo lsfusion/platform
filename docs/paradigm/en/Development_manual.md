@@ -94,15 +94,15 @@ For an existing maven project, server installation and loading can (and should) 
 If `lsfusion.platform.build:logics` is registered as parent, the logic of the project can be checked without connecting to a database. To do this, run the command in the folder of the project module:
 
 ```bash
-mvn process-resources exec:exec@dry-run
+mvn compile exec:exec@dry-run
 ```
 
-The command starts the application server with the `dryRun` [parameter](Working_parameters.md) and the [settings](Launch_parameters.md#filesettings) from this folder. If errors are found in the logic, they are written to the log and the command fails. The Java classes of the project are not compiled, so the project must already be built.
+The command compiles the Java classes of the project and starts the application server with the `dryRun` [parameter](Working_parameters.md) and the [settings](Launch_parameters.md#filesettings) from this folder. If errors are found in the logic, they are written to the log and the command fails.
 
 The logic is checked on the platform version specified in `pom.xml`. If the `assemble` profile of the project sets another version (of the `lsfusion.platform:api` and `lsfusion.platform:server` dependencies), the logic is checked on that version when the profile is activated. This is needed when the project is developed on one version of the platform and delivered for another:
 
 ```bash
-mvn process-resources exec:exec@dry-run -P assemble
+mvn compile exec:exec@dry-run -P assemble
 ```
 
 In the IDE this command (without `mvn`) is set in a Maven startup configuration. If the project depends on other modules opened in the IDE, `Resolve Workspace artifacts` must be turned on in the configuration, otherwise they are taken from the local Maven repository.
