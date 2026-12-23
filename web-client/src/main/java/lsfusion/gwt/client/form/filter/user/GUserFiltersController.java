@@ -516,7 +516,7 @@ public final class GUserFiltersController {
         }
 
         Set<GUserFilter> places = new HashSet<>(replaced);
-        ArrayList<GUserFilter> result = GwtSharedUtils.replaceElements(entries, places::contains, Arrays.asList(matched));
+        ArrayList<GUserFilter> result = GwtSharedUtils.replaceElements(entries, entry -> true, places::contains, Arrays.asList(matched));
         Set<GGroupObject> replacedGroups = new HashSet<>();
         for (GUserFilter entry : replaced)
             replacedGroups.add(entry.condition.groupObject);

@@ -114,13 +114,9 @@ public final class GUserOrdersController {
     public void changeOrders(LinkedHashMap<Column, Boolean> stated, Predicate<GPropertyDraw> nameable) {
         boolean changed = false;
         for (GGroupObject group : groups) {
-            List<Map.Entry<Column, Boolean>> replacements = new ArrayList<>();
-            for (Map.Entry<Column, Boolean> order : stated.entrySet())
-                if (order.getKey().property.groupObject == group)
-                    replacements.add(order);
             LinkedHashMap<Column, Boolean> next = new LinkedHashMap<>();
             for (Map.Entry<Column, Boolean> order : GwtSharedUtils.replaceElements(getOrders(group).entrySet(),
-                    entry -> nameable.test(entry.getKey().property), replacements))
+                    entry -> entry.getKey().property.groupObject == group, entry -> nameable.test(entry.getKey().property), stated.entrySet()))
                 next.put(order.getKey(), order.getValue());
             changed |= setOrders(group, next);
         }
