@@ -1242,6 +1242,10 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
             // ... of SELECT, a render function and the rows of a group's custom view too: either may be a React component
             else if(customDrawn)
                 options = SelectOptions.ALL;
+            // ... the platform's own element of many options is the input, of several values only: a selection of one value has
+            // none then, and the value is edited as without SELECT
+            else if(mapSelect != null && !mapSelect.select.multi)
+                options = SelectOptions.ALL_OR_NONE;
             else
                 options = SelectOptions.ALL_OR_SELECTED;
 
@@ -1280,7 +1284,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
                                     elementType = isMulti ? "Button" : "ButtonGroup";
                                 else
                                     elementType = "List";
-                            } else if (select.count <= Settings.get().getMaxInterfaceStatForValueDropdown() || (forceSelect && !isMulti) || options == SelectOptions.ALL) {
+                            } else if (select.count <= Settings.get().getMaxInterfaceStatForValueDropdown() || options == SelectOptions.ALL) {
                                 elementType = "Dropdown";
                             } else {
                                 assert isMulti;

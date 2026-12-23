@@ -250,6 +250,28 @@ testRsAllOptionsForACustom 'SELECT drawn by CUSTOM, of the property or of its gr
     }
 }
 
+FORM rsOneLabel 'A label'
+    OBJECTS o = RsOrder PANEL
+    PROPERTIES(o) label = rsOrderLabel SELECT, listedLabel = rsOrderLabel SELECT 'dropdown'
+;
+
+// SELECT of one value over more options than the platform gives a drop-down list by itself: it was one all the same, given
+// only the option picked, so no other could be. The value is sent and edited as without SELECT; a list named by its type
+// has all the options
+testRsOneValueOfManyOptions 'SELECT of one value over many options is edited as without SELECT' () {
+    rsSeedLabels();
+    NEW o = RsOrder {
+        rsLabelOf(o) <- GROUP MAX RsLabel l IF rsLabelName(l) = 'label1';
+        SHOW rsOneLabel OBJECTS o = o NOWAIT {
+            readSent('label');
+            assertEquals(sentInForm('label'), 'label1', CONCAT '', 'SELECT of one value over many options was sent ',
+                         (OVERRIDE sentInForm('label'), 'nothing'), ', not the value');
+            assertNull(renderInForm('label'), 'SELECT of one value over many options is drawn by ' + renderInForm('label'));
+            rsAssertAllLabels('listedLabel', 'selectDropdown');
+        };
+    }
+}
+
 // the platform's own element of a selection in each of its kinds the server picks, and what the server tells the client
 // to draw it by: the element SELECT names - a list, buttons, a button group, a drop-down list, an input -, the selection
 // - of one value that has to be there (a task's phase), of one value or none (its status), of several values (its tags)

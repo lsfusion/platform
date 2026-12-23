@@ -277,7 +277,7 @@ In the current platform implementation, `=` is required before an expression or 
 
     - `SELECT [AUTO]`
 
-        Specifying that the select element type is determined automatically. The `AUTO` keyword is optional and can be used for disambiguation. With `CUSTOM`, the property's or, in its rows, the [object group's](Object_blocks.md), the value contains all the options, however many there are; in such rows the type chosen is never `'input'`.
+        Specifying that the select element type is determined automatically. The `AUTO` keyword is optional and can be used for disambiguation. With `CUSTOM`, the property's or, in its rows, the [object group's](Object_blocks.md), the value contains all the options, however many there are; in such rows the type chosen is never `'input'`. Otherwise, where the platform itself draws the property, over [more options](../paradigm/Interactive_view.md#select) than `maxInterfaceStatForValueDropdown` (`20`) it builds no selection element for one value: the property is displayed and edited as without `SELECT`. `SELECT 'dropdown'` gives a drop-down list of all the options.
 
     - `NOSELECT`
 
