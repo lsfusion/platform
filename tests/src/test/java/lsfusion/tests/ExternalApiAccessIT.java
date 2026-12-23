@@ -211,6 +211,8 @@ public class ExternalApiAccessIT {
             assertLetIn(own);
             assertDisabled(closed);
         }
+        // the refusal says what closes the API : the setting of the role here, not the server's, which is open
+        assertRefused(closed, "Api is disabled for the role of this user. It can be enabled by the setting enableAPI > 0 of the role.");
 
         try {
             Assert.assertEquals(200, post("/exec?action=HttpRoleSettings.hrsServer&p=0", "").statusCode());
@@ -219,6 +221,7 @@ public class ExternalApiAccessIT {
                 assertLetIn(open);
                 assertDisabled(own);
             }
+            assertRefused(own, "Api is disabled. It can be enabled by using setting enableAPI > 0.");
         } finally {
             Assert.assertEquals(200, post("/exec?action=HttpRoleSettings.hrsServer", "").statusCode());
         }
@@ -332,6 +335,11 @@ public class ExternalApiAccessIT {
         // ... the search before it looks up a name it is given: a module there is not is not told from one there is
         for (JSONObject tool : new JSONObject[]{mcpTool(token, "lsfusion_eval", MCP_EVAL), mcpTool(token, "lsfusion_find_elements", MCP_FIND), mcpTool(token, "lsfusion_find_elements", "{\"modules\":[\"HrsNoSuchModule\"]}")})
             Assert.assertTrue(tool.toString(), tool.optBoolean("isError") && tool.toString().contains("Api is disabled"));
+    }
+
+    private static void assertRefused(String token, String text) throws Exception {
+        String refused = mcpTool(token, "lsfusion_eval", MCP_EVAL).getJSONArray("content").getJSONObject(0).getString("text");
+        Assert.assertTrue(refused, refused.endsWith(text));
     }
 
     private static HttpResponse<String>[] apiCalls(String token) throws Exception {

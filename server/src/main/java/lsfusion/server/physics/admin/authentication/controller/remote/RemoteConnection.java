@@ -603,7 +603,10 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
             if(apiAnnotation || (securityPolicy != null && securityPolicy.canDeriveAPIAccess(businessLogics)))
                 enableApi = 1;
             else
-                throw new RuntimeException("Api is disabled. It can be enabled by using setting enableAPI > 0.");
+                // closed for the user's role alone, where the server has it open
+                throw new RuntimeException(ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
+                        ? "Api is disabled for the role of this user. It can be enabled by the setting enableAPI > 0 of the role."
+                        : "Api is disabled. It can be enabled by using setting enableAPI > 0.");
         }
         checkAnonymous(redirect, token, enableApi);
     }
