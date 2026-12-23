@@ -226,11 +226,14 @@ public class GFormState {
     private void writeColumns(JavaScriptObject entry, GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, BiConsumer<JavaScriptObject, GGroupObjectValue> write) {
         GPropertyController controller = form.getPropertyController(property);
         if (property.hasColumnGroupObjects())
-            emitAttribute(entry, property.pendingReader, controller.getAttributeAt(property, property.pendingReader, GGroupObjectValue.EMPTY), property, GValueFormat.JSON);
+            emitHeldBack(entry, property, controller);
         emitColumns(entry, property, columnKeys, model, GValueFormat.JSON, (column, columnKey) -> {
             emitHidden(column, controller.isColumnShown(property, columnKey));
             write.accept(column, columnKey);
         });
+    }
+    private static void emitHeldBack(JavaScriptObject target, GPropertyDraw property, GPropertyController controller) {
+        emitAttribute(target, property.pendingReader, controller.getAttributeAt(property, property.pendingReader, GGroupObjectValue.EMPTY), property, GValueFormat.JSON);
     }
     // ... what the property is, what a change of it does - the agent changes it, one grouped in COLUMNS by its column
     // (GReactFormData.readClassicProperty), the same in every column - as a React view's entry says it, and of an action
@@ -282,12 +285,15 @@ public class GFormState {
     }
     // ... a cell, of a row and a column: its value while the form shows the property, and the column of one grouped in
     // COLUMNS - none of one shown as echo symbols (a password), which the user does not see either -, what these readers
-    // say of it, and whether it can be changed, by READONLYIF where that says nothing
+    // say of it, and whether it can be changed, by READONLYIF where that says nothing. That
+    // the server holds the property's values back is said by the cell too, beside the value: read alone, a value held
+    // back is taken for the form's - no value for an empty cell
     private void writeCell(JavaScriptObject cell, GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey, GPropertyReader[] readers) {
         GPropertyController controller = form.getPropertyController(property);
         GGroupObjectValue key = GGroupObjectValue.getFullKey(rowKey, columnKey);
         if (controller.isColumnShown(property, columnKey) && !property.echoSymbols)
             emitPropertyValue(cell, property, controller.getValueAt(property, key), GValueFormat.JSON);
+        emitHeldBack(cell, property, controller);
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
     }
     // ... a property of a group's rows, with the readers of its cells, its columns and where it is, taken once for all

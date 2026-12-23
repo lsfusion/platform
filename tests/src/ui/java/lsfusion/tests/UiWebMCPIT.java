@@ -1614,12 +1614,16 @@ public class UiWebMCPIT extends UiTest {
                 + " ORDER UiWebMCP.uiWebMCPName(i); }\",\"form\":{}}", VALUES));
         assertThat(names.first()).isVisible();
         assertThat(names).hasText(new String[] {"a", "b!", "c"});
-        // ... as the state says: the group's changes held back, the column's values among them
+        // ... as the state says: the group's changes held back, the column's values among them - by the column and beside
+        // the value of each cell, where an agent that reads a row alone took a value held back for the form's
         String heldBack = "answer => JSON.stringify([answer.groups.l.updatePending, 'pending' in answer.groups.l.properties.name])";
         assertEquals("[true,true]", state(FORM_STATE, heldBack));
+        String cells = "answer => JSON.stringify(answer.groups.l.rows.concat(answer.groups.l.current).map(row => [row.cells.name.value, row.cells.name.pending]))";
+        assertEquals("[[\"a\",true],[\"b!\",true],[\"c\",true],[\"a\",true]]", state(FORM_STATE, cells));
         assertEquals("{}", callForm("update", "{\"group\":\"l\"}"));
         assertThat(names).hasText(new String[] {"a", "b!!", "c"});
         assertEquals("[false,false]", state(FORM_STATE, heldBack));
+        assertEquals("[[\"a\",null],[\"b!!\",null],[\"c\",null],[\"a\",null]]", state(FORM_STATE, cells));
     }
 
     // a manual group's update made automatic while the user does not see the group: the server reads none of it, and

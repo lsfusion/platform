@@ -1298,7 +1298,8 @@ public class GFormControllerTest extends GWTTestCase {
             perKinds[i] = jsonStringify(field(field(items, "properties"), "perKind"));
             limits[i] = jsonStringify(field(field(items, "properties"), "limit"));
             rows[i] = jsonStringify(field(items, "rows"));
-            // the values held back said once, by the entry, as the captions are said by each column
+            // the values held back said once, by the entry, as the captions are said by each column - of a panel one by
+            // each column too, whose value it is, as a row's cells say it below
             assertTrue(perKinds[i], perKinds[i].startsWith("{\"pending\":true,\"columns\":[{\"key\":7,\"objectValues\":{\"kinds\":7},")
                     && perKinds[i].contains("\"caption\":\"Kind 7\"") && perKinds[i].contains("},{\"key\":8,\"objectValues\":{\"kinds\":8},\"hidden\":true,")
                     && perKinds[i].contains("\"caption\":\"Kind 8\"") && perKinds[i].indexOf("\"pending\"") == perKinds[i].lastIndexOf("\"pending\"")
@@ -1306,8 +1307,8 @@ public class GFormControllerTest extends GWTTestCase {
             assertTrue(limits[i], limits[i].startsWith("{\"pending\":true,\"columns\":[{\"key\":7,\"objectValues\":{\"kinds\":7},\"value\":7,")
                     && limits[i].contains("\"background\":\"#00ff00\"") && limits[i].contains("\"caption\":\"Kind 7\"")
                     && limits[i].contains("},{\"key\":8,\"objectValues\":{\"kinds\":8},\"hidden\":true,") && !limits[i].contains("\"value\":8")
-                    && limits[i].indexOf("\"pending\"") == limits[i].lastIndexOf("\"pending\""));
-            assertTrue(rows[i], rows[i].contains("\"perKind\":{\"7\":{\"value\":107,") && rows[i].contains("\"7\":{\"value\":207,\"background\":\"#ff0000\"")
+                    && limits[i].contains("\"value\":7,\"pending\":true,") && limits[i].contains("\"hidden\":true,\"pending\":true,"));
+            assertTrue(rows[i], rows[i].contains("\"perKind\":{\"7\":{\"value\":107,\"pending\":true") && rows[i].contains("\"7\":{\"value\":207,\"pending\":true,\"background\":\"#ff0000\"")
                     && rows[i].contains("},\"8\":{") && !rows[i].contains("\"8\":{\"value\""));
 
             // ... and of one the form drops every column is hidden, whatever its SHOWIF last said of it
