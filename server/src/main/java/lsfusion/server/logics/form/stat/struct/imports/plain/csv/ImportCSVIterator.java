@@ -3,6 +3,7 @@ package lsfusion.server.logics.form.stat.struct.imports.plain.csv;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.classes.data.ParseException;
@@ -17,8 +18,8 @@ import java.io.InputStreamReader;
 public class ImportCSVIterator extends ImportMatrixIterator {
     private CSVParser csvReader;
 
-    public ImportCSVIterator(final ImOrderMap<String, Type> fieldTypes, RawFileData file, String charset, String wheres, boolean noHeader, boolean noEscape, String separator) throws IOException {
-        super(fieldTypes, wheres, noHeader);
+    public ImportCSVIterator(final ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, RawFileData file, String charset, String wheres, boolean noHeader, boolean noEscape, String separator) throws IOException {
+        super(fieldTypes, strictFields, wheres, noHeader);
 
         InputStreamReader isReader = charset != null ? new InputStreamReader(new BOMInputStream(file.getInputStream()), charset) : new InputStreamReader(new BOMInputStream(file.getInputStream()));
         CSVFormat.Builder builder = CSVFormat.Builder.create().setDelimiter(separator);

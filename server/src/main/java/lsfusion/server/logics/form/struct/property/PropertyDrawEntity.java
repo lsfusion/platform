@@ -152,6 +152,7 @@ public class PropertyDrawEntity<P extends PropertyInterface> extends IdentityObj
     }
 
     public boolean attr;
+    public boolean strict; // import: the column must be in the file
     public boolean extNull;
 
     // for pivoting

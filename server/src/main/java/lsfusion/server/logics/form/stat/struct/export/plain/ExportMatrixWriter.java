@@ -1,5 +1,6 @@
 package lsfusion.server.logics.form.stat.struct.export.plain;
 
+import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
@@ -36,7 +37,7 @@ public abstract class ExportMatrixWriter extends ExportByteArrayPlainWriter {
 
     protected static ImRevMap<String, Integer> getFieldIndexMap(ImOrderMap<String, Type> fieldTypes) {
         ImOrderMap<String, Integer> nameToIndex = ImportMatrixIterator.nameToIndexColumnsMapping;
-        ImMap<String, String> mapping = ImportPlainIterator.getRequiredActualMap(nameToIndex.keyOrderSet(), fieldTypes, false);
+        ImMap<String, String> mapping = ImportPlainIterator.getRequiredActualMap(nameToIndex.keyOrderSet(), fieldTypes, SetFact.EMPTY(), false);
         return mapping.toRevMap(fieldTypes.keyOrderSet()).join(nameToIndex.getMap().toRevExclMap());
     }
     

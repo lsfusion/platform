@@ -39,7 +39,7 @@ public abstract class ImportPlainAction<I extends ImportPlainIterator> extends I
         whereInterface = hasWhere ? getOrderInterfaces().get(groupFiles.size()) : null;
     }
 
-    public abstract ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, String wheres, ExecutionContext<PropertyInterface> context) throws IOException;
+    public abstract ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres, ExecutionContext<PropertyInterface> context) throws IOException;
 
     protected FormImportData getData(ExecutionContext<PropertyInterface> context) throws IOException, SQLException, SQLHandledException {
         Map<GroupObjectEntity, RawFileData> files = getFiles(context);
@@ -81,10 +81,12 @@ public abstract class ImportPlainAction<I extends ImportPlainIterator> extends I
 
             fieldTypes = fieldTypes.addOrderExcl(propertyNames.reverse().mapOrder(childProperties).mapOrderValues((Function<PropertyDrawEntity, Type>) PropertyDrawEntity::getImportType));
 
+            ImSet<String> strictFields = childProperties.getSet().filterFn(property -> property.strict).mapSetValues(PropertyDrawEntity::getIntegrationSID);
+
             MOrderSet<ImMap<ObjectEntity, Object>> mAllRows = SetFact.mOrderSet(isIndex);
 
             String wheres = whereInterface != null ? (String)context.getKeyObject(whereInterface) : null;
-            ImportPlainIterator iterator = getIterator(file, fieldTypes, wheres, context);
+            ImportPlainIterator iterator = getIterator(file, fieldTypes, strictFields, wheres, context);
             try {
                 ImMap<String, Object> row;
                 while ((row = iterator.next()) != null) {

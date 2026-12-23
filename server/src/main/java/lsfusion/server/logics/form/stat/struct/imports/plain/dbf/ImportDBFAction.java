@@ -2,6 +2,7 @@ package lsfusion.server.logics.form.stat.struct.imports.plain.dbf;
 
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.FileData;
 import lsfusion.base.file.RawFileData;
 import lsfusion.interop.session.ExternalUtils;
@@ -27,12 +28,12 @@ public class ImportDBFAction extends ImportPlainAction<ImportDBFIterator> {
     }
 
     @Override
-    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
+    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
         RawFileData memo = null;
         if(memoInterface != null) {
             FileData memoObject = (FileData) context.getKeyObject(memoInterface);
             memo = memoObject != null ? memoObject.getRawFile() : null;
         }
-        return new ImportDBFIterator(fieldTypes, file, charset, wheres, memo);
+        return new ImportDBFIterator(fieldTypes, strictFields, file, charset, wheres, memo);
     }
 }

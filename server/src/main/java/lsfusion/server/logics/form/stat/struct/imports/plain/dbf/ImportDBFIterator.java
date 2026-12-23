@@ -3,6 +3,7 @@ package lsfusion.server.logics.form.stat.struct.imports.plain.dbf;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MOrderExclSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.data.type.Type;
@@ -22,8 +23,8 @@ public class ImportDBFIterator extends ImportPlainIterator {
         return true;
     }
 
-    public ImportDBFIterator(ImOrderMap<String, Type> fieldTypes, RawFileData file, String charset, String wheres, RawFileData memo) throws IOException {
-        super(fieldTypes, wheres);
+    public ImportDBFIterator(ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, RawFileData file, String charset, String wheres, RawFileData memo) throws IOException {
+        super(fieldTypes, strictFields, wheres);
 
         this.reader = new CustomDbfReader(file, memo);
         this.charset = charset;

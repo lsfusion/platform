@@ -117,6 +117,8 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
 
             if(attr)
                 propertyDraw.attr = true;
+
+            propertyDraw.strict = propUsage.strict;
         }
 
         if(groupObject != null)

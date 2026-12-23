@@ -2637,6 +2637,7 @@ importActionDefinitionBody[List<TypedParameter> context, boolean dynamic] return
 	String separator = null;
 	boolean hasHeader = false;
 	boolean noEscape = false;
+	boolean strict = false;
 	String charset = null;
 	LPWithParams root = null;
 	boolean attr = false;
@@ -2648,12 +2649,12 @@ importActionDefinitionBody[List<TypedParameter> context, boolean dynamic] return
 }
 @after {
 	if (inMainParseState()) {
-        $action = self.addScriptedImportAction(format, $expr.property, ids, literals, $plist.propUsages, $pflist.nulls, $dDB.action, $dDB.elseAction, context, newContext, $wherePropertyUsage.propUsage, sheet, sheetAll, separator, !hasHeader, noEscape, charset, root, fieldParams, toParams, attr, where, memo);
+        $action = self.addScriptedImportAction(format, $expr.property, ids, literals, $plist.propUsages, $pflist.nulls, $dDB.action, $dDB.elseAction, context, newContext, $wherePropertyUsage.propUsage, sheet, sheetAll, separator, !hasHeader, noEscape, strict, charset, root, fieldParams, toParams, attr, where, memo);
 	}
 } 
 	:	'IMPORT' 
 		(type = importSourceFormat [context, dynamic] { format = $type.format; sheet = $type.sheet; sheetAll = $type.sheetAll; memo = $type.memo; where = $type.where; separator = $type.separator;
-		        hasHeader = $type.hasHeader; noEscape = $type.noEscape; root = $type.root; attr = $type.attr; charset = $type.charset; })?
+		        hasHeader = $type.hasHeader; noEscape = $type.noEscape; strict = $type.strict; root = $type.root; attr = $type.attr; charset = $type.charset; })?
 		'FROM' expr=propertyExpression[context, dynamic] { if (inMainParseState()) self.getChecks().checkImportFromFileExpression($expr.property); }
 		(
             'FIELDS' ('(' list=typedParameterList { if(inMainParseState()) { fieldParams = list; } } ')')?
@@ -2770,6 +2771,7 @@ importFormActionDefinitionBody[List<TypedParameter> context, boolean dynamic] re
 	String separator = null;
 	boolean hasHeader = false;
 	boolean noEscape = false;
+	boolean strict = false;
 	String charset = null;
 	LPWithParams root = null;
 	boolean attr = false;
@@ -2777,13 +2779,13 @@ importFormActionDefinitionBody[List<TypedParameter> context, boolean dynamic] re
 }
 @after {
 	if (inMainParseState()) {
-	    $action = self.addScriptedImportFormAction(format, context, $fileExprs.property, $fileExprs.properties, form, sheet, sheetAll, !hasHeader, noEscape, attr, charset, separator, root, where, memo);
+	    $action = self.addScriptedImportFormAction(format, context, $fileExprs.property, $fileExprs.properties, form, sheet, sheetAll, !hasHeader, noEscape, strict, attr, charset, separator, root, where, memo);
 	}
 }
 	:	'IMPORT'
 	    (namespace=ID '.')? formSName=ID { if (inMainParseState()) { form = self.findForm(($namespace == null ? "" : $namespace.text + ".") + $formSName.text); }}
 	    (type = importSourceFormat [context, dynamic] { format = $type.format; sheet = $type.sheet; sheetAll = $type.sheetAll; where = $type.where; memo = $type.memo; separator = $type.separator;
-               hasHeader = $type.hasHeader; noEscape = $type.noEscape; root = $type.root; attr = $type.attr; charset = $type.charset;   })?
+               hasHeader = $type.hasHeader; noEscape = $type.noEscape; strict = $type.strict; root = $type.root; attr = $type.attr; charset = $type.charset;   })?
 	    ('FROM' fileExprs=importFormPropertyExpressions[context, dynamic, form])?
 	;
 
@@ -2893,21 +2895,24 @@ propertyUsageWithId returns [String id = null, Boolean literal = null, NamedProp
 		)?
 	;
 
-importSourceFormat [List<TypedParameter> context, boolean dynamic] returns [FormIntegrationType format, LPWithParams sheet, boolean sheetAll, LPWithParams memo, LPWithParams where, String separator, boolean hasHeader, boolean noEscape, String charset, LPWithParams root, boolean attr]
+importSourceFormat [List<TypedParameter> context, boolean dynamic] returns [FormIntegrationType format, LPWithParams sheet, boolean sheetAll, LPWithParams memo, LPWithParams where, String separator, boolean hasHeader, boolean noEscape, boolean strict, String charset, LPWithParams root, boolean attr]
 	:	'CSV'	{ $format = FormIntegrationType.CSV; } (
 	            (separatorVal = stringLiteral { $separator = $separatorVal.val; })?
 	            (hasHeaderVal = hasHeaderOption { $hasHeader = $hasHeaderVal.hasHeader; })?
 	            (noEscapeVal = noEscapeOption { $noEscape = $noEscapeVal.noEscape; })?
+	            ('STRICT' { $strict = true; })?
 	            ('WHERE' whereProperty = propertyExpression[context, dynamic] {$where = $whereProperty.property; })?
 	            ('CHARSET' charsetVal = stringLiteral { $charset = $charsetVal.val; })?
 	            )
     |	'DBF'	{ $format = FormIntegrationType.DBF; } (
+                ('STRICT' { $strict = true; })?
                 ('MEMO' memoProperty = propertyExpression[context, dynamic] {$memo = $memoProperty.property; })?
                 ('WHERE' whereProperty = propertyExpression[context, dynamic] {$where = $whereProperty.property; })?
                 ('CHARSET' charsetVal = stringLiteral { $charset = $charsetVal.val; })?
                 )
     |   'XLS' 	{ $format = FormIntegrationType.XLS; } (
                 (hasHeaderVal = hasHeaderOption { $hasHeader = $hasHeaderVal.hasHeader; })?
+                ('STRICT' { $strict = true; })?
                 ('SHEET' ((sheetProperty = propertyExpression[context, dynamic] { $sheet = $sheetProperty.property; }) | ('ALL' {$sheetAll = true; })) )?
                 ('WHERE' whereProperty = propertyExpression[context, dynamic] {$where = $whereProperty.property; })?
                 )
@@ -2923,6 +2928,7 @@ importSourceFormat [List<TypedParameter> context, boolean dynamic] returns [Form
 	            ('CHARSET' charsetVal = stringLiteral { $charset = $charsetVal.val; })?
 	            )
 	|	'TABLE'	{ $format = FormIntegrationType.TABLE; } (
+	            ('STRICT' { $strict = true; })?
 	            ('WHERE' whereProperty = propertyExpression[context, dynamic] {$where = $whereProperty.property; })?
 	            )
 	;

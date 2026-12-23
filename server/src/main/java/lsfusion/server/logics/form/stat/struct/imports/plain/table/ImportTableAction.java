@@ -2,6 +2,7 @@ package lsfusion.server.logics.form.stat.struct.imports.plain.table;
 
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
@@ -20,7 +21,7 @@ public class ImportTableAction extends ImportPlainAction<ImportTableIterator> {
     }
 
     @Override
-    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
-        return new ImportTableIterator(fieldTypes, file, wheres);
+    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
+        return new ImportTableIterator(fieldTypes, strictFields, file, wheres);
     }
 }
