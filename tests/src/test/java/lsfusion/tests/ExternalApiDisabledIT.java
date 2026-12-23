@@ -457,6 +457,28 @@ public class ExternalApiDisabledIT {
         Assert.assertTrue(kind + " " + error, letIn ? error == null : error != null && error.contains("Api is disabled") && error.contains("unless the user's roles forbid"));
     }
 
+    // a call of the API that answers with a notification's id is run by the client given the id, one opened after the call
+    // included, and the id does not tell the next one
+    @Test
+    public void aCallGivenAnIdIsRunByTheClientGivenIt() throws Exception {
+        String token = noauth("HttpRoleSettings.hrsUser&p=eadHanded", "");
+        int runs = runs();
+        int first = handOut(token), second = handOut(token);
+        Assert.assertNotEquals(first + 1, second);
+        Assert.assertTrue(first > 0 && second > 0);
+        RemoteNavigatorInterface client = TestServer.navigator(rmiPort, new AuthenticationToken(token));
+        try {
+            client.executeNavigatorAction(0, -1, String.valueOf(second), 2, null);
+            Assert.assertEquals(runs + 1, runs());
+        } finally {
+            client.close();
+        }
+    }
+
+    private static int handOut(String token) throws Exception {
+        return Integer.parseInt(call("HttpNavigatorAction.hnaApiRun", "", "Authorization", "Bearer " + token, "Need-Notification-Id", "TRUE"));
+    }
+
     // a thread of NEWEXECUTOR ... CLIENT ... WAIT starts one of its own : the operator, waiting for the first one by then,
     // failed with a ConcurrentModificationException. The test runs the threads as the client does, as its server sends them
     @Test

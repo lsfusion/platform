@@ -93,6 +93,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.rmi.RemoteException;
+import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -1059,12 +1060,16 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
     }
     private static class NotificationsMap {
         private Map<Integer, Notification> notificationsMap = new HashMap<>();
-        private int counter = 0;
+        private final SecureRandom random = new SecureRandom();
 
+        // an id may be all a client needs to claim a notification, so it tells nothing about the others. It stays positive,
+        // and the service worker takes 0 for no id
         private synchronized int putNotification(Notification value) {
-            counter++;
-            notificationsMap.put(counter, value);
-            return counter;
+            int id;
+            do {
+                id = random.nextInt(Integer.MAX_VALUE) + 1;
+            } while (notificationsMap.putIfAbsent(id, value) != null);
+            return id;
         }
 
         private synchronized Notification getNotification(int key) {
