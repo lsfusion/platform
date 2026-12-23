@@ -2459,9 +2459,9 @@ public class DataSession extends ExecutionEnvironment implements SessionChanges,
     public void setParentSession(DataSession parentSession) throws SQLException, SQLHandledException {
         assert parentSession != null;
         
-        parentSession.copyDataTo(this, SetFact.EMPTY()); // копируем все local'ы
+        this.parentSession = parentSession; // before the copying, which asks for the forms of this session, the parent's ones too
 
-        this.parentSession = parentSession;
+        parentSession.copyDataTo(this, SetFact.EMPTY()); // копируем все local'ы
     }
 
     public boolean isNested() {

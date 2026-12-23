@@ -1,0 +1,41 @@
+MODULE SessionForms;
+
+REQUIRE TestUtils;
+
+sfSource = DATA LOCAL INTEGER ();
+sfRan = DATA LOCAL INTEGER ();
+
+FORM sfForm 'Form of the session'
+    PROPERTIES() sfSource
+;
+
+WHEN LOCAL FORMS sfForm CHANGED(sfSource()) DO sfRan() <- sfSource();
+
+// the change copied to the nested session asked for its forms before it knew its parent, and the answer, no form, was
+// kept. The event was lost with that : applied to the session of the form, the change runs no events there
+testNestedSessionOfAForm 'A local event of a form runs in a session nested into the changed session of the form' () {
+    SHOW sfForm NOWAIT {
+        sfSource() <- 1;
+        NESTEDSESSION {
+            sfSource() <- 2;
+            APPLY;
+        }
+    };
+    assertEquals(sfRan(), 2, 'the last change the event of the form ran for is ' + (OVERRIDE STRING(sfRan()), 'none'));
+}
+
+sfFirst = DATA LOCAL INTEGER ();
+sfSecond = DATA LOCAL INTEGER ();
+sfBothChanged = DATA LOCAL BOOLEAN ();
+WHEN LOCAL FORMS sfForm CHANGED(sfFirst()) AND CHANGED(sfSecond()) DO sfBothChanged() <- TRUE;
+
+testNestedSessionKeepsWhatIsSeen 'A change the session of the form has seen is no change in a session nested into it' () {
+    SHOW sfForm NOWAIT {
+        sfFirst() <- 1;
+        NESTEDSESSION {
+            sfSecond() <- 1;
+            APPLY;
+        }
+    };
+    assertNull(sfBothChanged(), 'the event on both changes ran after one of them');
+}
