@@ -270,11 +270,12 @@ public class GFormState {
         return null;
     }
     // ... a cell, of a row and a column: its value while the form shows the property, and the column of one grouped in
-    // COLUMNS, what these readers say of it, and whether it can be changed, by READONLYIF where that says nothing
+    // COLUMNS - none of one shown as echo symbols (a password), which the user does not see either -, what these readers
+    // say of it, and whether it can be changed, by READONLYIF where that says nothing
     private void writeCell(JavaScriptObject cell, GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey, GPropertyReader[] readers) {
         GPropertyController controller = form.getPropertyController(property);
         GGroupObjectValue key = GGroupObjectValue.getFullKey(rowKey, columnKey);
-        if (controller.isColumnShown(property, columnKey))
+        if (controller.isColumnShown(property, columnKey) && !property.echoSymbols)
             emitPropertyValue(cell, property, controller.getValueAt(property, key), GValueFormat.JSON);
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
     }

@@ -1114,6 +1114,8 @@ public class GFormControllerTest extends GWTTestCase {
         // what the views draw, as the fixture makes it, so that nothing is left out by both sides at once: the two
         // columns, in two rows with a cell of each, and the FILTER of price with its condition
         assertEquals("[[\"price\",\"quantity\"],2,true,true]", drawn(nodes));
+        JavaScriptObject row = GwtClientUtils.jsArrayGet(field(GwtClientUtils.jsArrayGet(nodes, 0), "list"), 0);
+        assertEquals("2", jsonStringify(field(field(row, "quantity"), "value"))); // a view is given a password, which it draws
         assertEquals("", drift(state, nodes,
                 "list,viewFilters,orders,orderProperties,filter,filters,filterProperties,filtersManual,filtersPending,filterControlsVisible,manual,updatePending,listView,listViews"));
     }
@@ -1143,6 +1145,42 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("\"string\"", jsonStringify(field(entry, "changeType")));
         assertEquals("\"Run it?\"", jsonStringify(field(entry, "askConfirm")));
         assertNull(jsonStringify(field(entry, "askConfirmMessage")));
+    }
+    // ... and gives no value of such a property, which the user does not see either, in no cell of it - of a row, of the
+    // panel, of a column of COLUMNS -, while its neighbours have theirs; a change of it is sent all the same
+    public void testTheStateGivesNoValueOfAPassword() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.form.sessionID = "echoSymbols" + (++changesForms);
+        filters.inColumns(false);
+        filters.platformRows();
+        for (GPropertyDraw password : Arrays.asList(filters.quantity, filters.perKind, filters.limit)) {
+            password.echoSymbols = true;
+            password.hasChangeAction = true;
+            password.asyncExecMap = Collections.emptyMap();
+            password.externalChangeType = GIntegerType.instance;
+        }
+        filters.deliver(true);
+        ChangeServer edits = new ChangeServer(filters.controller(), filters.quantity);
+        server = edits;
+        GFormController controller = edits.controller;
+        filters.deliverColumns(controller);
+        DataGrid.flushUpdateDOM(); // the platform's table draws its cells, which a change says it waits in
+        JavaScriptObject items = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
+        JavaScriptObject cells = field(GwtClientUtils.jsArrayGet(field(items, "rows"), 0), "cells"), properties = field(items, "properties");
+        assertEquals("5", jsonStringify(field(field(cells, "price"), "value")));
+        JavaScriptObject[] passwords = {field(cells, "quantity"), field(field(cells, "perKind"), "7"),
+                GwtClientUtils.jsArrayGet(field(field(properties, "limit"), "columns"), 0)};
+        for (JavaScriptObject cell : passwords) {
+            assertNotNull(cell);
+            assertFalse(jsonStringify(cell), GwtClientUtils.hasOwnField(cell, "value"));
+        }
+        for (String name : new String[] {"quantity", "perKind", "limit"})
+            assertEquals(name, "true", jsonStringify(field(field(properties, name), "echoSymbols")));
+
+        call(controller.controller, "changeProperty", "items.quantity", parse("9"));
+        assertEquals(1, edits.actions.size());
+        assertCellChange(edits.actions.get(0), filters.quantity, GGroupObjectValue.getFullKey(new GGroupObjectValue(filters.group.ID, 1),
+                new GGroupObjectValue(filters.columnKinds.ID, 7)), 9); // the other groups' current objects go with it
     }
     // the form's state lists what a sorting or a condition can be on - and the sortings and the conditions - as a React
     // view's lists do, on the properties those lists name (GReactFormData.hasListName): one whose integration name has a
@@ -2112,6 +2150,7 @@ public class GFormControllerTest extends GWTTestCase {
         };
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
+        var echoCellOnly = Object.assign({ value: "a password, which a view is to hide as the platform does: the state has what the user sees" }, cellOnly);
         var drift = [], drawn = {};
         // a value as JSON, an object's fields in the order of their names - which writer wrote one first is no
         // difference, and a handle (`objects`, rowOnly) left out -, an array's items in theirs
@@ -2164,11 +2203,12 @@ public class GFormControllerTest extends GWTTestCase {
                                 continue;
                             if (names.indexOf(rowField) >= 0) {
                                 var what = "rows[" + i + "]." + rowField, cell = row[rowField], other = stated.cells[rowField];
+                                var only = node[rowField].echoSymbols ? echoCellOnly : cellOnly;
                                 if (node[rowField].columns) // a column key may itself be a cell field, even 'loading'
                                     for (var key in cell)
-                                        entry(what + "." + key, cell[key], other && other[key], cellOnly);
+                                        entry(what + "." + key, cell[key], other && other[key], only);
                                 else
-                                    entry(what, cell, other, cellOnly);
+                                    entry(what, cell, other, only);
                             } else if (rowField === 'current') // the state says only the current one is
                                 same("rows[" + i + "].current", row.current, !!stated.current);
                             else
