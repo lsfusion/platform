@@ -284,6 +284,19 @@ public class ExternalApiDisabledIT {
         }
     }
 
+    // a notification registered in NEWEXECUTOR ... THREADS starts a thread : a client runs it once the operator is over, and
+    // the thread was refused by the operator's closed pool
+    @Test
+    public void aNotificationOfAnEndedPoolStartsAThread() throws Exception {
+        String notification = noauth("HttpClientThreads.hctNotification[]", "");
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(noauth("HttpRoleSettings.hrsUser&p=eadNotificationThread", "")));
+        try {
+            navigator.executeNavigatorAction(0, -1, notification, 2, null);
+        } finally {
+            navigator.close();
+        }
+    }
+
     // The client sends back only the last action's result. If the navigator's first request asks a question, the
     // question must stay last and the error in the customization must be reported once, after the answer.
     @Test

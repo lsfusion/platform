@@ -154,13 +154,14 @@ public class NewThreadAction extends AroundAspectAction {
     }
 
     private void dispatchToNotification(ExecutionContext<PropertyInterface> context, CompletableFuture<Void> done, int counter) throws SQLException, SQLHandledException {
-        // CLIENT p alone is fire-and-forget — id goes to p and the developer triggers later.
+        // CLIENT p alone is fire-and-forget — id goes to p and the developer triggers later,
+        // when the enclosing scope may be over, so the action runs without its service.
         // CLIENT p TO q registers the future so an enclosing WAIT actually waits for that
         // external trigger and TO's RETURN can be captured and applied.
-        final ScheduledFutureService scheduledService = context.getScheduledService();
-        dispatchAsNotification(context, done, scheduledService, counter, false, 0L, (id, d) -> {
+        final ScheduledFutureService scheduledService = resultTarget != null ? context.getScheduledService() : null;
+        dispatchAsNotification(context.override(scheduledService), done, scheduledService, counter, false, 0L, (id, d) -> {
             notificationIdProp.change(id, context);
-            if (resultTarget != null && scheduledService != null) {
+            if (scheduledService != null) {
                 scheduledService.addFuture(d);
             }
         });

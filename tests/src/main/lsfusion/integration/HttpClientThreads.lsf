@@ -14,3 +14,15 @@ hctNested () {
     IF NOT (result() = 42) THEN
         throwException('the operator did not wait for the thread that its thread started');
 } @@api;
+
+// registers a notification in NEWEXECUTOR ... THREADS and gives its id : the operator does not wait for it, and the test
+// has a client run it later
+hctNotification () {
+    LOCAL id = INTEGER ();
+    NEWEXECUTOR {
+        NEWTHREAD {
+            NEWTHREAD { }
+        } CLIENT id;
+    } THREADS 1 WAIT;
+    RETURN id();
+} @@noauth;
