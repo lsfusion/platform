@@ -588,6 +588,20 @@ public class UiReactTreeIT extends UiTest {
         close(form);
     }
 
+    // a tree sends the filters of all its groups for a change of one: the user event FILTERS occurs for the group whose
+    // filters it changes, not for the other one (#1871)
+    @Test
+    public void aFilterOfOneGroupOfATreeFiresNoUserEventOfTheOther() throws Exception {
+        Locator form = open("UiReactTree.uiRtr", "UiReactTree.uiRtrFiltered");
+        Locator events = form.locator("[lsfusion-container='PROPERTY(uiRtrFiltersEvents())']");
+        filtersView.drawn();
+        filtered("{property: 'c.cName', compare: '=', value: 'Fruit'}");
+        assertThat(events).hasText("c");
+        filtered("{property: 'i.qty', compare: '>', value: 2}");
+        assertThat(events).hasText("c i");
+        close(form);
+    }
+
     // the categories of a tree, named after a prefix no other attempt has - what a failed attempt saved stays in the
     // database for its rerun -, shown from now on: Fruit with Banana, Apple and Cherry, Veg with Potato, Empty
     private String seed() throws Exception {

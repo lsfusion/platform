@@ -154,8 +154,14 @@ uiRtrSavedFilters = DATA LOCAL JSON ();
 uiRtrSaveFilters 'Save filters' () { FILTERS uiRtrFiltered.i TO uiRtrSavedFilters; }
 uiRtrRestoreFilters 'Restore filters' () { FILTER uiRtrFiltered.i FROM uiRtrSavedFilters(); }
 
+// the groups whose user event FILTERS occurred, one after another
+uiRtrFiltersEvents '' = DATA LOCAL STRING ();
+
 EXTEND FORM uiRtrFiltered
-    PROPERTIES() uiRtrFilteredExpandAllTop, uiRtrFilterItems, uiRtrFilterCategories, uiRtrSaveFilters, uiRtrRestoreFilters
+    PROPERTIES() uiRtrFilteredExpandAllTop, uiRtrFilterItems, uiRtrFilterCategories, uiRtrSaveFilters, uiRtrRestoreFilters,
+                 uiRtrFiltersEvents READONLY
+    EVENTS ON FILTERS c { uiRtrFiltersEvents() <- CONCAT ' ', uiRtrFiltersEvents(), 'c'; },
+           ON FILTERS i { uiRtrFiltersEvents() <- CONCAT ' ', uiRtrFiltersEvents(), 'i'; }
 ;
 
 onWebClientInit() + {
