@@ -393,6 +393,44 @@ public class GFormControllerTest extends GWTTestCase {
         }
     }
 
+    // a custom view's changeProperty names a cell of its grid's property grouped in COLUMNS by the row's field, or by
+    // {property, column}, which goes to the form's controller; the name alone is the cell of the current column
+    public void testACustomViewsChangeNamesTheRowAndTheColumn() {
+        GForm form = form("customColumns");
+        form.sessionID = "customColumns" + (++changesForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        i.listViewType = GListViewType.CUSTOM; i.customRenderFunction = "changeColumnsView"; // CUSTOM 'changeColumnsView'
+        GPropertyDraw qty = column(form, 85, "qty", i), price = column(form, 86, "price", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        for (GPropertyDraw property : Arrays.asList(qty, price)) {
+            property.cellType = property.externalChangeType = GIntegerType.instance;
+            property.hasChangeAction = true; property.asyncExecMap = Collections.emptyMap();
+        }
+        form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
+        JavaScriptObject view = installCustomView("changeColumnsView");
+        try {
+            ChangeServer edits = new ChangeServer(new GFormController(formsController(), null, formContainer(), form, false, "customColumns", 0, null), qty);
+            server = edits;
+            GGroupObjectValue d1 = new GGroupObjectValue(60, 1), d2 = new GGroupObjectValue(60, 2), i1 = new GGroupObjectValue(80, 1), i2 = new GGroupObjectValue(80, 2);
+            GFormChanges shown = new GFormChanges(); // d2 and i1 the current ones
+            shown.gridObjects.put(d, new ArrayList<>(Arrays.asList(d1, d2))); shown.objects.put(d, d2);
+            shown.gridObjects.put(i, new ArrayList<>(Arrays.asList(i1, i2))); shown.objects.put(i, i1);
+            for (GPropertyDraw property : Arrays.asList(qty, price))
+                shown.properties.put(property, new NativeHashMap<>());
+            edits.controller.applyRemoteChanges(shown, 1);
+
+            changeRow(view, "qty_0", 1, 5);
+            assertCellChange(edits.actions.get(0), qty, GGroupObjectValue.getFullKey(i2, d1), 5);
+            JavaScriptObject inD1 = parse("{\"property\": \"i.qty\", \"column\": 1}");
+            changeRow(view, inD1, 1, 6);
+            assertCellChange(edits.actions.get(1), qty, GGroupObjectValue.getFullKey(i2, d1), 6);
+            changeRow(view, "qty", 1, 7);
+            assertCellChange(edits.actions.get(2), qty, GGroupObjectValue.getFullKey(i2, d2), 7);
+        } finally {
+            GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "changeColumnsView");
+        }
+    }
+
     // a custom view of this name in the page's window, drawn by its render / update / clear; its controller and the rows
     // it was last given are kept in what is returned
     private static native JavaScriptObject installCustomView(String name) /*-{
@@ -420,6 +458,10 @@ public class GFormControllerTest extends GWTTestCase {
         } catch (e) {
             return e.message;
         }
+    }-*/;
+    // ... or a property, named as the view's changeProperty takes it, of the row given by its index
+    private static native void changeRow(JavaScriptObject view, Object property, int row, int value) /*-{
+        view.controller.changeProperty(property, view.list[row], value);
     }-*/;
     // ... two properties of its first row changed by the deprecated changeProperties, each to its value - the refusal's
     // message, null if the change is not refused

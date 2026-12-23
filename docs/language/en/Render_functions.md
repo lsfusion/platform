@@ -104,6 +104,8 @@ The value formats are the same as in the [form controller](Form_and_navigator_co
 
 A property that is not one of this group's columns is passed by `changeProperty` to the form, which resolves it by its name alone, the way a view names a property everywhere: `<group>.<property>` is a property of that group, an unqualified name one of the form level (the empty group) — a property of an object group is named with its group, a row passed or not, and a row passed with an unqualified name is a mistake. The value of a property shown as a [selection](React_projection.md#select) picks its options there, as `<group>.<property>.change` does, among the options the page has (an input that looks them up by the text typed has only those picked); it is refused in the rows a group's own list view draws — a grid, a tree, another view the group is shown as —, and in a panel for a row other than the current one, the options being on the page for the current row only. While the form does not show the property, the value is refused too. A property [grouped in columns](Form_and_navigator_controllers.md#across-containers) is passed with its column, `{property, column}`, as the form controller's `changeProperty` takes it, and a selection's value is refused in a column the form does not show.
 
+A column of this group is named by its field in the row. The name alone of a property grouped in columns changes the cell of the current column.
+
 For a column of this group, `changeProperty(property, object, value[, type[, index]])` also updates the list remembered by `diff`, if any:
 
 - By default it replaces the named field of matching rows.
