@@ -2394,6 +2394,45 @@ public class UiWebMCPIT extends UiTest {
         assertThat(items.locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
     }
 
+    // the platform's dialog that changes a user's password (Authentication.changePasswordUser) gives the agent none of
+    // the three typed into it, as the user sees none. It changes the password only by the right old one and the new one
+    // repeated - one left out, or typed and cleared, is no repeat -, and opened again in the same session it has nothing
+    // of what was typed before
+    @Test
+    public void theDialogOfAPasswordsChangeGivesTheAgentNoPassword() throws Exception {
+        String old = "old" + System.nanoTime(), changed = "new" + System.nanoTime();
+        exec("UiWebMCP.uiWebMCPSeedUser", old);
+        loadWithAgent();
+        open("UiWebMCP.uiWebMCPFolder", page.locator("[lsfusion-container='UiWebMCP.uiWebMCPChangePassword']"));
+        changePassword("Wrong old password", "wrong" + old, changed, changed);
+        changePassword("New passwords do not match", old, changed);
+        changePassword("New passwords do not match", old, changed, changed, "");
+        check("UiWebMCP.uiWebMCPCheckPassword", old);
+        changePassword("Password has been changed", old, changed, changed);
+        check("UiWebMCP.uiWebMCPCheckPassword", changed);
+    }
+    // ... the dialog open now, what is typed into it - the old password, the new one, its repeat, and what the repeat is
+    // changed to -, and the message its OK ends with
+    private void changePassword(String message, String... typed) {
+        Locator dialog = form("Authentication.changePasswordUser");
+        String[] fields = {"valueOld", "valueNew1", "valueNew2", "valueNew2"};
+        for (int i = 0; i < typed.length; i++) {
+            Locator input = dialog.locator("[lsfusion-container='PROPERTY(" + fields[i] + ")'] input");
+            String text = typed[i];
+            answered(0, () -> page.waitForRequest(request -> carries(request.postData(), "ExecuteEventAction"), () -> {
+                input.dblclick(); // opens the editor, which the focus the dialog gives its first field does not
+                input.fill(text);
+                input.press("Tab");
+            }));
+        }
+        String state = state(FORM_STATE, "answer => JSON.stringify(answer)");
+        assertTrue(state, !state.contains(typed[0]) && !state.contains(typed[1]));
+        assertEquals("true false,true false,true false", state(FORM_STATE, "answer => ['valueOld', 'valueNew1', 'valueNew2']"
+                + ".map(name => answer.properties[name]).map(entry => entry.echoSymbols + ' ' + ('value' in entry)).join()"));
+        action(dialog, "formOk").click();
+        closeDialog(message);
+    }
+
     // a call that takes longer than the page waits answers, before it is done, that it runs; lsfusion_operation gives
     // its answer once it is
     @Test

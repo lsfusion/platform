@@ -262,6 +262,25 @@ FORM uiWebMCPNumbers 'WebMCP numbers'
     FILTERS iterate(q, 1, 300), b = TRUE, c = uiWebMCPColor(q), p = uiWebMCPPeriod(q)
 ;
 
+// a user of the test's own, with the password given, whose password the platform's dialog changes - opened four times in
+// one session, whatever each one ends with
+uiWebMCPSeedUser (STRING password) {
+    DELETE CustomUser u WHERE login(u) = 'uiWebMCPUser';
+    NEW u = CustomUser {
+        login(u) <- 'uiWebMCPUser';
+        setSHA256Password(u, password);
+    }
+    APPLY;
+}
+uiWebMCPChangePassword 'Change the password of the user' () {
+    FOR iterate(INTEGER k, 1, 4) ORDER k DO
+        changePassword(customUserLogin('uiWebMCPUser'));
+}
+uiWebMCPCheckPassword (STRING password) {
+    calculateBase64Hash('SHA-256', password);
+    assertEquals(sha256Password(customUserLogin('uiWebMCPUser')), calculatedHash(), 'the password of the user is not the one expected');
+}
+
 NAVIGATOR {
     NEW FOLDER uiWebMCPFolder 'UI WebMCP' WINDOW toolbar {
         NEW uiWebMCP;
@@ -277,6 +296,7 @@ NAVIGATOR {
         NEW uiWebMCPTabList;
         NEW uiWebMCPSlowOpen;
         NEW uiWebMCPAskCrash;
+        NEW uiWebMCPChangePassword;
     }
 }
 

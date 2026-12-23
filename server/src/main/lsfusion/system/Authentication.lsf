@@ -933,16 +933,19 @@ DESIGN customUsers {
     }
 }
 
+passwordOld '{authentication.change.password.old}' = DATA LOCAL NESTED BPSTRING[30] () ECHO;
+passwordNew '{authentication.change.password.new}' = DATA LOCAL NESTED BPSTRING[30] () ECHO;
+passwordRepeat '{authentication.change.password.repeat}' = DATA LOCAL NESTED BPSTRING[30] () ECHO;
+
 FORM changePasswordUser '{authentication.change.password}'
     OBJECTS u=CustomUser PANEL
     PROPERTIES(u) READONLY login
     FILTERS u = currentUser()
 
-    OBJECTS passwords = (old = BPSTRING[30], new1 = BPSTRING[30], new2 = BPSTRING[30]) PANEL
-    PROPERTIES valueOld = VALUE(old), valueNew1 = VALUE(new1), valueNew2 = VALUE(new2)
+    PROPERTIES() valueOld = passwordOld, valueNew1 = passwordNew, valueNew2 = passwordRepeat
 
     PROPERTIES () READONLY passwordRequirements SHOWIF passwordRequirements()
-    PROPERTIES checkNew1 = check(new1) READONLY FOREGROUND passwordColor(new1), checkNew2 = check(new1, new2) READONLY FOREGROUND #C0FFC0
+    PROPERTIES checkNew1 '' = check(passwordNew()) READONLY FOREGROUND passwordColor(passwordNew()), checkNew2 '' = check(passwordNew(), passwordRepeat()) READONLY FOREGROUND #C0FFC0
 ;
 
 DESIGN changePasswordUser {
@@ -952,8 +955,6 @@ DESIGN changePasswordUser {
                 fontSize = 36;
             }
             MOVE PROPERTY(valueOld){
-                caption = '{authentication.change.password.old}';
-                echoSymbols = TRUE;
                 fontSize = 36;
             }
             MOVE PROPERTY(passwordRequirements()) FIRST {
@@ -964,8 +965,6 @@ DESIGN changePasswordUser {
                 horizontal = TRUE;
                 fill = 1;
                 MOVE PROPERTY(valueNew1){
-                    caption = '{authentication.change.password.new}';
-                    echoSymbols = TRUE;
                     fontSize = 36;
                 }
                 MOVE PROPERTY (checkNew1) {
@@ -978,8 +977,6 @@ DESIGN changePasswordUser {
                 horizontal = TRUE;
                 fill = 1;
                 MOVE PROPERTY(valueNew2){
-                    caption = '{authentication.change.password.repeat}';
-                    echoSymbols = TRUE;
                     fontSize = 36;
                 }
                 MOVE PROPERTY (checkNew2) {
@@ -999,28 +996,31 @@ checkPasswordStrength(STRING password) + {
 }
 
 changePassword (CustomUser u)  { 
-    DIALOG changePasswordUser OBJECTS old INPUT, new1 INPUT, new2 INPUT DO {
+    passwordOld() <- '';
+    passwordNew() <- '';
+    passwordRepeat() <- '';
+    DIALOG changePasswordUser DO {
         beforeCanceled() <- NULL;    
-        calculateBase64Hash('SHA-256', old);
+        calculateBase64Hash('SHA-256', passwordOld());
         IF calculatedHash() != sha256Password(u) THEN {
             MESSAGE '{authentication.change.password.incorrect.old}';
             RETURN;    
         }
-        IF old = new1 THEN {
+        IF passwordOld() = passwordNew() THEN {
             MESSAGE '{authentication.password.must.be.different}';
             RETURN;    
         }
-        IF weakPassword(new1) THEN {
-            MESSAGE '{authentication.password.must.meet.complexity.requirements}:\n' + weakPassword(new1);
+        IF weakPassword(passwordNew()) THEN {
+            MESSAGE '{authentication.password.must.meet.complexity.requirements}:\n' + weakPassword(passwordNew());
             RETURN;    
         }
-        IF new1 != new2 THEN {
+        IF NOT passwordNew() = passwordRepeat() THEN { // a field cleared is NULL
             MESSAGE '{authentication.change.password.do.not.match}';
             RETURN;    
         }
 
         APPLY {
-            calculateBase64Hash('SHA-256', new1);
+            calculateBase64Hash('SHA-256', passwordNew());
             sha256Password(u) <- calculatedHash();
             
             changePasswordOnNextLogin(u) <- NULL;

@@ -192,6 +192,22 @@ neither its own namespace nor its `PRIORITY` namespaces resolve it, now fails to
 write (`<-`) only `Reflection.webServerUrl()`, the one on the options form. `defineFileLink` names
 `Reflection.webServerUrl()`.
 
+### The passwords of the `changePasswordUser` form are local properties, not objects
+
+The form `changePasswordUser` of the `Authentication` module, the dialog that changes a password, has
+its three passwords in the local properties `passwordOld[]`, `passwordNew[]` and `passwordRepeat[]`,
+not in the objects `old`, `new1` and `new2` of the group `passwords`. The names of its properties on
+the form - `valueOld`, `valueNew1`, `valueNew2` - are the same.
+
+What an upgrading application can notice: code of its own that names the group or its objects - an
+extension of the form or of its design, a `DIALOG changePasswordUser OBJECTS old INPUT, ...` - no
+longer compiles. Such a dialog has to set the three properties to `''` before it and to read them in
+its `DO`. In JavaScript the properties are `valueOld`, `valueNew1` and `valueNew2`, not
+`passwords.valueOld` and so on. A role that is forbidden to view a whole property group, with single
+properties permitted, has to be permitted these three as well: otherwise the dialog shows its users
+no fields for the passwords. The same goes for a change where `disableDefaultChangeOnReadOnlyChange`
+is on.
+
 ### Strings longer than 1000 characters are passed to the database as parameters
 
 A string value in a query - of a string class, `JSON` or `XML` - was written into the query text as
