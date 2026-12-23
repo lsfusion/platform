@@ -642,10 +642,6 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
         footers.add(beforeIndex, footer);
         columns.add(beforeIndex, col);
 
-        // Increment the keyboard selected column, need before changeSelectedColumn because can change startSelectColumn
-        startSelectColumn = shiftIndexOnInsert(startSelectColumn, beforeIndex);
-        endSelectColumn = shiftIndexOnInsert(endSelectColumn, beforeIndex);
-
         int selectedColumn = getSelectedColumn();
         if(selectedColumn == -1) // no column there takes the focus: the inserted one is made current, if it does
             changeSelectedColumn(beforeIndex, FocusUtils.Reason.COLUMNCHANGE, null);
@@ -660,6 +656,9 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
             return;
         }
 
+        int selectedColumn = getSelectedColumn();
+        Column<T, ?> selected = selectedColumn >= 0 ? columns.get(selectedColumn) : null;
+
         Column<T, ?> column = columns.remove(oldIndex);
         Header<?> header = headers.remove(oldIndex);
         Header<?> footer = footers.remove(oldIndex);
@@ -668,41 +667,8 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
         headers.add(newIndex, header);
         footers.add(newIndex, footer);
 
-        // Update selection boundaries and the selected column, each following its column
-        startSelectColumn = shiftIndexOnMove(startSelectColumn, oldIndex, newIndex);
-        endSelectColumn = shiftIndexOnMove(endSelectColumn, oldIndex, newIndex);
-
-        int selectedColumn = getSelectedColumn();
-        if (selectedColumn >= 0)
-            setSelectedColumn(shiftIndexOnMove(selectedColumn, oldIndex, newIndex));
-    }
-
-    // Adjusts an index as if a column at removeIndex was removed
-    private int shiftIndexOnRemove(int index, int removeIndex) {
-        if (index == -1)
-            return -1;
-        if (removeIndex == index && !columns.isEmpty())
-            return index == 0 ? 0 : index - 1;
-        if (removeIndex <= index)
-            return index - 1;
-        return index;
-    }
-
-    // Adjusts an index as if a column was inserted before beforeIndex
-    private int shiftIndexOnInsert(int index, int beforeIndex) {
-        if (index == -1)
-            return -1;
-        if (beforeIndex <= index)
-            return index + 1;
-        return index;
-    }
-
-    // Adjusts an index as if a column was moved from oldIndex to newIndex, the index it ends at: the moved column's own
-    // index follows it, any other shifts as on the column's remove followed by its insert
-    private int shiftIndexOnMove(int index, int oldIndex, int newIndex) {
-        if (index == oldIndex)
-            return newIndex;
-        return shiftIndexOnInsert(shiftIndexOnRemove(index, oldIndex), newIndex);
+        if (selected != null) // it stays the same column
+            setSelectedColumn(getColumnIndex(selected));
     }
 
     // Finds the column nearest to one removed at removeIndex that takes the focus - the left ones first (removeIndex - 1
@@ -741,9 +707,6 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
         columns.remove(index);
         headers.remove(index);
         footers.remove(index);
-
-        startSelectColumn = shiftIndexOnRemove(startSelectColumn, index);
-        endSelectColumn = shiftIndexOnRemove(endSelectColumn, index);
 
         // the selected column removed: its nearest neighbour that takes the focus, set, not moved to - what removes
         // the columns says what the selection becomes (GGridTable.updateColumns)

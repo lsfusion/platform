@@ -214,14 +214,13 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
 
     @Override
     public ArrayList<ColumnSelection> updateColumnSelection(int newStart, int newEnd) {
-        if (newEnd == endSelectColumn && newStart == startSelectColumn) return new ArrayList<>();
+        if (newEnd != endSelectColumn || newStart != startSelectColumn) {
+            this.startSelectColumn = newStart;
+            this.endSelectColumn = newEnd;
 
-        this.startSelectColumn = newStart;
-        this.endSelectColumn = newEnd;
-
-        selectColumnsChanged();
-
-        return selectedColumns.update();
+            selectColumnsChanged();
+        }
+        return selectedColumns.update(); // by the columns: while they change, the same places may be others'
     }
 
     private final GGridSelection.SelectedColumns selectedColumns = new GGridSelection.SelectedColumns(this);
