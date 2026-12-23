@@ -89,6 +89,24 @@ For an existing maven project, server installation and loading can (and should) 
 
     As for other projects not created using the operation for creating a new lsFusion project, for a maven project you must manually create a [settings file](Launch_parameters.md#filesettings) and a [startup configuration](IDE.md#configuration) (or, if the platform needs to be loaded as a library, use a [special Spring bean](#existingide))
 
+### Checking the logic via Maven (only for Maven projects with parent `logics`) {#mavendryrun}
+
+If `lsfusion.platform.build:logics` is registered as parent, the logic of the project can be checked without connecting to a database. To do this, run the command in the folder of the project module:
+
+```bash
+mvn process-resources exec:exec@dry-run
+```
+
+The command starts the application server with the `dryRun` [parameter](Working_parameters.md) and the [settings](Launch_parameters.md#filesettings) from this folder. If errors are found in the logic, they are written to the log and the command fails. The Java classes of the project are not compiled, so the project must already be built.
+
+The logic is checked on the platform version specified in `pom.xml`. If the `assemble` profile of the project sets another version (of the `lsfusion.platform:api` and `lsfusion.platform:server` dependencies), the logic is checked on that version when the profile is activated. This is needed when the project is developed on one version of the platform and delivered for another:
+
+```bash
+mvn process-resources exec:exec@dry-run -P assemble
+```
+
+In the IDE this command (without `mvn`) is set in a Maven startup configuration. If the project depends on other modules opened in the IDE, `Resolve Workspace artifacts` must be turned on in the configuration, otherwise they are taken from the local Maven repository.
+
 ### Running the desktop client via Maven (only for Maven projects with parent `logics`) {#mavenclient}
 
 If `lsfusion.platform.build:logics` is registered as parent, the desktop client can be started directly from the IDE using the maven profile `exec-client`. The client of the same platform version as the one specified in `pom.xml` is taken as a Maven dependency, so it does not need to be downloaded and installed separately.

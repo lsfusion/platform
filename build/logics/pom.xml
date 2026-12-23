@@ -392,6 +392,22 @@
                     </aspectLibraries>
                 </configuration>
             </plugin>
+
+            <!-- checks the logic without a database, run by hand : mvn process-resources exec:exec@dry-run -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>dry-run</id>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <classpathScope>compile</classpathScope> <!-- with the server, provided in the assemble profile -->
+                            <commandlineArgs>-Xmx8g -Dlsfusion.server.lightstart=true -Dsettings.dryRun=true -cp %classpath ${assemble.mainClass}</commandlineArgs>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
