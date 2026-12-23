@@ -462,7 +462,7 @@ public class GroupObjectEntity extends IdentityEntity<GroupObjectEntity, ObjectE
 
     @Override
     public String getSID() {
-        if (sID != null || objects == null) // explicitly named group (or the NULL singleton, whose toString uses getSID)
+        if (sID != null || objects.isEmpty()) // explicitly named group (or the NULL singleton, whose toString uses getSID)
             return super.getSID();
         // an unnamed group's default sID is synthesized from its object names
         String result = "";
@@ -564,7 +564,7 @@ public class GroupObjectEntity extends IdentityEntity<GroupObjectEntity, ObjectE
         super(() -> -1, null, null);
         stateProps = null;
         props = null;
-        objects = null;
+        objects = SetFact.EMPTYORDER();
     }
     public static final GroupObjectEntity NULL = new GroupObjectEntity();
 
