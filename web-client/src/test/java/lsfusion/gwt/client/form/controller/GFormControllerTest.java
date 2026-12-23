@@ -55,6 +55,7 @@ import lsfusion.gwt.client.classes.GInputType;
 import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
 import lsfusion.gwt.client.classes.data.GDateType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
+import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GStringType;
@@ -158,6 +159,7 @@ import lsfusion.gwt.client.form.property.GPropertyReaderDTO;
 import lsfusion.gwt.client.form.property.GRowSelectReader;
 import lsfusion.gwt.client.form.property.GShowIfReader;
 import lsfusion.gwt.client.form.property.GEventSource;
+import lsfusion.gwt.client.form.property.GSelect;
 import lsfusion.gwt.client.form.property.async.GAsyncAddRemove;
 import lsfusion.gwt.client.form.property.async.GAsyncCloseForm;
 import lsfusion.gwt.client.form.property.async.GAsyncEventExec;
@@ -1919,6 +1921,51 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(property.ID, request.propertyIds[0]);
         assertEquals(fullKey, request.fullKeys[0]);
         assertValue(value, ((GPushAsyncInput) request.pushAsyncResults[0]).result.getPValue());
+    }
+    // ... and the value of a selection grouped in COLUMNS picks among the options of the column named; in one its SHOWIF
+    // hides, whose options are not on the page, it is refused
+    public void testChangePropertyPicksInAColumnOfASelectionTheFormShows() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.form.sessionID = "classicColumnSelect" + (++changesForms);
+        filters.inColumns(true);
+        GPropertyDraw limit = filters.limit;
+        limit.select = new GSelect(false, false, false, true, null); // a pick sends the option's view
+        limit.cellType = GJSONType.instance;
+        limit.differentValue = true;
+        limit.valueType = limit.externalChangeType = new GStringType(GExtInt.UNLIMITED, false, false);
+        limit.hasChangeAction = true;
+        limit.asyncExecMap = Collections.emptyMap();
+        filters.deliver(true);
+        ChangeServer edits = new ChangeServer(filters.controller(), limit);
+        server = edits;
+        GGroupObjectValue seven = new GGroupObjectValue(filters.columnKinds.ID, 7), eight = new GGroupObjectValue(filters.columnKinds.ID, 8),
+                nine = new GGroupObjectValue(filters.columnKinds.ID, 9);
+        GFormChanges shown = new GFormChanges(); // kinds 7, 8 and 9, 7 the current one, 8 hidden by the SHOWIF
+        shown.gridObjects.put(filters.columnKinds, new ArrayList<>(Arrays.asList(seven, eight, nine))); shown.objects.put(filters.columnKinds, seven);
+        NativeHashMap<GGroupObjectValue, PValue> options = new NativeHashMap<>(), showIfs = new NativeHashMap<>();
+        for (GGroupObjectValue kind : Arrays.asList(seven, eight, nine)) { // each kind with an option of its own
+            options.put(kind, PValue.getPValue("[{\"name\": \"none\", \"objects\": {\"level\": 0}, \"selected\": true},"
+                    + " {\"name\": \"level " + kind.getValue(0) + "\", \"objects\": {\"level\": " + kind.getValue(0) + "}}]"));
+            showIfs.put(kind, kind == eight ? null : PValue.getPValue(true));
+        }
+        shown.properties.put(limit, options);
+        shown.properties.put(limit.showIfReader, showIfs);
+        edits.controller.applyRemoteChanges(shown, 1);
+        JavaScriptObject form = edits.controller.controller;
+
+        call(form, "changeProperty", parse("{\"property\": \"items.limit\", \"column\": 9}"), "level 9");
+        assertEquals(1, edits.actions.size());
+        ExecuteEventAction request = (ExecuteEventAction) edits.actions.get(0);
+        assertEquals(limit.ID, request.propertyIds[0]);
+        assertEquals(GGroupObjectValue.getFullKey(new GGroupObjectValue(filters.group.ID, 1), nine), request.fullKeys[0]);
+        assertEquals("level 9", PValue.getStringValue(((GPushAsyncInput) request.pushAsyncResults[0]).result.getPValue()));
+
+        String prefix = "controller.form.changeProperty('items.limit'): ";
+        assertEquals(prefix + "'limit' is a selection the form does not show now, so its options are not on the page",
+                refusalOf(() -> call(form, "changeProperty", parse("{\"property\": \"items.limit\", \"column\": 8}"), "level 8")));
+        assertEquals(prefix + "'limit' has no option \"level 7\" among those the form offers - its filters may leave one out",
+                refusalOf(() -> call(form, "changeProperty", parse("{\"property\": \"items.limit\", \"column\": 9}"), "level 7")));
+        assertEquals(1, edits.actions.size());
     }
     // ... and of one grouped in COLUMNS of two groups, the first of which the form has no rows of - none got yet, as of a
     // grid not shown, or none at all -, no column, as the server has no cell of it (GPropertyDraw.getColumnKeys): no
