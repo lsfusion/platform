@@ -45,6 +45,8 @@ An image field declared as `<field name="photo" class="java.io.InputStream"/>` r
 
 The platform removes trailing spaces from string values.
 
+In a text field with `markup="html"`, which the automatic design creates for the `HTML` and `HTMLTEXT` classes, only the text is printed, without images: neither `<img>` nor the files embedded in the value with `$R{...}` and `$M{...}` of a [string literal](String_literal.md) or by converting a file to `HTML`. To print an image, use a property of the `IMAGEFILE` class.
+
 ### Subreports {#subreports}
 
 Declare three parameters in the parent template for each subreport. The `<subreport ID>` is the name of the subreport's first object group, which is also the postfix of its default template name. Reference each parameter with `$P{...}` in the corresponding element of `subreport`.

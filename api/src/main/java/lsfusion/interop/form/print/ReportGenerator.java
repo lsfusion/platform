@@ -15,6 +15,7 @@ import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
 import net.sf.jasperreports.engine.fill.JRSwapFileVirtualizer;
 import net.sf.jasperreports.engine.type.OrientationEnum;
 import net.sf.jasperreports.engine.util.JRSwapFile;
+import net.sf.jasperreports.engine.util.MarkupProcessorFactory;
 import net.sf.jasperreports.export.XlsReportConfiguration;
 import net.sf.jasperreports.export.pdf.FontRecipient;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -77,6 +78,8 @@ public class ReportGenerator {
         TRAY_VALUES.put("large-capacity", MediaTray.LARGE_CAPACITY);
         TRAY_VALUES.put("main", MediaTray.MAIN);
         TRAY_VALUES.put("side", MediaTray.SIDE);
+
+        JRPropertiesUtil.getInstance(DefaultJasperReportsContext.getInstance()).setProperty(MarkupProcessorFactory.PROPERTY_MARKUP_PROCESSOR_FACTORY_PREFIX + JRCommonText.MARKUP_HTML, ReportHTMLMarkupProcessorFactory.class.getName());
     }
 
     public ReportGenerator(ReportGenerationData generationData) {

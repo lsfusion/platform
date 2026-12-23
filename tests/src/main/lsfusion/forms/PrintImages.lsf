@@ -1,0 +1,47 @@
+MODULE PrintImages;
+
+REQUIRE TestUtils, Utils;
+
+// a markup with an image in it is printed and exported to Excel as its text, whether the value has the image by its name
+// or the data of its file: the client gets the image in their place, and a report, which shows no image in a text,
+// printed the name or the data next to the text
+
+CLASS PiItem;
+piShown = DATA LOCAL BOOLEAN (PiItem);
+piPhoto = DATA LOCAL IMAGEFILE (PiItem);
+piStatus 'Status' (PiItem i) = HTML('<div class="piStatus">$M{edit.png}To pay</div>') IF piShown(i);
+piTitledPhoto 'Photo' (PiItem i) = HTML(HTML(piPhoto(i)) + 'A photo') IF piShown(i);
+
+FORM piItems 'Items'
+    OBJECTS i = PiItem
+    PROPERTIES(i) piStatus, piTitledPhoto
+    FILTERS piShown(i)
+;
+
+piFile = DATA LOCAL FILE ();
+
+piSeed () {
+    readResource('images/edit.png');
+    NEW i = PiItem { piShown(i) <- TRUE; piPhoto(i) <- IMAGEFILE(resource()); }
+}
+
+testPiExported 'A markup with an image is exported to Excel as its text' () {
+    piSeed();
+    PRINT piItems XLSX TO piFile;
+    readExcel(piFile());
+
+    LOCAL texts = STRING ();
+    texts() <- GROUP CONCAT excelText(INTEGER row, INTEGER column), ' | ' ORDER row, column;
+    assertEquals(texts(), 'Status | Photo | To pay | A photo', 'the list is exported as ' + texts());
+}
+
+testPiPrinted 'A markup with an image is printed as its text' () {
+    piSeed();
+    PRINT piItems HTML TO piFile;
+    fileToString(piFile());
+
+    assertTrue(isSubstring(resultString(), 'To pay'), 'the text is not printed: ' + resultString());
+    assertTrue(isSubstring(resultString(), 'A photo'), 'the text by a photo is not printed: ' + resultString());
+    assertFalse(isSubstring(resultString(), 'edit.png'), 'the name of the image is printed: ' + resultString());
+    assertFalse(isSubstring(resultString(), 'iVBORw'), 'the data of the photo is printed: ' + resultString());
+}
