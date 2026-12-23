@@ -1,9 +1,8 @@
 # Code rules — lsFusion platform
 
-The rules the platform's code is written and reviewed by. Keep to them while writing; review by them, going through
-the sections the diff touches. The checklist names every rule; each section below gives the rule, its reason and, for
-most, an example from the platform's history (`git show <hash>`; "a first version" is one a review sent back before
-the commit).
+The rules the platform's code is written and reviewed by: the checklist names them all, the sections below say each in
+full. Keep to them while writing; review by the sections the diff touches. Examples come from the platform's history
+(`git show <hash>`); "a first version" is one a review sent back before the commit.
 
 Most rules apply one idea, **one of each**: one way to solve a problem (P), one place for a piece of logic (G), one
 copy of a piece of state (S), one path, with no unexplained exception (X), one shape and one name for a concept (C),
@@ -30,7 +29,7 @@ All code:
 - **S1** The element says what it is: kinds and marks, not flags, forks or lists of names.
 - **S2** Keep state minimal: no field without a need of its own, nothing stored that can be derived.
 - **S3** The empty case is the general case; what every instance has is created with it.
-- **S4** One representation per layer; no values glued into strings.
+- **S4** One representation per layer; no values glued into strings; a format has one writer and its reader.
 - **X1** No magic: a special case shows why it is there, or goes.
 - **X2** No code for what cannot happen: no guards, no shims for unreleased changes, no dead code; assertions are not
   caught.
@@ -63,17 +62,16 @@ functionality. **K2** Each commit shows the final form of what it adds. **K3** M
 ### P1. Look first at how the platform already does it, and do it that way
 
 Every change starts by looking at how the platform's code already does the same thing, and follows it in the same shape
-and style: the same problem solved elsewhere (another form container, popup or dispatcher), the structure the new one is
-a twin of (an entity built like `FormEntity`, its mapping like `ObjectMapping`), the family a new operation joins, the
-means its siblings use for the same kind of problem (`@NFLazy` where they use it, not `synchronized` beside it; NF, not
-an ad hoc value with a version); with a library, that library's own idiom. A precedent is code that solves the same
-problem, not code that only looks alike; where the platform has several ways, follow the one most of its code uses. What
-the platform already has is used, not written again beside it: no new mechanism, class or helper for what an existing
-one does (a variant of an existing operation is P2; where a helper lives, G3), while a new kind in an existing family
-follows the family's structure and reuses its shared logic. Only where none fits is a new mechanism made, and the commit
-message names the closest code looked at and why it does not fit. Follow a precedent even when it has a known problem:
-it is then fixed later everywhere at once, not avoided in one place; the commit message names the problem, and a better
-way if there is one.
+and style: the same problem solved elsewhere (another form container, popup or dispatcher), the family the new one joins
+(an entity built like `FormEntity`, its mapping like `ObjectMapping`), the means its siblings use for the same kind of
+problem (`@NFLazy` where they use it, not `synchronized` beside it; NF, not an ad hoc value with a version); with a
+library, that library's own idiom. A precedent is code that solves the same problem, not code that only looks alike;
+where the platform has several ways, follow the one most of its code uses. What the platform already has is used, not
+written again beside it: no new mechanism, class or helper for what an existing one does (a variant of an existing
+operation is P2, a new kind of a family is no such class; where a helper lives, G3). Only where none fits is a new
+mechanism made, and the commit message names the closest code looked at and why it does not fit. Follow a precedent even
+when it has a known problem: it is then fixed later everywhere at once, not avoided in one place; the commit message
+names the problem, and a better way if there is one.
 
 *Why:* one way per problem keeps the platform readable, and one fix then reaches every place.
 
@@ -95,7 +93,7 @@ one returning a result, keeps an entry of its own.
 
 *Example:* `b213cf1875` — `RemoteNavigator` ran an action a client named by a second path beside the navigator
 controller's `exec`; that path went, and every such call goes through `exec`. `a3c425faa5` — eight remote methods, one
-per kind of request, gave way to `executeBatch`, a single request being a batch of one.
+per kind of request, gave way to `executeBatch`.
 
 ### P3. Fix where every path passes
 
@@ -103,20 +101,14 @@ A defect or a need found at one call site is handled where all the sites like it
 read, the general comparison —, not in one caller, kind, type check (`instanceof Date`) or field. Sibling sites treat
 the same edge case alike; where the defect is that one place departs from its siblings, the fix ends the departure: a
 special case elsewhere that makes up for it (an order of the start, a check at one call site) is still a special case,
-however small. A format — a key, a separator, a file name — is written by one helper and read by its pair on the same
-class and the same side of the boundary, both deciding by the declared type, not the class of the value at hand; a value
-is read by the reader of the format it was written in, not turned into text (`String(value)`) for another format's
-parser. When the shared fix is beyond the change, the problem is named and left, not patched at one site.
+however small. When the shared fix is beyond the change, the problem is named and left, not patched at one site.
 
 *Why:* a fix at one site leaves its siblings broken and adds a special case for the next reader.
 
 *Example:* `d68f0dda99` — a closed form's dispatcher fails the requests that reach it in
 `RemoteDispatchAsync.gwtExecute`, which they all pass; a first version checked one kind of request at its call site.
-`54af3e9dc2` — a streamed action file's path, built by hand, comes from `FileUtils.getDataFileName`; `b32656d602` —
-the MCP file's name takes its fallback from `getFileNameInFolder`. `53d1ee7b33` — four operators' defaults, the one set
-kept outside `System`, moved into it; a first version made every module's start wait for the module that held them.
-`3596f77f5c`, `f9aab2d4a9` — each non-null value of a composite key is written and read by its object's type
-(`GType.formatKeyValue` / `parseKeyValue`); before, the writer chose its shape by the value's class.
+`53d1ee7b33` — four operators' defaults, the one set kept outside `System`, moved into it; a first version made every
+module's start wait for the module that held them.
 
 ### P4. What lsFusion can express is written in lsFusion
 
@@ -182,7 +174,7 @@ Merge or extract only where the code reads better for it. Widely reused utilitie
 infrastructure) stay, even where one only forwards: coupling to them is cheap.
 
 *Why:* fewer call sites are fewer places to read, keep in step and break, and what varies shows apart from what does
-not; a reader stops at each call whose meaning is not obvious, however short the method behind it.
+not.
 
 *Example:* `d66136d621` — two `LinkedHashMap` registries walked by two loops at each step
 (`for (… : gridControllers.values()) …; for (… : treeControllers.values()) …`) became one registry walked once
@@ -246,16 +238,14 @@ class per value. Flags that together choose one of several outcomes are one enum
 branch on it and lets an operation exist for a kind it means nothing to; a list of names is a special case nobody
 finds at the declaration.
 
-*Example:* in a first version a route of the React projection carried modes — `changed == null` for the platform's
-values, a `presence`, a returned `consumes` its caller branched on (`if (reactData.updateProperty(…)) return;`). On
-master an entry's kind is chosen once, where the entry is made (`4ffbac064f`, `0096fe1255`) — a `React…Entry` or a
-`Platform…Entry` —, and the platform's part is the `Platform` kind's own call. `f25ea7e2eb` → `b213cf1875` — the
-names a client may run, kept in `RemoteNavigator`'s `CLIENT_ACTIONS`, became `@@api` on the actions themselves in
-`SystemEvents.lsf` (`onClientStartedApply`, `toggleLogsPinMode`), which then go through the gate every API action
-goes through. `8e32ff15dc` — resetting a window's size calls `resetWindowSize()`, which `WindowLayout` declares for
-every element, on each child, where it tested the child for one class and cast it. `fa003e0d5a` — which options a
-selection reads is one `SelectOptions` (`ALL`, `SELECTED`, `ALL_OR_SELECTED`, `ALL_OR_NONE`); a first version added a
-second boolean beside a `Boolean` whose null left the choice to the count.
+*Example:* `4ffbac064f`, `0096fe1255` — an entry of the React projection is a `React…Entry` or a `Platform…Entry`,
+chosen once, where it is made; a first version carried modes (`changed == null` for the platform's values, a returned
+`consumes` its caller branched on). `f25ea7e2eb` → `b213cf1875` — the names a client may run, kept in
+`RemoteNavigator`'s `CLIENT_ACTIONS`, became `@@api` on the actions themselves in `SystemEvents.lsf`. `8e32ff15dc` —
+resetting a window's size calls each child's `resetWindowSize()`, which `WindowLayout` declares for every element, where
+it tested the child for one class. `fa003e0d5a` — which options a selection reads is one `SelectOptions` (`ALL`,
+`SELECTED`, `ALL_OR_SELECTED`, `ALL_OR_NONE`); a first version added a second boolean beside a `Boolean` whose null left
+the choice to the count.
 
 ### S2. Keep state minimal
 
@@ -266,7 +256,7 @@ per key, rather than parallel collections over the same keys (unless they are wr
 registry kept for one call. A structure holds one concern (not a value and its loading state in one field): a value's
 status — loading, held back — is a mark beside the value, not a kind of its delivery nor a stub in its place; and a
 value with several writers is computed in one place, each source keeping its part. A field has the exact type of what it
-holds, and a kind does not duplicate a field of its base.
+holds.
 
 *Why:* every stored copy can go stale, and every parallel map has to be kept in step.
 
@@ -298,9 +288,12 @@ A composite value is kept as a structure — an array, a record —, not glued i
 to be one string (a key compared by value), its parts are joined by a separator they escape, so that a plain split reads
 it back. Such a key is opaque outside the platform (an API's or a page tool's caller, a script, a view): where a row is
 given, its parts come beside the key as a structure, by name, and a call names the row by either; a pointer to a row is
-the key alone, passed back as received, never composed or split. Each layer names and passes things one way, recoded
-where the representation changes (the server's boundary, an HTTP request); the carrier of a boundary keeps its value
-types rather than taking a new kind of value.
+the key alone, passed back as received, never composed or split. A format — a key, a separator, a file name — is written
+by one helper and read by its pair on the same class and the same side of the boundary, both deciding by the declared
+type, not the class of the value at hand; a value is read by the reader of the format it was written in, not turned into
+text (`String(value)`) for another format's parser. Each layer names and passes things one way, recoded where the
+representation changes (the server's boundary, an HTTP request); the carrier of a boundary keeps its value types rather
+than taking a new kind of value.
 
 *Why:* a glued value depends on what characters its parts hold, and two representations in one layer get mixed.
 
@@ -308,19 +301,21 @@ types rather than taking a new kind of value.
 (`PROPERTY(note(o))`), beside the integration names (`o.note`) of the rest; it now names every property by its
 integration name. `d026b2059c` — a composite row key is cut by `|` alone, each part escaping it; before, the reader took
 each part's length or type to find where it ends. `0eb1ae4997`, `d37044934e` — a row gives its objects' values by their
-names (`objectValues`) beside its key, and a WebMCP call can name a row by them.
+names (`objectValues`) beside its key, and a WebMCP call can name a row by them. `3596f77f5c`, `f9aab2d4a9` — each
+non-null value of a composite key is written and read by its object's type (`GType.formatKeyValue` / `parseKeyValue`);
+before, the writer chose its shape by the value's class.
 
 ## Special cases
 
 ### X1. No magic
 
 Every line that handles one case — a flag, an override, a check of one type, name or position (`get(0)`), an extra
-call, a bare `true` argument — shows why it is there. If its need cannot be shown, it goes; a rare case may be given up,
-with a note saying so (X4). A relaxation of a check (reading a structure that is already final, skipping a validation)
-is asked for by the call that needs it, and only there: not set in a helper every caller shares, nor decided by
-something that only goes along with the need (the kind of module that reads). A needed one reads as what it is: a
-compound condition becomes a method named for the capability it asks (`supportsIn`), and a workaround stays in a method
-of its own rather than inlined into general code.
+call, a bare `true` argument — shows why it is there. If its need cannot be shown, it goes; a rare case may be given up
+(X4). A relaxation of a check (reading a structure that is already final, skipping a validation) is asked for by the
+call that needs it, and only there: not set in a helper every caller shares, nor decided by something that only goes
+along with the need (the kind of module that reads). A needed one reads as what it is: a compound condition becomes a
+method named for the capability it asks (`supportsIn`), and a workaround stays in a method of its own rather than
+inlined into general code.
 
 *Why:* a reader cannot tell an unexplained special case from a bug, and it blocks every simplification around it.
 
@@ -337,10 +332,8 @@ does not have, a deprecated path), of a misuse the contract forbids, or of a fai
 No compatibility shim for a change that has not been released; code nothing reaches is deleted, not kept or renamed to
 `_x`. Trust internal contracts; validate at the system's boundaries (user input, external APIs). An assertion is a
 development signal: report it with `ServerLoggers.assertLog`, and never catch or bypass it to keep going — fix its
-cause. Error handling and recovery stay the simplest that is correct. When a real case turns up, it is solved in the
-general place (P3). A part a sibling has for a capability its family shares (C3) is no such guard, even where that
-sibling needs less today; nor is the reader of a format a change writes (P3): it comes in the writer's commit, even
-before anything calls it.
+cause. Error handling and recovery stay the simplest that is correct. What C3 asks of a sibling is no such guard, nor is
+the reader of a format a change writes (S4): it comes in the writer's commit, even before anything calls it.
 
 *Why:* code for impossible cases is untested, hides real errors and blurs the contract.
 
@@ -387,10 +380,8 @@ every dispatcher and a converter), went: the existing `ControllerResultClientAct
 with their `names`. `6e0ec50b88` — the arguments before `WITHIN ORDER` are grouped as the keys are, and the
 documentation asks for one value per group; a first version proved it per argument with expression translators.
 `307849d385` — a quadratic removal of row renderers from one panel, which a profile showed, is fixed by a panel per
-property, not by lazy renderers. `77ac4c157c` — a form opened where its own code runs is the copy that code made, even
-where the stored code has changed since; a first version kept the code's text in the copy and compared it with the
-stored one at each opening. `4c96435c45` — a column's new caption replaces the old one everywhere in the pivot's layout,
-in a data value equal to it too; a first version had rules of their own for the filters and the sorting.
+property, not by lazy renderers. `4c96435c45` — a column's new caption replaces the old one everywhere in the pivot's
+layout, in a data value equal to it too; a first version had rules of their own for the filters and the sorting.
 
 ### X5. The main case keeps its shape: a rare case is added to it
 
@@ -416,14 +407,14 @@ property by its name, and one with columns as `{property, column}`.
 In a family of kinds, no concrete class extends another concrete class: the base is abstract, and every kind, the plain
 one too, is a class of its own. Kinds of one family split on one axis, and two splits of one family do not overlap.
 What sibling kinds hold or do in parallel — fields of the same role, the same construction steps, getters that only
-return a kind's field — lives once in the base, typed by a type parameter where each kind narrows it. Two classes with
-different bases that need the same operations share one implementation (over a port), not mirrored copies. Deduplicate
-logic, not characters: lines that only look alike stay where merging them would cost a new abstraction; a rule applied
-at several sites (how a cell's key is made) is logic however short and is written once where the code can be shared (G1;
-twins across the server and the client: C3). Kinds that share a body keep their names at their uses — each a rule or a
-method of its own over it —, so that a use still says what it expects. A concrete base that only supplies infrastructure
-(a remote request's base class), or whose reshaping would change what the language means (a window class the language
-instantiates), stays as it is.
+return a kind's field — lives once in the base, typed by a type parameter where each kind narrows it; a kind repeats no
+field of its base. Two classes with different bases that need the same operations share one implementation (over a port:
+C2), not mirrored copies. Deduplicate logic, not characters: lines that only look alike stay where merging them would
+cost a new abstraction; a rule applied at several sites (how a cell's key is made) is logic however short and is written
+once where the code can be shared (G1; twins across the server and the client: C3). Kinds that share a body keep their
+names at their uses — each a rule or a method of its own over it —, so that a use still says what it expects. A concrete
+base that only supplies infrastructure (a remote request's base class), or whose reshaping would change what the
+language means (a window class the language instantiates), stays as it is.
 
 *Why:* a concrete base hides a kind inside itself; parallel members are duplication the next change misses.
 
@@ -486,7 +477,7 @@ is for meaning, and is made on every sibling at once (otherwise master's names s
 
 Names that go together — kinds of one operation, a getter and its setter — are styled alike: what they share is said
 with the same words in the same form, both with the type word or both without it, and they differ only where their
-meaning does (`wrap` beside `deferWrap`, not `wrapProperty` beside `deferWrap`); twins share one name (C3).
+meaning does (`wrap` beside `deferWrap`, not `wrapProperty` beside `deferWrap`).
 
 *Why:* one term per concept, as short as it can be: a second term suggests a second concept, names styled apart hide
 that they go together, and a name that tells what the code does has to change whenever the code does.
@@ -527,7 +518,7 @@ needs it today is at most its example.
   of `add` on `ConcurrentHashMap.newKeySet()`, `putIfAbsent`, `computeIfAbsent`, a `CopyOnWriteArrayList` for a list
   walked while it changes —, not `synchronized` around a plain collection. An add paired with a remove has the remove
   in a `finally` that covers everything after the add. A lock stays where the invariant spans several entries or an
-  object's construction; one added on a path the server's start runs in parallel is measured (V2).
+  object's construction.
 - A cache dropped while other threads read it is dropped by installing a new holder, and a reader fills the holder it
   captured — no drop counters, CAS or lock.
 
@@ -547,7 +538,7 @@ stale. A lock added on a path the server's start runs in parallel comes with a m
 commit before. A default keeps what an installation with default settings does: a behaviour that could slow it or worsen
 its plans is off by default, or acts only where the installation set what it builds on; otherwise `MIGRATION.md` names
 it. A change backported to a released line has no such otherwise: with the defaults its code takes the same path as
-before, every setting it adds off. (An optimization nobody showed a need for is the opposite fault: X4.)
+before, every setting it adds off.
 
 *Why:* a regression on a hot path shows only on production volumes, and the start is parallel on purpose: a lock can
 serialize it with every test still passing.
@@ -597,8 +588,8 @@ agents read is taken from the controllers that own each part, not from the page.
 
 The web client's design is decided by its own model: the desktop client follows it — it gets the same fixes — or stays
 as it is, but never drives a name, a symmetry or a structure. The grid's saved user preferences do not shape a design
-either: a simplification that is significant may leave a bug of theirs (an exception to X4's last sentence), named in
-the commit message.
+either: a simplification that is significant may leave a bug of theirs (an exception to X4: behaviour users rely on is
+not minor), named in the commit message.
 
 *Why:* both are secondary to the web client, and code spent on their edge cases is not spent on it.
 
@@ -697,9 +688,8 @@ by value, its exceptions listed with their reasons.
 
 Wherever possible, a change starts with the refactorings it needs (code moved, extracted, renamed or generalized for
 what follows), in commits of their own that change no behaviour; the functionality comes only after them. A pre-existing
-bug met on the way is a commit of its own, with its test; so is platform support a feature needs. Fixes of one shape at
-several places are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its
-own.
+bug met on the way is a commit of its own; so is platform support a feature needs. Fixes of one shape at several places
+are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its own.
 
 *Why:* a reviewer reads a series commit by commit, to see how the design is built; in a diff that also moves or renames
 code, a change of behaviour is easy to miss.
