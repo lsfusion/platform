@@ -423,6 +423,11 @@ public class SetFact {
         return mSet.immutableOrder();
     }
 
+    // applications compiled against 6.x call exactly this signature
+    public static <T> ImOrderSet<T> fromJavaOrderSet(List<T> set) {
+        return fromJavaOrderSet((Collection<T>) set);
+    }
+
     public static <T> ImSet<T> fromJavaSet(Iterable<T> set) {
         MExclSet<T> mSet = SetFact.mExclSet();
         for(T element : set)
