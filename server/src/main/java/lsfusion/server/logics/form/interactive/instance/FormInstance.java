@@ -562,6 +562,18 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         }
     }
 
+    // an object the filters and orders of other groups take by its value changed: the rows of a group itself and of the
+    // groups below it in the tree are read for all the values of the object
+    private void updateObjectRowProps(ObjectInstance object) throws SQLException, SQLHandledException {
+        for (GroupObjectInstance group : getGroups())
+            if(!object.objectInGrid(SetFact.singleton(group))) {
+                if(group.getFilters().containsFn(filter -> filter.getObjects().contains(object)))
+                    updateRowProp(group, GroupObjectRowProp.FILTER);
+                if(group.orders.keys().containsFn(order -> order.getObjectInstances().toSet().contains(object)))
+                    updateRowProp(group, GroupObjectRowProp.ORDER);
+            }
+    }
+
     public static class DiffForm {
         public final String type;
         public final FormEntity entity;
@@ -1077,6 +1089,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             if (object instanceof CustomObjectInstance)
                 ((CustomObjectInstance) object).updateCurrentClass(session, this);
             object.updateValueProperty(this);
+            updateObjectRowProps(object);
 
             fireObjectChanged(object, stack);
         }

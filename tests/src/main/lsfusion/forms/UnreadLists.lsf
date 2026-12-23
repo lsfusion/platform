@@ -161,6 +161,31 @@ testASelectionThenAChangeOfSelectedRows 'An action for all the rows after a sele
     ulAssertMarked('B,C');
 }
 
+FORM ulOrders 'Orders'
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName
+    ORDERS name
+    FILTERS ulOrder(i) = o
+;
+ulPassesOrder = FILTER ulOrders.i;
+ulMarkOrderRows () { ulMarked(UlItem i) <- ulPassesOrder(i); }
+EXTEND FORM ulOrders PROPERTIES() markRows = ulMarkOrderRows;
+
+testARowThenAnAction 'An action after a move to another row in one batch takes the rows of the list that depends on it' () {
+    ulSeed();
+    SHOW ulOrders NOWAIT { readShown(); ulSend('row o 2; run markRows', NULL); };
+    ulAssertMarked('C,D');
+}
+
+testASeekThenTheFilter 'FILTER after SEEK in one action gives the rows of the list that depends on the object' () {
+    ulSeed();
+    SHOW ulOrders NOWAIT { readShown(); SEEK ulOrders.o = (GROUP MAX UlOrder o IF ulNumber(o) = 2); ulMarkOrderRows(); };
+    ulAssertMarked('C,D');
+}
+
 testAFilterGroupThenTheFilter 'FILTER after FILTERGROUP in one action gives the rows of the new filter' () {
     ulSeed();
     SHOW ulItems NOWAIT { readShown(); FILTERGROUP ulItems.qtyGroup FROM 1; ulMarkRows(); };
@@ -188,10 +213,14 @@ testADataChangeThenTheFilter 'FILTER after a change of the data the filter reads
 }
 
 FORM ulHandled 'Items with handlers of their lists'
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
     OBJECTS i = UlItem
     PROPERTIES(i) READONLY name = ulName, qty = ulQty
     ORDERS name
     FILTERGROUP qtyGroup FILTER 'Qty > 2' ulQty(i) > 2
+    FILTERGROUP orderGroup FILTER 'Of the order' ulOrder(i) = o
 ;
 ulPassesHandled = FILTER ulHandled.i;
 ulPlaceHandled = ORDER ulHandled.i;
@@ -203,7 +232,8 @@ ulTakeFirstHandled () {
 EXTEND FORM ulHandled EVENTS
     ON FILTERGROUPS qtyGroup ulMarkHandledRows(),
     ON FILTERS PROPERTY qty ulMarkHandledRows(),
-    ON ORDERS i ulTakeFirstHandled()
+    ON ORDERS i ulTakeFirstHandled(),
+    ON CHANGE o ulMarkHandledRows()
 ;
 
 testAHandlerOfAFilterGroup 'ON FILTERGROUPS reads the FILTER of the filter it fires for' () {
@@ -222,6 +252,52 @@ testAHandlerOfAnOrder 'ON ORDERS reads the ORDER of the orders it fires for' () 
     ulSeed();
     SHOW ulHandled NOWAIT { readShown(); ulSend('order qty', NULL); };
     assertEquals(ulName(ulFirst()), 'C', 'the first row is ' + ulName(ulFirst()));
+}
+
+testAHandlerOfAMove 'ON CHANGE of an object reads the FILTER of the list that depends on it' () {
+    ulSeed();
+    SHOW ulHandled NOWAIT { FILTERGROUP ulHandled.orderGroup FROM 1; readShown(); ulSend('row o 2', NULL); };
+    ulAssertMarked('C,D');
+}
+
+FORM ulPlainOrders 'Orders with no FILTER used'
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName
+    PROPERTIES(i) mark = ulMark
+    ORDERS name
+    FILTERS ulOrder(i) = o
+;
+
+testARowThenAChangeOfAListUpdatedByHand 'An action for all the rows, after a move, of a list updated by hand takes the rows shown' () {
+    ulSeed();
+    SHOW ulPlainOrders NOWAIT { readShown(); ulSend('manual i; row o 2; runForAll mark 1', NULL); };
+    ulAssertMarked('A,B');
+}
+
+ulToSecond = DATA LOCAL BOOLEAN ();
+
+FORM ulMoved 'Items of the current order, moved by the handler of their orders'
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName, qty = ulQty
+    PROPERTIES(i) mark = ulMark
+    ORDERS name
+    FILTERS ulOrder(i) = o
+    EVENTS ON ORDER i { IF ulToSecond() THEN SEEK ulMoved.o = (GROUP MAX UlOrder x IF ulNumber(x) = 2); }
+;
+
+testAHandlerOfAListUpdatedByHand 'An action for all the rows takes the rows shown after the update of a list updated by hand, moved by its own handler' () {
+    ulSeed();
+    SHOW ulMoved NOWAIT {
+        readShown(); ulToSecond() <- TRUE;
+        ulSend('manual i; order qty', NULL); ulSend('update i', NULL); ulSend('runForAll mark 1', NULL);
+    };
+    ulAssertMarked('C,D');
 }
 
 ulLeast = DATA LOCAL INTEGER ();

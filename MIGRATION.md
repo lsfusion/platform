@@ -801,6 +801,9 @@ What an upgrading application can notice, with no error:
 - An action that sets a filter or an order - `FILTER`, `FILTERGROUP`, `ORDER` - and then reads
   `[FILTER]` or `[ORDER]` goes over the new rows, so it can change other objects than it did.
 - So do the handlers `ON FILTERGROUPS`, `ON FILTERS`, `ON FILTERS PROPERTY` and `ON ORDERS`.
+- A list filtered or ordered by the current object of an upper group follows that object at once too:
+  after `SEEK` to an object given by its value, and in `ON CHANGE` of the object, `[FILTER]` and
+  `[ORDER]` give the rows of the new object, not of the one just left.
 
 There is no setting to go back. An action that needs the rows of before writes them to a local
 property before the change. A handler runs after the change and has no way to read them.
