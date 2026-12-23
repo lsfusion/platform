@@ -225,10 +225,20 @@ public class WebMCP {
             },
             required: ['operation', 'status']
         };
+        // ... and a failure: an agent's client that checks an answer against the schema gives the model the mismatch in
+        // place of a text the schema does not have
+        var FAILURE_SCHEMA = {
+            type: 'object',
+            properties: {
+                content: { type: 'array', items: { type: 'object' }, description: "The failure's text." },
+                isError: { 'const': true }
+            },
+            required: ['content', 'isError']
+        };
         // ... and a tool that the page runs as an operation
         function registerOperation(tool, run) {
             if (tool.outputSchema)
-                tool.outputSchema = { type: 'object', anyOf: [tool.outputSchema, INTERIM_SCHEMA] };
+                tool.outputSchema = { type: 'object', anyOf: [tool.outputSchema, INTERIM_SCHEMA, FAILURE_SCHEMA] };
             registerTool(tool, function (args) {
                 return operate(tool.name, function (operation) {
                     return run(args, operation);

@@ -263,6 +263,40 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(onServer.toString(), onServer.isEmpty()); // the server ran none of them
     }
 
+    // Every answer of a tool that has an output schema fits it, the one given before the call is done and a refusal too:
+    // Google's extension checks it, and gave the model the mismatch in place of the refusal's text
+    @Test
+    public void everyAnswerFitsTheToolsOutputSchema() {
+        loadWithAgent();
+        String read = "UiWebMCP.uiWebMCPReadNote";
+        assertEquals("answered, fits", fit("lsfusion_exec", "{\"action\":\"" + read + "\"}"));
+        assertEquals("answered, fits", fit("lsfusion_eval", "{\"script\":\"run() { RETURN 1; }\"}"));
+        assertEquals("answered, fits", fit("lsfusion_eval", "{\"script\":\"run() { EXPORT JSON FROM a = 1; }\"}"));
+        // ... refused by the compiler, by the page, by the server
+        assertEquals("refused, fits", fit("lsfusion_eval", "{\"script\":\"run() { RETURN uiWebMCPNoSuch(); }\"}"));
+        assertEquals("refused, fits", fit("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPNoSuch\"}"));
+        assertEquals("refused, fits", fit("lsfusion_exec", "{\"action\":\"" + read + "\",\"form\":{}}"));
+        assertEquals("refused, fits", fit("lsfusion_exec", "{\"action\":\"" + read + "\",\"params\":\"none\"}"));
+        assertEquals("waiting, fits", fit("lsfusion_eval", "{\"script\":\"run() { MESSAGE 'said'; }\"}"));
+        // ... which not everything does
+        assertEquals("false", page.evaluate("fits => String(eval(fits)(window.uiWebMCPTools.lsfusion_eval.outputSchema, {}))", FITS));
+    }
+    private String fit(String tool, String arguments) {
+        return (String) page.evaluate("([tool, args, fits]) => window.uiWebMCPTools[tool].execute(JSON.parse(args)).then(answer =>"
+                + " (answer.isError ? 'refused' : answer.operation ? answer.status : 'answered')"
+                + " + (eval(fits)(window.uiWebMCPTools[tool].outputSchema, JSON.parse(JSON.stringify(answer))) ? ', fits' : ', does not fit: ' + JSON.stringify(answer)))",
+                Arrays.asList(tool, arguments, FITS));
+    }
+    // whether a value fits a JSON schema, by the keywords the tools' output schemas have
+    private static final String FITS = "(function fits(schema, value) {"
+            + " const is = { object: v => v !== null && typeof v === 'object' && !Array.isArray(v), array: Array.isArray, integer: Number.isInteger,"
+            + "   string: v => typeof v === 'string', boolean: v => typeof v === 'boolean' };"
+            + " return (!schema.type || is[schema.type](value)) && (!('const' in schema) || value === schema.const) && (!schema.enum || schema.enum.includes(value))"
+            + "   && (schema.required || []).every(name => name in value)"
+            + "   && Object.entries(schema.properties || {}).every(([name, field]) => !(name in value) || fits(field, value[name]))"
+            + "   && (!schema.items || value.every(item => fits(schema.items, item)))"
+            + "   && (!schema.anyOf || schema.anyOf.some(one => fits(one, value))) && (!schema.oneOf || schema.oneOf.filter(one => fits(one, value)).length === 1); })";
+
     // a customization that does not compile fails the call that writes it, at once and with the compiler's error: the user,
     // who wrote no code, is shown no window of it. One a script writes by itself is refused as the user's is, with the
     // message
