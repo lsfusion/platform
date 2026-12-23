@@ -315,6 +315,12 @@ title: 'Rules: properties'
     these grouping types do not accept `WHERE` — see the
     [`GROUP` operator](../language/GROUP_operator.md).
 
+20. `AGGR` creates an object only when the aggregated property
+    becomes non-`NULL`. When adding it over data on which that
+    property is already non-`NULL`, the assistant MUST create the
+    missing objects with a separate action, see
+    [aggregations](../paradigm/Aggregations.md).
+
 ### Abstract property rules (`+=`)
 
 1. The value class of a `+=` implementation MUST fit within

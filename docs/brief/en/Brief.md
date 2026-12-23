@@ -27,8 +27,9 @@ Which branch: `language` — statement / operator syntax and the interfaces code
   one.
 - Changes do not reach the database as they are made. They collect in a
   **change session** until `APPLY` writes them or `CANCEL` drops them.
-- A project is composed of **modules**. How data is stored and made fast is the
-  physical model, and exchange with anything outside is integration.
+- The elements above belong to the logical model and are declared in the
+  project's **modules**. How data is stored and made fast is the physical model,
+  and exchange with anything outside is integration.
 
 Three misreadings worth pre-empting, because everything downstream depends
 on them:
@@ -88,17 +89,19 @@ Read an article by name with `lsfusion_get_guidance(brief='<name>')`; the [rules
 
 ## Mini map for AI
 
-1. `CLASS` → object type (a set of objects).
+1. `CLASS` → object types, their inheritance, enumerations.
 2. `= DATA` or `=` expression → property.
 3. `{ ... }` without `=` → action (imperative).
 4. `FORM` → UI / query / report definition.
 5. `SHOW / DIALOG / PRINT` → open or print a form.
 6. `EXPORT / IMPORT` → external formats for properties and forms.
-7. `GROUP / PARTITION` → value aggregates.
-8. `GROUP AGGR / AGGR` → aggregated objects.
+7. `GROUP / PARTITION` → calculations by group; `GROUP AGGR` → object lookup by
+   values.
+8. `AGGR` → objects created and deleted automatically by a condition.
 9. `NEWSESSION / APPLY / canceled()` → session control.
 10. `EXTEND / ABSTRACT / += / +{` → extension and polymorphism points.
-11. `WHEN`, `<- WHEN` → events on a data change; `ON` inside a `FORM` → a form
-    event.
-12. `Utils` / `Time` / `System` / `Authentication` → system modules: string,
+11. `CONSTRAINT` → a condition that must never hold.
+12. `WHEN`, `<- WHEN` → events: an action or a value on a data change; `ON` inside
+    a `FORM` → a form event.
+13. `Utils` / `Time` / `System` / `Authentication` → system modules: string,
     number and date functions, `currentUser`, `currentDate` live there.

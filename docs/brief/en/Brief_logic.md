@@ -275,7 +275,7 @@ ON eventClause eventAction;
 **Analogy**: a database trigger, except that the condition is an arbitrary property over the whole database.
 
 ```lsf
-sum(OrderDetail d) <- quantity(d) * price(d) WHEN CHANGED(quantity(d)) OR CHANGED(price(d));
+discount(Customer c) <- defaultDiscount() WHEN SET(c IS Customer);
 ```
 
 ### Form events (ON)

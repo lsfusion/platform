@@ -18,11 +18,9 @@ title: 'Rules: actions and data changes'
 
    A `FOR` iterates row by row only the parts of its body that
    cannot be executed for all rows at once (loop rule 3). A
-   `FOR` with such parts SHOULD be the last resort when no
-   declarative alternative exists, while a `FOR` whose whole
-   body is executed at once, a `FOR ... NEW` that creates and
-   fills objects included, is itself set-based.
-   The one measured exception runs the other way: when the
+   `FOR` whose whole body is executed at once, a `FOR ... NEW`
+   that creates and fills objects included, is itself set-based.
+   The one measured exception to this rule: when the
    assigned value is a `GROUP` aggregate whose bounds correlate
    with the row being updated, and both sets are large, the
    set-based form can compile to a query that materializes the
@@ -37,9 +35,8 @@ title: 'Rules: actions and data changes'
    - assigning a property over a set
      -> direct property assignment with parameters
         instead of a `FOR ... DO` loop
-   - exporting tabular or hierarchical data
-     -> `EXPORT FROM`, `EXPORT JSON FROM`,
-        `EXPORT XML FROM`, `EXPORT CSV FROM`
+   - exporting data
+     -> `EXPORT` of a form, `EXPORT FROM`
    - building structured payloads
      -> `JSON FROM`, `XML FROM`
    - bulk integration writes
@@ -303,8 +300,8 @@ title: 'Rules: actions and data changes'
    (user input, action assignment, import),
    the event overwrites that explicit change.
 
-2. When the event's purpose is only to derive or default
-   a value from other inputs, the assistant SHOULD guard
+2. When the event's purpose is only to default a value
+   from other inputs, the assistant SHOULD guard
    the condition with `AND NOT CHANGED(<target>)`
    for each target property the event writes.
 
@@ -325,8 +322,7 @@ title: 'Rules: actions and data changes'
 
 3. The guard SHOULD be omitted only when the event must
    forcibly override any explicit change — for example,
-   maintained totals, audit stamps, or invariants
-   the user is not allowed to bypass.
+   audit stamps.
 
 4. Rules 1-3 describe the event-action form
    `WHEN <condition> DO <target> <- <expr>`. The calculated
@@ -410,18 +406,14 @@ title: 'Rules: actions and data changes'
    constraint, and refuses such a value passed by a custom
    component with `controller.change(value)`, so the
    restriction is enforced at selection. The filter is not
-   applied to a value written in some other way: a violating
+   applied to a value written in some other way
+   ([details](../language/CONSTRAINT_statement.md)): a violating
    one is rejected only when the constraint itself is checked.
 
 2. Manual form filters or hand-rolled validation actions
-   SHOULD be the fallback when `CHECKED BY` cannot express
-   the restriction (e.g. the filter depends on UI state not
-   modeled as a property, or the rule is advisory, not
-   enforced) — and also when the value is written in a way
-   the filter does not reach: by an assignment in an action,
-   or by a change handler of the form that requests it with
-   `INPUT` without the `CHANGE` block
-   ([details](../language/CONSTRAINT_statement.md)).
+   SHOULD be the fallback when `CONSTRAINT` cannot express
+   the restriction (e.g. it depends on UI state not modeled
+   as a property, or is advisory, not enforced).
 
 3. The assistant SHOULD NOT put heavy aggregates over large
    tables (especially nested non-materialized ones) into a

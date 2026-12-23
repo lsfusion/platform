@@ -3,15 +3,17 @@ slug: "/Rules_via_dev"
 title: 'Rules: development'
 ---
 
-## Project context
+## Project search
 
-1. Before searching the project, the assistant MUST determine the needed element types, modules and classes. It MUST choose output size and timeout for the task's complexity.
+1. For a project search, the assistant MUST choose output size and timeout for the task's complexity.
 
 ## Code changes
 
 1. For a code-related task, the assistant MUST retrieve relevant how-tos or examples first. It MUST use structured project search when those tools are available.
 
 2. The assistant MUST split implementation into small tasks producing little code.
+
+3. The assistant MUST split code into modules by domain logic or feature area, not by arbitrary technical grouping.
 
 ## Code verification
 

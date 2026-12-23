@@ -275,7 +275,7 @@ ON eventClause eventAction;
 **Аналогия**: триггер базы данных, но условием служит произвольное свойство над всей базой.
 
 ```lsf
-sum(OrderDetail d) <- quantity(d) * price(d) WHEN CHANGED(quantity(d)) OR CHANGED(price(d));
+discount(Customer c) <- defaultDiscount() WHEN SET(c IS Customer);
 ```
 
 ### События формы (ON)
