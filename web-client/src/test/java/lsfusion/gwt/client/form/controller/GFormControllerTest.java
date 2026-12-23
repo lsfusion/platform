@@ -1232,11 +1232,23 @@ public class GFormControllerTest extends GWTTestCase {
                     && limits[i].indexOf("\"pending\"") == limits[i].lastIndexOf("\"pending\""));
             assertTrue(rows[i], rows[i].contains("\"perKind\":{\"7\":{\"value\":107,") && rows[i].contains("\"7\":{\"value\":207,\"background\":\"#ff0000\"")
                     && rows[i].contains("},\"8\":{") && !rows[i].contains("\"8\":{\"value\""));
+
+            // ... and of one the form drops every column is hidden, whatever its SHOWIF last said of it
+            GFormChanges dropped = new GFormChanges();
+            dropped.dropProperties.addAll(Arrays.asList(filters.perKind, filters.limit));
+            controller.applyRemoteChanges(dropped, 1);
+            items = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
+            for (String name : new String[] {"perKind", "limit"})
+                assertEquals(name + (react ? " (React)" : ""), "[true,true,true]", hiddenOf(field(field(items, "properties"), name)));
         }
         assertEquals(perKinds[0], perKinds[1]);
         assertEquals(limits[0], limits[1]);
         assertEquals(rows[0], rows[1]);
     }
+    // whether an entry is hidden, and each of its columns
+    private static native String hiddenOf(JavaScriptObject entry) /*-{
+        return JSON.stringify([entry].concat(entry.columns).map(function (item) { return item.hidden === true; }));
+    }-*/;
     // ... and its orderProperties and filterProperties list the table's columns of a property grouped in COLUMNS - those
     // a SHOWIF hides in filterProperties alone, `columns` in place of `caption` -, each `{key, objectValues, caption}` in
     // JSON, and the live caption of a plain property, whoever draws the property

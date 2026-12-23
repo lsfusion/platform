@@ -3143,16 +3143,15 @@ public class GReactFormData {
             if (!property.hasColumnGroupObjects())
                 return columnKeys;
             ArrayList<GGroupObjectValue> shownKeys = new ArrayList<>();
-            if (shown) // none of a property the form does not show: it is dropped with no word of its columns
-                for (GGroupObjectValue columnKey : columnKeys)
-                    if (isColumnShown(property, columnKey))
-                        shownKeys.add(columnKey);
+            for (GGroupObjectValue columnKey : columnKeys)
+                if (isColumnShown(property, columnKey))
+                    shownKeys.add(columnKey);
             return shownKeys;
         }
-        // ... whether its SHOWIF shows a column, kept by the entry whoever draws the property
+        // ... by its SHOWIF, kept by the entry whoever draws the property, which is dropped with no word of its columns
         public boolean isColumnShown(GPropertyDraw property, GGroupObjectValue columnKey) {
             NativeHashMap<GGroupObjectValue, PValue> showIfs = property.showIfReader != null ? values.get(property.showIfReader) : null;
-            return showIfs == null || PValue.getBooleanValue(showIfs.get(columnKey));
+            return shown && (showIfs == null || PValue.getBooleanValue(showIfs.get(columnKey)));
         }
         GGroupObjectValue getFirstColumnKey() {
             ArrayList<GGroupObjectValue> columnKeys = getViewColumnKeys();

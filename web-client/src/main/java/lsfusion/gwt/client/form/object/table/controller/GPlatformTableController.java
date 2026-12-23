@@ -223,7 +223,7 @@ public abstract class GPlatformTableController<P extends GGridProperty, V extend
     }
     @Override
     public boolean isColumnShown(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return !view.checkShowIf(property, columnKey);
+        return isPropertyShown(property) && !view.checkShowIf(property, columnKey);
     }
 
     @Override

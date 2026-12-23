@@ -208,8 +208,8 @@ public class GFormState {
         return entry;
     }
     // ... what it says by column, as a React view's entry says it (GPropertyProjection.emitColumns): of a property
-    // grouped in COLUMNS, by each the form has of it - those a call names it by -, `hidden` where its SHOWIF hides it -
-    // the platform draws no such column, a React view lists none -; and whether the server holds the values of such a
+    // grouped in COLUMNS, by each the form has of it - those a call names it by -, `hidden` where the form does not show
+    // it - the platform draws no such column, a React view lists none -; and whether the server holds the values of such a
     // property back, which it sends once for all its columns (GPendingReader), so said by its entry, as a React view's
     // is (GReactFormData.ReactPropertyEntry.emitHeldBack)
     private void writeColumns(JavaScriptObject entry, GPropertyDraw property, ArrayList<GGroupObjectValue> columnKeys, BiConsumer<JavaScriptObject, GGroupObjectValue> write) {
@@ -274,7 +274,7 @@ public class GFormState {
     private void writeCell(JavaScriptObject cell, GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey, GPropertyReader[] readers) {
         GPropertyController controller = form.getPropertyController(property);
         GGroupObjectValue key = GGroupObjectValue.getFullKey(rowKey, columnKey);
-        if (controller.isPropertyShown(property) && controller.isColumnShown(property, columnKey))
+        if (controller.isColumnShown(property, columnKey))
             emitPropertyValue(cell, property, controller.getValueAt(property, key), GValueFormat.JSON);
         emitCellAttributes(cell, property, readers, reader -> controller.getAttributeAt(property, reader, key), GValueFormat.JSON);
     }

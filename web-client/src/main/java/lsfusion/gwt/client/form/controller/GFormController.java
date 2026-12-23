@@ -925,7 +925,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             if (controller instanceof GTableController)
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection drawn in the rows of a table, whose"
                         + " options only the table's own cells have: a call cannot pick one");
-            if (!controller.isPropertyShown(property) || !controller.isColumnShown(property, named.columnKey))
+            if (!controller.isColumnShown(property, named.columnKey))
                 throw refusal(errorPrefix + "'" + property.integrationSID + "' is a selection the form does not show now, so its"
                         + " options are not on the page");
             if (key.hasUnreadObject()) // a row the client has not read (GUnreadObject): no view has its options
