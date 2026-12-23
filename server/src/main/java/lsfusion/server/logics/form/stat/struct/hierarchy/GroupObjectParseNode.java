@@ -118,7 +118,7 @@ public class GroupObjectParseNode extends GroupParseNode implements ChildParseNo
 
         ImRevMap<ObjectEntity, PropertyInterface> mapInnerObjects = MapFact.addRevExcl(mapObjects, group.getObjects().mapRevValues(() -> new PropertyInterface()));
 
-        PropertyMapImplement<?, PropertyInterface> group = PropertyFact.createAnd(getChildrenJSONProperties(form, outerValues, mapInnerObjects, true, returnString), form.getWhere(this.group, outerValues, mapInnerObjects));
+        PropertyMapImplement<?, PropertyInterface> group = getRowJSONProperty(this.group, form, outerValues, mapInnerObjects, returnString);
 
         ImOrderMap<PropertyInterfaceImplement<PropertyInterface>, Boolean> orders = form.getOrders(this.group, mapInnerObjects);
 
