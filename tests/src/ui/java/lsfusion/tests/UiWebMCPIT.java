@@ -1709,10 +1709,7 @@ public class UiWebMCPIT extends UiTest {
     public void theClientToolReadsWhatTheClientHas() throws Exception {
         exec("UiWebMCP.uiWebMCPSeedItems");
         loadWithAgent();
-        assertEquals(CLIENT_TOOL + " error: the user is in no form", call(CLIENT_TOOL, FORM_STATE));
         assertEquals("[]", state(NAVIGATOR_STATE, "answer => JSON.stringify(answer.forms)"));
-        assertEquals(CLIENT_TOOL + " error: unknown field `count`: `state` without `form` has no fields",
-                call(CLIENT_TOOL, "{\"state\":{\"count\":0}}"));
         String folder = "UiWebMCP.uiWebMCPFolder", items = "UiWebMCP.uiWebMCPItems";
         assertEquals("true", state(NAVIGATOR_STATE, inWindows(folder)));
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"" + folder + "\"}}"));
@@ -1752,6 +1749,57 @@ public class UiWebMCPIT extends UiTest {
         String refused = call(CLIENT_TOOL, "{\"form\":{},\"state\":{\"groups\":[\"none\"]}}");
         assertTrue(refused, refused.startsWith(CLIENT_TOOL + " error: ") && refused.contains("unknown object group 'none'"));
     }
+    // An agent's first question is what is on the screen. The state of the form the user is in, where the user is in none,
+    // is the navigator's, which says so; asked as a method, or narrowed with no form, it is refused with the call to make
+    @Test
+    public void theFirstQuestionOfWhereTheUserIsIsAnsweredOrCorrected() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        String error = CLIENT_TOOL + " error: ", folder = inWindows("UiWebMCP.uiWebMCPFolder");
+        for (String asked : new String[] {FORM_STATE, "{\"form\":{},\"state\":{\"groups\":[\"i\"],\"count\":0}}"})
+            assertEquals("[] true", state(asked, "answer => JSON.stringify(answer.forms) + ' ' + (" + folder + ")(answer)"));
+        // ... not where a call of the form is to be made, nor with what is no filter
+        assertEquals(error + "the user is in no form", call(CLIENT_TOOL, formMethod("getStatistics", COUNT)));
+        assertEquals(error + "the user is in no form", call(CLIENT_TOOL, withState(formMethod("getStatistics", COUNT), "{}")));
+        assertEquals(error + "no open form at the address {\"name\":\"UiWebMCP.uiWebMCPItems\"}", call(CLIENT_TOOL, ITEMS_STATE));
+        for (String[] refused : new String[][] {{"{\"group\":\"i\"}", "unknown field 'group'"}, {"{\"groups\":\"i\"}", "'groups' must be an array"}, {"{\"count\":-1}", "'count' must be a whole number"}}) {
+            String refusal = call(CLIENT_TOOL, "{\"form\":{},\"state\":" + refused[0] + "}");
+            assertTrue(refusal, refusal.startsWith(error) && refusal.contains(refused[1]));
+        }
+
+        String asMethod = "`state` is no method but a field of the call, given beside `method` or alone: `" + FORM_STATE + "` for the form the user is in, `"
+                + NAVIGATOR_STATE + "` for the navigator";
+        String narrowed = "{\"form\":{},\"state\":{\"groups\":[\"i\"],\"count\":1}}";
+        for (int i = 0; i < 2; i++) { // with no form open, and with one
+            assertEquals(error + asMethod, call(CLIENT_TOOL, "{\"method\":\"state\"}"));
+            assertEquals(error + asMethod, call(CLIENT_TOOL, "{\"method\":\"state\",\"form\":{}}"));
+            assertEquals(error + "`state` with `groups`, `count` is a form's: `" + narrowed + "` for the form the user is in; the navigator's, without `form`, has no fields",
+                    call(CLIENT_TOOL, "{\"state\":{\"groups\":[\"i\"],\"count\":1}}"));
+            if (i == 0)
+                assertThat(open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPItems").locator("td[lsfusion-container='PROPERTY(name)']")).hasCount(3);
+        }
+        // ... the calls the refusals give are taken
+        assertEquals("i 1", state(narrowed, "answer => Object.keys(answer.groups).join() + ' ' + answer.groups.i.rows.length"));
+        assertEquals("1", state(NAVIGATOR_STATE, "answer => String(answer.forms.length)"));
+    }
+
+    // ... nor is the user in a form that is still loading, which has no state yet: the navigator's says that it loads
+    @Test
+    public void whereTheFormStillLoadsTheNavigatorSaysSo() {
+        loadWithAgent();
+        assertEquals("loading", page.evaluate("async () => { const client = call => window.uiWebMCPTools." + CLIENT_TOOL + ".execute(call);"
+                + " let failed = null;"
+                + " client({method: 'activate', args: {element: 'UiWebMCP.uiWebMCP'}}).then(answer => { if (answer.isError) failed = answer.content[0].text; });"
+                + " for (const start = Date.now(); Date.now() - start < 20000;) {"
+                + "   if (failed != null) return failed;"
+                + "   const answer = await client({form: {}, state: {}});"
+                + "   if (answer.isError) return answer.content[0].text;"
+                + "   if (!answer.state.forms) return 'opened';"
+                + "   if (answer.state.forms.some(form => form.loading && form.current)) return 'loading';"
+                + "   await new Promise(resolve => setTimeout(resolve, 1));"
+                + " } return 'neither'; }"));
+    }
+
     // ... whether an element of the navigator is in one of its windows
     private static String inWindows(String element) {
         return "answer => Object.keys(answer.windows).some(name => !!answer.windows[name].byName['" + element + "'])";
@@ -1853,8 +1901,8 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"activate\",\"args\":{\"element\":\"UiFormState.uiFs\"}}"));
         String activate = "{\"method\":\"activate\",\"args\":{\"element\":\"UiWebMCP.uiWebMCPFolder\"}}";
         String items = inWindows("UiWebMCP.uiWebMCPItems");
-        assertEquals(CLIENT_TOOL + " error: unknown field `count`: `state` without `form` has no fields",
-                call(CLIENT_TOOL, withState(activate, "{\"count\":0}")));
+        assertEquals(CLIENT_TOOL + " error: unknown field `windows`: `state` without `form` has no fields",
+                call(CLIENT_TOOL, withState(activate, "{\"windows\":[]}")));
         assertEquals("false", state(NAVIGATOR_STATE, items));
         assertEquals("true", call(CLIENT_TOOL, withState(activate, "{}"), "answer => (" + items + ")(answer.state)"));
     }

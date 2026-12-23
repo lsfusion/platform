@@ -287,6 +287,13 @@ public class WebMCP {
         // parts, `{}`, it is the current form, which is the platform's - none under a modal popup, and a form embedded
         // in a cell is the editor of the form the cell is in, which stays current
         function readContext(address) {
+            var context = findContext(address);
+            if (context == null)
+                throw new Error("the user is in no form");
+            return context;
+        }
+        // ... null for `{}` where the user is in no form, or in one still loading
+        function findContext(address) {
             if (address == null)
                 return { form: null, controller: navigatorController };
             if (typeof address !== 'object' || Array.isArray(address))
@@ -304,9 +311,7 @@ public class WebMCP {
             } else // a part that is not given is null for Java, not undefined
                 form = formsController.@FormsController::findForm(*)(address.label == null ? null : address.label,
                         address.name == null ? null : address.name, address.window == null ? null : address.window, JSON.stringify(address));
-            if (form == null)
-                throw new Error("the user is in no form");
-            return { form: form, controller: form.@GFormController::controller };
+            return form != null ? { form: form, controller: form.@GFormController::controller } : null;
         }
         // ... and its operation, the dispatcher's while the call runs up to its requests, which is at once
         // (GwtActionDispatcher.runOperation): the requests it makes there are its own, and wait while the dispatch there
@@ -404,9 +409,27 @@ public class WebMCP {
                 return name === 'row' ? row : given[name];
             }));
         }
+        // the navigator's state has no fields: one that narrows a form's is said so, with the call that takes it
+        function checkNavigatorState(filter) {
+            var narrowing = filter != null && typeof filter === 'object' ? Object.keys(filter) : [];
+            if (narrowing.length > 0 && narrowing.every(function (field) { return ['groups', 'offset', 'count'].indexOf(field) >= 0; }))
+                throw new Error("`state` with `" + narrowing.join("`, `") + "` is a form's: `" + JSON.stringify({ form: {}, state: filter })
+                        + "` for the form the user is in; the navigator's, without `form`, has no fields");
+            checkFields(filter, [], "`state` without `form`");
+        }
         function callClientMethod(args) {
             checkFields(args, ['method', 'args', 'batch', 'form', 'state'], "the call");
-            var context = readContext(args.form), form = context.form, filter = args.state;
+            // an agent's first question, where the user is, asked as a call of a method
+            if (args.method === 'state')
+                throw new Error("`state` is no method but a field of the call, given beside `method` or alone: `{\"form\":{},\"state\":{}}` for the form the user is in, `{\"state\":{}}` for the navigator");
+            var calls = args.hasOwnProperty('method') || args.hasOwnProperty('batch'), filter = args.state;
+            // the state alone of the form the user is in, asked for to see where the user is, is the navigator's where
+            // the user is in none, or in one still loading: it says so, by its `forms`. What narrows a form's narrows
+            // nothing there
+            var context = !calls && filter !== undefined ? findContext(args.form) : readContext(args.form), nowhere = context == null;
+            if (nowhere)
+                context = readContext(null);
+            var form = context.form;
             // the state asked for, its filter checked before anything is made, read of the form the call addresses -
             // the address may name another once the call is done -, the navigator's once that form is closed
             var readState = null;
@@ -417,13 +440,16 @@ public class WebMCP {
                         return form.@GFormController::isVisible()() ? state.@lsfusion.gwt.client.form.design.view.GFormState::write()() : navigatorController.state();
                     };
                 } else {
-                    checkFields(filter, [], "`state` without `form`");
+                    if (nowhere)
+                        @lsfusion.gwt.client.form.design.view.GFormState::checkFilter(*)(filter);
+                    else
+                        checkNavigatorState(filter);
                     readState = navigatorController.state;
                 }
             }
 
             // A snapshot on its own is no operation: the agent can read a form even while its action waits
-            if (!args.hasOwnProperty('method') && !args.hasOwnProperty('batch')) {
+            if (!calls) {
                 if (readState == null)
                     throw new Error("the call needs `method`, `batch` or `state`");
                 if (args.hasOwnProperty('args'))
@@ -585,9 +611,9 @@ public class WebMCP {
                         },
                         additionalProperties: false,
                         description: "`{}`, or with `form` a filter that narrows the form's state to some of its groups and a window of their rows, the current row all the same: `{count: 0}` is every group without its rows. With `method` or `batch`, checked before the call is made.\n\n" +
-                            "What the application's client has where the user works, as data. With `form`, that form's state: whether it is current, its properties and filter groups of no group, its `components` - tabs and collapsing containers, each `active` or `collapsed`; a tab `hidden` there is not shown, and `activateTab` refuses it; a popup container is collapsed while closed -, its groups - properties, rows with `key`, `objectValues` and cells, the current row, a PANEL group's current object, a list group's sortings, user filters and filter groups (`conditions`: each filter's condition as code) - and its trees, with sortings and user filters. A property grouped in columns (`COLUMNS`) lists its `columns` (`key`, `objectValues`, `hidden` where its SHOWIF hides one, a panel one's `value`). For a list property grouped this way, `row.cells[property][column.key]` gives the cell in that column. `rows` are those the client has, maybe fewer than the filters leave: `rowCount` counts them before `state` narrows them; the server's count is the `count` of `getStatistics`. A property's `notNull: true`: the form marks it required. Its `pending`: the server holds its values back, and the value given may not be current; its `component`, the `components` entry it is or is nearest in - from there up through each entry's `parent`, a tab with `active: false` or a container with `collapsed: true` hides it. A group's `updatePending`: the server holds back its rows - its update is manual, or every place needing them is hidden - or anything else its manual update holds back; only a property's `pending` says values are held back while the user does not see them. With no `form`, `state` being `{}`, the navigator's state: `forms`, the open forms by their addresses - one still `loading` by its caption, named only where it opens into a `FORMS` window -, `current: true` the user's, `blocked: true` one a modal form opened from it masks; `windows`, the navigator's elements in each window - in the mobile layout none, `menu` gives them.\n\n" +
+                            "With `form`, that form's state: whether it is current, its properties and filter groups of no group, its `components` - tabs and collapsing containers, each `active` or `collapsed`; a tab `hidden` there is not shown, and `activateTab` refuses it; a popup container is collapsed while closed -, its groups - properties, rows with `key`, `objectValues` and cells, the current row, a PANEL group's current object, a list group's sortings, user filters and filter groups (`conditions`: each filter's condition as code) - and its trees, with sortings and user filters. A property grouped in columns (`COLUMNS`) lists its `columns` (`key`, `objectValues`, `hidden` where its SHOWIF hides one, a panel one's `value`). For a list property grouped this way, `row.cells[property][column.key]` gives the cell in that column. `rows` are those the client has, maybe fewer than the filters leave: `rowCount` counts them before `state` narrows them; the server's count is the `count` of `getStatistics`. A property's `notNull: true`: the form marks it required. Its `pending`: the server holds its values back, and the value given may not be current; its `component`, the `components` entry it is or is nearest in - from there up through each entry's `parent`, a tab with `active: false` or a container with `collapsed: true` hides it. A group's `updatePending`: the server holds back its rows - its update is manual, or every place needing them is hidden - or anything else its manual update holds back; only a property's `pending` says values are held back while the user does not see them. With no `form`, `state` being `{}`, or with `form` `{}` where the user is in no loaded form, the navigator's state: `forms`, the open forms by their addresses - one still `loading` by its caption, named only where it opens into a `FORMS` window -, `current: true` the user's, `blocked: true` one a modal form opened from it masks; `windows`, the navigator's elements in each window - in the mobile layout none, `menu` gives them.\n\n" +
                             "The form, its properties, its `components` entries and the navigator's elements also have `debugInfo`, what their detailed tooltips show, shown to the user or not: `canonicalName` - none of a component, whose name is its key - and `declaration` `{module, path, line, column}`, from 1 - `path` as lsfusion_files_read takes it, none where no file has the module or customization code declares the form; `metacode: true` inside a metacode the file has unexpanded, the line counting the generated code; a property also its `objects`' captions, `sid`, `formDeclaration` (as `declaration`, with no `module`), `script` (its statement's first 10000 characters) and, not of an action, `table`, `class`, `params`.\n\n" +
-                            "Its names, keys and values are those the calls take - **Names in a form**, **Rows** and **Values**: a form by its entry's `name`, `label` and `window` (a `loading` one takes no call), a row by its `key` or `objectValues`; a PANEL group's current object, which has no rows, is its `current`, `{key, objectValues}`, `null` for none; a change value is of the kind its entry's `changeType` says. A property's `change` says how a change of it is made: `input`, `changeProperty` with a `value`; `list`, a `value` `getValues` with `mode` `change` suggests, then `changeProperty`; `exec`, `changeProperty` with no `value` - or, for an action whose entry also has `changeType`, with a `value` of that kind; absent, no call changes it. Its `valueType` is its value's class as the language spells it (`NUMERIC[14,2]`, `DATE`, a custom class's name). A column with `focusable: false` is refused by `changeColumn`. A property with `echoSymbols: true` is a password, hidden from the user: no `value` of it is given, none are looked up. lsfusion_eval and lsfusion_exec take an object as `params` by its value in `objectValues` (of a custom class its id), not by a key of several objects. Each call reads the client anew."
+                            "Its names, keys and values are those the calls take - **Names in a form**, **Rows** and **Values**: a form by its entry's `name`, `label` and `window` (a `loading` one takes no call), a row by its `key` or `objectValues`; a PANEL group's current object, which has no rows, is its `current`, `{key, objectValues}`, `null` for none; a change value is of the kind its entry's `changeType` says. A property's `change` says how a change of it is made: `input`, `changeProperty` with a `value`; `list`, a `value` `getValues` with `mode` `change` suggests, then `changeProperty`; `exec`, `changeProperty` with no `value` - or, for an action whose entry also has `changeType`, with a `value` of that kind; absent, no call changes it. Its `valueType` is its value's class as the language spells it (`NUMERIC[14,2]`, `DATE`, a custom class's name). A column with `focusable: false` is refused by `changeColumn`. A property with `echoSymbols: true` is a password, hidden from the user: no `value` of it is given, none are looked up. lsfusion_eval and lsfusion_exec take an object as `params` by its value in `objectValues` (of a custom class its id), not by a key of several objects."
                     }
                 },
                 additionalProperties: false

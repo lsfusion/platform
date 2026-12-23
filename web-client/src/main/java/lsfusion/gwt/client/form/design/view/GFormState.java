@@ -76,21 +76,32 @@ public class GFormState {
     // that is no whole number are refused. A call that changes the form (WebMCP) needs the filter checked before it
     // makes the change, the state written once it is done
     public static GFormState readFilter(GFormController form, JavaScriptObject filter) {
+        checkFilter(filter);
         String errorPrefix = controllerPrefix("form.state()");
-        checkAuthorObject(errorPrefix, filter, "the filter", "groups,offset,count");
         ArrayList<GGroupObject> groups = null;
         if (hasOwnField(filter, "groups")) {
             JavaScriptObject names = getOwnField(filter, "groups");
-            if (!isJSArray(names))
-                throw refusal(errorPrefix + "'groups' must be an array of the names of object groups");
             groups = new ArrayList<>();
-            for (int i = 0, size = jsArrayLength(names); i < size; i++) {
-                JavaScriptObject name = jsArrayGet(names, i);
-                groups.add(readGroup(form.getForm(), errorPrefix, isJSString(name) ? JSValueConverter.toString(name) : null));
-            }
+            for (int i = 0, size = jsArrayLength(names); i < size; i++)
+                groups.add(readGroup(form.getForm(), errorPrefix, JSValueConverter.toString(jsArrayGet(names, i))));
         }
         return new GFormState(form, groups, readCount(errorPrefix, filter, "offset", 0),
                 readCount(errorPrefix, filter, "count", Integer.MAX_VALUE));
+    }
+    // ... and what is checked of it where there is no form to read it by (WebMCP): all but which groups they are
+    public static void checkFilter(JavaScriptObject filter) {
+        String errorPrefix = controllerPrefix("form.state()");
+        checkAuthorObject(errorPrefix, filter, "the filter", "groups,offset,count");
+        if (hasOwnField(filter, "groups")) {
+            JavaScriptObject names = getOwnField(filter, "groups");
+            boolean named = isJSArray(names);
+            for (int i = 0, size = named ? jsArrayLength(names) : 0; i < size; i++)
+                named &= isJSString(jsArrayGet(names, i));
+            if (!named)
+                throw refusal(errorPrefix + "'groups' must be an array of the names of object groups");
+        }
+        readCount(errorPrefix, filter, "offset", 0);
+        readCount(errorPrefix, filter, "count", Integer.MAX_VALUE);
     }
 
     // what is keyed by a name of the form's - a property's, a group's, a tree's - is a bare object: `__proto__` is a name
