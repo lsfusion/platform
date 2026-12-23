@@ -137,14 +137,17 @@
         }
 
         rowAxisPredicate(sortItem) {
-          var index;
+          var callbacks, index;
           boundMethodCheck(this, SubtotalPivotData);
           index = this.rowAttrIndex[sortItem.value];
+          callbacks = this.callbacks;
           return function(a, b) {
+            var result;
+            result = $.pivotUtilities.naturalSort(a[index], b[index], sortItem.value, callbacks);
             if (sortItem.direction) {
-              return $.pivotUtilities.naturalSort(a[index], b[index]);
+              return result;
             } else {
-              return -$.pivotUtilities.naturalSort(a[index], b[index]);
+              return -result;
             }
           };
         }

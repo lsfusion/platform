@@ -81,11 +81,10 @@ callWithJQuery ($) ->
         
         rowAxisPredicate: (sortItem) =>
             index = @rowAttrIndex[sortItem.value]
+            callbacks = @callbacks
             (a, b) ->
-                if sortItem.direction
-                    return $.pivotUtilities.naturalSort(a[index], b[index])
-                else
-                    return -$.pivotUtilities.naturalSort(a[index], b[index])
+                result = $.pivotUtilities.naturalSort(a[index], b[index], sortItem.value, callbacks)
+                return if sortItem.direction then result else -result
             
         valuePredicate: (sortItem, lastKeyIndex) =>
             value = (r, c) => @getAggregator(r, c).value()

@@ -252,6 +252,14 @@ FORM uiPivotMeasuresInRows 'Measures in the rows'
     PIVOT i ROWS MEASURES(i) MEASURES uiPivotQuantity(i), twice
 ;
 
+// a pivot with a date-time in its rows, ordered by it
+FORM uiPivotDateTimes 'Date-times'
+    OBJECTS i = UiPivotItem PIVOT
+    PROPERTIES(i) READONLY moment 'Moment' = uiPivotDateTime ROW, uiPivotQuantity MEASURE
+    FILTERS uiPivotShown(i)
+    ORDERS moment
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -276,6 +284,7 @@ NAVIGATOR {
         NEW uiPivotGrouped;
         NEW uiPivotGroupedLast;
         NEW uiPivotMeasuresInRows;
+        NEW uiPivotDateTimes;
     }
 }
 

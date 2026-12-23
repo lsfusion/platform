@@ -341,6 +341,20 @@ public class UiPivotIT extends UiTest {
         close(form);
     }
 
+    // the date-times in the rows of a pivot ordered by them go by their time, the 9th of January, the 22nd and the 1st of
+    // February, and not by their text, which begins with the day of the week, and so they do backwards once a double click
+    // on their header turns the order
+    @Test
+    public void theDateTimesInTheRowsGoByTheirTime() throws Exception {
+        seed();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotDateTimes");
+        Locator quantities = form.locator(".subtotalouterdiv td"); // the total and those of the rows
+        assertThat(quantities).hasText(new String[]{"600", "100", "300", "200"});
+        form.locator(".subtotalouterdiv th.pvtAxisLabel[title='Moment']").dblclick();
+        assertThat(quantities).hasText(new String[]{"600", "200", "300", "100"});
+        close(form);
+    }
+
     // the labels at the pivot's rows
     private static Locator rows(Locator form) {
         return form.locator(".subtotalouterdiv th.pvtRowLabel");
