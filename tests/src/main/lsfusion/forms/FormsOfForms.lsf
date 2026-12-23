@@ -55,3 +55,19 @@ testInitWaitsForClient 'ON INIT that runs something on the client asynchronously
     ffReadLastInit();
     assertEquals(ffLastInit(), 'INTERNAL CLIENT WAIT', ffLastInit());
 }
+
+// a form's containers keep their names when another form is built from it : it is the copies that are named by the form
+// (PANEL(FORM ffPlaced)), and the form's own containers were given those names instead
+FORM ffPlaced 'Placed'
+    OBJECTS i = FfItem PANEL
+    PROPERTIES(i) ffName
+;
+FORM ffPlacedCopy 'Placed in another form'
+    FORMS ffPlaced
+;
+
+testFormsOfFormsContainerNames 'The containers of a form another one is built from keep their names, their copies are named by the form' () {
+    assertPlaced('FormsOfForms.ffPlaced', 'PANEL', 'BOX');
+    assertPlaced('FormsOfForms.ffPlacedCopy', 'PANEL', 'BOX');
+    assertPlaced('FormsOfForms.ffPlacedCopy', 'PANEL(FORM ffPlaced)', 'BOX(FORM ffPlaced)');
+}

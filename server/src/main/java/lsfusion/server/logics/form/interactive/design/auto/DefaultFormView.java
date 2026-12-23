@@ -478,7 +478,7 @@ public class DefaultFormView extends FormView<DefaultFormView> implements Proper
         if(src instanceof DefaultFormView) {
             for(ContainerView container : ((DefaultFormView) src).getContainers().getContainers())
                 if(container != null)
-                    updateContainerSID(container, formName);
+                    updateContainerSID(mapping.get(container), formName);
         }
     }
 
