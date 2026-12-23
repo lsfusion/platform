@@ -246,7 +246,7 @@ annotationSetting
 
 - `ECHO`
 
-    A keyword that causes asterisk `*` characters to be displayed instead of a property value. Used, for example, for passwords. Can be overridden in the `DESIGN` statement. 
+    A keyword that causes substitute characters to be displayed instead of a property value. Used, for example, for passwords. Can be overridden in the `DESIGN` statement. 
 
 - `CHANGEKEY key [SHOW | HIDE]`
 

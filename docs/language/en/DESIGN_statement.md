@@ -188,7 +188,7 @@ To access design components, you can use their names or address property compone
 |`changeOnSingleClick`|Specifying whether the change event is triggered by a single click (`TRUE`) or requires a double click (`FALSE`) on the property component|Extended Logical literal|depends on the property|`TRUE`<br/>`FALSE`|
 |`hide`|Specifying that the property (action) component should be always hidden|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`maxValue`|The maximum numerical value that the property component can have|Integer literal|`NULL`|`1000000`<br/>`5000000000L`|
-|`echoSymbols`|Specifying that a set of `*` characters will be displayed instead of the property value. Used for passwords, for example|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
+|`echoSymbols`|Specifying that substitute characters will be displayed instead of the property value. Used for passwords, for example|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`noSort`|No sorting|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`defaultCompare`|Default filter. Allowed values: `=`, `>`, `<`, `>=`, `<=`, `!=`, `=*` (contains), `=@` (fuzzy search).|String literal|depends on the property|`>`|
 |`valueSize`|Width and height of the property value cell in pixels. `-1` means that in that direction the cell is sized by its content instead of the value class ([automatic size](../paradigm/Form_design.md#components); web client only, the desktop client always sizes the cell by the value class): multi-line text (`TEXT`, `RICHTEXT`, `HTMLTEXT`) gets its height from the content instead of the default four lines. The width of a table column is still determined by the value class|A pair of Integer literals (width, height)|see `valueWidth` and `valueHeight`|`(100, 20)`|

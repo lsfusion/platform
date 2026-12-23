@@ -166,7 +166,7 @@ the properties of all its groups, those of the upper groups first. Each is an ob
 | `type` | The type of a condition's value: `string`, `number`, `date`, `boolean` or `json` — the FILTER type, by which `value` is read and written |
 | `compares` | The comparisons the platform's own filter editor offers for it, in the format used by `filters` |
 | `defaultCompare` | The one that editor starts with — the one the design named, which need not be one of `compares` |
-| `echoSymbols` | `true` where the platform shows the property's value as `*` characters ([`echoSymbols`](React_projection.md#option-list), a password), so a condition's value is hidden too; absent otherwise |
+| `echoSymbols` | `true` where the platform shows substitute characters instead of the property's value ([`echoSymbols`](React_projection.md#option-list), a password), so a condition's value is hidden too; absent otherwise |
 
 An action, a property with no integration SID and one whose integration SID its group has twice are not listed: a
 view can state no condition on them.
@@ -325,7 +325,7 @@ controller.i.filter.name.change(null);                     // ... and not any mo
 | --- | --- |
 | `caption` | The property's caption, as in `filterProperties` |
 | `type` | The type of a condition's value: `string`, `number`, `date`, `boolean` or `json` — the FILTER type, by which `value` is read and written |
-| `echoSymbols` | `true` where the platform shows the property's value as `*` characters, as in `filterProperties`; absent otherwise |
+| `echoSymbols` | `true` where the platform shows substitute characters instead of the property's value, as in `filterProperties`; absent otherwise |
 | `active` | Whether the filter has a condition — one comparing with `NULL` too, whose `value` is `null` as with none (`false` on a `BOOLEAN` property) |
 | `compare`, `negation`, `or` | The comparison of the filter's condition, in the format used by `filters`, whether the condition is negated, and whether it is joined to the next one by OR, as specified by `filters`; while there is no condition, those of the condition it showed last — at first, the property's default comparison, `false` and `false` |
 | `value` | The value of the filter's condition, `null` while there is none |

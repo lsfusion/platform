@@ -150,7 +150,7 @@ public class GPropertyProjection {
             setField(entry, "focusable", false);
     }
 
-    // whether the platform shows its value as echo symbols, `*` in its place (echoSymbols, a password:
+    // whether the platform shows echo symbols in place of its value (echoSymbols, a password:
     // StringBasedCellRenderer) - in a cell and in a condition's value alike: of a reader that shows or takes the value
     // (emitChangeFacts, a property's FILTER, what a condition can be on)
     public static void emitEchoSymbols(JavaScriptObject entry, GPropertyDraw property) {
