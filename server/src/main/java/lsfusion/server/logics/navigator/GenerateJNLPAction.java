@@ -71,18 +71,18 @@ public class GenerateJNLPAction extends InternalAction {
             String exportName = (String) LM.baseLM.exportName.read(context);
             
             String jnlpString = DataAdapter.readResource("/client.jnlp");
-            jnlpString = jnlpString.replace("${jnlp.codebase}", !isRedundantString(codebaseUrl) ? codebaseUrl : DEFAULT_CODEBASE_URL) 
-                    .replace("${jnlp.url}", !isRedundantString(jnlpUrl) ? jnlpUrl : DEFAULT_JNLP_URL)
+            jnlpString = jnlpString.replace("${jnlp.codebase}", getValue(codebaseUrl, DEFAULT_CODEBASE_URL))
+                    .replace("${jnlp.url}", getValue(jnlpUrl, DEFAULT_JNLP_URL))
                     .replace("${jnlp.appName}", "lsFusion")
-                    .replace("${jnlp.host}", !isRedundantString(host) ? host : DEFAULT_HOST)
+                    .replace("${jnlp.host}", getValue(host, DEFAULT_HOST))
                     .replace("${jnlp.port}", String.valueOf(port != null ? port : DEFAULT_PORT))
-                    .replace("${jnlp.exportName}", !isRedundantString(exportName) ? exportName : DEFAULT_EXPORT_NAME)
+                    .replace("${jnlp.exportName}", getValue(exportName, DEFAULT_EXPORT_NAME))
                     .replace("${jnlp.singleInstance}", String.valueOf(Settings.get().isSingleInstance()))
-                    .replace("${jnlp.initHeapSize}", !isRedundantString(initHeapSize) ? initHeapSize : DEFAULT_INIT_HEAP_SIZE)
-                    .replace("${jnlp.maxHeapSize}", memoryLimitMaxHeapSize != null ? memoryLimitMaxHeapSize : (!isRedundantString(maxHeapSize) ? maxHeapSize : DEFAULT_MAX_HEAP_SIZE))
-                    .replace("${jnlp.minHeapFreeRatio}", !isRedundantString(minHeapFreeRatio) ? minHeapFreeRatio : DEFAULT_MIN_HEAP_FREE_RATIO)
-                    .replace("${jnlp.maxHeapFreeRatio}", !isRedundantString(maxHeapFreeRatio) ? maxHeapFreeRatio : DEFAULT_MAX_HEAP_FREE_RATIO)
-                    .replace("${jnlp.vmargs}", memoryLimitVMArgs != null ? URLDecoder.decode(memoryLimitVMArgs, "utf-8") : (!isRedundantString(vmargs) ? vmargs : ""));
+                    .replace("${jnlp.initHeapSize}", getValue(initHeapSize, DEFAULT_INIT_HEAP_SIZE))
+                    .replace("${jnlp.maxHeapSize}", memoryLimitMaxHeapSize != null ? memoryLimitMaxHeapSize : getValue(maxHeapSize, DEFAULT_MAX_HEAP_SIZE))
+                    .replace("${jnlp.minHeapFreeRatio}", getValue(minHeapFreeRatio, DEFAULT_MIN_HEAP_FREE_RATIO))
+                    .replace("${jnlp.maxHeapFreeRatio}", getValue(maxHeapFreeRatio, DEFAULT_MAX_HEAP_FREE_RATIO))
+                    .replace("${jnlp.vmargs}", getValue(memoryLimitVMArgs != null ? URLDecoder.decode(memoryLimitVMArgs, "utf-8") : vmargs, ""));
 
             //we use last-modified because jws doesn't support etag
             findProperty("headersTo[TEXT]").change(getLastModified(jnlpString), context, new DataObject("Last-Modified", StringClass.text));
@@ -93,6 +93,10 @@ public class GenerateJNLPAction extends InternalAction {
         } catch (Exception e) {
             Throwables.propagate(e);
         }
+    }
+
+    private static String getValue(String value, String defaultValue) {
+        return !isRedundantString(value) ? value : defaultValue;
     }
 
     // an HTTP date: English names and GMT, whatever the server's locale and time zone are
