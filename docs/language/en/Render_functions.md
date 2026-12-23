@@ -190,7 +190,7 @@ The column getters that take an object use the current row if it is omitted or `
 
 #### Requests {#requests}
 
-The request `Promise` of a group change, view filter or batch resolves when the client finishes processing the server's answer, or immediately if there is no request to send. It rejects if the request fails or the form is closed (`Form is closed`).
+The request `Promise` of a group change, view filter or batch resolves when the client finishes processing the server's answer, or immediately if there is no request to send. It rejects if the request fails, the form is closed (`Form is closed`) or the change is not allowed (`cancelled: true`).
 
 Editing the form — `changeObject`, `changeProperty`, `batch` and the view filters — uses the ordinary edit mechanism without the access checks for server calls. The server calls of the form's controller, `controller.form`, require access checks ([Access checks](Form_and_navigator_controllers.md#access)).
 

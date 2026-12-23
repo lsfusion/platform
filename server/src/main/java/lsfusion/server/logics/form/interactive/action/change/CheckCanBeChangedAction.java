@@ -6,13 +6,13 @@ import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
-import lsfusion.interop.action.EditNotPerformedClientAction;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.action.flow.FlowResult;
 import lsfusion.server.logics.action.flow.KeepContextAction;
+import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.implement.PropertyMapImplement;
 import lsfusion.server.logics.property.implement.PropertyValueImplement;
@@ -55,7 +55,8 @@ public class CheckCanBeChangedAction extends KeepContextAction {
 
         final PropertyValueImplement<?> propertyValues = changeProp.mapValues(keys);
         if(!propertyValues.canBeChanged(context.getModifier())) {
-            context.delayUserInteraction(EditNotPerformedClientAction.instance);
+            FormInstance.delayNotAllowed("the property cannot be changed for this object - its class may not have the property",
+                    context.getBL().LM.readEventSource(context.getEnv()));
             return FlowResult.RETURN;
         }
         return FlowResult.FINISH;

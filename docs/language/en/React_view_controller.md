@@ -98,7 +98,7 @@ The mutating members — a property's `change` and `exec`, and those that change
 
 The form's server calls (`form.exec` / `form.eval` / `form.evalAction` / `form.change`) return a `Promise`, and so do a property's `getValues()` — and the form's controller's `getValues` —, which ask the server for suggestions. A toolbar's `getStatistics()` — and the form's controller's `getStatistics` —, which asks the server for the statistics, also returns a `Promise`.
 
-The `Promise` of a mutating member's call is resolved once its request is over — the server has run it to its end, any dialog it opened answered, and the form has taken in its answer — and rejected with an `Error` with the reason the request failed, which the platform shows the user, as it shows a failed edit, so a call whose `Promise` the view does not wait for reports nothing more.
+The `Promise` of a mutating member's call is resolved once its request is over — the server has run it to its end, any dialog it opened answered, and the form has taken in its answer — and rejected with an `Error` with the reason the request failed, which the platform shows the user, as it shows a failed edit, so a call whose `Promise` the view does not wait for reports nothing more. A [`change` or `exec` that is not allowed](Form_and_navigator_controllers.md#across-containers) is rejected with `cancelled: true`, and the user is shown nothing.
 
 After the form has been closed, the `Promise` of a mutating member's call is rejected with `Form is closed`. A call made while the close is still being processed is sent — see [Server calls](Form_and_navigator_controllers.md#calling-the-server).
 

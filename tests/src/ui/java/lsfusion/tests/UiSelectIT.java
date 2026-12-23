@@ -160,6 +160,28 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // a change the form does not allow rejects its call, cancelled, and the property keeps its value: of a number its
+    // READONLYIF makes read-only, of a note of another class of orders, an action's exec too; in a batch the refusal
+    // names it by its index, and the change beside it is made. A paste skips the cells it is not allowed in
+    @Test
+    public void aChangeTheFormDoesNotAllowIsRefused() throws Exception {
+        String[] orders = seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectChecked");
+        view.waitFor("data.o.checkedStatus.value === 'New' && data.o.lockedNumber.readOnly");
+        assertEquals(Arrays.asList(true, NOT_ALLOWED), view.value("controller.o.lockedNumber.change('x').catch(e => [e.cancelled, e.message])"));
+        assertEquals(NOT_ALLOWED, view.rejection("controller.o.lockedAction.exec()"));
+        assertEquals(Arrays.asList(true, "the property cannot be changed for this object - its class may not have the property"),
+                view.value("controller.o.note.change('x').catch(e => [e.cancelled, e.message])"));
+        assertEquals("1 " + NOT_ALLOWED, view.value("controller.batch(() => { controller.o.checkedStatus.change('Done'); controller.o.lockedNumber.change('x'); })"
+                + ".catch(e => e.refusals.map(refusal => refusal.batchIndex + ' ' + refusal.message).join())"));
+        view.waitFor("data.o.checkedStatus.value === 'Done'");
+        view.answer("controller.o.properties.change('noteRow', {selection: 'start'})");
+        view.answer("controller.o.paste('x')");
+        assertEquals(Arrays.asList(orders[0], null), view.value("[data.o.lockedNumber.value, data.o.note.value]"));
+        save(form);
+        close(form);
+    }
+
     // #1923: a pasted value the list does not offer - one the CHECKED BY filter leaves out, a name of none - is not
     // pasted, the cell keeping its value, as a value one is - and the paste is refused, as a change by such a value is
     @Test

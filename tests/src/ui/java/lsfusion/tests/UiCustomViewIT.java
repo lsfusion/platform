@@ -449,7 +449,7 @@ public class UiCustomViewIT extends UiTest {
         Locator cells = form.locator(".data-grid-cell .ui-custom-react-cell");
         assertThat(cells).hasText(new String[] {"1", "2"});
         assertThat(cells.first()).isDisabled();
-        cells.first().evaluate("async button => { await button.testController.change(99); }");
+        assertEquals(NOT_ALLOWED, cells.first().evaluate("button => button.testController.change(99).then(() => 'not rejected', e => e.message)"));
         assertThat(cells.first()).hasText("1");
         cells.nth(1).evaluate("button => {"
                 + "const host = button.closest('lsfusion-react-cell');"

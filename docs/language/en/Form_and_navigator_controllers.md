@@ -215,7 +215,7 @@ controller.form.changeProperty({property: 'i.qty', column: column.key}, items.ro
 controller.form.changeProperty({property: 'i.qty', column: column.objectValues}, 5);            // the same column, the current row
 ```
 
-If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`.
+If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`. It rejects the same way when the change or the action is not allowed: the property or action is read-only there, the user has no permission for it, or the property is not defined for that object's class.
 
 A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`. A group's name can contain dots, so the names of several groups, each followed by a dot, can start such a name. The longest of them is the group: `i.u.x` is the property `x` of the group `i.u`, not the property `u.x` of the group `i`. `changeFilter` reads its `<group>.<property>` in the same way.
 

@@ -14,6 +14,7 @@ import lsfusion.base.identity.DefaultIDGenerator;
 import lsfusion.base.identity.IDGenerator;
 import lsfusion.interop.form.ModalityWindowFormType;
 import lsfusion.interop.form.property.Compare;
+import lsfusion.interop.form.property.EventSource;
 import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.base.caches.IdentityLazy;
 import lsfusion.server.base.caches.IdentityStrongLazy;
@@ -1283,6 +1284,15 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
         getRequestCanceledProperty().change((Object)null, env);
     }
     
+    public void changeEventSource(ExecutionEnvironment env, EventSource source) throws SQLException, SQLHandledException {
+        eventSource.change(source.toString(), env);
+    }
+
+    public EventSource readEventSource(ExecutionEnvironment env) throws SQLException, SQLHandledException {
+        String source = (String) eventSource.read(env);
+        return source != null ? EventSource.valueOf(source) : null; // null after an apply in the event, which drops the local
+    }
+
     public void dropBeforeCanceled(ExecutionEnvironment env) throws SQLException, SQLHandledException {
         getBeforeCanceledProperty().change((Object)null, env);
     }

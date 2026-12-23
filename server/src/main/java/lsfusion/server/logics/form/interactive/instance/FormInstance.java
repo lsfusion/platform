@@ -1134,6 +1134,14 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         executeEventAction(property, CHANGE, keys, eventSource, asyncResult, stack, context);
     }
 
+    // the call that asked for the change is refused, cancelled: nothing is shown of the user's own edit. A paste is not: its
+    // contract is to skip the cells the form does not allow to change
+    public static void delayNotAllowed(String reason, EventSource eventSource) {
+        ThreadLocalContext.delayUserInteraction(EditNotPerformedClientAction.instance);
+        if(eventSource != EventSource.PASTE)
+            ThreadLocalContext.delayUserInteraction(new ControllerExceptionClientAction(reason, true));
+    }
+
     @ThisMessage
     public void executeEventAction(final PropertyDrawInstance<?> property, String eventActionSID, final ImMap<ObjectInstance, ? extends ObjectValue> keys, EventSource eventSource, Function<AsyncEventExec, PushAsyncResult> asyncResult, final ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
         PropertyObjectInstance<?> propertyReadOnly = property.propertyReadOnly;
@@ -1141,11 +1149,11 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         ActionObjectEntity<?> eventActionEntity = property.entity.getCheckedEventAction(eventActionSID, eventSource, context, checkReadOnly);
         if(eventActionEntity == null) {
-            ThreadLocalContext.delayUserInteraction(EditNotPerformedClientAction.instance);
+            delayNotAllowed("the form does not allow it - the property or action is read-only here, or the user has no permission for it", eventSource);
             return;
         }
 
-        BL.LM.eventSource.change(eventSource.toString(), this);
+        BL.LM.changeEventSource(this, eventSource);
 
         BL.LM.dropBeforeCanceled(this);
         fireChangeEvent(property, stack, keys, true);

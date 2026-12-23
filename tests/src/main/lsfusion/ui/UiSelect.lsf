@@ -68,10 +68,15 @@ uiSelectLostId (UiSelectOrder o) = LONG(uiSelectStatus('Lost')) IF o IS UiSelect
 // ... and the status of an order changed through an explicit INPUT whose WHERE leaves Lost out: a value its list does not
 // offer runs its ELSE, which marks the order, as a cancel does - not its DO with NULL
 uiSelectRefused = DATA BOOLEAN (UiSelectOrder);
+// a note of another class of orders: it cannot be changed for the orders the test seeds
+CLASS UiSelectNotedOrder 'Order with a note' : UiSelectOrder;
+uiSelectNote 'Note' = DATA STRING[50] (UiSelectNotedOrder);
+uiSelectRefuse 'Refuse' (UiSelectOrder o) { uiSelectRefused(o) <- TRUE; }
 
 // the checked status in the panel, changed by its value and by its object, and in the rows, pasted into - a selection
 // there, the platform's automatic one -; the status through that INPUT. The panel's have NOSELECT: a value they are
-// given goes to the server, which checks it, where a selection refuses a value none of its options has at the call
+// given goes to the server, which checks it, where a selection refuses a value none of its options has at the call. The
+// note has its SHOWIF to be on the panel at all: with none, a property the current order's class does not have is hidden
 FORM uiSelectChecked 'Checked'
     OBJECTS o = UiSelectOrder
     PROPERTIES(o) READONLY uiSelectNumber
@@ -83,7 +88,9 @@ FORM uiSelectChecked 'Checked'
                           ELSE
                               uiSelectRefused(o) <- TRUE;
                       },
-                  checkedRow = uiSelectCheckedStatus
+                  lockedNumber = uiSelectNumber PANEL READONLYIF uiSelectShown(o), lockedAction = uiSelectRefuse PANEL READONLYIF uiSelectShown(o),
+                  note = uiSelectNote[UiSelectNotedOrder] PANEL SHOWIF uiSelectShown(o),
+                  checkedRow = uiSelectCheckedStatus, noteRow = uiSelectNote[UiSelectNotedOrder]
     PROPERTIES(o) READONLY doneId = uiSelectDoneId PANEL, lostId = uiSelectLostId PANEL
     FILTERS uiSelectShown(o)
     ORDERS uiSelectNumber(o)

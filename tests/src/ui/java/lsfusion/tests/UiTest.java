@@ -410,6 +410,8 @@ public abstract class UiTest {
     protected static final String NAVBAR_PINNED = "Pin navbar", UNPINNED = "Unpin all", ALL_PINNED = "Pin all";
     // what a call is refused with for a value an input's list does not offer, the same for a value of none
     protected static final String INPUT_CANCELLED = "the value is none of the options the form offers - its filters may leave it out -: the input is cancelled";
+    // ... and for a change or an action the form does not allow
+    protected static final String NOT_ALLOWED = "the form does not allow it - the property or action is read-only here, or the user has no permission for it";
 
     // the pin mode now. It is kept for the design environment, past the test, so a test that switches it switches it back
     protected String pinMode() {
