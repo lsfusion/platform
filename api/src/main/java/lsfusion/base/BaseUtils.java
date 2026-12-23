@@ -1583,7 +1583,8 @@ public class BaseUtils {
 
     public static String getContentFileName(String name, String extension) {
         try {
-            return URLEncoder.encode(getFileName(name, extension), String.valueOf(StandardCharsets.UTF_8));
+            // the encoder is of a form's data, where a space is a plus; in a header (RFC 8187) a plus is a plus
+            return URLEncoder.encode(getFileName(name, extension), String.valueOf(StandardCharsets.UTF_8)).replace("+", "%20");
         } catch (UnsupportedEncodingException e) {
             throw Throwables.propagate(e);
         }
