@@ -86,11 +86,11 @@ public class ImportXLSIterator extends ImportMatrixIterator {
     protected boolean nextRow(boolean checkWhere) {
         while(true) {
             if (sheet == null || !rowIterator.hasNext()) {
-                //skip header row on all sheets except first if HEADER SHEET ALL options selected
-                boolean skipHeader = !noHeader && sheet != null && sheetAll;
+                //skip header row on all sheets except the one it is read from (then checkWhere is false) if HEADER SHEET ALL options selected
+                boolean skipHeader = !noHeader && sheet != null && sheetAll && checkWhere;
                 if (!nextSheet()) return false;
                 rowIterator = sheet.rowIterator();
-                if(skipHeader) {
+                if(skipHeader && rowIterator.hasNext()) { // a sheet can be empty
                     row = rowIterator.next();
                     if(!strictFields.isEmpty()) // the columns must be on every sheet, not only on the first one
                         initMapping(readHeader());
