@@ -13,6 +13,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -85,8 +86,10 @@ public abstract class ScheduledFutureService {
         }
     }
 
-    public void addFuture(Future<?> future) {
-        futures.add(future);
+    public void addFuture(CompletableFuture<?> future) {
+        if (awaited) { // no one joins them otherwise, and threads that start threads can go on for as long as the server runs
+            futures.add(future);
+        }
     }
 
     public NestedThreadException await(long timeoutMs) throws InterruptedException, TimeoutException {

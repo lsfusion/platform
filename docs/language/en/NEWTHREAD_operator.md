@@ -21,7 +21,7 @@ TO toPropertyId
 
 ### Description
 
-The `NEWTHREAD` operator creates an action that executes another action in a new thread. When the operator is enclosed in a [`NEWEXECUTOR`](NEWEXECUTOR_operator.md) scope, the thread is taken from the execution service that scope establishes (a server-side pool or a client-side dispatcher). Otherwise a free thread is created on the application server.
+The `NEWTHREAD` operator creates an action that executes another action in a new thread. When the operator is enclosed in a [`NEWEXECUTOR`](NEWEXECUTOR_operator.md) scope, the thread is taken from the execution service that scope establishes (a server-side pool or a client-side dispatcher). The same service also provides the thread for a `NEWTHREAD` executed in one of its threads, including in an action called there. Otherwise a free thread is created on the application server.
 
 `SCHEDULE` runs the action with a delay and/or with periodic repetition. Inside `NEWEXECUTOR ... CLIENT` delayed and periodic dispatches are served by the client's timer. Inside `NEWEXECUTOR ... THREADS` they are served by the server-side pool's scheduler. Without `PERIOD` the action fires once, and with `PERIOD` it re-fires every period — a periodic dispatch requires the enclosing `NEWEXECUTOR` to be `NOWAIT` (or no enclosing `NEWEXECUTOR` at all), since it never completes.
 

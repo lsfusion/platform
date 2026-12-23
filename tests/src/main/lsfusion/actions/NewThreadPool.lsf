@@ -1,0 +1,87 @@
+MODULE NewThreadPool;
+
+REQUIRE TestUtils, ProcessMonitor;
+
+// the steps the threads of a test have made, each saved in a transaction of its own
+ntpStep = DATA BOOLEAN (STRING[20]);
+ntpMake (STRING[20] step) {
+    NEWSESSION NEWSQL {
+        ntpStep(step) <- TRUE;
+        APPLY;
+    }
+}
+ntpClear () {
+    NEWSESSION {
+        ntpStep(STRING[20] step) <- NULL WHERE ntpStep(step);
+        APPLY;
+    }
+}
+
+ntpWaits = DATA LOCAL INTEGER ();
+ntpWait (STRING[20] step) {
+    ntpWaits() <- 0;
+    WHILE NOT ntpStep(step) AND ntpWaits() < 300 DO {
+        sleep(100);
+        ntpWaits() <- ntpWaits() + 1;
+    }
+}
+
+// the threads of the pools of a kind : executor-pool, those of NEWEXECUTOR, and newthread-pool, those of a NEWTHREAD
+// without it. Read in a session of its own, as the process monitor cancels the changes of the session it is updated in
+ntpThreads = DATA LOCAL NESTED INTEGER ();
+ntpReadThreads (STRING[20] pool) {
+    NEWSESSION {
+        processType() <- ProcessType.all;
+        updateProcessMonitorAction();
+        ntpThreads() <- GROUP SUM 1 IF nameJavaProcess(STRING[10] process) LIKE '%-' + pool + '-%';
+    }
+}
+ntpAssertLetGo (STRING[20] pool) {
+    ntpReadThreads(pool);
+    ntpWaits() <- 0;
+    WHILE ntpThreads() AND ntpWaits() < 100 DO {
+        sleep(100);
+        ntpReadThreads(pool);
+        ntpWaits() <- ntpWaits() + 1;
+    }
+    assertNull(ntpThreads(), pool + ' kept ' + ntpThreads() + ' threads with nothing left to run in them');
+}
+
+// a thread of NEWEXECUTOR ... THREADS starts one of its own once the body of the operator is over : the pool was closed
+// by then, so the new thread was refused, the first one did not go on, and with WAIT the operator failed
+testNewExecutorNestedWait 'NEWEXECUTOR ... THREADS ... WAIT runs a thread that its thread starts, and waits for it' () {
+    ntpClear();
+    LOCAL result = INTEGER ();
+
+    NEWEXECUTOR {
+        NEWTHREAD {
+            sleep(500);
+            NEWTHREAD { sleep(500); ntpMake('nested'); }
+            NEWTHREAD { RETURN 42; } TO result;
+            ntpMake('outer');
+        }
+    } THREADS 2 WAIT;
+
+    assertTrue(ntpStep('outer'), 'the thread did not go on after it started another one');
+    assertTrue(ntpStep('nested'), 'the operator did not wait for the thread that its thread started');
+    assertEquals(result(), 42, 'the value returned by the thread that a thread started is ' + (OVERRIDE STRING(result()), 'NULL') + ', not 42');
+}
+
+testNewExecutorNestedNoWait 'NEWEXECUTOR ... THREADS ... NOWAIT runs a thread that its thread starts, and then lets the pool go' () {
+    ntpClear();
+
+    NEWEXECUTOR {
+        NEWTHREAD NEWSESSION NEWSQL {
+            ntpWait('body is over');
+            NEWTHREAD ntpMake('nested');
+            ntpMake('outer');
+        }
+    } THREADS 2 NOWAIT;
+    ntpMake('body is over');
+
+    ntpWait('outer');
+    assertTrue(ntpStep('outer'), 'the thread did not go on after it started another one');
+    ntpWait('nested');
+    assertTrue(ntpStep('nested'), 'the thread that a thread started did not run');
+    ntpAssertLetGo('executor-pool');
+}

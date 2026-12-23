@@ -13,7 +13,7 @@ The thread-creation operator itself does not open a new [change session](Change_
 
 ### Execution service
 
-Beyond the thread itself, it is useful to specify where it runs — which pool or which user it belongs to, and whether to wait for it. The platform splits this into a separate operator — the *new execution service* operator: one operator defines the thread itself (which action, with what delay and period, where to write the return value), the other defines the service that executes it (on the application server or on a user's client connection; synchronously or asynchronously). The kind of service determines the execution location, paralleling the split used in [external-system calls](Access_to_an_external_system_EXTERNAL.md) and [internal calls](Access_to_an_internal_system_INTERNAL_FORMULA.md).
+Beyond the thread itself, it is useful to specify where it runs — which pool or which user it belongs to, and whether to wait for it. The platform splits this into a separate operator — the *new execution service* operator: one operator defines the thread itself (which action, with what delay and period, where to write the return value), the other defines the service that executes it (on the application server or on a user's client connection; synchronously or asynchronously). If the action of a thread creates a new thread itself, the same service executes it. The kind of service determines the execution location, paralleling the split used in [external-system calls](Access_to_an_external_system_EXTERNAL.md) and [internal calls](Access_to_an_internal_system_INTERNAL_FORMULA.md).
 
 #### Server-side execution
 
@@ -25,7 +25,7 @@ A client-side dispatcher tied to a user's [connection](User_IS_interaction.md) �
 
 #### Synchronization
 
-Regardless of the execution location, the service operator supports two synchronization modes. In the synchronous mode it waits for the nested threads to complete and writes their return values into properties of the current [session](New_session_NEWSESSION_NESTEDSESSION.md). In the asynchronous mode it returns as soon as all threads are dispatched. The synchronous mode may take a wait timeout. If some threads do not fit within it, the operator throws, but values written by threads that completed earlier are still applied and visible in an enclosing [`TRY ... CATCH`](Exception_handling_TRY.md).
+Regardless of the execution location, the service operator supports two synchronization modes. In the synchronous mode it waits for the nested threads, including those that these threads create themselves, to complete and writes their return values into properties of the current [session](New_session_NEWSESSION_NESTEDSESSION.md). In the asynchronous mode it returns without waiting for the nested threads. The synchronous mode may take a wait timeout. If some threads do not fit within it, the operator throws, but values written by threads that completed earlier are still applied and visible in an enclosing [`TRY ... CATCH`](Exception_handling_TRY.md).
 
 ### Language
 
