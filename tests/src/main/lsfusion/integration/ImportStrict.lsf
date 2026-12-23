@@ -1,0 +1,153 @@
+MODULE ImportStrict;
+
+REQUIRE TestUtils, Utils;
+
+// with STRICT a column named in IMPORT has to be in the file: without it the column after the previously matched one is
+// taken instead, so a wrong value used to be imported silently (#2076)
+
+istBarcode = DATA LOCAL STRING (INTEGER);
+istPrice = DATA LOCAL NUMERIC[16,2] (INTEGER);
+istCopy = DATA LOCAL STRING (INTEGER);
+istError = DATA LOCAL STRING ();
+
+istImported () = CONCAT ';', istBarcode(0) + '=' + STRING(istPrice(0)), istBarcode(1) + '=' + STRING(istPrice(1));
+
+istAssertMissing (STRING column, STRING message) {
+    assertTrue(isSubstring(istError(), 'field ' + column + ' doesn\'t exist in file'), message + ': ' + (OVERRIDE istError(), 'no error'));
+}
+
+testIstCsv 'IMPORT CSV STRICT fails on a missing column and reads a present one' () {
+    EXPORT CSV HEADER FROM barcode = 'a1', quantity = 100;
+    IMPORT CSV HEADER FROM exportFile() TO istBarcode = barcode, istPrice = price;
+    assertEquals(istImported(), 'a1=100.00', 'without STRICT the next column is taken');
+
+    TRY {
+        IMPORT CSV HEADER STRICT FROM exportFile() TO istBarcode = barcode, istPrice = price;
+    } CATCH {
+        istError() <- messageCaughtException();
+    }
+    istAssertMissing('price', 'IMPORT CSV STRICT');
+
+    IMPORT CSV HEADER STRICT FROM exportFile() TO istBarcode = barcode, istPrice = quantity;
+    assertEquals(istImported(), 'a1=100.00', 'a present column');
+}
+
+testIstCsvFields 'IMPORT CSV STRICT FIELDS fails on a missing column' () {
+    EXPORT CSV HEADER FROM barcode = 'a1', quantity = 100;
+    TRY {
+        IMPORT CSV HEADER STRICT FROM exportFile() FIELDS STRING barcode, NUMERIC[16,2] price DO istPrice(row) <- price;
+    } CATCH {
+        istError() <- messageCaughtException();
+    }
+    istAssertMissing('price', 'IMPORT CSV STRICT FIELDS');
+}
+
+testIstNoId 'a property without a column ID is still matched by the order of the columns with STRICT' () {
+    EXPORT CSV HEADER FROM barcode = 'a1', quantity = 100;
+    IMPORT CSV HEADER STRICT FROM exportFile() TO istBarcode = barcode, istPrice;
+    assertEquals(istImported(), 'a1=100.00', 'no column ID');
+}
+
+testIstRepeatedId 'a column can be read twice with STRICT' () {
+    EXPORT CSV HEADER FROM barcode = 'a1', quantity = 100;
+    IMPORT CSV HEADER STRICT FROM exportFile() TO istBarcode = barcode, istCopy = barcode, istPrice = quantity;
+    assertEquals(istImported() + istCopy(0), 'a1=100.00a1', 'a repeated column ID');
+}
+
+testIstDbf 'IMPORT DBF STRICT fails on a missing column and ignores the case of a present one' () {
+    EXPORT DBF FROM barcode = 'a1', quantity = 100;
+    TRY {
+        IMPORT DBF STRICT FROM exportFile() TO istBarcode = barcode, istPrice = price;
+    } CATCH {
+        istError() <- messageCaughtException();
+    }
+    istAssertMissing('price', 'IMPORT DBF STRICT');
+
+    IMPORT DBF STRICT FROM exportFile() TO istBarcode = Barcode, istPrice = Quantity;
+    assertEquals(istImported(), 'a1=100.00', 'a present column');
+}
+
+testIstTable 'IMPORT TABLE STRICT fails on a missing column' () {
+    EXPORT TABLE FROM barcode = 'a1', quantity = 100;
+    TRY {
+        IMPORT TABLE STRICT FROM exportFile() TO istBarcode = barcode, istPrice = price;
+    } CATCH {
+        istError() <- messageCaughtException();
+    }
+    istAssertMissing('price', 'IMPORT TABLE STRICT');
+}
+
+testIstXls 'IMPORT XLS STRICT fails on a missing column' () {
+    EXPORT XLSX HEADER FROM barcode = 'a1', quantity = 100;
+    TRY {
+        IMPORT XLS HEADER STRICT FROM exportFile() TO istBarcode = barcode, istPrice = price;
+    } CATCH {
+        istError() <- messageCaughtException();
+    }
+    istAssertMissing('price', 'IMPORT XLS STRICT');
+}
+
+// two sheets: barcode, price / a1, 1.5 and barcode, quantity / b1, 77
+istMissingOnSecond () = file(decode(
+    'UEsDBBQAAAAIAAAAIVxZgRyA6wAAAE4CAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbLWSzU7DMAyAXyXKFTXpdkAItd1hsOPgMB7AJG4bNX+Ks1' +
+    'HenrTjxGVCgpNj+7M/WUqzm51lF0xkgm/5RtScoVdBGz+0/O10qB74rmtOnxGJFdRTy8ec46OUpEZ0QCJE9KXTh+QglzQNMoKaYEC5ret7qYLP' +
+    '6HOVlx28a56wh7PN7Hku5as2oSXO9ldwcbUcYrRGQS59efH6h6X6NogyuTI0mkh3BeCya17KPcloZK+Q8hFcWSdnKz9Cmt5DmMSC/coW+t4o1E' +
+    'GdXRkRFBOCphExOyvWKBwYf8NPmz82Lwet71vi7X+L5fpBui9QSwMEFAAAAAgAAAAhXPAUwXSiAAAAFAEAAAsAAABfcmVscy8ucmVsc43PwQ7C' +
+    'IAwG4FchvTs2D8aYsV2MiVczHwBZx8gGJYA6316Oznjw2PT/v6Z1u9iZPTBEQ05AVZTA0CnqjdMCrt1ps4e2qS84y5QTcTQ+slxxUcCYkj9wHt' +
+    'WIVsaCPLq8GShYmfIYNPdSTVIj35bljodPA9YmO/cCQgWse3n8R6ZhMAqPpO4WXfpx4CuRZRk0JgHLzJ8UphvRVGQUeFPz1XvNG1BLAwQUAAAA' +
+    'CAAAACFccpeyorQAAAAsAQAADwAAAHhsL3dvcmtib29rLnhtbI2Pyw6CQAxFf2XSvQywMIYAboyJe/2AEQpMZKakHR+f7/jAGFeu2qYnp73l+u' +
+    'ZGdUEWS76CLElBoW+otb6v4LDfLlawrssr8elIdFKR9lLBEMJUaC3NgM5IQhP6uOmInQlx5F7LxGhaGRCDG3WepkvtjPXwMhT8j4O6zja4oebs' +
+    '0IeXhHE0If4qg50E6vJ5Qd5VeeOwAslAPeddGyOB4sLGhjPQP1z+xeUfLn9wehbrOXt9B1BLAwQUAAAACAAAACFccxgVvakAAACCAQAAGgAAAH' +
+    'hsL19yZWxzL3dvcmtib29rLnhtbC5yZWxztZDLCsIwEEV/JczeTtuFiDR1I4JbqR8Q0mlS2jxI4uvvzUaw0IUbl8O99xyY5vA0M7tTiKOzHKqi' +
+    'BEZWun60isO1O212cGibC80i5UbUo48sT2zkoFPye8QoNRkRC+fJ5mRwwYiUz6DQCzkJRViX5RbDNwOWTHbuOYQKWPfy9AvZDcMo6ejkzZBNKw' +
+    'J8uDBFTZQyVARFiUOsiowBXHPX/3bXHzcuntm+AVBLAwQUAAAACAAAACFcwgeV+8UAAABiAQAACQAAAHhsL3MxLnhtbHWQUWrDMAyGr2L8vigJ' +
+    'dIzhuHSMXmDtATxHS0xjO8gi7fHrlBFCad6s3/r0yVb7mx/EhJRcDI2silIKDDa2LnSNPJ+Obx9yr9U10iX1iCxye0iN7JnHT4Bke/QmFXHEkG' +
+    '/+InnDuaQO0kho2gfkB6jL8h28cUFq9ci+DRutKF4FZW1O7Xw4VFJwI10YXMAfppy7pBXrX0N5KVTAWsEcgf1HvraQkZx9AiD7Fmm9SOuNCaZ6' +
+    '5Zu5SVfFTsG0Hgurd8HyYfoOUEsDBBQAAAAIAAAAIVxV0PxnxwAAAGQBAAAJAAAAeGwvczIueG1sdZBRbsIwDIavEuV9uO3DQFMaNDTtAsABQv' +
+    'FotMYpjlfg9qRoqkCCN+e3v3yJzfIcOjUgJx+p1uWs0AqpiXtPh1pvN99vC7205hT5N7WIovI4pVq3Iv0HQGpaDC7NYo+UOz+Rg5N85AOkntHt' +
+    'b1DooCqKdwjOk7bmln05cdZwPCnO2pw2Y/FZaiW19tR5wrVwzn2yRuzOcX4UGhBrYIyg+UdWr5DjnyPxcnlkICsnbzV5q1fe8ply5AY7nxsY7m' +
+    '+Fu5/BtDJ7BVBLAQIUABQAAAAIAAAAIVxZgRyA6wAAAE4CAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQAFAAA' +
+    'AAgAAAAhXPAUwXSiAAAAFAEAAAsAAAAAAAAAAAAAAIABHAEAAF9yZWxzLy5yZWxzUEsBAhQAFAAAAAgAAAAhXHKXsqK0AAAALAEAAA8AAAAAAA' +
+    'AAAAAAAIAB5wEAAHhsL3dvcmtib29rLnhtbFBLAQIUABQAAAAIAAAAIVxzGBW9qQAAAIIBAAAaAAAAAAAAAAAAAACAAcgCAAB4bC9fcmVscy93' +
+    'b3JrYm9vay54bWwucmVsc1BLAQIUABQAAAAIAAAAIVzCB5X7xQAAAGIBAAAJAAAAAAAAAAAAAACAAakDAAB4bC9zMS54bWxQSwECFAAUAAAACA' +
+    'AAACFcVdD8Z8cAAABkAQAACQAAAAAAAAAAAAAAgAGVBAAAeGwvczIueG1sUEsFBgAAAAAGAAYAbQEAAIMFAAAAAA==', 'base64'), 'xlsx');
+
+// two sheets: barcode, price / a1, 1.5 and price, barcode / 2.5, b1
+istReordered () = file(decode(
+    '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', 'base64'), 'xlsx');
+
+testIstXlsSheets 'IMPORT XLS STRICT SHEET ALL takes the columns by the header of every sheet' () {
+    IMPORT XLS HEADER SHEET ALL FROM istMissingOnSecond() TO istBarcode = barcode, istPrice = price;
+    assertEquals(istImported(), 'a1=1.50;b1=77.00', 'without STRICT the header of the first sheet is used');
+
+    TRY {
+        IMPORT XLS HEADER STRICT SHEET ALL FROM istMissingOnSecond() TO istBarcode = barcode, istPrice = price;
+    } CATCH {
+        istError() <- messageCaughtException();
+    }
+    istAssertMissing('price', 'a column missing on the second sheet');
+
+    IMPORT XLS HEADER STRICT SHEET ALL FROM istReordered() TO istBarcode = barcode, istPrice = price;
+    assertEquals(istImported(), 'a1=1.50;b1=2.50', 'another order of columns on the second sheet');
+}

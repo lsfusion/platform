@@ -1,0 +1,15 @@
+MODULE ImportFormStrict;
+
+REQUIRE System;
+
+// STRICT is about the columns named in TO / FIELDS, which IMPORT of a form does not have (#2076)
+importFormStrictPrice = DATA LOCAL INTEGER (INTEGER);
+
+FORM importFormStrict
+    OBJECTS i = INTEGER
+    PROPERTIES(i) importFormStrictPrice
+;
+
+run (FILE f) {
+    IMPORT importFormStrict CSV HEADER STRICT FROM i = f;
+}
