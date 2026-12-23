@@ -4,6 +4,7 @@ import lsfusion.base.BaseUtils;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.form.stat.struct.imports.plain.ImportPlainIterator;
@@ -14,8 +15,8 @@ import java.io.IOException;
 public class ImportTableIterator extends ImportPlainIterator {
     private final JDBCTable rs;
 
-    public ImportTableIterator(ImOrderMap<String, Type> fieldTypes, RawFileData file, String wheres) throws IOException {
-        super(fieldTypes, wheres);
+    public ImportTableIterator(ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, RawFileData file, String wheres) throws IOException {
+        super(fieldTypes, strictFields, wheres);
         this.rs = JDBCTable.deserializeJDBC(file);
         
         finalizeInit();

@@ -6,6 +6,7 @@ import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MOrderExclSet;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.classes.data.DataClass;
@@ -19,8 +20,8 @@ public abstract class ImportMatrixIterator extends ImportPlainIterator {
 
     protected final boolean noHeader;
 
-    public ImportMatrixIterator(final ImOrderMap<String, Type> fieldTypes, String wheres, boolean noHeader) {
-        super(fieldTypes, wheres);
+    public ImportMatrixIterator(final ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres, boolean noHeader) {
+        super(fieldTypes, strictFields, wheres);
 
         this.noHeader = noHeader;
     }
@@ -33,9 +34,7 @@ public abstract class ImportMatrixIterator extends ImportPlainIterator {
             if(!nextRow(false))
                 return SetFact.EMPTYORDER();
 
-            ImOrderSet<String> fields = readHeader();
-            fieldIndexMap = fields.mapOrderValues((int i) -> i);
-            return fields;
+            return readHeader();
         } else {
             ImOrderMap<String, Integer> sourceMap = nameToIndexColumnsMapping;
             fieldIndexMap = sourceMap.getMap();
@@ -43,7 +42,7 @@ public abstract class ImportMatrixIterator extends ImportPlainIterator {
         }
     }
 
-    private ImOrderSet<String> readHeader() {
+    protected ImOrderSet<String> readHeader() { // from the current row
         MOrderExclSet<String> mFields = SetFact.mOrderExclSet();
         int i = 0;
         while(true) {
@@ -62,7 +61,9 @@ public abstract class ImportMatrixIterator extends ImportPlainIterator {
             i++;
             mFields.exclAdd(nameValue);
         }
-        return mFields.immutableOrder();
+        ImOrderSet<String> fields = mFields.immutableOrder();
+        fieldIndexMap = fields.mapOrderValues((int index) -> index);
+        return fields;
     }
 
     public static final DataClass nameClass = StringClass.text;

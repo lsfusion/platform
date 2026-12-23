@@ -5023,6 +5023,8 @@ public class ScriptingLogicsModule extends LogicsModule {
 
         public final Group group;
 
+        public final boolean strict; // import: the column must be in the file
+
         public IntegrationPropUsage(String alias, Boolean literal, LPWithParams lp, Pair<ActionOrProperty, List<String>> inherited) {
             this(alias, literal, lp.getLP(), inherited);
         }
@@ -5032,12 +5034,19 @@ public class ScriptingLogicsModule extends LogicsModule {
         public IntegrationPropUsage(String alias, Boolean literal, LP lp, Pair<ActionOrProperty, List<String>> inherited, Group group) {
             this(alias, literal, lp != null ? (ImOrderSet<P>) lp.listInterfaces : null, inherited, group);
         }
+        public IntegrationPropUsage(String alias, Boolean literal, LP lp, boolean strict) {
+            this(alias, literal, (ImOrderSet<P>) lp.listInterfaces, null, Group.NOGROUP, strict);
+        }
         public IntegrationPropUsage(String alias, Boolean literal, ImOrderSet<P> listInterfaces, Pair<ActionOrProperty, List<String>> inherited, Group group) {
+            this(alias, literal, listInterfaces, inherited, group, false);
+        }
+        private IntegrationPropUsage(String alias, Boolean literal, ImOrderSet<P> listInterfaces, Pair<ActionOrProperty, List<String>> inherited, Group group, boolean strict) {
             this.alias = alias;
             this.literal = literal != null && literal;
             this.listInterfaces = listInterfaces;
             this.inherited = inherited;
             this.group = group;
+            this.strict = strict;
         }
     }
 
@@ -5401,7 +5410,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     public LAWithParams addScriptedImportAction(FormIntegrationType format, LPWithParams fileProp, List<String> ids, List<Boolean> literals, List<NamedPropertyUsage> propUsages,
                                                 List<Boolean> nulls, LAWithParams doAction, LAWithParams elseAction, List<TypedParameter> context, List<TypedParameter> newContext,
                                                 NamedPropertyUsage wherePropertyUsage, LPWithParams sheet, boolean sheetAll, LPWithParams separator, boolean noHeader, boolean noEscape,
-                                                LPWithParams charset, LPWithParams root, List<TypedParameter> fieldParams, List<String> toParamClasses, boolean attr,
+                                                boolean strict, LPWithParams charset, LPWithParams root, List<TypedParameter> fieldParams, List<String> toParamClasses, boolean attr,
                                                 LPWithParams whereProp, LPWithParams memoProp) throws ScriptingErrorLog.SemanticErrorException {
 
         if(fileProp == null)
@@ -5424,7 +5433,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             props = findLPsForImport(propUsages, paramClasses);
         }
 
-        ImList<IntegrationPropUsage> exPropUsages = ListFact.toList(props.size(), i -> new IntegrationPropUsage(ids.get(i), literals.get(i), props.get(i), null));
+        ImList<IntegrationPropUsage> exPropUsages = ListFact.toList(props.size(), i -> new IntegrationPropUsage(ids.get(i), literals.get(i), props.get(i), strict && ids.get(i) != null)); // without id the column is always determined by the name / order
 
         boolean noParams = paramClasses.isEmpty();
 
@@ -5474,7 +5483,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public LAWithParams addScriptedImportFormAction(FormIntegrationType format, List<TypedParameter> context, LPWithParams fileProp, OrderedMap<GroupObjectEntity, LPWithParams> fileProps,
-                                                    FormEntity formEntity, LPWithParams sheet, boolean sheetAll, boolean noHeader, boolean noEscape, boolean attr, LPWithParams charset, LPWithParams separator,
+                                                    FormEntity formEntity, LPWithParams sheet, boolean sheetAll, boolean noHeader, boolean noEscape, boolean strict, boolean attr, LPWithParams charset, LPWithParams separator,
                                                     LPWithParams rootProp, LPWithParams whereProp, LPWithParams memoProp) throws ScriptingErrorLog.SemanticErrorException {
         format = adjustImportFormatFromFileType(format, fileProp, fileProps, context);
 
@@ -5505,6 +5514,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         boolean hasRoot = rootProp != null;
         boolean hasWhere = whereProp != null;
 
+        if(strict)
+            errLog.emitSimpleError(parser, "IMPORT form with STRICT not supported");
         if(attr)
             errLog.emitSimpleError(parser, "IMPORT form with ATTR not supported");
         if(hasWhere)

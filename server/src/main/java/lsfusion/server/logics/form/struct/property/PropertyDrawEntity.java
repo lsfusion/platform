@@ -216,6 +216,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
     private final NFProperty<Group> group = NFFact.property();
     private final NFProperty<Boolean> attr = NFFact.property();
+    private final NFProperty<Boolean> strict = NFFact.property(); // import: the column must be in the file
     private final NFProperty<Boolean> extNull = NFFact.property();
 
     // for pivoting
@@ -248,6 +249,14 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     }
     public void setAttr(boolean attr, Version version) {
         this.attr.set(attr, version);
+    }
+
+    public boolean isStrict() {
+        Boolean value = strict.get();
+        return value != null && value;
+    }
+    public void setStrict(boolean strict, Version version) {
+        this.strict.set(strict, version);
     }
 
     // whether the form gives the property a view of its own, the platform's - the standard one (NOCUSTOM) or a CUSTOM
@@ -1527,6 +1536,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
 
         mapping.sets(group, src.group);
         mapping.sets(attr, src.attr);
+        mapping.sets(strict, src.strict);
         mapping.sets(extNull, src.extNull);
 
         mapping.sets(formula, src.formula);

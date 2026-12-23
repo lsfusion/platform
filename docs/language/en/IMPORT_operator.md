@@ -17,10 +17,10 @@ IMPORT formName [importFormat] [FROM (fileExpr | groupId1 = fileExpr1 [, ..., gr
 ```
 JSON [ROOT rootExpr] [WHERE whereExpr] [CHARSET charsetExpr]
 XML [ROOT rootExpr] [ATTR] [WHERE whereExpr] [CHARSET charsetExpr]
-CSV [separatorExpr] [HEADER | NOHEADER] [ESCAPE | NOESCAPE] [WHERE whereExpr] [CHARSET charsetExpr]
-XLS [HEADER | NOHEADER] [SHEET (sheetExpr | ALL)] [WHERE whereExpr]
-DBF [MEMO memoExpr] [WHERE whereExpr] [CHARSET charsetExpr]
-TABLE [WHERE whereExpr]
+CSV [separatorExpr] [HEADER | NOHEADER] [ESCAPE | NOESCAPE] [STRICT] [WHERE whereExpr] [CHARSET charsetExpr]
+XLS [HEADER | NOHEADER] [STRICT] [SHEET (sheetExpr | ALL)] [WHERE whereExpr]
+DBF [STRICT] [MEMO memoExpr] [WHERE whereExpr] [CHARSET charsetExpr]
+TABLE [STRICT] [WHERE whereExpr]
 ```
 
 `importDestination` can be specified by one of the following options:
@@ -95,6 +95,12 @@ The first passed file is used to automatically determine a flat file format by i
 
     Keyword specifying the presence (`ESCAPE`) or absence (`NOESCAPE`) of escaping for special characters (`\r`, `\n`, `"` (double quotes)) and the specified delimiter `separatorExpr` in a **CSV** file. It makes sense to use `NOESCAPE` only in cases where the specified delimiter is guaranteed not to occur in the data. The default is `ESCAPE`.
 
+- `STRICT`
+
+    Keyword. If specified, the platform throws an error when a column whose ID is explicitly specified in the `TO` or `FIELDS` block is not found in the file. If not specified, another column is used instead of the missing one (see the description of `columnId1, ..., columnIdN`). Only applicable for import from flat formats (**CSV**, **XLS**, **DBF**, **TABLE**), and not supported when importing a form.
+
+    In the `FIELDS` block a column ID is always specified, so all the columns of this block must be in the file. When using the `NOHEADER` option, only an ID that is not a column name (`A`, `B`, ...) results in an error, and the value of a column that is absent from the file is still considered to be `NULL`. When importing all the sheets of an Excel file (`SHEET ALL`) with the `HEADER` option, if at least one column ID is specified, the columns are determined and checked by the header of each sheet; otherwise, and without `STRICT`, they are determined by the header of the first sheet.
+
 - `SHEET (sheetExpr | ALL)`
 
     An option specifying the import of a specific sheet from an Excel file. If the option is not specified, then sheet number `1` is taken.
@@ -151,7 +157,7 @@ The first passed file is used to automatically determine a flat file format by i
 
 - `columnId1, ..., columnIdN`
 
-    A list of column IDs in the source file from which data will be imported to the corresponding property. Each element of the list is specified either by a simple ID or by a string literal. When the ID of a nonexistent column is specified, or in the absence of an ID, the column corresponding to the property is the column that follows the column specified for the previous property in the list, or the first if the first property is specified. For **DBF** files, column IDs are case-insensitive. 
+    A list of column IDs in the source file from which data will be imported to the corresponding property. Each element of the list is specified either by a simple ID or by a string literal. When the ID of a nonexistent column is specified, or in the absence of an ID, the column corresponding to the property is the column that follows the column specified for the previous property in the list, or the first if the first property is specified. With the `STRICT` option, specifying the ID of a nonexistent column results in an error, while in the absence of an ID the column is determined the same way as without this option. For **DBF** files, column IDs are case-insensitive. 
 
 - `whereId`
 

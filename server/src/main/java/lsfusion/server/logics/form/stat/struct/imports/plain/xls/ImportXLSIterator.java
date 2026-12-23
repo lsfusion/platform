@@ -4,6 +4,7 @@ import com.github.pjfanning.xlsx.StreamingReader;
 import com.github.pjfanning.xlsx.exceptions.NotSupportedException;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.classes.data.ParseException;
@@ -29,8 +30,8 @@ public class ImportXLSIterator extends ImportMatrixIterator {
     private Integer lastSheet;
     private boolean sheetAll;
     
-    public ImportXLSIterator(ImOrderMap<String, Type> fieldTypes, RawFileData file, boolean xlsx, String wheres, boolean noHeader, Integer singleSheetIndex) throws IOException {
-        super(fieldTypes, wheres, noHeader);
+    public ImportXLSIterator(ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, RawFileData file, boolean xlsx, String wheres, boolean noHeader, Integer singleSheetIndex) throws IOException {
+        super(fieldTypes, strictFields, wheres, noHeader);
 
         int minSize = Settings.get().getMinSizeForExcelStreamingReader();
         useStreamingReader = xlsx && minSize >= 0 && file.getLength() >= minSize;
@@ -89,8 +90,11 @@ public class ImportXLSIterator extends ImportMatrixIterator {
                 boolean skipHeader = !noHeader && sheet != null && sheetAll;
                 if (!nextSheet()) return false;
                 rowIterator = sheet.rowIterator();
-                if(skipHeader)
-                    rowIterator.next();
+                if(skipHeader) {
+                    row = rowIterator.next();
+                    if(!strictFields.isEmpty()) // the columns must be on every sheet, not only on the first one
+                        initMapping(readHeader());
+                }
 
                 if (useStreamingReader) firstRow = true;
 

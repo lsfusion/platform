@@ -2,6 +2,7 @@ package lsfusion.server.logics.form.stat.struct.imports.plain.csv;
 
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.interop.session.ExternalUtils;
 import lsfusion.server.data.type.Type;
@@ -28,9 +29,9 @@ public class ImportCSVAction extends ImportPlainAction<ImportCSVIterator> {
     }
 
     @Override
-    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
+    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
         String separator = separatorInterface != null ? (String) context.getKeyObject(separatorInterface) : null;
-        return new ImportCSVIterator(fieldTypes, file, getCharset(context), wheres, noHeader, noEscape, separator != null ? separator : ExternalUtils.defaultCSVSeparator);
+        return new ImportCSVIterator(fieldTypes, strictFields, file, getCharset(context), wheres, noHeader, noEscape, separator != null ? separator : ExternalUtils.defaultCSVSeparator);
     }
 
     protected boolean indexBased() {

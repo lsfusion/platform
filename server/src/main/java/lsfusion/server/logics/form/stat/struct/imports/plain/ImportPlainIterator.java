@@ -5,6 +5,7 @@ import lsfusion.base.Pair;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.mapvalue.ImOrderValueMap;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.classes.data.integral.NumericClass;
@@ -18,12 +19,14 @@ import java.text.ParseException;
 
 public abstract class ImportPlainIterator extends ImportIterator {
 
-    protected ImOrderMap<String, Type> fieldTypes; // required, order is needed only in finalizeInit to build mapping
+    protected ImOrderMap<String, Type> fieldTypes; // required, order is needed only in initMapping
+    protected final ImSet<String> strictFields; // fields that must be in the file, for the others the next column is used
     protected ImMap<String, String> mapping; // required - actual
 
-    public ImportPlainIterator(ImOrderMap<String, Type> fieldTypes, String wheres) {
+    public ImportPlainIterator(ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres) {
         super(wheres);
         this.fieldTypes = fieldTypes;
+        this.strictFields = strictFields;
     }
     
     private static Pair<String, Integer> findActualField(String field, ImOrderSet<String> fileFields, boolean isCI) {
@@ -55,13 +58,19 @@ public abstract class ImportPlainIterator extends ImportIterator {
     }
     
     protected void finalizeInit() throws IOException {
-        ImOrderSet<String> fileFields = readFields();
-        boolean fieldCI = isFieldCI();
-
-        mapping = getRequiredActualMap(fileFields, fieldTypes, fieldCI);
+        try {
+            initMapping(readFields());
+        } catch (Throwable t) { // it is called from the constructor, so there will be nobody to release the iterator
+            release();
+            throw t;
+        }
     }
 
-    public static ImMap<String, String> getRequiredActualMap(ImOrderSet<String> actualFields, ImOrderMap<String, Type> requiredFieldTypes, boolean fieldCI) {
+    protected void initMapping(ImOrderSet<String> fileFields) {
+        mapping = getRequiredActualMap(fileFields, fieldTypes, strictFields, isFieldCI());
+    }
+
+    public static ImMap<String, String> getRequiredActualMap(ImOrderSet<String> actualFields, ImOrderMap<String, Type> requiredFieldTypes, ImSet<String> strictFields, boolean fieldCI) {
         int f = 0;
         ImOrderSet<String> keys = requiredFieldTypes.keyOrderSet();
         ImOrderValueMap<String, String> mMapping = keys.mapItOrderValues();
@@ -75,7 +84,7 @@ public abstract class ImportPlainIterator extends ImportIterator {
                 if (actual != null) {
                     actualField = actual.first;
                     f = actual.second;
-                } else if (f < actualFields.size()) {
+                } else if (f < actualFields.size() && !strictFields.contains(field)) {
                     actualField = actualFields.get(f);
                 } else {
                     throw new RuntimeException("IMPORT error: field " + field + " doesn't exist in file");

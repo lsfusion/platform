@@ -3,6 +3,7 @@ package lsfusion.server.logics.form.stat.struct.imports.plain.xls;
 import lsfusion.base.FileUtils;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
@@ -30,7 +31,7 @@ public class ImportXLSAction extends ImportPlainAction<ImportXLSIterator> {
     }
 
     @Override
-    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
+    public ImportPlainIterator getIterator(RawFileData file, ImOrderMap<String, Type> fieldTypes, ImSet<String> strictFields, String wheres, ExecutionContext<PropertyInterface> context) throws IOException {
         Integer singleSheetIndex = null;
         if(!sheetAll) {
             if(sheetInterface != null) {
@@ -41,6 +42,6 @@ public class ImportXLSAction extends ImportPlainAction<ImportXLSIterator> {
             if(singleSheetIndex == null)
                 singleSheetIndex = 0;
         }
-        return new ImportXLSIterator(fieldTypes, file, FileUtils.isZip(file.getBytes()), wheres, noHeader, singleSheetIndex);
+        return new ImportXLSIterator(fieldTypes, strictFields, file, FileUtils.isZip(file.getBytes()), wheres, noHeader, singleSheetIndex);
     }
 }
