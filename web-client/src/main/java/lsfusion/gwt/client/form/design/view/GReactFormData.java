@@ -4263,18 +4263,20 @@ public class GReactFormData {
     private static JavaScriptObject getNamedColumn(JavaScriptObject target) {
         return isJSString(target) ? null : getOwnField(target, COLUMN);
     }
-    // the column a call names, whoever draws the rows: its property - the group's one property of the name, as a state
-    // names one (readOneProperty) -, by the name itself, or by {property, column}, which a property grouped in COLUMNS
-    // has to be named by, its `column` named as a row is (readColumn); one the user can move to
+    // the column a call names, whoever draws the rows, one the user can move to: by the name itself, the first one of a
+    // property of that name not grouped in COLUMNS; by {property, column}, one of a property grouped so - the group's one
+    // property of the name, as a state names one (readOneProperty) -, its `column` named as a row is (readColumn)
     private int readGridColumn(String errorPrefix, GGroupObject group, GGridSelectionController grid, JavaScriptObject target) {
         String name = readColumnName(errorPrefix, target, "a column");
-        GPropertyDraw property = readOneProperty(form, errorPrefix, group, name);
         JavaScriptObject column = getNamedColumn(target);
-        if (property != null && property.hasColumnGroupObjects() != GwtClientUtils.isUndefinedOrNull(column)) {
-            Predicate<GGroupObjectValue> isColumn = property.hasColumnGroupObjects() ? readColumn(property, column, form) : null;
-            for (int i = 0, size = grid.getColumnCount(); i < size; i++)
-                if (grid.getProperty(i) == property && grid.isFocusable(i) && (isColumn == null || isColumn.test(grid.getColumnKey(i))))
-                    return i;
+        boolean inColumns = !GwtClientUtils.isUndefinedOrNull(column);
+        GPropertyDraw named = inColumns ? readOneProperty(form, errorPrefix, group, name) : null;
+        Predicate<GGroupObjectValue> isColumn = named != null ? readColumn(named, column, form) : null;
+        for (int i = 0, size = grid.getColumnCount(); i < size; i++) {
+            GPropertyDraw property = grid.getProperty(i);
+            if (name.equals(property.integrationSID) && property.hasColumnGroupObjects() == inColumns && grid.isFocusable(i)
+                    && (isColumn == null || isColumn.test(grid.getColumnKey(i))))
+                return i;
         }
         throw refusal(errorPrefix + "'" + name + "' is no column of '" + group.getSID() + "' to make current: a property or action drawn in its rows"
                 + " now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now");

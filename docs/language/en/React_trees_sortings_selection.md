@@ -360,8 +360,8 @@ The selection is the view's that draws the rows. Another container changes it th
 `selectAll('<group>')` ([across containers](Form_and_navigator_controllers.md#across-containers)).
 
 Where the platform's table draws the rows, the same calls change the table's own selection: a column is made current where the table shows it now and lets the user move to it.
-A name shared by two properties of the group is refused. Give the properties explicit EXTIDs.
-For a property grouped in columns, pass `{property, column}` with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes).
+If several properties of the group share the name, the first such column is taken.
+For a property grouped in columns, pass `{property, column}` with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes). A name shared by two properties of the group is refused there. Give the properties explicit EXTIDs.
 
 While the table shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused,
 as they are for a group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.

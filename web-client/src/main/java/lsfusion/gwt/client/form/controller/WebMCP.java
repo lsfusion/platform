@@ -717,7 +717,7 @@ public class WebMCP {
             expandTree: { takes: ['tree'],
                 does: "Open the tree from the current node's group down." },
             changeColumn: { takes: ['group', 'column', 'options'], optional: ['options'],
-                does: "Make `column`, a property of the group's rows named as beside `group`, the current column of its grid - one it shows that the user can move to; a name two properties of the group carry is refused - give them explicit EXTIDs. Of a property grouped in columns (`COLUMNS`) `column` is `{property, column}`, the inner `column` as in **Columns.** `options.selection`: `start` (the default) selects it alone, `extend` the columns up to it, `keep` leaves them." },
+                does: "Make `column`, a property of the group's rows named as beside `group`, the current column of its grid - the first of that name it shows that the user can move to. Of a property grouped in columns (`COLUMNS`) `column` is `{property, column}` - refused where two properties of the group carry the name: give them explicit EXTIDs -, the inner `column` as in **Columns.** `options.selection`: `start` (the default) selects it alone, `extend` the columns up to it, `keep` leaves them." },
             selectAll: { takes: ['group'],
                 does: "Select every row and every column of the group's grid." },
             copy: { alone: true, takes: ['group'],
