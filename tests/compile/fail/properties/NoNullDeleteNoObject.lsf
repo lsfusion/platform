@@ -1,0 +1,14 @@
+MODULE NoNullDeleteNoObject;
+
+REQUIRE System;
+
+// NONULL DELETE deletes the object the property has become NULL for, so a property it cannot tell that object for - of
+// several parameters, of none, of a built-in class, of a class nothing gives - is reported at load: nothing was deleted,
+// without a word, and the NULL was refused, as with no DELETE (the last of them failed with an AssertionError)
+CLASS Item;
+CLASS Stock;
+
+ofItemAndStock = DATA INTEGER (Item, Stock) NONULL DELETE;
+ofNothing = DATA INTEGER () NONULL DELETE;
+ofNumber = DATA INTEGER (INTEGER) NONULL DELETE;
+ofAnything (a) = 1 NONULL DELETE;

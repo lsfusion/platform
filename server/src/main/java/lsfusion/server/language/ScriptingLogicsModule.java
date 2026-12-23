@@ -1453,6 +1453,8 @@ public class ScriptingLogicsModule extends LogicsModule {
         BooleanDebug notNull = ps.notNull;
         if (notNull != null) {
             BooleanDebug notNullResolve = ps.notNullResolve;
+            if (notNullResolve != null)
+                checks.checkNotNullDelete(property, name);
             Event notNullEvent = ps.notNullEvent;
             Event notNullResolveEvent = ps.notNullResolveEvent;
             setNotNull(property.property, notNull.debugPoint,

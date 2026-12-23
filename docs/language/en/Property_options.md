@@ -121,7 +121,7 @@ annotationSetting
 
     - `DELETE`
 
-        Keyword that, if specified, then when the property becomes `NULL`, objects that are property arguments will be deleted.
+        Keyword. If specified, then when the value of the property changes to `NULL`, the object that is the argument of the property is deleted. `DELETE` can be specified only for a property with one parameter of a [custom class](../paradigm/User_classes.md).
 
     - `eventClause`
 

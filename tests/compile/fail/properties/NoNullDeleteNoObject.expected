@@ -1,0 +1,4 @@
+NONULL DELETE cannot be specified for property 'ofItemAndStock': it deletes the object the property becomes NULL for, so the property should have exactly one parameter, of a custom class
+NONULL DELETE cannot be specified for property 'ofNothing': it deletes the object the property becomes NULL for, so the property should have exactly one parameter, of a custom class
+NONULL DELETE cannot be specified for property 'ofNumber': it deletes the object the property becomes NULL for, so the property should have exactly one parameter, of a custom class
+NONULL DELETE cannot be specified for property 'ofAnything': it deletes the object the property becomes NULL for, so the property should have exactly one parameter, of a custom class

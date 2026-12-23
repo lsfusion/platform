@@ -503,6 +503,14 @@ public class ScriptingLogicsModuleChecks {
         }
     }
 
+    // the object to delete is the one the property becomes NULL for, and only a single parameter of a custom class gives it
+    public void checkNotNullDelete(LP<?> property, String propName) throws ScriptingErrorLog.SemanticErrorException {
+        ValueClass[] paramClasses = property.getInterfaceClasses(ClassType.logPolicy);
+        if (paramClasses.length != 1 || !(paramClasses[0] instanceof CustomClass)) {
+            errLog.emitNotNullDeleteError(parser, propName);
+        }
+    }
+
     public void checkSessionProperty(LP<?> lp) throws ScriptingErrorLog.SemanticErrorException {
         if (!(lp.property instanceof SessionDataProperty)) {
             errLog.emitNotSessionOrLocalPropertyError(parser, lp.property.getScript());

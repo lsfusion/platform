@@ -630,6 +630,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("built-in class '%s' cannot be used in AGGR operator", className));
     }
 
+    public void emitNotNullDeleteError(ScriptParser parser, String propertyName) throws SemanticErrorException {
+        emitSimpleError(parser, format("NONULL DELETE cannot be specified for property '%s': it deletes the object the property becomes NULL for, so the property should have exactly one parameter, of a custom class", propertyName));
+    }
+
     public void emitDeconcatIndexError(ScriptParser parser, int index, int size) throws SemanticErrorException {
         if (index == 0) {
             emitSimpleError(parser, format("wrong index '%d', indices are one-based", index));

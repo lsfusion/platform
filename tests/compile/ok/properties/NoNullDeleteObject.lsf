@@ -1,0 +1,21 @@
+MODULE NoNullDeleteObject;
+
+REQUIRE System;
+
+// NONULL DELETE is refused for a property it cannot tell the object to delete for (compile/fail/properties/
+// NoNullDeleteNoObject), and is taken for any property of one parameter of a custom class : data, abstract, materialized,
+// of a class with static objects, of Object, of a class only the expression gives
+
+CLASS ABSTRACT Document;
+CLASS Order : Document;
+CLASS Line;
+CLASS Status { opened, closed }
+
+order = DATA Order (Line) NONULL DELETE;
+quantity = DATA INTEGER (Line) NONULL AFTER order DELETE;
+number = ABSTRACT INTEGER (Document) NONULL DELETE;
+number (Order o) += 1 IF o IS Order;
+total (Order o) = GROUP SUM quantity(Line l) BY order(l) MATERIALIZED NONULL DELETE;
+color = DATA STRING (Status) NONULL DELETE;
+mark = DATA INTEGER (Object) NONULL DELETE;
+quantityOrZero (l) = OVERRIDE quantity(l), 0 NONULL DELETE;
