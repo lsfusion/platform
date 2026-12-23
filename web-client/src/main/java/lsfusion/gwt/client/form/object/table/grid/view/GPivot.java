@@ -164,7 +164,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
                 // until the group mode first changes the group is pending, and the order has no values yet; they go by
                 // the order's type, since checkLastValue compares them by < and >, which would take 10 before 9 as text
                 for (int j = 0; j < property.lastReaders.size(); j++) {
-                    PValue lastValue = attributes.get(property, property.lastReaders.get(j), fullKey);
+                    PValue lastValue = attributes.get(property.lastReaders.get(j), fullKey);
                     rowValues.push(lastValue != null ? convertToJSValue(property.lastReaders.get(j).type, null, false, lastValue) : null);
                 }
             }

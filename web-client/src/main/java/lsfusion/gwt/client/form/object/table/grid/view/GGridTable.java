@@ -689,16 +689,14 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         return result;
     }
 
+    @Override
     public void removeProperty(GPropertyDraw property) {
+        super.removeProperty(property);
+
         int index = properties.indexOf(property);
         properties.remove(index);
 
-        values.remove(property);
-        loadings.remove(property);
-        attributes.remove(property);
         columnKeys.remove(property);
-
-        columnsUpdated = true;
     }
 
     @Override

@@ -98,17 +98,15 @@ public class GTreeTable extends GGridPropertyTable<GTreeGridRecord, GTreeGroup, 
         return treeGroup.groups.size() > 0 ? treeGroup.groups.get(treeGroup.groups.size() - 1) : null;
     }
 
+    @Override
     public void removeProperty(GPropertyDraw property) {
+        super.removeProperty(property);
+
         dataUpdated = true;
 
-        values.remove(property);
-        loadings.remove(property);
-        attributes.remove(property);
         int index = tree.removeProperty(property);
         if(index > -1) // we need only last group, just like everywhere
             removeColumn(index);
-
-        columnsUpdated = true;
     }
 
     public boolean containsProperty(GPropertyDraw property) {

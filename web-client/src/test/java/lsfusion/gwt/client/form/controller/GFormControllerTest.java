@@ -10590,17 +10590,19 @@ public class GFormControllerTest extends GWTTestCase {
         property.propertyFormName = name; property.groupObject = group; property.isList = true;
         property.valueType = GIntegerType.instance; property.valueWidth = 80; property.valueHeight = 20;
         property.valueAlignmentHorz = GFlexAlignment.END; property.valueAlignmentVert = GFlexAlignment.CENTER;
-        property.loadingReader = new GLoadingReader(id, group != null ? group.ID : -1); // as the server gives every one
-        property.pendingReader = new GPendingReader(id, group != null ? group.ID : -1);
+        attributeReaders(property, group != null ? group.ID : -1);
         property.interfacesCaptions = new String[0]; property.interfacesTypes = new GClass[0]; // and its objects, none here
         form.propertyDraws.add(property);
         return property;
     }
 
-    // ... and the readers of the attributes the server gives every property, by which the platform's grid reads each
-    // cell once the property has any attribute (GGridPropertyTable.updateData)
+    // ... and its readers, as the server gives every property all of them: whoever draws it asks its values by each
+    // (GPropertyReaderValues)
     private static void attributeReaders(GPropertyDraw property, int groupID) {
         int id = property.ID;
+        property.loadingReader = new GLoadingReader(id, groupID);
+        property.pendingReader = new GPendingReader(id, groupID);
+        property.showIfReader = new GShowIfReader(id, groupID);
         property.captionReader = new GCaptionReader(id, groupID);
         property.footerReader = new GFooterReader(id, groupID);
         property.readOnlyReader = new GReadOnlyReader(id, groupID);
@@ -10621,6 +10623,9 @@ public class GFormControllerTest extends GWTTestCase {
         property.tooltipReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.TOOLTIP);
         property.valueTooltipReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.VALUETOOLTIP);
         property.propertyCustomOptionsReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.PROPERTY_CUSTOM_OPTIONS);
+        property.changeKeyReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.CHANGEKEY);
+        property.changeMouseReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.CHANGEMOUSE);
+        property.defaultValueReader = new GExtraPropReader(id, groupID, GFormChanges.GPropertyReadType.DEFAULTVALUE);
     }
 
     // ... and the count the server gives a list group for its pivot (FormEntity.initDefaultGroupElements): a column of

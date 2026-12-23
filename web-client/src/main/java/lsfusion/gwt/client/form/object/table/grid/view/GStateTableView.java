@@ -19,10 +19,10 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
 import lsfusion.gwt.client.form.object.table.grid.user.design.GGroupObjectUserPreferences;
-import lsfusion.gwt.client.form.object.table.view.GPropertyReaderValues;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
+import lsfusion.gwt.client.form.property.GPropertyReaderValues;
 import lsfusion.gwt.client.form.property.JSValueConverter;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
@@ -54,7 +54,7 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public boolean checkShowIf(GPropertyDraw property, GGroupObjectValue columnKey) {
-        NativeHashMap<GGroupObjectValue, PValue> propertyShowIfs = attributes.get(property, property.showIfReader);
+        NativeHashMap<GGroupObjectValue, PValue> propertyShowIfs = attributes.get(property.showIfReader);
         return propertyShowIfs != null && propertyShowIfs.get(columnKey) == null;
     }
 
@@ -137,7 +137,7 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public void updateAttribute(GPropertyDraw property, GExtraPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributes.put(property, reader, values);
+        attributes.put(reader, values);
 
         dataUpdated = true;
     }
@@ -152,7 +152,7 @@ public abstract class GStateTableView extends GPagedListView {
         properties.remove(index);
         columnKeys.remove(index);
         values.remove(index);
-        attributes.remove(property);
+        attributes.removeExtraReaders(property);
 
         dataUpdated = true;
     }
@@ -287,7 +287,7 @@ public abstract class GStateTableView extends GPagedListView {
         values.get(properties.indexOf(property)).put(fullKey, value);
     }
     public PValue getAttribute(GPropertyDraw property, GPropertyReader reader, GGroupObjectValue key) {
-        return attributes.get(property, reader, key);
+        return attributes.get(reader, key);
     }
 
     protected boolean isReadOnly(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey, boolean rendered) {
@@ -298,59 +298,59 @@ public abstract class GStateTableView extends GPagedListView {
         if(rendered && !property.hasExternalChangeActionForRendering(RendererType.SIMPLE))
             return true;
 
-        return PValue.getBooleanValue(attributes.get(property, property.readOnlyReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getBooleanValue(attributes.get(property.readOnlyReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getCellGridElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return PValue.getClassStringValue(attributes.get(property, property.gridElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getClassStringValue(attributes.get(property.gridElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getCellValueElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return PValue.getClassStringValue(attributes.get(property, property.valueElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getClassStringValue(attributes.get(property.valueElementClassReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getCaption(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return property.getCaption(attributes.get(property, property.captionReader), columnKey);
+        return property.getCaption(attributes.get(property.captionReader), columnKey);
     }
 
     protected String getCaptionElementClass(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return PValue.getClassStringValue(attributes.get(property, property.captionElementClassReader, columnKey));
+        return PValue.getClassStringValue(attributes.get(property.captionElementClassReader, columnKey));
     }
 
     protected PValue getCellFont(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.fontReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.fontReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellBackground(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.backgroundReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.backgroundReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellPlaceholder(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.placeholderReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.placeholderReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellPattern(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.patternReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.patternReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellRegexp(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.regexpReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.regexpReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellRegexpMessage(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.regexpMessageReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.regexpMessageReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellTooltip(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.tooltipReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.tooltipReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellValueTooltip(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.valueTooltipReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.valueTooltipReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected PValue getCellPropertyCustomOptions(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return attributes.get(property, property.propertyCustomOptionsReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
+        return attributes.get(property.propertyCustomOptionsReader, GGroupObjectValue.getFullKey(rowKey, columnKey));
     }
 
     protected String getGridElementClass(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
@@ -406,15 +406,15 @@ public abstract class GStateTableView extends GPagedListView {
     }
 
     protected String getChangeKey(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return PValue.getStringValue(attributes.get(property, property.changeKeyReader, columnKey));
+        return PValue.getStringValue(attributes.get(property.changeKeyReader, columnKey));
     }
 
     protected String getChangeMouse(GPropertyDraw property, GGroupObjectValue columnKey) {
-        return PValue.getStringValue(attributes.get(property, property.changeMouseReader, columnKey));
+        return PValue.getStringValue(attributes.get(property.changeMouseReader, columnKey));
     }
 
     protected String getCellForeground(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
-        return PValue.getColorStringValue(attributes.get(property, property.foregroundReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
+        return PValue.getColorStringValue(attributes.get(property.foregroundReader, GGroupObjectValue.getFullKey(rowKey, columnKey)));
     }
 
     protected String getForeground(GPropertyDraw property, GGroupObjectValue rowKey, GGroupObjectValue columnKey) {
