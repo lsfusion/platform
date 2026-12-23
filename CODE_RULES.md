@@ -44,8 +44,8 @@ All code:
 - **C5** Override the step that varies: no override calls `super` with other arguments.
 - **H1** Comments say why.
 
-Server: **V1** Concurrency by the collections' own operations. **V2** Hot and parallel paths keep master's cost.
-**V3** One power, one check.
+Server: **V1** Concurrency by the collections' own operations. **V2** Hot and parallel paths keep master's cost; the
+change, not each read, pays for a cache. **V3** One power, one check.
 
 Web client: **W1** The form controller's patterns. **W2** The desktop client and the grid's user preferences follow,
 never lead.
@@ -165,14 +165,18 @@ Fewer calls, above all of methods whose meaning is not obvious at the call — n
 their length: a one-line method that makes a property counts in full; a getter, a collection's operation or a format,
 plain where it is called, hardly counts.
 
-- Branches that call the same method compute its arguments and make one call after them. Loops over the same items, or
-  that together walk the items of one job, are one loop — where the order of their effects allows.
+- Branches that differ only in the arguments of a call compute them and make one call after them; where the same
+  condition also picks what comes before the call and what is done with its result, the branches are written whole under
+  one `if`, not as the same conditional repeated in each line. Loops over the same items, or that together walk the
+  items of one job, are one loop — where the order of their effects allows.
 - Statements that always go together live in one method. A step every caller or overload repeats goes into the callee;
   a check repeated in sibling paths moves up to where they meet; a question asked in several places is one predicate —
   a boolean twin of a throwing check calls the check (as `canEvaluate` calls `checkAPIAccess`).
-- A method is extracted for a name — a whole unit, an index computation, a predicate —, not to move a few lines out of
-  their only caller; a helper that only forwards arguments or lambdas is inlined.
-- A value used twice is computed once, into a local (`Version version = getVersion();`).
+- A method is extracted for a name — a whole unit, an index computation, a predicate, the part of a general method that
+  does one feature's work —, not to move a few lines out of their only caller; a helper that only forwards arguments or
+  lambdas is inlined.
+- A value used twice is computed once, into a local (`Version version = getVersion();`). A lambda does not write out of
+  itself, through a `Result` or an array, where its return value, or a plain loop in its place, would do.
 
 Merge or extract only where the code reads better for it. Widely reused utilities (collections, formatting,
 infrastructure) stay, even where one only forwards: coupling to them is cheap.
@@ -182,7 +186,8 @@ not; a reader stops at each call whose meaning is not obvious, however short the
 
 *Example:* `d66136d621` — two `LinkedHashMap` registries walked by two loops at each step
 (`for (… : gridControllers.values()) …; for (… : treeControllers.values()) …`) became one registry walked once
-(`tableControllers.foreachValue(table -> table.update(requestIndex, fc))`).
+(`tableControllers.foreachValue(table -> table.update(requestIndex, fc))`). `2348c8dc3c` — a tool's call and the
+controller's own, told apart by `mcp ? … : …` in three lines, became the two branches of one `if`.
 
 ### G2. Hand a method the finished thing
 
@@ -227,14 +232,15 @@ element; it is not decided from outside, at each place that uses it.
 
 - In Java, behaviour that differs by kind across several operations is a kind — a subclass, or an implementation
   chosen once where the object is made and then called polymorphically —, not a boolean that steers, a null-or-not
-  mode, a sentinel value (`-1`), a table of closures, or an `instanceof` / `if (react)` fork at each call site.
+  mode, a sentinel value (`-1`), a table of closures, an `instanceof` / `if (react)` fork at each call site, or a call
+  to one kind's object in a step every kind goes through (that step is a hook, overridden by the kinds it concerns: C5).
 - In lsFusion, behaviour particular to some actions, properties or forms is declared on them — an annotation such as
   `@@api`, an option — and read from that declaration, not listed by name in Java or inferred from an incidental
   detail of theirs.
 
 An independent option (whether a select shows HTML), a state an element passes through apart from what it is (S2), a
 decision one operation makes, or a plain nullable reference ("whose, if any") stays a flag, a branch or a value: no
-class per value.
+class per value. Flags that together choose one of several outcomes are one enum, its values named by the outcomes.
 
 *Why:* a decision made outside the element is repeated at every site and visible at none: a flag makes every method
 branch on it and lets an operation exist for a kind it means nothing to; a list of names is a special case nobody
@@ -246,7 +252,10 @@ master an entry's kind is chosen once, where the entry is made (`4ffbac064f`, `0
 `Platform…Entry` —, and the platform's part is the `Platform` kind's own call. `f25ea7e2eb` → `b213cf1875` — the
 names a client may run, kept in `RemoteNavigator`'s `CLIENT_ACTIONS`, became `@@api` on the actions themselves in
 `SystemEvents.lsf` (`onClientStartedApply`, `toggleLogsPinMode`), which then go through the gate every API action
-goes through.
+goes through. `8e32ff15dc` — resetting a window's size calls `resetWindowSize()`, which `WindowLayout` declares for
+every element, on each child, where it tested the child for one class and cast it. `fa003e0d5a` — which options a
+selection reads is one `SelectOptions` (`ALL`, `SELECTED`, `ALL_OR_SELECTED`, `ALL_OR_NONE`); a first version added a
+second boolean beside a `Boolean` whose null left the choice to the count.
 
 ### S2. Keep state minimal
 
@@ -357,18 +366,18 @@ none; the form is now refused as it is built, the message naming the group, the 
 ### X4. The smallest solution; a minor feature yields to the structure
 
 A bulky mechanism is a sign to look for a smaller design: where a design can be made significantly simpler at a small
-cost, the simpler one is taken and the commit message names the cost; and nothing is optimized that is not shown to need
-it — no fast path, cache or special handling for a rare path. An optimization shows its gain as V2 measures a cost — its
-own commit against the commit before, in its message —, with a profile of where the time goes; a cost the profile puts
-in one place is fixed there, not by a mechanism around it (laziness, a cache) where the local fix gives as much. Where
-the platform can neither tell a correct use from a wrong one cheaply nor refuse the wrong one (X3), it does one uniform
-thing and the documentation states the contract; it does not prove some of the cases in code. When a simpler structure
-is blocked by a minor feature — a corner of another feature, a cosmetic case, one combination of options, not a
-capability of its own —, the feature is dropped or narrowed: the commit message says so, and so does the documentation
-where developers would meet the change. Such a feature gets no new branch of a core hierarchy (`Property`,
-`ClientAction`), no new attribute of the model and no change of a global contract: it goes through what exists (a
-subclass in an existing pattern, as `CanEvaluateProperty extends CurrentEnvironmentProperty`, is such a use). Behaviour
-users rely on is not minor.
+cost, the simpler one is taken — often one rule for every case, where each combination had a handling of its own — and
+the commit message names the cost; and nothing is optimized that is not shown to need it — no fast path, cache or
+special handling for a rare path. An optimization shows its gain as V2 measures a cost — its own commit against the
+commit before, in its message —, with a profile of where the time goes; a cost the profile puts in one place is fixed
+there, not by a mechanism around it (laziness, a cache) where the local fix gives as much. Where the platform can
+neither tell a correct use from a wrong one cheaply nor refuse the wrong one (X3), it does one uniform thing and the
+documentation states the contract; it does not prove some of the cases in code. When a simpler structure is blocked by a
+minor feature — a corner of another feature, a cosmetic case, one combination of options, not a capability of its own —,
+the feature is dropped or narrowed: the commit message says so, and so does the documentation where developers would
+meet the change. Such a feature gets no new branch of a core hierarchy (`Property`, `ClientAction`), no new attribute of
+the model and no change of a global contract: it goes through what exists (a subclass in an existing pattern, as
+`CanEvaluateProperty extends CurrentEnvironmentProperty`, is such a use). Behaviour users rely on is not minor.
 
 *Why:* the structure is carried for years, and an optimization nobody needs is code with no gain; a corner feature can
 come back on a clean structure later.
@@ -378,7 +387,10 @@ every dispatcher and a converter), went: the existing `ControllerResultClientAct
 with their `names`. `6e0ec50b88` — the arguments before `WITHIN ORDER` are grouped as the keys are, and the
 documentation asks for one value per group; a first version proved it per argument with expression translators.
 `307849d385` — a quadratic removal of row renderers from one panel, which a profile showed, is fixed by a panel per
-property, not by lazy renderers.
+property, not by lazy renderers. `77ac4c157c` — a form opened where its own code runs is the copy that code made, even
+where the stored code has changed since; a first version kept the code's text in the copy and compared it with the
+stored one at each opening. `4c96435c45` — a column's new caption replaces the old one everywhere in the pivot's layout,
+in a data value equal to it too; a first version had rules of their own for the filters and the sorting.
 
 ### X5. The main case keeps its shape: a rare case is added to it
 
@@ -443,16 +455,20 @@ kind (`GFormController`, `GPlatformPropertyController`, `GPlatformTableControlle
 Mechanisms of one family — orders and filters, the grid and the tree, every kind of React custom view, a navigator
 entity and a form entity — have the same structure, parts, names and public interface for the capabilities they share,
 even where one of them needs less today; an asymmetry is where the platform's own model differs (a panel has no user
-filters). A hook added for one kind is added for every kind with that capability. A rule both the server and the client
-apply, each to its own data — two code bases that share no class for it — is a pair of methods with the same name, one
-on each side; what the client needs of the server's rule, the server sends (W1).
+filters). A hook added for one kind is added for every kind with that capability. Two descriptions of one element for
+different readers — the form's state and a React view's projection — may differ in shape, each difference with its
+reason (T2), but a fact both give has one name and one rule, and one method writes it where they can share one. A rule
+both the server and the client apply, each to its own data — two code bases that share no class for it — is a pair of
+methods with the same name, one on each side; what the client needs of the server's rule, the server sends (W1).
 
 *Why:* a reader understands a mechanism by its siblings; an asymmetry reads as a difference in meaning.
 
 *Example:* `788ee5111d` — a group's rows were a kind of its node, while its sortings and filters were parts of it; the
 rows became a part too (`RowsPart` beside `OrdersPart` and `FiltersPart`). `4841a5b82a` — `GReactFormData`'s check of
 whether React keeps anything of a property became a method of its own with the name of its twin in the server's
-`FormView`.
+`FormView`. `05d2fd727a` — `changeType`, the kind of value a change takes where it is not the property's own, was given
+by the form's state alone; one method (`emitChangeFacts`) writes it for the state, a React view's entry and a cell
+component.
 
 ### C4. One vocabulary, the platform's: few names, preferably short
 
@@ -525,12 +541,13 @@ them, became a holder a drop replaces (`actionOrPropertiesCaches = new ActionOrP
 
 Work added to a hot path — every request, query or property read: a lock, a rights check per call, a cache dropped —
 is measured against the commit before, or shown to fall only on callers that can afford it; it runs only where it is
-needed, in a method of its own. A lock added on a path the server's start runs in parallel comes with a measurement of
-the start against the commit before. A default keeps what an installation with default settings does: a behaviour that
-could slow it or worsen its plans is off by default, or acts only where the installation set what it builds on;
-otherwise `MIGRATION.md` names it. A change backported to a released line has no such otherwise: with the defaults its
-code takes the same path as before, every setting it adds off. (An optimization nobody showed a need for is the opposite
-fault: X4.)
+needed, in a method of its own. Where derived data is kept (S2) and read far more often than it changes, the change does
+the work: it marks or drops what was derived, and a read takes what is current and builds again only what is missing or
+stale. A lock added on a path the server's start runs in parallel comes with a measurement of the start against the
+commit before. A default keeps what an installation with default settings does: a behaviour that could slow it or worsen
+its plans is off by default, or acts only where the installation set what it builds on; otherwise `MIGRATION.md` names
+it. A change backported to a released line has no such otherwise: with the defaults its code takes the same path as
+before, every setting it adds off. (An optimization nobody showed a need for is the opposite fault: X4.)
 
 *Why:* a regression on a hot path shows only on production volumes, and the start is parallel on purpose: a lock can
 serialize it with every test still passing.
@@ -539,7 +556,9 @@ serialize it with every test still passing.
 `Property.isLazyNoWait()`; the properties every connection writes became `LAZY WAIT`, keeping master's cost.
 `50d5508bf4` — skipping the ANALYZE of a temporary table while its row count stays in a band can leave the planner with
 another fill's distribution, so `analyzeTempTablesOnStatChange` is off by default. `25a9f0169a` — the put-off VACUUM and
-ANALYZE came to the 6.x line with every new setting off.
+ANALYZE came to the 6.x line with every new setting off. `2ebc4d511a` — an event writes a new version of a user's
+context as the user's roles, name or limits change; a call that takes a pooled API session compares that one version to
+know whether the session's context still holds.
 
 ### V3. One power, one check
 
