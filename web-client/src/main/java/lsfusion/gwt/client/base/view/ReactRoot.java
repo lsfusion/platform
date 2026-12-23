@@ -119,6 +119,9 @@ public class ReactRoot {
         public native JavaScriptObject props(String name, String className) /*-{
             return { className: className ? 'lsf-platform ' + className : 'lsf-platform', 'data-lsf-sid': name };
         }-*/;
+        public static boolean isHost(Element element) {
+            return element.hasAttribute("data-lsf-sid");
+        }
     }
     // ... one left as the component rendered it: the class it gives it alone, none where it gives none
     public static final class PlainHost extends Host {

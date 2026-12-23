@@ -108,7 +108,7 @@ public abstract class GPagedListView extends FlexPanel implements GListView {
 
     // the element the view names to take the table's focus, by the element it draws in (CellRenderer.setFocusElement):
     // the focus element a classic CUSTOM's render sets, the element a React CUSTOM is drawn in (GReactCustom), if any.
-    // Which focus goes on to it, TableContainer.focusedChanged says
+    // Which focus goes on to it, TableContainer.onFocus says
     public Element getDrawFocusElement() {
         Object focusElement = CellRenderer.getFocusElement(getDrawElement());
         return focusElement != null && focusElement != CellRenderer.NULL ? (Element) focusElement : null;

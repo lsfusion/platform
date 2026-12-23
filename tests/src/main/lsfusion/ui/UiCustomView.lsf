@@ -336,6 +336,43 @@ FORM uiCustomViewUnknownCells 'Cells of a wrong name'
     ORDERS uiCustomViewName(i)
 ;
 
+// a CUSTOM that draws a field, which gives what is typed in it as the focus leaves it, and an action whose key takes it
+// from there: of a property, in the grid and on the panel (UiCustomViewCellDraft), and of a group, a classic render
+// function (UiCustomViewClassicDraft) and a React component (UiCustomViewReactDraft)
+uiCustomViewDraft = DATA LOCAL STRING[50] (UiCustomViewItem);
+uiCustomViewTaken = DATA LOCAL STRING[50] ();
+uiCustomViewTake 'Take' (UiCustomViewItem i) { uiCustomViewTaken() <- uiCustomViewDraft(i); } CHANGEKEY 'F8';
+
+FORM uiCustomViewCellDraft 'Cell, draft'
+    OBJECTS i = UiCustomViewItem
+    PROPERTIES(i) READONLY uiCustomViewName
+    PROPERTIES(i) uiCustomViewDraft CUSTOM 'UiCustomViewCellDraft'
+    PROPERTIES(i) PANEL panelDraft = uiCustomViewDraft CUSTOM 'UiCustomViewCellDraft', uiCustomViewTake
+    PROPERTIES() READONLY uiCustomViewTaken
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
+FORM uiCustomViewClassicDraft 'Classic group, draft'
+    OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewClassicDraft'
+    PROPERTIES(i) READONLY uiCustomViewName
+    PROPERTIES(i) uiCustomViewDraft
+    PROPERTIES(i) PANEL uiCustomViewTake
+    PROPERTIES() READONLY uiCustomViewTaken
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
+FORM uiCustomViewReactDraft 'React group, draft'
+    OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewReactDraft'
+    PROPERTIES(i) READONLY uiCustomViewName, placedName = uiCustomViewName NOCUSTOM
+    PROPERTIES(i) uiCustomViewDraft
+    PROPERTIES(i) PANEL uiCustomViewTake
+    PROPERTIES() READONLY uiCustomViewTaken
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
 // an INTERNAL CLIENT action the navigator runs, given 6 and the navigator's controller: through it, the JS function
 // evaluates a script and runs an action by name, which marks what it is given, in a session of its own
 uiCustomViewNavigatorMarks = DATA TEXT ();
@@ -388,6 +425,9 @@ NAVIGATOR {
         NEW uiCustomViewClassicFocus;
         NEW uiCustomViewBrokenGroup;
         NEW uiCustomViewUnknownCells;
+        NEW uiCustomViewCellDraft;
+        NEW uiCustomViewClassicDraft;
+        NEW uiCustomViewReactDraft;
         NEW uiCustomViewReactCells;
         NEW uiCustomViewFromNavigator;
         NEW uiCustomViewResultsFromNavigator;

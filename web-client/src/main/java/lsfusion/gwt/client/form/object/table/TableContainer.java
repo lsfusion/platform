@@ -17,7 +17,6 @@ import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.GFormLayout;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
-import lsfusion.gwt.client.form.object.table.grid.view.GCustom;
 import lsfusion.gwt.client.form.object.table.grid.view.GPagedListView;
 import lsfusion.gwt.client.form.object.table.grid.view.GReactCustom;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
@@ -155,21 +154,13 @@ public class TableContainer extends ResizableSimplePanel implements HasMaxPrefer
             return;
         isFocused = true;
        GwtClientUtils.addClassName(this, "table-container-focused", "tableContainerFocused", v5);
-        focusedChanged(target);
-    }
-
-    public void focusedChanged(Element target) {
-        Element drawElement = null;
-        if(tableComponent instanceof GCustom)
-            drawElement = ((GCustom) tableComponent).getDrawElement();
-        form.checkFocusElement(isFocused, drawElement);
         // the focus that comes to the table from outside it goes on to the element the view names (GPagedListView.
         // getDrawFocusElement): a classic CUSTOM's focus element, whatever in the table the focus comes to, as it
         // always did; the element a React CUSTOM is drawn in, only when the focus comes to the box itself - Tab, a
         // click on what takes no focus -, as what the component draws keeps the focus it takes. The focus that moves
         // inside the table stays where it goes
         Element focusElement;
-        if(isFocused && tableComponent instanceof GPagedListView
+        if(tableComponent instanceof GPagedListView
                 && (focusElement = ((GPagedListView) tableComponent).getDrawFocusElement()) != null
                 && focusElement != target
                 && (target == getFocusElement() || !(tableComponent instanceof GReactCustom))) {
@@ -185,7 +176,6 @@ public class TableContainer extends ResizableSimplePanel implements HasMaxPrefer
             return;
         isFocused = false;
         GwtClientUtils.removeClassName(this, "table-container-focused", "tableContainerFocused", v5);
-        focusedChanged(target);
     }
 
     public void setPreferredSize(boolean set, Result<Integer> grids) {

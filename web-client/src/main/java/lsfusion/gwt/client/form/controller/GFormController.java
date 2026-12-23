@@ -295,8 +295,19 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return result;
     }
 
-    public void checkFocusElement(boolean isFocused, Element renderElement) {
-        focusedCustom = isFocused && renderElement != null && CellRenderer.isCustomElement(renderElement) ? renderElement : null;
+    // the element of the CUSTOM, a property's or a group's, that the focus is in, found from the focus as it is needed, as
+    // the group a key is pressed in is (getBindingGroupObject). What the platform draws in a place a React component gives
+    // is not the component's, so the way out from it ends at the place
+    private static Element getFocusedCustom() {
+        return getCustom(FocusUtils.getFocusedElement());
+    }
+    private static Element getCustom(Element element) {
+        while (element != null && !ReactRoot.MarkedHost.isHost(element)) {
+            if (CellRenderer.isCustomElement(element))
+                return element;
+            element = element.getParentElement();
+        }
+        return null;
     }
 
     private interface CheckEvent {
@@ -3279,7 +3290,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
         // see GEditBindingMap.changeOrGroupChange
         boolean isEditing = isEditing();
-        if (isEditing || focusedCustom != null) { // we need switchedToAnotherWindow to be filled - see it's usages
+        if (isEditing || getFocusedCustom() != null) { // we need switchedToAnotherWindow to be filled - see it's usages
             boolean switched = MainFrame.previewSwitchToAnotherWindow(event);
             if(switched && isEditing) // we don't want to stop additing when switching to another window
                 return null;
@@ -3653,24 +3664,29 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 this::bindPanel, this::bindCell, this::checkCommitEditing);
     }
 
+    // ends any edit, wherever it is: what follows - an action, another editor, the form's close - needs the value typed
     public void checkCommitEditing() {
+        checkCommitEditing(null);
+    }
+    // ... and when a table goes to another cell by the event: a CUSTOM pressed is where it goes, not what it leaves
+    public void checkCommitEditing(NativeEvent event) {
         RequestCellEditor requestCellEditor = getRequestCellEditor();
         if(requestCellEditor != null)
             requestCellEditor.commit(getEditElement(), CommitReason.FORCED_BLURRED);
-        else
-            if(focusedCustom != null) {
-                Element focusedElement = FocusUtils.getFocusedChild(focusedCustom);
-                if(focusedElement != null) { // we do the fake blur to call onBlur, because custom render
-                    forcedBlurCustom = true;
-                    try {
-                        // move focus "outside" the element (to the first with tabIndex ???, that what blur actually does) and then return back to the element ???
-                        FocusUtils.triggerFocus(reason -> FocusUtils.focusOut(focusedCustom, reason), focusedElement);
-                    } finally {
-                        forcedBlurCustom = false;
-                    }
+        else {
+            Element focusedCustom = getFocusedCustom();
+            // a CUSTOM can take the focus itself when it is pressed (and open its list), so the edit in the pressed one is just starting
+            boolean pressed = event != null && GMouseStroke.isChangeEvent(event) && getCustom(Element.as(event.getEventTarget())) == focusedCustom;
+            if(focusedCustom != null && !pressed) { // we do the fake blur to call onBlur, because custom render
+                forcedBlurCustom = true;
+                try {
+                    // move focus "outside" the element (to the first with tabIndex ???, that what blur actually does) and then return back to the element ???
+                    FocusUtils.triggerFocus(reason -> FocusUtils.focusOut(focusedCustom, reason), FocusUtils.getFocusedElement());
+                } finally {
+                    forcedBlurCustom = false;
                 }
             }
-
+        }
     }
 
     private boolean bindPreview(GBindingEnv binding, boolean preview) {
@@ -3798,8 +3814,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private CellEditor cellEditor;
-    private Element focusedCustom;
-    private boolean forcedBlurCustom;
+    private static boolean forcedBlurCustom; // of all the forms, as the focus is: the CUSTOM may be of a form shown in this one
 
     public Element getEditElement() {
         return editContext.getEditElement();

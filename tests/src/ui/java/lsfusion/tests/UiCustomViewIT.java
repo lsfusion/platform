@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 // what a custom view's controller does (UiCustomView.lsf, its views in UiCustomView.js): the places of a React view
@@ -663,12 +664,7 @@ public class UiCustomViewIT extends UiTest {
         Locator form = form("UiCustomView.uiCustomViewReactGroupFocus");
         Locator field = form.locator(".ui-custom-focus-field");
         assertThat(field).hasCount(1);
-        form.locator("[title='Table']").click();
-        assertThat(field).hasCount(0);
-        form.locator(".table-container tbody td >> visible=true").first().click();
-        page.waitForFunction("() => document.activeElement.classList.contains('table-container')");
-        form.locator("[title='Custom view']").click();
-        assertThat(field).hasCount(1);
+        switchThroughTheTable(form, field);
         page.waitForFunction("() => document.activeElement.classList.contains('ui-custom-focus-field')");
         close(form);
     }
@@ -1031,6 +1027,85 @@ public class UiCustomViewIT extends UiTest {
         button.evaluate("b => b.focus()"); // one focus() - the locator's focuses twice
         page.waitForFunction("f => document.activeElement === f", field.elementHandle());
         close(form);
+    }
+
+    // a key of the form pressed in a field a CUSTOM draws finds in the form what is typed there: the field, which gives it
+    // as the focus leaves it, loses the focus before the key's action runs, and has it back - in a cell of the grid and
+    // on the panel ...
+    @Test
+    public void aKeyFindsWhatIsTypedInACustomCell() throws Exception {
+        seed();
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewCellDraft");
+        Locator cell = form.locator(".table-container tbody .ui-custom-draft-field").first();
+        cell.click();
+        typeAndTake(form, cell, "typed in the grid");
+        typeAndTake(form, form.locator(".panel-renderer-value .ui-custom-draft-field"), "typed on the panel");
+        close(form);
+    }
+
+    // ... and in a group's CUSTOM, wherever the focus came to the field from: the table the toolbar switched to the
+    // CUSTOM, a property the platform draws in the CUSTOM, which itself keeps the focus through a key
+    @Test
+    public void aKeyFindsWhatIsTypedInAClassicCustomGroup() throws Exception {
+        Locator form = openDraft("uiCustomViewClassicDraft");
+        aKeyFindsWhatIsTypedAfterTheTable(form);
+        close(form);
+    }
+
+    @Test
+    public void aKeyFindsWhatIsTypedInAReactCustomGroup() throws Exception {
+        Locator form = openDraft("uiCustomViewReactDraft");
+        aKeyFindsWhatIsTypedAfterTheTable(form);
+        aKeyFindsWhatIsTypedAfterThePlacedName(form);
+        close(form);
+    }
+
+    private Locator openDraft(String name) throws Exception {
+        seed();
+        Locator form = open(FOLDER, "UiCustomView." + name);
+        typeAndTake(form, "typed in the view");
+        return form;
+    }
+
+    private void aKeyFindsWhatIsTypedAfterTheTable(Locator form) {
+        switchThroughTheTable(form, form.locator(".ui-custom-draft-field"));
+        typeAndTake(form, "typed after the table");
+    }
+
+    private void aKeyFindsWhatIsTypedAfterThePlacedName(Locator form) {
+        Locator placed = form.locator(".ui-custom-draft-name");
+        placed.click();
+        page.waitForFunction("() => document.activeElement.closest('.ui-custom-draft-name')");
+        aKeyLeavesTheFocusIn(placed);
+        typeAndTake(form, "typed after the name");
+    }
+
+    private void aKeyLeavesTheFocusIn(Locator placed) {
+        placed.evaluate("p => p.addEventListener('focusout', () => p.setAttribute('data-left', 'true'))");
+        press("F8");
+        assertNull("what the platform draws lost the focus to a key", placed.getAttribute("data-left"));
+    }
+
+    private void typeAndTake(Locator form, String text) {
+        typeAndTake(form, form.locator(".ui-custom-draft-field"), text);
+    }
+
+    private void typeAndTake(Locator form, Locator field, String text) {
+        field.fill(text);
+        press("F8");
+        assertThat(value(form, "uiCustomViewTaken")).hasText(text);
+        assertThat(field).isFocused();
+    }
+
+    // the toolbar switching a group to the table and back to its CUSTOM, which draws `drawn`, with the focus in the table
+    private void switchThroughTheTable(Locator form, Locator drawn) {
+        form.locator("[title='Table']").click();
+        assertThat(drawn).hasCount(0);
+        form.locator(".table-container tbody td >> visible=true").first().click();
+        page.waitForFunction("() => document.activeElement.classList.contains('table-container')");
+        form.locator("[title='Custom view']").click();
+        assertThat(drawn).hasCount(1);
+        page.waitForFunction("() => document.activeElement.closest('.table-container')"); // left there by the switch
     }
 
     // two items under names no other attempt has - what a failed attempt saved stays in the database for its rerun -,

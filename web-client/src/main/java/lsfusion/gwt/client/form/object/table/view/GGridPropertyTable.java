@@ -1260,7 +1260,7 @@ protected Double getUserFlex(int i) {
 
     @Override
     public void changeSelectedCell(int row, int column, FocusUtils.Reason reason, NativeEvent event) {
-        form.checkCommitEditing();
+        form.checkCommitEditing(event);
 
         super.changeSelectedCell(row, column, reason, event);
 
@@ -1283,10 +1283,7 @@ protected Double getUserFlex(int i) {
         int selectedColumn = getSelectedColumn();
         Element selectedRenderElement = selectedColumn >= 0 && getSelectedRow() >= 0 ? getSelectedRenderElement(selectedColumn) : null;
 
-        boolean isFocused = isFocused();
-        form.checkFocusElement(isFocused, selectedRenderElement);
-
-        if(isFocused && selectedRenderElement != null) {
+        if(isFocused() && selectedRenderElement != null) {
             Object focusElement = CellRenderer.getFocusElement(selectedRenderElement);
             if (focusElement != null && focusElement != CellRenderer.NULL && focusElement != target) { // last check - optimization
                 if(target != null) {

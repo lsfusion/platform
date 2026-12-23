@@ -300,6 +300,52 @@ window.UiCustomViewClassicFocus = function () {
     };
 };
 
+// the custom cell renderer of uiCustomViewCellDraft: a field, given to the form as the focus leaves it
+window.UiCustomViewCellDraft = function () {
+    return {
+        render: function (element) {
+            const field = document.createElement('input');
+            field.className = 'ui-custom-draft-field';
+            field.onblur = function () { element.controller.change(field.value); };
+            element.append(field);
+        },
+        update: function (element, controller) {
+            element.controller = controller;
+        }
+    };
+};
+
+// the classic render function of uiCustomViewClassicDraft: a field for the draft of the first item, given to the form as
+// the focus leaves the field
+window.UiCustomViewClassicDraft = function () {
+    return {
+        render: function (element) {
+            const field = document.createElement('input');
+            field.className = 'ui-custom-draft-field';
+            field.disabled = true; // until its item comes
+            element.field = field;
+            field.onblur = function () { element.controller.changeProperty('uiCustomViewDraft', element.item, field.value); };
+            element.append(field);
+        },
+        update: function (element, controller, list) {
+            element.controller = controller;
+            element.item = list[0];
+            element.field.disabled = !element.item;
+        }
+    };
+};
+
+// ... and the React component of uiCustomViewReactDraft: the same field, and beside it the item's name the platform draws
+function UiCustomViewDraft({data, controller, placed}) {
+    const h = React.createElement, item = data.list[0];
+    return h('div', null,
+        h('input', {className: 'ui-custom-draft-field', disabled: !item,
+            onBlur: e => controller.uiCustomViewDraft.change(e.target.value, item.key)}),
+        item && h(lsfusion.Platform, {name: placed, row: item, className: 'ui-custom-draft-name'}));
+}
+lsfusion.custom.register('UiCustomViewReactDraft', ({data, controller}) =>
+    React.createElement(UiCustomViewDraft, {data, controller, placed: 'placedName'}), 'reactView');
+
 // what the navigator's action uiCustomViewFromNavigator runs, asynchronously, with the navigator's controller: the
 // action uiCustomViewNavigatorMark run by name with what a script returns for the parameter
 window.uiCustomViewFromNavigator = function (a, controller, resolve, reject) {
