@@ -28,7 +28,8 @@ public class LSFUrlAuthenticationFilter extends OncePerRequestFilter {
 
         if (userName != null && password != null) {
             try {
-                SecurityContextHolder.getContext().setAuthentication(MainController.getAuthentication(request, userName, password, authenticationProvider));
+                if (logsIn(request, userName)) // otherwise the address is opened without the login
+                    SecurityContextHolder.getContext().setAuthentication(MainController.getAuthentication(request, userName, password, authenticationProvider));
                 response.sendRedirect(MainController.getURLPreservingParameters(request.getRequestURI(), Arrays.asList("user", "password"), request));
             } catch (TwoFactorAuthenticationFilter.TwoFactorRequiredException e) { // such a user logs in on the login page: the address is opened without the login
                 response.sendRedirect(MainController.getURLPreservingParameters(request.getRequestURI(), Arrays.asList("user", "password"), request));
@@ -38,5 +39,14 @@ public class LSFUrlAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         filterChain.doFilter(request, response);
+    }
+
+    // in a browser, by the Sec-Fetch-Site it sends over https and to localhost, an address logs in only the user who opens
+    // it - typed, a bookmark, a shortcut -, and not in place of another user logged in; the same user logs in again, as the
+    // token of the session may have expired
+    private static boolean logsIn(HttpServletRequest request, String userName) {
+        String site = request.getHeader("Sec-Fetch-Site");
+        return site == null || site.equals("none") && (LSFAuthenticationToken.getAppServerToken().isAnonymous() ||
+                userName.equalsIgnoreCase(SecurityContextHolder.getContext().getAuthentication().getName()));
     }
 }

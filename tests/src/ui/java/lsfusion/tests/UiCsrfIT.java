@@ -13,6 +13,7 @@ import org.junit.Test;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -28,7 +29,7 @@ import static org.junit.Assert.assertTrue;
 // on localhost it is another origin of the same site (another port), on 127.0.0.1 another site. A server on the
 // loopback, not a page Playwright answers itself: the browser takes such a page for one outside the machine and refuses
 // its requests to localhost (Local Network Access). Each request records the user it ran as under a tag of its own
-// (UiCsrf.lsf), or nothing when it did not run
+// (UiCsrf.lsf), or nothing when it did not run. Nor does another site log the browser in
 public class UiCsrfIT extends UiTest {
 
     private static HttpServer pages;
@@ -247,6 +248,42 @@ public class UiCsrfIT extends UiTest {
         assertEquals(401, page.context().request().get(webClient() + evalLink(wrong), RequestOptions.create().setHeader("Authorization", basic("wrong"))).status());
         ranAs(right, "admin");
         ranAs(wrong, "none");
+    }
+
+    // the login of an address, user and password, logs in the user who opens the address in the browser: not from a link of
+    // another site, nor in place of another user logged in. A client other than a browser logs in by it either way
+    @Test
+    public void addressLogsInTheUserWhoOpensIt() throws Exception {
+        String user = tag("uiCsrfAddress"), password = "uiCsrfPassword1";
+        check("HttpSecondFactor.hsfUser", user, password);
+        String address = webClient() + "/login?user=" + user + "&password=" + password;
+        page.navigate(pages("127.0.0.1")); // no page of the web client is left open without its session
+        page.context().clearCookies();
+
+        follow(address);
+        sessionIs("anonymous");
+        open(address);
+        sessionIs(user);
+
+        login();
+        open(address);
+        sessionIs("admin");
+        page.context().request().get(address);
+        sessionIs(user);
+        // the address of the user logged in is a login too : a wrong password is refused
+        assertEquals("/login", redirect(open(webClient() + "/main?user=" + user + "&password=wrong")));
+    }
+
+    // the path the answer redirects to
+    private static String redirect(Response response) {
+        return URI.create(response.headerValue("location")).getPath();
+    }
+
+    // the user the browser's session is logged in as
+    private void sessionIs(String user) throws Exception {
+        String session = tag("session");
+        page.context().request().post(webClient() + record(session));
+        ranAs(session, user);
     }
 
     // the session's cookie is SameSite=Lax, the one a session is created with and the one the login changes it to: a

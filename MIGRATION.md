@@ -59,6 +59,18 @@ flag for it before its users log in. Where a login has already created a new use
 too: the next login finds the old one again. Users created by a login through a provider are found
 by their login, as before. No setting restores the previous behavior for all providers at once.
 
+### An address with `user` and `password` logs in only the user who opens it
+
+A browser logs in by the `user` and `password` parameters of a web client address when the user opens
+the address itself - types it, opens a bookmark or a shortcut - and is not logged in as another user.
+Otherwise the address is opened without the login: as the user logged in, or on the login page. How an
+address is opened is known where the browser tells it: over https and on localhost.
+
+What an upgrading application can notice: a link with the two parameters on a page - of another site, a
+portal say, or of the web client itself - no longer logs in by them. No setting restores the previous
+behavior: such a link opens the login page, where the user logs in. A program that is not a browser logs
+in by such an address as before.
+
 ### `orders`, `filters`, `filterGroups` and `filtersProperty` are properties of `System`
 
 `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without `FROM` apply the value of a local
