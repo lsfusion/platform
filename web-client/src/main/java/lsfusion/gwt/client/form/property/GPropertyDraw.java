@@ -780,10 +780,10 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
         return getCellRenderer(rendererType) instanceof CustomCellRenderer;
     }
 
-    // whether its custom render function is a React component (ReactCellRenderer): one draws a cell of the property and
+    // whether a React root draws its custom (ReactCellRenderer): one draws a cell of the property and
     // nothing else that shows its value - a filter's, a pivot's -, being given the controller of a cell
     private boolean isReactCustom() {
-        return ReactRoot.isReactView(customRenderFunction);
+        return ReactRoot.draws(customRenderFunction);
     }
 
     private CellRenderer createCellRenderer(RendererType rendererType, boolean noCustom) {

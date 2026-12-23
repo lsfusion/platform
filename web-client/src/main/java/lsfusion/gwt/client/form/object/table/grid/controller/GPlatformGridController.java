@@ -143,7 +143,7 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
                 break;
             case CUSTOM:
                 String name = groupObject.customRenderFunction;
-                view = ReactRoot.isReactView(name) ? new GReactCustom(formController, this, gridView, name)
+                view = ReactRoot.draws(name) ? new GReactCustom(formController, this, gridView, name)
                         : new GCustom(formController, this, gridView, name);
                 break;
             case MAP:

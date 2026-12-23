@@ -333,11 +333,11 @@ public class ReactRoot {
         return reuse(prev, next);
     }-*/;
 
-    // whether the CUSTOM of a property or of an object group names a React component rather than a classic render
-    // function: one registered as a component - lsfusion.custom.register(name, component, 'reactView'). The name
+    // whether a root draws the CUSTOM of a property or of an object group rather than a classic render function: it
+    // names a React component, one registered as such - lsfusion.custom.register(name, component, 'reactView'). The name
     // itself does not say it there, as it does for the `custom` of a container or a window (the server's
-    // Custom.isReactComponent): a classic function may be named as components are
-    public static native boolean isReactView(String name) /*-{
+    // Custom.isReactComponent): a classic function may be named as components are.
+    public static native boolean draws(String name) /*-{
         var registry = $wnd.lsfusion && $wnd.lsfusion.custom;
         return name != null && !!(registry && registry.isReactView && registry.isReactView(name));
     }-*/;

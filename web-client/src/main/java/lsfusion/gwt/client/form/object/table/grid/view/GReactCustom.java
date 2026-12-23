@@ -35,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-// the CUSTOM view of a group's rows whose render function is a React component (ReactRoot.isReactView): what GCustom
+// the CUSTOM view of a group's rows whose render function is a React component (ReactRoot.draws): what GCustom
 // is to a classic render function. The component is given what a React container that draws the group's rows is
 // given of the group - its node as `data`, its member as `controller` -, kept as that container's is, by the
 // projection's own parts and entries (`state`). The view keeps nothing of the group itself: what the grid tells it,

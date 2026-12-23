@@ -19,7 +19,7 @@ import java.util.Objects;
 
 import static lsfusion.gwt.client.base.GwtClientUtils.*;
 
-// the CUSTOM renderer of a property whose render function is a React component (ReactRoot.isReactView), where the
+// the CUSTOM renderer of a property whose render function is a React component (ReactRoot.draws), where the
 // platform draws the property - a cell of its grid, its value on a panel: what CustomCellRenderer is to a classic
 // render function. The component draws the one cell from `data` - the cell's value and what it is drawn with, as the
 // entry of a property a view draws has them (GReactFormData) - and changes it through `controller`, the property's
