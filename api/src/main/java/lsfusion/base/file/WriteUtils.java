@@ -157,8 +157,9 @@ public class WriteUtils {
     }
 
     public static String appendExtension(String path, NamedFileData file) {
-        String extension = file.getExtension();
-        String fileName = file.getName();
+        // the name and the extension come with the file: only their last part goes into the path
+        String extension = BaseUtils.getFileNameAndExtension(file.getExtension());
+        String fileName = BaseUtils.getFileNameAndExtension(file.getName());
 
         // If path ends with "/", it's a directory → add filename + extension
         if (path.endsWith("/")) {
