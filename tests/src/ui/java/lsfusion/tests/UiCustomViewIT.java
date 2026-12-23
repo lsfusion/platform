@@ -5,6 +5,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -978,6 +979,41 @@ public class UiCustomViewIT extends UiTest {
         toggle.click();
         assertThat(view).hasAttribute("data-marked", "true");
         assertThat(view).hasAttribute("data-name-caption-class", "ui-custom-view-caption");
+        close(form);
+    }
+
+    // a group whose component did not compile says so in the place of its table, as a container does, and the console
+    // says why; the rest of the form is there - the table its toolbar switches to shows the rows
+    @Test
+    public void aGroupWhoseComponentDidNotCompileSaysSoInItsPlace() throws Exception {
+        String[] items = seed();
+        List<String> console = consoleErrors();
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewBrokenGroup");
+        Locator error = form.locator(".lsf-view-error");
+        assertThat(error).hasText("lsFusion: 'UiCustomViewBroken' is not a registered component");
+        assertThat(error).isVisible();
+        assertTrue(console.toString(), console.stream().anyMatch(text -> text.contains("uiCustomViewBroken.jsx failed to compile")));
+        form.locator("[title='Table']").click();
+        assertThat(error).hasCount(0);
+        assertThat(form.locator(cellSelector("uiCustomViewName(i)"))).hasText(items);
+        close(form);
+    }
+
+    // ... and so does a property whose render function is found nowhere, in each of its cells and on the panel
+    @Test
+    public void aPropertyWhoseRenderFunctionIsNowhereSaysSoInItsPlace() throws Exception {
+        String[] items = seed();
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewUnknownCells");
+        String error = "lsFusion: 'uiCustomViewUnknown' is not a registered component";
+        Locator cells = form.locator(cellSelector("uiCustomViewQuantity(i)"));
+        assertThat(cells).hasText(new String[] {error, error});
+        Locator panel = form.locator(".panel-renderer-value .lsf-view-error");
+        assertThat(panel).hasText(error);
+        assertThat(panel).isVisible();
+        assertThat(form.locator(cellSelector("uiCustomViewName(i)"))).hasText(items);
+        action(form, "uiCustomViewToggleCells").click();
+        assertThat(cells).hasCount(0);
+        assertThat(panel).isVisible();
         close(form);
     }
 

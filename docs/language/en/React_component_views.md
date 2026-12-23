@@ -51,7 +51,7 @@ The `CUSTOM` option of a property in the [`PROPERTIES`](Properties_and_actions_b
 
 #### Registration of the component {#registration}
 
-The web client tells a component from a classic render function of a [property](Render_functions.md#property) or of an [object group](Render_functions.md#object-group) by the way the name is registered: a component is registered with the kind `reactView`, and any other name is a classic function, whatever its case. The name itself does not say it here, as it does for the `custom` of a container: a classic function may be named as a component is.
+The web client tells a component from a classic render function of a [property](Render_functions.md#property) or of an [object group](Render_functions.md#object-group) by the way the name is registered: a component is registered with the kind `reactView`, and any other name is a classic function, whatever its case. The name itself does not say it here, as it does for the `custom` of a container: a classic function may be named as a component is. A name that is not found is neither: it is [reported in place of the view](Client_JavaScript_modules.md#named-exports-and-auto-registration).
 
 A named export of a compiled module is registered without a kind, and a function of a `.jsx` file is not registered at all, so the module registers the component explicitly:
 

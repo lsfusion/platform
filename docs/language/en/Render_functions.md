@@ -25,7 +25,7 @@ function itemCards() {
 }
 ```
 
-It is the function that is registered: the platform itself calls _itemCards()_ and takes _render_ and _update_ from the result, so the object with these functions cannot be registered without the function that returns it. Its name is looked up first in the registry `window.lsfusion.custom`, where the loaded [client JavaScript modules](Client_JavaScript_modules.md#named-exports-and-auto-registration) register their exports, and then among the names on the global `window` object. A name registered with the kind `reactView` is a React component.
+It is the function that is registered: the platform itself calls _itemCards()_ and takes _render_ and _update_ from the result, so the object with these functions cannot be registered without the function that returns it. Its name is looked up first in the registry `window.lsfusion.custom`, where the loaded [client JavaScript modules](Client_JavaScript_modules.md#named-exports-and-auto-registration) register their exports, and then among the names on the global `window` object. A name registered with the kind `reactView` is a React component. A name found in neither place is [reported in place of the view](Client_JavaScript_modules.md#named-exports-and-auto-registration).
 
 The function _render_ takes as input the controller and the element inside which the new elements necessary to display the data are to be created.
 

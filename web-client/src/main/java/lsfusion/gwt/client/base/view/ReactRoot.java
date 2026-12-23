@@ -336,10 +336,13 @@ public class ReactRoot {
     // whether a root draws the CUSTOM of a property or of an object group rather than a classic render function: it
     // names a React component, one registered as such - lsfusion.custom.register(name, component, 'reactView'). The name
     // itself does not say it there, as it does for the `custom` of a container or a window (the server's
-    // Custom.isReactComponent): a classic function may be named as components are.
+    // Custom.isReactComponent): a classic function may be named as components are. A name found nowhere - of a .jsx that
+    // did not compile, or written wrong - is no function to call either: the root says so in the place of the view, as
+    // it does for a container (prepare)
     public static native boolean draws(String name) /*-{
         var registry = $wnd.lsfusion && $wnd.lsfusion.custom;
-        return name != null && !!(registry && registry.isReactView && registry.isReactView(name));
+        return name != null && (!!(registry && registry.isReactView && registry.isReactView(name))
+                || @GwtClientUtils::getGlobalField(Ljava/lang/String;Ljava/lang/String;Z)(name, null, true) == null);
     }-*/;
 
     private JavaScriptObject findComponent() {

@@ -316,6 +316,26 @@ FORM uiCustomViewClassicFocus 'Classic group, focus element'
     FILTERS uiCustomViewShown(i)
 ;
 
+// a group and a property whose CUSTOM names what the page has nowhere: the component of a .jsx that does not compile
+// (web/uiCustomViewBroken.jsx), and a name written wrong - in the grid, where the toggle hides it, and on the panel
+FORM uiCustomViewBrokenGroup 'Group of a broken .jsx'
+    OBJECTS i = UiCustomViewItem CUSTOM 'UiCustomViewBroken'
+    PROPERTIES(i) READONLY uiCustomViewName
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+    EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiCustomViewBroken.jsx'; }
+;
+
+FORM uiCustomViewUnknownCells 'Cells of a wrong name'
+    OBJECTS i = UiCustomViewItem
+    PROPERTIES(i) READONLY uiCustomViewName
+    PROPERTIES(i) uiCustomViewQuantity CUSTOM 'uiCustomViewUnknown' SHOWIF uiCustomViewShowCells()
+    PROPERTIES(i) PANEL panelQuantity = uiCustomViewQuantity CUSTOM 'uiCustomViewUnknown'
+    PROPERTIES() uiCustomViewToggleCells
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
 // an INTERNAL CLIENT action the navigator runs, given 6 and the navigator's controller: through it, the JS function
 // evaluates a script and runs an action by name, which marks what it is given, in a session of its own
 uiCustomViewNavigatorMarks = DATA TEXT ();
@@ -366,6 +386,8 @@ NAVIGATOR {
         NEW uiCustomViewReactGroupFocusWindow;
         NEW uiCustomViewClassicGroup;
         NEW uiCustomViewClassicFocus;
+        NEW uiCustomViewBrokenGroup;
+        NEW uiCustomViewUnknownCells;
         NEW uiCustomViewReactCells;
         NEW uiCustomViewFromNavigator;
         NEW uiCustomViewResultsFromNavigator;

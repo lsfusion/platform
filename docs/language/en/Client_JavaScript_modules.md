@@ -113,6 +113,8 @@ The transformation takes time that grows with the file: a small component takes 
 
 A page waits for the transformations of its files for at most `jsxTransformTimeout` seconds in total (a [launch parameter](../paradigm/Launch_parameters.md#jsxtransformtimeout) of the web server, 30 by default). A file not transformed by then is served as a script that only reports it to the browser console, so its component is not registered on that page, and the transformation goes on: a later load of the page gets the transformed file.
 
+A file that cannot be transformed, because of a syntax error for example, is served the same way, and the console gives the reason. A view that names a component of a file served so [says so in its place](#named-exports-and-auto-registration).
+
 ### Named exports and auto-registration {#named-exports-and-auto-registration}
 
 Each module exposes its components and functions as **named exports**. At load time every named export is registered into the `window.lsfusion.custom` registry under its export name, and the client resolves a custom name against this registry first. So a `DESIGN` `custom = 'OrderBoard'`, a `CUSTOM 'orderBoard'` object view, or an `INTERNAL CLIENT 'formatSum'` action finds the export with the matching name:
@@ -124,6 +126,8 @@ export function formatSum(sum) {
 ```
 
 A name placed directly on the global `window` object still works as a fallback, so existing scripts that define `window.OrderBoard = ...` keep working, but named exports are the preferred form.
+
+A name can be in neither place: the file that defines it was not transformed, or the name is misspelled. If the `custom` of a container or a window, or the `CUSTOM` of an object group or a property, specifies such a name, the client shows the message `'OrderBoard' is not a registered component` in place of the view, in an element of the class `lsf-view-error`, and reports it to the browser console. For a property, each of its cells shows the message. What the view would place, such as the children of the container, is not shown; everything outside the view is drawn as usual.
 
 React and ReactDOM are **provided by the platform**: a single vendored production build is loaded before any custom script, and `react`, `react-dom`, and `react-dom/client` imports in a module resolve to it. An application must not bundle its own copy of React or ReactDOM.
 
