@@ -279,6 +279,24 @@ public class UiCsrfIT extends UiTest {
         return URI.create(response.headerValue("location")).getPath();
     }
 
+    // a login or registration form a page of another site posts gets the login page, and logs nobody in
+    @Test
+    public void otherSiteFormLogsNobodyIn() throws Exception {
+        page.navigate(pages("127.0.0.1")); // no page of the web client is left open without its session
+        page.context().clearCookies();
+        for (String path : new String[]{"/login_check", "/registration"}) {
+            String url = webClient() + path;
+            Page tab = page.context().newPage();
+            tab.navigate(pages("127.0.0.1"));
+            Response answer = tab.waitForResponse(response -> response.url().equals(url), () -> tab.evaluate("url => {"
+                    + " document.body.innerHTML = '<form method=POST><input name=username value=admin><input name=password></form>';"
+                    + " document.forms[0].action = url; document.forms[0].submit(); }", url));
+            assertEquals(path, 302, answer.status());
+            assertEquals(path, "/login", redirect(answer));
+        }
+        sessionIs("anonymous");
+    }
+
     // the user the browser's session is logged in as
     private void sessionIs(String user) throws Exception {
         String session = tag("session");

@@ -71,6 +71,16 @@ portal say, or of the web client itself - no longer logs in by them. No setting 
 behavior: such a link opens the login page, where the user logs in. A program that is not a browser logs
 in by such an address as before.
 
+### A login or registration form on a page of another site logs nobody in
+
+The web client takes what a browser posts to `/login_check` and `/registration` only from its own
+pages. A form on a page of another site, or of another subdomain or port of the same one, gets the
+login page instead. Which page posts a form is known where the browser tells it: over https and on
+localhost.
+
+What an upgrading application can notice: a login form of its own on another site no longer logs in;
+give a link to the web client there. A program that is not a browser logs in as before.
+
 ### `orders`, `filters`, `filterGroups` and `filtersProperty` are properties of `System`
 
 `ORDER`, `FILTER`, `FILTERGROUP` and `FILTER PROPERTY` without `FROM` apply the value of a local
