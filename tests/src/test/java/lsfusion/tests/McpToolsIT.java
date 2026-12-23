@@ -767,7 +767,7 @@ public class McpToolsIT {
 
     // an answer longer than maxSymbols is cut, and says so: every code to its start - the longest with which the answer
     // holds every element, and no less than the first line of the statement -, and where it does not hold them even so,
-    // the elements from the end
+    // the elements it has no room for are left out
     @Test
     public void anAnswerOverTheCapIsCut() throws Exception {
         JSONObject description = new JSONObject().put("names", new JSONArray().put("mfeDescription"));
@@ -831,7 +831,8 @@ public class McpToolsIT {
         Assert.assertTrue(first.toString(), first.getJSONArray("items").length() < 24 && names(first).startsWith("module McpFindElements\nclass McpFindElements.MfeLine"));
         Assert.assertEquals("CLASS MfeLine 'Line';", first.getJSONArray("items").getJSONObject(1).getString("code"));
         // ... each with no less than its first line : room for the first four, the module's header and the fourth - the
-        // long description - with that line, holds the four, and a symbol under it three
+        // long description - with that line, holds the four, and a symbol under it the three - and those after the fourth
+        // it has room for : one long element ended the list, and one longer than the cap left it empty
         JSONArray firstFour = new JSONArray();
         for (int i = 0; i < 4; i++)
             firstFour.put(new JSONObject(uncut.getJSONArray("items").getJSONObject(i).toString()));
@@ -840,7 +841,14 @@ public class McpToolsIT {
         JSONObject headedFour = new JSONObject().put("total", 24).put("truncated", true).put("items", firstFour);
         JSONObject heldFour = find(module.put("maxSymbols", headedFour.toString().length()));
         Assert.assertTrue(heldFour.toString(), heldFour.similar(headedFour));
-        Assert.assertEquals(3, find(module.put("maxSymbols", headedFour.toString().length() - 1)).getJSONArray("items").length());
+        JSONObject skipped = find(module.put("maxSymbols", headedFour.toString().length() - 1));
+        Assert.assertTrue(skipped.toString(), skipped.toString().length() < headedFour.toString().length() && skipped.getInt("total") == 24 && skipped.getBoolean("truncated"));
+        String[] left = names(skipped).split("\n"), whole24 = names(uncut).split("\n");
+        Assert.assertTrue(skipped.toString(), left.length > 3 && !Arrays.asList(left).contains(whole24[3]));
+        Assert.assertEquals(Arrays.asList(whole24).subList(0, 3), Arrays.asList(left).subList(0, 3));
+        // ... each of them that the cap has room for, however little
+        JSONObject small = find(new JSONObject().put("names", new JSONArray().put("mfeDescription").put("mfeGroup")).put("maxSymbols", 220));
+        Assert.assertEquals("group McpFindElements.mfeGroup", names(small));
     }
 
     // what the tool does not take is refused, not left out of the search

@@ -46,6 +46,7 @@ class MCPFindElements {
 
     static final int DEFAULT_MAX_SYMBOLS = 20_000;
     static final int MAX_MAX_SYMBOLS = 200_000;
+    private static final int MAX_LEFT_OUT = 100; // the elements a cut answer has no room for, before it ends
 
     private static final String NAMES = "names", CAPTIONS = "captions", CONTAINS = "contains", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
             CLASSES = "classes", RELATED_ELEMENTS = "relatedElements", RELATED_DIRECTION = "relatedDirection", MORE_FILTERS = "moreFilters", MAX_SYMBOLS = "maxSymbols";
@@ -495,8 +496,8 @@ class MCPFindElements {
 
     // within maxSymbols : every element with its code where the answer holds that; else every code cut to its start -
     // the longest with which the answer holds every element, each element saying as much of itself as the others, and
-    // no less than the head of its statement (MCPElement.cut); else, where it does not hold them even so, the first of
-    // them, each with the heads : fewer elements that say what they are, not all of them by their names alone
+    // no less than the head of its statement (MCPElement.cut); else, where it does not hold them even so, those of
+    // them it has room for, each with the heads : fewer elements that say what they are, not all by their names alone
     private JSONObject getAnswer(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown) {
         JSONObject answer = new JSONObject().put("total", found.size());
         ImList<JSONObject> items = getHeld(found, shown, Integer.MAX_VALUE, answer);
@@ -519,17 +520,23 @@ class MCPFindElements {
         return answer.put("items", new JSONArray(items.toJavaList()));
     }
 
-    // the items of the elements, from the first, that the answer holds : no item is made past them, a search of
-    // everything being cut to its first elements
+    // the items of the elements, in their order, that the answer holds. With the heads alone, the least of a code, those
+    // it has no room for are left out - one big form is not to hide the rest -, up to MAX_LEFT_OUT of them, a search of
+    // everything being cut to its first elements; with more of the code it is only asked whether the answer holds every
+    // element, so none is made past the first it does not hold
     private ImList<JSONObject> getHeld(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown, int codeSymbols, JSONObject answer) {
         int symbols = answer.put("items", new JSONArray()).toString().length();
+        int leftOut = 0;
         MList<JSONObject> mHeld = ListFact.mList();
         for (MCPElement<?> element : found) {
+            checkDeadline();
             JSONObject item = element.toJSON(codeSymbols, shown.get(element));
-            symbols += item.toString().length() + (mHeld.size() > 0 ? 1 : 0);
-            if (symbols > maxSymbols)
+            int itemSymbols = item.toString().length() + (mHeld.size() > 0 ? 1 : 0);
+            if (symbols + itemSymbols <= maxSymbols) {
+                symbols += itemSymbols;
+                mHeld.add(item);
+            } else if (codeSymbols > 0 || ++leftOut >= MAX_LEFT_OUT)
                 break;
-            mHeld.add(item);
         }
         return mHeld.immutableList();
     }
