@@ -486,9 +486,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         // ... three arguments name the row by the second - undefined: the current one - whatever the third is - none: the
         // change event run there -, so a row's key there is never read as a value (the guess reads one argument alone)
         controller.changeProperty = function (property, object, value) {
-            var three = arguments.length > 2;
-            return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty",
-                    three && object === undefined ? null : object, three && value === undefined ? @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED : value);
+            return (thisObj.@GFormController::classicChangeProperty)(property, "form.changeProperty", object,
+                    arguments.length > 2 && value === undefined ? @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED : value);
         };
         controller.activate = function () {
             thisObj.@GFormController::activate(*)("form.activate()");
@@ -546,25 +545,14 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     public final JavaScriptObject classicChangeProperty = initChangeProperty();
     private native JavaScriptObject initChangeProperty() /*-{
         var thisObj = this;
-        var UNDEFINED = @lsfusion.gwt.client.base.GwtClientUtils::UNDEFINED;
-        //   (target, method)                - exec the property/action on the current row
-        //   (target, method, value)         - set the value on the current row
-        //   (target, method, row)           - exec it on that row
-        //   (target, method, row, value)    - set the value on that row
         return function (target, method, object, value) {
             var name = target !== null && typeof target === 'object' ? target.property : target;
             var surface = method + "(" + (typeof name === 'string' ? "'" + name + "'" : "") + ")"; // what is no name quoted as none
             var named = thisObj.@GFormController::readClassicProperty(*)(surface, target);
-            if (object !== undefined) {
-                // one argument: decided by it ALONE, so the same argument always means the same
-                if (value === undefined)
-                    if (thisObj.@GFormController::isClassicChangeObject(*)(surface, named, object))
-                        value = UNDEFINED; // a row -> exec on it
-                    // anything else (a value, or a bare key: they are indistinguishable) -> set on the current row
-                    else { value = object; object = null; }
-            } else { value = UNDEFINED; object = null; } // no argument -> exec on the current row
-            object = object === undefined ? null : object;
-            return thisObj.@GFormController::classicChangeProperty(*)(surface, named, object, value);
+            var args = @GFormController::readClassicRowAndValue(*)(object, value, function (object) {
+                return thisObj.@GFormController::isClassicChangeObject(*)(surface, named, object);
+            });
+            return thisObj.@GFormController::classicChangeProperty(*)(surface, named, args.row, args.value);
         };
     }-*/;
 

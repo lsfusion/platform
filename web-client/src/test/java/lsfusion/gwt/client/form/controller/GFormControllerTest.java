@@ -426,6 +426,12 @@ public class GFormControllerTest extends GWTTestCase {
             assertCellChange(edits.actions.get(1), qty, GGroupObjectValue.getFullKey(i2, d1), 6);
             changeRow(view, "qty", 1, 7);
             assertCellChange(edits.actions.get(2), qty, GGroupObjectValue.getFullKey(i2, d2), 7);
+            // a value given with no row - undefined, as with null - is set on the current one, of a property named for the
+            // form's controller too: with its group, or by {property, column}
+            changeNoRow(view, "i.price", 8);
+            assertCellChange(edits.actions.get(3), price, GGroupObjectValue.getFullKey(i1, d2), 8);
+            changeNoRow(view, inD1, 9);
+            assertCellChange(edits.actions.get(4), qty, GGroupObjectValue.getFullKey(i1, d1), 9);
         } finally {
             GwtClientUtils.deleteField(JsniTestSupport.pageWindow(), "changeColumnsView");
         }
@@ -462,6 +468,10 @@ public class GFormControllerTest extends GWTTestCase {
     // ... or a property, named as the view's changeProperty takes it, of the row given by its index
     private static native void changeRow(JavaScriptObject view, Object property, int row, int value) /*-{
         view.controller.changeProperty(property, view.list[row], value);
+    }-*/;
+    // ... or with no row
+    private static native void changeNoRow(JavaScriptObject view, Object property, int value) /*-{
+        view.controller.changeProperty(property, undefined, value);
     }-*/;
     // ... two properties of its first row changed by the deprecated changeProperties, each to its value - the refusal's
     // message, null if the change is not refused

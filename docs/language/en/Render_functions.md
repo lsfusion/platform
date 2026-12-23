@@ -98,7 +98,7 @@ An explicit non-null object that cannot be resolved leaves the current object in
 
 - with none it runs the property's change event (for an action, the action) on the current object;
 - with one, the argument is the row, and the change event runs on it, when it is a data row or an `objects` handle, or when the property is an action drawn in an object group; anything else is the value, set for the current object;
-- with two, the first is the row and the second the value.
+- with two, the first is the row and the second the value. A `null` or `undefined` row is the current object.
 
 The value formats are the same as in the [form controller](Form_and_navigator_controllers.md#value-formats)'s `<group>.<property>.change`.
 
