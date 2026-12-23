@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import static lsfusion.base.BaseUtils.isRedundantString;
+import static lsfusion.base.EscapeUtils.escapeHTML;
 
 public class GenerateJNLPAction extends InternalAction {
     private static final String DEFAULT_INIT_HEAP_SIZE = "32m";
@@ -64,7 +65,6 @@ public class GenerateJNLPAction extends InternalAction {
             int execSlashIndex = url.lastIndexOf("/");
             String codebaseUrl = url.substring(0, execSlashIndex);
             String query = (String) LM.baseLM.query.read(context);
-            query = query.replaceAll("&", "&amp;"); // escaping
             String jnlpUrl = url.substring(execSlashIndex + 1) + "?" + query;
             String host = (String) LM.baseLM.appHost.read(context);
             Integer port = (Integer) LM.baseLM.appPort.read(context);
@@ -79,7 +79,7 @@ public class GenerateJNLPAction extends InternalAction {
                     .replace("${jnlp.exportName}", getValue(exportName, DEFAULT_EXPORT_NAME))
                     .replace("${jnlp.singleInstance}", String.valueOf(Settings.get().isSingleInstance()))
                     .replace("${jnlp.initHeapSize}", getValue(initHeapSize, DEFAULT_INIT_HEAP_SIZE))
-                    .replace("${jnlp.maxHeapSize}", memoryLimitMaxHeapSize != null ? memoryLimitMaxHeapSize : getValue(maxHeapSize, DEFAULT_MAX_HEAP_SIZE))
+                    .replace("${jnlp.maxHeapSize}", memoryLimitMaxHeapSize != null ? escapeHTML(memoryLimitMaxHeapSize) : getValue(maxHeapSize, DEFAULT_MAX_HEAP_SIZE))
                     .replace("${jnlp.minHeapFreeRatio}", getValue(minHeapFreeRatio, DEFAULT_MIN_HEAP_FREE_RATIO))
                     .replace("${jnlp.maxHeapFreeRatio}", getValue(maxHeapFreeRatio, DEFAULT_MAX_HEAP_FREE_RATIO))
                     .replace("${jnlp.vmargs}", getValue(memoryLimitVMArgs != null ? URLDecoder.decode(memoryLimitVMArgs, "utf-8") : vmargs, ""));
@@ -95,8 +95,9 @@ public class GenerateJNLPAction extends InternalAction {
         }
     }
 
+    // a value is text of the file's XML, where it stands in a quoted attribute
     private static String getValue(String value, String defaultValue) {
-        return !isRedundantString(value) ? value : defaultValue;
+        return escapeHTML(!isRedundantString(value) ? value : defaultValue);
     }
 
     // an HTTP date: English names and GMT, whatever the server's locale and time zone are

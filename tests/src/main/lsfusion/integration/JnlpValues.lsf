@@ -1,0 +1,18 @@
+MODULE JnlpValues;
+
+REQUIRE TestUtils, Security;
+
+// the values the desktop client's launch file is made of are text in it: quotes, tags and ampersands of the request's
+// query, of a setting and of the memory limit's parameters do not end the attribute they stand in
+testJnlpValuesAreText 'A value of the launch file is text in it' () {
+    assertNotNull(url(), 'the address of the request, which only an action that reads it gets');
+    query() <- 'action=a&name="b"';
+    initHeapSize() <- '1"m';
+    generateJnlp('5"m', '-Dname="a<b>&c"');
+
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(isSubstring(resultString(), '?action=a&amp;name=&quot;b&quot;"'), CONCAT ' ', 'the query:', resultString());
+    assertTrue(isSubstring(resultString(), 'initial-heap-size="1&quot;m"'), CONCAT ' ', 'the setting:', resultString());
+    assertTrue(isSubstring(resultString(), 'max-heap-size="5&quot;m"'), CONCAT ' ', 'the heap size:', resultString());
+    assertTrue(isSubstring(resultString(), ' -Dname=&quot;a&lt;b&gt;&amp;c&quot;"/>'), CONCAT ' ', 'the parameters:', resultString());
+}
