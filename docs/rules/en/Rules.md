@@ -280,6 +280,16 @@ C. FEEDBACK / REPORTING (`lsfusion_report_feedback`)
    list, but they do not fence off such an expression placed
    inside them: `f(MAX a, b)` passes one argument, not two.
 
+   An `IF` after such a list belongs to its last element only,
+   with no error: where `c` does not hold,
+   `CONCAT ' | ', a, b IF c` still returns `a`, and
+   `GROUP CONCAT f(x), ';' ORDER k(x) IF c(x)` still takes the
+   row. The assistant MUST bracket the expression —
+   `(CONCAT ' | ', a, b) IF c` — and put the condition that
+   selects the rows of a `GROUP` into its value —
+   `GROUP CONCAT f(x) IF c(x), ';' ORDER k(x)` — or, where
+   allowed, into `WHERE`.
+
    An inline `GROUP`, `JSON FROM` or `JSONTEXT FROM` MUST be
    parenthesized if another list element or `WHERE`,
    `ORDER`, `TOP` or `OFFSET` of the enclosing operator
