@@ -91,7 +91,6 @@ import org.jetbrains.annotations.NotNull;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 import static lsfusion.base.BaseUtils.immutableCast;
 
@@ -483,9 +482,6 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
     public final static int UPDATED_PAGESIZE = (1 << 8);
 
     public final static int UPDATED_FORCE = (1 << 9);
-    public final static int UPDATED_FILTERPROP = (1 << 10);
-    public final static int UPDATED_ORDERPROP = (1 << 11);
-    public final static int UPDATED_SELECTPROP = (1 << 12);
 
     public final static int UPDATED_VIEWTYPEVALUE = (1 << 13);
 
@@ -1026,23 +1022,18 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
 
             if (changeSelection != null) {
                 SeekOrderObjects changeObject = updateType == UpdateType.PREV ? eventForm.getOrderGroupObjectValue(this) : (updateType == UpdateType.FIRST ? SEEK_HOME : SEEK_END);
-                Property<?> isSelectProperty = entity.getIsSelectProperty();
                 if (changeSelection == ChangeSelection.MOVE) { // dropping selection
                     startSelection = changeObject;
                     if(selectionDir != 0) {
                         endSelection = null;
                         selectionDir = 0;
-                        isSelectProperty.change(eventForm, (Boolean) null);
-
-                        updated |= UPDATED_SELECT;
+                        selectionUpdated(eventForm);
                     }
                 } else { // setting / changing selection
                     if(selectionDir == 0 || !BaseUtils.nullHashEquals(endSelection, changeObject)) {
                         endSelection = changeObject;
                         selectionDir = startSelection.compare(eventForm.session.sql, orders, endSelection); // != 0
-                        isSelectProperty.change(eventForm, true);
-
-                        updated |= UPDATED_SELECT;
+                        selectionUpdated(eventForm);
                     }
                 }
             }
@@ -1058,13 +1049,14 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         if(selectionDir == -1 && startSelection == SEEK_HOME && endSelection == SEEK_END) // everything is already selected, otherwise we'd get a select change event on every repeated select all
             return;
 
-        Property<?> isSelectProperty = entity.getIsSelectProperty();
-
         startSelection = SEEK_HOME;
         endSelection = SEEK_END;
         selectionDir = -1;
+        selectionUpdated(eventForm);
+    }
 
-        isSelectProperty.change(eventForm, true);
+    private void selectionUpdated(FormInstance eventForm) throws SQLException, SQLHandledException {
+        entity.getIsSelectProperty().change(eventForm, hasRowSelection() ? true : null);
 
         updated |= UPDATED_SELECT;
     }
@@ -1081,13 +1073,11 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
     private boolean pendingUpdateObjects;
     private boolean pendingUpdateFilters;
     private boolean pendingUpdateObject;
-    private boolean pendingUpdateFilterProp;
-    private boolean pendingUpdateOrderProp;
-    private boolean pendingUpdateSelectProp;
     private boolean pendingUpdatePageSize;
+    public final Set<GroupObjectRowProp> pendingUpdateRowProps = SetFact.mAddRemoveSet();
 
     public final Set<PropertyReaderInstance> pendingUpdateProps = new HashSet<>();
-    private boolean isPending() {
+    public boolean isPending() {
         return pendingUpdateKeys || pendingUpdateScroll || !pendingUpdateProps.isEmpty();
     }
     // we won't check for groupMode change
@@ -1113,38 +1103,15 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         return false;
     }
 
-    public void updateEnvironmentIncrementProp(IncrementChangeProps environmentIncrement, final Modifier modifier, Result<ChangedData> changedProps, final ReallyChanged reallyChanged, GroupObjectRowProp propType, boolean propsChanged, boolean dataChanged, Predicate<GroupObjectInstance> hidden) throws SQLException, SQLHandledException {
+    public void updateEnvironmentIncrementProp(IncrementChangeProps environmentIncrement, final Modifier modifier, Result<ChangedData> changedProps, final ReallyChanged reallyChanged, GroupObjectRowProp propType, boolean propsChanged, boolean dataChanged) throws SQLException, SQLHandledException {
         PropertyRevImplement<ClassPropertyInterface, ObjectInstance> mappedProp = props.get(propType);
         if(mappedProp != null) {
-            MSet<Property> mUsedProps = null;
-            if(propsChanged)
-                mUsedProps = SetFact.mSet();
-            else {
-                if(propType.equals(GroupObjectRowProp.FILTER) &&
-                    !entity.isFilterExplicitlyUsed() &&
-                    (hidden.test(this) || isPending())) {
-                    updated = updated | UPDATED_FILTERPROP;
-                    return;
-                }
-                if(propType.equals(GroupObjectRowProp.ORDER) &&
-                    !entity.isOrderExplicitlyUsed() &&
-                    (hidden.test(this) || isPending())) {
-                    updated = updated | UPDATED_ORDERPROP;
-                    return;
-                }
-                if(propType.equals(GroupObjectRowProp.SELECT) &&
-                    !entity.isSelectExplicitlyUsed() &&
-                    (hidden.test(this) || isPending())) {
-                    updated = updated | UPDATED_SELECTPROP;
-                    return;
-                }
-            }
-            
+            MSet<Property> mUsedProps = propsChanged ? SetFact.mSet() : null;
+
             final ImRevMap<ObjectInstance, KeyExpr> mapKeys = getMapKeys();
             PropertyChange<ClassPropertyInterface> change;
             ImRevMap<ClassPropertyInterface, KeyExpr> mappedKeys = mappedProp.mapping.join(mapKeys);
 
-            MSet<Property> fmUsedProps = mUsedProps;
             Where filterWhere = null;
             if(propType.equals(GroupObjectRowProp.FILTER)) { // || propType.equals(GroupObjectProp.SELECT)
                 filterWhere = getWhere(mapKeys, modifier, reallyChanged, new FilterProcessor(this) {
@@ -1152,7 +1119,7 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                     public Where process(FilterInstance filt, ImMap<ObjectInstance, ? extends Expr> mapKeys, Modifier modifier, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
                         final MSet<Property> mFilterUsedProps = SetFact.mSet();
                         Where result = filt.getWhere(mapKeys, modifier, reallyChanged, mFilterUsedProps);
-                        if (checkEnvironmentRecursion(mappedProp.property, mFilterUsedProps, fmUsedProps))
+                        if (checkEnvironmentRecursion(mappedProp.property, mFilterUsedProps, mUsedProps))
                             return Where.TRUE();
                         return result;
                     }
@@ -1168,7 +1135,7 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                     OrderInstance order = this.orders.getKey(i);
                     final MSet<Property> mOrderUsedProps = SetFact.mSet();
                     Expr orderExpr = order.getExpr(mapKeys, modifier, reallyChanged, mOrderUsedProps);
-                    if (checkEnvironmentRecursion(mappedProp.property, mOrderUsedProps, fmUsedProps))
+                    if (checkEnvironmentRecursion(mappedProp.property, mOrderUsedProps, mUsedProps))
                         continue;
                     mOrders.exclAdd(order, this.orders.getValue(i));
                     mOrderExprs.exclAdd(order, orderExpr);
@@ -1257,7 +1224,7 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                 }
 
         if(updateFilters) {
-            updateFilterProperty(true, modifier, environmentIncrement, changedProps, reallyChanged);
+            updateRowProp(GroupObjectRowProp.FILTER, true, modifier, environmentIncrement, changedProps, reallyChanged);
 
             changeEvents.onFilterChanged();
         }
@@ -1284,14 +1251,14 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         boolean updateSelect = (updated & UPDATED_SELECT) != 0;
 
         if(updateOrders) {
-            updateOrderProperty(true, modifier, environmentIncrement, changedProps, reallyChanged);
+            updateRowProp(GroupObjectRowProp.ORDER, true, modifier, environmentIncrement, changedProps, reallyChanged);
 
             changeEvents.onOrderChanged();
 
             // a handler of ON ORDER may set the orders: the rows are read with the ones it leaves
             if(!BaseUtils.hashEquals(getSetOrders(), orders)) {
                 orders = getSetOrders();
-                updateOrderProperty(true, modifier, environmentIncrement, changedProps, reallyChanged);
+                updateRowProp(GroupObjectRowProp.ORDER, true, modifier, environmentIncrement, changedProps, reallyChanged);
             }
 
             if(selectionDir != 0) { // we need to update selection when order is changed
@@ -1308,11 +1275,11 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         // leaves
         if(!BaseUtils.hashEquals(getFilters(), eventFilters)) {
             updateFilters = true;
-            updateFilterProperty(true, modifier, environmentIncrement, changedProps, reallyChanged);
+            updateRowProp(GroupObjectRowProp.FILTER, true, modifier, environmentIncrement, changedProps, reallyChanged);
         }
 
         if(updateSelect)
-            updateSelectProperty(true, modifier, environmentIncrement, changedProps, reallyChanged);
+            updateRowProp(GroupObjectRowProp.SELECT, true, modifier, environmentIncrement, changedProps, reallyChanged);
 
         // with a selection the select property is the selected range intersected with the filter, so the filter matters and the current object does not;
         // without one it is the current object itself, which the property returns then
@@ -1379,29 +1346,29 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         }
 
         boolean updateObject = (updated & UPDATED_OBJECT) != 0;
-        boolean updateFilterProp = updateFilters || (updated & UPDATED_FILTERPROP) != 0;
-        boolean updateOrderProp = updateOrders || (updated & UPDATED_ORDERPROP) != 0;
-        boolean updateSelectProp = updateSelect || (updated & UPDATED_SELECTPROP) != 0;
+        if(updateFilters)
+            pendingUpdateRowProps.add(GroupObjectRowProp.FILTER);
+        if(updateOrders)
+            pendingUpdateRowProps.add(GroupObjectRowProp.ORDER);
+        if(updateSelect)
+            pendingUpdateRowProps.add(GroupObjectRowProp.SELECT);
 
         if(toRefresh())
             result.updateStateObjects.add(this, isPending());
         if(!hidden && toUpdate()) {
-            updateKeys |= pendingUpdateKeys; updateObjects |= pendingUpdateObjects; updateObject |= pendingUpdateObject; updateFilterProp |= pendingUpdateFilterProp; updateOrderProp |= pendingUpdateOrderProp; updateSelectProp |= pendingUpdateSelectProp; updatePageSize |= pendingUpdatePageSize; updateFilters |= pendingUpdateFilters;
+            updateKeys |= pendingUpdateKeys; updateObjects |= pendingUpdateObjects; updateObject |= pendingUpdateObject; updatePageSize |= pendingUpdatePageSize; updateFilters |= pendingUpdateFilters;
             checkPending(result, () -> { pendingUpdateKeys = false; pendingUpdateScroll = false; } );
-            pendingUpdateObjects = false; pendingUpdateObject = false; pendingUpdateFilterProp = false; pendingUpdateOrderProp = false; pendingUpdatePageSize = false; pendingUpdateFilters = false;
+            pendingUpdateObjects = false; pendingUpdateObject = false; pendingUpdatePageSize = false; pendingUpdateFilters = false;
         } else {
             boolean finalUpdateKeys = updateKeys; boolean changedScroll = !isInTree() && (updateObject || updatePageSize);
             checkPending(result, () -> { pendingUpdateKeys |= finalUpdateKeys; if(changedScroll) pendingUpdateScroll = updateScroll() != null; });
-            pendingUpdateObjects |= updateObjects; pendingUpdateObject |= updateObject; pendingUpdateFilterProp |= updateFilterProp; pendingUpdateOrderProp |= updateOrderProp; pendingUpdateSelectProp |= updateSelectProp; pendingUpdatePageSize |= updatePageSize; pendingUpdateFilters |= updateFilters;
+            pendingUpdateObjects |= updateObjects; pendingUpdateObject |= updateObject; pendingUpdatePageSize |= updatePageSize; pendingUpdateFilters |= updateFilters;
             return null;
         }
 
-        if(updateFilterProp)
-            updateFilterProperty(false, modifier, environmentIncrement, changedProps, reallyChanged);
-        if(updateOrderProp)
-            updateOrderProperty(false, modifier, environmentIncrement, changedProps, reallyChanged);
-        if(updateSelectProp)
-            updateSelectProperty(false, modifier, environmentIncrement, changedProps, reallyChanged);
+        for(GroupObjectRowProp propType : GroupObjectRowProp.values())
+            if(pendingUpdateRowProps.remove(propType))
+                updateRowProp(propType, false, modifier, environmentIncrement, changedProps, reallyChanged);
 
         ImMap<ObjectInstance, DataObject> currentObject = getGroupObjectValue();
         SeekObjects seeks = null;
@@ -1630,19 +1597,9 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         execEnv.change(viewProperty.property, change);
     }
 
-    public void updateOrderProperty(boolean isOrderExplicitlyUsed, FormInstance.FormModifier modifier, IncrementChangeProps environmentIncrement, Result<ChangedData> changedProps, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
-        if (entity.isOrderExplicitlyUsed() == isOrderExplicitlyUsed)
-            modifier.updateEnvironmentIncrementProp(new Pair<>(this, GroupObjectRowProp.ORDER), environmentIncrement, changedProps, reallyChanged, true, true);
-    }
-
-    public void updateFilterProperty(boolean isFilterExplicitlyUsed, FormInstance.FormModifier modifier, IncrementChangeProps environmentIncrement, Result<ChangedData> changedProps, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
-        if (entity.isFilterExplicitlyUsed() == isFilterExplicitlyUsed)
-            modifier.updateEnvironmentIncrementProp(new Pair<>(this, GroupObjectRowProp.FILTER), environmentIncrement, changedProps, reallyChanged, true, true);
-    }
-
-    public void updateSelectProperty(boolean isSelectExplicitlyUsed, FormInstance.FormModifier modifier, IncrementChangeProps environmentIncrement, Result<ChangedData> changedProps, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
-        if (entity.isSelectExplicitlyUsed() == isSelectExplicitlyUsed)
-            modifier.updateEnvironmentIncrementProp(new Pair<>(this, GroupObjectRowProp.SELECT), environmentIncrement, changedProps, reallyChanged, true, true);
+    private void updateRowProp(GroupObjectRowProp propType, boolean isExplicitlyUsed, FormInstance.FormModifier modifier, IncrementChangeProps environmentIncrement, Result<ChangedData> changedProps, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
+        if (entity.isExplicitlyUsed(propType) == isExplicitlyUsed)
+            modifier.updateEnvironmentIncrementProp(new Pair<>(this, propType), environmentIncrement, changedProps, reallyChanged, true, true);
     }
 
     @NotNull

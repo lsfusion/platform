@@ -3387,7 +3387,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 ImSet<Pair<GroupObjectInstance, GroupObjectRowProp>> prevRecursionGuard = updateChangesRecursionGuard;
                 updateChangesRecursionGuard = updateChangesRecursionGuard.addExcl(source);
                 try {
-                    source.first.updateEnvironmentIncrementProp(environmentIncrement, this, changedProps, reallyChanged, source.second, propsChanged, dataChanged, FormInstance.this::isHidden);
+                    source.first.updateEnvironmentIncrementProp(environmentIncrement, this, changedProps, reallyChanged, source.second, propsChanged, dataChanged);
                 } finally {
                     updateChangesRecursionGuard = prevRecursionGuard;
                 }
@@ -3398,7 +3398,12 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         protected void updateSource(SessionDataProperty property, boolean dataChanged, boolean forceUpdate) throws SQLException, SQLHandledException {
             if(!getSQL().isInTransaction()) { // если в транзакции предполагается что все обновится само (в форме - refresh будет)
                 Pair<GroupObjectInstance, GroupObjectRowProp> source = environmentIncrementSources.get(property);
-                updateEnvironmentIncrementProp(source, environmentIncrement, null, FormInstance.this, false, dataChanged);
+                GroupObjectInstance group = source.first;
+                if(!group.entity.isExplicitlyUsed(source.second) && (isHidden(group) || group.isPending())) { // only the actions over the group's rows read it, once the group is visible and refreshed
+                    if(!updateChangesRecursionGuard.contains(source)) // it is being calculated right now
+                        group.pendingUpdateRowProps.add(source.second);
+                } else
+                    updateEnvironmentIncrementProp(source, environmentIncrement, null, FormInstance.this, false, dataChanged);
             } else
                 ServerLoggers.exinfoLog("FAILED TO UPDATE SOURCE IN TRANSACTION " + property);
         }

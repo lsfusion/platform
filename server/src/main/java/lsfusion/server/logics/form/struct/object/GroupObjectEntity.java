@@ -198,16 +198,6 @@ public class GroupObjectEntity extends IdentityEntity<GroupObjectEntity, ObjectE
     private final NFProperty<PropertyObjectEntity> propertyBackground = NFFact.property();
     private final NFProperty<PropertyObjectEntity> propertyForeground = NFFact.property();
 
-    public boolean isFilterExplicitlyUsed() {
-        return isExplicitlyUsed(GroupObjectRowProp.FILTER);
-    }
-    public boolean isOrderExplicitlyUsed() {
-        return isExplicitlyUsed(GroupObjectRowProp.ORDER);
-    }
-    public boolean isSelectExplicitlyUsed() {
-        return isExplicitlyUsed(GroupObjectRowProp.SELECT);
-    }
-
     public static class ExGroupProperty extends FormEntity.ExMapProp<PropertyObjectEntity<ClassPropertyInterface>, ExGroupProperty> {
 
         public ExGroupProperty(Supplier<PropertyObjectEntity<ClassPropertyInterface>> supplier) {
