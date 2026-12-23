@@ -1,0 +1,283 @@
+MODULE StaticFilters;
+
+REQUIRE TestUtils, Utils;
+
+// a filter that takes no object of the form's hierarchy - one without parameters, or one only on passed objects, whose
+// groups a structured view leaves out of the hierarchy - is a filter of the empty group, the root: where it is not met,
+// neither the properties of the root nor the groups under it have any data. EXPORT and JSON skipped such a filter and gave
+// out what it is to hide, without a word; so did PRINT with one without parameters
+
+CLASS SflOrder;
+CLASS SflLine;
+sflName 'Name' = DATA STRING[20] (SflOrder);
+sflOrder = DATA SflOrder (SflLine);
+sflItem 'Item' = DATA STRING[20] (SflLine);
+sflNote 'Note' = DATA LOCAL STRING[20] ();
+sflAllowed = DATA LOCAL BOOLEAN ();
+
+sflOrderByName (STRING[20] name) = GROUP MAX SflOrder o IF sflName(o) = name;
+
+FORM sflOrders 'Orders'
+    OBJECTS o = SflOrder
+    PROPERTIES(o) name = sflName
+    ORDERS name
+;
+
+FORM sflOrderLines 'The lines of an order'
+    OBJECTS o = SflOrder
+    PROPERTIES(o) name = sflName
+    OBJECTS l = SflLine
+    PROPERTIES(l) item = sflItem
+    FILTERS sflOrder(l) = o
+    ORDERS item
+;
+
+FORM sflSecondOrderLines 'The lines of the second order only'
+    OBJECTS o = SflOrder
+    PROPERTIES(o) name = sflName
+    OBJECTS l = SflLine
+    PROPERTIES(l) item = sflItem
+    FILTERS sflOrder(l) = o, sflName(o) = 'second'
+    ORDERS item
+;
+
+FORM sflNotedOrders 'A note and the orders'
+    PROPERTIES() note = sflNote
+    OBJECTS o = SflOrder
+    PROPERTIES(o) name = sflName
+    ORDERS name
+;
+
+FORM sflNoteByOrders 'A note in a column per order'
+    OBJECTS c = SflOrder
+    PROPERTIES note = sflNote() COLUMNS (c) HEADER sflName(c)
+;
+
+sflSeed () {
+    NEW o = SflOrder {
+        sflName(o) <- 'first';
+        NEW l = SflLine { sflOrder(l) <- o; sflItem(l) <- 'ink'; }
+        NEW l = SflLine { sflOrder(l) <- o; sflItem(l) <- 'pen'; }
+    }
+    NEW o = SflOrder {
+        sflName(o) <- 'second';
+        NEW l = SflLine { sflOrder(l) <- o; sflItem(l) <- 'pad'; }
+    }
+    sflNote() <- 'a note';
+}
+
+sflFile = DATA LOCAL FILE ();
+
+sflAssertExported (TEXT expected, STRING what) {
+    resultString() <- NULL;
+    fileToString(sflFile());
+    assertEquals(resultString(), expected, CONCAT ' ', what, 'is exported as', resultString());
+    sflFile() <- NULL;
+}
+
+sflAssertHidden (STRING what) {
+    resultString() <- NULL;
+    fileToString(sflFile());
+    assertNotNull(resultString(), what + ' gives no file');
+    assertFalse(resultString() LIKE '%a note%' OR resultString() LIKE '%first%' OR resultString() LIKE '%second%',
+                what + ' gives ' + resultString());
+    sflFile() <- NULL;
+}
+
+testSflPassedObject 'EXPORT and JSON apply a filter on a passed object' () {
+    sflSeed();
+
+    EXPORT sflOrders OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'second' JSON TO sflFile;
+    sflAssertExported(r'{}', 'a passed order the filter does not let through');
+    EXPORT sflOrders OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'first' JSON TO sflFile;
+    sflAssertExported(r'{"name":"first"}', 'a passed order the filter lets through');
+
+    assertNull(JSON(sflOrders OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'second'),
+               'JSON gives a passed order the filter does not let through');
+    assertEquals(STRING(JSON(sflOrders OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'first')), STRING(JSON(r'{"name":"first"}')),
+                 'JSON does not give a passed order the filter lets through');
+}
+
+sflSecondOrder (SflOrder o) = JSON(sflSecondOrderLines OBJECTS o = o);
+
+testSflNestedGroup 'a filter on a passed object hides the groups under it' () {
+    sflSeed();
+
+    EXPORT sflOrderLines OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'second' JSON TO sflFile;
+    sflAssertExported(r'{"l":[]}', 'a passed order with its lines the filter does not let through');
+    EXPORT sflSecondOrderLines OBJECTS o = sflOrderByName('first') JSON TO sflFile;
+    sflAssertExported(r'{"l":[]}', 'a passed order with its lines the form\'s own filter does not let through');
+    EXPORT sflSecondOrderLines OBJECTS o = sflOrderByName('second') JSON TO sflFile;
+    sflAssertExported(r'{"name":"second","l":[{"item":"pad"}]}', 'a passed order with its lines the form\'s own filter lets through');
+
+    assertNull(sflSecondOrder(sflOrderByName('first')), 'JSON gives a passed order the form\'s own filter does not let through');
+    assertEquals(STRING(sflSecondOrder(sflOrderByName('second'))), STRING(JSON(r'{"name":"second","l":[{"item":"pad"}]}')),
+                 'JSON does not give a passed order the form\'s own filter lets through');
+    assertEquals((GROUP SUM 1 IF sflSecondOrder(SflOrder o)), 1, 'JSON of all the orders at once does not apply the form\'s own filter');
+}
+
+testSflWithoutParameters 'EXPORT and JSON apply a filter without parameters' () {
+    sflSeed();
+
+    EXPORT sflNotedOrders FILTERS sflAllowed() JSON TO sflFile;
+    sflAssertExported(r'{"o":[]}', 'a form with a filter without parameters that is not met');
+    assertNull(JSON(sflNotedOrders FILTERS sflAllowed()), 'JSON gives a form with a filter without parameters that is not met');
+    EXPORT sflNotedOrders FILTERS sflAllowed() XML TO sflFile;
+    sflAssertHidden('the export to XML of a form with a filter without parameters that is not met');
+
+    sflAllowed() <- TRUE;
+    EXPORT sflNotedOrders FILTERS sflAllowed() JSON TO sflFile;
+    sflAssertExported(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}', 'a form with a filter without parameters that is met');
+    assertEquals(STRING(JSON(sflNotedOrders FILTERS sflAllowed())), STRING(JSON(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}')),
+                 'JSON does not give a form with a filter without parameters that is met');
+}
+
+// what a file of a flat format holds, read back: the number of its rows and their values, one file after another
+sflRead = DATA LOCAL STRING[20] (INTEGER);
+sflReadRows () = OVERRIDE (GROUP SUM 1 IF imported(INTEGER row)), (0 IF sflFile());
+sflReadValues () = GROUP CONCAT sflRead(INTEGER row), ',' ORDER row;
+sflHeld = DATA LOCAL STRING (STRING[10]);
+sflKeep (STRING[10] format) {
+    sflHeld(format) <- CONCAT '; ', sflHeld(format), (CONCAT ': ', STRING(sflReadRows()), sflReadValues());
+    imported(INTEGER row) <- NULL;
+    sflRead(INTEGER row) <- NULL;
+    sflFile() <- NULL;
+}
+
+// the file of the form's orders, then the root's own: EXPORT FROM without parameters writes it
+sflAssertFlatFormats (STRING expected) {
+    sflHeld(STRING[10] format) <- NULL;
+
+    EXPORT sflNotedOrders FILTERS sflAllowed() CSV HEADER TO o = sflFile;
+    IMPORT CSV HEADER FROM sflFile() TO sflRead = name;
+    sflKeep('CSV');
+    EXPORT CSV HEADER FROM note = sflNote() WHERE sflAllowed() TO sflFile;
+    IMPORT CSV HEADER FROM sflFile() TO sflRead = note;
+    sflKeep('CSV');
+
+    EXPORT sflNotedOrders FILTERS sflAllowed() XLSX HEADER TO o = sflFile;
+    IMPORT XLS HEADER FROM sflFile() TO sflRead = name;
+    sflKeep('XLSX');
+    EXPORT XLSX HEADER FROM note = sflNote() WHERE sflAllowed() TO sflFile;
+    IMPORT XLS HEADER FROM sflFile() TO sflRead = note;
+    sflKeep('XLSX');
+
+    EXPORT sflNotedOrders FILTERS sflAllowed() DBF TO o = sflFile;
+    IMPORT DBF FROM sflFile() TO sflRead = name;
+    sflKeep('DBF');
+    EXPORT DBF FROM note = sflNote() WHERE sflAllowed() TO sflFile;
+    IMPORT DBF FROM sflFile() TO sflRead = note;
+    sflKeep('DBF');
+
+    EXPORT sflNotedOrders FILTERS sflAllowed() TABLE TO o = sflFile;
+    IMPORT TABLE FROM sflFile() TO sflRead = name;
+    sflKeep('TABLE');
+    EXPORT TABLE FROM note = sflNote() WHERE sflAllowed() TO sflFile;
+    IMPORT TABLE FROM sflFile() TO sflRead = note;
+    sflKeep('TABLE');
+
+    assertEquals((GROUP SUM 1 IF sflHeld(STRING[10] format) = expected), 4,
+                 CONCAT ' ', 'expected', expected, 'in the files of each format, there is', (GROUP CONCAT sflHeld(STRING[10] format) + ' in ' + format, ', ' ORDER format));
+}
+
+testSflFlatFormats 'the flat formats apply a filter without parameters' () {
+    sflSeed();
+    sflAssertFlatFormats('0; 0');
+    sflAllowed() <- TRUE;
+    sflAssertFlatFormats('2: first,second; 1: a note');
+}
+
+testSflProperties 'EXPORT FROM and JSON FROM without parameters of their own apply their WHERE' () {
+    sflSeed();
+
+    EXPORT JSON FROM note = sflNote() WHERE sflAllowed() TO sflFile;
+    sflAssertExported(r'{}', 'a WHERE without parameters that is not met');
+    assertNull((JSON FROM note = sflNote() WHERE sflAllowed()), 'JSON FROM gives a WHERE without parameters that is not met');
+
+    FOR sflName(SflOrder o) = 'first' DO {
+        EXPORT JSON FROM name = sflName(o) WHERE sflName(o) = 'second' TO sflFile;
+        sflAssertExported(r'{}', 'a WHERE on an outer parameter that is not met');
+        assertNull((JSON FROM name = sflName(o) WHERE sflName(o) = 'second'), 'JSON FROM gives a WHERE on an outer parameter that is not met');
+        EXPORT JSON FROM name = sflName(o) WHERE sflName(o) = 'first' TO sflFile;
+        sflAssertExported(r'{"name":"first"}', 'a WHERE on an outer parameter that is met');
+    }
+}
+
+sflPrinted (STRING value) = GROUP MAX INTEGER row IF excelText(row, INTEGER column) = value;
+sflReadPrinted (STRING what) {
+    IF NOT sflFile() THEN fail(what + ' gives no file');
+    readExcel(sflFile());
+    sflFile() <- NULL;
+}
+
+testSflPrint 'PRINT applies a filter without parameters and one on a passed object' () {
+    sflSeed();
+
+    PRINT sflNotedOrders FILTERS sflAllowed() HTML TO sflFile;
+    sflAssertHidden('the report in HTML with a filter without parameters that is not met');
+    PRINT sflNotedOrders FILTERS sflAllowed() XLSX TO sflFile;
+    sflReadPrinted('the report in Excel with a filter without parameters that is not met');
+    assertFalse(sflPrinted('a note') OR sflPrinted('first') OR sflPrinted('second'), 'printed to Excel with a filter without parameters that is not met');
+    PRINT sflNotedOrders FILTERS sflAllowed() MESSAGE;
+
+    PRINT sflOrderLines OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'second' XLSX TO sflFile;
+    sflReadPrinted('the report in Excel on a passed order the filter does not let through');
+    assertFalse(sflPrinted('first') OR sflPrinted('ink') OR sflPrinted('pen'), 'printed to Excel a passed order the filter does not let through');
+
+    sflAllowed() <- TRUE;
+    PRINT sflNotedOrders FILTERS sflAllowed() XLSX TO sflFile;
+    sflReadPrinted('the report in Excel with a filter without parameters that is met');
+    assertTrue(sflPrinted('a note') AND sflPrinted('first') AND sflPrinted('second'), 'not printed to Excel with a filter without parameters that is met');
+    PRINT sflNotedOrders FILTERS sflAllowed() MESSAGE;
+}
+
+testSflPrintColumns 'PRINT filters a property in columns by their group and by a filter without parameters' () {
+    sflSeed();
+
+    PRINT sflNoteByOrders FILTERS sflAllowed(), sflName(c) = 'first' XLSX TO sflFile;
+    sflReadPrinted('the report with columns and a filter without parameters that is not met');
+    assertFalse(sflPrinted('a note') OR sflPrinted('first') OR sflPrinted('second'), 'printed in columns with a filter without parameters that is not met');
+
+    sflAllowed() <- TRUE;
+    PRINT sflNoteByOrders FILTERS sflAllowed(), sflName(c) = 'first' XLSX TO sflFile;
+    sflReadPrinted('the report with columns and a filter without parameters that is met');
+    assertTrue(sflPrinted('a note') AND sflPrinted('first'), 'not printed in columns with a filter without parameters that is met');
+    assertNull(sflPrinted('second'), 'printed a column the filter of its group does not let through');
+}
+
+// a violated constraint is shown by a form of its own, filtered by its condition to the rows that violate it. One without
+// parameters has no rows: its condition, read again, could only hide the message, and here it is often not met any more
+sflAttempt = DATA INTEGER ();
+CONSTRAINT CHANGED(sflAttempt()) AND random() > 0.5 MESSAGE 'Not this time';
+
+testSflConstraint 'a constraint without parameters never refuses a change without a message' () {
+    FOR iterate(INTEGER i, 1, 40) DO {
+        sflAttempt() <- i;
+        APPLY;
+        IF canceled() THEN {
+            assertTrue(applyMessage() LIKE '%Not this time%', 'the change is refused with no message');
+            CANCEL;
+        }
+    }
+}
+
+// the lines the user's export of the open form reads: by the button of their group, those of the current order, and of the
+// whole form, whose hierarchy begins with the root, those of all the orders
+sflFormRows = DATA LOCAL STRING ();
+sflReadFormRows INTERNAL <{
+    try {
+        lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
+        lsfusion.server.logics.form.struct.object.GroupObjectEntity lines = form.entity.getGroupObject("l");
+        int groupRows = new lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager(form, lines.getID(), null).getExportData().keys.get(lines).data.size();
+        int formRows = new lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager(form, null, null).getExportData().keys.get(lines).data.size();
+        findProperty("sflFormRows[]").change(groupRows + " and " + formRows, context);
+    } catch (Exception failure) {
+        throw new AssertionError(failure);
+    }
+}>;
+
+testSflOpenForm 'an open form is exported with its rows' () {
+    sflSeed();
+    SHOW sflOrderLines OBJECTS o = sflOrderByName('first') NOWAIT { sflReadFormRows(); };
+    assertEquals(sflFormRows(), '2 and 3', 'the export of the open form reads ' + sflFormRows());
+}

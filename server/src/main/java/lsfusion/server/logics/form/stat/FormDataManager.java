@@ -1,6 +1,5 @@
 package lsfusion.server.logics.form.stat;
 
-import lsfusion.base.BaseUtils;
 import lsfusion.base.Pair;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
@@ -43,18 +42,18 @@ public abstract class FormDataManager {
         GroupObjectEntity root = sources.hierarchy.getRoot();
         Pair<List<String>, List<List<String>>> rootTable = getPrintTable(root, sources, removeNullsAndDuplicates);
         List<String> rootTitles = rootTable.first;
-        List<String> rootRows = BaseUtils.single(rootTable.second);
 
         StringBuilder builder = new StringBuilder();
-        for (int i=0,size=rootTitles.size();i<size;i++) {
-            if(builder.length() != 0)
-                builder.append("\n");
+        for (List<String> rootRow : rootTable.second) // the only one, none if the filters of the root group are not met
+            for (int i=0,size=rootTitles.size();i<size;i++) {
+                if(builder.length() != 0)
+                    builder.append("\n");
 
-            String title = rootTitles.get(i);
-            if(!title.isEmpty())
-                builder.append(title).append(" : ");
-            builder.append(rootRows.get(i));
-        }
+                String title = rootTitles.get(i);
+                if(!title.isEmpty())
+                    builder.append(title).append(" : ");
+                builder.append(rootRow.get(i));
+            }
         String message = builder.toString();
 
         // filling table (first child)

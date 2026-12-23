@@ -2,6 +2,33 @@
 
 ## 7.0
 
+### A filter without parameters or only on passed objects is applied by `EXPORT`, `JSON` and `PRINT`
+
+`EXPORT` and the `JSON` and `JSONTEXT` operators skipped a filter that takes no object of the groups
+they output: one without parameters - `FILTERS allowed()` - and one only on objects passed to the
+form, if all the objects of their groups are passed
+([#2085](https://github.com/lsfusion/platform/issues/2085)). So
+`EXPORT invoice OBJECTS i = invoice() FILTERS posted(i)` exported an invoice that is not posted. It
+made no difference whether the filter was the form's own or given in the operator.
+`PRINT ... MESSAGE` skipped both kinds too, a report - any other `PRINT` - only the first one.
+`EXPORT FROM` and `JSON FROM` skipped their `WHERE` if they introduce no parameters of their own:
+`EXPORT JSON FROM name = name(o) WHERE active(o)` in a loop over `o`.
+
+Now all of them are applied, as the [documentation](docs/paradigm/en/Static_view.md#empty)
+describes. When such a filter is not met, there is no data at all: neither the properties without
+parameters and the properties of the passed objects nor the object groups of the form.
+
+What an upgrading application can notice: an export, a request to an external system or a report
+that had data comes out empty, with no error. `EXPORT` to JSON gives the document it gives when
+nothing is found (`{"lines":[]}`), the `JSON` operator gives `NULL`, a file of a flat format has no
+rows, a report is blank. It happens only where such a condition is not met; a condition that is
+never met, one on a property nobody sets, say, had no effect before and could stay unnoticed. The
+fix is to correct the condition or to remove it.
+
+A `MATERIALIZED` property whose value the `JSON` operator builds from such a form keeps the values
+stored before the upgrade until it is
+[recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
+
 ### Default users and self-registration on an existing database
 
 A database created by an earlier platform version keeps its users and roles as they are:

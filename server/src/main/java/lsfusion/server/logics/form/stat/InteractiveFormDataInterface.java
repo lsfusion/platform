@@ -95,6 +95,8 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     @Override
     public Where getWhere(GroupObjectEntity groupObject, ImSet<GroupObjectEntity> valueGroups, ImMap<ObjectEntity, Expr> mapExprs) throws SQLException, SQLHandledException {
         GroupObjectInstance groupInstance = getInstance(groupObject, form);
+        if(groupInstance == null) // the open form keeps filters only in its groups
+            return Where.TRUE();
         ImMap<ObjectInstance, Expr> mapInstanceExprs = mapExprs.mapKeys(value -> getInstance(value, form));
         return groupInstance.getWhere(mapInstanceExprs, form.getModifier());
     }

@@ -217,7 +217,10 @@ public abstract class StaticDataGenerator<SDP extends PropertyReaderEntity> {
             mapExprs = PropertyChange.simplifyExprs(mapExprs, queryWhere);
 
             // adding filters, orders for this group
-            queryWhere = queryWhere.and(getWhere(thisGroups.getSet(), valueGroups, mapExprs));
+            queryWhere = queryWhere.and(getWhere(thisGroups.getSet(), valueGroups, mapExprs)); // for the empty group - only the groups in columns and their parents, if any
+            // the empty group's own filters : without parameters or only on the value groups. Enough here, each group below is joined with its parent's table
+            if(thisGroup == null)
+                queryWhere = queryWhere.and(getWhere(GroupObjectEntity.NULL, valueGroups, mapExprs));
 
             // getting "value exprs" for orders
             mapExprs = PropertyChange.simplifyExprs(mapExprs, queryWhere);
