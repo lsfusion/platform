@@ -7,7 +7,7 @@ title: 'How-to'
 
 1.  [Вычисления](How-to_Computations.md). Механизм построения вычисляемых свойств.
 2.  [GUI](How-to_GUI.md). Разработка графического интерфейса пользователя.
-3.  [Императивная логика](How-to_Imperative_logic.md). Разработка [действий](../paradigm/Actions.md), [событий](../paradigm/Events.md) и [ограничений](../paradigm/Constraints.md).
+3.  [Императивная логика](How-to_Imperative_logic.md). Разработка [действий](../paradigm/Actions.md) и [событий](../paradigm/Events.md).
 4.  [Декларативная логика](How-to_Declarative_logic.md). Разработка [ограничений](../paradigm/Constraints.md), [агрегаций](../paradigm/Aggregations.md), а также [наследование](../paradigm/User_classes.md#inheritance) пользовательских классов.
 5.  [Поиск элементов](How-to_Searching_for_elements.md). Описание механизмов обращения одних элементов системы к другим.
 6.  [Расширения](../paradigm/Extensions.md). Расширение функционала элементов системы после их объявления.

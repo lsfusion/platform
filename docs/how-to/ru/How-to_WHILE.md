@@ -81,6 +81,18 @@ distributeDiscount 'Распределить скидку' (Order o, NUMERIC[14,
 }
 ```
 
+Если скидка хранится в заказе, то же распределение задается свойством, без действия:
+
+```lsf
+discount 'Скидка' = DATA NUMERIC[14,2] (Order);
+distributedDiscount 'Распределенная скидка' (OrderDetail d) = PARTITION UNGROUP discount
+                                                                        LIMIT sum(d)
+                                                                        ORDER DESC sum(d), d
+                                                                        BY order(d);
+```
+
+[Оператор `PARTITION`](../language/PARTITION_operator.md) распределяет скидку по строкам заказа в порядке убывания их сумм, на каждую строку не больше ее суммы.
+
 ## Пример 3
 
 ### Условие

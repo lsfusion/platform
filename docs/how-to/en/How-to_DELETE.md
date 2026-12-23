@@ -34,6 +34,14 @@ delete (Book b)  {
 }
 ```
 
+This check covers only a deletion made by this action. If a book that has orders must not be deleted by any other means either, the reference to it is declared with the [`NONULL` option](../language/Property_options.md): the deletion would leave the order line without a book, so the changes are canceled when they are applied, and the user is shown a message.
+
+```lsf
+book 'Book' = DATA Book (OrderDetail) NONULL;
+```
+
+With this option an order line without a book cannot be saved either.
+
 ## Example 2
 
 ### Task

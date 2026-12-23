@@ -81,6 +81,18 @@ distributeDiscount 'Distribute discount' (Order o, NUMERIC[14,2] discount)  {
 }
 ```
 
+If the discount is stored in the order, the same distribution is defined by a property, without an action:
+
+```lsf
+discount 'Discount' = DATA NUMERIC[14,2] (Order);
+distributedDiscount 'Distributed discount' (OrderDetail d) = PARTITION UNGROUP discount
+                                                                       LIMIT sum(d)
+                                                                       ORDER DESC sum(d), d
+                                                                       BY order(d);
+```
+
+The [`PARTITION` operator](../language/PARTITION_operator.md) gives the discount to the lines of the order in descending order of their amounts, to each line no more than its amount.
+
 ## Example 3
 
 ### Task

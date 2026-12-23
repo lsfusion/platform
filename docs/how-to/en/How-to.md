@@ -7,7 +7,7 @@ title: 'How-to'
 
 1.  [Computations](How-to_Computations.md): The mechanism for composing calculated properties.
 2.  [GUI](How-to_GUI.md): Development of a graphical user interface.
-3.  [Imperative logic](How-to_Imperative_logic.md): Development of [actions](../paradigm/Actions.md), [events](../paradigm/Events.md), and [constraints](../paradigm/Constraints.md).
+3.  [Imperative logic](How-to_Imperative_logic.md): Development of [actions](../paradigm/Actions.md) and [events](../paradigm/Events.md).
 4.  [Declarative logic](How-to_Declarative_logic.md): Development of [constraints](../paradigm/Constraints.md) and [aggregations](../paradigm/Aggregations.md), and also [inheritance](../paradigm/User_classes.md#inheritance) of custom classes.
 5.  [Searching for elements](How-to_Searching_for_elements.md): Description of the mechanisms of calling certain system elements from other elements.
 6.  [Extensions](../paradigm/Extensions.md): Extension of the functionality of declared system elements.
