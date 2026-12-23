@@ -6,7 +6,6 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.Element;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
-import lsfusion.gwt.client.base.jsni.NativeStringMap;
 import lsfusion.gwt.client.base.view.PlacedViews;
 import lsfusion.gwt.client.base.view.ReactRoot;
 import lsfusion.gwt.client.form.controller.GFormController;
@@ -21,11 +20,6 @@ import lsfusion.gwt.client.form.property.GPropertyDraw;
 abstract class ReactViewPlacement implements ReactRoot.Placement {
     final GFormController formController;
     final GReactFormData.ViewState state;
-    // the placement each <Platform> made, by its host and its name - a component may give one element to several
-    // <Platform>s, their refs merged (PlacedViews.hostNames) -, which its cleanup undoes (unmount). Sacrificed for a
-    // protocol whose cleanup says no column: two <Platform>s of ONE name given one element - two cells of a property
-    // grouped in COLUMNS - are not told apart, the second's placement taking the first's place
-    private final NativeHashMap<Element, NativeStringMap<PlatformPlacement>> placements = new NativeHashMap<>();
     // the handle of each column a <Platform> has named here, the first key equal to it: one object per column, whatever
     // names it and however the form rebuilds its list of the column's keys - which no text of its objects' values is,
     // a time's cut to its seconds. Sacrificed: kept while the view lives, so a view whose columns keep coming anew
@@ -38,24 +32,10 @@ abstract class ReactViewPlacement implements ReactRoot.Placement {
     }
 
     @Override
-    public void mount(String name, Element host, JavaScriptObject row, JavaScriptObject column) {
+    public Runnable mount(String name, Element host, JavaScriptObject row, JavaScriptObject column) {
         PlatformPlacement placement = getPlacement(name, row, column);
-        NativeStringMap<PlatformPlacement> hostPlacements = placements.get(host);
-        if (hostPlacements == null)
-            placements.put(host, hostPlacements = new NativeStringMap<>());
-        hostPlacements.put(name, placement);
         placement.mount(host);
-    }
-
-    @Override
-    public void unmount(String name, Element host, JavaScriptObject row) {
-        NativeStringMap<PlatformPlacement> hostPlacements = placements.get(host);
-        PlatformPlacement placement = hostPlacements != null ? hostPlacements.remove(name) : null;
-        if (placement == null)
-            return;
-        if (hostPlacements.isEmpty())
-            placements.remove(host);
-        placement.unmount(host);
+        return () -> placement.unmount(host);
     }
 
     @Override

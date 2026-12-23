@@ -4307,12 +4307,12 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
         Element host = Document.get().createDivElement();
         try {
-            place(placement, "inner", host, null, null);
+            JavaScriptObject unmount = place(placement, "inner", host, null, null);
             assertEquals(1, host.getChildCount());
             takeDown(placement);
             drawAgain(placement);
             assertEquals(1, host.getChildCount());
-            unplace(placement, "inner", host, null);
+            GwtClientUtils.call(unmount);
             assertEquals(0, host.getChildCount());
         } finally {
             takeDown(placement); // ... and with it what the tree drawn again asked to tell the server, which is not there
@@ -4331,14 +4331,14 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject placement = placement(controller.getFormLayout().getContainerView(board));
         Element host = Document.get().createDivElement();
         try {
-            place(placement, "first", host, null, null);
+            JavaScriptObject unmountFirst = place(placement, "first", host, null, null);
             Node firstView = host.getChild(0);
-            place(placement, "second", host, null, null);
+            JavaScriptObject unmountSecond = place(placement, "second", host, null, null);
             assertEquals(2, host.getChildCount());
-            unplace(placement, "first", host, null);
+            GwtClientUtils.call(unmountFirst);
             assertEquals(1, host.getChildCount());
             assertNotSame(firstView, host.getChild(0));
-            unplace(placement, "second", host, null);
+            GwtClientUtils.call(unmountSecond);
             assertEquals(0, host.getChildCount());
         } finally {
             takeDown(placement);
@@ -4348,11 +4348,9 @@ public class GFormControllerTest extends GWTTestCase {
     private static native JavaScriptObject placement(Object view) /*-{
         return view.@lsfusion.gwt.client.form.design.view.ReactContainerView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view;
     }-*/;
-    private static native void place(JavaScriptObject placement, String name, Element host, JavaScriptObject row, JavaScriptObject column) /*-{
-        placement.mount(name, host, row, column);
-    }-*/;
-    private static native void unplace(JavaScriptObject placement, String name, Element host, JavaScriptObject row) /*-{
-        placement.unmount(name, host, row);
+    // ... the placement a <Platform> asks for: its unmount
+    private static native JavaScriptObject place(JavaScriptObject placement, String name, Element host, JavaScriptObject row, JavaScriptObject column) /*-{
+        return placement.mount(name, host, row, column);
     }-*/;
     private static native void takeDown(JavaScriptObject placement) /*-{ placement.gone(); }-*/;
     private static native void drawAgain(JavaScriptObject placement) /*-{ placement.drawn(); }-*/;
@@ -6319,21 +6317,26 @@ public class GFormControllerTest extends GWTTestCase {
         RootPanel.get().add(first);
         try {
             controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
-            place(placement, "items.qty", first.getElement(), row, column);
+            JavaScriptObject unmountFirst = place(placement, "items.qty", first.getElement(), row, column);
             assertRowRenderer(controller, rows, key, first, 18);
 
             controller.applyRemoteChanges(cells(rows, kinds, seven), 1);
             assertNull(rowRenderer(controller.getRowsPanelController(rows.qty), rows.qty, key));
-            unplace(placement, "items.qty", first.getElement(), row);
+            GwtClientUtils.call(unmountFirst);
             RootPanel.get().remove(first);
 
             controller.applyRemoteChanges(cells(rows, kinds, seven, eight), 1);
             RootPanel.get().add(next);
-            place(placement, "items.qty", next.getElement(), row, column);
+            // ... and another cell given the same element - their refs merged - each takes its own view down
+            JavaScriptObject unmountSeven = place(placement, "items.qty", next.getElement(), row, objects(seven));
+            JavaScriptObject unmountNext = place(placement, "items.qty", next.getElement(), row, column);
+            assertEquals(2, next.getElement().getChildCount());
+            GwtClientUtils.call(unmountSeven);
+            assertEquals(1, next.getElement().getChildCount());
             assertRowRenderer(controller, rows, key, next, 18);
+            GwtClientUtils.call(unmountNext);
+            assertEquals(0, next.getElement().getChildCount());
         } finally {
-            unplace(placement, "items.qty", next.getElement(), row);
-            unplace(placement, "items.qty", first.getElement(), row);
             RootPanel.get().remove(next); RootPanel.get().remove(first);
         }
     }

@@ -271,8 +271,7 @@
             var column = options ? options.column : undefined;
             var className = options ? options.className : undefined;
             var ownRoot = options ? !!options.ownRoot : false;
-            var held = React.useRef(null); // the ref callback is handed null on detach, so the host is remembered here
-            var heldRow = React.useRef(null); // and the row, to tell a refused mount
+            var unmount = React.useRef(null); // the ref callback is handed null on detach, so what mount returned is remembered here
             // what the host embeds, where the root's hosts embed at all - a form view's (ReactRoot.Placement.embeds)
             var changes = React.useState(0), embedding = React.useRef(null);
             var embedder = embedding.current || (embedding.current = view && view.embeds ? makeEmbedder(changes[1]) : null);
@@ -307,12 +306,11 @@
                 // what the platform moves in or out in these calls finds its place by the node above it, at once
                 committing++;
                 try {
-                    if (held.current) { view.unmount(named, held.current, heldRow.current); held.current = null; heldRow.current = null; }
+                    if (unmount.current) { unmount.current(); unmount.current = null; }
                     if (host) {
                         if (embedder)
                             host.lsfEmbedder = ownRoot ? null : embedder;
-                        view.mount(named, host, row, placedColumn);
-                        held.current = host; heldRow.current = row;
+                        unmount.current = view.mount(named, host, row, placedColumn);
                     }
                 } finally {
                     committing--;
@@ -321,12 +319,16 @@
                     // whether this host is in the page can only be told after the commit: React hands the ref while it
                     // renders, and a portal's container is appended by an effect, which runs later. Two frames, because
                     // effects run before the first paint of that commit - anything appended there is in by the second -
-                    // and the host is checked only if it is still the one being held, so a mount that was undone
+                    // and the host is checked only if its placement still stands, so a mount that was undone
                     // meanwhile is not judged on a node nobody is waiting for
+                    var unmountHost = unmount.current;
                     if (window.requestAnimationFrame)
                         window.requestAnimationFrame(function () {
                             window.requestAnimationFrame(function () {
-                                if (held.current === host) view.check(named, host, row);
+                                if (unmount.current !== unmountHost || host.isConnected) return;
+                                unmount.current = null; // first: taking the view out draws at once (makeEmbedder), which may call the ref
+                                unmountHost();
+                                window.console.error("lsFusion custom view: '" + named + "' was placed in a <Platform> that is not in the page, so nothing put there would be seen; the place is given up and the view goes back to waiting");
                             });
                         });
                 }

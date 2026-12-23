@@ -12,6 +12,7 @@ import com.google.gwt.user.client.ui.RootLayoutPanel;
 import com.google.gwt.user.client.ui.RootPanel;
 import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
+import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.navigator.window.GAbstractWindow;
 import lsfusion.gwt.client.navigator.window.GNavigatorWindow;
@@ -149,11 +150,11 @@ public class ReactWindowLayoutTest extends GWTTestCase {
     public void testAWindowIsPlacedInItsHostAndParkedAgain() {
         Element host = host();
         Element view = views.get(toolbar).getElement();
-        mount(element, "System.toolbar", host);
+        JavaScriptObject unmount = mount(element, "System.toolbar", host);
         assertSame(host, view.getParentElement());
         assertTrue(view.hasClassName("fill-parent-flex"));
 
-        unmount(element, "System.toolbar", host);
+        GwtClientUtils.call(unmount);
         Element park = view.getParentElement();
         assertNotSame(host, park);
         assertEquals(Style.Display.NONE.getCssName(), park.getStyle().getDisplay());
@@ -197,7 +198,7 @@ public class ReactWindowLayoutTest extends GWTTestCase {
     // the one left, after the other is taken away
     public void testEveryWindowInOneHostIsToldItsSizeChanged() {
         Element host = host();
-        mount(element, "System.forms", host);
+        JavaScriptObject unmountForms = mount(element, "System.forms", host);
         mount(element, "System.root", host);
         View formsView = views.get(forms), rootView = views.get(root);
 
@@ -209,7 +210,7 @@ public class ReactWindowLayoutTest extends GWTTestCase {
                 assertEquals(formsResized + 1, formsView.resized);
                 assertEquals(rootResized + 1, rootView.resized);
 
-                unmount(element, "System.forms", host);
+                GwtClientUtils.call(unmountForms);
                 Scheduler.get().scheduleDeferred(() -> {
                     int left = rootView.resized;
                     JsniTestSupport.resize(host);
@@ -234,11 +235,9 @@ public class ReactWindowLayoutTest extends GWTTestCase {
     private static native JavaScriptObject controller(ReactWindowLayout element) /*-{
         return element.@lsfusion.gwt.client.navigator.window.view.ReactWindowLayout::root.@lsfusion.gwt.client.base.view.ReactRoot::context.controller;
     }-*/;
-    private static native void mount(ReactWindowLayout element, String name, Element host) /*-{
-        element.@lsfusion.gwt.client.navigator.window.view.ReactWindowLayout::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host);
-    }-*/;
-    private static native void unmount(ReactWindowLayout element, String name, Element host) /*-{
-        element.@lsfusion.gwt.client.navigator.window.view.ReactWindowLayout::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.unmount(name, host);
+    // the placement a <Platform> asks for: its unmount
+    private static native JavaScriptObject mount(ReactWindowLayout element, String name, Element host) /*-{
+        return element.@lsfusion.gwt.client.navigator.window.view.ReactWindowLayout::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host);
     }-*/;
     private static native JavaScriptObject entryOf(ReactWindowLayout element, JavaScriptObject data, String name) /*-{
         return element.@lsfusion.gwt.client.navigator.window.view.ReactWindowLayout::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.entryOf(data, name);

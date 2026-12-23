@@ -7,6 +7,7 @@ import com.google.gwt.dom.client.Style;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.ui.RootPanel;
 import com.google.gwt.user.client.ui.Widget;
+import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.base.log.GLog;
 import lsfusion.gwt.client.base.log.LogPanel;
@@ -150,11 +151,11 @@ public class ReactFormsViewTest extends GWTTestCase {
     public void testAFormIsPlacedInItsHostAndParkedAgain() {
         FormDockable form = open("First");
         Element content = form.getContentWidget().getElement(), host = host();
-        mount(view, form.formName, host, null);
+        JavaScriptObject unmount = mount(view, form.formName, host, null);
         assertSame(host, content.getParentElement());
         assertTrue(content.hasClassName("fill-parent-flex"));
 
-        unmount(view, form.formName, host, null);
+        GwtClientUtils.call(unmount);
         Element park = content.getParentElement();
         assertNotSame(host, park);
         assertEquals(Style.Display.NONE.getCssName(), park.getStyle().getDisplay());
@@ -168,33 +169,36 @@ public class ReactFormsViewTest extends GWTTestCase {
         Element refused = host(), accepted = host();
         JavaScriptObject row = JavaScriptObject.createObject();
 
-        mount(view, form.formName, refused, row);
+        JavaScriptObject unmountRefused = mount(view, form.formName, refused, row);
         assertSame(park, content.getParentElement());
         assertEquals(1, refused.getChildCount());
         assertTrue(refused.getFirstChildElement().hasClassName("lsf-view-error"));
         assertEquals("lsFusion: '" + form.formName + "' takes no row and no column", refused.getInnerText());
 
-        unmount(view, form.formName, refused, row);
+        GwtClientUtils.call(unmountRefused);
         assertEquals(0, refused.getChildCount());
         assertSame(park, content.getParentElement());
-        mount(view, form.formName, accepted, null);
+        JavaScriptObject unmountAccepted = mount(view, form.formName, accepted, null);
         assertSame(accepted, content.getParentElement());
 
-        mount(view, form.formName, refused, row);
+        unmountRefused = mount(view, form.formName, refused, row);
         assertTrue(refused.getFirstChildElement().hasClassName("lsf-view-error"));
         assertEquals("lsFusion: '" + form.formName + "' takes no row and no column", refused.getInnerText());
         assertSame(accepted, content.getParentElement());
-        unmount(view, form.formName, refused, row);
+        GwtClientUtils.call(unmountRefused);
         assertEquals(0, refused.getChildCount());
         assertSame(accepted, content.getParentElement());
 
-        mountWithColumn(view, form.formName, refused, 0);
+        unmountRefused = mountWithColumn(view, form.formName, refused, 0);
         assertEquals("lsFusion: '" + form.formName + "' takes no row and no column", refused.getInnerText());
-        unmount(view, form.formName, refused, null);
+        GwtClientUtils.call(unmountRefused);
         assertEquals(0, refused.getChildCount());
         assertSame(accepted, content.getParentElement());
+        // ... and so it does in the element that holds the form: the refusal's unmount leaves the form in its place
+        GwtClientUtils.call(mountWithColumn(view, form.formName, accepted, 0));
+        assertSame(accepted, content.getParentElement());
 
-        unmount(view, form.formName, accepted, null);
+        GwtClientUtils.call(unmountAccepted);
         assertSame(park, content.getParentElement());
     }
 
@@ -205,19 +209,21 @@ public class ReactFormsViewTest extends GWTTestCase {
         FormDockable form = open("First");
         Element content = form.getContentWidget().getElement();
         Element first = host(), withdrawn = host(), removed = host(), next = host(), last = host();
-        for (Element host : new Element[] {first, withdrawn, removed, next, last})
-            mount(view, form.formName, host, null);
+        JavaScriptObject unmountFirst = mount(view, form.formName, first, null), unmountWithdrawn = mount(view, form.formName, withdrawn, null);
+        mount(view, form.formName, removed, null);
+        JavaScriptObject unmountNext = mount(view, form.formName, next, null);
+        mount(view, form.formName, last, null);
         assertSame(first, content.getParentElement());
         assertTrue(next.getInnerText(), next.getInnerText().contains("already placed by another <Platform>"));
 
-        unmount(view, form.formName, withdrawn, null);
+        GwtClientUtils.call(unmountWithdrawn);
         removed.removeFromParent();
-        unmount(view, form.formName, first, null);
+        GwtClientUtils.call(unmountFirst);
         assertSame(next, content.getParentElement());
         assertFalse(next.getInnerText(), next.getInnerText().contains("already placed"));
         assertTrue(last.getInnerText(), last.getInnerText().contains("already placed by another <Platform>"));
 
-        unmount(view, form.formName, next, null);
+        GwtClientUtils.call(unmountNext);
         assertSame(last, content.getParentElement());
     }
 
@@ -307,14 +313,12 @@ public class ReactFormsViewTest extends GWTTestCase {
         }
         return null;
     }-*/;
-    private static native void mount(ReactFormsView view, String name, Element host, JavaScriptObject row) /*-{
-        view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host, row);
+    // the placement a <Platform> asks for: its unmount
+    private static native JavaScriptObject mount(ReactFormsView view, String name, Element host, JavaScriptObject row) /*-{
+        return view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host, row);
     }-*/;
-    private static native void mountWithColumn(ReactFormsView view, String name, Element host, int column) /*-{
-        view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host, null, column);
-    }-*/;
-    private static native void unmount(ReactFormsView view, String name, Element host, JavaScriptObject row) /*-{
-        view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.unmount(name, host, row);
+    private static native JavaScriptObject mountWithColumn(ReactFormsView view, String name, Element host, int column) /*-{
+        return view.@lsfusion.gwt.client.form.view.ReactFormsView::root.@lsfusion.gwt.client.base.view.ReactRoot::context.view.mount(name, host, null, column);
     }-*/;
     private static native String caption(JavaScriptObject entry) /*-{ return entry.caption; }-*/;
 }

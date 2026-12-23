@@ -31,24 +31,18 @@ public class ReactRoot {
     // state comes from elsewhere (the form's first changes, the navigator's first update) is drawn when it arrives
     private JavaScriptObject lastData;
 
-    private final Placement placement;
-
     public ReactRoot(String componentName, JavaScriptObject controller, Placement placement) {
         this.componentName = componentName;
-        this.placement = placement;
         this.store = createStore();
-        this.context = createContext(store, controller, placement, placement.getHost(), this);
+        this.context = createContext(store, controller, placement, placement.getHost());
     }
 
     // where a placed view goes and where it is taken back from: <Platform name/> renders the node, the owner moves its
     // own view into it and takes it back out. `row` names WHICH host of a per-row renderer - with `column`, of a
-    // property grouped in COLUMNS, which has one per row and column -, and is null wherever there is only one.
-    // ReactViewPlacement undoes the placement it made on mount. On unmount `row` only tells a refused mount
-    // (PlacedViews.placement). One interface with both halves rather than two of one method each, so
-    // that a call site cannot read as "the placer does something" without saying which way it goes
+    // property grouped in COLUMNS, which has one per row and column -, and is null wherever there is only one
     public interface Placement {
-        void mount(String name, Element host, JavaScriptObject row, JavaScriptObject column);
-        void unmount(String name, Element host, JavaScriptObject row);
+        // hands back its unmount, which usePlatform runs once
+        Runnable mount(String name, Element host, JavaScriptObject row, JavaScriptObject column);
 
         // what its hosts are dressed in, besides the ref and `hidden` the hook gives each (usePlatform): the kind of
         // host it places into - a form container, the forms window and the window layout put a view into theirs, which
@@ -92,20 +86,16 @@ public class ReactRoot {
         }
     }
 
-    // ... and the placement of a root whose component is given nothing to place - a property's cell, the CUSTOM view
-    // of a group's rows: a <Platform> in it says so in its host
+    // ... and the placement of a root whose component is given nothing to place - a property's cell: a <Platform> in it
+    // says so in its host
     public static Placement noPlacement(String owner) {
         return new Placement() {
             private final Host host = new PlainHost();
 
             @Override
-            public void mount(String name, Element element, JavaScriptObject row, JavaScriptObject column) {
+            public Runnable mount(String name, Element element, JavaScriptObject row, JavaScriptObject column) {
                 GwtClientUtils.showCustomViewError(element, owner + " cannot place '" + name + "'");
-            }
-
-            @Override
-            public void unmount(String name, Element element, JavaScriptObject row) {
-                GwtClientUtils.clearCustomViewError(element);
+                return () -> GwtClientUtils.clearCustomViewError(element);
             }
 
             @Override
@@ -139,7 +129,7 @@ public class ReactRoot {
 
     // `element` is the node the root is mounted in, set at mount: what the component draws is inside it, and nothing a
     // view does may reach above it - everything there belongs to the platform or to another view
-    private static native JavaScriptObject createContext(JavaScriptObject store, JavaScriptObject controller, Placement placement, Host host, ReactRoot root)/*-{
+    private static native JavaScriptObject createContext(JavaScriptObject store, JavaScriptObject controller, Placement placement, Host host)/*-{
         return { store: store, controller: controller, element: null, view: {
             embeds: placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::embeds()(),
             drawn: function() {
@@ -149,13 +139,10 @@ public class ReactRoot {
                 placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::gone()();
             },
             mount: function(name, host, row, column) {
-                placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::mount(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null, column == null ? null : column);
-            },
-            unmount: function(name, host, row) {
-                placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::unmount(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null);
-            },
-            check: function(name, host, row) {
-                root.@lsfusion.gwt.client.base.view.ReactRoot::checkPlaced(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null);
+                var unmount = placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::mount(Ljava/lang/String;Lcom/google/gwt/dom/client/Element;Lcom/google/gwt/core/client/JavaScriptObject;Lcom/google/gwt/core/client/JavaScriptObject;)(name, host, row || null, column == null ? null : column);
+                return function() {
+                    unmount.@java.lang.Runnable::run()();
+                };
             },
             entryOf: function(data, name) {
                 return placement.@lsfusion.gwt.client.base.view.ReactRoot.Placement::entryOf(Lcom/google/gwt/core/client/JavaScriptObject;Ljava/lang/String;)(data, name);
@@ -170,23 +157,6 @@ public class ReactRoot {
                 return host.@lsfusion.gwt.client.base.view.ReactRoot.Host::props(Ljava/lang/String;Ljava/lang/String;)(name, className === undefined ? null : className);
             } } };
     }-*/;
-
-    // a host is judged only once the commit that rendered it is over, and the registry says when that is. At the moment
-    // the ref arrives, a legitimate portal's container is not in the page yet - refusing there refuses those portals,
-    // which was written, measured and reverted - and by the time the commit and its effects are done, a host that is
-    // still outside the document is one nothing will ever show. Then the placement is undone exactly as React's own
-    // cleanup would undo it, through the owner: the view goes back to where it waits instead of living on in a node
-    // that has left the page, and the name is free for a place that IS in it. One check for every surface, since every
-    // one of them draws through this root - the form container and its per-row editors, the navigator window, the
-    // forms window, the log and the window layout
-    private void checkPlaced(String name, Element host, JavaScriptObject row) {
-        if (GwtClientUtils.isInDocument(host))
-            return;
-
-        GwtClientUtils.logCustomViewError("'" + name + "' was placed in a <Platform> that is not in the page, so nothing put"
-                + " there would be seen; the place is given up and the view goes back to waiting");
-        placement.unmount(name, host, row);
-    }
 
     // WHERE the component is drawn is where its node is, asked as it is mounted and each time the platform moves
     // the view the node is in: inside a host that embeds what it holds - a <Platform> of a form's view - in the tree of that

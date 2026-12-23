@@ -216,8 +216,7 @@ console.log('Platform');
     // the context every hook reads; the double returns it from useContext
     const crossed = [];
     makeReact.__ctxValue = { view: { entryOf, host,
-        mount: (name, host, row) => crossed.push(['mount', name, row]),
-        unmount: (name, host, row) => crossed.push(['unmount', name, row]),
+        mount: (name, host, row) => { crossed.push(['mount', name, row]); return () => crossed.push(['unmount', name]); },
     } };
 
     const ref = w.lsfusion.usePlatform('o.note').ref;
@@ -226,47 +225,46 @@ console.log('Platform');
     check('a host crosses to the platform', crossed.length === 1 && crossed[0][0] === 'mount'
         && crossed[0][1] === 'o.note', JSON.stringify(crossed));
     ref(null);
-    check('and the cleanup is its exact inverse', crossed.length === 2 && crossed[1][0] === 'unmount'
+    check('and the cleanup is the unmount its mount returned', crossed.length === 2 && crossed[1][0] === 'unmount'
         && crossed[1][1] === 'o.note', JSON.stringify(crossed));
+    ref(null);
+    check('... run once', crossed.length === 2, JSON.stringify(crossed));
 
     // a place is its name: without one there is nothing to ask the platform for, and the name would arrive as the
     // string "undefined" and be blamed on whatever the window holds
     for (const missing of [undefined, null, '']) {
         const w2 = load();
-        makeReact.__ctxValue = { view: { entryOf, host, mount: () => check('nothing crosses for a nameless <Platform>', false),
-                                         unmount: () => {} } };
+        makeReact.__ctxValue = { view: { entryOf, host, mount: () => check('nothing crosses for a nameless <Platform>', false) } };
         const noRef = w2.lsfusion.usePlatform(missing).ref;
         noRef({ tag: 'host' });
         check('a nameless <Platform> says so: ' + JSON.stringify(missing),
             w2.__errors.length === 1 && w2.__errors[0].indexOf('has no name') > 0, JSON.stringify(w2.__errors));
     }
 
-    // the row path: a per-row renderer has one host per ROW, and unmounting has to name the same row the mount did,
-    // even after the row object has been rebuilt - which is why the hook keys on the row's handle and remembers the row
+    // the row path: a per-row renderer has one host per ROW, and another row's placement takes back this one's first
     const w4 = load();
     const seen = [];
-    makeReact.__ctxValue = { view: { entryOf, host, mount: (n, h, r) => seen.push(['mount', n, r && r.key]),
-                                     unmount: (n, h, r) => seen.push(['unmount', n, r && r.key]) } };
-    const rowA = { key: 'r1', qty: 1 };
-    const rowRef = w4.lsfusion.usePlatform('o.qty', { row: rowA }).ref;
-    rowRef({ tag: 'rowHost' });
+    makeReact.__ctxValue = { view: { entryOf, host, mount: (n, h, r) => { seen.push(['mount', n, r.key]); return () => seen.push(['unmount', n, r.key]); } } };
+    const rowA = { key: 'r1', qty: 1 }, rowB = { key: 'r2', qty: 2 };
+    const rowOf = instance(), rowHost = { tag: 'rowHost' };
+    const rowRef = row => render(rowOf, () => w4.lsfusion.usePlatform('o.qty', { row }).ref);
+    rowRef(rowA)(rowHost);
     check('a row host crosses with its row', seen.length === 1 && seen[0][2] === 'r1', JSON.stringify(seen));
-    rowRef(null);
-    check('and is given back naming the SAME row', seen.length === 2 && seen[1][0] === 'unmount' && seen[1][2] === 'r1',
-        JSON.stringify(seen));
+    rowRef(rowB)(rowHost);
+    check("and another row's placement takes back the one before it", JSON.stringify(seen.slice(1))
+        === JSON.stringify([['unmount', 'o.qty', 'r1'], ['mount', 'o.qty', 'r2']]), JSON.stringify(seen));
 
     // ... and the column, of a property grouped in COLUMNS, which has a renderer per row and column: it crosses beside
-    // the row as the platform reads it (view.columnOf), a column whose key is 0 too; the unmount names the row alone
+    // the row as the platform reads it (view.columnOf), a column whose key is 0 too
     const w4c = load();
     const cells = [];
     makeReact.__ctxValue = { view: { entryOf, host, columnOf,
-                                     mount: (n, h, r, c) => cells.push(['mount', r && r.key, c]),
-                                     unmount: (n, h, r, ...rest) => cells.push(['unmount', r && r.key, ...rest]) } };
+                                     mount: (n, h, r, c) => { cells.push(['mount', r && r.key, c]); return () => cells.push(['unmount', r && r.key, c]); } } };
     const cellRef = w4c.lsfusion.usePlatform('o.qty', { row: rowA, column: 0 }).ref;
     cellRef({ tag: 'cellHost' });
     cellRef(null);
-    check('a cell host crosses with its row and its column, and is given back with its row',
-        JSON.stringify(cells) === JSON.stringify([['mount', 'r1', 0], ['unmount', 'r1']]), JSON.stringify(cells));
+    check('a cell host crosses with its row and its column, and is given back by its own unmount',
+        JSON.stringify(cells) === JSON.stringify([['mount', 'r1', 0], ['unmount', 'r1', 0]]), JSON.stringify(cells));
 
     // ... the host kept while what names the column names the same one, whatever names it, and placed again for
     // another; mount given the column's handle, and `false` for a column that names none, not read again
@@ -294,7 +292,7 @@ console.log('Platform');
     // a per-row name is an integration name, which two groups may share, and their rows may share a key: the host is
     // placed again when the row is another group's, and not when the same row is rebuilt - its `objects` handle stays
     const w4b = load();
-    makeReact.__ctxValue = { view: { entryOf, host, mount: () => {}, unmount: () => {} } };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: () => () => {} } };
     const hostOf = { cursor: 0, slots: [] };
     const handleA = { group: 'a' }, handleB = { group: 'b' };
     const refA = render(hostOf, () => w4b.lsfusion.usePlatform('o.qty', { row: { key: '1', objects: handleA } }).ref);
@@ -312,16 +310,43 @@ console.log('Platform');
     // both to the platform, which is where the "first one keeps it" rule lives
     const w5 = load();
     const both = [];
-    makeReact.__ctxValue = { view: { entryOf, host, mount: (n, h) => both.push(h.tag), unmount: () => {} } };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: (n, h) => { both.push(h.tag); return () => {}; } } };
     w5.lsfusion.usePlatform('a').ref({ tag: 'h1' });
     w5.lsfusion.usePlatform('a').ref({ tag: 'h2' });
     check('two hosts for one name both reach the platform', both.join(',') === 'h1,h2', both.join(','));
+
+    // a host is judged once its commit is over - in two frames -: one still outside the page gives its placement up, once,
+    // whatever React does with it later; a placement unmounted meanwhile is not judged, nor the next one by its frames
+    const w5c = load();
+    const frames = [], unmounted = [];
+    w5c.requestAnimationFrame = frame => frames.push(frame);
+    const settle = () => { while (frames.length) frames.shift()(); };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: (n, h) => () => unmounted.push(h.tag) } };
+    const judged = w5c.lsfusion.usePlatform('a').ref, out = { tag: 'out' };
+    judged({ tag: 'in', isConnected: true });
+    settle();
+    check('a host in the page keeps its placement', !unmounted.length && !w5c.__errors.length, unmounted.join());
+    judged(null);
+    unmounted.length = 0;
+    judged(out);
+    judged(null);
+    const stale = frames.splice(0);
+    judged(out);
+    stale[0]();
+    frames.pop()(); // ... the second frame of the placement unmounted
+    check('a placement unmounted meanwhile is not judged, nor the next one by its frames', unmounted.join() === 'out', unmounted.join());
+    settle();
+    check('a host outside the page gives its placement up and says so', unmounted.join() === 'out,out'
+        && w5c.__errors.length === 1 && w5c.__errors[0].indexOf("'a' was placed in a <Platform> that is not in the page") > 0,
+        unmounted.join() + '|' + JSON.stringify(w5c.__errors));
+    judged(null);
+    check('... once', unmounted.length === 2, unmounted.join());
 
     // a name is a name however it was written: the platform keeps its views in a Map, and `name={8}` for the form the
     // projection calls "8" would find nothing under a type-strict key
     const w6 = load();
     const asked = [];
-    makeReact.__ctxValue = { view: { entryOf, host, mount: (n) => asked.push([n, typeof n]), unmount: () => {} } };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: (n) => { asked.push([n, typeof n]); return () => {}; } } };
     w6.lsfusion.usePlatform(8).ref({ tag: 'h' });
     check('a number name reaches the platform as its string', asked.length === 1 && asked[0][0] === '8'
         && asked[0][1] === 'string', JSON.stringify(asked));
@@ -339,7 +364,7 @@ console.log('Platform');
 
     // the host never renders React children of its own - the platform owns what goes inside it
     const w3 = load();
-    makeReact.__ctxValue = { view: { entryOf, host, mount: () => {}, unmount: () => {} } };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: () => () => {} } };
     const element = w3.lsfusion.Platform({ name: 'a', className: 'c', style: { height: 1 }, children: 'IGNORED' });
     check('Platform renders a div', element.type === 'div');
     check('...dressed as the root dresses a host, given its name and class', element.props.dressed === 'a|c',
@@ -352,7 +377,7 @@ console.log('Platform');
     // the dress is the host's own props, asked of the root at every render: a class that changes between renders is
     // dressed anew, as React rewrites the whole class attribute from the className prop
     const w8 = load();
-    makeReact.__ctxValue = { view: { entryOf, host, mount: () => {}, unmount: () => {} } };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: () => () => {} } };
     const first = w8.lsfusion.Platform({ name: 'BOX(o)', className: 'panel' });
     const second = w8.lsfusion.Platform({ name: 'BOX(o)', className: 'panel panel-wide' });
     check('a changed class is dressed anew', first.props.dressed === 'BOX(o)|panel'
@@ -374,7 +399,7 @@ console.log('Platform');
     // only `hidden` says so, the ref being the same, so the child is not taken out and goes on being read
     const w10 = load();
     const snapshot = { 'BOX(o)': { caption: 'Orders', hidden: true }, 'BOX(i)': { caption: 'Items' } };
-    makeReact.__ctxValue = { view: { entryOf, host, mount: () => {}, unmount: () => {} },
+    makeReact.__ctxValue = { view: { entryOf, host, mount: () => () => {} },
                              store: { subscribe: () => () => {}, getSnapshot: () => snapshot } };
     check('a host whose entry says hidden is hidden', w10.lsfusion.usePlatform('BOX(o)').hidden === true);
     check('a host whose entry does not say so is not', w10.lsfusion.usePlatform('BOX(i)').hidden === undefined);
@@ -385,12 +410,12 @@ console.log('Platform');
     // the root's view says which entry a name keys: a form container keys a platform-drawn panel property's by its
     // integration name on its group's node, and places the property by that same path, o.note
     const keyed = { 'BOX(o)': { caption: 'Orders' }, o: { note: { caption: 'Note', hidden: true } } };
-    makeReact.__ctxValue = { view: { host, mount: () => {}, unmount: () => {},
+    makeReact.__ctxValue = { view: { host, mount: () => () => {},
                                      entryOf: (data, name) => name === 'o.note' ? data.o.note : data[name] },
                              store: { subscribe: () => () => {}, getSnapshot: () => keyed } };
     check("a host is hidden by the entry the root's view says its name keys", w10.lsfusion.usePlatform('o.note').hidden === true);
     check('...and a name the view keys as itself is read as itself', w10.lsfusion.usePlatform('BOX(o)').hidden === undefined);
-    makeReact.__ctxValue = { view: { entryOf, host, mount: () => {}, unmount: () => {} } }; // a root with no store
+    makeReact.__ctxValue = { view: { entryOf, host, mount: () => () => {} } }; // a root with no store
     check('a root with no store hides nothing', w10.lsfusion.usePlatform('BOX(o)').hidden === undefined);
 }
 
@@ -2037,8 +2062,7 @@ console.log('embedding');
     };
     let seen;
     makeReact.__ctxValue = { view: { entryOf, host, embeds: true,
-        mount: (name, host) => { seen = host.lsfEmbedder; },
-        unmount: (name, host) => { host.lsfEmbedder.remove(cell); },
+        mount: (name, host) => { seen = host.lsfEmbedder; return () => host.lsfEmbedder.remove(cell); },
     } };
     const hostOf = instance(), node = { tag: 'host' }, cell = { tag: 'cell' }, other = { tag: 'other' };
     let props = render(hostOf, () => w.lsfusion.usePlatform('GRID(i)'));
@@ -2097,7 +2121,7 @@ console.log('embedding');
                 === render(ownOf, () => w.lsfusion.usePlatform('inner', { ownRoot: false })).ref);
 
     // a root whose hosts embed nothing - the forms window's, a navigator window's
-    makeReact.__ctxValue = { view: { entryOf, host, mount: () => {}, unmount: () => {} } };
+    makeReact.__ctxValue = { view: { entryOf, host, mount: () => () => {} } };
     const plain = { tag: 'plain' };
     const plainProps = w.lsfusion.usePlatform('form1');
     plainProps.ref(plain);
