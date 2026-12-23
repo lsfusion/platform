@@ -5751,6 +5751,36 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("d", columns.selected());
         assertEquals("d..d", columns.range());
     }
+    // ... wherever among the columns it comes: before FOCUSABLE FALSE ones too
+    public void testTheFirstColumnToTakeTheFocusIsMadeCurrentBeforeOnesThatTakeNone() {
+        ColumnsForm columns = new ColumnsForm("a", "-b");
+        columns.property("a").hasActiveProperty = true;
+        columns.property("a").hasSelectProperty = columns.property("b").hasSelectProperty = true;
+        Server requests = columns.requests();
+        server = requests;
+        columns.hide("a", "b");
+        columns.show("b");
+        assertEquals(-1, columns.grid().getSelectedColumn());
+
+        columns.show("a");
+        assertEquals(0, columns.grid().getSelectedColumn());
+        assertEquals("a..a", columns.range());
+        assertEquals("a", columns.active());
+        ChangePropertyActive change = (ChangePropertyActive) requests.actions.get(requests.actions.size() - 1);
+        assertEquals(columns.property("a").ID, change.propertyId);
+        assertTrue(change.focused);
+        assertEquals("a", columns.selectedOnServer(requests));
+
+        // ... taking the place of the one column a Select All has left selected: that one is not selected any more
+        columns.hide("a", "b");
+        columns.show("b");
+        call(columns.controller.controller, "selectAll", "r");
+        assertEquals("b", columns.selectedOnServer(requests));
+        columns.show("a");
+        assertEquals("a..a", columns.range());
+        assertEquals("a", columns.active());
+        assertEquals("a", columns.selectedOnServer(requests));
+    }
     // a table with no current column - only FOCUSABLE FALSE columns - still updates the range and tells the server
     // as columns come between its ends or an end goes after Select All
     public void testASelectedRangeWithNoCurrentColumnUpdatesTheServerAsUnfocusableColumnsChange() {

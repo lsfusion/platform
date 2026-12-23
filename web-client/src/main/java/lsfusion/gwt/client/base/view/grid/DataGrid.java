@@ -647,8 +647,8 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
         endSelectColumn = shiftIndexOnInsert(endSelectColumn, beforeIndex);
 
         int selectedColumn = getSelectedColumn();
-        if(selectedColumn == -1)
-            changeSelectedColumn(columns.size() - 1, FocusUtils.Reason.COLUMNCHANGE, null);
+        if(selectedColumn == -1) // no column there takes the focus: the inserted one is made current, if it does
+            changeSelectedColumn(beforeIndex, FocusUtils.Reason.COLUMNCHANGE, null);
         else if (beforeIndex <= selectedColumn)
             setSelectedColumn(selectedColumn + 1);
     }
