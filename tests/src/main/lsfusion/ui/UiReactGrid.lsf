@@ -11,12 +11,14 @@ uiRgNumber 'Number' = DATA INTEGER (UiRgItem);
 uiRgName 'Name' = DATA STRING[100] (UiRgItem);
 uiRgQty 'Quantity' = DATA INTEGER (UiRgItem);
 uiRgShown = DATA BOOLEAN (UiRgItem); // the items of the test that seeded last: the form shows only them
+uiRgNameHidden = DATA LOCAL BOOLEAN (); // the SHOWIFs of two columns
+uiRgQtyHidden = DATA LOCAL BOOLEAN ();
 
 // the number read only: a paste leaves it as it is
 FORM uiRgGrid 'Selection of a view'
     OBJECTS i = UiRgItem
     PROPERTIES(i) READONLY number = uiRgNumber
-    PROPERTIES(i) name = uiRgName, qty = uiRgQty
+    PROPERTIES(i) name = uiRgName SHOWIF NOT uiRgNameHidden(), qty = uiRgQty SHOWIF NOT uiRgQtyHidden()
     FILTERS uiRgShown(i)
     ORDERS number
 ;
@@ -27,6 +29,7 @@ FORM uiRgGrid 'Selection of a view'
 uiRgSelected () = GROUP SUM 1 IF [ SELECT uiRgGrid.i](UiRgItem i);
 uiRgNameSelected () = [ SELECT PROPERTY uiRgGrid.name]();
 uiRgQtySelected () = [ SELECT PROPERTY uiRgGrid.qty]();
+uiRgNameActive = ACTIVE PROPERTY uiRgGrid.name;
 uiRgQtyActive = ACTIVE PROPERTY uiRgGrid.qty;
 uiRgQtyEvents = DATA LOCAL INTEGER ();
 uiRgCaptured = DATA LOCAL INTEGER ();
@@ -39,7 +42,8 @@ uiRgActivateQty 'Activate quantity' () { ACTIVATE PROPERTY uiRgGrid.qty; }
 
 EXTEND FORM uiRgGrid
     PROPERTIES() selectedCount = uiRgSelected, nameSelected = uiRgNameSelected, qtySelected = uiRgQtySelected,
-                 qtyActive = uiRgQtyActive, qtyEvents = uiRgQtyEvents, captured = uiRgCaptured, items = uiRgItems
+                 qtyActive = uiRgQtyActive, qtyEvents = uiRgQtyEvents, captured = uiRgCaptured, items = uiRgItems,
+                 nameActive = uiRgNameActive, nameHidden = uiRgNameHidden, qtyHidden = uiRgQtyHidden
     PROPERTIES(i) PANEL capture = uiRgCapture
     PROPERTIES() uiRgActivateQty
     EVENTS ON SELECT PROPERTY qty { uiRgQtyEvents() <- (OVERRIDE uiRgQtyEvents(), 0) + 1; }
@@ -56,6 +60,9 @@ DESIGN uiRgGrid {
         MOVE PROPERTY(qtyEvents);
         MOVE PROPERTY(captured);
         MOVE PROPERTY(items);
+        MOVE PROPERTY(nameActive);
+        MOVE PROPERTY(nameHidden);
+        MOVE PROPERTY(qtyHidden);
         MOVE PROPERTY(capture);
     }
 }

@@ -93,6 +93,37 @@ public class UiReactGridIT extends UiTest {
         view.waitFor("current.number.value === 500 && data.captured.value === 400 && data.selectedCount.value === 101");
     }
 
+    // columns the form hides and shows again while they are selected: one inside the range leaves it, for the form too,
+    // and is in it again once shown; with the range's end hidden, the current column, the range ends on the column
+    // beside it, which is the current one then, and stays so as the hidden one is shown again, out of the range
+    @Test
+    public void columnsHiddenAndShownWhileSelected() throws Exception {
+        openGrid();
+        view.answer("controller.batch(() => { i.change(rows[1], {selection: 'start'}); i.properties.change('number', {selection: 'start'}); })");
+        view.answer("i.properties.change('qty', {selection: 'extend'})");
+        view.waitFor("data.i.number.selected && data.i.name.selected && data.i.qty.selected && data.i.qty.current");
+        view.waitFor("data.nameSelected.value === true && data.qtySelected.value === true && data.qtyActive.value === true");
+
+        view.answer("controller.nameHidden.change(true)");
+        view.waitFor("data.i.name.hidden && data.i.number.selected && !data.i.name.selected && data.i.qty.selected && data.i.qty.current");
+        view.waitFor("data.nameSelected.value !== true && data.qtySelected.value === true && data.qtyActive.value === true");
+        assertEquals("2\t2", view.eval("i.copy()"));
+        view.answer("controller.nameHidden.change(null)");
+        view.waitFor("!data.i.name.hidden && data.i.name.selected && data.i.qty.current && data.nameSelected.value === true");
+        assertEquals("2\titem 2\t2", view.eval("i.copy()"));
+
+        view.answer("controller.qtyHidden.change(true)");
+        view.waitFor("data.i.qty.hidden && !data.i.qty.selected && !data.i.qty.current && data.i.name.current && data.i.name.selected && data.i.number.selected");
+        view.waitFor("data.qtySelected.value !== true && data.nameActive.value === true && data.nameSelected.value === true");
+        assertEquals("2\titem 2", view.eval("i.copy()"));
+        settled(); // the requests counted from here on: what the form has of the selection stays as it is
+        view.answer("controller.qtyHidden.change(null)");
+        view.waitFor("!data.i.qty.hidden && !data.i.qty.selected && !data.i.qty.current && data.i.name.current && data.i.name.selected");
+        settled();
+        view.waitFor("data.qtySelected.value !== true && data.nameActive.value === true && data.nameSelected.value === true");
+        assertEquals("2\titem 2", view.eval("i.copy()"));
+    }
+
     // the cells copied and pasted are the rows selected - the current one while none is - in the columns selected: one
     // value goes into every one of them, and into the current row alone while no row is selected - not into every row
     // of the list; a table goes into the cells from the current one on, a property the form shows read only left as it
