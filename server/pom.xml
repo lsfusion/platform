@@ -200,10 +200,6 @@
             <artifactId>fr.opensagres.poi.xwpf.converter.pdf.openpdf</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.thavam</groupId>
-            <artifactId>blocking-map</artifactId>
-        </dependency>
-        <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-exec</artifactId>
         </dependency>

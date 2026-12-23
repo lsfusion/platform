@@ -47,7 +47,6 @@
         <jserialcomm.version>2.11.0</jserialcomm.version>
         <mssql.version>4.0</mssql.version>
         <javax.mail.version>1.6.2</javax.mail.version>
-        <blocking.map.version>1.0-patched</blocking.map.version>
         <antlr.version>3.5.2</antlr.version>
         <jna.version>5.4.0</jna.version>
         <shef.version>0.5</shef.version>
@@ -324,11 +323,6 @@
                         <artifactId>activation</artifactId>
                     </exclusion>
                 </exclusions>
-            </dependency>
-            <dependency>
-                <groupId>org.thavam</groupId>
-                <artifactId>blocking-map</artifactId>
-                <version>${blocking.map.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.antlr</groupId>
