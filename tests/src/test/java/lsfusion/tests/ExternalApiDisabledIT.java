@@ -15,6 +15,9 @@ import lsfusion.interop.connection.authentication.OAuth2Authentication;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
+import lsfusion.interop.navigator.LifecycleMessage;
+import lsfusion.interop.navigator.PushMessage;
+import lsfusion.interop.navigator.remote.ClientCallBackInterface;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
 import lsfusion.interop.session.ExternalRequest;
 import org.json.JSONArray;
@@ -33,13 +36,15 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.FutureTask;
 
 /** The calls the platform itself makes through the external API - its web client, its desktop client, the messengers'
  *  webhooks - on the server of DefaultApiIT, which lets the API in only for what an action opens by its annotations
  *  (enableAPI=0, the default): what is called before a login is opened by @@noauth, what a logged in user calls by
  *  @@api. A call the API refused would fail here, where the web client takes a refusal of some of them for an empty
  *  answer. Also the first login of an OAuth provider's user while registration is switched off, whom the
- *  navigator's settings give the web agent's token, and how a navigator runs an action a client names. */
+ *  navigator's settings give the web agent's token, how a navigator runs an action a client names, and the threads a
+ *  client runs. */
 public class ExternalApiDisabledIT {
 
     private static int httpPort, rmiPort;
@@ -251,6 +256,29 @@ public class ExternalApiDisabledIT {
             Assert.assertEquals(notFound, refusal(navigator, 4, "HttpNavigatorAction.hnaRun[]", 0));
             Assert.assertEquals(notFound, refusal(navigator, 5, "HttpNavigatorAction.hnaApiRun[]", 0));
             Assert.assertEquals(runs, noauth("HttpNavigatorAction.hnaReadRuns", ""));
+        } finally {
+            navigator.close();
+        }
+    }
+
+    // a thread of NEWEXECUTOR ... CLIENT ... WAIT starts one of its own : the operator, waiting for the first one by then,
+    // failed with a ConcurrentModificationException. The test runs the threads as the client does, as its server sends them
+    @Test
+    public void aThreadOfTheClientStartsAnotherOne() throws Exception {
+        String token = noauth("HttpRoleSettings.hrsUser&p=eadClientThreads", "");
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(token));
+        try {
+            FutureTask<String> operator = new FutureTask<>(() -> exec(navigator, 0, "HttpClientThreads.hctNested[]"));
+            new Thread(operator).start();
+            ClientCallBackInterface callBack = navigator.getClientCallBack();
+            for (long requestIndex = 1; !operator.isDone(); Thread.sleep(50)) {
+                List<LifecycleMessage> messages = callBack.pullMessages();
+                if (messages != null)
+                    for (LifecycleMessage message : messages)
+                        if (message instanceof PushMessage)
+                            navigator.executeNavigatorAction(requestIndex++, -1, String.valueOf(((PushMessage) message).idNotification), 2, null);
+            }
+            Assert.assertNull(operator.get());
         } finally {
             navigator.close();
         }

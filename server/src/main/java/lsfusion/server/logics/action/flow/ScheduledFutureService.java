@@ -13,7 +13,9 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -38,7 +40,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Also holds NEWTHREAD ... TO transit drained by NewExecutorAction after await().
  */
 public abstract class ScheduledFutureService {
-    protected final List<Future<?>> futures = Collections.synchronizedList(new ArrayList<>());
+    protected final Queue<Future<?>> futures = new ConcurrentLinkedQueue<>();
 
     private final List<StagedResult> stagedResults = Collections.synchronizedList(new ArrayList<>());
     private final AtomicInteger dispatchCounter = new AtomicInteger();
@@ -97,7 +99,8 @@ public abstract class ScheduledFutureService {
             throw new TimeoutException();
         }
         List<ThrowableWithStack> throwables = new ArrayList<>();
-        for (Future<?> future : futures) {
+        Future<?> future;
+        while ((future = futures.poll()) != null) { // a thread joined here has added the ones it started
             try {
                 future.get(timeoutMs, TimeUnit.MILLISECONDS);
             } catch (ExecutionException e) {

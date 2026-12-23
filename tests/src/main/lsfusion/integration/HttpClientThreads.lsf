@@ -1,0 +1,16 @@
+MODULE HttpClientThreads;
+
+REQUIRE SystemEvents;
+
+// a thread of NEWEXECUTOR ... CLIENT starts one of its own, which the operator, waiting for the first one by then, has
+// to wait for too. Called by ExternalApiDisabledIT, which runs the threads as the client does
+hctNested () {
+    LOCAL result = INTEGER ();
+    NEWEXECUTOR {
+        NEWTHREAD {
+            NEWTHREAD { RETURN 42; } TO result;
+        }
+    } CLIENT currentConnection() WAIT 30000;
+    IF NOT (result() = 42) THEN
+        throwException('the operator did not wait for the thread that its thread started');
+} @@api;
