@@ -222,10 +222,9 @@ public class RemoteLogics<T extends BusinessLogics> extends ContextAwarePendingR
 
     @Override
     public String files(AuthenticationToken token, ConnectionInfo connectionInfo, ExternalRequest request, String operation, String argsJson) throws RemoteException {
-        // The one method both transports route through — /files over plain HTTP and the MCP
-        // lsfusion_files_* tools — exactly as /eval and the MCP eval tool both route through eval().
-        // The per-role enableAPI gate via access(), then the classpath browse via ClasspathFileTools,
-        // serialized as the raw JSON payload (no JSON-RPC envelope; the MCP dispatcher reparses + wraps).
+        // /files over plain HTTP: what the MCP lsfusion_files_* tools do (MCPDispatcher) - the per-role
+        // enableAPI gate via access(), then the classpath browse via ClasspathFileTools -, serialized as the
+        // raw JSON payload, with no JSON-RPC envelope.
         // Parse before the gate so malformed JSON fails without opening a pooled session. Empty/blank
         // body = no-arg call (e.g. /files/list with classpath defaults).
         JSONObject args = argsJson == null || argsJson.trim().isEmpty() ? new JSONObject() : new JSONObject(argsJson);

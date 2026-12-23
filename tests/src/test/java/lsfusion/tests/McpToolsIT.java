@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -399,6 +400,45 @@ public class McpToolsIT {
         Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("**/**/integration/***/HttpUntypedParams.lsf"));
         // ** ended inside a name: this matched /integration/HttpUntypedParams.lsf
         Assert.assertEquals("[]", list("**/integration/**/Params.lsf"));
+    }
+
+    // a branch of a brace was taken for its letters, so one with a star matched no file - and the answer said none is there
+    @Test
+    public void aBranchOfAGlobsBraceHasWildcards() throws Exception {
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("{**/integration/**/HttpUntyped*.lsf,**/no-such-folder/*.lsf}"));
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("/integration/{*Untyped{Params,NoSuch},**/NoSuch*}.{lsf,md}"));
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("**/{HttpUntypedParams,NoSuch}.{ls?,md}"));
+        // ... whole directories next to a brace are as many as without it, none included
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("/integration/{,archive/}**/HttpUntypedParams.lsf"));
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("/{integration/**,no-such-folder}/HttpUntypedParams.lsf"));
+        // ... a comma after a backslash or in a class of characters is no end of a branch, and a brace with no pair is itself
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("**/{NoSuch\\,*,Http\\UntypedP*}.lsf"));
+        Assert.assertEquals("[\"/integration/HttpUntypedParams.lsf\"]", list("**/{NoSuch*,HttpUntyped[P,]arams}.lsf"));
+        Assert.assertEquals("[]", list("**/{HttpUntypedParams*.lsf"));
+        Assert.assertEquals("[]", list("**/{missing{X*,HttpUntypedParams}.lsf"));
+        String over = error(tool("lsfusion_files_list", new JSONObject().put("pathPattern", String.join("", Collections.nCopies(5000, "{")))));
+        Assert.assertTrue(over, over.endsWith("Invalid glob: it has 5000 characters, more than 4096"));
+        JSONObject many = tool("lsfusion_files_list", new JSONObject().put("pathPattern", "{*,?}{*,?}{*,?}{*,?}{*,?}{*,?}{*,?}{*,?}{*,?}{*,?}"));
+        Assert.assertTrue(many.toString(), many.getBoolean("isError") && many.toString().contains("its braces make more than 1000 patterns"));
+        Assert.assertEquals("[]", list("/" + String.join("", Collections.nCopies(9, "{a?,b?}")))); // 512 patterns
+    }
+
+    // what the file tools refuse of a call - no such file, a wrong regex - was an internal server error with the name of
+    // the exception's class
+    @Test
+    public void whatTheFileToolsRefuseIsSaidOfTheCall() throws Exception {
+        Assert.assertEquals("lsfusion_files_read error: Resource not found: /HttpUntypedParams.lsf. `path` is a full one: the list of files finds it"
+                + " by the name, `pathPattern` `**/HttpUntypedParams.lsf`", error(tool("lsfusion_files_read", new JSONObject().put("path", "/HttpUntypedParams.lsf"))));
+        // ... a name with characters of a glob as the glob has them
+        String odd = error(tool("lsfusion_files_read", new JSONObject().put("path", "/Report[1].lsf")));
+        Assert.assertTrue(odd, odd.endsWith("`**/Report\\[1].lsf`"));
+        String regex = error(tool("lsfusion_files_search", new JSONObject().put("regex", "(")));
+        Assert.assertTrue(regex, regex.startsWith("lsfusion_files_search error: Invalid regex '(': "));
+    }
+
+    private static String error(JSONObject result) {
+        Assert.assertTrue(result.toString(), result.getBoolean("isError"));
+        return result.getJSONArray("content").getJSONObject(0).getString("text");
     }
 
     private static String list(String pathPattern) throws Exception {
@@ -1193,9 +1233,7 @@ public class McpToolsIT {
     }
 
     private static String findError(JSONObject arguments) throws Exception {
-        JSONObject result = tool("lsfusion_find_elements", arguments);
-        Assert.assertTrue(result.toString(), result.getBoolean("isError"));
-        return result.getJSONArray("content").getJSONObject(0).getString("text");
+        return error(tool("lsfusion_find_elements", arguments));
     }
 
     // the answer's elements, each as its type and name - where its statement is, for one of no name

@@ -11,10 +11,12 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -388,7 +390,8 @@ public class ClasspathFileTools {
 
         try (InputStream in = ResourceUtils.getResourceAsStream(path, false)) {
             if (in == null) {
-                throw new IllegalArgumentException("Resource not found: " + path);
+                throw new IllegalArgumentException("Resource not found: " + path + ". `path` is a full one: the list of files finds it by the name, `pathPattern` `**/"
+                        + path.substring(path.lastIndexOf('/') + 1).replaceAll("[\\\\*?\\[{]", "\\\\$0") + "`");
             }
             long skipped = 0;
             while (skipped < offset) {
@@ -521,7 +524,7 @@ public class ClasspathFileTools {
      *       directories, so {@code **}/{@code foo} matches {@code /foo} and {@code /a/b/foo}, not {@code /afoo}</li>
      *   <li>{@code ?} — one char except {@code /}</li>
      *   <li>{@code [abc]}, {@code [a-z]}, {@code [!abc]} — character classes (with negation)</li>
-     *   <li>{@code {a,b,c}} — alternation between literal branches</li>
+     *   <li>{@code {a,b,c}} — alternation between branches, each with the wildcards above</li>
      *   <li>{@code \X} — literal {@code X}</li>
      *   <li>Globs starting with {@code /} are anchored at the path root; otherwise the match
      *       is allowed at any depth, so {@code *.lsf} matches {@code /a/b/foo.lsf}.</li>
@@ -532,8 +535,82 @@ public class ClasspathFileTools {
      */
     static Pattern compileGlob(String glob) {
         if (glob == null || glob.isEmpty()) return MATCH_ALL;
-        String original = glob;
+        if (glob.length() > MAX_GLOB_SYMBOLS)
+            throw new IllegalArgumentException("Invalid glob: it has " + glob.length() + " characters, more than " + MAX_GLOB_SYMBOLS);
         StringBuilder sb = new StringBuilder();
+        for (String expanded : expandBraces(glob)) {
+            if (sb.length() > 0) sb.append('|');
+            appendGlobRegex(expanded, sb);
+        }
+        try {
+            return Pattern.compile(sb.toString());
+        } catch (PatternSyntaxException e) {
+            throw new IllegalArgumentException("Invalid glob '" + glob + "': " + e.getDescription());
+        }
+    }
+
+    private static final int MAX_GLOB_SYMBOLS = 4096;
+    private static final int MAX_BRACE_GLOBS = 1000; // each brace multiplies them
+    private static final Pattern PLAIN_BRACE = Pattern.compile("\\{[^/*?\\[{\\\\,]+(,[^/*?\\[{\\\\,]+)*}");
+
+    // the globs a glob stands for: one for each branch of a brace, as if each were written apart, so that a `**/` in a
+    // branch or next to the brace means what it does at that place of the glob. A brace of plain names, as `*.{md,xml}`,
+    // stays, one regex being faster than several (appendGlobRegex)
+    private static List<String> expandBraces(String glob) {
+        List<String> result = new ArrayList<>();
+        Deque<String> left = new ArrayDeque<>();
+        left.push(glob);
+        while (!left.isEmpty()) {
+            String next = left.pop();
+            int open = findBrace(next);
+            if (open < 0) {
+                result.add(next);
+                continue;
+            }
+            int close = findGlobChar(next, open + 1, "}");
+            for (int start = open + 1, end; start <= close; start = end + 1) {
+                if (result.size() + left.size() >= MAX_BRACE_GLOBS)
+                    throw new IllegalArgumentException("Invalid glob '" + glob + "': its braces make more than " + MAX_BRACE_GLOBS + " patterns");
+                end = findGlobChar(next, start, ",}");
+                left.push(next.substring(0, open) + next.substring(start, end) + next.substring(close + 1));
+            }
+        }
+        return result;
+    }
+
+    // the first brace of the glob to write apart, -1 for none: one with no pair is a character as any other
+    private static int findBrace(String glob) {
+        for (int open = -1; (open = findGlobChar(glob, open + 1, "{")) >= 0; ) {
+            int close = findGlobChar(glob, open + 1, "}");
+            if (close >= 0 && !PLAIN_BRACE.matcher(glob.substring(open, close + 1)).matches())
+                return open;
+        }
+        return -1;
+    }
+
+    // the first of the characters given from there on that is the glob's own: not after a backslash, not in `[...]`, not
+    // in a pair of braces opened since; -1 for none
+    private static int findGlobChar(String glob, int from, String chars) {
+        int depth = 0;
+        for (int i = from; i < glob.length(); i++) {
+            char c = glob.charAt(i);
+            if (depth == 0 && chars.indexOf(c) >= 0)
+                return i;
+            if (c == '\\')
+                i++;
+            else if (c == '[') {
+                int close = glob.indexOf(']', i);
+                if (close > 0)
+                    i = close;
+            } else if (c == '{')
+                depth++;
+            else if (c == '}' && depth > 0)
+                depth--;
+        }
+        return -1;
+    }
+
+    private static void appendGlobRegex(String glob, StringBuilder sb) {
         if (glob.startsWith("/")) {
             sb.append('/');
             glob = glob.substring(1);
@@ -598,7 +675,7 @@ public class ClasspathFileTools {
                     i = close + 1;
                 }
             } else if (c == '{') {
-                int rclose = glob.indexOf('}', i);
+                int rclose = findGlobChar(glob, i + 1, "}");
                 if (rclose < 0) {
                     sb.append("\\{");
                     i++;
@@ -622,11 +699,6 @@ public class ClasspathFileTools {
                 sb.append(c);
                 i++;
             }
-        }
-        try {
-            return Pattern.compile(sb.toString());
-        } catch (PatternSyntaxException e) {
-            throw new IllegalArgumentException("Invalid glob '" + original + "': " + e.getDescription());
         }
     }
 

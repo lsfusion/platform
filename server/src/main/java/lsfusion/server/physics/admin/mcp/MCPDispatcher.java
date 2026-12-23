@@ -252,12 +252,11 @@ public class MCPDispatcher {
                 case TOOL_FILES_LIST:
                 case TOOL_FILES_SEARCH:
                 case TOOL_FILES_READ: {
-                    // Reuse the same RemoteLogicsInterface.files the /files HTTP endpoint calls —
-                    // mirrors how the eval tool reuses remoteLogics.eval. It returns the payload as a
-                    // JSON String (its HTTP shape); reparse here for the MCP structured / resource
-                    // wrapping below. The enableAPI gate lives inside files(), so it is not repeated here.
-                    JSONObject payload = new JSONObject(remoteLogics.files(token, connectionInfo, request,
-                            name.substring(TOOL_FILES_PREFIX.length()), args.toString()));
+                    // What RemoteLogicsInterface.files does for the /files HTTP endpoint, the gate first: not
+                    // called itself, as a remote call turns the refusal of an argument - no such file, a wrong
+                    // regex - into an internal server error
+                    remoteLogics.access(token, connectionInfo, request);
+                    JSONObject payload = ClasspathFileTools.execute(name.substring(TOOL_FILES_PREFIX.length()), args);
                     JSONObject result;
                     if (TOOL_FILES_READ.equals(name)) {
                         // Single-copy invariant: large text content + binary blobs leave the
