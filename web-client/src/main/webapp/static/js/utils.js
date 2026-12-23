@@ -12,8 +12,8 @@ function createPlainDateCurrent() {
 function createPlainDateTime(year, month, date, hours, minutes, seconds, milliseconds) {
     return new Date(year, month, date, hours, minutes, seconds, milliseconds);
 }
-function createPlainDateTimeUTC(year, month, date, hours, minutes, seconds) {
-    return new Date(Date.UTC(year, month, date, hours, minutes, seconds));
+function createPlainDateTimeUTC(year, month, date, hours, minutes, seconds, milliseconds) {
+    return new Date(Date.UTC(year, month, date, hours, minutes, seconds, milliseconds));
 }
 
 function getClientDateTimeFormat() {

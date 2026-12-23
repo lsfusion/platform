@@ -34,7 +34,7 @@ public final class JsniTestSupport {
         if (!$wnd.createPlainDateTime)
             $wnd.createPlainDateTime = function (year, month, date, hours, minutes, seconds, milliseconds) { return new Date(year, month, date, hours, minutes, seconds, milliseconds); };
         if (!$wnd.createPlainDateTimeUTC)
-            $wnd.createPlainDateTimeUTC = function (year, month, date, hours, minutes, seconds) { return new Date(Date.UTC(year, month, date, hours, minutes, seconds)); };
+            $wnd.createPlainDateTimeUTC = function (year, month, date, hours, minutes, seconds, milliseconds) { return new Date(Date.UTC(year, month, date, hours, minutes, seconds, milliseconds)); };
         if (!$wnd.createPlainDateMillis)
             $wnd.createPlainDateMillis = function (millis) { return new Date(millis); };
         if (!$wnd.moment) {
