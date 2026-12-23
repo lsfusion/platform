@@ -76,8 +76,7 @@ callWithJQuery ($) ->
                 else
                     lastKeyIndex = @rowAttrIndex[attrGroup[attrGroup.length-1]]
                     predicates.push @valuePredicate sortItem, lastKeyIndex
-            if predicates.length == 0
-                predicates.push @defaultPredicate attrGroup, @rowAttrIndex, @callbacks
+            predicates.push @defaultPredicate attrGroup, @rowAttrIndex, @callbacks
             @multiplePredicatesSort predicates, @callbacks
         
         rowAxisPredicate: (sortItem) =>
@@ -98,10 +97,11 @@ callWithJQuery ($) ->
                     return -$.pivotUtilities.naturalSort(value(a[0..lastKeyIndex], colKey), value(b[0..lastKeyIndex], colKey))
             
         defaultPredicate: (attrGroup, rowAttrIndex, callbacks) =>
+            sorters = ($.pivotUtilities.getSort(@sorters, attr) for attr in attrGroup)
             (a, b) ->
-                for attr in attrGroup
+                for attr, k in attrGroup
                     i = rowAttrIndex[attr]
-                    result = $.pivotUtilities.naturalSort(a[i], b[i], attr, callbacks)
+                    result = sorters[k](a[i], b[i], attr, callbacks)
                     return result if result != 0
                 return 0
             

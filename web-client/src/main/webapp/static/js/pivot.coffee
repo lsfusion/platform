@@ -444,7 +444,7 @@ callWithJQuery ($) ->
 
     #expose these to the outside world
     $.pivotUtilities = {aggregatorTemplates, aggregators, renderers, derivers, locales,
-        naturalSort, numberFormat, sortAs, PivotData}
+        naturalSort, getSort, numberFormat, sortAs, PivotData}
 
     ###
     Default Renderer for hierarchical table layout

@@ -244,6 +244,14 @@ FORM uiPivotGroupedLast 'Grouped by the server, PIVOT LAST'
     PIVOT i ROWS uiPivotKind(i) MEASURES uiPivotQuantity(i)
 ;
 
+// a pivot with its two measures in the rows
+FORM uiPivotMeasuresInRows 'Measures in the rows'
+    OBJECTS i = UiPivotItem PIVOT
+    PROPERTIES(i) READONLY uiPivotQuantity, twice 'Double' = uiPivotDouble
+    FILTERS uiPivotShown(i)
+    PIVOT i ROWS MEASURES(i) MEASURES uiPivotQuantity(i), twice
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -267,6 +275,7 @@ NAVIGATOR {
         NEW uiPivotLayout;
         NEW uiPivotGrouped;
         NEW uiPivotGroupedLast;
+        NEW uiPivotMeasuresInRows;
     }
 }
 

@@ -839,7 +839,7 @@
 
     };
     //expose these to the outside world
-    $.pivotUtilities = {aggregatorTemplates, aggregators, renderers, derivers, locales, naturalSort, numberFormat, sortAs, PivotData};
+    $.pivotUtilities = {aggregatorTemplates, aggregators, renderers, derivers, locales, naturalSort, getSort, numberFormat, sortAs, PivotData};
     pivotTableRenderer = function(pivotData, opts) {
       var aggregator, c, colAttrs, colKey, colKeys, defaults, getClickHandler, i, j, r, result, rowAttrs, rowKey, rowKeys, spanSize, tbody, td, th, thead, totalAggregator, tr, txt, val, x;
       defaults = {

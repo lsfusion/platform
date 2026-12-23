@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.Assert.assertEquals;
@@ -328,6 +329,30 @@ public class UiPivotIT extends UiTest {
         assertThat(pivot.locator("th.pvtRowLabel")).hasText(new String[]{"High", "Low"});
         assertThat(pivot.locator("td")).hasText(quantities);
         assertThat(form.getByText(RENDER_ERROR)).hasCount(0);
+    }
+
+    // the measures put in the rows of a pivot go in the order of the form's properties, as they do in the columns, and not
+    // by their names
+    @Test
+    public void theMeasuresInTheRowsGoInTheOrderOfTheForm() throws Exception {
+        seed();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotMeasuresInRows");
+        assertLabels(rows(form), "Quantity", "Double");
+        close(form);
+    }
+
+    // the labels at the pivot's rows
+    private static Locator rows(Locator form) {
+        return form.locator(".subtotalouterdiv th.pvtRowLabel");
+    }
+
+    // the texts of the labels, but for the soft hyphens of a long one
+    private void assertLabels(Locator labels, String... texts) {
+        List<String> expected = Arrays.asList(texts), actual;
+        long deadline = System.currentTimeMillis() + 20_000;
+        while (!expected.equals(actual = labels.allTextContents().stream().map(text -> text.replaceAll("\u00AD", "").trim()).collect(Collectors.toList())) && System.currentTimeMillis() < deadline)
+            page.waitForTimeout(50);
+        assertEquals(expected, actual);
     }
 
     // three items and two periods, the periods under names no other attempt has, as the items

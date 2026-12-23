@@ -132,9 +132,7 @@
               predicates.push(this.valuePredicate(sortItem, lastKeyIndex));
             }
           }
-          if (predicates.length === 0) {
-            predicates.push(this.defaultPredicate(attrGroup, this.rowAttrIndex, this.callbacks));
-          }
+          predicates.push(this.defaultPredicate(attrGroup, this.rowAttrIndex, this.callbacks));
           return this.multiplePredicatesSort(predicates, this.callbacks);
         }
 
@@ -168,13 +166,17 @@
         }
 
         defaultPredicate(attrGroup, rowAttrIndex, callbacks) {
+          var sorters;
           boundMethodCheck(this, SubtotalPivotData);
+          sorters = attrGroup.map((attr) => {
+            return $.pivotUtilities.getSort(this.sorters, attr);
+          });
           return function(a, b) {
             var attr, i, k, len1, result;
             for (k = 0, len1 = attrGroup.length; k < len1; k++) {
               attr = attrGroup[k];
               i = rowAttrIndex[attr];
-              result = $.pivotUtilities.naturalSort(a[i], b[i], attr, callbacks);
+              result = sorters[k](a[i], b[i], attr, callbacks);
               if (result !== 0) {
                 return result;
               }
