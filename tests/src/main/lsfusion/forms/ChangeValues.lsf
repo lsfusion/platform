@@ -1,6 +1,6 @@
 MODULE ChangeValues;
 
-REQUIRE TestUtils;
+REQUIRE TestUtils, Utils;
 
 // the values a client is offered for a change of a property while the user types into it - what a custom view's
 // getValues 'change' reads. A property that cannot be changed, or is changed by an action that inputs nothing or
@@ -8,10 +8,14 @@ REQUIRE TestUtils;
 // that has no list
 
 cvName 'Name' = DATA STRING ();
+CLASS CvLot;
+cvQuantity = DATA INTEGER (CvLot);
 
 FORM cvForm 'Change values'
     PROPERTIES() cvReadOnly = cvName READONLY, cvMessage = cvName ON CHANGE { MESSAGE 'changed'; },
-                 cvInput = cvName ON CHANGE { INPUT s = STRING DO cvName() <- s; }, cvPlain = cvName
+                 cvInput = cvName ON CHANGE { INPUT s = STRING DO cvName() <- s; }, cvPlain = cvName,
+                 cvInputQuantity = cvName ON CHANGE { INPUT s = STRING LIST cvQuantity(CvLot l) DO cvName() <- s; },
+                 cvInputLot = cvName ON CHANGE { INPUT l = CvLot LIST cvQuantity(l) DO cvName() <- STRING(cvQuantity(l)); }
 ;
 
 cvValues = DATA LOCAL STRING ();
@@ -72,5 +76,41 @@ testValuesOfColumnProperty () {
         assertEquals(cvValues(), 'second', 'values of the second column were ' + cvValues());
         cvReadValues('cvColumn', '', 'objects');
         assertEquals(cvValues(), 'second', 'objects of the second column were ' + cvValues());
+    };
+}
+
+FORM cvLots
+    OBJECTS l = CvLot
+    PROPERTIES(l) cvQuantity
+;
+
+// A value of a class that is not a string is offered as its text.
+testValuesOfNumber () {
+    NEW a = CvLot { cvQuantity(a) <- 15; }
+    NEW b = CvLot { cvQuantity(b) <- 15; }
+    NEW c = CvLot { cvQuantity(c) <- 27; }
+    SHOW cvLots NOWAIT {
+        cvReadValues('cvQuantity(l)', '', 'values');
+        assertEquals(cvValues(), '15\n27', 'values of a number were ' + cvValues());
+    };
+}
+
+// ... to an input of a string from a list of numbers too
+testChangeValuesOfInputWithNumbers () {
+    NEW a = CvLot { cvQuantity(a) <- 15; }
+    SHOW cvForm NOWAIT {
+        cvReadValues('cvInputQuantity', '', 'change');
+        assertEquals(cvValues(), '15', 'the values for a change by an input with a list of numbers were ' + cvValues());
+    };
+}
+
+// ... and to an input of an object, whose list looks for the value equal to the query on its own once it has the 20
+// values asked for: an empty query has none
+testChangeValuesOfObjectInputWithNumbers () {
+    FOR iterate(INTEGER n, 1, 20) NEW l = CvLot DO
+        cvQuantity(l) <- n;
+    SHOW cvForm NOWAIT {
+        cvReadValues('cvInputLot', '', 'change');
+        assertTrue(cvValues() LIKE '%20%', 'the values for a change by an input of an object with a list of numbers were ' + cvValues());
     };
 }

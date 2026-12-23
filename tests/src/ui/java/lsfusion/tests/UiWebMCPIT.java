@@ -1066,9 +1066,8 @@ public class UiWebMCPIT extends UiTest {
     }
 
     // a property grouped in COLUMNS is named with its column, `column` last, beside the row - its key as the form's
-    // state gives it, or its objects' values -: getValues suggests the values of that column (of a text: a lookup of
-    // values reads them as text), changeProperty changes the cell of the row in that column alone; with no column both
-    // are refused, saying how a column is named
+    // state gives it, or its objects' values -: getValues suggests the values of that column, changeProperty changes the
+    // cell of the row in that column alone; with no column both are refused, saying how a column is named
     @Test
     public void aMethodNamesTheColumnOfAPropertyInColumns() throws Exception {
         String s = String.valueOf(System.nanoTime());

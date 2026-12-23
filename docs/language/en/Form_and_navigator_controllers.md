@@ -272,7 +272,7 @@ controller.<group>.<property>.getValues(value[, {row, mode, count, column}]);
 controller.form.getValues('<group>.<property>', value[, {row, mode, count, column}]);   // the same, by the property's name
 ```
 
-- `value` — the typed query to match against, a string.
+- `value` — the typed query to match against, a string. Numbers and dates are not searched by it: where the list consists of them, a query that is not empty rejects the `Promise`, and the group's rows with a given number or date are found with a [filter](React_filters_and_toolbar.md#filters).
 - `row` — the optional [row](#row-identity-contract) to restrict the lookup to. A list property's member and the form controller use the current object if it is omitted. A property of the empty group takes no row. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
 - `mode` — one of:
 

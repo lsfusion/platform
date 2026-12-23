@@ -1542,7 +1542,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                     // if we're looking for objects (strict mode) we have to check if there is the exact match (otherwise it won't be possible to enter such value)
                     if (asyncMode.isStrict()) {
                         int valueIndex = getValueIndex(resultValues, value);
-                        if (foundNeeded && valueIndex < 0) {
+                        if (foundNeeded && valueIndex < 0 && !value.isEmpty()) {
                             ImMap<P, DataObject> asyncKey = getAsyncKey(listExprKeys, sql, env, baseClass, new DataObject(value));
                             if (asyncKey != null)
                                 resultValues = BaseUtils.addElement(new PropertyAsync<>("<b>" + value + "</b>", value, asyncMode.isObjects() ? asyncKey : null), resultValues, PropertyAsync[]::new);
@@ -1631,8 +1631,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         for (int i = 0, size = result.size(); i < size; i++) {
             ImMap<String, ObjectValue> values = result.getValue(i);
             count += (Long) values.get("count").getValue();
-            resultValues[i] = new PropertyAsync<P>(BaseUtils.nullToString(values.get("highlight").getValue()), // acutally there is always String, because of isDefaultWYSInput check, except when using in getSelectProperty
-                    readObjects ? BaseUtils.nullToString(values.get("raw").getValue()) : (String) result.getKey(i).singleValue().getValue(),
+            resultValues[i] = new PropertyAsync<P>(BaseUtils.nullToString(values.get("highlight").getValue()), // a String for the platform's own lists (isDefaultWYSInput), a value of any class for getSelectProperty, getValues and an INPUT's LIST
+                    BaseUtils.nullToString((readObjects ? values.get("raw") : result.getKey(i).singleValue()).getValue()),
                     needObjects ? (ImMap<P, DataObject>) result.getKey(i) : null);
         }
 
