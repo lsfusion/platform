@@ -29,7 +29,7 @@ final class ReactSelect {
         setField(target, "value", getValue(property, options));
     }
     // ... and the value of a cell alone, the value the view is given, none for none: the text the cell is copied as, the
-    // value a condition on it compares with (GReactFormData.getCopy, getCellCondition)
+    // value a condition on it compares with (GReactFormData.getCellCopy, getCellCondition)
     static JavaScriptObject getValue(GPropertyDraw property, PValue cell) {
         return getValue(property, getOptions(property, cell));
     }

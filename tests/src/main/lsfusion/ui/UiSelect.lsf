@@ -101,11 +101,12 @@ DESIGN uiSelectChecked {
     NEW board FIRST { custom = 'UiSelectChecked'; MOVE BOX(o); }
 }
 
-// a panel selection a React view draws, the group's rows the platform's grid, which its toolbar switches to PIVOT
+// a panel selection a React view draws, the group's rows, with the same selection in a column, the platform's grid, which
+// its toolbar switches to PIVOT
 FORM uiSelectBesidePivot 'A selection beside a pivot'
     OBJECTS o = UiSelectOrder
     PROPERTIES(o) READONLY uiSelectNumber
-    PROPERTIES(o) panelStatus = uiSelectNameStatus SELECT PANEL
+    PROPERTIES(o) rowStatus = uiSelectNameStatus SELECT, panelStatus = uiSelectNameStatus SELECT PANEL
     FILTERS uiSelectShown(o)
     ORDERS uiSelectNumber(o)
     EVENTS ON INIT { INTERNAL CLIENT WAIT 'uiSelect.jsx'; } // the views, loaded on this form's page alone

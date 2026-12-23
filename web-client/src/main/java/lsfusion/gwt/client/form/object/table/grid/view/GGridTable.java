@@ -269,11 +269,6 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         return !getProperty(column).isAction();
     }
     @Override
-    public String getCopy(int row, int column) {
-        GPropertyDraw property = getProperty(column);
-        return property.formatCopy(getValueAt(row, column), property.getPasteType(), getPatternAt(row, column));
-    }
-    @Override
     public String getPattern(int row, int column) {
         String pattern = getPatternAt(row, column);
         return pattern != null ? pattern : getProperty(column).getPattern();
@@ -927,6 +922,7 @@ public class GGridTable extends GGridPropertyTable<GridDataRecord, GGrid, GPlatf
         return getGridRow(editCell).getKey();
     }
 
+    @Override
     public PValue getValueAt(int row, int col) {
         GridColumn column = getGridColumn(col);
         GridDataRecord rowValue = getRowValue(row);

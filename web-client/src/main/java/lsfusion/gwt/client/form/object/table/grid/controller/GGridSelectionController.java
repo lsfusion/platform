@@ -37,9 +37,9 @@ public interface GGridSelectionController {
     // without a word: the form is told after
     void setSelection(int current, int start, int end);
 
-    // its cells, as the clipboard takes them: whether a column's are any of them, the text of one as it is copied,
-    // and the pattern a value pasted into one is read by - of a row it has not too
+    // its cells, as the clipboard takes them: whether a column's are any of them, what one holds - of a selection, its
+    // options -, and the pattern its text is copied and pasted by - of a row it has not too
     boolean isClipboardColumn(int column);
-    String getCopy(int row, int column);
+    PValue getValueAt(int row, int column);
     String getPattern(int row, int column);
 }

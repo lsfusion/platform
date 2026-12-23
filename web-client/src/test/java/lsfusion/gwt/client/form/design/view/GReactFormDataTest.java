@@ -8500,8 +8500,8 @@ public class GReactFormDataTest extends GWTTestCase {
             public ArrayList<GGridTable.ColumnSelection> updateColumnSelection(int newStart, int newEnd) { asked.add("columns " + newStart + ".." + newEnd); return new ArrayList<>(); }
             public void setSelection(int current, int start, int end) { }
             public boolean isClipboardColumn(int column) { return true; }
-            public String getCopy(int row, int column) { return columns[column].integrationSID + row; }
-            public String getPattern(int row, int column) { return "#" + row + column; }
+            public PValue getValueAt(int row, int column) { return f.platform.getValueAt(columns[column], getRowKey(row)); }
+            public String getPattern(int row, int column) { return column == 0 ? "0.00" : "0"; }
         };
         f.platform.selection = table;
         String anew = describeRows(GGridSelection.getRowChanges(selected, table::getRowKey, 1, 0, GChangeSelection.MOVE), f.form),
@@ -8521,9 +8521,9 @@ public class GReactFormDataTest extends GWTTestCase {
         assertSame(f.requestPromise, call(form, "selectAll", "items"));
         assertEquals("selectAll" + describeRows(GGridSelection.getAllRowChanges(selected, table::getRowKey, 2), f.form), lastOf(f.edits));
         assertSame(f.requestPromise, call(form, "copy", "items"));
-        assertEquals("copy 'price0\tquantity0'", lastOf(f.edits)); // no row selected: the current row's, the table's own text
+        assertEquals("copy '10.00\t1'", lastOf(f.edits)); // no row selected: the current row's, each by its pattern
         assertSame(f.requestPromise, call(form, "paste", "items", "7"));
-        assertEquals("paste price quantity [[7, 7]] by [[#00, #01]]", lastOf(f.edits));
+        assertEquals("paste price quantity [[7, 7]] by [[0.00, 0]]", lastOf(f.edits));
         assertEquals(Arrays.asList("shown" + anew, "shown" + runOn, "column 1", "columns 0..1", "column 0", "columns 0..1"), asked);
         assertEquals("controller.form.changeColumn('items'): 'selection' must be 'start', 'extend' or 'keep'",
                 refusedWith(form, "changeColumn", "items", "price", parse("{\"selection\": \"all\"}")));

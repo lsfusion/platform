@@ -2489,9 +2489,9 @@ public class GReactFormData {
             return !columns.get(column).entry.property.isAction();
         }
         @Override
-        public String getCopy(int row, int column) {
+        public PValue getValueAt(int row, int column) {
             GridColumn gridColumn = columns.get(column);
-            return gridColumn.entry.getCopy(GGroupObjectValue.getFullKey(rows.get(row), gridColumn.columnKey));
+            return gridColumn.entry.getValueAt(GGroupObjectValue.getFullKey(rows.get(row), gridColumn.columnKey));
         }
         @Override
         public String getPattern(int row, int column) {
@@ -3482,13 +3482,6 @@ public class GReactFormData {
             if (row != null)
                 fillRow(row, rowKey);
         }
-        // a cell's text as it is copied, formatted as the form formats what the server copies (copyExternalTable) - of a
-        // selection, whose cell holds its options, its value, the property's own the server copies
-        String getCopy(GGroupObjectValue key) {
-            if (property.select != null)
-                return JSValueConverter.toString(ReactSelect.getValue(property, getValueAt(key)));
-            return property.formatCopy(getValueAt(key), property.getPasteType(), getPattern(key));
-        }
         // a cell in the row - of a property grouped in COLUMNS, one per column the form shows, by the column's key
         void fillRow(JavaScriptObject row, GGroupObjectValue key) {
             JavaScriptObject cell;
@@ -4291,10 +4284,20 @@ public class GReactFormData {
         if (grid.hasRowSelection() && !columns.isEmpty())
             return verbs.copySelection(surface, getProperties(grid, columns), getColumnKeys(grid, columns));
         List<String> cells = new ArrayList<>();
-        if (grid.getCurrentRow() >= 0)
+        int row = grid.getCurrentRow();
+        if (row >= 0)
             for (int column : columns)
-                cells.add(grid.getCopy(grid.getCurrentRow(), column));
+                cells.add(getCellCopy(grid, row, column));
         return verbs.copyText(surface, GwtClientUtils.getClipboardTable(Collections.singletonList(cells))); // written as the server's rows are
+    }
+    // ... a cell's text as it is copied, whoever draws it, formatted as the form formats what the server copies
+    // (copyExternalTable) - of a selection, whose cell holds its options, the value the view is given
+    private static String getCellCopy(GGridSelectionController grid, int row, int column) {
+        GPropertyDraw property = grid.getProperty(column);
+        PValue value = grid.getValueAt(row, column);
+        if (property.select != null)
+            return JSValueConverter.toString(ReactSelect.getValue(property, value));
+        return property.formatCopy(value, property.getPasteType(), grid.getPattern(row, column));
     }
     private JavaScriptObject pasteGridSelection(String surface, GGridSelectionController grid, String text) {
         if (text == null)

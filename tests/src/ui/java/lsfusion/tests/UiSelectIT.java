@@ -267,6 +267,17 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // ... and through the form's controller in the platform's grid, which copied all the options, as JSON
+    @Test
+    public void theCellOfASelectionCopiedInThePlatformsGrid() throws Exception {
+        seed();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectBesidePivot");
+        view.waitFor("data.o.panelStatus.value === 'New'");
+        view.answer("controller.form.changeColumn('o', 'rowStatus')");
+        assertEquals("New", view.eval("controller.form.copy('o')"));
+        close(form);
+    }
+
     // the values the change of a selection looks up by text: refused at the call - the view has all its options, in its
     // select.list -, where the server took the text for the selection's own lookup and failed
     @Test
