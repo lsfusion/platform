@@ -1060,6 +1060,25 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // ... and so in what the React component of a container, and of the table of a tree, draws
+    @Test
+    public void aKeyFindsWhatIsTypedInAReactContainer() throws Exception {
+        Locator form = openDraft("uiCustomViewContainerDraft");
+        aKeyFindsWhatIsTypedAfterThePlacedName(form);
+        Locator filter = form.locator(".ui-custom-draft-filter"); // which tells the form nothing of the focus
+        filter.locator("select").focus();
+        aKeyLeavesTheFocusIn(filter);
+        typeAndTake(form, "typed after the filter");
+        close(form);
+    }
+
+    @Test
+    public void aKeyFindsWhatIsTypedInAReactTree() throws Exception {
+        Locator form = openDraft("uiCustomViewTreeDraft");
+        aKeyFindsWhatIsTypedAfterThePlacedName(form);
+        close(form);
+    }
+
     private Locator openDraft(String name) throws Exception {
         seed();
         Locator form = open(FOLDER, "UiCustomView." + name);

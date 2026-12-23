@@ -28,7 +28,6 @@ import lsfusion.gwt.client.form.object.panel.controller.GPlatformRowsPanelContro
 import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
-import lsfusion.gwt.client.form.property.cell.view.CustomCellRenderer;
 import lsfusion.gwt.client.form.view.Column;
 
 import java.util.ArrayList;
@@ -54,7 +53,6 @@ public final class GReactCustom extends GPagedListView {
         root.updateData(state.getData());
         Element element = getDrawElement();
         GwtClientUtils.setZeroZIndex(element);
-        CustomCellRenderer.setCustomElement(element);
         // drawn while the view is attached - a grid switched to another view detaches it -, and, in a form whose size
         // is fixed as it is shown, before the form is measured. It fills the place of the table, as a classic CUSTOM
         // view does (TableContainer.changeTableComponent), so the component has a box of its own to scroll its rows

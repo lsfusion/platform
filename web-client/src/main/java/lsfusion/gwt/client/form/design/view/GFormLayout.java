@@ -19,6 +19,7 @@ import lsfusion.gwt.client.form.object.table.TableContainer;
 import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.object.table.grid.GGridProperty;
 import lsfusion.gwt.client.form.object.table.tree.GTreeGroup;
+import lsfusion.gwt.client.form.property.cell.view.CellRenderer;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 import lsfusion.gwt.client.view.MainFrame;
 
@@ -58,10 +59,12 @@ public class GFormLayout extends SizedFlexPanel {
     // the React views of the form that are drawn now - the view of a react container, of another component, of a
     // group's CUSTOM: each is drawn while its widget is attached, where its node is (ReactRoot.settle), and that is
     // asked again as a view of the form's is moved between the park and a place, since it may be in the moved view.
-    // A cell is no widget and says for itself that it was moved (ReactCellRenderer)
+    // A cell is no widget and says for itself that it was moved (ReactCellRenderer). The element of each is a CUSTOM's,
+    // as a cell's is: an edit under way in it ends before a key's action (GFormController.checkCommitEditing)
     private final ArrayList<ReactRoot> reactViews = new ArrayList<>();
 
     public void mountReactView(ReactRoot root, Widget widget, Element element) {
+        CellRenderer.setCustomElement(element);
         widget.addAttachHandler(event -> {
             if (event.isAttached()) {
                 reactViews.add(root);

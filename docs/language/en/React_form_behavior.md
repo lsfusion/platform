@@ -74,6 +74,8 @@ A view of the platform's that a view places with [`<Platform name/>`](React_plat
 
 A key pressed in a field the view draws reaches the form like any other key. A field where the user types declares it ([`controller.form.startEditing`](Form_and_navigator_controllers.md#editing)), so that the bindings for `ENTER`, `ESCAPE` and the keys bound with the default `editing` mode do not run; a key the view needs for itself it stops in its own handler (`stopPropagation`).
 
+Before the action of a key runs, the field the view draws that has the focus loses it and takes it back at once. So a field that gives its value in `onBlur` has given it by then, and the action reads what is typed. A field drawn through a portal, outside the view's element, keeps the focus: give its value as it changes (`onChange`).
+
 ### Scheduled refresh {#live-data}
 
 The form's [`SCHEDULE` event](../paradigm/Form_events.md#global) sends an asynchronous request only while the form is shown on screen. The changes arrive through `props.data` like any other change.

@@ -346,6 +346,18 @@ function UiCustomViewDraft({data, controller, placed}) {
 lsfusion.custom.register('UiCustomViewReactDraft', ({data, controller}) =>
     React.createElement(UiCustomViewDraft, {data, controller, placed: 'placedName'}), 'reactView');
 
+// ... and the ones of uiCustomViewTreeDraft and uiCustomViewContainerDraft, a tree's and a container's: given the form's
+// state, they draw the same of the group, the container's also a filter group the platform draws
+function UiCustomViewFormDraft({data, controller}) {
+    return React.createElement(UiCustomViewDraft, {data: data.i, controller: controller.i, placed: 'i.placedName'});
+}
+lsfusion.custom.register('UiCustomViewTreeDraft', UiCustomViewFormDraft, 'reactView');
+lsfusion.custom.register('UiCustomViewContainerDraft', function (props) {
+    const h = React.createElement;
+    return h('div', null, h(UiCustomViewFormDraft, props),
+        h(lsfusion.Platform, {name: 'FILTERGROUP(uiCustomViewCount)', className: 'ui-custom-draft-filter'}));
+}, 'reactView');
+
 // what the navigator's action uiCustomViewFromNavigator runs, asynchronously, with the navigator's controller: the
 // action uiCustomViewNavigatorMark run by name with what a script returns for the parameter
 window.uiCustomViewFromNavigator = function (a, controller, resolve, reject) {

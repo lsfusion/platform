@@ -373,6 +373,45 @@ FORM uiCustomViewReactDraft 'React group, draft'
     ORDERS uiCustomViewName(i)
 ;
 
+// ... and the same field drawn by the React component of a container around the table (UiCustomViewContainerDraft), and
+// of the table of a tree (UiCustomViewTreeDraft)
+FORM uiCustomViewContainerDraft 'React container, draft'
+    OBJECTS i = UiCustomViewItem
+    PROPERTIES(i) READONLY uiCustomViewName, placedName = uiCustomViewName NOCUSTOM
+    PROPERTIES(i) uiCustomViewDraft
+    PROPERTIES(i) PANEL uiCustomViewTake
+    PROPERTIES() READONLY uiCustomViewTaken
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+    FILTERGROUP uiCustomViewCount
+        FILTER 'One' uiCustomViewQuantity(i) = 1
+        FILTER 'More' uiCustomViewQuantity(i) > 1
+;
+
+DESIGN uiCustomViewContainerDraft {
+    NEW draft FIRST {
+        custom = 'UiCustomViewContainerDraft';
+        MOVE GRID(i);
+        MOVE FILTERGROUP(uiCustomViewCount) { custom = NULL; }
+    }
+}
+
+FORM uiCustomViewTreeDraft 'React tree, draft'
+    TREE t i = UiCustomViewItem
+    PROPERTIES(i) READONLY uiCustomViewName, placedName = uiCustomViewName NOCUSTOM
+    PROPERTIES(i) uiCustomViewDraft
+    PROPERTIES(i) PANEL uiCustomViewTake
+    PROPERTIES() READONLY uiCustomViewTaken
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
+DESIGN uiCustomViewTreeDraft {
+    GRID(TREE t) {
+        custom = 'UiCustomViewTreeDraft';
+    }
+}
+
 // an INTERNAL CLIENT action the navigator runs, given 6 and the navigator's controller: through it, the JS function
 // evaluates a script and runs an action by name, which marks what it is given, in a session of its own
 uiCustomViewNavigatorMarks = DATA TEXT ();
@@ -428,6 +467,8 @@ NAVIGATOR {
         NEW uiCustomViewCellDraft;
         NEW uiCustomViewClassicDraft;
         NEW uiCustomViewReactDraft;
+        NEW uiCustomViewContainerDraft;
+        NEW uiCustomViewTreeDraft;
         NEW uiCustomViewReactCells;
         NEW uiCustomViewFromNavigator;
         NEW uiCustomViewResultsFromNavigator;
