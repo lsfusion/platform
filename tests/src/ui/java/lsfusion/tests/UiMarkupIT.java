@@ -19,7 +19,8 @@ import static org.junit.Assert.assertEquals;
 // markup that comes from data is drawn in the rich text editor's formats only - a rich text, a chat message and the
 // input of the next one -, and a plain field as text - a chat message's author, time and status. The value is bold
 // text, an image of data with an event attribute, and an image of the web client's own host: the bold text and the
-// image of data are drawn, the image with no event attribute, the image of the web client's host is not
+// image of data are drawn, the image with no event attribute, the image of the web client's host is not. A value of a
+// link type is an address: no markup, and no script
 public class UiMarkupIT extends UiTest {
 
     private static final String IMAGE = "<img src=\"data:image/png,x\" onerror=\"window.uiMarkupRan=1\">";
@@ -142,5 +143,29 @@ public class UiMarkupIT extends UiTest {
         assertThat(item.locator("img, i")).hasCount(0);
         assertThat(item).containsText(text);
         assertEquals("the markup's event attribute took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
+    }
+
+    // the page's link, frames and new tab lead to the address of a link as it is, quotes in it too
+    @Test
+    public void aLinkLeadsToItsAddress() throws Exception {
+        String address = "static/js/utils.js?\" onload=\"window.uiMarkupRan=1";
+        assertLeadsTo(address, address, "/static/js/utils.js?%22%20onload=%22window.uiMarkupRan=1");
+    }
+
+    // ... and to an empty page where the address is a script, however it is spelled
+    @Test
+    public void aScriptIsNoAddress() throws Exception {
+        assertLeadsTo(" Java\tScript:void((window.opener||window.parent).uiMarkupRan=1)", "about:blank", "about:blank");
+    }
+
+    private void assertLeadsTo(String value, String address, String opened) throws Exception {
+        exec("UiMarkup.uiMarkupSetAddress", value);
+        Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupAddresses");
+        assertThat(form.locator("a[lsfusion-container='PROPERTY(uiMarkupAddress())']")).hasAttribute("href", address);
+        assertThat(form.locator("[lsfusion-container='PROPERTY(htmlLink)'] iframe")).hasAttribute("src", address);
+        assertThat(form.locator("[lsfusion-container='PROPERTY(pdfLink)'] iframe")).hasAttribute("src", address);
+        page.context().waitForPage(() -> action(form, "uiMarkupOpenAddress").click()).waitForURL(url -> url.endsWith(opened));
+        page.waitForTimeout(500); // a script would run a moment later
+        assertEquals("a script of the value took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
     }
 }

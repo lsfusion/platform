@@ -14,7 +14,7 @@ public class LinkCellRenderer extends StringBasedCellRenderer {
 
     @Override
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext updateContext) {
-        String url = PValue.getStringValue(value);
+        String url = PValue.getLinkStringValue(value);
         if(url != null) {
             element.setAttribute("href", url);
         } else {

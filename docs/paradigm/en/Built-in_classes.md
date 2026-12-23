@@ -41,6 +41,8 @@ title: 'Built-in classes'
 
 The `YEAR` class differs from `INTEGER` in its default value (the current year) and in the interactive view, where its value is displayed without digit grouping (the `####` pattern) and, in the web client, entered with a year picker.
 
+The web client opens the URI of a link — as a link, in a frame or by the `open` action — whatever scheme it has, except `javascript:`: in place of such a URI it opens an empty page.
+
 ## Inheritance {#inheritance}
 
 The built-in classes can be divided into seven class *families* (assuming that each of the remaining classes forms its own class family)

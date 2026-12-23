@@ -3,8 +3,9 @@ MODULE UiMarkup;
 REQUIRE TestUtils, Chat;
 
 // one value the test sets, drawn as a rich text, as a chat message and the input of the next one; a rich text with a
-// link, edited; and a name the test seeds, suggested by text inputs - of its string and of an html value - and offered
-// by a multi-select input
+// link, edited; a name the test seeds, suggested by text inputs - of its string and of an html value - and offered
+// by a multi-select input; and an address the test sets, as a link, as the pages of an html and of a pdf link and as the
+// address an action opens
 
 uiMarkupValue 'Value' = DATA TEXT ();
 uiMarkupRich 'Rich text' = DATA RICHTEXT ();
@@ -44,10 +45,19 @@ FORM uiMarkupInputs 'Input lists'
                  uiMarkupChoices SELECT 'input'
 ;
 
+uiMarkupAddress 'Address' = DATA LINK ();
+uiMarkupOpenAddress 'Open' () { open(uiMarkupAddress()); }
+
+FORM uiMarkupAddresses 'Addresses'
+    PROPERTIES() uiMarkupAddress, uiMarkupOpenAddress
+    PROPERTIES htmlLink = HTMLLINK(uiMarkupAddress()), pdfLink = PDFLINK(uiMarkupAddress())
+;
+
 NAVIGATOR {
     NEW FOLDER uiMarkup 'UI markup' WINDOW toolbar {
         NEW uiMarkupForm;
         NEW uiMarkupInputs;
+        NEW uiMarkupAddresses;
     }
 }
 
@@ -65,5 +75,10 @@ uiMarkupSetLink (TEXT value) {
 uiMarkupSet (TEXT value) {
     uiMarkupValue() <- value;
     uiMarkupRich() <- value;
+    APPLY;
+}
+
+uiMarkupSetAddress (TEXT value) {
+    uiMarkupAddress() <- LINK(value);
     APPLY;
 }

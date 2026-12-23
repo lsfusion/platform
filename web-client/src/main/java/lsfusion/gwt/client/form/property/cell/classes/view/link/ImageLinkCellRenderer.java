@@ -17,6 +17,6 @@ public class ImageLinkCellRenderer extends ImageCellRenderer {
 
     @Override
     protected BaseImage getBaseImage(PValue value) {
-        return new AppLinkImage(PValue.getStringValue(value), type.getExtension());
+        return new AppLinkImage(PValue.getLinkStringValue(value), type.getExtension());
     }
 }

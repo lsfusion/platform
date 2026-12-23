@@ -2676,6 +2676,13 @@ public class GwtClientUtils {
         return $wnd.sanitizeHtml(html);
     }-*/;
 
+    // the address to open by a value: in place of a script, an empty page
+    public static native String sanitizeLinkUrl(String value) /*-{
+        var link = $doc.createElement('a');
+        link.href = value;
+        return link.protocol === 'javascript:' ? 'about:blank' : value;
+    }-*/;
+
 
     public static void initCaptionHtmlOrText(Element element, CaptionHtmlOrTextType type) {
         initCaptionHtmlOrText(element, type.getRenderer(), MainFrame.hasCapitalHyphensProblem && type.isWrap());

@@ -181,6 +181,9 @@ public interface PValue {
     static String getCaptionStringValue(PValue value) {
         return getStringValue(value);
     }
+    static String getLinkStringValue(PValue value) { // the address to open
+        return GwtClientUtils.sanitizeLinkUrl(getStringValue(value));
+    }
 
     static String getStringValue(PValue value) {
         if(value instanceof DisplayString)
