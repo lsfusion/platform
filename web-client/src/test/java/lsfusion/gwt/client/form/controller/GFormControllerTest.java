@@ -5035,6 +5035,38 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals("text", inputDrawnFor(GActionType.instance, null, GColorType.instance, "testTextEditor"));
     }
 
+    // ... whether the client knows of the input ahead or the server asks for it as the change runs
+    public void testACustomEditorAskedAsTheChangeRunsEditsInTheCell() {
+        defineTextEditor();
+        changeCell(rows -> {
+            known(rows, null);
+            drawn(rows, new GStringType(), null, null);
+            rows.deliver(new Serializable[] {"old", null}, rows.qty);
+        }, (edits, cell) -> assertEquals("custom old", askedInCell(edits, cell, new GStringType(), "testTextEditor").getTitle()));
+    }
+
+    // a button's value - TRUE, as the server sends it - is no old value of what its action asks for
+    public void testAButtonsInputStartsWithNoValue() {
+        defineTextEditor();
+        for (boolean custom : new boolean[] {false, true})
+            changeCell(rows -> {
+                known(rows, null);
+                drawn(rows, GActionType.instance, null, null);
+                rows.deliver(new Serializable[] {true, true}, rows.qty);
+            }, (edits, cell) -> {
+                InputElement input = askedInCell(edits, cell, custom ? GIntegerType.instance : new GStringType(), custom ? "testTextEditor" : null);
+                assertEquals("", input.getValue());
+                assertEquals(custom ? "custom null" : "", input.getTitle());
+            });
+    }
+
+    // the input the cell edits in, once the server asked for a value of the type, in the custom editor if given
+    private static InputElement askedInCell(ChangeServer edits, ActionOrPropertyPanelValue cell, GDataType asked, String customEditor) {
+        edits.answer(0, true, new GRequestUserInputAction(asked, null, false, false, customEditor, null, null));
+        assertTrue(edits.controller.isEditing());
+        return cell.getElement().getFirstChildElement().cast();
+    }
+
     // the input drawn in a cell of the type, whose own input is inputType - its type's for null -, as its change asks for a
     // value of asked
     private String inputDrawnFor(GType cellType, String inputType, GDataType asked) {
@@ -5054,7 +5086,7 @@ public class GFormControllerTest extends GWTTestCase {
     }
     private static native void defineTextEditor() /*-{
         $wnd.testTextEditor = function () {
-            return { renderInput: function (element, controller) {} };
+            return { renderInput: function (element, controller, value) { element.title = 'custom ' + value; } };
         };
     }-*/;
 

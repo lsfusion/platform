@@ -4013,7 +4013,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
             if(!hasOldValue) { // property.baseType.equals(type) actually there should be something like compatible, but there is no such method for now, so we'll do this check in editors
                 assert oldValue == null;
-                oldValue = editContext.getValue();
+                oldValue = property.isAction() ? null : editContext.getValue(); // the server sends TRUE as an action's
                 if(oldValue != null && !canUseChangeValueForRendering && !RequestValueCellEditor.hasCustomEditor(customChangeFunction)) {
                     try {
                         oldValue = type.parseString(PValue.getStringValue(oldValue), editContext.getRenderContext().getPattern());

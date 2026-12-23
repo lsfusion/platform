@@ -143,7 +143,7 @@ public class GFormActionDispatcher extends GwtActionDispatcher {
 
                         onResult.accept(value, null);
                     },
-                    (cancelReason) -> onResult.accept(GUserInputResult.canceled, null), editContext, ServerResponse.INPUT, null);
+                    (cancelReason) -> onResult.accept(GUserInputResult.canceled, null), editContext, ServerResponse.INPUT, action.customChangeFunction);
         });
     }
 
