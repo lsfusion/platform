@@ -342,18 +342,11 @@
             <artifactId>bcpkix-jdk18on</artifactId>
         </dependency>
 
-        <!--java 11 dependencies-->
+        <!-- for the Java code of applications: the JDK has not had javax.xml.bind since 11. The platform and its libraries do
+             without it, and JAXBContext also needs an implementation, which the application adds -->
         <dependency>
             <groupId>javax.xml.bind</groupId>
             <artifactId>jaxb-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.sun.xml.bind</groupId>
-            <artifactId>jaxb-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.sun.xml.bind</groupId>
-            <artifactId>jaxb-impl</artifactId>
         </dependency>
         <dependency>
             <groupId>org.snmp4j</groupId>
