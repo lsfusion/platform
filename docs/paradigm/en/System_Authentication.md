@@ -74,7 +74,7 @@ In a new database, the server creates two users (`CustomUser`): `admin` (with th
 | `setSHA256Password[CustomUser, STRING]`   | hashes the given password and writes it to `sha256Password[CustomUser]`      |
 | `passwordResetToken[CustomUser]` / `expiryPasswordResetTokenDate[CustomUser]` | the one-time password-reset token and its issue time |
 | `userByPassResetToken[STRING]`            | finds the user holding the given reset token                                 |
-| `code2FA[CustomUser]` / `expiry2FA[CustomUser]` / `lastInitiated2FA[CustomUser]` / `failedAttempts2FA[CustomUser]` | the current two-factor code, its expiry, the time the last code was issued, and the number of wrong codes entered for it |
+| `code2FA[CustomUser]` / `expiry2FA[CustomUser]` / `lastInitiated2FA[CustomUser]` / `failedAttempts2FA[CustomUser]` / `sentCodes2FA[CustomUser]` | the current two-factor code, its expiry, the time the last code was issued, the number of wrong codes entered for it, and the number of codes issued since the last right one or a new password |
 | `getAuthToken[]`                          | exports the current request's authentication token (an API action)           |
 | `generateAuthToken[User]` / `generateAuthToken[User, INTEGER]` | issues a new authentication token for a user, with an optional expiration in minutes |
 
@@ -114,7 +114,7 @@ The lookups `oauthClient[STRING]` and `oauthRefreshToken[STRING]` find a client 
 
 ### Two-factor authentication settings {#twoFactor}
 
-`use2FA[]` switches two-factor authentication on. `twoFaRateLimitSeconds[]` limits how often a code can be requested, `twoFaExpirySeconds[]` is how long an issued code stays valid (300 seconds by default), and `twoFaMaxAttempts[]` caps the verification attempts (3 by default): the last wrong code drops the code, and the user logs in with the password again.
+`use2FA[]` switches two-factor authentication on. `twoFaRateLimitSeconds[]` limits how often a code can be requested (60 seconds by default), `twoFaExpirySeconds[]` is how long an issued code stays valid (300 seconds by default), and `twoFaMaxAttempts[]` caps the verification attempts (3 by default): the last wrong code drops the code, and the user logs in with the password again. After five codes with no right one, the pause before the next code doubles with each code, up to an hour. A right code or a new password brings the usual pause back.
 
 With it on, a user with an email whose password the platform checks logs in with the password on the web client's login page, which then asks for the code sent by email. The password gives such a user a token that is good only for checking the code, for as long as the code is valid; a login with the password anywhere else — `Authorization: Basic`, the `user` and `password` parameters of a web client address, the desktop client — is refused for such a user. A program that calls the API as such a user authenticates with a token instead (`Authorization: Bearer`, the token from `generateAuthToken[User, INTEGER]`).
 

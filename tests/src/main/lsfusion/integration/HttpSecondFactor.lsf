@@ -43,6 +43,13 @@ hsfCode (STRING login) {
     RETURN OVERRIDE code2FA(customUserLogin(login)), 'none';
 } @@noauth;
 
+// the last code as sent the given number of seconds ago, and gone
+hsfSentAgo (STRING login, INTEGER seconds) {
+    lastInitiated2FA(customUserLogin(login)) <- subtractSeconds(currentDateTime(), seconds);
+    code2FA(customUserLogin(login)) <- NULL;
+    APPLY;
+} @@noauth;
+
 // who a call runs as
 hsfWho () {
     RETURN currentUserLogin();

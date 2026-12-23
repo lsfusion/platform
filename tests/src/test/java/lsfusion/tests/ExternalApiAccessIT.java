@@ -436,6 +436,43 @@ public class ExternalApiAccessIT {
         }
     }
 
+    // five codes are sent a minute apart, each next one after a pause twice as long, up to an hour: a right code and a new
+    // password bring the minute back
+    @Test
+    public void thePauseBetweenCodesGrows() throws Exception {
+        String login = secondFactorUser("eaaSecondFactorPause");
+        try {
+            String token = logics.authenticateUser(new PasswordAuthentication(login, SECOND_FACTOR_PASSWORD)).string;
+            assertFiveCodesAMinuteApart(login, token);
+            for (int pause : new int[]{120, 240, 480, 960, 1920, 3600, 3600}) {
+                Assert.assertFalse("a code before " + pause, sends(login, token, pause - 30));
+                Assert.assertTrue("a code after " + pause, sends(login, token, pause + 1));
+            }
+
+            setCode(login, "123456");
+            Assert.assertEquals("ok", verify(token, "123456").optString("success"));
+            assertFiveCodesAMinuteApart(login, token);
+
+            Assert.assertEquals(200, post("/exec?action=LockedUser.luUnlock&p=" + login + "&p=" + SECOND_FACTOR_PASSWORD + "New", "").statusCode());
+            assertFiveCodesAMinuteApart(login, token);
+        } finally {
+            secondFactorOff();
+        }
+    }
+
+    private static void assertFiveCodesAMinuteApart(String login, String token) throws Exception {
+        for (int i = 0; i < 5; i++)
+            Assert.assertTrue("code " + i, sends(login, token, 61));
+        Assert.assertFalse(sends(login, token, 61));
+    }
+
+    // whether a code is sent the given number of seconds after the last one
+    private static boolean sends(String login, String token, int seconds) throws Exception {
+        Assert.assertEquals(200, post("/exec?action=HttpSecondFactor.hsfSentAgo&p=" + login + "&p=" + seconds, "").statusCode());
+        post(json2FA("send2FACode"), "[{\"token\":" + JSONObject.quote(token) + "}]", "application/json");
+        return !code(login).equals("none");
+    }
+
     // a login of its own for each test, the second factor switched on for the users with an e-mail. The login reads the
     // setting through a cache the server flushes every second: the test goes on once the password asks for the code
     private static String secondFactorUser(String prefix) throws Exception {
