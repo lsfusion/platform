@@ -1,6 +1,6 @@
 MODULE UiInput;
 
-REQUIRE TestUtils, Utils;
+REQUIRE TestUtils, Utils, SystemEvents;
 
 // the actions UiInputIT answers in the browser, and the action it checks the answer with
 
@@ -81,9 +81,49 @@ uiInputInteger 'Ask integer' () {
     }
 }
 
+// a list to pick from, customized for all users by a code that adds a property to it, and made again by its action with
+// another code, as it is once its code is changed in it
+CLASS UiInputItem 'Item';
+uiInputName 'Name' = DATA STRING[50] (UiInputItem);
+uiInputFirst 'First' () = 'first code';
+uiInputChanged 'Changed' () = 'changed code';
+
+uiInputCustomize (STRING property) {
+    dataExtendCode(form('UiInput.uiInputPickList')) <- 'EXTEND FORM uiInputPickList PROPERTIES() ' + property;
+    APPLY;
+}
+uiInputDropCode () {
+    dataExtendCode(form('UiInput.uiInputPickList')) <- NULL;
+    APPLY;
+}
+uiInputAgain 'Again' () {
+    NEWSESSION uiInputCustomize('uiInputChanged');
+    formRecreate();
+}
+
+FORM uiInputPickList 'Pick list'
+    OBJECTS i = UiInputItem
+    PROPERTIES(i) READONLY uiInputName
+    PROPERTIES() uiInputAgain
+;
+
+uiInputPick 'Pick' () {
+    DIALOG uiInputPickList OBJECTS i INPUT DO {
+        uiInputAnswer() <- uiInputName(i);
+        APPLY;
+    }
+}
+
+uiInputAdd (STRING[50] name) {
+    NEW i = UiInputItem {
+        uiInputName(i) <- name;
+        APPLY;
+    }
+}
+
 FORM uiInputDialog 'Input dialog'
     PROPERTIES() uiInputAsk, uiInputAskFileSlow, uiInputAskBoolean, uiInputAskBooleanLater, uiInputAskRich,
-        uiInputForget, uiInputColor, uiInputText, uiInputInteger
+        uiInputForget, uiInputColor, uiInputText, uiInputInteger, uiInputPick
     PROPERTIES() uiInputChecked ON CHANGE uiInputAsk(),
         uiInputNumber ON CHANGE uiInputColor()
 ;

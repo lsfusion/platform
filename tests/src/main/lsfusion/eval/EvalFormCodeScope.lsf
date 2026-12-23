@@ -204,6 +204,36 @@ testFormOfItsClassMadeAgain 'The form opened as the form of its class from its c
     }
 }
 
+// and keeps the filters it was shown with, on the objects of the copy the code changed meanwhile makes : they stayed on
+// the objects of the copy closed, and the form made again showed every object
+efcChangeEdit () {
+    NEWSESSION {
+        dataExtendCode(form('EvalFormCodeScope.efcEdit')) <- dataExtendCode(form('EvalFormCodeScope.efcEdit')) + '\n';
+        APPLY;
+    }
+}
+testFormMadeAgainKeepsItsFilters 'A form with a code made again keeps the filters it was shown with' () {
+    efcSetEdit('EXTEND FORM efcEdit EVENTS ON FILTER i \{\n'
+        + '    efcSeen() <- efcSeen() (+) 1;\n'
+        + '    IF efcSeen() = 1 THEN \{ EvalFormCodeScope.efcChangeEdit(); formRecreate(); \}\n'
+        + '\}');
+    TRY {
+        efcSeen() <- NULL;
+        efcCode() <- dataExtendCode(form('EvalFormCodeScope.efcEdit'));
+        NEW item = EfcItem {
+            NEW other = EfcItem {
+                SHOW efcEdit OBJECTS i = item FILTERS i = item NOWAIT { readShown(); };
+                assertTrue(shownInForm(item), 'the form made again does not show the object of its filter');
+                assertNull(shownInForm(other), 'the form made again shows an object its filter leaves out');
+            }
+        }
+        assertTrue(dataExtendCode(form('EvalFormCodeScope.efcEdit')) = efcCode() + '\n', 'the code was not changed');
+        assertEquals(efcSeen(), 2, 'the form was read ' + (OVERRIDE STRING(efcSeen()), 'no') + ' times');
+    } FINALLY {
+        efcSetEdit(NULL);
+    }
+}
+
 // a script evaluated on a form a script shows sees what that script declares, also where the script's code does not
 // run : here in a thread of a pool, which goes on with the module of the form's code that started it
 efcEvaluateOpener () { EVAL ACTION 'efcSeen() <- efcOpener();'; }

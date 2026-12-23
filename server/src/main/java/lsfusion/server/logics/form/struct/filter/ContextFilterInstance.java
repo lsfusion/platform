@@ -19,6 +19,7 @@ import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 
 import java.sql.SQLException;
+import java.util.function.Function;
 
 public class ContextFilterInstance<P extends PropertyInterface> implements FilterEntityInstance {
 
@@ -37,6 +38,10 @@ public class ContextFilterInstance<P extends PropertyInterface> implements Filte
         return new NotNullFilterInstance<>(
                 new PropertyObjectInstance<>(property, 
                         MapFact.<P, PropertyObjectInterfaceInstance>addExcl(mapValues, mapObjects.mapValues(entity -> factory.getInstance(entity)))));
+    }
+
+    public ContextFilterInstance<P> mapObjects(Function<ObjectEntity, ObjectEntity> mapping) {
+        return new ContextFilterInstance<>(property, mapValues, mapObjects.mapRevValues(mapping));
     }
 
     public ImSet<ObjectEntity> getObjects() {

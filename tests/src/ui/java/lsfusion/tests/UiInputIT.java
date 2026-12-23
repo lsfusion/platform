@@ -28,6 +28,28 @@ public class UiInputIT extends UiTest {
         close(form);
     }
 
+    // ... and so does the object picked in a dialog whose form, customized by a code, was made again while it was open:
+    // it was asked of the new form by an object of the old one, a copy with objects of its own, and the pick failed
+    @Test
+    public void pickInADialogMadeAgain() throws Exception {
+        String item = "item " + System.nanoTime();
+        exec("UiInput.uiInputAdd", item);
+        exec("UiInput.uiInputCustomize", "uiInputFirst");
+        try {
+            Locator form = open("UiInput.uiInput", "UiInput.uiInputDialog");
+            action(form, "uiInputPick").click();
+            Locator dialog = form("UiInput.uiInputPickList");
+            assertThat(dialog.locator("[lsfusion-container='PROPERTY(uiInputFirst())']")).containsText("first code");
+            action(dialog, "uiInputAgain").click();
+            assertThat(dialog.locator("[lsfusion-container='PROPERTY(uiInputChanged())']")).containsText("changed code");
+            cell(dialog, "uiInputName(i)", item).dblclick();
+            check("UiInput.uiInputCheckAnswer", item);
+            close(form);
+        } finally {
+            exec("UiInput.uiInputDropCode");
+        }
+    }
+
     // a cell action asking for a file after transient user activation has expired (~5 s) opens the input dialog instead
     // of clicking a detached file input that the browser silently ignores (which left the form stuck in editing)
     @Test

@@ -1,5 +1,6 @@
 package lsfusion.server.logics.form.interactive.action;
 
+import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.interop.form.FormActivateType;
 import lsfusion.interop.form.ShowFormType;
@@ -11,12 +12,13 @@ import lsfusion.server.logics.form.struct.object.ObjectEntity;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Function;
 
 public class FormOptions {
     public Boolean noCancel;
     public ManageSessionType manageSession;
     public ShowFormType type;
-    public ImSet<ObjectEntity> inputObjects;
+    public ImList<ObjectEntity> inputObjects;
     public ImSet<ContextFilterInstance> contextFilters;
     public boolean showReadonly;
     public FormActivateType activateType;
@@ -27,7 +29,7 @@ public class FormOptions {
     public ActionValueImplement<?> initAction;
 
     public FormOptions(Boolean noCancel, ManageSessionType manageSession, ShowFormType type,
-                       ImSet<ObjectEntity> inputObjects, ImSet<ContextFilterInstance> contextFilters,
+                       ImList<ObjectEntity> inputObjects, ImSet<ContextFilterInstance> contextFilters,
                        boolean showReadonly, FormActivateType activateType, boolean syncType, boolean showDrop, boolean checkOnOk, String formId,
                        ActionValueImplement<?> initAction) {
         this.noCancel = noCancel;
@@ -42,6 +44,13 @@ public class FormOptions {
         this.checkOnOk = checkOnOk;
         this.formId = formId;
         this.initAction = initAction;
+    }
+
+    // the options for the form made again (FormRecreateAction), whose objects are the ones the closed form's are mapped to
+    public FormOptions mapObjects(Function<ObjectEntity, ObjectEntity> mapping) {
+        return new FormOptions(noCancel, manageSession, type, inputObjects != null ? inputObjects.mapListValues(mapping) : null,
+                contextFilters != null ? contextFilters.mapSetValues(filter -> filter.mapObjects(mapping)) : null,
+                showReadonly, activateType, syncType, showDrop, checkOnOk, formId, initAction);
     }
 
     public WindowFormType getWindowFormType() {

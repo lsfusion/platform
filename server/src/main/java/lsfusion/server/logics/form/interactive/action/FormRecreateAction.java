@@ -15,6 +15,8 @@ import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
 import java.sql.SQLException;
 
+import static lsfusion.base.BaseUtils.nvl;
+
 public class FormRecreateAction extends InternalAction {
 
     public FormRecreateAction(SystemEventsLogicsModule lm) {
@@ -33,7 +35,11 @@ public class FormRecreateAction extends InternalAction {
         // so it takes the code as it is now and runs there, not under a script that opened it inside that code
         ExecutionContext<ClassPropertyInterface> openerContext = context.override(form.entity.getRecreateLM(form.openerLM));
         Pair<FormEntity, ImRevMap<ObjectEntity, ObjectEntity>> resolvedForm = form.entity.getCustomizeForm().getForm(openerContext, MapFact.EMPTY());
-        // the objects are the base form's, and a form customized already is a copy with objects of its own
-        form.recreatedForm = openerContext.createAndRequestFormInstance(resolvedForm.first, resolvedForm.second.mapValues(object -> form.instanceFactory.getExInstance(object).getObjectValue()), form.options);
+        // the objects are the base form's, and a form customized already is a copy with objects of its own : what the form
+        // was opened with - its filters, the objects a dialog returns - is on the objects of the copy closed
+        ImRevMap<ObjectEntity, ObjectEntity> newToClosed = resolvedForm.second.mapRevValues((ObjectEntity object) -> form.entity.getExEntity(object));
+        ImRevMap<ObjectEntity, ObjectEntity> closedToNew = newToClosed.reverse();
+        form.recreatedForm = openerContext.createAndRequestFormInstance(resolvedForm.first, newToClosed.mapValues(object -> form.instanceFactory.getInstance(object).getObjectValue()),
+                form.options.mapObjects(object -> nvl(closedToNew.get(object), object))); // an object only the code has stays as it is
     }
 }

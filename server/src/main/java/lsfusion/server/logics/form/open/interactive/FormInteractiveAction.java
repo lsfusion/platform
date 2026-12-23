@@ -190,14 +190,12 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
                         ((DockedWindowFormType) showFormType.getWindowType()).window, activateType))
             return;
 
-        ImList<ObjectEntity> resolvedInputObjects = inputObjects.mapList(mapRevObjects);
-
         if(!Settings.get().isNoExecuteLocalEventsOnFormShowFallback())
             // we need to execute it before changing session scope (adding extra form in registerForm) to align prev values in the global context with prev values in this extra form
             context.executeSessionEvents();
 
         FormInstance newFormInstance = context.createAndRequestFormInstance(form, mapObjectValues,
-                new FormOptions(noCancel, manageSession, showFormType, resolvedInputObjects.getCol().toSet(), contextFilters, readOnly, activateType,
+                new FormOptions(noCancel, manageSession, showFormType, inputObjects.mapList(mapRevObjects), contextFilters, readOnly, activateType,
                         syncType, isShowDrop(), checkOnOk, formId,
                         initAction != null ? initAction.getValueImplement(context.getKeys(), null, null) : null));
         if (syncType) {
@@ -205,6 +203,8 @@ public class FormInteractiveAction<O extends ObjectSelector> extends FormAction<
 
             ImList<RequestResult> result = null;
             if(formResult != FormCloseType.CLOSE) {
+                // the objects of the form that closed, not of the one opened : it may have been made again (FormRecreateAction)
+                ImList<ObjectEntity> resolvedInputObjects = newFormInstance.options.inputObjects;
                 MList<RequestResult> mResult = ListFact.mList(resolvedInputObjects.size());
                 for (int i = 0; i < resolvedInputObjects.size(); i++) {
                     ObjectEntity inputObject = resolvedInputObjects.get(i);
