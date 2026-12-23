@@ -124,7 +124,7 @@ These actions are HTTP endpoints (marked with `@@api` or `@@noauth`). The ones m
 
 | Action                            | What it does                                                                  |
 |-----------------------------------|-------------------------------------------------------------------------------|
-| `registerUser[JSONFILE]`          | creates a `CustomUser` from a login, password, name, and email when `registrationDisabled[]` is not set, after checking password strength and login uniqueness |
+| `registerUser[JSONFILE]`          | creates a `CustomUser` from a login, password, name, and email when `registrationDisabled[]` is not set, after checking password strength and that the login is unique and has no colon |
 | `resetPassword[JSONFILE]`         | issues a reset token for the user found by login or email and emails the reset link, which leads to the web server at `webServerUrl[]`; while that address is not set, it sends nothing and answers with an error. Once the address is set, it answers the same `success` whether or not such a user exists, with no e-mail address, and sends a user at most one mail a minute: a second reset within it sends nothing, and the token of the first mail stays good |
 | `changePassword[JSONFILE]`        | sets a new password for the user holding the given reset token; a token is good for an hour after its mail is sent |
 | `send2FACode[JSONFILE]`           | generates a two-factor code (rate-limited) and emails it to the user of the given token, the one the password gave |

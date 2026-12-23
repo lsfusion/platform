@@ -95,6 +95,10 @@ public class ExternalApiDisabledIT {
 
         noauth("HttpRegistration.hrEnable", "");
         try {
+            // a login with a colon is not registered
+            JSONObject colon = new JSONObject(noauth("Authentication.registerUser[JSONFILE]", user.replace("eadRegistered", "ead:Registered")));
+            Assert.assertTrue(colon.toString(), colon.has("error") && !colon.has("success"));
+
             JSONObject registered = new JSONObject(noauth("Authentication.registerUser[JSONFILE]", user));
             Assert.assertTrue(registered.toString(), registered.has("success") && !registered.has("error"));
 
