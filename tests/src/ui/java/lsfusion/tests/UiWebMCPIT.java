@@ -317,10 +317,60 @@ public class UiWebMCPIT extends UiTest {
                     + " Authentication.currentUser()) <- '" + broken + "'; APPLY; }\"}");
             assertEquals(String.join(" | ", written), "waiting", written[0]);
             assertThat(dialog("uiWebMCPNoSuchProperty")).isVisible();
-            call(OPERATION_TOOL, operation(written[1], "close"));
+            assertEquals(UNSAVED, call(OPERATION_TOOL, operation(written[1], "close"), "answer => String(answer.note)"));
         } finally {
             exec("UiWebMCP.uiWebMCPDropCustomization");
         }
+    }
+
+    // A script or an action run in the navigator that ended without applying its changes answered as one that changed
+    // nothing, and the changes were gone with its session. The answer says so - and does not where they are applied, or a
+    // form has them: the one the action runs in, the one it opened in its session
+    private static final String UNSAVED = "the changes are not saved: the action ended without applying them";
+
+    @Test
+    public void changesACallLeavesUnappliedAreSaidToBeLost() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        exec("UiWebMCP.uiWebMCPSeed", "saved");
+        loadWithAgent();
+        String note = "answer => String(answer.note)", write = "\"action\":\"UiWebMCP.uiWebMCPWriteNote\"";
+        String eval = "{\"script\":\"run() { %s }\"}", change = "UiWebMCP.uiWebMCPNote() <- 'changed'; ";
+        assertEquals(UNSAVED, call("lsfusion_exec", "{" + write + ",\"params\":[\"lost\"]}", note));
+        // ... a value, an object created, objects deleted
+        for (String script : new String[] {change, "NEW i = UiWebMCP.UiWebMCPItem { }", "DELETE UiWebMCP.UiWebMCPItem i WHERE i IS UiWebMCP.UiWebMCPItem;"})
+            assertEquals(script, UNSAVED, call("lsfusion_eval", String.format(eval, script), note));
+        assertEquals("saved", call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPReadNote\"}", VALUES));
+        // ... after the parameters it was given no value for
+        assertEquals("`params` has no value for `note` - NULL in the action, which takes `params` in the order of its parameters; " + UNSAVED,
+                call("lsfusion_exec", "{" + write + "}", note));
+        // ... nothing to say of what is not stored, of changes canceled or applied
+        for (String script : new String[] {"LOCAL x = INTEGER (); x() <- 1;", change + "CANCEL;", change + "APPLY;"})
+            assertEquals(script, "undefined", call("lsfusion_eval", String.format(eval, script), note));
+        assertEquals("changed", call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPReadNote\"}", VALUES));
+
+        // ... said where a constraint refused the apply too: the answer had the script's value alone, as of a call that saved
+        for (String script : new String[] {"UiWebMCP.uiWebMCPNote() <- 'refused'; APPLY;", "APPLY { UiWebMCP.uiWebMCPNote() <- 'refused'; }"}) {
+            String[] refused = interim(8, "lsfusion_eval", String.format(eval, script + " RETURN 20;"));
+            assertEquals(script, "20, " + UNSAVED, call(OPERATION_TOOL, operation(refused[1], "close"), "answer => answer.results[0].value + ', ' + answer.note"));
+        }
+
+        // ... and of the changes made after a form the action waited for, which is closed by then
+        String[] waiting = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPOpenWait\"}");
+        assertEquals("{}", call(CLIENT_TOOL, "{\"method\":\"close\",\"form\":{\"name\":\"UiWebMCP.uiWebMCPOther\"}}"));
+        assertEquals(UNSAVED, call(OPERATION_TOOL, operation(waiting[1]), note));
+
+        // ... the form the action opens in its session has them, and the one it runs in - till the action closes it
+        assertEquals("undefined", call("lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNote() <- 'kept'; SHOW UiWebMCP.uiWebMCP NOWAIT;"), note));
+        Locator kept = form("UiWebMCP.uiWebMCP").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input");
+        assertThat(kept).hasValue("kept");
+        assertEquals("undefined", call("lsfusion_exec", "{" + write + ",\"params\":[\"in the form\"],\"form\":{}}", note));
+        assertThat(kept).hasValue("in the form");
+        assertEquals(UNSAVED, call("lsfusion_eval", "{\"script\":\"run() { System.formDrop(); }\",\"form\":{}}", note));
+        // ... but not where another action waits for that form, and applies the changes as it goes on
+        String[] saving = interim(8, "lsfusion_eval", String.format(eval, "UiWebMCP.uiWebMCPNote() <- 'in the end'; SHOW UiWebMCP.uiWebMCPOther WINDOW WAIT NOMANAGESESSION; APPLY;"));
+        assertEquals("undefined", call("lsfusion_eval", "{\"script\":\"run() { System.formOk(); }\",\"form\":{}}", note));
+        assertEquals("undefined", call(OPERATION_TOOL, operation(saving[1]), note));
+        assertEquals("in the end", call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPReadNote\"}", VALUES));
     }
 
     // the exec tool is the eval tool for an action that is in the logic, and so on the page: the page runs the action

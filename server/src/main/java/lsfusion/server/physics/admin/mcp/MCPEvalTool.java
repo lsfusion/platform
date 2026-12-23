@@ -251,8 +251,7 @@ public class MCPEvalTool {
      * the answer. Where a file is too big to inline, the text is cut at the placeholder of its url and the file put
      * there - a string with files, which the web server saves and the page writes the links into, as the link of a
      * file result is made. The placeholders are in the text in the order the files were put, that of the results
-     * they are of. A {@code note} of the call, if any, is the answer's {@code note}: the parameters of the action the
-     * call's params gave no value.
+     * they are of. A {@code note} of the call, if any, is the answer's {@code note}.
      */
     public static Object render(ExternalResponse response, String note) {
         LinkedHashMap<String, NamedFileData> files = new LinkedHashMap<>();

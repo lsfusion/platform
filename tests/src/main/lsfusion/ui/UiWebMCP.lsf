@@ -5,6 +5,8 @@ REQUIRE TestUtils, SystemEvents, Reflection, Utils;
 // what the scripts of UiWebMCPIT read and change, in the form's session or in a session of the navigator
 
 uiWebMCPNote 'Note' = DATA STRING[100] ();
+// ... and a value of it no apply takes
+CONSTRAINT uiWebMCPNote() = 'refused' MESSAGE 'The note is refused';
 
 FORM uiWebMCP 'WebMCP'
     PROPERTIES() uiWebMCPNote
@@ -350,9 +352,11 @@ uiWebMCPCustomize (BOOLEAN on) {
 // a property with a parameter: a script that returns it with the parameter left free answers with every value
 uiWebMCPMark 'Mark' = DATA INTEGER (STRING[10]);
 
-// actions of the logic that a tool runs by name: one of a parameter, one that reads what a session holds
+// actions of the logic that a tool runs by name: one of a parameter, one that reads what a session holds, one that
+// changes it and leaves the change to whoever runs it to save
 uiWebMCPDouble 'Double' (INTEGER x) { RETURN x * 2; }
 uiWebMCPReadNote 'Read the note' () { RETURN uiWebMCPNote(); }
+uiWebMCPWriteNote 'Write the note' (STRING[100] note) { uiWebMCPNote() <- note; }
 
 uiWebMCPSeed (STRING[100] note) {
     uiWebMCPNote() <- note;

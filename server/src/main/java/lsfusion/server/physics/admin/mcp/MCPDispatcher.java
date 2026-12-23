@@ -793,7 +793,7 @@ public class MCPDispatcher {
                                 .put("type", "array")
                                 .put("description", "Captured `MESSAGE` / `PRINT MESSAGE` output.")
                                 .put("items", new JSONObject().put("type", "string")))
-                        .put("note", strProp("Called by the application's page: the action's parameters `params` has no value for, NULL; one given as null is given.")));
+                        .put("note", strProp("Called by the application's page: the action's parameters `params` has no value for, NULL - one given as null is given -, and that the changes the action left unapplied are lost.")));
     }
 
     /**

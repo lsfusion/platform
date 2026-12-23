@@ -47,11 +47,13 @@ import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.controller.context.ExecutionEnvironment;
+import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.data.ParseException;
 import lsfusion.server.logics.classes.data.file.FileClass;
 import lsfusion.server.logics.classes.data.file.JSONClass;
 import lsfusion.server.logics.form.interactive.changed.FormChanges;
+import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.property.Async;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.NavigatorEntity;
@@ -583,7 +585,7 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
             if (mcp) {
                 ExternalRequest.Param[] toolParams = readMCPParams(params);
                 la.execute(env, stack, CallHTTPAction.getParams(env.getSession(), la, toolParams));
-                return readMCPResult(env, la.action, context, getUnboundNote(la, toolParams.length));
+                return readMCPResult(env, la.action, context, getNote(la, toolParams.length, env));
             } else {
                 la.execute(env, stack, bindParams(env, la, params));
                 return readControllerResult(env, la.action, context);
@@ -631,6 +633,19 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
             unbound.append(i > given ? ", " : "").append(name != null ? "`" + name + "`" : "parameter " + (i + 1));
         }
         return "`params` has no value for " + unbound + " - NULL in the action, which takes `params` in the order of its parameters";
+    }
+
+    // What the tool's answer says of the call beside its results, null for nothing: the parameters given no value, and that
+    // the changes the action left unapplied are lost - where nothing is left in their session to apply them: no open form,
+    // the one it ran in or one it showed, and no action that waited for the form the call closed and goes on after it. An
+    // empty result, as of a call that changed nothing, would let the agent take them for saved
+    private String getNote(LA<?> la, int given, ExecutionEnvironment env) throws SQLException, SQLHandledException {
+        String unbound = getUnboundNote(la, given);
+        DataSession session = env.getSession();
+        FormInstance form = env.getFormInstance();
+        if (!session.isStoredDataChanged() || getControllerBL().LM.sessionOwners.read(session) != null || (form != null && form.isSync()))
+            return unbound;
+        return (unbound != null ? unbound + "; " : "") + "the changes are not saved: the action ended without applying them";
     }
 
     // canonical values (Double/Boolean/null, the JSON text of anything else; one per positional interface) -> typed
@@ -690,8 +705,8 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     }
 
     // What the MCP eval tool answers for what the action returned - every result as an external call has it, and the
-    // status, and the note of the parameters given no value (getUnboundNote). It is one structure, so it goes as a value
-    // of the JSON class, which the page parses into the object
+    // status, and the note (getNote). It is one structure, so it goes as a value of the JSON class, which the page parses
+    // into the object
     private ClientAction readMCPResult(ExecutionEnvironment env, Action<?> action, ConnectionContext context, String note) throws SQLException, SQLHandledException, IOException {
         Object answer = MCPEvalTool.render(RemoteConnection.readResult(getControllerBL(), context, null, action, env, null), note);
         return new ControllerResultClientAction(null, new byte[][] {FormChanges.serializeConvertFileValue(answer, context)}, new byte[][] {TypeSerializer.serializeType(JSONClass.instance)});
