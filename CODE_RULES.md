@@ -11,8 +11,10 @@ each of them. Hence the first step of every change (P1): look at how the platfor
 Where no rule names a case, the change still has nothing twice, is as simple as it can be, puts each thing where its
 concept lives, reads like the code around it and changes only what it must.
 
-The rules apply to the code a change adds or rewrites. Existing code that breaks one is brought in line when a change
-touches it for its own reasons, not in an unrelated commit (K3).
+The rules apply to the code a change adds or rewrites; where two of them meet there, the one that names the case holds.
+The platform's existing code has priority over them, but for what K3 says of the code a change touches: a precedent that
+breaks a rule is followed (P1), and other code that breaks one stays as it is. Either way propose, as a change of its
+own, to bring the code in line with the rule, or the rule in line with the code.
 
 ## Checklist
 
@@ -70,8 +72,8 @@ where the platform has several ways, follow the one most of its code uses. What 
 written again beside it: no new mechanism, class or helper for what an existing one does (a variant of an existing
 operation is P2, a new kind of a family is no such class; where a helper lives, G3). Only where none fits is a new
 mechanism made, and the commit message names the closest code looked at and why it does not fit. Follow a precedent even
-when it has a known problem: it is then fixed later everywhere at once, not avoided in one place; the commit message
-names the problem, and a better way if there is one.
+when it has a known problem: that is then fixed later everywhere at once, not avoided in one place; the commit message
+names the problem, or the rule the precedent breaks, and a better way if there is one.
 
 *Why:* one way per problem keeps the platform readable, and one fix then reaches every place.
 
@@ -87,7 +89,7 @@ a named action, a second registry of pending requests, a "drop" beside "close") 
 side effect of it (a batch made only to get a Promise). A variant the general mechanism covers is that mechanism,
 restricted: a property's `FILTER` component is one condition of its table's user filters, a single request is a batch of
 one. What it cannot carry is refused (X3), not served by a second mechanism; a call with a contract of its own, such as
-one returning a result, keeps an entry of its own.
+one returning a result, keeps an entry point of its own.
 
 *Why:* two mechanisms for one concern drift apart, and every later fix has to be made, and tested, twice.
 
@@ -166,7 +168,7 @@ plain where it is called, hardly counts.
   a boolean twin of a throwing check calls the check (as `canEvaluate` calls `checkAPIAccess`).
 - A method is extracted for a name — a whole unit, an index computation, a predicate, the part of a general method that
   does one feature's work —, not to move a few lines out of their only caller; a helper that only forwards arguments or
-  lambdas is inlined.
+  lambdas is inlined, unless it is a kind's name (C1) or the main case's form of a call (X5).
 - A value used twice is computed once, into a local (`Version version = getVersion();`). A lambda does not write out of
   itself, through a `Result` or an array, where its return value, or a plain loop in its place, would do.
 
@@ -184,8 +186,8 @@ controller's own, told apart by `mcp ? … : …` in three lines, became the two
 ### G2. Hand a method the finished thing
 
 Pass a method what it needs, made once where it comes from. A parameter used only to build X becomes X; what the callee
-can derive from an argument it already gets, it derives itself; a value does not travel two routes (as a parameter and
-a field, or to a lookup and again to the consumer). Pass the narrowest object that holds what is needed — a resolver
+can derive from an argument it needs anyway, it derives itself; a value does not travel two routes (as a parameter and a
+field, or to a lookup and again to the consumer). Pass the narrowest object that holds what is needed — a resolver
 rather than the whole logics, the context rather than three of its getters, an interface its owner implements rather
 than a lambda made at every call (`GFormObjects`, which `GForm` implements) —, and take the current form, module or call
 from its nearest owner (the execution stack, the form being served, the dispatcher a call runs in), not from a
@@ -252,7 +254,7 @@ the choice to the count.
 Every field, map and flag has a need of its own; a flag that only tells whether another field is in use is that field's
 null (`initInteractions`, null once the init has ended). What can be derived is derived where it is used — not stored,
 written to the database, carried down, or cached without a measured need. One map with polymorphic values, or one record
-per key, rather than parallel collections over the same keys (unless they are written under different locks); no
+per key, rather than parallel collections whose entries go together (unless they are written under different locks); no
 registry kept for one call. A structure holds one concern (not a value and its loading state in one field): a value's
 status — loading, held back — is a mark beside the value, not a kind of its delivery nor a stub in its place; and a
 value with several writers is computed in one place, each source keeping its part. A field has the exact type of what it
@@ -264,17 +266,16 @@ holds.
 (`getOperation(requestIndex)`); a first version kept `currentOperation` and `currentPrompt` beside it. `acb7280478` —
 the form's waiting and a cell's loading are kept apart and combined by one `isLoading`. `280f2cc656` — three parallel
 lists (properties, column keys, directions) became one list of `PropertyOrder`. `4a435832ba` — the server says that it
-holds a property's values back by a flag of the property, and the client keeps the values it already has; a first
+holds a property's values back by a mark on the property, and the client keeps the values it already has; a first
 version sent nulls in their place as a kind of values of their own.
 
 ### S3. The empty case is the general case
 
 No separate branch for an empty group, the top level or a missing part: the general code handles it, with an empty
 state or a `NONE` object where the common contract needs one (a panel group's orders are `GUserOrdersController.NONE`);
-a part a kind does not have at all is left out (C3). A case that cannot happen gets an assertion, not a kind that does
-nothing. A distinguished member stays in the common collection. What every instance has is created with it — in a
-field initializer, the constructor, `render` —, not behind `if (x == null)` on first use; laziness is for what most
-instances never need and would cost to create.
+a part a kind does not have at all is left out (C3). A distinguished member stays in the common collection. What every
+instance has is created with it — in a field initializer, the constructor, `render` —, not behind `if (x == null)` on
+first use; laziness is for what most instances never need and would cost to create.
 
 *Why:* a branch for the empty case and a lazy or null-guarded set-up are each a second path for every reader, and the
 set-up is a race where threads share it.
@@ -286,12 +287,13 @@ lock of the action; a first version made them behind `if (beforeAspects == null)
 
 A composite value is kept as a structure — an array, a record —, not glued into a string to be split again; where it has
 to be one string (a key compared by value), its parts are joined by a separator they escape, so that a plain split reads
-it back. Such a key is opaque outside the platform (an API's or a page tool's caller, a script, a view): where a row is
-given, its parts come beside the key as a structure, by name, and a call names the row by either; a pointer to a row is
-the key alone, passed back as received, never composed or split. A format — a key, a separator, a file name — is written
-by one helper and read by its pair on the same class and the same side of the boundary, both deciding by the declared
-type, not the class of the value at hand; a value is read by the reader of the format it was written in, not turned into
-text (`String(value)`) for another format's parser. Each layer names and passes things one way, recoded where the
+it back. Such a key is opaque outside the platform (an API's or a page tool's caller, a script, a view), passed back as
+received, never composed or split: where a row is given, its parts come beside the key as a structure, by name (a
+pointer to a row may be the key alone), and a page tool's call names the row by either. A format — a key, a separator, a
+file name — is written by one helper and read by its pair on the same class and the same side of the boundary (a message
+of the protocol aside: its counterpart reads it), both deciding by the declared type, not the class of the value at hand
+(unless the format carries that as a tag); a value is read by the reader of the format it was written in, not turned
+into text (`String(value)`) for another format's parser. Each layer names and passes things one way, recoded where the
 representation changes (the server's boundary, an HTTP request); the carrier of a boundary keeps its value types rather
 than taking a new kind of value.
 
@@ -328,12 +330,14 @@ module's kind.
 ### X2. No code for what cannot happen
 
 Unless it is asked for, no handling of a case nothing produces today (a value no caller passes, a feature the language
-does not have, a deprecated path), of a misuse the contract forbids, or of a failure an outer layer already handles.
-No compatibility shim for a change that has not been released; code nothing reaches is deleted, not kept or renamed to
-`_x`. Trust internal contracts; validate at the system's boundaries (user input, external APIs). An assertion is a
-development signal: report it with `ServerLoggers.assertLog`, and never catch or bypass it to keep going — fix its
-cause. Error handling and recovery stay the simplest that is correct. What C3 asks of a sibling is no such guard, nor is
-the reader of a format a change writes (S4): it comes in the writer's commit, even before anything calls it.
+does not have), of a misuse an internal contract forbids (one a developer's code or an outside call can make is refused:
+X3), or of a failure an outer layer already handles; no new capability for a deprecated path. No compatibility shim for
+a change that has not been released; code the change leaves unreached is deleted, not kept or renamed to `_x`. Trust
+internal contracts; validate at the system's boundaries (user input, external APIs). What cannot happen gets at most an
+assertion, not a branch or a kind that does nothing. An assertion (`assert`, or `ServerLoggers.assertLog`, which logs
+without `-ea` too) is a development signal: it is never caught or bypassed to keep going, its cause is fixed. Error
+handling and recovery stay the simplest that is correct. What C3 asks of a sibling is no such guard, nor is the reader
+of a format a change writes (S4): it comes in the writer's commit, even before anything calls it.
 
 *Why:* code for impossible cases is untested, hides real errors and blurs the contract.
 
@@ -385,12 +389,12 @@ layout, in a data value equal to it too; a first version had rules of their own 
 
 ### X5. The main case keeps its shape: a rare case is added to it
 
-A call, an entry or a documented contract has the shape its main case needs, the case most callers have. What few
-callers have is added to it: a last optional argument, one more field, or a separate form of the call. The main case
-keeps its arguments, their order and how they are told apart; its documentation keeps its main sentences, the rare case
-getting sentences of its own after them. Sibling calls each keep their own main shape, even where the rare part then
-sits in different places (C3 holds for the main case). Inside, the two cases take one path, the main one with the added
-part empty (S3).
+A call, an entry of the React projection or a documented contract has the shape its main case needs, the case most
+callers have. What few callers have is added to it: a last optional argument, one more field, or a separate form of the
+call. The main case keeps its arguments, their order and how they are told apart; its documentation keeps its main
+sentences, the rare case getting sentences of its own after them. Sibling calls each keep their own main shape, even
+where the rare part then sits in different places (C3 holds for the main case). Inside, the two cases take one path, the
+main one with the added part empty (S3).
 
 *Why:* everybody reads and writes the main case; a rare one put in its middle makes each of them think of it.
 
@@ -429,10 +433,11 @@ first version used the shared rule in their place.
 No interface with one implementation that only renames a dependency (one its owner implements to narrow itself for a
 callee is G2's); no class that only groups ("everything but the rows"); no wrapper per item or helper object where a
 method of the owner would do (a mechanism with a lifecycle of its own is G3's); no implementation that leaves most of an
-interface's methods empty. A port is the interface that has a meaning: a class two families share — the platform's views
-and React's — holds no reference to either family's kind classes (value types both use are fine), and where it, or a
-React class, calls or implements something of the platform's, that goes through a port; a method only one family calls
-(the readers' `updatePlatform`) names that family's class itself.
+interface's methods empty (a common contract's `NONE` aside: S3). A port is the interface that has a meaning: a class
+two families share — the platform's views and React's — holds no reference to either family's kind classes (value types
+both use are fine), and where it, or a React class, calls or implements something of the platform's, that goes through a
+port; a method the other family neither calls nor implements (the readers' `updatePlatform`) names its own family's
+class itself.
 
 *Why:* every type is a concept the reader has to learn.
 
@@ -449,8 +454,8 @@ even where one of them needs less today; an asymmetry is where the platform's ow
 filters). A hook added for one kind is added for every kind with that capability. Two descriptions of one element for
 different readers — the form's state and a React view's projection — may differ in shape, each difference with its
 reason (T2), but a fact both give has one name and one rule, and one method writes it where they can share one. A rule
-both the server and the client apply, each to its own data — two code bases that share no class for it — is a pair of
-methods with the same name, one on each side; what the client needs of the server's rule, the server sends (W1).
+both the server and the client apply, each to its own model — two code bases that share no class for it — is a pair of
+methods with the same name, one on each side; a decision that takes state only the server has, the server sends (W1).
 
 *Why:* a reader understands a mechanism by its siblings; an asymmetry reads as a difference in meaning.
 
@@ -515,10 +520,10 @@ needs it today is at most its example.
 ### V1. Concurrency by the collections' own operations
 
 - A check-then-act on one entry of a shared collection is the concurrent collection's own atomic operation — the result
-  of `add` on `ConcurrentHashMap.newKeySet()`, `putIfAbsent`, `computeIfAbsent`, a `CopyOnWriteArrayList` for a list
-  walked while it changes —, not `synchronized` around a plain collection. An add paired with a remove has the remove
-  in a `finally` that covers everything after the add. A lock stays where the invariant spans several entries or an
-  object's construction.
+  of `add` on `ConcurrentHashMap.newKeySet()`, `putIfAbsent`, `computeIfAbsent` —, and a list walked while it changes is
+  a `CopyOnWriteArrayList`, not `synchronized` around a plain collection. An entry added for the time of one operation
+  is removed in a `finally` that covers everything after the add. A lock stays where the invariant spans several entries
+  or an object's construction.
 - A cache dropped while other threads read it is dropped by installing a new holder, and a reader fills the holder it
   captured — no drop counters, CAS or lock.
 
@@ -537,8 +542,8 @@ the work: it marks or drops what was derived, and a read takes what is current a
 stale. A lock added on a path the server's start runs in parallel comes with a measurement of the start against the
 commit before. A default keeps what an installation with default settings does: a behaviour that could slow it or worsen
 its plans is off by default, or acts only where the installation set what it builds on; otherwise `MIGRATION.md` names
-it. A change backported to a released line has no such otherwise: with the defaults its code takes the same path as
-before, every setting it adds off.
+it. In a released line there is no otherwise: such a behaviour is backported with every setting it adds off, its code
+taking the same path as before with the defaults.
 
 *Why:* a regression on a hot path shows only on production volumes, and the start is parallel on purpose: a lock can
 serialize it with every test still passing.
@@ -568,8 +573,8 @@ same power its calls give; opening the interpreter's form alone no longer does.
 ### W1. The form controller's patterns
 
 A guard against the server's older report of what the client has changed is a `pendingChange<X>Requests` map and a
-`modifyFormChangesWith<X>Asyncs` call, beside the current objects' ones. A part of the server's changes is routed by
-the form, once, to the controller that owns it — a registry by owner —, not read by another controller on its behalf
+`modifyFormChangesWithChange<X>Asyncs` call, beside the current objects' ones. A part of the server's changes is routed
+by the form, once, to the controller that owns it — a registry by owner —, not read by another controller on its behalf
 (another reader may read the same state for its own update). State the server changes reaches the client in
 `FormChanges`, as an activated tab does. What the server decides about the client's data — which values it reads, which
 it holds back — reaches the client as a mark in what it sends, not recomputed by the client from a copy of the server's
@@ -635,12 +640,13 @@ reader acts on: an action's value and type, `askConfirm: false`, the change fact
 
 ### R3. The projection's contract
 
-React reaches the platform only through `Verbs`: the form's operations and reads of its state, in one style — no getter
-that hands out a controller, no technical plumbing (transport and bindings live apart). A view's controller mirrors its
-data: a member where its data is, no verb without the data it changes; `controller.form` takes names as strings. A
-`Promise`, or another value only JavaScript has, is for JavaScript's callers (React members, custom views, the page's
-tools) and is made at their edge — the form's `requestPromise(call -> …)` wraps an operation that takes a callback —;
-the platform's operations themselves neither take nor return one.
+A view's members reach the form only through `Verbs`: its operations and reads of its state, in one style — no getter
+that hands out a controller, no technical plumbing (how a request is sent; the views' bindings, which are in `Bindings`)
+—, and a part of the platform's through that part's port (C2). A view's controller mirrors its data: a member where its
+data is, no verb without the data it changes; `controller.form` takes names as strings. A `Promise`, or another value
+only JavaScript has, is for JavaScript's callers (React members, custom views, the page's tools) and is made at their
+edge — the form's `requestPromise(call -> …)` wraps an operation that takes a callback —; the platform's operations
+themselves neither take nor return one.
 
 *Why:* the projection is what a view sees of the form; anything else on it leaks the platform's internals.
 
@@ -673,14 +679,14 @@ test's action in the tests module asks the form instance what a group's export r
 
 ### T2. A mirror has a parity test
 
-A structure that has to stay in step with another it cannot share code with (the form's state beside a React view's
-projection) has a test that compares the two on a form with every part; the test lists the differences with their
-reasons, so that a part added to one fails it until the other has it too.
+A structure that has to stay in step with another it cannot share all its code with (the form's state beside a React
+view's projection) has a test that compares the two on a form with every part; the test lists the differences with their
+reasons, and any other difference, on either side, fails it.
 
 *Why:* two structures kept in step by hand drift apart at the first part added to one of them, and nothing else notices.
 
 *Example:* `4aa4131753`, `d8722887c0` — the form's state is checked against what a React view is given of a group, value
-by value, its exceptions listed with their reasons.
+by value, so far from the view's fields only, its exceptions listed with their reasons.
 
 ## Commits
 
@@ -701,8 +707,8 @@ own after `a3c425faa5`, which made the batch.
 
 ### K2. Each commit shows the final form of what it adds
 
-A later correction to what a commit of the series adds is folded into that commit, and a commit with no meaning of its
-own (a fixup, a rename of what it just added) is squashed into the commit it serves.
+In a series still local, a later correction to what a commit adds is folded into that commit, and a commit with no
+meaning of its own (a fixup, a rename of what it just added) is squashed into the commit it serves.
 
 *Why:* a reader of the series should not read what a later commit undoes.
 
