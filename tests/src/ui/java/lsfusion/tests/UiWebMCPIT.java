@@ -263,6 +263,32 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(onServer.toString(), onServer.isEmpty()); // the server ran none of them
     }
 
+    // a customization that does not compile fails the call that writes it, at once and with the compiler's error: the user,
+    // who wrote no code, is shown no window of it. One a script writes by itself is refused as the user's is, with the
+    // message
+    @Test
+    public void aCustomizationRefusedFailsTheCallAndShowsTheUserNothing() throws Exception {
+        exec("UiWebMCP.uiWebMCPDropCustomization");
+        try {
+            loadWithAgent();
+            String broken = "EXTEND FORM uiWebMCP PROPERTIES() uiWebMCPNoSuchProperty;";
+            for (String arguments : new String[] {"{\"action\":\"SystemEvents.customizeFormUser\",\"params\":[\"UiWebMCP.uiWebMCP\",\"" + broken + "\"]}",
+                    "{\"action\":\"SystemEvents.customizeNavigatorUser\",\"params\":[\"NAVIGATOR { NEW uiWebMCPNoSuchProperty; }\"]}"}) {
+                String refused = call("lsfusion_exec", arguments);
+                assertTrue(refused, refused.startsWith("lsfusion_exec error: ") && refused.contains("uiWebMCPNoSuchProperty"));
+                assertThat(dialog("uiWebMCPNoSuchProperty")).hasCount(0);
+            }
+
+            String[] written = interim(8, "lsfusion_eval", "{\"script\":\"run() { SystemEvents.dataExtendCode(Reflection.form('UiWebMCP.uiWebMCP'),"
+                    + " Authentication.currentUser()) <- '" + broken + "'; APPLY; }\"}");
+            assertEquals(String.join(" | ", written), "waiting", written[0]);
+            assertThat(dialog("uiWebMCPNoSuchProperty")).isVisible();
+            call(OPERATION_TOOL, operation(written[1], "close"));
+        } finally {
+            exec("UiWebMCP.uiWebMCPDropCustomization");
+        }
+    }
+
     // the exec tool is the eval tool for an action that is in the logic, and so on the page: the page runs the action
     // where the user works, in the navigator or with `form` in a form
     @Test

@@ -1148,8 +1148,13 @@ extendCodeError = DATA LOCAL TEXT ();
 compileFormExtendCode INTERNAL 'lsfusion.server.physics.admin.interpreter.action.CompileFormExtendCodeAction' (STRING, TEXT, TEXT) NULL;
 compileConnectionExtendCode INTERNAL 'lsfusion.server.physics.admin.interpreter.action.CompileConnectionExtendCodeAction' (TEXT) NULL;
 
+// the code is written by a call that is told why it is refused by the error it fails with : the user, who wrote no code,
+// is shown no message of it
+extendCodeByCall = DATA LOCAL BOOLEAN ();
 refuseExtendCode() {
     IF extendCodeError() THEN {
+        IF extendCodeByCall() THEN
+            throwException(extendCodeError());
         MESSAGE extendCodeError() NOWAIT;
         CANCEL;
     }
@@ -1300,6 +1305,7 @@ customizeFormUser(STRING sid, TEXT code) {
         throwException(CONCAT '', 'Form was not found: ', sid);
     NEWSESSION {
         dataExtendCode(form(sid), currentUser()) <- nullEmpty(code);
+        extendCodeByCall() <- TRUE;
         APPLY;
         IF canceled() THEN
             throwException(OVERRIDE applyMessage(), 'Form customization was not saved: ' + sid);
@@ -1320,6 +1326,7 @@ customize '{logics.customize}' () {
 customizeNavigatorUser(TEXT code) {
     NEWSESSION {
         dataExtendCode(currentUser()) <- nullEmpty(code);
+        extendCodeByCall() <- TRUE;
         APPLY;
         IF canceled() THEN
             throwException(OVERRIDE applyMessage(), 'Navigator customization was not saved');
