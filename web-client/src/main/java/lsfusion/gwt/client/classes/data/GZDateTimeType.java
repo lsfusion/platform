@@ -49,8 +49,9 @@ public class GZDateTimeType extends GDateTimeType {
                 + " or with another offset up to 18 hours, '2026-11-15T10:30:15+03:00', or as the form's time zone has it, " + super.getISOShapes();
     }
 
+    // null for a moment beyond the last one a Date has, as JSON writes an invalid Date: toISOString throws on it
     private static native String formatISOInstant(double instant)/*-{
-        return new Date(instant).toISOString();
+        return new Date(instant).toJSON();
     }-*/;
     // ... the moment such a string names, null for none: read strictly, as a date is - each field as it is written, none
     // carried into the next, as Date.parse carries February 30 into March, nor a year below 100 into the 1900s, as

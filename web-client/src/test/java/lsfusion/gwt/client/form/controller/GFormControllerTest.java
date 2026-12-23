@@ -2284,6 +2284,14 @@ public class GFormControllerTest extends GWTTestCase {
             assertEquals(moment[0], moment[1], type.formatISOString(type.parseISOString(moment[0])));
     }
 
+    // A ZDATETIME beyond the last moment a JS Date has - the server keeps ones up to the year 294276 - is null in the
+    // state, as an invalid Date is in JSON: it failed the reading of the whole state.
+    public void testAZonedDateTimeBeyondJSDatesIsNull() {
+        GZDateTimeType type = GZDateTimeType.instance;
+        assertEquals("+275760-09-13T00:00:00.000Z", type.formatISOString(PValue.getPValue(new GZDateTimeDTO(8640000000000000L))));
+        assertNull(type.formatISOString(PValue.getPValue(new GZDateTimeDTO(8640000000000001L))));
+    }
+
     // The statistics of a column answer the object of their fields - a value of the property's by its class, a field
     // the property's class has none of null, a BOOLEAN's least value too -, null for a late request the server did not
     // run, as the sum's, and a failed request rejects them.
