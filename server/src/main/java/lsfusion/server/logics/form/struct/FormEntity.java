@@ -1,6 +1,7 @@
 package lsfusion.server.logics.form.struct;
 
 import lsfusion.base.BaseUtils;
+import lsfusion.base.ExceptionUtils;
 import lsfusion.base.Pair;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.MapFact;
@@ -1847,6 +1848,13 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
                     // the customization code is written by the user, so a broken one must not make the form unopenable -
                     // otherwise there is no way back: the customize action itself lives in that very form's toolbar
                     reportCustomizeError(canonicalName, e);
+                } catch (RuntimeException e) {
+                    // ... whatever the code fails with, a check of the form it made too, as the code of the application does
+                    // (RemoteConnection.initCustomize)
+                    if (ExceptionUtils.getRootCause(e) instanceof InterruptedException) // no failure of the code : it stops the action
+                        throw e;
+                    ServerLoggers.systemLogger.error("Form customization code is broken and was ignored", e);
+                    reportCustomizeError(canonicalName, e);
                 }
             }
         }
@@ -1876,7 +1884,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         // the compilation error already carries the line and column inside the customization code, and the java stack
         // is always the same getForm - evaluate path, so it is not logged: the code stays saved until someone fixes
         // it, and the form is reopened with it again and again
-        String message = ThreadLocalContext.localize("{form.customize.error}") + " " + canonicalName + "\n" + e.getMessage();
+        String message = ThreadLocalContext.localize("{form.customize.error}") + " " + canonicalName + "\n" + BaseUtils.nvl(e.getMessage(), e.toString());
         ServerLoggers.systemLogger.error(message);
         // print and export resolve the form through the same call, and a WARN raised there is recorded by the scheduler as a
         // failed task, although it did produce its file from the base form

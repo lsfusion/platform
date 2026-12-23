@@ -124,6 +124,25 @@ ccSaved (STRING what) {
     assertNull(ccCanceled(), what + ' was refused: ' + ccMessage());
 }
 
+// a code stored past the check - or one the form changed under since - that fails otherwise than by a line of its own,
+// as such a check of what it makes does, leaves the form without it, as a code that does not compile does : the form did
+// not open at all, and the code is changed in that form
+ccOpened = DATA LOCAL BOOLEAN ();
+testCcFormOpensWithoutAFailingCode 'A form opens without its code when the form that code makes cannot be built' () {
+    ccDrop(ccForm());
+    setNoCancelInTransaction();
+    dataExtendCode(ccForm()) <- 'EXTEND FORM ccForm OBJECTS m = INTEGER MAP;';
+    APPLY;
+    dropNoCancelInTransaction();
+    TRY {
+        assertTrue(dataExtendCode(ccForm()) LIKE '%MAP;', 'the failing code is not there');
+        SHOW ccForm NOWAIT { ccOpened() <- TRUE; };
+        assertTrue(ccOpened(), 'the form did not open');
+    } FINALLY {
+        ccDrop(ccForm());
+    }
+}
+
 testCcFormSave () {
     ccDrop(ccForm());
 
