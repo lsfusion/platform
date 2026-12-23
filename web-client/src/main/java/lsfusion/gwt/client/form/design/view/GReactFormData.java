@@ -88,6 +88,7 @@ import lsfusion.gwt.client.form.property.GComponentReader;
 import lsfusion.gwt.client.form.property.GExtraLabelReader;
 import lsfusion.gwt.client.form.property.GExtraPropertyReader;
 import lsfusion.gwt.client.form.property.GPropertyReader;
+import lsfusion.gwt.client.form.property.GPropertyReaderValues;
 import lsfusion.gwt.client.form.property.GShowIfReader;
 import lsfusion.gwt.client.form.property.GGroupObjectPropertyReader;
 import lsfusion.gwt.client.form.property.GGroupAttributeScope;
@@ -103,8 +104,8 @@ import lsfusion.gwt.client.form.property.JSValueConverter;
 // snapshot's entries - what the view changes them through. What React has of each group, property and component - its
 // rows' part, its entry, its descriptor - is the form's controller of it (GFormController.initializeControllers): made
 // here once, from the platform's controller of it, and handed all the form sends for it, which it keeps itself: the
-// values of the readers it draws from (ReaderValues), its rows, whether the form shows it. The projection keeps the
-// views, and one flush for all of them.
+// values of the readers it draws from (GPropertyReaderValues), its rows, whether the form shows it. The projection
+// keeps the views, and one flush for all of them.
 // Placement is design data, and so is the SHAPE of every snapshot: an entry a view carries is there from the start, and
 // whether the form shows it now is its `hidden`, never its presence. A part of a group is projected where its component
 // is drawn - the rows where the grid (or the tree) is, a panel property where the property is; what a component with
@@ -639,60 +640,6 @@ public class GReactFormData {
         makeCalls(this, formController);
     }
 
-    // THE VALUES OF AN OWNER'S READERS, as the server last sent them, with the client's own on top - kept by the owner
-    // that draws from them: an entry its own, a group's rows' part the group's
-    private static final class ReaderValues {
-        private final NativeSIDMap<GPropertyReader, NativeHashMap<GGroupObjectValue, PValue>> values = new NativeSIDMap<>();
-
-        // a delivery of a reader is the server's WHOLE set of its values - only the client's own reconciliation marks
-        // one partial, and it adds to what is kept - so it replaces what was kept; what was is handed back
-        NativeHashMap<GGroupObjectValue, PValue> put(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
-            NativeHashMap<GGroupObjectValue, PValue> previous = values.get(reader);
-            NativeHashMap<GGroupObjectValue, PValue> kept = new NativeHashMap<>();
-            if (partial && previous != null)
-                kept.putAll(previous);
-            kept.putAll(delivered);
-            values.put(reader, kept);
-            return previous;
-        }
-        // ... and every key whose value differs from what was kept, or that is gone, rebuilt
-        void update(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial, Consumer<GGroupObjectValue> changed) {
-            NativeHashMap<GGroupObjectValue, PValue> previous = put(reader, delivered, partial);
-            NativeHashMap<GGroupObjectValue, PValue> kept = values.get(reader);
-            kept.foreachEntry((key, value) -> {
-                if (previous == null || !GwtClientUtils.nullEquals(previous.get(key), value))
-                    changed.accept(key);
-            });
-            if (previous != null)
-                previous.foreachKey(key -> {
-                    if (!kept.containsKey(key))
-                        changed.accept(key);
-                });
-        }
-        // one value, the client's own: kept - whether it differs from what was
-        boolean put(GPropertyReader reader, GGroupObjectValue key, PValue value) {
-            NativeHashMap<GGroupObjectValue, PValue> kept = values.get(reader);
-            if (kept == null)
-                values.put(reader, kept = new NativeHashMap<>());
-            if (GwtClientUtils.nullEquals(kept.get(key), value))
-                return false;
-            kept.put(key, value);
-            return true;
-        }
-        // a reader's value for a key: null for one none is kept of
-        PValue get(GPropertyReader reader, GGroupObjectValue key) {
-            NativeHashMap<GGroupObjectValue, PValue> kept = values.get(reader);
-            return kept == null ? null : kept.get(key);
-        }
-        // ... and all its values, by key: null for a reader none are kept of
-        NativeHashMap<GGroupObjectValue, PValue> get(GPropertyReader reader) {
-            return values.get(reader);
-        }
-        void remove(GPropertyReader reader) {
-            values.remove(reader);
-        }
-    }
-
     // a CHANGE of what the projection holds, published once the outermost one is over - when it throws too
     public void change(Runnable change) {
         changing++;
@@ -739,7 +686,7 @@ public class GReactFormData {
     private abstract class Entry {
         final Node node;
         final String name;
-        final ReaderValues values = new ReaderValues(); // what the readers it is built from say
+        final GPropertyReaderValues values = new GPropertyReaderValues(); // what the readers it is built from say
 
         Entry(Node node, String name) {
             this.node = node;
@@ -1867,7 +1814,7 @@ public class GReactFormData {
         // as the server sends them, with a view's own add/remove on top - none before the first delivery: its own list
         // from the start, which it replaces and never changes
         ArrayList<GGroupObjectValue> rows = new ArrayList<>();
-        final ReaderValues values = new ReaderValues(); // what the group's own readers say, by row and of the group
+        final GPropertyReaderValues values = new GPropertyReaderValues(); // what the group's own readers say, by row and of the group
         GGroupObjectValue currentKey; // kept even before its row arrives: the row states it when it is built
         final NativeHashMap<GGroupObjectValue, Integer> positions = new NativeHashMap<>();
         // what each row carries of the group's own readers: its colors, its selection
@@ -3202,7 +3149,7 @@ public class GReactFormData {
         // after that, by the keys that changed
         public void updateValue(GPropertyDraw reader, NativeHashMap<GGroupObjectValue, PValue> delivered, boolean partial) {
             if (updateColumnKeys(partial)) { // ... and its columns with them: with other ones it is rebuilt whole too
-                values.put(property, delivered, false);
+                values.put(property, delivered);
                 showAnew();
             } else
                 values.update(property, delivered, partial, this::valueChanged);

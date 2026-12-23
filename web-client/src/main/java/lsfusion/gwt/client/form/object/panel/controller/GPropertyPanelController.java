@@ -2,7 +2,6 @@ package lsfusion.gwt.client.form.object.panel.controller;
 
 import lsfusion.gwt.client.base.*;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
-import lsfusion.gwt.client.base.jsni.NativeSIDMap;
 import lsfusion.gwt.client.base.view.SizedFlexPanel;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.CaptionWidget;
@@ -14,6 +13,7 @@ import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.table.view.GGridPropertyTable;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReader;
+import lsfusion.gwt.client.form.property.GPropertyReaderValues;
 import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.property.panel.view.ActionOrPropertyValueController;
 import lsfusion.gwt.client.form.property.panel.view.PanelRenderer;
@@ -47,7 +47,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     // every ATTRIBUTE the server delivers, kept under the reader that delivered it instead of in a field per attribute.
     // Keeping the reader is what lets the lookup ASK it which axis it was read over (readAttribute) rather than restate
     // that rule here - the value itself, its loading flag and showIf stay apart above: they are not attributes.
-    private final NativeSIDMap<GPropertyReader, NativeHashMap<GGroupObjectValue, PValue>> attributeValues = new NativeSIDMap<>();
+    private final GPropertyReaderValues attributes = new GPropertyReaderValues();
 
     public GPropertyPanelController(GPropertyDraw property, GFormController form, GPlatformPanelController panelController) {
         this.property = property;
@@ -169,16 +169,10 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         return componentViewWidget;
     }
 
-    // an attribute's values, or null when this property has no such reader (nothing was ever delivered for it)
-    private NativeHashMap<GGroupObjectValue, PValue> attribute(GPropertyReader reader) {
-        return reader == null ? null : attributeValues.get(reader);
-    }
-
     // of the property, read once for all its renderers
     @Override
     public boolean isPendingRead() {
-        NativeHashMap<GGroupObjectValue, PValue> pending = attribute(property.pendingReader);
-        return pending != null && PValue.getBooleanValue(pending.get(GGroupObjectValue.EMPTY));
+        return PValue.getBooleanValue(attributes.get(property.pendingReader, GGroupObjectValue.EMPTY));
     }
 
     // one attribute of one renderer. WHICH KEY finds it is the reader's own answer: the server reads a column attribute
@@ -187,10 +181,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     // property's column and cell entries by the same isColumnAttribute), so a platform-drawn property - drawn HERE and
     // captioned THERE - cannot end up reading one attribute at two different keys.
     private PValue readAttribute(GPropertyReader reader, GGroupObjectValue rendererKey) {
-        NativeHashMap<GGroupObjectValue, PValue> values = attribute(reader);
-        if (values == null)
-            return null;
-        return values.get(reader.isColumnAttribute(property) ? property.filterColumnKeys(rendererKey) : rendererKey);
+        return attributes.get(reader, reader.isColumnAttribute(property) ? property.filterColumnKeys(rendererKey) : rendererKey);
     }
 
     private void updateRenderer(GGroupObjectValue rendererKey, PanelRenderer renderer) {
@@ -208,12 +199,12 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
 
         renderer.update(values.get(rendererKey),
                 loadings != null && PValue.getBooleanValue(loadings.get(rendererKey)),
-                attribute(property.imageReader) != null ? PValue.getImageValue(readAttribute(property.imageReader, rendererKey)) : null,
+                attributes.get(property.imageReader) != null ? PValue.getImageValue(readAttribute(property.imageReader, rendererKey)) : null,
                 valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass),
                 font == null ? property.font : PValue.getFontValue(font),
                 background == null ? property.getBackground() : PValue.getColorStringValue(background),
                 foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground),
-                attribute(property.readOnlyReader) == null ? null : PValue.get3SBooleanValue(readAttribute(property.readOnlyReader, rendererKey)),
+                attributes.get(property.readOnlyReader) == null ? null : PValue.get3SBooleanValue(readAttribute(property.readOnlyReader, rendererKey)),
                 placeholder == null ? property.placeholder : PValue.getStringValue(placeholder),
                 pattern == null ? property.getPattern() : PValue.getStringValue(pattern),
                 regexp == null ? property.regexp : PValue.getStringValue(regexp),
@@ -222,26 +213,26 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
                 defaultValue == null ? property.defaultValue : PValue.getStringValue(defaultValue),
                 propertyCustomOption);
 
-        // these are SET only when the property actually has the reader: unlike the arguments above they have no static
-        // fallback here, so setting them from a missing attribute would clear what the design put there
-        if (attribute(property.captionReader) != null)
+        // these are SET only when the form sent the attribute: unlike the arguments above they have no static fallback
+        // here, so setting them from a missing one would clear what the design put there
+        if (attributes.get(property.captionReader) != null)
             renderer.setCaption(GPropertyDraw.getDynamicCaption(readAttribute(property.captionReader, rendererKey)));
 
-        if (attribute(property.changeKeyReader) != null)
+        if (attributes.get(property.changeKeyReader) != null)
             renderer.setChangeKey(PValue.getBindingValue(readAttribute(property.changeKeyReader, rendererKey)));
 
-        if (attribute(property.changeMouseReader) != null)
+        if (attributes.get(property.changeMouseReader) != null)
             renderer.setChangeMouse(PValue.getBindingValue(readAttribute(property.changeMouseReader, rendererKey)));
 
-        if (attribute(property.captionElementClassReader) != null)
+        if (attributes.get(property.captionElementClassReader) != null)
             renderer.setCaptionElementClass(PValue.getClassStringValue(readAttribute(property.captionElementClassReader, rendererKey)));
 
-        if (attribute(property.commentReader) != null)
+        if (attributes.get(property.commentReader) != null)
             renderer.setComment(GGridPropertyTable.getDynamicComment(readAttribute(property.commentReader, rendererKey)));
-        if (attribute(property.commentElementClassReader) != null)
+        if (attributes.get(property.commentElementClassReader) != null)
             renderer.setCommentElementClass(PValue.getClassStringValue(readAttribute(property.commentElementClassReader, rendererKey)));
 
-        if (attribute(property.tooltipReader) != null)
+        if (attributes.get(property.tooltipReader) != null)
             renderer.setTooltip(GGridPropertyTable.getDynamicTooltip(readAttribute(property.tooltipReader, rendererKey)));
     }
 
@@ -308,7 +299,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
 
     // ONE entry point for every attribute: the reader says what it is, so nothing here has to name them one by one
     public void setAttributeValues(GPropertyReader reader, NativeHashMap<GGroupObjectValue, PValue> values) {
-        attributeValues.put(reader, values);
+        attributes.put(reader, values);
     }
 
     public void setShowIfs(NativeHashMap<GGroupObjectValue, PValue> showIfs) {
@@ -370,8 +361,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
     // with no renderer for it - a row's panel, where the platform draws a property in rows React draws, has none for
     // the column (GReactFormData.PlatformPropertyEntry)
     public PValue getAttributeAt(GPropertyReader reader, GGroupObjectValue key) {
-        NativeHashMap<GGroupObjectValue, PValue> values = attribute(reader);
-        return values != null ? values.get(key) : null;
+        return attributes.get(reader, key);
     }
 
     @Override
