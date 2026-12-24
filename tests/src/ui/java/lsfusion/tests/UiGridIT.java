@@ -38,6 +38,26 @@ public class UiGridIT extends UiTest {
         close(form);
     }
 
+    // an interval of moments is shown and picked in the form's time zone, as a moment is, where the browser is in another
+    // one too: its bounds were off by the difference of the two
+    @Test
+    @InTimeZone("Asia/Tokyo")
+    public void anIntervalOfMomentsIsInTheFormsTimeZone() throws Exception {
+        String name = "Item " + System.nanoTime();
+        exec("UiGrid.uiGridSeedSpan", name);
+
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridSpans");
+        Locator row = row(form, "uiGridName(i)", name), span = row.locator(cellSelector("uiGridSpan(i)"));
+        assertThat(span).hasText(Pattern.compile("30:15 - .*30:15"));
+        String moment = row.locator(cellSelector("uiGridMoment(i)")).innerText();
+        assertThat(span).hasText(moment + " - " + moment);
+        String later = moment.replace("30:15", "45:00");
+        edit(span, later + " - " + later);
+        assertThat(row.locator(cellSelector("uiGridSpanStart(i)"))).hasText(later);
+        form.locator("button[lsfusion-container='PROPERTY(formCancel())']").click();
+        close(form);
+    }
+
     // the footer of a column of images is an image too, which the grid draws as it draws the cells: the server sent it as
     // TRUE, which the grid's image renderer threw on - the footer stayed empty, and the form no longer closed
     @Test

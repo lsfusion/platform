@@ -15,6 +15,16 @@ FORM uiGridItems 'Items'
     PROPERTIES(i) uiGridName, uiGridQuantity
 ;
 
+// an interval of moments beside a moment, and the moment it starts at
+uiGridMoment 'Moment' = DATA ZDATETIME (UiGridItem);
+uiGridSpan 'Span' = DATA INTERVAL[ZDATETIME] (UiGridItem);
+uiGridSpanStart 'Span start' (UiGridItem i) = from(uiGridSpan(i));
+
+FORM uiGridSpans 'Spans'
+    OBJECTS i = UiGridItem
+    PROPERTIES(i) uiGridName, uiGridMoment, uiGridSpan, uiGridSpanStart
+;
+
 // a column of images, whose footer, an image too, the grid draws as it draws the column's cells
 uiGridPicture 'Picture' = DATA IMAGEFILE (UiGridItem);
 
@@ -119,6 +129,7 @@ NAVIGATOR {
     NEW FOLDER uiGrid 'UI grid' WINDOW toolbar {
         NEW uiGridItems;
         NEW uiGridMessages;
+        NEW uiGridSpans;
         NEW uiGridSelection;
         NEW uiGridPictures;
         NEW uiGridFooters;
@@ -136,6 +147,15 @@ onWebClientInit() + {
 uiGridSeed (STRING[50] name) {
     NEW i = UiGridItem {
         uiGridName(i) <- name;
+    }
+    APPLY;
+}
+
+uiGridSeedSpan (STRING[50] name) {
+    NEW i = UiGridItem {
+        uiGridName(i) <- name;
+        uiGridMoment(i) <- toZDateTime(2026_12_01_10:30:15, 'UTC');
+        uiGridSpan(i) <- interval(uiGridMoment(i), uiGridMoment(i));
     }
     APPLY;
 }

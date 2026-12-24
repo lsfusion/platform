@@ -1,7 +1,10 @@
 package lsfusion.gwt.client.classes.data;
 
+import com.google.gwt.core.client.JsDate;
 import lsfusion.gwt.client.ClientMessages;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
+import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.property.cell.classes.GZDateTimeDTO;
 
 public class GZDateTimeIntervalType extends GDateTimeIntervalType {
 
@@ -18,9 +21,14 @@ public class GZDateTimeIntervalType extends GDateTimeIntervalType {
         return "ZDATETIME";
     }
 
+    // a bound is a moment, shown and picked in the form's time zone, as a ZDATETIME is
     @Override
-    protected boolean isSingleLocal() {
-        return false;
+    protected JsDate toJsDate(long epoch) {
+        return new GZDateTimeDTO(epoch).toJsDate();
+    }
+    @Override
+    protected long fromJsDate(JsDate date) {
+        return PValue.getZDateTimeValue(GZDateTimeDTO.fromJsDate(date)).instant;
     }
 
     @Override

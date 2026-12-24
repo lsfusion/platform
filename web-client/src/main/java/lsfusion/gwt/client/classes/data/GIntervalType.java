@@ -33,10 +33,6 @@ public abstract class GIntervalType extends GFormatType {
         return null;
     }
 
-    protected boolean isSingleLocal() {
-        return true;
-    }
-
     @Override
     public CellRenderer createCellRenderer(GPropertyDraw property) {
         return new IntervalCellRenderer(property);
@@ -120,21 +116,12 @@ public abstract class GIntervalType extends GFormatType {
 //    private static transient TimeZone UTCZone = TimeZone.createTimeZone(0);
     protected JsDate toJsDate(long epoch) {
         JsDate date = GwtClientUtils.createJsDate((double) epoch);
-
-        boolean local = isSingleLocal();
-        if(local)
-            date = GwtClientUtils.createJsDate(GwtClientUtils.getUTCYear(date), GwtClientUtils.getUTCMonth(date), GwtClientUtils.getUTCDate(date),
-                    GwtClientUtils.getUTCHours(date), GwtClientUtils.getUTCMinutes(date), GwtClientUtils.getUTCSeconds(date), GwtClientUtils.getUTCMilliseconds(date));
-
-        return date;
+        return GwtClientUtils.createJsDate(GwtClientUtils.getUTCYear(date), GwtClientUtils.getUTCMonth(date), GwtClientUtils.getUTCDate(date),
+                GwtClientUtils.getUTCHours(date), GwtClientUtils.getUTCMinutes(date), GwtClientUtils.getUTCSeconds(date), GwtClientUtils.getUTCMilliseconds(date));
     }
 
     protected long fromJsDate(JsDate date) {
-        boolean local = isSingleLocal();
-        if(local)
-            date = GwtClientUtils.createJsUTCDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
-
-        return (long) date.getTime();
+        return (long) GwtClientUtils.createJsUTCDate(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()).getTime();
     }
 
     public PValue fromDate(JsDate from, JsDate to) {
