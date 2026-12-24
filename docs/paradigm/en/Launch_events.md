@@ -13,7 +13,7 @@ A launch event occurs when one of the platform's components starts. For each lau
 | Desktop client     | `SystemEvents.onDesktopClientStarted[]` | Once per desktop client launch, after the client has connected to the application server.   |
 | Web client         | `SystemEvents.onWebClientStarted[]`     | Once per web client launch, after the client has connected to the application server.       |
 
-The handlers are abstract actions of the sequential form declared in the system module [`SystemEvents`](System_SystemEvents.md). Application initialization logic is attached to them through [action extension](Action_extension.md). After a handler runs, the platform applies its changes to the database itself.
+The handlers are abstract actions of the sequential form declared in the system module [`SystemEvents`](System_SystemEvents.md). Application initialization logic is attached to them through [action extension](Action_extension.md) in a module that [depends](Modules.md#depends) on `SystemEvents`, directly or through other modules. After a handler runs, the platform applies its changes to the database itself.
 
 A form that a client's handler (`onDesktopClientStarted[]`, `onWebClientStarted[]`) opens in the [interactive view](In_an_interactive_view_SHOW_DIALOG.md) without choosing the mode is opened in the [synchronous mode](In_an_interactive_view_SHOW_DIALOG.md#flow), and a synchronous tab blocks the navigator until it is closed. A client's handler therefore opens a tab in the asynchronous mode (`NOWAIT`).
 
@@ -28,6 +28,11 @@ Handler implementations are added with the [`ACTION+` statement](../language/ACT
 ### Examples
 
 ```lsf
+MODULE Startup;
+
+// the module where the launch event handlers are declared
+REQUIRE SystemEvents;
+
 lastStarted 'Last server start' = DATA DATETIME ();
 
 onStarted() + {

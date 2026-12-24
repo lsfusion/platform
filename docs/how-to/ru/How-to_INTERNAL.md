@@ -293,6 +293,10 @@ public class ClientBeep implements ClientAction {
 ### Решение
 
 ```lsf
+MODULE MessageListener;
+
+REQUIRE SystemEvents;
+
 CLASS Message;
 text 'Text' = DATA STRING (Message);
 receivedMessage (STRING str) {

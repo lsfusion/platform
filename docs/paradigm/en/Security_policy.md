@@ -116,7 +116,7 @@ Note that when set for a form or property, `Default` access applies permission o
 
 ### Creating users and roles in code
 
-Users, roles, and role assignments are ordinary objects and properties of the system modules [`Authentication`](System_Authentication.md) and [`Security`](System_Security.md), so everything configured on the forms above can also be set up in application code — for example, when seeding initial or demo data. Such initialization is usually plugged into a [launch event](Launch_events.md) handler such as `onStarted[]`:
+Users, roles, and role assignments are ordinary objects and properties of the system modules [`Authentication`](System_Authentication.md) and [`Security`](System_Security.md), so everything configured on the forms above can also be set up in application code — for example, when seeding initial or demo data. Such initialization is usually plugged into a [launch event](Launch_events.md) handler such as `onStarted[]`, in a module that [depends](Modules.md#depends) on `Security`. `Security` itself depends on `SystemEvents`, where the handlers are declared. The body of the handler:
 
 ```lsf
 IF NOT userRoleSID('manager') THEN
@@ -145,6 +145,10 @@ IF NOT customUserLogin('jsmith') THEN
 Permissions are written the same way into the stored permission properties of the [`Security`](System_Security.md) module — `dataPermission[UserRole, NavigatorElement]` for a navigator element, `dataPermissionView[UserRole, ActionOrProperty]` and the other permission types for a property or action — keyed by the [`Reflection`](System_Reflection.md) objects that `navigatorElementCanonicalName[STRING]`, `propertyCanonicalName[STRING]` and `actionCanonicalName[STRING]` find by canonical name. Those objects appear only when the start synchronizes the metadata, which happens after `onStarted[]` ([launch events](Launch_events.md)), so permissions are seeded in `onFinallyStarted[]`: earlier, the lookup of an element added since the previous start returns `NULL`, and an assignment with a `NULL` key changes nothing.
 
 ```lsf
+MODULE HRPermissions;
+
+REQUIRE Security;
+
 onFinallyStarted() + {
     dataPermission(userRoleSID('manager'), navigatorElementCanonicalName('HR.salaries')) <- Permission.forbid;
     dataPermissionView(userRoleSID('manager'), propertyCanonicalName('HR.salary[HR.Employee]')) <- Permission.forbid;

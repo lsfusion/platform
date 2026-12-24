@@ -117,7 +117,7 @@ title: 'Политика безопасности'
 
 ### Создание пользователей и ролей из кода
 
-Пользователи, роли и назначения ролей — обычные объекты и свойства системных модулей [`Authentication`](System_Authentication.md) и [`Security`](System_Security.md), поэтому всё, что настраивается на описанных выше формах, можно задать и в коде приложения — например, при заполнении начальных или демонстрационных данных. Такую инициализацию обычно подключают к обработчику [события запуска](Launch_events.md), например `onStarted[]`:
+Пользователи, роли и назначения ролей — обычные объекты и свойства системных модулей [`Authentication`](System_Authentication.md) и [`Security`](System_Security.md), поэтому всё, что настраивается на описанных выше формах, можно задать и в коде приложения — например, при заполнении начальных или демонстрационных данных. Такую инициализацию обычно подключают к обработчику [события запуска](Launch_events.md), например `onStarted[]`, в модуле, который [зависит](Modules.md#depends) от `Security`. Сам `Security` зависит от `SystemEvents`, где объявлены обработчики. Тело обработчика:
 
 ```lsf
 IF NOT userRoleSID('manager') THEN
@@ -146,6 +146,10 @@ IF NOT customUserLogin('jsmith') THEN
 Права записываются так же — в хранимые свойства прав модуля [`Security`](System_Security.md): `dataPermission[UserRole, NavigatorElement]` для элемента навигатора, `dataPermissionView[UserRole, ActionOrProperty]` и остальные типы прав для свойства или действия, — с ключами-объектами модуля [`Reflection`](System_Reflection.md), которые `navigatorElementCanonicalName[STRING]`, `propertyCanonicalName[STRING]` и `actionCanonicalName[STRING]` находят по каноническому имени. Эти объекты появляются только после синхронизации метаданных при запуске, которая выполняется после `onStarted[]` ([события запуска](Launch_events.md)), поэтому права заполняют в `onFinallyStarted[]`: раньше поиск элемента, добавленного после предыдущего запуска, возвращает `NULL`, а запись по ключу `NULL` ничего не меняет.
 
 ```lsf
+MODULE HRPermissions;
+
+REQUIRE Security;
+
 onFinallyStarted() + {
     dataPermission(userRoleSID('manager'), navigatorElementCanonicalName('HR.salaries')) <- Permission.forbid;
     dataPermissionView(userRoleSID('manager'), propertyCanonicalName('HR.salary[HR.Employee]')) <- Permission.forbid;
