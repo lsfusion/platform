@@ -35,6 +35,11 @@ public abstract class GFileType extends GFileBasedType {
         this.named = named;
     }
 
+    // A single empty extension admits any file, as FILE does.
+    public List<String> getValidExtensions() {
+        return validExtensions != null && validExtensions.size() == 1 && validExtensions.get(0).isEmpty() ? null : validExtensions;
+    }
+
     @Override
     public GCompare[] getFilterCompares() {
         return new GCompare[] {EQUALS};

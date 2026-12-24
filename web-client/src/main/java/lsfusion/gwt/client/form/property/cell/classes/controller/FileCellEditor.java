@@ -154,14 +154,8 @@ public class FileCellEditor extends ARequestValueCellEditor implements KeepCellE
             this.type = type;
         }
 
-        // A single empty extension admits any file, as FILE does.
-        public List<String> getValidExtensions() {
-            List<String> extensions = type.validExtensions;
-            return extensions != null && extensions.size() == 1 && extensions.get(0).isEmpty() ? null : extensions;
-        }
-
         public boolean accepts(File file) {
-            List<String> extensions = getValidExtensions();
+            List<String> extensions = type.getValidExtensions();
             return extensions == null || extensions.contains(GwtClientUtils.getFileExtension(file.getName()).toLowerCase());
         }
 

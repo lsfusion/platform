@@ -2400,7 +2400,7 @@ public class GFormControllerTest extends GWTTestCase {
     public void testTheRawFileChooserKeepsItsEmptyExtension() {
         GCustomStaticFormatFileType type = new GCustomStaticFormatFileType();
         type.validExtensions = Collections.singletonList("");
-        assertNull(new FileCellEditor.Upload(type).getValidExtensions());
+        assertNull(type.getValidExtensions());
         assertEquals(".", fileInput(new FileCellEditor(null, false, type)).getAttribute("accept"));
     }
     private static native Element fileInput(FileCellEditor editor) /*-{
