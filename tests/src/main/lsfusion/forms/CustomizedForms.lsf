@@ -153,3 +153,76 @@ testSelectorInAFormOfForms 'SELECTOR of a property picks its object in a form bu
         assertTrue(cfSelector(), 'the property of the form built with FORMS has no SELECTOR');
     };
 }
+
+// EXPORT and PRINT of a form a code customizes read the copy the code makes, while the files, TOP and OFFSET are given to
+// the groups of the form they name. Those were looked up by the groups of the copy and not found : the file of a group was
+// not written, its TOP and OFFSET limited nothing, and nothing told of it
+
+cfProduct = DATA LOCAL STRING[20] (INTEGER);
+cfColor = DATA LOCAL STRING[20] (INTEGER);
+cfFile = DATA LOCAL FILE ();
+
+FORM cfProducts 'Customized products'
+    OBJECTS p = INTEGER
+    PROPERTIES(p) product = cfProduct
+    FILTERS cfProduct(p)
+    ORDERS product
+;
+
+// after the code is saved : the APPLY that saves it drops the local values
+cfFillProducts () {
+    cfProduct(1) <- 'ink';
+    cfColor(1) <- 'blue';
+    cfProduct(2) <- 'pen';
+    cfColor(2) <- 'red';
+}
+
+cfExportProducts () {
+    cfFillProducts();
+    EXPORT cfProducts CSV HEADER TO p = cfFile;
+}
+
+cfAssertFile (TEXT expected, STRING what) {
+    assertEquals(TEXT(cfFile()), expected, CONCAT ' ', what, 'wrote', TEXT(cfFile()));
+}
+
+testExportOfACustomizedForm 'EXPORT writes the file of a group of the form a code customizes' () {
+    cfCustomize('CustomizedForms.cfProducts', 'EXTEND FORM cfProducts PROPERTIES(p) color = cfColor');
+    TRY {
+        cfExportProducts();
+        cfAssertFile('product;color\r\nink;blue\r\npen;red\r\n', 'EXPORT CSV');
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfProducts', NULL);
+    }
+}
+
+// run in the copy by an action of the logics : the form it names is the copy there
+testExportInACustomizedForm 'EXPORT run in the form a code customizes writes the file of its group' () {
+    cfCustomize('CustomizedForms.cfProducts', 'EXTEND FORM cfProducts PROPERTIES(p) color = cfColor '
+        + 'EVENTS ON INIT cfExportProducts()');
+    TRY {
+        SHOW cfProducts NOWAIT;
+        cfAssertFile('product;color\r\nink;blue\r\npen;red\r\n', 'EXPORT CSV');
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfProducts', NULL);
+    }
+}
+
+testTopOfACustomizedForm 'TOP and OFFSET of a group limit it in the form a code customizes' () {
+    cfCustomize('CustomizedForms.cfProducts', 'EXTEND FORM cfProducts PROPERTIES(p) color = cfColor');
+    TRY {
+        cfFillProducts();
+        EXPORT cfProducts JSON TOP p = 1 TO cfFile;
+        cfAssertFile(r'{"p":[{"product":"ink","color":"blue"}]}', 'EXPORT JSON TOP');
+        EXPORT cfProducts JSON OFFSET p = 1 TO cfFile;
+        cfAssertFile(r'{"p":[{"product":"pen","color":"red"}]}', 'EXPORT JSON OFFSET');
+
+        APPLY { // applyMessage() keeps the messages of what it runs
+            PRINT cfProducts MESSAGE TOP p = 1;
+        }
+        assertTrue(applyMessage() LIKE '%blue%', 'PRINT MESSAGE TOP printed ' + applyMessage());
+        assertFalse(applyMessage() LIKE '%red%', 'PRINT MESSAGE TOP printed ' + applyMessage());
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfProducts', NULL);
+    }
+}

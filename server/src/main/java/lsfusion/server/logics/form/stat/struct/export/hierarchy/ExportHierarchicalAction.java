@@ -23,6 +23,7 @@ import lsfusion.server.logics.form.stat.struct.hierarchy.FormParseNode;
 import lsfusion.server.logics.form.stat.struct.hierarchy.Node;
 import lsfusion.server.logics.form.stat.struct.hierarchy.ParseNode;
 import lsfusion.server.logics.form.struct.filter.ContextFilterSelector;
+import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
@@ -32,6 +33,7 @@ import java.io.*;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 public abstract class ExportHierarchicalAction<T extends Node<T>, O extends ObjectSelector> extends ExportAction<O> {
 
@@ -71,7 +73,7 @@ public abstract class ExportHierarchicalAction<T extends Node<T>, O extends Obje
         return params.toArray(new ValueClass[0]);
     }
 
-    public void export(ExecutionContext<ClassPropertyInterface> context, StaticExportData exportData, StaticDataGenerator.Hierarchy hierarchy) throws IOException, SQLException, SQLHandledException {
+    public void export(ExecutionContext<ClassPropertyInterface> context, StaticExportData exportData, StaticDataGenerator.Hierarchy hierarchy, Function<GroupObjectEntity, GroupObjectEntity> mapGroups) throws IOException, SQLException, SQLHandledException {
         FormParseNode parseNode = hierarchy.getIntegrationHierarchy();
         String root = rootInterface == null ? null : (String) context.getKeyObject(rootInterface);
         String tag = tagInterface == null ? null : (String) context.getKeyObject(tagInterface);

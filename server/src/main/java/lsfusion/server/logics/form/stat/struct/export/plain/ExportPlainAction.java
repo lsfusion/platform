@@ -58,17 +58,18 @@ public abstract class ExportPlainAction<O extends ObjectSelector> extends Export
     }
 
     @Override
-    protected void export(ExecutionContext<ClassPropertyInterface> context, StaticExportData exportData, StaticDataGenerator.Hierarchy hierarchy) throws IOException, SQLException, SQLHandledException {
+    protected void export(ExecutionContext<ClassPropertyInterface> context, StaticExportData exportData, StaticDataGenerator.Hierarchy hierarchy, Function<GroupObjectEntity, GroupObjectEntity> mapGroups) throws IOException, SQLException, SQLHandledException {
         Map<GroupObjectEntity, RawFileData> files = new HashMap<>();
 
         exportGroupData(context, hierarchy.getRoot(), SetFact.EMPTY(), hierarchy, files, exportData, null);
 
-        writeResult(context, files);
+        writeResult(context, files, mapGroups);
     }
 
-    protected void writeResult(ExecutionContext<ClassPropertyInterface> context, Map<GroupObjectEntity, RawFileData> files) throws SQLException, SQLHandledException {
+    protected void writeResult(ExecutionContext<ClassPropertyInterface> context, Map<GroupObjectEntity, RawFileData> files, Function<GroupObjectEntity, GroupObjectEntity> mapGroups) throws SQLException, SQLHandledException {
+        ImMap<GroupObjectEntity, LP> mapExportFiles = exportFiles.mapKeys(group -> group == GroupObjectEntity.NULL ? group : mapGroups.apply(group));
         for (Map.Entry<GroupObjectEntity, RawFileData> entry : files.entrySet()) {
-            LP exportFile = exportFiles.get(entry.getKey() == null ? GroupObjectEntity.NULL : entry.getKey());
+            LP exportFile = mapExportFiles.get(entry.getKey() == null ? GroupObjectEntity.NULL : entry.getKey());
             if(exportFile != null)
                 writeResult(exportFile, staticType, context, entry.getValue(), getCharset(context));
         }

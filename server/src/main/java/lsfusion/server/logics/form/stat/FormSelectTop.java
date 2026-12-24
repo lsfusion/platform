@@ -102,4 +102,11 @@ public class FormSelectTop<T> {
                                    selectTops != null ? selectTops.mapOrderValues(map) : null,
                                    selectOffsets != null ? selectOffsets.mapOrderValues(map) : null);
     }
+
+    public FormSelectTop<T> mapGroups(Function<GroupObjectEntity, GroupObjectEntity> mapping) {
+        return new FormSelectTop<>(selectTop,
+                                   selectOffset,
+                                   selectTops != null ? selectTops.mapOrderKeys(mapping) : null,
+                                   selectOffsets != null ? selectOffsets.mapOrderKeys(mapping) : null);
+    }
 }
