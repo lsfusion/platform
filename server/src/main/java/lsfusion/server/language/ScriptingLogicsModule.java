@@ -1234,9 +1234,6 @@ public class ScriptingLogicsModule extends LogicsModule {
         public final List<TypedParameter> mapParams;
         public final ScriptingErrorLog.SemanticErrorException error;
 
-        public LPTrivialLA(FormActionOrPropertyUsage action, List<TypedParameter> mapParams) {
-            this(action, mapParams, null);
-        }
         public LPTrivialLA(FormActionOrPropertyUsage action, List<TypedParameter> mapParams, ScriptingErrorLog.SemanticErrorException error) {
             this.action = action;
             this.mapParams = mapParams;
@@ -4742,17 +4739,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             selectTop = SelectTop.NULL();
 
         List<LPWithParams> exExprs = new ArrayList<>(exprs);
-        MList<IntegrationPropUsage> mExPropUsages = ListFact.mList();
-        for (int i = 0, size = exprs.size(); i < size; i++) {
-            Pair<ActionOrProperty, List<String>> exPropUsage = null;
-            LPTrivialLA propUsage = propUsages.get(i);
-            if (propUsage != null) { // we need property to get the correct integrationSID
-                FormActionOrPropertyUsage<?> pDrawUsage = propUsage.action;
-                LAP usageProperty = findLPByPropertyUsage(pDrawUsage.usage.property, propUsage.mapParams);
-                exPropUsage = new Pair<>(usageProperty.getActionOrProperty(), pDrawUsage.mapping);
-            }
-            mExPropUsages.add(new IntegrationPropUsage(ids.get(i), literals.get(i), exprs.get(i), exPropUsage));
-        }
+        MList<IntegrationPropUsage> mExPropUsages = getIntegrationPropUsages(ids, literals, exprs, propUsages);
 
         MOrderExclMap<String, Boolean> mOrders = MapFact.mOrderExclMap(orderProperties.size());
         for (int i = 0, size = orderProperties.size(); i < size; i++) {
@@ -5055,6 +5042,20 @@ public class ScriptingLogicsModule extends LogicsModule {
         }
     }
 
+    private MList<IntegrationPropUsage> getIntegrationPropUsages(List<String> ids, List<Boolean> literals, List<LPWithParams> exprs, List<LPTrivialLA> propUsages) throws ScriptingErrorLog.SemanticErrorException {
+        MList<IntegrationPropUsage> mPropUsages = ListFact.mList();
+        for (int i = 0, size = exprs.size(); i < size; i++) {
+            Pair<ActionOrProperty, List<String>> inherited = null;
+            LPTrivialLA propUsage = propUsages.get(i);
+            if (propUsage != null) { // we need property to get the correct integrationSID
+                LAP usageProperty = findLPByPropertyUsage(propUsage.action.usage.property, propUsage.mapParams);
+                inherited = new Pair<>(usageProperty.getActionOrProperty(), propUsage.action.mapping);
+            }
+            mPropUsages.add(new IntegrationPropUsage(ids.get(i), literals.get(i), exprs.get(i), inherited));
+        }
+        return mPropUsages;
+    }
+
     public LAWithParams addScriptedExportAction(List<TypedParameter> oldContext, FormIntegrationType type, final List<String> ids, List<Boolean> literals,
                                                 List<LPWithParams> exprs, List<LPTrivialLA> propUsages, LPWithParams whereProperty, NamedPropertyUsage fileProp,
                                                 LPWithParams sheetNameProperty, LPWithParams rootProperty, LPWithParams tagProperty,
@@ -5072,17 +5073,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
         List<LPWithParams> exExprs = new ArrayList<>(exprs);
 
-        MList<IntegrationPropUsage> mExPropUsages = ListFact.mList();
-        for (int i = 0, size = exprs.size(); i < size; i++) {
-            Pair<ActionOrProperty, List<String>> exPropUsage = null;
-            LPTrivialLA propUsage = propUsages.get(i);
-            if (propUsage != null) { // we need property to get the correct integrationSID
-                FormActionOrPropertyUsage<?> pDrawUsage = propUsage.action;
-                LAP usageProperty = findLPByPropertyUsage(pDrawUsage.usage.property, propUsage.mapParams);
-                exPropUsage = new Pair<>(usageProperty.getActionOrProperty(), pDrawUsage.mapping);
-            }
-            mExPropUsages.add(new IntegrationPropUsage(ids.get(i), literals.get(i), exprs.get(i), exPropUsage));
-        }
+        MList<IntegrationPropUsage> mExPropUsages = getIntegrationPropUsages(ids, literals, exprs, propUsages);
 
         MOrderExclMap<String, Boolean> mOrders = MapFact.mOrderExclMap(orderProperties.size());
         for (int i = 0; i < orderProperties.size(); i++) {
