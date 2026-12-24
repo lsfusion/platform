@@ -339,15 +339,20 @@ abstract class MCPElement<T> {
 
     // an item of the answer, of what is shown of the element : what the element has not, the item is left without (as
     // JSONObject.put leaves out a null). The greater the size, the more there is of it : up to MAX_MAX_SYMBOLS it is a
-    // longer start of each short code, then longer starts of the parts left out of the codes. A position is as the
-    // platform writes it in its messages, the module first : an item that has one does not say the module again, of
-    // thousands of items each would
+    // longer start of each short code, then, up to twice that, more of the statements that extend the element, then
+    // longer starts of the parts left out of the codes. A position is as the platform writes it in its messages, the
+    // module first : an item that has one does not say the module again, of thousands of items each would
     JSONObject toJSON(int size, FunctionSet<String> modules) {
         boolean own = isIn(modules);
         DebugInfo.DebugPoint point = own ? getDebugPoint() : null;
         JSONObject item = putStatement(new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", point == null ? module : null),
                 point, own ? getCode() : null, size);
         ImList<ScriptedStatement> extensions = getExtensions(modules);
+        int shown = Math.max(size - MCPFindElements.MAX_MAX_SYMBOLS, item.has("code") ? 0 : 1); // one at least, of an element that has no text of its own
+        if (shown < extensions.size()) {
+            item.put("extendsTotal", extensions.size());
+            extensions = extensions.subList(0, shown);
+        }
         if (!extensions.isEmpty())
             item.put("extends", new JSONArray(extensions.mapListValues((ScriptedStatement extension) ->
                     putStatement(new JSONObject(), extension.debugPoint, extension.script, size)).toJavaList()));
@@ -393,7 +398,7 @@ abstract class MCPElement<T> {
     // more of the answer than the mark stays, so a greater size never takes less of it : what the search of the greatest
     // one goes by
     private String cut(String code, int size) {
-        int partSymbols = Math.max(size - MCPFindElements.MAX_MAX_SYMBOLS, 0);
+        int partSymbols = Math.max(size - 2 * MCPFindElements.MAX_MAX_SYMBOLS, 0);
         if (code == null || code.length() <= partSymbols) // no part of it is longer, so none is looked for
             return code;
 

@@ -943,7 +943,11 @@ public class McpToolsIT {
                 "    PROPERTIES(l) mfcOrdered, mfcShipped, mfcReturned, mfcComment, mfcOrderedWeight, mfcShippedWeight, mfcReturnedWeight, NE/*…*/",
                 ";");
         JSONObject shortOrders = assertShortCode(orders, formCode, "DESIGN mfcOrders /*…*/"), held;
-        // ... under that, with the start of its code, that ends with the mark, whole and one, wherever it ends
+        // ... under that, first without the statement that extends the form
+        shortOrders.getJSONArray("items").getJSONObject(0).put("extendsTotal", 1).remove("extends");
+        held = find(orders.put("maxSymbols", shortOrders.toString().length()));
+        Assert.assertTrue(shortOrders + "\n" + held, held.similar(shortOrders));
+        // ... then with the start of its code, that ends with the mark, whole and one, wherever it ends
         String longer = formCode;
         for (int symbols = shortOrders.toString().length() - 1; (held = find(orders.put("maxSymbols", symbols))).getJSONArray("items").length() == 1; symbols--) {
             String start = held.getJSONArray("items").getJSONObject(0).getString("code");
@@ -989,6 +993,43 @@ public class McpToolsIT {
         JSONObject found = find(new JSONObject(call.toMap()).put("maxSymbols", expected.toString().length()));
         Assert.assertTrue(expected + "\n" + found, found.similar(expected));
         return expected;
+    }
+
+    // where an answer does not hold every element with the statements that extend them, it has the first of those
+    // statements and the number of them all, and not fewer elements
+    @Test
+    public void theStatementsThatExtendAnElementAreCutToTheirNumber() throws Exception {
+        JSONObject form = named("McpFindElementsExtend.mfxOrders").put("elementTypes", new JSONArray().put("form"));
+        JSONObject whole = find(form);
+        JSONObject cut = whole.getJSONArray("items").getJSONObject(0);
+        JSONArray extensions = cut.getJSONArray("extends");
+        Assert.assertEquals(whole.toString(), 3, extensions.length());
+        extensions.getJSONObject(1).put("code", "DESIGN mfxOrders /*…*/");
+        whole.put("truncated", true);
+        // room for the element with so many of them, and no more
+        for (int left = 3; ; left--) {
+            JSONObject held = find(new JSONObject(form.toMap()).put("maxSymbols", whole.toString().length()));
+            Assert.assertTrue(whole + "\n" + held, held.similar(whole));
+            if (left == 0)
+                break;
+            cut.put("extendsTotal", 3);
+            extensions.remove(left - 1);
+            if (extensions.isEmpty())
+                cut.remove("extends");
+        }
+
+        // the number is of those the answer would have : McpFindElementsExtend has two of the three
+        JSONObject scoped = new JSONObject(form.toMap()).put("requiredModules", false);
+        JSONObject own = find(new JSONObject(scoped.toMap()).put("modules", new JSONArray().put("McpFindElementsExtend")).put("maxSymbols", whole.toString().length())).getJSONArray("items").getJSONObject(0);
+        Assert.assertTrue(own.toString(), own.getInt("extendsTotal") == 2 && !own.has("extends"));
+
+        // an element with no text of its own has one of them, or the answer has no room for it : a form of another module,
+        // and an action an event names
+        for (JSONObject extended : new JSONObject[] {scoped.put("modules", new JSONArray().put("McpFindElementsScope")), named("McpFindElementsCode.mfcCleared")}) {
+            JSONObject shown = find(extended);
+            Assert.assertTrue(shown.toString(), shown.getInt("total") == 1 && !shown.getJSONArray("items").getJSONObject(0).has("code"));
+            Assert.assertEquals("", names(find(new JSONObject(extended.toMap()).put("maxSymbols", shown.toString().length() - 1))));
+        }
     }
 
     // what the tool does not take is refused, not left out of the search

@@ -519,7 +519,7 @@ class MCPFindElements {
             answer.put("truncated", true);
             items = getHeld(found, shown, 0, answer);
             // the size the answer holds every element with, and one it does not : by the latter nothing is cut (MCPElement.toJSON)
-            int held = 0, over = 2 * MAX_MAX_SYMBOLS;
+            int held = 0, over = 3 * MAX_MAX_SYMBOLS;
             while (items.size() == found.size() && over - held > 1) {
                 int size = (held + over) >>> 1;
                 ImList<JSONObject> cutItems = getHeld(found, shown, size, answer);

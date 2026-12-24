@@ -134,8 +134,9 @@ The first elements of the result are the ones that the modules of the `modules` 
 The `maxSymbols` parameter limits the length of the result, in characters of its JSON: 20000 by default, 200000 at most. A longer result is marked with `truncated` and is cut, by no more than it takes for the result to have all the elements found. Each of the following steps is taken only when the previous ones are not enough:
 
 1.  In each text, of an element and of a statement that extends it, `/*…*/` replaces the less significant parts: expressions, the bodies of actions and of metacodes, options, and, in a form, also its filters, orders, events, reports and design. As long as there is room, the beginnings of these parts stay, all of them getting longer together. Of a form's list of properties, of the expressions of an event, of a calculated event and of a constraint, and of the action of an event, only what is past the first 120 characters is replaced.
-2.  Each text shortened this way is cut to its beginning, of the greatest length that fits, followed by `/*…*/`, but not shorter than its first line, up to 120 characters: as a rule, this line names what the statement declares.
-3.  The elements for which there is no room are left out. After a hundred of them, the result ends.
+2.  Of the statements that extend an element, `extends` has only the first ones, as many as fit, the same limit for each element, and `extendsTotal` is how many there would be without it. An element without a text of its own has at least one.
+3.  Each text shortened this way is cut to its beginning, of the greatest length that fits, followed by `/*…*/`, but not shorter than its first line, up to 120 characters: as a rule, this line names what the statement declares.
+4.  The elements for which there is no room are left out. After a hundred of them, the result ends.
 
 `total` is the number of the elements found. The result has it and, when it is cut, `truncated` under any limit, also under one too small for them.
 
