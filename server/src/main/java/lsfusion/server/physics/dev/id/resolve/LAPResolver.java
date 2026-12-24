@@ -4,6 +4,7 @@ import lsfusion.base.BaseUtils;
 import lsfusion.server.language.property.oraction.LAP;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
+import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
 import lsfusion.server.physics.dev.id.resolve.NamespaceElementFinder.FoundItem;
 
 import java.util.ArrayList;
@@ -35,7 +36,7 @@ public class LAPResolver<L extends LAP<?, ?>> extends ElementResolver<L, List<Re
                 result = NamespaceLAPFinder.filterFoundProperties(result);
             }
             if (result.size() > 1) {
-                throw new ResolvingErrors.ResolvingAmbiguousPropertyError(result, name);
+                throw new ResolvingErrors.ResolvingAmbiguousPropertyError(result, PropertyCanonicalNameUtils.createName(null, name, param)); // with a ? for a param of no class
             } else if (result.size() == 1) {
                 finalItem = result.get(0);
             }

@@ -1,0 +1,13 @@
+MODULE PropertyNotFoundByClass;
+
+REQUIRE System;
+
+// in an action a name that is no property may be one of an action, whose arguments cannot be parameters introduced
+// here : the error named the action looked for, propertyNotFoundDate[], and not the class there is no property of
+CLASS PropertyNotFoundReceipt;
+CLASS PropertyNotFoundShipment;
+propertyNotFoundDate = DATA DATE (PropertyNotFoundReceipt);
+
+propertyNotFoundCount() {
+    MESSAGE GROUP SUM 1 IF propertyNotFoundDate(PropertyNotFoundShipment s);
+}

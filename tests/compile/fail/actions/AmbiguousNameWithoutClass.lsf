@@ -1,0 +1,15 @@
+MODULE AmbiguousNameWithoutClass;
+
+REQUIRE System;
+
+// a parameter of no class suits an overloaded name in every class, and a class check after it gives it none : the error
+// listed where the name was found, and did not say why it is ambiguous
+CLASS AmbiguousEmployee;
+CLASS AmbiguousOrder;
+ambiguousName = DATA STRING[100] (AmbiguousEmployee);
+ambiguousName = DATA STRING[100] (AmbiguousOrder);
+
+ambiguousList() {
+    FOR ambiguousName(e) AND e IS AmbiguousEmployee DO
+        MESSAGE 'found';
+}

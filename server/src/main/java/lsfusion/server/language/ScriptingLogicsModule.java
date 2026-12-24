@@ -575,7 +575,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         if (pUsage.classNames != null)
             return findLAByPropertyUsage(orPropertyMessage, pUsage);
         List<ResolveClassSet> classes = getMappingClassesArray(form, mapping);
-        return findLAByNameAndClasses(pUsage.name, pUsage.getSourceName(), classes, orPropertyMessage);
+        return findLAByNameAndClasses(pUsage.name, classes, orPropertyMessage);
     }
 
     public LAP<?, ?> findLAPByActionOrPropertyUsage(ActionOrPropertyUsage orUsage) throws ScriptingErrorLog.SemanticErrorException {
@@ -738,7 +738,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public LA<?> findAction(String name) throws ScriptingErrorLog.SemanticErrorException {
         PropertyCompoundNameParser parser = new PropertyCompoundNameParser(this, name);
-        return findLAByNameAndClasses(parser.propertyCompoundNameWithoutSignature(), name, parser.getSignature());
+        return findLAByNameAndClasses(parser.propertyCompoundNameWithoutSignature(), parser.getSignature());
     }
 
     public LP<?> findProperty(String name) throws ScriptingErrorLog.SemanticErrorException {
@@ -772,11 +772,6 @@ public class ScriptingLogicsModule extends LogicsModule {
             } else {
                 property = resolveProperty(name, params);
             }
-        } catch (ResolvingErrors.ResolvingAmbiguousPropertyError e) {
-            if (sourceName != null) {
-                e.name = sourceName;
-            }
-            convertResolveError(e);
         } catch (ResolvingError e) {
             convertResolveError(e);
         }
@@ -785,13 +780,19 @@ public class ScriptingLogicsModule extends LogicsModule {
             checks.checkProperty(property, sourceName == null ? name : sourceName);
         return property;
     }
-    private LA<?> findLAByNameAndClasses(String name, String sourceName, List<ResolveClassSet> params) throws ScriptingErrorLog.SemanticErrorException {
-        return findLAByNameAndClasses(name, sourceName, params, false);
+    private LA<?> findLAByNameAndClasses(String name, List<ResolveClassSet> params) throws ScriptingErrorLog.SemanticErrorException {
+        return findLAByNameAndClasses(name, params, false);
     }
-    private LA<?> findLAByNameAndClasses(String name, String sourceName, List<ResolveClassSet> params, boolean orPropertyMessage) throws ScriptingErrorLog.SemanticErrorException {
-        return findLAByNameAndClasses(name, sourceName, params, false, false, orPropertyMessage);
+    private LA<?> findLAByNameAndClasses(String name, List<ResolveClassSet> params, boolean orPropertyMessage) throws ScriptingErrorLog.SemanticErrorException {
+        return findLAByNameAndClasses(name, params, false, false, orPropertyMessage);
     }
-    private LA<?> findLAByNameAndClasses(String name, String sourceName, List<ResolveClassSet> params, boolean onlyAbstract, boolean prioritizeNotEqual, boolean orPropertyMessage) throws ScriptingErrorLog.SemanticErrorException {
+    private LA<?> findLAByNameAndClasses(String name, List<ResolveClassSet> params, boolean onlyAbstract, boolean prioritizeNotEqual, boolean orPropertyMessage) throws ScriptingErrorLog.SemanticErrorException {
+        LA<?> action = findLAByNameAndClasses(name, params, onlyAbstract, prioritizeNotEqual);
+        checks.checkAction(action, name, params, orPropertyMessage);
+        return action;
+    }
+    // ... null if it is not found
+    private LA<?> findLAByNameAndClasses(String name, List<ResolveClassSet> params, boolean onlyAbstract, boolean prioritizeNotEqual) throws ScriptingErrorLog.SemanticErrorException {
         LA<?> action = null;
 
         try {
@@ -800,16 +801,10 @@ public class ScriptingLogicsModule extends LogicsModule {
             } else {
                 action = resolveAction(name, params);
             }
-        } catch (ResolvingErrors.ResolvingAmbiguousPropertyError e) {
-            if (sourceName != null) {
-                e.name = sourceName;
-            }
-            convertResolveError(e);
         } catch (ResolvingError e) {
             convertResolveError(e);
         }
 
-        checks.checkAction(action, name, params, orPropertyMessage);
         return action;
     }
 
@@ -834,7 +829,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         return findLPByNameAndClasses(pUsage.name, pUsage.getSourceName(), getParamClasses(pUsage), isAbstract, false, nullIfNotFound);
     }
     public LA<?> findLAByPropertyUsage(NamedPropertyUsage pUsage, boolean isAbstract, boolean orPropertyMessage) throws ScriptingErrorLog.SemanticErrorException {
-        return findLAByNameAndClasses(pUsage.name, pUsage.getSourceName(), getParamClasses(pUsage), isAbstract, false, orPropertyMessage);
+        return findLAByNameAndClasses(pUsage.name, getParamClasses(pUsage), isAbstract, false, orPropertyMessage);
     }
 
     public LA<?> findLANoParamsByPropertyUsage(NamedPropertyUsage pUsage) throws ScriptingErrorLog.SemanticErrorException {
@@ -1730,23 +1725,15 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     private LP findLPByPropertyUsage(NamedPropertyUsage mainProp, List<LPWithParams> paramProps, List<TypedParameter> context) throws ScriptingErrorLog.SemanticErrorException {
-        return findLPByPropertyUsage(mainProp, paramProps, context, false);
-    }
-    private LP findLPByPropertyUsage(NamedPropertyUsage mainProp, List<LPWithParams> paramProps, List<TypedParameter> context, boolean nullIfNotFound) throws ScriptingErrorLog.SemanticErrorException {
         if (mainProp.classNames != null)
-            return findLPByPropertyUsage(nullIfNotFound, mainProp);
-        List<ResolveClassSet> classes = getParamClassesByParamProperties(paramProps, context);
-        return findLPByNameAndClasses(mainProp.name, mainProp.getSourceName(), classes, nullIfNotFound);
+            return findLPByPropertyUsage(mainProp);
+        return findLPByNameAndClasses(mainProp.name, mainProp.getSourceName(), getParamClassesByParamProperties(paramProps, context));
     }
 
     private LA findLAByPropertyUsage(NamedPropertyUsage mainProp, List<LPWithParams> paramProps, List<TypedParameter> context) throws ScriptingErrorLog.SemanticErrorException {
-        return findLAByPropertyUsage(mainProp, paramProps, context, false);
-    }
-    private LA findLAByPropertyUsage(NamedPropertyUsage mainProp, List<LPWithParams> paramProps, List<TypedParameter> context, boolean orPropertyMessage) throws ScriptingErrorLog.SemanticErrorException {
         if (mainProp.classNames != null)
-            return findLAByPropertyUsage(orPropertyMessage, mainProp);
-        List<ResolveClassSet> classes = getParamClassesByParamProperties(paramProps, context);
-        return findLAByNameAndClasses(mainProp.name, mainProp.getSourceName(), classes, orPropertyMessage);
+            return findLAByPropertyUsage(mainProp);
+        return findLAByNameAndClasses(mainProp.name, getParamClassesByParamProperties(paramProps, context));
     }
 
     private LP findLPByPropertyUsage(NamedPropertyUsage mainProp, List<TypedParameter> params) throws ScriptingErrorLog.SemanticErrorException {
@@ -1766,7 +1753,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     private LA findLAByPropertyUsage(NamedPropertyUsage mainProp, List<TypedParameter> params, boolean onlyAbstract) throws ScriptingErrorLog.SemanticErrorException {
         if (mainProp.classNames != null)
             return findLAByPropertyUsage(mainProp, onlyAbstract, false);
-        return findLAByNameAndClasses(mainProp.name, mainProp.getSourceName(), getClassesFromTypedParams(params), onlyAbstract, true, false);
+        return findLAByNameAndClasses(mainProp.name, getClassesFromTypedParams(params), onlyAbstract, true, false);
     }
 
     public static class ActionStatementContext {
@@ -1792,11 +1779,12 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public Pair<LPWithParams, LPTrivialLA> addScriptedJProp(boolean user, NamedPropertyUsage pUsage, List<LPWithParams> paramProps, List<TypedParameter> params, ScriptingLogicsModule.ActionStatementContext actions) throws ScriptingErrorLog.SemanticErrorException {
+        List<ResolveClassSet> classes = pUsage.classNames != null ? getParamClasses(pUsage) : getParamClassesByParamProperties(paramProps, params);
         LP mainProp = null;
         LA<?> mainAction = null;
         ScriptingErrorLog.SemanticErrorException deferredError = null;
         try {
-            mainProp = findLPByPropertyUsage(pUsage, paramProps, params, true);
+            mainProp = findLPByNameAndClasses(pUsage.name, pUsage.getSourceName(), classes, true);
         } catch (ScriptingErrorLog.SemanticErrorException e) {
             if (pUsage.classNames != null) // an explicit signature is definitely a property usage
                 throw e;
@@ -1820,7 +1808,8 @@ public class ScriptingLogicsModule extends LogicsModule {
                 actionParamProps = paramProps.subList(0, exParams + 1);
             }
 
-            mainAction = findLAByPropertyUsage(pUsage, actionParamProps, params, true);
+            mainAction = findLAByNameAndClasses(pUsage.name, pUsage.classNames != null ? classes : classes.subList(0, actionParamProps.size()), false, false);
+            checks.checkAction(mainAction, pUsage.name, classes, true); // the classes of the extend params too, as of the property not found
             Pair<ValueClass, ImList<ValueClass>> resultClasses = mainAction.getResultClasses();
 
             if(actions != null && resultClasses != null) {
