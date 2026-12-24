@@ -534,6 +534,20 @@ was rounded on writing (`59.5` became `60`) is truncated now (`59`). Writing the
 property declared `INTEGER` keeps working, the value is narrowed on writing, but a property *derived*
 from one of these has class `LONG`.
 
+### A comparison with the `NULL` literal is now reported at startup
+
+A comparison with the `NULL` literal - `a = NULL`, `a != NULL`, `a < NULL` - is `NULL` whatever `a` is,
+so a condition on it never held: an `IF` took its `ELSE` branch, a filter selected nothing. Such a
+comparison is now rejected when the logic loads: `a comparison with NULL is always NULL: use NOT x to
+check that x is NULL, x itself to check that it is not`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup.
+The fix is to write what was meant, `NOT a` for `a = NULL` and `a` for `a != NULL`. The condition
+starts to hold then, so what it guards runs for the first time. A comparison with a property declared
+as `NULL` (`none () = NULL;`) is rejected in the same way. The code of a metacode is not checked: a
+call may give `NULL` for a parameter so that a comparison with it never holds. There is no setting to
+switch the check off.
+
 ### A property that depends on itself is now reported at startup
 
 The check that looks for recursive properties used to start only from abstract properties, and it

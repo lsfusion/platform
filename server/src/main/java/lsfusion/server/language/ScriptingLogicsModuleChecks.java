@@ -769,6 +769,10 @@ public class ScriptingLogicsModuleChecks {
 
     public void checkComparisonCompatibility(LPWithParams leftProp, LPWithParams rightProp, List<TypedParameter> context) throws ScriptingErrorLog.SemanticErrorException {
         if (rightProp != null) {
+            // in a metacode NULL may be what a call gives for a parameter, so that the comparison never holds
+            if ((isExplicitNull(leftProp) || isExplicitNull(rightProp)) && !parser.isInsideMetacode()) {
+                errLog.emitComparisonWithNullError(parser);
+            }
             ValueClass leftClass = getValueClass(leftProp, context);
             ValueClass rightClass = getValueClass(rightProp, context);
             if (leftClass != null && rightClass != null && !isClassesSoftCompatible(leftClass.getResolveSet(), rightClass.getResolveSet())) {
@@ -789,6 +793,10 @@ public class ScriptingLogicsModuleChecks {
         if (valueClass != null && !(valueClass instanceof CustomClass && checkClass instanceof CustomClass) && !isClassesSoftCompatible(valueClass.getResolveSet(), checkClass.getResolveSet())) {
             errLog.emitClassificationClassCompatibilityError(parser, valueClass.getParsedName(), checkClass.getParsedName());
         }
+    }
+
+    private static boolean isExplicitNull(LPWithParams prop) {
+        return prop.getLP() != null && prop.getLP().property.isExplicitNull();
     }
 
     private ValueClass getValueClass(LPWithParams prop, List<TypedParameter> context) {

@@ -1,0 +1,33 @@
+MODULE ComparisonWithNull;
+
+REQUIRE System;
+
+// a comparison with NULL is NULL whatever the other operand is: such a condition compiled and never held, and in EXPORT
+// and FILTERS it failed with a NullPointerException (#1807)
+
+cwnPlate = DATA STRING[10] ();
+cwnSize = DATA INTEGER (INTEGER);
+
+cwnEmpty () = 1 IF cwnPlate() = NULL;
+
+cwnReversed () = 1 IF NULL == cwnPlate();
+
+cwnBracketed () = 1 IF cwnPlate() != (NULL);
+
+cwnSmall (INTEGER i) = 1 IF cwnSize(i) <= NULL;
+
+cwnFill () { IF cwnPlate() == NULL THEN cwnPlate() <- 'X'; }
+
+cwnExport () { EXPORT FROM filled = (cwnSize(INTEGER i) != NULL); }
+
+FORM cwnSizes
+    OBJECTS i = INTEGER PANEL
+    FILTERS cwnSize(i) != NULL;
+
+// a property declared as NULL is as much NULL as the literal
+cwnNone () = NULL;
+
+cwnDeclared () = 1 IF cwnPlate() = cwnNone();
+
+// an interpolated string is parsed by itself too, but is no metacode. The last one, as an error in it ends the parsing
+cwnText () = 'filled: ${IF cwnPlate() = NULL THEN 1 ELSE 2}';

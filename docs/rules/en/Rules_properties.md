@@ -129,14 +129,9 @@ title: 'Rules: properties'
    `OR` do not propagate `NULL`, rule 3).
 
    The assistant MUST NOT compare with the `NULL` literal:
-   `expr = NULL`, `expr == NULL` and `expr != NULL` are
-   ordinary comparisons, and by rule 3 the `NULL` operand makes
-   the result `NULL` whatever `expr` holds —
-   `scheduledAt(o) != NULL` is never `TRUE`, so a `FILTER` or
-   `WHERE` on it selects nothing, a `SHOWIF` on it always hides,
-   an `IF` on it always takes the `ELSE` branch — and the server
-   only reports a warning when it loads the module, the code still
-   compiles and starts.
+   by rule 3 the `NULL` operand would make the result `NULL`
+   whatever `expr` holds, so `expr = NULL`, `expr == NULL` and
+   `expr != NULL` do not compile.
 
 9. The assistant SHOULD specify `CHARWIDTH`
    in the property definition rather than in form design.

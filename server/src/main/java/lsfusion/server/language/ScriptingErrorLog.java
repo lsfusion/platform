@@ -857,6 +857,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, "use NULL instead of FALSE");
     }
 
+    public void emitComparisonWithNullError(ScriptParser parser) throws SemanticErrorException {
+        emitSimpleError(parser, "a comparison with NULL is always NULL: use NOT x to check that x is NULL, x itself to check that it is not");
+    }
+
     public void emitEvalModuleError(ScriptParser parser, String prefix) throws SemanticErrorException {
         emitSimpleError(parser, prefix + " cannot be used in EVAL module");
     }

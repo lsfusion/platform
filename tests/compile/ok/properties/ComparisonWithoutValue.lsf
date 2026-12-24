@@ -1,0 +1,19 @@
+MODULE ComparisonWithoutValue;
+
+REQUIRE System;
+
+// a comparison is refused only where an operand is always NULL (#1807): not with an expression that is NULL in one of
+// its cases
+
+cwvPlate = DATA STRING[10] ();
+
+cwvIsChosen (INTEGER i) = 1 IF cwvPlate() = (IF i = 1 THEN 'X' ELSE NULL);
+
+// nor in a metacode, where a call may give NULL for a parameter that is compared: here, a level with no upper limit
+META cwvLevel(name, limit)
+    name (INTEGER i) = IF i > limit THEN 'high' ELSE 'normal';
+    name##Text (INTEGER i) = 'level: ${IF i > '##limit##' THEN 1 ELSE 0}';
+END
+
+@cwvLevel(cwvLimited, 100);
+@cwvLevel(cwvUnlimited, NULL);

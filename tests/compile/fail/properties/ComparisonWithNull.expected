@@ -1,0 +1,6 @@
+ComparisonWithNull:11:33 a comparison with NULL is always NULL: use NOT x to check that x is NULL, x itself to check that it is not
+also at ComparisonWithNull:13:40
+also at ComparisonWithNull:15:43
+also at ComparisonWithNull:17:43
+and 4 more
+null:0:37 a comparison with NULL is always NULL: use NOT x to check that x is NULL, x itself to check that it is not
