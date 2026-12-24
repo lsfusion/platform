@@ -2034,6 +2034,111 @@ public class UiWebMCPIT extends UiTest {
         return call("lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPReadNote\",\"form\":{}}", VALUES);
     }
 
+    private static final String INPUT = "Input";
+
+    // a change with no value used to hold the call up till its ten seconds were up, the user alone asked for the value,
+    // so check both what the call answers and what the page shows
+    private String input(String tool, String arguments, String expected) {
+        String reply = callWithin(8, tool, arguments, "answer => JSON.stringify(answer)");
+        assertThat(dialog(INPUT)).isVisible();
+        String editors = ".is-editing, td[lsfusion-property='i.name'] input"; // the dialog's own only: no cell is edited
+        assertEquals(reply, dialog(INPUT).locator(editors).count(), page.locator(editors).count());
+        assertTrue(reply, reply.startsWith("{"));
+        JSONObject answer = new JSONObject(reply);
+        assertEquals(reply, "waiting", answer.optString("status"));
+        assertTrue(reply, new JSONObject("{\"input\":" + expected + ",\"answers\":[\"cancel\"]}").similar(answer.getJSONObject("waiting")));
+        return answer.getString("operation");
+    }
+    private static String value(String operation, String json) {
+        return "{\"operation\":\"" + operation + "\",\"value\":" + json + "}";
+    }
+
+    // the change of an object's name asks for its value as an explicit INPUT does, with no cell to ask it in
+    // where it is the agent that makes the change
+    @Test
+    public void aChangeOfAnObjectsNameWaitsForTheAgent() throws Exception {
+        openItems();
+        Locator items = form("UiWebMCP.uiWebMCPItems");
+        String key = row(items, "name", "b").getAttribute("lsfusion-row");
+        String id = input(CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"i.name\",\"row\":\"" + key + "\"}"), "{\"type\":\"string\"}");
+        assertEquals("{}", call(OPERATION_TOOL, value(id, "\"renamed\"")));
+        assertThat(dialog(INPUT)).hasCount(0);
+        assertThat(row(items, "name", "renamed")).hasAttribute("lsfusion-row", key);
+    }
+
+    // ... and an input the user answers on the page - gives the value, cancels - ends the wait as one the agent answers
+    // does, the INPUT's ELSE run once however it is cancelled
+    @Test
+    public void aChangeWaitsForAValueOrForCancellation() {
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPChrome");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onFirst)']")).isVisible();
+        assertEquals("{}", callForm("activateTab", "{\"tab\":\"chromeSecond\"}"));
+        String change = formMethod("changeProperty", "{\"property\":\"onInput\"}");
+        String type = "{\"type\":\"string\"}";
+        String first = input(CLIENT_TOOL, change, type);
+        String refused = call(OPERATION_TOOL, value(first, "{\"text\":\"entered\"}"));
+        assertTrue(refused, refused.startsWith(OPERATION_TOOL + " error: ") && refused.contains("is not a string"));
+        assertThat(dialog(INPUT)).isVisible();
+        assertEquals("{}", call(OPERATION_TOOL, value(first, "\"entered\"")));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onSecond)'] input")).hasValue("entered");
+        assertEquals("{}", call(OPERATION_TOOL, operation(input(CLIENT_TOOL, change, type), "cancel")));
+        String third = input(CLIENT_TOOL, change, type);
+        answerDialog(INPUT, "Cancel");
+        assertEquals("{}", call(OPERATION_TOOL, operation(third)));
+        String fourth = input(CLIENT_TOOL, change, type);
+        page.keyboard().press("Escape");
+        assertEquals("{}", call(OPERATION_TOOL, operation(fourth)));
+        String fifth = input(CLIENT_TOOL, change, type);
+        dialog(INPUT).locator("input").fill("by the user");
+        answerDialog(INPUT, "OK");
+        assertEquals("{}", call(OPERATION_TOOL, operation(fifth)));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(onSecond)'] input")).hasValue("by the user");
+        assertEquals("second, typed, cancelled, cancelled, cancelled, typed",
+                call("lsfusion_eval", "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPChromeDone(); }\",\"form\":{}}", VALUES));
+    }
+
+    // the navigator's exec has no cell either. An answer refused leaves the same input open, a NULL answers it
+    @Test
+    public void aNavigatorExecWaitsForTheRequestedNumber() {
+        loadWithAgent();
+        String exec = "{\"action\":\"UiWebMCP.uiWebMCPInputNumber\"}";
+        String type = "{\"type\":\"number\",\"value\":7}";
+        String id = input("lsfusion_exec", exec, type);
+        String both = call(OPERATION_TOOL, "{\"operation\":\"" + id + "\",\"answer\":\"cancel\",\"value\":null}");
+        assertTrue(both, both.startsWith(OPERATION_TOOL + " error: ") && both.contains("answer") && both.contains("value"));
+        String refused = call(OPERATION_TOOL, value(id, "\"many\""));
+        assertTrue(refused, refused.startsWith(OPERATION_TOOL + " error: ") && refused.contains("is not a number"));
+        assertThat(dialog(INPUT)).isVisible();
+        assertEquals("0", call(OPERATION_TOOL, value(id, "0"), VALUES));
+        assertEquals("null", call(OPERATION_TOOL, value(input("lsfusion_exec", exec, type), "null"), VALUES));
+    }
+
+    // a file the agent cannot give through the browser's file chooser goes through the call, as a file given to
+    // lsfusion_eval does - where no extension is given it is taken from fileName, a result's name naming the entry
+    @Test
+    public void anImportWaitsForTheAgentsFile() throws Exception {
+        openItems();
+        String change = formMethod("changeProperty", "{\"property\":\"uiWebMCPImport\"}");
+        String type = "{\"type\":\"file\"}";
+        assertEquals("{}", call(OPERATION_TOOL, value(input(CLIENT_TOOL, change, type), "{\"base64\":\"YWJj\",\"fileName\":\"a.csv\"}")));
+        assertEquals("csv abc", formNote());
+        assertEquals("{}", call(OPERATION_TOOL, value(input(CLIENT_TOOL, change, type), "{\"text\":\"café\",\"fileName\":\"items.csv\",\"extension\":\".txt\"}")));
+        assertEquals("txt café", formNote());
+        assertEquals("{}", call(OPERATION_TOOL, value(input(CLIENT_TOOL, change, type), "{\"type\":\"file\",\"name\":\"result.csv\",\"mimeType\":\"text/plain\",\"size\":3,\"text\":\"abc\"}")));
+        assertEquals("file abc", formNote());
+        assertEquals("{}", call(OPERATION_TOOL, value(input(CLIENT_TOOL, change, type), "\"plain\"")));
+        assertEquals("file plain", formNote());
+
+        // the server reads the file, the input answered by then: one it can not read fails the call
+        String[] failing = interim(8, OPERATION_TOOL, value(input(CLIENT_TOOL, change, type), "{\"base64\":\"!\"}"));
+        assertFailureShown(failing, "file.base64 is not valid base64");
+        String failed = call(OPERATION_TOOL, operation(failing[1], "close"));
+        assertTrue(failed, failed.contains("file.base64 is not valid base64"));
+        reported("file.base64 is not valid base64");
+        assertEquals("file plain", formNote());
+    }
+
     // a call whose action opens a form and waits until it is closed - a NEW of a list does, opening the card - answers
     // as the form opens that it waits, and for which form, by the address the tools take: the agent works in the form,
     // closes it, and lsfusion_operation gives the call's own answer once the action, going on, is done
@@ -2060,7 +2165,7 @@ public class UiWebMCPIT extends UiTest {
         // the call's answer, the action done after the form - and again, as an answer lost on its way is asked again
         assertEquals("{}", call(OPERATION_TOOL, operation(waiting[1])));
         assertEquals("{}", call(OPERATION_TOOL, operation(waiting[1])));
-        assertEquals(OPERATION_TOOL + " error: operation `" + waiting[1] + "` waits for no answer: it is done, lsfusion_operation without `answer` gives its answer", call(OPERATION_TOOL, operation(waiting[1], "yes")));
+        assertEquals(OPERATION_TOOL + " error: operation `" + waiting[1] + "` waits for no answer: it is done, lsfusion_operation with `operation` alone gives its answer", call(OPERATION_TOOL, operation(waiting[1], "yes")));
         assertEquals("after the form", formNote());
         assertEquals(OPERATION_TOOL + " error: no operation `none` on this page: an operation is the `operation` of a call's answer, and the page loaded again has none of the ones before",
                 call(OPERATION_TOOL, operation("none")));
@@ -2077,7 +2182,7 @@ public class UiWebMCPIT extends UiTest {
         assertAsks(first, "question", "First?", "[\"yes\",\"no\"]");
         answerDialog("First?", "Yes");
         assertThat(dialog("Second?")).isVisible();
-        assertEquals(OPERATION_TOOL + " error: operation `" + first[1] + "` waits for what it has not told yet: lsfusion_operation without `answer` tells it",
+        assertEquals(OPERATION_TOOL + " error: operation `" + first[1] + "` waits for what it has not told yet: lsfusion_operation with `operation` alone tells it",
                 call(OPERATION_TOOL, operation(first[1], "yes")));
         assertThat(dialog("Second?")).isVisible();
         String[] next = interim(5, OPERATION_TOOL, operation(first[1]));
@@ -2096,6 +2201,8 @@ public class UiWebMCPIT extends UiTest {
         openItems();
         String[] first = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
         assertAsks(first, "question", "First?", "[\"yes\",\"no\"]");
+        String refused = call(OPERATION_TOOL, value(first[1], "null"));
+        assertTrue(refused, refused.startsWith(OPERATION_TOOL + " error: ") && refused.contains("input"));
         assertEquals(OPERATION_TOOL + " error: `answer` must be one of yes, no", call(OPERATION_TOOL, operation(first[1], "maybe")));
         assertThat(dialog("First?")).isVisible();
         assertAsks(interim(5, OPERATION_TOOL, operation(first[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");

@@ -22,6 +22,7 @@ import lsfusion.gwt.client.base.view.GFlexAlignment;
 import lsfusion.gwt.client.base.view.PopupOwner;
 import lsfusion.gwt.client.base.view.grid.DataGrid;
 import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.GFont;
 import lsfusion.gwt.client.form.event.GKeyStroke;
@@ -148,8 +149,9 @@ public class InputDialog extends DialogModalWindow implements EditManager {
         if (editor instanceof FileCellEditor) {
             FocusUtils.focus(chooseFileButton.getElement(), FocusUtils.Reason.SHOW);
             // open the chooser at once while the user's click is still fresh; without activation click() would silently
-            // do nothing, so leave the dialog's button and drop zone to supply it
-            if (GwtClientUtils.hasUserActivation())
+            // do nothing, so leave the dialog's button and drop zone to supply it. An agent's call gives the file itself
+            // (WebMCP.inputWait), and the browser's chooser would only be in its way
+            if (GwtClientUtils.hasUserActivation() && !GwtActionDispatcher.isHandlingOperation())
                 startFileEditor(startHandler);
             return;
         }

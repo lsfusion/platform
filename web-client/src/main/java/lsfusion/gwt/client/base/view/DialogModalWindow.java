@@ -1,5 +1,6 @@
 package lsfusion.gwt.client.base.view;
 
+import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.EventTarget;
 import com.google.gwt.dom.client.NativeEvent;
@@ -41,8 +42,8 @@ public class DialogModalWindow extends ModalWindow {
 
     // WHAT THE DIALOG SAYS, its caption and its text as the user reads it, and THE OPTIONS IT IS ANSWERED BY, if it is - a
     // message's, a question's -, one chosen as its button chooses it (hide). Such a dialog, shown while the client handles
-    // an agent's call, is a wait of that call till it is closed (WebMCP.dialogWait, GwtActionDispatcher.shown); one that
-    // asks for a value (a class) or asks nothing (a busy one) has no options
+    // an agent's call, is a wait of that call till it is closed (WebMCP.dialogWait, setWait); one that asks for a value (a
+    // class, an input, whose wait its dispatcher gives) or asks nothing (a busy one) has no options
     private final String caption;
     public String getCaption() {
         return caption;
@@ -57,6 +58,9 @@ public class DialogModalWindow extends ModalWindow {
     }
     public void hide(DialogBoxHelper.OptionType option) {
         hide();
+    }
+    public void setWait(JavaScriptObject wait) {
+        closed = GwtActionDispatcher.shown(wait);
     }
     private Runnable closed;
 
@@ -75,7 +79,7 @@ public class DialogModalWindow extends ModalWindow {
             previewRegistration = Event.addNativePreviewHandler(DialogModalWindow::previewNativeEvent);
 
         if (getOptions() != null)
-            closed = GwtActionDispatcher.shown(WebMCP.dialogWait(this));
+            setWait(WebMCP.dialogWait(this));
     }
 
     private static boolean hasShownDialog() {

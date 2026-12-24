@@ -62,6 +62,7 @@ import lsfusion.gwt.client.classes.data.GCustomStaticFormatFileType;
 import lsfusion.gwt.client.classes.data.GDataType;
 import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GDateType;
+import lsfusion.gwt.client.classes.data.GExcelType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.classes.data.GJSONType;
 import lsfusion.gwt.client.classes.data.GLogicalType;
@@ -239,6 +240,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static lsfusion.gwt.client.GFormChanges.GPropertyReadType.DRAW;
 import static lsfusion.gwt.client.base.GwtClientUtils.jsonStringify;
@@ -4612,6 +4614,238 @@ public class GFormControllerTest extends GWTTestCase {
         changes.answer(1, false);
         assertEquals("6", value(published(view), "note"));
     }
+
+    // a changeProperty with no value of a property whose change asks for one left the agent with a call that only runs.
+    // Ask the tools the page registers for both answers: what the agent is told to give, and what the change answers then
+    public void testThePagesChangeWithNoValueAsksTheAgentForAString() {
+        ChangeServer changes = changes();
+        GStringType type = new GStringType(GExtInt.UNLIMITED, false, false);
+        changes.note.hasChangeAction = true;
+        changes.note.cellType = changes.note.externalChangeType = type;
+        changes.note.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE, new GAsyncInput(type, false, null, null, null));
+        JavaScriptObject tools = pageTools();
+        JavaScriptObject promise = pageChange(tools, changes.controller);
+        changes.answer(0, true, new GRequestUserInputAction(type, null, false, false, null, null, null));
+        assertFalse(changes.controller.isEditing());
+        delayTestFinish(5000);
+        then(promise, (JavaScriptObject answer) -> later(() -> {
+            assertFalse(changes.controller.isEditing());
+            assertNotNull("lsfusion_client returned " + jsonStringify(answer) + ", editing=" + changes.controller.isEditing(), field(answer, "waiting"));
+            assertTrue(MainFrame.isModalPopup());
+            assertEquals("{\"input\":{\"type\":\"string\"},\"answers\":[\"cancel\"]}", jsonStringify(field(answer, "waiting")));
+            JavaScriptObject result = pageValue(tools, field(answer, "operation"), "renamed");
+            assertFalse(MainFrame.isModalPopup());
+            GUserInputResult entered = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+            assertEquals("renamed", entered.getValues()[0]);
+            changes.answer(1, false);
+            then(result, (JavaScriptObject done) -> later(() -> {
+                assertEquals("{}", jsonStringify(done));
+                finishTest();
+            }), error -> later(() -> fail(error)));
+        }), error -> later(() -> fail(error)));
+    }
+    // the page's own tools are there as soon as it registers them, before the server answers with its catalog
+    private static native JavaScriptObject pageTools() /*-{
+        var tools = {}, fetch = $wnd.fetch, context = $doc.modelContext;
+        try {
+            $doc.modelContext = {registerTool: function (tool) { tools[tool.name] = tool; }};
+            $wnd.fetch = function () { return new $wnd.Promise(function () {}); };
+            @lsfusion.gwt.client.form.controller.WebMCP::register(*)('mcp', null, null);
+            return tools;
+        } finally {
+            $doc.modelContext = context;
+            $wnd.fetch = fetch;
+        }
+    }-*/;
+    private static native JavaScriptObject pageChange(JavaScriptObject tools, GFormController form) /*-{
+        var current = @lsfusion.gwt.client.view.MainFrame::currentForm;
+        var container = form.@GFormController::formContainer;
+        container.@lsfusion.gwt.client.form.view.FormContainer::form = form;
+        try {
+            @lsfusion.gwt.client.view.MainFrame::currentForm = container;
+            return tools.lsfusion_client.execute({form: {}, method: 'changeProperty', args: {property: 'note'}});
+        } finally {
+            @lsfusion.gwt.client.view.MainFrame::currentForm = current;
+        }
+    }-*/;
+    private static native JavaScriptObject pageValue(JavaScriptObject tools, JavaScriptObject operation, String value) /*-{
+        return tools.lsfusion_operation.execute({operation: operation, value: value});
+    }-*/;
+
+    // The call behind an input is told what is asked for, and that it is another call's to answer.
+    public void testACallBehindAnInputPointsToTheCallThatAskedForIt() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject asking = agentChange(changes.controller);
+        JavaScriptObject tools = pageTools();
+        JavaScriptObject held = pastBudget(() -> pageChange(tools, changes.controller), () -> changes.answer(0, true, excelInput()));
+        changes.answer(1, false);
+        call(field(asking, "wait"), "choose", 0);
+        changes.answer(2, false);
+        delayTestFinish(5000);
+        then(held, (JavaScriptObject answer) -> later(() -> {
+            assertEquals(jsonStringify(answer), "running", GwtClientUtils.getOwnString(answer, "status"));
+            JavaScriptObject behind = field(answer, "behind");
+            assertNotNull(jsonStringify(answer), behind);
+            assertNotNull(field(behind, "input"));
+            assertFalse(own(behind, "answers"));
+            String note = GwtClientUtils.getOwnString(answer, "note");
+            assertTrue(note, note.contains("waits behind another action") && note.contains("that call's `operation` does"));
+            finishTest();
+        }), error -> later(() -> fail(error)));
+    }
+
+    // What is refused leaves the input open, so the agent can correct the whole answer when one of its values is wrong.
+    public void testAnInputRefusingAValueStaysOpen() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject operation = agentChange(changes.controller);
+        changes.answer(0, true, new GRequestUserInputAction(new GStringType(GExtInt.UNLIMITED, false, false), null, false, true, null, null, null));
+        JavaScriptObject wait = field(operation, "wait");
+        assertEquals("{\"type\":\"string\",\"multiple\":true}", jsonStringify(field(field(wait, "waiting"), "input")));
+        assertEquals("0 is not a string", refusalOf(() -> call(wait, "give", parse("[\"first\",0]"))));
+        assertSame(wait, field(operation, "wait"));
+        assertTrue(MainFrame.isModalPopup());
+        assertEquals(1, changes.actions.size());
+        call(wait, "give", parse("[\"\",null]"));
+        GUserInputResult strings = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+        assertEquals(Arrays.asList("", null), Arrays.asList(strings.getValues()));
+
+        // For a JSON input the array itself is a value.
+        changes.answer(1, true, new GRequestUserInputAction(GJSONType.instance, null, false, false, null, null, null));
+        call(field(operation, "wait"), "give", parse("[{}]"));
+        GUserInputResult json = (GUserInputResult) ((ContinueInvocation) changes.actions.get(2)).actionResult;
+        assertEquals("[{}]", json.getValues()[0]);
+        changes.answer(2, false);
+    }
+
+    // The user enters the value the agent is asked for too: the call goes on with it, its wait over.
+    public void testTheUserEntersTheValueAnAgentIsAskedFor() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject operation = agentChange(changes.controller);
+        changes.answer(0, true, new GRequestUserInputAction(GIntegerType.instance, null, false, false, null, null, null));
+        assertNotNull(field(operation, "wait"));
+        assertTrue(enterInInputDialog("42", ClientMessages.Instance.get().ok()));
+        assertNull(field(operation, "wait"));
+        GUserInputResult result = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+        assertEquals(42, result.getValues()[0]);
+        changes.answer(1, false);
+    }
+
+    // An editor that gives its value as it starts asks nobody: the agent was to be told a wait already over.
+    public void testAnInputGivenAsItsEditorStartsIsNoWait() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject operation = agentChange(changes.controller);
+        withCustomEditor("lsfTestCommitAtOnce", "now", () ->
+                changes.answer(0, true, new GRequestUserInputAction(new GStringType(GExtInt.UNLIMITED, false, false), null, false, false, "lsfTestCommitAtOnce", null, null)));
+        GUserInputResult result = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+        assertEquals("now", result.getValues()[0]);
+        changes.answer(1, false);
+        assertFalse("The agent was told an input its editor had answered", own(operation, "told"));
+    }
+    private static native void withCustomEditor(String name, String value, Runnable run) /*-{
+        $wnd[name] = function () {
+            return { render: function (element, controller) { controller.commit(value); } };
+        };
+        try {
+            run.@java.lang.Runnable::run()();
+        } finally {
+            delete $wnd[name];
+        }
+    }-*/;
+
+    // The browser's file chooser, opened while the user's click is fresh, left the agent's page behind it.
+    public void testAnAgentsFileInputOpensNoChooser() {
+        Element clicked = JsniTestSupport.captureFileInputClick(() -> JsniTestSupport.withUserActivation(Boolean.TRUE, () -> {
+            JavaScriptObject wait = askForFiles();
+            assertTrue(hasFileInputDialog());
+            call(wait, "choose", 0);
+        }));
+        server.answer(1, false);
+        assertNull(clicked);
+    }
+
+    // A file goes in the request as the JSON of its description, for the server to read: it used to be the user's alone
+    // to choose. Of a file the old value is an address, not what the agent gives, so it is not told
+    public void testAnInputTakesAFileAsItIsGiven() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject operation = agentChange(changes.controller);
+        changes.answer(0, true, excelInput());
+        JavaScriptObject wait = field(operation, "wait");
+        assertEquals("{\"type\":\"file\",\"extensions\":[\"xls\",\"xlsx\",\"xlsm\"],\"multiple\":true}", jsonStringify(field(field(wait, "waiting"), "input")));
+        call(wait, "give", parse("[{\"fileName\":\"a.xls\",\"base64\":\"YQ==\"},\"plain\",null]"));
+        assertFalse(MainFrame.isModalPopup());
+        GUserInputResult result = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+        assertEquals(Arrays.asList("{\"fileName\":\"a.xls\",\"base64\":\"YQ==\"}", "{\"text\":\"plain\"}", null), Arrays.asList(result.getValues()));
+        changes.answer(1, false);
+    }
+    private ChangeServer inputChanges() {
+        ChangeServer changes = changes();
+        changes.note.hasChangeAction = true;
+        changes.note.asyncExecMap = Collections.emptyMap();
+        return changes;
+    }
+    private JavaScriptObject askForFiles() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject operation = agentChange(changes.controller);
+        changes.answer(0, true, excelInput());
+        return field(operation, "wait");
+    }
+    private static GRequestUserInputAction excelInput() {
+        GExcelType type = new GExcelType();
+        type.validExtensions = Arrays.asList("xls", "xlsx", "xlsm");
+        return new GRequestUserInputAction(type, null, true, true, null, null, null);
+    }
+    private static native JavaScriptObject pastBudget(Supplier<JavaScriptObject> run, Runnable before) /*-{
+        var timeout = $wnd.setTimeout, answer, expire;
+        try {
+            $wnd.setTimeout = function (run, delay) {
+                if (delay === 10000) expire = run;
+                else return timeout.call($wnd, run, delay);
+            };
+            answer = run.@java.util.function.Supplier::get()();
+        } finally {
+            $wnd.setTimeout = timeout;
+        }
+        before.@java.lang.Runnable::run()();
+        expire();
+        return answer;
+    }-*/;
+    // ... even where the form predicts the input, the call has no cell to edit, so the server asks for the value.
+    // One the type refuses leaves the same input to answer, and a zero is a value
+    public void testAnAgentsChangeWaitsForTheValueItDidNotGive() {
+        ChangeServer changes = changes();
+        changes.note.hasChangeAction = true;
+        changes.note.cellType = changes.note.externalChangeType = GIntegerType.instance;
+        changes.note.asyncExecMap = Collections.singletonMap(GEditBindingMap.CHANGE,
+                new GAsyncInput(GIntegerType.instance, false, null, null, null));
+        JavaScriptObject operation = agentChange(changes.controller);
+        assertNull(((ExecuteEventAction) changes.actions.get(0)).pushAsyncResults[0]);
+        changes.answer(0, true, new GRequestUserInputAction(GIntegerType.instance, 7, true, false, null, null, null));
+        assertFalse(changes.controller.isEditing());
+        JavaScriptObject wait = field(operation, "wait");
+        assertNotNull("Expected an input wait, got " + (changes.actions.size() == 1 ? "no continuation" :
+                ((ContinueInvocation) changes.actions.get(1)).actionResult), wait);
+        assertEquals("{\"input\":{\"type\":\"number\",\"value\":7},\"answers\":[\"cancel\"]}", jsonStringify(field(wait, "waiting")));
+        assertTrue(refusalOf(() -> call(wait, "give", "many")).contains("is not a number"));
+        assertSame(wait, field(operation, "wait"));
+        assertEquals(1, changes.actions.size());
+        call(wait, "give", 0.0);
+        assertNull(field(operation, "wait"));
+        GUserInputResult result = (GUserInputResult) ((ContinueInvocation) changes.actions.get(1)).actionResult;
+        assertFalse(result.isCanceled());
+        assertEquals(0, result.getValues()[0]);
+        changes.answer(1, false);
+    }
+    private static native JavaScriptObject agentChange(GFormController form) /*-{
+        var dispatcher = form.@lsfusion.gwt.client.form.controller.GFormController::actionDispatcher;
+        var operation = {
+            tell: function (wait) { this.wait = this.told = wait; },
+            end: function (wait) { if (this.wait === wait) this.wait = null; }
+        };
+        dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)(operation, function () {
+            return form.@lsfusion.gwt.client.form.controller.GFormController::controller.changeProperty('note', undefined);
+        });
+        return operation;
+    }-*/;
 
     // an input asks for its value in the cell the change asking for it was made in; one asked for by no such change - a
     // view's call, a key of what a React view draws, a form's event - has no cell, so the user is asked in a modal

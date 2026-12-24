@@ -1,6 +1,6 @@
 MODULE UiWebMCP;
 
-REQUIRE TestUtils, SystemEvents, Reflection;
+REQUIRE TestUtils, SystemEvents, Reflection, Utils;
 
 // what the scripts of UiWebMCPIT read and change, in the form's session or in a session of the navigator
 
@@ -49,6 +49,21 @@ uiWebMCPTell 'Tell' () {
     MESSAGE 'Told';
     uiWebMCPNote() <- 'told';
 }
+// ... and two that ask for a value, a file in the form and a number in the navigator, which has no form to
+// read the answer back in, so its action returns it
+uiWebMCPImport 'Import' () {
+    INPUT f = FILE DO {
+        fileToString(f);
+        uiWebMCPNote() <- CONCAT ' ', extension(f), resultString();
+    }
+}
+uiWebMCPInputNumber 'Enter a number' () {
+    INPUT n = 7 DO
+        uiWebMCPNote() <- OVERRIDE STRING(n), 'null';
+    ELSE
+        uiWebMCPNote() <- 'cancelled';
+    RETURN uiWebMCPNote();
+}
 // ... and one that asks, and the server fails once it is answered: in the continuation of the request
 uiWebMCPAskCrash 'Ask, then crash' () {
     ASK 'Crash?' DO
@@ -83,7 +98,7 @@ FORM uiWebMCPClosing 'WebMCP closing'
 ;
 
 FORM uiWebMCPItems 'WebMCP items'
-    PROPERTIES() uiWebMCPNote, uiWebMCPCrash, uiWebMCPOpenWait, uiWebMCPAskTwice, uiWebMCPTell
+    PROPERTIES() uiWebMCPNote, uiWebMCPCrash, uiWebMCPOpenWait, uiWebMCPAskTwice, uiWebMCPTell, uiWebMCPImport
     OBJECTS i = UiWebMCPItem
     PROPERTIES(i) name = uiWebMCPName, quantity = uiWebMCPQuantity, date = uiWebMCPDate, touch = uiWebMCPTouch, moment = uiWebMCPMoment
     FILTERS NOT uiWebMCPHidden(i)
@@ -139,6 +154,10 @@ uiWebMCPChromeText 'Text' = DATA LOCAL STRING[20] ();
 FORM uiWebMCPChrome 'WebMCP chrome'
     PROPERTIES() onFirst = uiWebMCPNote,
                  onSecond = uiWebMCPChromeText ON CHANGE { INPUT s = STRING[20] DO { uiWebMCPChromeText() <- s; uiWebMCPChromeSay('typed'); } },
+                 onInput = uiWebMCPChromeText ON CHANGE {
+                     INPUT s = STRING[20] DO { uiWebMCPChromeText() <- s; uiWebMCPChromeSay('typed'); }
+                     ELSE uiWebMCPChromeSay('cancelled');
+                 },
                  onInnerFirst = uiWebMCPNote, onInnerSecond = uiWebMCPChromeText,
                  onThird = uiWebMCPNote, onPane = uiWebMCPChromeText, onDrawnFirst = uiWebMCPNote, onDrawnSecond = uiWebMCPChromeText
 ;
@@ -150,6 +169,7 @@ DESIGN uiWebMCPChrome {
         NEW chromeSecond {
             caption = 'Second';
             MOVE PROPERTY(onSecond);
+            MOVE PROPERTY(onInput);
             NEW chromeInner {
                 tabbed = TRUE;
                 NEW chromeInnerFirst { caption = 'Inner first'; MOVE PROPERTY(onInnerFirst); }

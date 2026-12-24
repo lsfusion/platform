@@ -2,9 +2,21 @@ package lsfusion.gwt.client.form.controller;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArrayString;
+import lsfusion.gwt.client.action.GRequestUserInputAction;
+import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.DialogBoxHelper;
 import lsfusion.gwt.client.base.view.DialogModalWindow;
+import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GFileType;
+import lsfusion.gwt.client.classes.data.GJSONType;
+import lsfusion.gwt.client.form.property.GValueFormat;
+import lsfusion.gwt.client.form.property.JSValueConverter;
+import lsfusion.gwt.client.form.property.PValue;
+import lsfusion.gwt.client.form.property.cell.controller.CommitReason;
+import lsfusion.gwt.client.form.property.cell.controller.InputDialog;
+import lsfusion.gwt.client.form.property.cell.view.GUserInputResult;
 
+import java.util.List;
 import java.util.function.IntConsumer;
 
 // WebMCP: the page hands the browser's AI agent its tools, through document.modelContext where the browser has one.
@@ -54,10 +66,10 @@ public class WebMCP {
         }
 
         // AN OPERATION answers once it is done - or before, where it waits for the user,
-        // which the platform tells it (operation: a form an action opened to wait for, a question, a message), or where it
-        // takes long (BUDGET) - with the operation, whose answer lsfusion_operation gives, answering its question or
-        // message too. A browser gives the agent's call only so long, and a form the action waits for is the agent's to
-        // fill in, which it can only once the call has answered
+        // which the platform tells it (operation: a form an action opened to wait for, a question, a message, an input), or
+        // where it takes long (BUDGET) - with the operation, whose answer lsfusion_operation gives, answering its question
+        // or message, or giving its input the value, too. A browser gives the agent's call only so long, and a form the
+        // action waits for is the agent's to fill in, which it can only once the call has answered
         var BUDGET = 10000, KEPT = 50;
         var operations = Object.create(null), done = [], lastOperation = 0;
         function operate(name, run) {
@@ -169,26 +181,35 @@ public class WebMCP {
         }
         // ... and the answer lsfusion_operation gives of the operation it names: what answerOf gives - with an answer,
         // after the wait the operation told is answered, in the user's place: the dialog's option chosen, as its button
-        // chooses it. A form the action waits for is answered by closing it, as the user does: it has no answer
+        // chooses it, or the input given its value. A form the action waits for is answered by closing it, as the user
+        // does: it has no answer
         function answerOperation(args) {
-            checkFields(args, ['operation', 'answer'], "the call");
+            checkFields(args, ['operation', 'answer', 'value'], "the call");
             if (typeof args.operation !== 'string')
                 throw new Error("`operation` must be a string");
             var operation = operations[args.operation];
             if (operation === undefined)
                 throw new Error("no operation `" + args.operation + "` on this page: an operation is the `operation` of a call's answer, and the page loaded again has none of the ones before");
-            if (args.answer !== undefined) {
+            if (args.answer !== undefined && args.value !== undefined)
+                throw new Error("give either `answer` or `value`, not both");
+            if (args.answer !== undefined || args.value !== undefined) {
                 var wait = waitOf(operation);
                 if (wait == null)
-                    throw new Error("operation `" + operation.id + "` waits for no answer: " + (isDone(operation) ? "it is done, lsfusion_operation without `answer` gives its answer" : "it runs"));
+                    throw new Error("operation `" + operation.id + "` waits for no answer: " + (isDone(operation) ? "it is done, lsfusion_operation with `operation` alone gives its answer" : "it runs"));
                 if (wait !== operation.told) // what it waited for when it was told has been answered, by the user
-                    throw new Error("operation `" + operation.id + "` waits for what it has not told yet: lsfusion_operation without `answer` tells it");
+                    throw new Error("operation `" + operation.id + "` waits for what it has not told yet: lsfusion_operation with `operation` alone tells it");
                 if (wait.choose == null)
                     throw new Error("operation `" + operation.id + "` waits for a form, which is answered by closing it: lsfusion_client with `form` " + JSON.stringify(wait.waiting.form) + ", `close` - or, for a form docked into no `FORMS` window, `changeProperty` of `formClose`");
-                var chosen = wait.waiting.answers.indexOf(args.answer);
-                if (chosen < 0)
-                    throw new Error("`answer` must be one of " + wait.waiting.answers.join(', '));
-                wait.choose(chosen);
+                if (args.value !== undefined) {
+                    if (wait.give == null)
+                        throw new Error("`value` is only for `waiting.input`");
+                    wait.give(args.value);
+                } else {
+                    var chosen = wait.waiting.answers.indexOf(args.answer);
+                    if (chosen < 0)
+                        throw new Error("`answer` must be one of " + wait.waiting.answers.join(', '));
+                    wait.choose(chosen);
+                }
             }
             return answerOf(operation);
         }
@@ -198,7 +219,7 @@ public class WebMCP {
             properties: {
                 operation: { type: 'string', description: "The operation, for lsfusion_operation." },
                 status: { type: 'string', 'enum': ['waiting', 'running'] },
-                waiting: { type: 'object', description: "What the call waits for the user to do: `form`, the address of a form an action opened; `question` or `message`, the text the user is shown, with `answers`, the names of the answers." },
+                waiting: { type: 'object', description: "What the call waits for the user to do: `form`, the address of a form an action opened; or, with `answers`, the names of the answers, `question` or `message`, the text the user is shown, or `input`, a value to enter: its `type` (`file` for a file, of `extensions` where given), the old `value` if any, `multiple` where it takes several." },
                 behind: { type: 'object', description: "Of a call that runs: what the action it waits behind waits for the user to do, as `waiting` says it, without `answers`." },
                 note: { type: 'string' }
             },
@@ -517,7 +538,7 @@ public class WebMCP {
         registerTool({
             name: CLIENT,
             description: "Call a method of the application's client, where the user works - of an open form: what the user does with its tables, sortings, filters and values -, or of the navigator; done in what the user sees. Or read what the client has, `state`.\n\n" +
-                "`method` names the method, `args` its arguments by their names, as listed below; with `form` a method of the form `form` addresses, `{}` being the one the user is in, with no `form` the navigator's. A method answers `{result}`, `{}` for changes alone. A refusal says why. A call that waits for the user - a form an action opened, a question, a message - or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer and answers a question it asks.\n\n" +
+                "`method` names the method, `args` its arguments by their names, as listed below; with `form` a method of the form `form` addresses, `{}` being the one the user is in, with no `form` the navigator's. A method answers `{result}`, `{}` for changes alone. A refusal says why. A call that waits for the user - a form an action opened, a question, a message, an input - or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer and answers what it asks.\n\n" +
                 "`batch`, with `form`, in place of `method` and `args`: calls of the form's methods, `[{method, args}]`, whose changes go to the server in one request, in their order; the answer is `{}`. A call sees the earlier calls' changes as the page has them before the server answers: a row is one the form showed, or one named beside a property by its key or objects' values; one the server finds (`changeObject` to `{to}`) is not current yet. Called alone: " + aloneMethods + ". An unknown method, one called alone, or an argument unknown or left out refuses the whole batch before any call is made; a call refused as it is made stops the later ones, the error naming it; the earlier ones' changes are sent. The server's refusals name their calls. A failure on the server is the request's; what was made before it stays done.\n\n" +
                 "`state` alone reads it at once, `{state}`; it changes nothing. Beside `method` or `batch`, on success the answer adds the form's `state` when done, the navigator's with no `form` or once the form is closed.\n\n" +
                 "**Names in a form**, as `state` gives them: `group`, `tree`, `filterGroup` and `container` (of the design) by their names; `table`, a group's table, by the group's name, or a tree; `tab`, a container that is a tab, or a property or a table that is one, `PROPERTY(name)` or `GRID(group)` - tabs and collapsing containers in the state's `components`. The page shows them in `lsfusion-container` (`GRID(group)`, `GRID(TREE tree)`, `FILTERGROUP(filterGroup)`, a container's name), a tab's in `lsfusion-tab`. A `property` is as `lsfusion-property` on its cells, header and field shows it: `group.property`, or `property` of no group; beside its `group`, and in a group's table's sortings and conditions, the part after the group; in a tree's, whole.\n\n" +
@@ -581,14 +602,16 @@ public class WebMCP {
         // an operation itself - it answers within BUDGET
         registerTool({
             name: 'lsfusion_operation',
-            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says; `running`, it takes long - with `behind`, it waits behind another action, which waits for the user to do what `behind` says, without `answers`: that wait is answered through the `operation` of the call that told it as its `waiting`, one no call told only on the page. Such a call has been sent: called again, its tool runs it again; held up behind another action, it cannot be taken back and may have run already. Once the call is done, its own answer, a failure too; until then its `status` again, as soon as the call waits for something new (an answered action may wait again) or after some seconds. With `answer`, one of `waiting.answers`, it answers the question or the message in the user's place, and the call goes on with it: give the answer the user decided. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the done ones the last " + KEPT + ".",
+            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says; `running`, it takes long - with `behind`, it waits behind another action, which waits for the user to do what `behind` says, without `answers`: that wait is answered through the `operation` of the call that told it as its `waiting`, one no call told only on the page. Such a call has been sent: called again, its tool runs it again; held up behind another action, it cannot be taken back and may have run already. Once the call is done, its own answer, a failure too; until then its `status` again, as soon as the call waits for something new (an answered action may wait again) or after some seconds. With `answer`, it answers the question or the message in the user's place, and the call goes on with it: give the answer the user decided. With `value`, it gives what `waiting.input` asks for - as changeProperty's `value`, an array where `multiple`, a file as lsfusion_eval's parameters take one -; `answer` `cancel` cancels it. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the done ones the last " + KEPT + ".",
             inputSchema: {
                 type: 'object',
                 properties: {
                     operation: { type: 'string', description: "The `operation` of the call's answer." },
-                    answer: { type: 'string', description: "One of `waiting.answers`, to answer what the call waits for." }
+                    answer: { type: 'string', description: "One of `waiting.answers`." },
+                    value: { description: "`waiting.input.value` is the old one." }
                 },
                 required: ['operation'],
+                'not': { required: ['answer', 'value'] },
                 additionalProperties: false
             },
             annotations: { consequentialHint: true }
@@ -748,7 +771,7 @@ public class WebMCP {
     }-*/;
 
     // THE OPERATION OF AN AGENT'S CALL told what the client shows the user to close while it handles the call
-    // (GwtActionDispatcher.shown) - formWait, dialogWait -, until it is closed (end)
+    // (GwtActionDispatcher.shown) - formWait, dialogWait, inputWait -, until it is closed (end)
     public static native void tell(JavaScriptObject operation, JavaScriptObject wait)/*-{
         if (operation != null)
             operation.tell(wait);
@@ -786,4 +809,51 @@ public class WebMCP {
             choose.@java.util.function.IntConsumer::accept(I)(index);
         } };
     }-*/;
+
+    // ... an input, whose value the user enters in its dialog and the agent gives in the user's place (give): what kind of
+    // value it is, as the state names it - but a file, which the state gives by its address and the agent by its content,
+    // so with no old value either
+    public static JavaScriptObject inputWait(InputDialog dialog, GRequestUserInputAction action) {
+        JavaScriptObject input = GwtClientUtils.newObject();
+        if (action.readType instanceof GFileType) {
+            GwtClientUtils.setField(input, "type", "file");
+            List<String> extensions = ((GFileType) action.readType).getValidExtensions();
+            if (extensions != null)
+                GwtClientUtils.setField(input, "extensions", GwtClientUtils.toArray(extensions));
+        } else {
+            GwtClientUtils.setField(input, "type", GValueFormat.JSON.getTypeName(action.readType));
+            if (action.hasOldValue)
+                GwtClientUtils.setFieldOrNull(input, "value", GValueFormat.JSON.convert(action.readType, null, PValue.convertFileValue(action.oldValue)));
+        }
+        GwtClientUtils.setFlag(input, "multiple", action.multipleInput);
+        return inputWait(input, dialog, action);
+    }
+    private static native JavaScriptObject inputWait(JavaScriptObject input, InputDialog dialog, GRequestUserInputAction action)/*-{
+        return { waiting: { input: input, answers: ['cancel'] }, choose: function () {
+            dialog.@InputDialog::hide()();
+        }, give: function (value) {
+            @WebMCP::giveInput(*)(dialog, action, value);
+        } };
+    }-*/;
+    // what the agent gives is read in full before the dialog is closed, so a value refused leaves the input open. Only a
+    // multiple input takes an array apart: a JSON value itself can be one
+    private static void giveInput(InputDialog dialog, GRequestUserInputAction action, JavaScriptObject value) {
+        boolean several = action.multipleInput && GwtClientUtils.isJSArray(value);
+        PValue[] values = new PValue[several ? GwtClientUtils.jsArrayLength(value) : 1];
+        for (int i = 0; i < values.length; i++)
+            values[i] = readInput(action.readType, several ? GwtClientUtils.jsArrayGet(value, i) : value);
+        dialog.commitEditing(new GUserInputResult(false, values, null), CommitReason.FORCED);
+    }
+    // ... a file as the JSON of its description, which the server reads (InputResult.get), a string being the file's text
+    private static PValue readInput(GType type, JavaScriptObject value) {
+        if (type instanceof GFileType) {
+            type = GJSONType.instance;
+            if (GwtClientUtils.isJSString(value)) {
+                JavaScriptObject file = GwtClientUtils.newObject();
+                GwtClientUtils.setField(file, "text", value);
+                value = file;
+            }
+        }
+        return JSValueConverter.convertFromJSValue(type, value);
+    }
 }

@@ -10,9 +10,11 @@ import lsfusion.gwt.client.action.GConfirmAction;
 import lsfusion.gwt.client.action.GControllerResultAction;
 import lsfusion.gwt.client.action.GMessageAction;
 import lsfusion.gwt.client.action.GMessageType;
+import lsfusion.gwt.client.action.GRequestUserInputAction;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.base.jsni.NativeHashMap;
 import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GCustomDynamicFormatFileType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
 import lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher;
 import lsfusion.gwt.client.controller.remote.action.BaseAction;
@@ -23,6 +25,7 @@ import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorAc
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
+import lsfusion.gwt.client.form.property.cell.view.GUserInputResult;
 import lsfusion.gwt.client.navigator.GNavigatorElement;
 import lsfusion.gwt.client.navigator.controller.GNavigatorController;
 import lsfusion.gwt.client.navigator.window.GAbstractWindow;
@@ -96,6 +99,26 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
             finishTest();
         });
     }
+
+    // an input an agent's exec asked for was the user's alone to enter: the call ran till its budget was over, and was not
+    // told what it waits for. The agent can cancel it, and first it is told what to give - a file, which the state calls
+    // a string
+    public void testAnAgentsExecCanCancelTheInputItWaitsFor() {
+        exec("Test.input", asking);
+        answer(0, true, new GRequestUserInputAction(new GCustomDynamicFormatFileType(), null, false, true, null, null, null));
+        assertEquals("The navigator continued before the agent answered", 1, sent.size());
+        String input = waiting(asking);
+        assertNotNull(dispatcher.getWait());
+        choose(asking, 0);
+        assertNull(waiting(asking));
+        assertNull(dispatcher.getWait());
+        assertContinuation(1, 0, GUserInputResult.canceled);
+        answer(1, false, result(1));
+        assertEquals("{\"input\":{\"type\":\"file\",\"multiple\":true},\"answers\":[\"cancel\"]}", input);
+    }
+    private static native String waiting(JavaScriptObject operation) /*-{
+        return operation.waits.length > 0 ? JSON.stringify(operation.waits[0].waiting) : null;
+    }-*/;
 
     // A nested call used to leave the rest of the outer one running for no operation.
     public void testARequestAfterANestedCallIsTheOuterCalls() {
@@ -348,7 +371,7 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         answers.get(index).onSuccess(new ServerResponseResult(actions, ((NavigatorRequestAction<?>) sent.get(index)).requestIndex, resumeInvocation));
     }
     // the request sent the index-th goes on with the one sent the ofIndex-th, sending what its last action gave
-    private void assertContinuation(int index, int ofIndex, Integer actionResult) {
+    private void assertContinuation(int index, int ofIndex, Serializable actionResult) {
         assertEquals(index + 1, sent.size());
         assertTrue(sent.get(index) instanceof ContinueNavigatorAction);
         assertEquals(((NavigatorRequestAction<?>) sent.get(ofIndex)).requestIndex, ((NavigatorRequestAction<?>) sent.get(index)).requestIndex);

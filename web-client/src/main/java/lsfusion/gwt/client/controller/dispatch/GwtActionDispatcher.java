@@ -120,6 +120,9 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // THE AGENT'S CALL THE CLIENT HANDLES NOW, if any - its operation -: the call it runs (runOperation), the one whose
     // request's answer it dispatches (dispatchServerResponse) or whose request's failure it shows (dispatchServerFailed)
     private static JavaScriptObject handledOperation;
+    public static boolean isHandlingOperation() {
+        return handledOperation != null;
+    }
     private static void handle(JavaScriptObject operation, Runnable run) {
         JavaScriptObject handled = handledOperation;
         handledOperation = operation;
@@ -130,9 +133,9 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         }
     }
     // ... and what it shows the user meanwhile, for the user to close - a dialog answered by its options
-    // (DialogModalWindow.getOptions), a form the action waits for (execute(GFormAction)) -: told to that call, whether the
-    // action waits for it or not, the user being shown what the call did, and so the call, till it is closed (the
-    // Runnable returned)
+    // (DialogModalWindow.getOptions), an input's (requestUserInput), a form the action waits for (execute(GFormAction)) -:
+    // told to that call, whether the action waits for it or not, the user being shown what the call did, and so the call,
+    // till it is closed (the Runnable returned)
     public static Runnable shown(JavaScriptObject wait) {
         JavaScriptObject operation = handledOperation;
         WebMCP.tell(operation, wait);
@@ -190,7 +193,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         RequestPromise promise = requestPromises.get(requestIndex);
         return promise != null ? promise.operation : null;
     }
-    // ... what the dispatch paused asks the user to do (WebMCP.formWait, WebMCP.dialogWait) - null once it goes on. A
+    // ... what the dispatch paused asks the user to do (WebMCP.formWait, dialogWait, inputWait) - null once it goes on. A
     // call whose request waits behind it is not told it as its own, nor answers it: it answers as one that takes long,
     // saying what it waits behind (getWait)
     private JavaScriptObject wait;
@@ -462,8 +465,16 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     // navigator, and by a form when what asked for the input was not a change made in a cell (a form's event, a
     // controller's call, a key of what a React view draws)
     protected Object requestUserInput(GRequestUserInputAction action, BiConsumer<String, AsyncCallback<GFormController.GAsyncResult>> asyncValues) {
-        return executeAsyncResult(onResult -> new InputDialog(action, asyncValues, getController(),
-                result -> onResult.accept(result, null)).show(getPopupOwner()));
+        return executeAsyncResult(onResult -> {
+            InputDialog dialog = new InputDialog(action, asyncValues, getController(), result -> onResult.accept(result, null));
+            dialog.show(getPopupOwner());
+            // told once its editor has started, which may give the value or cancel the input at once (a custom one)
+            if (dialog.isAttached()) {
+                JavaScriptObject wait = WebMCP.inputWait(dialog, action);
+                dialog.setWait(wait);
+                setWait(wait);
+            }
+        });
     }
 
     @Override
