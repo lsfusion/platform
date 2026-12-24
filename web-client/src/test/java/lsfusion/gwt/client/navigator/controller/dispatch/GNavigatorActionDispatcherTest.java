@@ -359,9 +359,9 @@ public class GNavigatorActionDispatcherTest extends GWTTestCase {
         JsniTestSupport.installDates();
         int[] given = new int[1];
         GNavigatorActionDispatcher dispatcher = new GNavigatorActionDispatcher(null, navigator) {
-            @Override public <T> void continueDispatching(T actionResult, Throwable actionThrowable, Result<T> result) {
+            @Override public <T> void continueDispatching(Paused pause, T actionResult, Throwable actionThrowable, Result<T> result) {
                 given[0]++;
-                super.continueDispatching(actionResult, actionThrowable, result);
+                super.continueDispatching(pause, actionResult, actionThrowable, result);
             }
         };
         setResult(json("\"december\""));

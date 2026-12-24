@@ -3303,7 +3303,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return getTargetAndPreview(element, event) != null;
     }
 
-    // need this because hideForm can be called twice, which will lead to several continueDispatching (and nullpointer, because currentResponse == null)
+    // need this because hideForm can be called twice, which will lead to several continueDispatching
     private boolean formHidden;
     public void hideForm(GAsyncFormController asyncFormController, GActionDispatcherLookAhead lookAhead, EndReason editFormCloseReason) {
         if(formHidden)

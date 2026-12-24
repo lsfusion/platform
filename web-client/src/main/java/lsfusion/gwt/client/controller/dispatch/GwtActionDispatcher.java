@@ -67,13 +67,18 @@ import static lsfusion.gwt.client.controller.remote.action.PriorityErrorHandling
 // precedent); class-level field deserialization reads the array correctly
 // because the expected type is byte[] rather than Serializable.
 public abstract class GwtActionDispatcher implements GActionDispatcher {
-    private boolean dispatchingPaused;
-
-    protected ServerResponseResult currentResponse = null;
-    private int currentActionIndex = -1;
-    private int currentContinueIndex = -1;
-    private Runnable currentOnDispatchFinished = null;
-    private Runnable currentOnRequestFinished = null;
+    // THE ACTIONS THAT WAIT for their results (executeAsyncResult) - for the user, for the web agent -, the dispatching of
+    // the answer each came in paused at it
+    protected static class Paused {
+        // goes on with that answer after the action, given its result or its failure - null till the dispatching has left
+        // the action: a result given before that is the action's own (continueDispatching)
+        private BiConsumer<Object, Throwable> goOn;
+        // what the action asks the user to do (WebMCP.formWait, dialogWait, inputWait), if it does
+        private JavaScriptObject wait;
+    }
+    private final List<Paused> paused = new ArrayList<>();
+    // ... the pause the action dispatched now has made, if it has: the action waits while the pause is in the list
+    private Paused pausing;
 
     protected abstract void onServerInvocationResponse(ServerResponseResult response);
     protected abstract void onServerInvocationFailed(ExceptionResult exceptionResult);
@@ -193,14 +198,13 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         RequestPromise promise = requestPromises.get(requestIndex);
         return promise != null ? promise.operation : null;
     }
-    // ... what the dispatch paused asks the user to do (WebMCP.formWait, dialogWait, inputWait) - null once it goes on. No
-    // call of the agent's is made here till then, and one made before waits behind it (WebMCP.inOperationContext)
-    private JavaScriptObject wait;
+    // ... what the dispatch paused asks the user to do - null once it goes on. No call of the agent's is made here till
+    // then, and one made before waits behind it (WebMCP.inOperationContext)
     private void setWait(JavaScriptObject wait) {
-        this.wait = wait;
+        pausing.wait = wait;
     }
     public JavaScriptObject getWait() {
-        return wait;
+        return paused.isEmpty() ? null : paused.get(0).wait;
     }
 
     public static abstract class ServerResponseCallback extends RequestCountingErrorHandlingCallback<ServerResponseResult> {
@@ -220,7 +224,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         // not while the dispatching is paused: the answer would be taken for the paused one's going on
         @Override
         public boolean canProceed() {
-            return !getDispatcher().dispatchingPaused;
+            return getDispatcher().paused.isEmpty();
         }
 
         @Override
@@ -245,43 +249,25 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     }
     public void dispatchServerResponse(ServerResponseResult response, int continueIndex, Runnable onDispatchFinished, Runnable onRequestFinished) {
         assert response != null;
-        assert !dispatchingPaused;
+        assert paused.isEmpty();
         onServerInvocationResponse(response);
 
-        handle(getOperation(response.requestIndex), () -> dispatchResponse(response, null, null, continueIndex, onDispatchFinished, onRequestFinished));
+        dispatchResponse(response, 0, null, null, continueIndex, onDispatchFinished, onRequestFinished);
     }
-    public void continueDispatchResponse(Object actionResult, Throwable actionThrowable) {
-        assert dispatchingPaused;
-        handle(getOperation(currentResponse.requestIndex), () -> dispatchResponse(null, actionResult, actionThrowable, -1, null, null));
+    private void dispatchResponse(ServerResponseResult response, int beginIndex, Object actionResult, Throwable actionThrowable, int continueIndex, Runnable onDispatchFinished, Runnable onRequestFinished) {
+        handle(getOperation(response.requestIndex), () -> dispatchActions(response, beginIndex, actionResult, actionThrowable, continueIndex, onDispatchFinished, onRequestFinished));
     }
 
     // only the last action's result goes to the server, which waits for it; a delayed action before it can pause too (a
     // print on the client), its result taken over by the next action's
-    public void dispatchResponse(ServerResponseResult response, Object actionResult, Throwable actionThrowable, int continueIndex, Runnable onDispatchFinished, Runnable onRequestFinished) {
-        int beginIndex = 0;
-        if (dispatchingPaused) { // continueDispatching
-            beginIndex = currentActionIndex + 1;
-            continueIndex = currentContinueIndex;
-            response = currentResponse;
-            onDispatchFinished = currentOnDispatchFinished;
-            onRequestFinished = currentOnRequestFinished;
-            // the action waits no more: nothing to wait behind
-            setWait(null);
-
-            currentActionIndex = -1;
-            currentContinueIndex = -1;
-            currentResponse = null;
-            currentOnDispatchFinished = null;
-            currentOnRequestFinished = null;
-            dispatchingPaused = false;
-        }
-
+    private void dispatchActions(ServerResponseResult response, int beginIndex, Object actionResult, Throwable actionThrowable, int continueIndex, Runnable onDispatchFinished, Runnable onRequestFinished) {
         // a failure ends the dispatching - one an action throws at once, and one given by a delayed action that paused
         // before the last one (a print on the client)
         for (int i = beginIndex; actionThrowable == null && i < response.actions.length; i++) {
             GAction action = response.actions[i];
             try {
                 dispatchingIndex = response.requestIndex;
+                pausing = null;
                 try {
                     GAction[] actions = response.actions;
                     int fI = i;
@@ -313,15 +299,13 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
                 break;
             }
 
-            // actionResult can be not null only if not dispatchingPaused and it's the last action
-            assert actionResult == null || (!dispatchingPaused && i == response.actions.length - 1);
+            boolean waits = paused.contains(pausing);
+            // actionResult can be not null only if the action does not wait and it's the last action
+            assert actionResult == null || (!waits && i == response.actions.length - 1);
 
-            if (dispatchingPaused) {
-                currentResponse = response;
-                currentActionIndex = i;
-                currentContinueIndex = continueIndex;
-                currentOnDispatchFinished = onDispatchFinished;
-                currentOnRequestFinished = onRequestFinished;
+            if (waits) {
+                int nextIndex = i + 1;
+                pausing.goOn = (result, throwable) -> dispatchResponse(response, nextIndex, result, throwable, continueIndex, onDispatchFinished, onRequestFinished);
                 return;
             }
         }
@@ -330,10 +314,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             onDispatchFinished.run();
 
         if (response.resumeInvocation) {
-            continueIndex++;
-
-            final int fContinueIndex = continueIndex;
-            Runnable fOnRequestFinished = onRequestFinished;
+            int nextContinueIndex = continueIndex + 1;
             // a ServerResponseCallback, as the request's own: its answer, too, waits while another answer's dispatching is
             // paused (canProceed)
             ServerResponseCallback continueRequestCallback =
@@ -345,18 +326,18 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
                         @Override
                         public void onSuccess(ServerResponseResult response, Runnable onDispatchFinished) {
-                            dispatchServerResponse(response, fContinueIndex, onDispatchFinished, fOnRequestFinished);
+                            dispatchServerResponse(response, nextContinueIndex, onDispatchFinished, onRequestFinished);
                         }
 
                         @Override
                         public void onFailure(ExceptionResult exceptionResult) {
-                            dispatchServerFailed(exceptionResult, fOnRequestFinished);
+                            dispatchServerFailed(exceptionResult, onRequestFinished);
                         }
                     };
             if (actionThrowable == null) {
-                continueServerInvocation(response.requestIndex, actionResult, continueIndex, continueRequestCallback);
+                continueServerInvocation(response.requestIndex, actionResult, nextContinueIndex, continueRequestCallback);
             } else {
-                throwInServerInvocation(response.requestIndex, LogClientExceptionAction.fromWebClientToWebServer(actionThrowable), continueIndex, continueRequestCallback);
+                throwInServerInvocation(response.requestIndex, LogClientExceptionAction.fromWebClientToWebServer(actionThrowable), nextContinueIndex, continueRequestCallback);
             }
         } else {
             if(onRequestFinished != null)
@@ -390,34 +371,26 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
     public abstract void executeVoidAction(long requestIndex);
 
-    // synchronization is guaranteed pretty tricky
-    // in RemoteDispatchAsync there is a linked list q of all executing actions, where all responses are queued, and all continue invoications are put into it's beginning
-    protected final void pauseDispatching() {
-        dispatchingPaused = true;
-    }
-
     protected long dispatchingIndex = -1;
     public long getDispatchingIndex() {
-        if (currentResponse == null) // means that we continueDispatching before exiting to dispatchResponse cycle (for example LogicalCellRenderer commits editing immediately)
-            return dispatchingIndex;
-        else
-            return currentResponse.requestIndex;
+        return dispatchingIndex;
     }
 
-    public <T> void continueDispatching(T actionResult, Throwable actionThrowable, Result<T> result) {
-        assert dispatchingPaused;
-        if (currentResponse == null) { // means that we continueDispatching before exiting to dispatchResponse cycle (for example LogicalCellRenderer commits editing immediately)
-            // in this case we have to return result as no pauseDispatching happened
+    // synchronization is guaranteed pretty tricky
+    // in RemoteDispatchAsync there is a linked list q of all executing actions, where all responses are queued, and all continue invoications are put into it's beginning
+    public <T> void continueDispatching(Paused pause, T actionResult, Throwable actionThrowable, Result<T> result) {
+        assert paused.contains(pause);
+        paused.remove(pause);
+        if (pause.goOn == null) { // means that we continueDispatching before exiting to dispatchResponse cycle (for example LogicalCellRenderer commits editing immediately)
+            // in this case we have to return result as the dispatching has not been left
             // however scheduleDeferred might be used
-            dispatchingPaused = false;
-
             if(actionThrowable != null)
                 throw GExceptionManager.propagate(actionThrowable);
 
             if(result != null)
                 result.set(actionResult);
         } else {
-            continueDispatchResponse(actionResult, actionThrowable);
+            pause.goOn.accept(actionResult, actionThrowable);
         }
     }
 
@@ -614,16 +587,17 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     }
 
     protected <T> T executeAsyncResult(Consumer<BiConsumer<T, Throwable>> run) {
-        pauseDispatching();
+        Paused pause = pausing = new Paused();
+        paused.add(pause);
 
         Result<T> result = new Result<>();
-        BiConsumer<T, Throwable> onResult = (res, actionThrowable) -> continueDispatching(res, actionThrowable, result);
+        BiConsumer<T, Throwable> onResult = (res, actionThrowable) -> continueDispatching(pause, res, actionThrowable, result);
         try {
             run.accept(onResult);
         }  catch (Throwable e) {
             // what run throws is the action's failure - unless the action's result was given before it: a result given at
             // once ends the pause, and a failure given at once is thrown back (continueDispatching)
-            if (dispatchingPaused)
+            if (paused.contains(pause))
                 onResult.accept(null, e);
             throw e;
         }
