@@ -1870,7 +1870,9 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return copyForm;
     }
 
-    private static void reportCustomizeError(String canonicalName, Exception e) {
+    // takes a Throwable, not an Exception : now and then AspectJ's compiler types the exception of a multi-catch, as
+    // getForm's, by Throwable, and the class then fails its verification where that is passed as an Exception
+    private static void reportCustomizeError(String canonicalName, Throwable e) {
         // the compilation error already carries the line and column inside the customization code, and the java stack
         // is always the same getForm - evaluate path, so it is not logged: the code stays saved until someone fixes
         // it, and the form is reopened with it again and again
