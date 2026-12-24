@@ -15,7 +15,7 @@ import org.jdom2.Element;
 public abstract class GroupParseNode implements ParseNode {
     public final ImOrderSet<ChildParseNode> children;
 
-    public Element namespaceElement; // filled synchronized only for IMPORT XML
+    public volatile Element namespaceElement; // filled synchronized only for IMPORT XML, but checked without the lock
 
     public GroupParseNode(ImOrderSet<ChildParseNode> children) {
         this.children = children;

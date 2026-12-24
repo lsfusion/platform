@@ -25,10 +25,10 @@ public class ImportXMLAction extends ImportHierarchicalAction<XMLNode> {
     }
 
     private void fillNamespaceElements(Element element, GroupParseNode groupParseNode) {
-        groupParseNode.namespaceElement = element;
         for(ChildParseNode child : groupParseNode.children)
             if(child instanceof GroupParseNode)
                 fillNamespaceElements(XMLNode.addElement(element, child.getKey(), true), (GroupParseNode) child);
+        groupParseNode.namespaceElement = element; // after the children's : getRootNode checks the form's one without the lock
     }
 
     @Override

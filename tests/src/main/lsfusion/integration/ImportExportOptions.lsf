@@ -228,6 +228,17 @@ testIeoFormXmlPrefixedRoot 'IMPORT XML reads a group with no prefix under a root
     ieoAssertAmounts('7', 'a file with a default namespace');
 }
 
+ieoAtOnceFailure = DATA LOCAL STRING ();
+ieoImportAtOnce INTERNAL 'lsfusion.tests.ImportXmlFormAtOnceAction' ();
+
+// the first IMPORT XML of a form since the start of the server gives the form and its groups the namespaces they
+// declare. One beside it saw the form with its namespaces, did not wait for the groups to get theirs, and read their
+// tags as if they declared none
+testIeoFormXmlAtOnce 'IMPORT XML of a form beside its first one knows the namespaces of its groups' () {
+    ieoImportAtOnce();
+    assertNull(ieoAtOnceFailure(), ieoAtOnceFailure());
+}
+
 // EXPORT XML ... FROM wrote the values to child tags with ATTR too (#2081)
 testIeoXmlAttr 'EXPORT XML ATTR writes the columns to the attributes of the parent tag' () {
     ieoFill();
