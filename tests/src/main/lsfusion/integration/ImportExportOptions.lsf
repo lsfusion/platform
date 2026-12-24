@@ -334,3 +334,52 @@ testIeoFormXmlRoot 'EXPORT XML of a form names the root by its FORMEXTID, withou
     fileToString(exportFile(), 'UTF-8');
     assertTrue(resultString() LIKE '%<cities%', 'the root of a form with FORMEXTID: ' + resultString());
 }
+
+FORM ieoRootFirst
+    FORMEXTID 'ns=http://example.com/ieo:doc'
+    PROPERTIES() ieoAmount EXTID 'ns:amount'
+;
+
+FORM ieoRootLast
+    FORMEXTID 'ns=http://example.com/ieo:doc'
+    PROPERTIES() ieoAmount EXTID 'ns:amount'
+;
+
+// the uri of the forms' ns: under another prefix, so the file does not say what ns: stands for
+ieoOtherPrefixFile () {
+    stringToFile('<x:doc xmlns:x="http://example.com/ieo"><x:amount>5</x:amount></x:doc>');
+}
+
+// the first IMPORT XML of a form since the start of the server decided its namespaces for all the later ones, and with
+// ROOT it took them from ROOT, not from FORMEXTID. So each test has a form of its own, which no other test imports
+testIeoFormXmlNamespacesRootFirst 'IMPORT XML ROOT of a form knows the namespaces of its FORMEXTID, and so does the next IMPORT' () {
+    ieoOtherPrefixFile();
+    IMPORT ieoRootFirst XML ROOT 'doc' FROM resultFile();
+    LOCAL withRoot = STRING ();
+    withRoot() <- ieoAmounts();
+    IMPORT ieoRootFirst XML FROM resultFile();
+    assertTrue(withRoot() = '5' AND ieoAmounts() = '5', 'the amount with ROOT: ' + (OVERRIDE withRoot(), 'none') +
+        ', then without it: ' + (OVERRIDE ieoAmounts(), 'none'));
+}
+
+testIeoFormXmlNamespacesRootLast 'IMPORT XML of a form knows the namespaces of its FORMEXTID, and so does the next one with ROOT' () {
+    ieoOtherPrefixFile();
+    IMPORT ieoRootLast XML FROM resultFile();
+    ieoAssertAmounts('5', 'a file without ROOT');
+    IMPORT ieoRootLast XML ROOT 'doc' FROM resultFile();
+    ieoAssertAmounts('5', 'a file with ROOT after an import without it');
+}
+
+FORM ieoDefaultRootFirst
+    FORMEXTID 'http://example.com/ieo:doc'
+    PROPERTIES() ieoAmount EXTID 'amount'
+;
+
+testIeoFormXmlDefaultNamespaceRootFirst 'IMPORT XML ROOT of a form with a default namespace reads the tags of that one only' () {
+    ieoAmountsFile(' xmlns="http://example.com/other"');
+    IMPORT ieoDefaultRootFirst XML ROOT 'doc' FROM resultFile();
+    assertNull(ieoAmounts(), 'a file with another default namespace is read: ' + ieoAmounts());
+    ieoAmountsFile(' xmlns="http://example.com/ieo"');
+    IMPORT ieoDefaultRootFirst XML ROOT 'doc' FROM resultFile();
+    ieoAssertAmounts('5', 'a file with the namespace of the form');
+}
