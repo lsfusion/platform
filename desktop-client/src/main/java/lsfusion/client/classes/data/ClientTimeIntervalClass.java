@@ -31,8 +31,8 @@ public class ClientTimeIntervalClass extends ClientIntervalClass {
         return "TIME";
     }
 
-    // should correspond TimeIntervalClass, GTimeDTO.toTime
-    private static final LocalDate dateEpoch = LocalDate.of(1970, 1, 1); //date before 1970 year gives a negative number of milliseconds
+    // should correspond TimeIntervalClass, GTimeDTO.toJsDate
+    private static final LocalDate dateEpoch = LocalDate.of(1990, 1, 1);
     @Override
     protected Long parse(String date) throws ParseException {
         return localDateTimeToUTCEpoch(ClientTimeClass.instance.parseString(date).atDate(dateEpoch));

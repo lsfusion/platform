@@ -126,7 +126,7 @@ title: 'Проекция формы'
 
 Кроме `BOOLEAN`, значение `NULL` преобразуется в `null`.
 
-Границы интервала — миллисекунды с 1970 года: граница `INTERVAL[ZDATETIME]` — сам момент, а остальные интервальные классы хранят свои дату и время как время UTC — `new Date(from).getUTCDate()` — день, с которого начинается `INTERVAL[DATE]`. [Значения, передаваемые обратно платформе](Form_and_navigator_controllers.md#value-formats).
+Границы интервала — миллисекунды с 1970 года: граница `INTERVAL[ZDATETIME]` — сам момент, а остальные интервальные классы хранят свои дату и время как время UTC — `new Date(from).getUTCDate()` — день, с которого начинается `INTERVAL[DATE]`, а время в `INTERVAL[TIME]` относится к 1 января 1990 года. [Значения, передаваемые обратно платформе](Form_and_navigator_controllers.md#value-formats).
 
 ### Зарезервированные имена {#reserved-names}
 

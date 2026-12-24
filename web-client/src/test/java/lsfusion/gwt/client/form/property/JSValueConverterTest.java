@@ -214,10 +214,12 @@ public class JSValueConverterTest extends GWTTestCase {
         assertEquals("2026-12-01T10:30:15.250Z - 2026-12-22T00:00:00.000Z", state(GZDateTimeIntervalType.instance, moments));
         assertEquals(moments, read(GZDateTimeIntervalType.instance, "\"2026-12-01T13:30:15.250+03:00 - 2026-12-22T00:00:00Z\""));
 
-        // ... of times, whatever the day they are on: the server's, a picker's, the one a time is read on
+        // ... of times, whatever the day they are on; read, on the one the server has them on, 1 January 1990
         assertEquals("09:00:00.000 - 18:00:00.000", state(GTimeIntervalType.instance, new GIntervalValue(9 * 3_600_000, 18 * 3_600_000)));
         assertEquals("09:00:00.000 - 18:00:00.000", state(GTimeIntervalType.instance, new GIntervalValue(first + 9 * 3_600_000, first + 18 * 3_600_000)));
         assertEquals("10:30:15.250 - 18:00:00.000", state(GTimeIntervalType.instance, read(GTimeIntervalType.instance, "\"10:30:15.250 - 18:00\"")));
+        long day1990 = 631_152_000_000L;
+        assertEquals(new GIntervalValue(day1990 + 9 * 3_600_000, day1990 + 18 * 3_600_000), read(GTimeIntervalType.instance, "\"09:00 - 18:00\""));
     }
     // what the form's state gives for a value (GValueFormat.JSON)
     private static String state(GType type, Serializable value) {

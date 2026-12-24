@@ -126,7 +126,7 @@ A string property whose integration SID is `image` is given as the HTML of the i
 
 Except for `BOOLEAN`, a `NULL` value is converted to `null`.
 
-An interval's bounds are milliseconds since 1970: a bound of an `INTERVAL[ZDATETIME]` is the moment itself, while the other interval classes keep their date and time as those of UTC — `new Date(from).getUTCDate()` is the day an `INTERVAL[DATE]` starts on. [Values passed back to the platform](Form_and_navigator_controllers.md#value-formats).
+An interval's bounds are milliseconds since 1970: a bound of an `INTERVAL[ZDATETIME]` is the moment itself, while the other interval classes keep their date and time as those of UTC — `new Date(from).getUTCDate()` is the day an `INTERVAL[DATE]` starts on, and the times of an `INTERVAL[TIME]` are on 1 January 1990. [Values passed back to the platform](Form_and_navigator_controllers.md#value-formats).
 
 ### Reserved names {#reserved-names}
 

@@ -34,8 +34,10 @@ public class TimeIntervalClass extends IntervalClass<LocalTime> {
         return DataType.TIMEINTERVAL;
     }
 
-    // should correspond ClientTimeIntervalClass, GTimeDTO.toTime
-    private static final LocalDate dateEpoch = LocalDate.of(1970, 1, 1); //date before 1970 year gives a negative number of milliseconds
+    // the day of an interval's times, their milliseconds of the same number of digits on it: an interval is stored as one
+    // number, <from>.<to>, and on 1 January 1970 00:00 - 01:00 and 00:00 - 10:00 are the same, 0.36
+    // should correspond ClientTimeIntervalClass, GTimeDTO.toJsDate, Time.interval[TIME, TIME]
+    private static final LocalDate dateEpoch = LocalDate.of(1990, 1, 1);
     @Override
     protected Long parse(String date) throws ParseException {
         return localDateTimeToUTCEpoch(TimeClass.instance.parseInterval(date).atDate(dateEpoch));

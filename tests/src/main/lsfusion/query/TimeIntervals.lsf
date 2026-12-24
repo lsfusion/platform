@@ -1,0 +1,14 @@
+MODULE TimeIntervals;
+
+REQUIRE TestUtils, Time;
+
+// intervals of different times are different, however round their ends are: an interval is stored as one number,
+// <from>.<to> in milliseconds, and to 01:00 and to 10:00 were the same one, 0.3600000 and 0.36000000
+
+testTimeIntervals 'INTERVAL[TIME] of different times' () {
+    assertFalse(interval(00:00, 01:00) = interval(00:00, 10:00), 'to 01:00 and to 10:00');
+    assertFalse(interval(00:30, 02:00) = interval(00:30, 20:00), 'to 02:00 and to 20:00');
+    assertTrue(interval(09:00, 18:00) = interval(09:00, sumMinutes(17:00, 60)), 'the same times');
+    assertEquals(from(interval(00:00, 10:00)), 00:00, 'from');
+    assertEquals(to(interval(00:00, 10:00)), 10:00, 'to');
+}

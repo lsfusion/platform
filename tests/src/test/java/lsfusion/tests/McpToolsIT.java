@@ -277,6 +277,8 @@ public class McpToolsIT {
             String refusal = error(eval(script, "[\"" + wrong + "\"]"));
             Assert.assertTrue(refusal, refusal.contains("'" + wrong + "' is no interval: it is given by its bounds, '<from> - <to>'"));
         }
+        // ... of times, the one a script makes of them: both have them on the same day
+        Assert.assertEquals("same", value(eval("run(INTERVAL[TIME] p) { RETURN 'same' IF p = interval(09:00, 18:00); }", "[\"09:00 - 18:00\"]")));
     }
 
     // the content of a file is named in a result as in a parameter - text, base64 -, so a file that came out of a call

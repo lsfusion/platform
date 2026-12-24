@@ -105,7 +105,7 @@ Where the clocks of a zone are moved forward, a local time between the old and t
 | `iterate[DATE, INTERVAL[DATE]]`                   | the same enumeration driven by a date interval, taking its `from[INTERVAL[DATE]]` and `to[INTERVAL[DATE]]` bounds                                       |
 | `interval[DATE, DATE]`                            | builds an `INTERVAL[DATE]` from a start and an end date, packing the two endpoints as Unix-millisecond epochs into one numeric value                    |
 | `from[INTERVAL[DATE]]` / `to[INTERVAL[DATE]]`     | the start / end `DATE` unpacked from an `INTERVAL[DATE]`; PG `to_timestamp(...)` on the stored epoch                                                    |
-| `interval[…]` / `from[…]` / `to[…]` for `TIME`, `DATETIME`, `ZDATETIME` | the same build-and-unpack for the matching `INTERVAL[TIME]`, `INTERVAL[DATETIME]`, `INTERVAL[ZDATETIME]` classes                   |
+| `interval[…]` / `from[…]` / `to[…]` for `TIME`, `DATETIME`, `ZDATETIME` | the same build-and-unpack for the matching `INTERVAL[TIME]`, `INTERVAL[DATETIME]`, `INTERVAL[ZDATETIME]` classes; the times of an `INTERVAL[TIME]` are packed as those of 1 January 1990 |
 
 ### Calendar classes and forms
 

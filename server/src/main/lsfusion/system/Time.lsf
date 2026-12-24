@@ -132,8 +132,8 @@ to(INTERVAL[DATE] dateInterval) = [FORMULA DATE PG '(to_timestamp((SPLIT_PART($1
 
 iterate(DATE d, INTERVAL[DATE] i) = iterate(d, from(i), to(i));
 
-// time interval
-interval(TIME timeFrom, TIME timeTo) = [FORMULA INTERVAL[TIME] PG '((EXTRACT (EPOCH FROM $1) * 1000)::bigint  || \'.\' || (EXTRACT (EPOCH FROM $2) * 1000)::bigint)::numeric'](timeFrom AS TIME, timeTo AS TIME);
+// time interval, its times on the day TimeIntervalClass has them on
+interval(TIME timeFrom, TIME timeTo) = [FORMULA INTERVAL[TIME] PG '((EXTRACT (EPOCH FROM DATE \'1990-01-01\' + $1) * 1000)::bigint  || \'.\' || (EXTRACT (EPOCH FROM DATE \'1990-01-01\' + $2) * 1000)::bigint)::numeric'](timeFrom AS TIME, timeTo AS TIME);
 from(INTERVAL[TIME] timeInterval) = [FORMULA TIME PG '(to_timestamp((trunc ($1::NUMERIC) / 1000)) AT TIME ZONE \'UTC\')::time'](timeInterval AS INTERVAL[TIME]);
 to(INTERVAL[TIME] timeInterval) = [FORMULA TIME PG '(to_timestamp((SPLIT_PART($1::TEXT, \'.\', 2)::NUMERIC) / 1000) AT TIME ZONE \'UTC\')::time'](timeInterval AS INTERVAL[TIME]);
 

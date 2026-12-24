@@ -19,10 +19,13 @@ FORM uiGridItems 'Items'
 uiGridMoment 'Moment' = DATA ZDATETIME (UiGridItem);
 uiGridSpan 'Span' = DATA INTERVAL[ZDATETIME] (UiGridItem);
 uiGridSpanStart 'Span start' (UiGridItem i) = from(uiGridSpan(i));
+// an interval of times, and whether it is the script's one of the same times
+uiGridShift 'Shift' = DATA INTERVAL[TIME] (UiGridItem);
+uiGridShiftKind 'Shift kind' (UiGridItem i) = 'day shift' IF uiGridShift(i) = interval(09:00, 18:00);
 
 FORM uiGridSpans 'Spans'
     OBJECTS i = UiGridItem
-    PROPERTIES(i) uiGridName, uiGridMoment, uiGridSpan, uiGridSpanStart
+    PROPERTIES(i) uiGridName, uiGridMoment, uiGridSpan, uiGridSpanStart, uiGridShift, uiGridShiftKind
 ;
 
 // a column of images, whose footer, an image too, the grid draws as it draws the column's cells
@@ -156,6 +159,7 @@ uiGridSeedSpan (STRING[50] name) {
         uiGridName(i) <- name;
         uiGridMoment(i) <- toZDateTime(2026_12_01_10:30:15, 'UTC');
         uiGridSpan(i) <- interval(uiGridMoment(i), uiGridMoment(i));
+        uiGridShift(i) <- interval(10:00, 18:00);
     }
     APPLY;
 }

@@ -105,7 +105,7 @@ title: 'Time'
 | `iterate[DATE, INTERVAL[DATE]]`                   | та же развёртка по интервалу дат, по его границам `from[INTERVAL[DATE]]` и `to[INTERVAL[DATE]]`                                                          |
 | `interval[DATE, DATE]`                            | собирает `INTERVAL[DATE]` из начальной и конечной даты, упаковывая обе границы как Unix-эпохи в миллисекундах в одно числовое значение                   |
 | `from[INTERVAL[DATE]]` / `to[INTERVAL[DATE]]`     | начальная / конечная `DATE`, распакованная из `INTERVAL[DATE]`; PG `to_timestamp(...)` над хранимой эпохой                                               |
-| `interval[…]` / `from[…]` / `to[…]` для `TIME`, `DATETIME`, `ZDATETIME` | та же упаковка и распаковка для соответствующих классов `INTERVAL[TIME]`, `INTERVAL[DATETIME]`, `INTERVAL[ZDATETIME]`               |
+| `interval[…]` / `from[…]` / `to[…]` для `TIME`, `DATETIME`, `ZDATETIME` | та же упаковка и распаковка для соответствующих классов `INTERVAL[TIME]`, `INTERVAL[DATETIME]`, `INTERVAL[ZDATETIME]`; время в `INTERVAL[TIME]` упаковывается как время 1 января 1990 года |
 
 ### Календарные классы и формы
 

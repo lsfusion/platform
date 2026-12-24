@@ -58,6 +58,21 @@ public class UiGridIT extends UiTest {
         close(form);
     }
 
+    // an interval of times typed is the one a script makes of the same times: it kept the day it was typed on
+    @Test
+    public void anIntervalOfTimesHasNoDayOfItsOwn() throws Exception {
+        String name = "Item " + System.nanoTime();
+        exec("UiGrid.uiGridSeedSpan", name);
+
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridSpans");
+        Locator row = row(form, "uiGridName(i)", name), shift = row.locator(cellSelector("uiGridShift(i)"));
+        assertThat(shift).containsText("10:00");
+        edit(shift, shift.innerText().replace("10:00", "09:00"));
+        assertThat(row.locator(cellSelector("uiGridShiftKind(i)"))).hasText("day shift");
+        form.locator("button[lsfusion-container='PROPERTY(formCancel())']").click();
+        close(form);
+    }
+
     // the footer of a column of images is an image too, which the grid draws as it draws the cells: the server sent it as
     // TRUE, which the grid's image renderer threw on - the footer stayed empty, and the form no longer closed
     @Test
