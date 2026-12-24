@@ -35,7 +35,7 @@ All code:
 - **X1** No magic: a special case shows why it is there, or goes.
 - **X2** No code for what cannot happen: no guards, no shims for unreleased changes, no dead code; assertions are not
   caught.
-- **X3** Refuse rather than half-support.
+- **X3** Refuse rather than half-support; what somebody can want is not refused.
 - **X4** The smallest solution: no optimization without a shown need; a minor feature yields to the structure.
 - **X5** The main case keeps its shape: a rare case is added to it.
 - **C1** Abstract bases for families of kinds; what siblings share lives once.
@@ -354,7 +354,13 @@ is found first, once the precedence the platform defines (the namespaces a modul
 order) has been applied. Where support is cheap, support it; otherwise a refusal is the first step, and support comes
 later in a change of its own.
 
-*Why:* a refusal keeps the contract narrow and the code simple; a half-support is a behaviour nobody specified.
+What the language allows is refused only where it is wrong whatever its author meant: it has no meaning at all (a
+comparison with the `NULL` literal, which never holds), or fails or gives a wrong result in every case. Code that somebody
+can want is not refused, however unusual it is and however often it is written by mistake: a likely mistake is met by the
+documentation, or by a message where the code fails.
+
+*Why:* a refusal keeps the contract narrow and the code simple; a half-support is a behaviour nobody specified. A refusal
+of code with a meaning takes that meaning away from those who want it, and makes a rule of the language depend on a guess.
 
 *Example:* `6f705ff3f2` — a React view drawing the rows of a group in a pivot, map or calendar view silently got
 none; the form is now refused as it is built, the message naming the group, the container and the ways out.
