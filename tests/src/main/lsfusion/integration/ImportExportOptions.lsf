@@ -287,6 +287,24 @@ testIeoXmlAttrNoRows 'EXPORT XML ATTR with no parameters writes the columns to t
     assertTrue(resultString() LIKE '%<export name="Мінск" code="MSQ"%', 'the attributes of the root: ' + resultString());
 }
 
+// the :escapeInnerXML postfix stayed on the name of an attribute, which was then written as escapeInnerXML of a namespace c
+testIeoXmlAttrEscapeInnerXml 'EXPORT XML ATTR FROM takes the :escapeInnerXML postfix off the name of an attribute' () {
+    EXPORT XML ATTR FROM 'c:escapeInnerXML' = '<b>1</b>';
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<export c="&lt;b&gt;1&lt;/b&gt;"%', 'the name of the attribute: ' + resultString());
+}
+
+FORM ieoEscaped
+    PROPERTIES tag = '<b>1</b>' EXTID 'c:escapeInnerXML', attribute = '<b>1</b>' EXTID 'c:escapeInnerXML' ATTR
+;
+
+testIeoFormXmlEscapeInnerXml 'EXPORT XML of a form takes the :escapeInnerXML postfix off the name of a tag and of an attribute' () {
+    EXPORT ieoEscaped XML;
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<c>&lt;b&gt;1&lt;/b&gt;</c>%', 'the name of the tag: ' + resultString());
+    assertTrue(resultString() LIKE '%<ieoEscaped c="&lt;b&gt;1&lt;/b&gt;"%', 'the name of the attribute: ' + resultString());
+}
+
 CLASS IeoCity;
 ieoCityName = DATA STRING (IeoCity);
 ieoCityCode = DATA STRING (IeoCity);

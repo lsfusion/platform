@@ -343,18 +343,17 @@ public class XMLNode implements Node<XMLNode> {
     }
 
     public void addValue(XMLNode node, String key, boolean attr, Object value, Type type) {
+        boolean escapeInnerXML = false;
+        String escapeInnerXMLKey = ":escapeInnerXML";
+        if(key.endsWith(escapeInnerXMLKey)) {
+            escapeInnerXML = true;
+            key = key.substring(0, key.lastIndexOf(escapeInnerXMLKey));
+        }
+
         String stringValue = value == null ? "" : type.formatXML(value);
         if(attr) {
             addXMLAttributeValue(node.element, key, stringValue);
         } else {
-
-            boolean escapeInnerXML = false;
-            String escapeInnerXMLKey = ":escapeInnerXML";
-            if(key.endsWith(escapeInnerXMLKey)) {
-                escapeInnerXML = true;
-                key = key.substring(0, key.lastIndexOf(escapeInnerXMLKey));
-            }
-
             addXMLChild(node.element, key, parseObject(stringValue, escapeInnerXML));
         }
     }
