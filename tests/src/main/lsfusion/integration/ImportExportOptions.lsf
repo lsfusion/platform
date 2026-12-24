@@ -228,6 +228,36 @@ testIeoFormXmlPrefixedRoot 'IMPORT XML reads a group with no prefix under a root
     ieoAssertAmounts('7', 'a file with a default namespace');
 }
 
+GROUP ieoItem EXTID 'x=http://example.com/item:item';
+ieoItemCode = DATA LOCAL STRING ();
+
+FORM ieoItemNoNamespace
+    PROPERTIES() ieoItemCode IN ieoItem EXTID 'code' ATTR, ieoAmount IN ieoItem EXTID 'amount'
+;
+
+FORM ieoItemDefaultNamespace
+    FORMEXTID 'http://example.com/ieo:doc'
+    PROPERTIES() ieoItemCode IN ieoItem EXTID 'code' ATTR, ieoAmount IN ieoItem EXTID 'amount'
+;
+
+// an attribute with no prefix of a tag that has one hid the default namespace from the tags inside: IMPORT did not find
+// them in the file, EXPORT wrote them with xmlns=""
+testIeoFormXmlImportUnderAttr 'IMPORT XML takes the default namespace inside a tag with a prefix and an attribute' () {
+    stringToFile('<doc xmlns="http://example.com/ieo" xmlns:x="http://example.com/item"><x:item code="A"><amount>5</amount></x:item></doc>');
+    IMPORT ieoItemNoNamespace XML FROM resultFile();
+    ieoAssertAmounts('5', 'a tag with an attribute');
+    assertEquals(ieoItemCode(), 'A', 'the attribute');
+}
+
+testIeoFormXmlExportUnderAttr 'EXPORT XML keeps the default namespace inside a tag with a prefix and an attribute' () {
+    ieoItemCode() <- 'A';
+    ieoAmount() <- 5;
+    EXPORT ieoItemDefaultNamespace XML;
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<doc xmlns="http://example.com/ieo"%', 'the default namespace of the form: ' + resultString());
+    assertTrue(resultString() LIKE '% code="A"><amount>5</amount></x:item>%', 'the tag beside the attribute: ' + resultString());
+}
+
 ieoAtOnceFailure = DATA LOCAL STRING ();
 ieoImportAtOnce INTERNAL 'lsfusion.tests.ImportXmlFormAtOnceAction' ();
 

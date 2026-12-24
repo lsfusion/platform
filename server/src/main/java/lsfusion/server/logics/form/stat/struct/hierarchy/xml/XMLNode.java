@@ -112,12 +112,11 @@ public class XMLNode implements Node<XMLNode> {
         if(nsName == null) {
             Namespace defaultNamespace;
             if (inheritNamespace) {
-                // an element outside any default namespace answers NO_NAMESPACE, not null : the form declares none, so the document's one is taken
-                if(namespaceElement != null && (defaultNamespace = namespaceElement.getNamespace("")) != null && defaultNamespace != Namespace.NO_NAMESPACE)
+                // NO_NAMESPACE : the form declares none, so the document's one is taken
+                if(namespaceElement != null && (defaultNamespace = getDefaultNamespace(namespaceElement)) != Namespace.NO_NAMESPACE)
                     return defaultNamespace;
 
-                if ((defaultNamespace = element.getNamespace("")) != null)
-                    return defaultNamespace;
+                return getDefaultNamespace(element);
             }
 
             return Namespace.NO_NAMESPACE;
@@ -142,6 +141,18 @@ public class XMLNode implements Node<XMLNode> {
             return null;
 
         return Namespace.getNamespace(nsName, "http://www.w3.org/" + nsName);
+    }
+
+    // element.getNamespace("") asks the attributes too, and one with no prefix answers NO_NAMESPACE whatever the default namespace is
+    private static Namespace getDefaultNamespace(Element element) {
+        for(; element != null; element = element.getParentElement()) {
+            if(element.getNamespacePrefix().isEmpty())
+                return element.getNamespace();
+            for(Namespace namespace : element.getAdditionalNamespaces())
+                if(namespace.getPrefix().isEmpty())
+                    return namespace;
+        }
+        return Namespace.NO_NAMESPACE;
     }
 
     @Override
