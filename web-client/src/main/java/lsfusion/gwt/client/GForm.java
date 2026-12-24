@@ -183,12 +183,12 @@ public class GForm implements Serializable, GFormObjects {
     }
 
     // the single object group a BARE integration name is drawn on, or null when it is drawn on several, on none, or at
-    // the form level: what a classic call naming a property without its group is told to name it with
+    // the form level: the group of a property a call of the form's controller names without one
     public GGroupObject getSingleDrawnGroup(String integrationSID) {
         GGroupObject found = null;
         for (GPropertyDraw property : propertyDraws)
-            if (integrationSID.equals(property.integrationSID) && property.groupObject != null) {
-                if (found != null && found != property.groupObject)
+            if (integrationSID.equals(property.integrationSID)) {
+                if (property.groupObject == null || found != null && found != property.groupObject)
                     return null;
                 found = property.groupObject;
             }

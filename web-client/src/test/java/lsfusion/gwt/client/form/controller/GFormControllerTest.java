@@ -2009,10 +2009,13 @@ public class GFormControllerTest extends GWTTestCase {
         call(form, "changeProperty", parse("{\"property\": \"items.perKind\", \"column\": 8}"), parse("\"2\""), parse("5"));
         call(form, "changeProperty", parse("{\"property\": \"items.perKind\", \"column\": {\"kinds\": 7}}"), parse("6"));
         call(form, "changeProperty", parse("{\"property\": \"items.limit\", \"column\": \"8\"}"), parse("9"));
-        assertEquals(3, edits.actions.size());
+        // ... and by its name alone, its row and column as with its group's
+        call(form, "changeProperty", parse("{\"property\": \"perKind\", \"column\": 8}"), parse("\"2\""), parse("4"));
+        assertEquals(4, edits.actions.size());
         assertCellChange(edits.actions.get(0), filters.perKind, GGroupObjectValue.getFullKey(two, eight), 5);
         assertCellChange(edits.actions.get(1), filters.perKind, GGroupObjectValue.getFullKey(one, seven), 6);
         assertCellChange(edits.actions.get(2), filters.limit, GGroupObjectValue.getFullKey(one, eight), 9);
+        assertCellChange(edits.actions.get(3), filters.perKind, GGroupObjectValue.getFullKey(two, eight), 4);
 
         String prefix = "controller.form.changeProperty('items.perKind'): ";
         assertEquals(prefix + "'perKind' is grouped in columns: name the column - one of its entry's `columns`, its objects handle,"
@@ -2026,7 +2029,7 @@ public class GFormControllerTest extends GWTTestCase {
                 refusalOf(() -> call(form, "changeProperty", parse("{\"property\": \"items.price\", \"column\": 7}"), parse("\"2\""), parse("5"))));
         assertEquals("controller.form.changeProperty(): takes the name of a property, as a string, or {property, column}",
                 refusalOf(() -> call(form, "changeProperty", parse("7"), parse("5"))));
-        assertEquals(3, edits.actions.size()); // none of them sent
+        assertEquals(4, edits.actions.size()); // none of them sent
     }
     // ... a cell's change, as a change of its value sends it: the property, its cell's full key, the value pushed
     private static void assertCellChange(Action<?> action, GPropertyDraw property, GGroupObjectValue fullKey, int value) {

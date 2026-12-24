@@ -192,7 +192,7 @@ FORM order 'Order'
 | `changeOrders(table, order)` / `changeOrders(table, orders)` | [`<table>.orders.change(…)`](React_trees_sortings_selection.md#orders-change) — массив заменяет только те сортировки, которые представление может перечислить, в порядке приоритета внутри каждой группы | SID списочной группы или имя дерева |
 | `resetOrders(table)` | снимает все пользовательские сортировки, в том числе те, которые представление не может перечислить. Возвращает `Promise` запроса | SID списочной группы или имя дерева |
 | `changeFilters(table, condition)` / `changeFilters(table, conditions)` | `<table>.filters.change(…)` ([пользовательские фильтры](React_filters_and_toolbar.md#filters)) | SID списочной группы или имя дерева |
-| `changeFilter(property, value[, options])` | `<group>.filter.<property>.change(value[, options])` — условие [фильтра свойства](React_filters_and_toolbar.md#property-filters) | `'<group>.<property>'` |
+| `changeFilter(property, value[, options])` | `<group>.filter.<property>.change(value[, options])` — условие [фильтра свойства](React_filters_and_toolbar.md#property-filters) | `'<group>.<property>'` или `'<property>'`, если такое свойство есть только у одной группы |
 | `addFilter(table)` / `applyFilters(table)` / `resetFilters(table)` | `addFilter()` / `applyFilters()` / `resetFilters()` [управляющих элементов фильтров](React_filters_and_toolbar.md#filter-controls) | SID списочной группы или имя дерева |
 | `changeFilterControlsVisible(table, shown)` | `filterControlsVisible.change(shown)` [тулбара](React_filters_and_toolbar.md#toolbar) | SID списочной группы или имя дерева |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | имя группы фильтров |
@@ -200,8 +200,10 @@ FORM order 'Order'
 | `getStatistics(group, type[, property[, column]])` | [`<group>.getStatistics(type[, property[, column]])`](React_filters_and_toolbar.md#toolbar) — `Promise` | SID списочной группы |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | SID списочной группы |
 | `export(table)` | `<table>.export()` | SID списочной группы или имя дерева |
-| `changeProperty(property[, row][, value])` | [классический `changeProperty`](Render_functions.md#controller-methods), аргументы читаются так же: значение задаётся или запускается событие изменения — на текущем объекте или на переданной строке. | `'<group>.<property>'`, свойство пустой группы — по его имени |
+| `changeProperty(property[, row][, value])` | [классический `changeProperty`](Render_functions.md#controller-methods), аргументы читаются так же: значение задаётся или запускается событие изменения — на текущем объекте или на переданной строке. | `'<group>.<property>'`, свойство пустой группы — по его имени. Имя без группы, которого у пустой группы нет, — это имя свойства единственной группы объектов, у которой оно есть |
 | `getValues(name, value[, {row, mode, count, column}])` | `<group>.<property>.getValues(value[, options])`, [список подсказок](#looking-up-values) — `Promise`. [Строка](#row-identity-contract) принадлежит указанной группе | то же |
+
+Имя без группы, которое есть у нескольких групп объектов, но не у пустой группы, отклоняется. Имя с точкой всегда читается как имя с группой. Форму может расширить другой модуль: если свойство с тем же именем добавлено во вторую группу объектов, вызов по этому имени отклоняется, а если в пустую группу — он относится уже к нему.
 
 `changeFilter` отклоняется, если дизайн удаляет компонент `FILTER` свойства или содержащий его контейнер. Через `changeFilters` по-прежнему можно задать условие на это свойство.
 

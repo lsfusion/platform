@@ -4502,14 +4502,16 @@ public class GReactFormData {
         return filterGroup;
     }
     // ... a property's FILTER, by the property's name as a <Platform> names it, its group's and its own: the group's one
-    // property of that name (readGroupProperty), whose FILTER its table's user filters keep - none where the property
-    // has none, a condition on it being the table's (changeFilters), or where its group has no table
+    // property of that name (readGroupProperty) - or by its own alone (readFormProperty) -, whose FILTER its table's user
+    // filters keep - none where the property has none, a condition on it being the table's (changeFilters), or where its
+    // group has no table
     private GFilter readFilter(String errorPrefix, String name) {
         if (name == null)
             throw refusal(errorPrefix + "takes the name of a property, its group's and its own, as a string");
-        GPropertyDraw property = readGroupProperty(errorPrefix, form.groupObjects, name, "");
+        GPropertyDraw property = name.contains(".") ? readGroupProperty(errorPrefix, form.groupObjects, name, "")
+                : readFormProperty(form, errorPrefix, name);
         GGroupObject group = property.groupObject;
-        if (!group.viewType.isList())
+        if (group == null || !group.viewType.isList())
             throw refusal(errorPrefix + "'" + name + "' has no FILTER to change: its group is not in LIST view, so it has"
                     + " no user filters");
         GGridProperty table = group.getDrawComponent();
@@ -5361,27 +5363,26 @@ public class GReactFormData {
     }
     // a property named as the CLASSIC changeProperty names one - the grid view's, which names the whole form (#1655),
     // the form's controller's -: "groupSID.integrationSID" for a property of an object group, a bare integration SID
-    // for one of the empty group, as a view has it everywhere (getName) - so the name alone says the group, and neither
-    // the row passed nor the rest of the form is asked. A qualified name splits at its LAST dot so a group of
+    // for one of the empty group, as a view has it everywhere (getName) - or, where the empty group has none, for that
+    // of the one object group that has (GForm.getSingleDrawnGroup) - so the name alone says the group, and the row
+    // passed is not asked. A qualified name splits at its LAST dot so a group of
     // several objects can be named by its SID (`OBJECTS d = X, t = Y` is `d.t`). Unlike readGroupProperty, this
     // reads only the part after that dot as the property's integration SID. Every author mistake is
-    // refused: an unknown group, a name drawn twice on its group (readOneProperty), a missing property - a bare name
-    // an object group draws is told to take its group
+    // refused: an unknown group, a name drawn twice on its group (readOneProperty), a missing property, a bare name
+    // several object groups draw
     public static GPropertyDraw readFormProperty(GForm form, String errorPrefix, String name) {
         if (name == null)
             throw refusal(errorPrefix + "takes the name of a property, as a string");
         int dot = name.lastIndexOf('.');
-        GGroupObject group = dot > 0 ? readGroup(form, errorPrefix, name.substring(0, dot)) : null;
+        GGroupObject group = dot > 0 ? readGroup(form, errorPrefix, name.substring(0, dot)) : form.getSingleDrawnGroup(name);
         String integrationSID = dot > 0 ? name.substring(dot + 1) : name;
         GPropertyDraw property = readOneProperty(form, errorPrefix, group, integrationSID);
         if (property == null) {
             if (group != null)
                 throw refusal(errorPrefix + "property '" + integrationSID + "' is not drawn on group '" + group.getSID() + "'"
                         + drawnLikeSuffix(form, group, integrationSID, GReactFormData::getName));
-            GGroupObject drawnOn = form.getSingleDrawnGroup(name); // a bare name a group draws: say how to name it
-            String groupSID = drawnOn != null ? drawnOn.getSID() : "<group>";
-            throw refusal(errorPrefix + "'" + name + "' names no property of the form level; a property of an"
-                    + " object group is named with its group, '" + groupSID + "." + name + "'");
+            throw refusal(errorPrefix + "'" + name + "' names no property of the form level, nor of one object group alone:"
+                    + " a property several groups have is named with its group, '<group>." + name + "'");
         }
         return property;
     }

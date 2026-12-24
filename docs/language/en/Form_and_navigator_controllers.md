@@ -192,7 +192,7 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `changeOrders(table, order)` / `changeOrders(table, orders)` | [`<table>.orders.change(…)`](React_trees_sortings_selection.md#orders-change) — an array replaces only the sortings the view can list, in priority order within each group | a list group's SID, or a tree's name |
 | `resetOrders(table)` | remove all user sortings, including those the view cannot list. Returns the request's `Promise` | a list group's SID, or a tree's name |
 | `changeFilters(table, condition)` / `changeFilters(table, conditions)` | `<table>.filters.change(…)` ([user filters](React_filters_and_toolbar.md#filters)) | a list group's SID, or a tree's name |
-| `changeFilter(property, value[, options])` | `<group>.filter.<property>.change(value[, options])` — the condition of the property's [filter](React_filters_and_toolbar.md#property-filters) | `'<group>.<property>'` |
+| `changeFilter(property, value[, options])` | `<group>.filter.<property>.change(value[, options])` — the condition of the property's [filter](React_filters_and_toolbar.md#property-filters) | `'<group>.<property>'`, or `'<property>'` where one group alone has it |
 | `addFilter(table)` / `applyFilters(table)` / `resetFilters(table)` | the [filter controls](React_filters_and_toolbar.md#filter-controls)' `addFilter()` / `applyFilters()` / `resetFilters()` | a list group's SID, or a tree's name |
 | `changeFilterControlsVisible(table, shown)` | the [toolbar](React_filters_and_toolbar.md#toolbar)'s `filterControlsVisible.change(shown)` | a list group's SID, or a tree's name |
 | `changeFilterGroup(filterGroup, index)` | `<group>.<filterGroup>.change(index)` | the filter group's name |
@@ -200,8 +200,10 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `getStatistics(group, type[, property[, column]])` | [`<group>.getStatistics(type[, property[, column]])`](React_filters_and_toolbar.md#toolbar) — a `Promise` | a list group's SID |
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | a list group's SID |
 | `export(table)` | `<table>.export()` | a list group's SID, or a tree's name |
-| `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given. | `'<group>.<property>'`, a property of the empty group by its name |
+| `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given. | `'<group>.<property>'`, a property of the empty group by its name. A name with no group that the empty group does not have is that of the one object group that has it |
 | `getValues(name, value[, {row, mode, count, column}])` | `<group>.<property>.getValues(value[, options])`, the [suggestion list](#looking-up-values) — a `Promise`. The [row](#row-identity-contract) belongs to the named group | the same |
+
+A name with no group that several object groups have, and the empty group does not, is refused. A name with a dot is always read as one with its group. Another module can extend the form: a property of the same name added to a second object group makes a call by that name refused, and one added to the empty group is the one the call then names.
 
 `changeFilter` is refused if the design removes the property's `FILTER` component or a container holding it. `changeFilters` can still state a condition on that property.
 

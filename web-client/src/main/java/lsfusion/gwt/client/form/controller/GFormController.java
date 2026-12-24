@@ -865,8 +865,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             throw refusal(controllerPrefix(surface) + "that row is not a row of '" + group.getSID() + "'");
         return objectKey;
     }
-    // ... and the row a property a classic name names is given: one of its group, the one its name's prefix names - a
-    // bare name names a property of the form level, which has no rows, so a row given with it is a mistake
+    // ... and the row a property a classic name names is given: one of its group (GReactFormData.readFormProperty) - a
+    // property of the form level has no rows, so a row given with its name is a mistake
     private GGroupObjectValue resolveClassicObject(String surface, GPropertyDraw property, JavaScriptObject objectOrKey) {
         if (GwtClientUtils.isUndefinedOrNull(objectOrKey)) // no row given, the current one - nothing for the name to settle
             return GGroupObjectValue.EMPTY;

@@ -200,19 +200,19 @@ public class UiReactProjectionIT extends UiTest {
         close(form);
     }
 
-    // the classic custom view's changeProperty names a property of the whole form by the name alone, as a React view
-    // names it - with its group, or bare for the form level: a bare name an object group draws is refused with the name
-    // to use, a name of the form level given a row, an unknown group, a name drawn twice and a row of another group are
-    // refused, saying why; a property of another group, one of the form level and the view's own column given a row go
-    // through
+    // the classic custom view's changeProperty names a property of the whole form by the name alone: with its group, or
+    // bare for one of the form level, or of the one object group that has it. A bare name nothing has, a name of the form
+    // level given a row, an unknown group, a name drawn twice and a row of another group are refused, saying why; a
+    // property of another group, with its group and without, one of the form level and the view's own column given a row
+    // go through
     @Test
     public void theClassicChangePropertyNamesAPropertyOfTheWholeForm() throws Exception {
         String[] items = seed();
         Locator form = open("UiReactProjection.uiRpj", "UiReactProjection.uiRpjClassic");
         Locator cards = form.locator(".ui-rpj-card");
         assertThat(cards).hasText(new String[] {items[0] + "|10", items[1] + "|20"});
-        assertRefused("changeProperty('note', null, 'x')", "controller.changeProperty('note'): 'note' names no property of"
-                + " the form level; a property of an object group is named with its group, 'c.note'");
+        assertRefused("changeProperty('nope', null, 'x')", "controller.changeProperty('nope'): 'nope' names no property of"
+                + " the form level, nor of one object group alone: a property several groups have is named with its group, '<group>.nope'");
         String formLevel = "controller.changeProperty('fnote'): 'fnote' names a property of the form level, which has no"
                 + " rows: a property of an object group is named with its group, '<group>.fnote'";
         assertRefused("changeProperty('fnote', list[0], 'x')", formLevel);
@@ -221,9 +221,12 @@ public class UiReactProjectionIT extends UiTest {
         assertRefused("changeProperty('twice', null, 'x')", "controller.changeProperty('twice'): 'twice' is drawn more than"
                 + " once on the form level, so this name does not say which of them is meant; give them explicit EXTIDs");
         assertRefused("changeProperty('c.note', list[0], 'x')", "controller.changeProperty('c.note'): that row is not a row of 'c'");
+        assertRefused("changeProperty('note', list[0], 'x')", "controller.changeProperty('note'): that row is not a row of 'c'");
 
         String note = "panel " + items[0], formNote = "form " + items[0];
-        classic("changeProperty('c.note', null, '" + note + "')");
+        classic("changeProperty('c.note', null, 'x')");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(note)'] input")).hasValue("x");
+        classic("changeProperty('note', null, '" + note + "')");
         assertThat(form.locator("[lsfusion-container='PROPERTY(note)'] input")).hasValue(note);
         classic("changeProperty('fnote', null, '" + formNote + "')");
         assertThat(form.locator("[lsfusion-container='PROPERTY(fnote)'] input")).hasValue(formNote);

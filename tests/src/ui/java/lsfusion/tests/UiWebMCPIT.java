@@ -572,6 +572,26 @@ public class UiWebMCPIT extends UiTest {
     private static final String COUNT = "{\"group\":\"i\",\"type\":\"count\"}";
     private static final String ROWS = "answer => answer.result.rows";
 
+    // a name without its group names what it can mean alone: the form level's property of that name, else that of the one
+    // group that has it, in the row the call names too; one that two groups have is refused
+    @Test
+    public void aNameWithoutItsGroupIsOfTheOnePropertyItNames() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPNames");
+        select(cell(form, "name", "b"));
+        String c = row(form, "name", "c").getAttribute("lsfusion-row");
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"size\",\"row\":\"" + c + "\",\"value\":31}"));
+        assertThat(row(form, "name", "c").locator("td[lsfusion-container='PROPERTY(size)']")).hasText("31");
+        assertThat(row(form, "name", "b").locator("td[lsfusion-container='PROPERTY(size)']")).hasText("20");
+
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"note\",\"value\":\"noted\"}"));
+        assertThat(form.locator("[lsfusion-container='PROPERTY(note)'] input")).hasValue("noted");
+
+        String several = callForm("changeProperty", "{\"property\":\"name\",\"value\":\"d\"}");
+        assertTrue(several, several.contains("'name' names no property of the form level, nor of one object group alone: a property several groups have is named with its group, '<group>.name'"));
+    }
+
     // a method of the form the user is in
     private String callForm(String method, String args) {
         return call(CLIENT_TOOL, formMethod(method, args));
@@ -684,6 +704,16 @@ public class UiWebMCPIT extends UiTest {
         Locator note = form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input");
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"i.touch\"}"));
         assertThat(note).hasValue("touched b");
+        // ... named without its group, as the state names it inside the group: that of the one group that draws one of
+        // that name - in the other calls that take a property alone too -, where none does refused as before
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"quantity\",\"value\":22}"));
+        assertThat(row.locator("td[lsfusion-container='PROPERTY(quantity)']")).hasText("22");
+        assertEquals("a", call(CLIENT_TOOL, formMethod("getValues", "{\"property\":\"name\",\"value\":\"a\",\"options\":{\"mode\":\"values\"}}"),
+                "answer => answer.result.map(value => value.rawString).join()"));
+        String noFilter = callForm("changeFilter", "{\"property\":\"name\",\"value\":\"c\"}");
+        assertTrue(noFilter, noFilter.contains("'name' has no FILTER"));
+        String unknown = callForm("changeProperty", "{\"property\":\"noSuch\",\"value\":1}");
+        assertTrue(unknown, unknown.contains("'noSuch' names no property of the form level, nor of one object group alone: a property several groups have is named with its group, '<group>.noSuch'"));
         // ... and one of no group, set and set to none
         assertEquals("{}", callForm("changeProperty", "{\"property\":\"uiWebMCPNote\",\"value\":\"noted\"}"));
         assertThat(note).hasValue("noted");

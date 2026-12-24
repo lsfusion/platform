@@ -113,6 +113,15 @@ DESIGN uiWebMCPItems {
     PROPERTY(quantity) { notNull = TRUE; }
 }
 
+// names that are one property's and names that several have: `size` in one group, `name` in two, `note` at the form level too
+FORM uiWebMCPNames 'WebMCP names'
+    PROPERTIES() note = uiWebMCPNote
+    OBJECTS i = UiWebMCPItem
+    PROPERTIES(i) name = uiWebMCPName, size = uiWebMCPQuantity, itemNote = uiWebMCPName EXTID 'note'
+    OBJECTS r = UiWebMCPItem
+    PROPERTIES(r) rowName = uiWebMCPName EXTID 'name'
+;
+
 // a question asked once the action that set the note to this is done, in its request: a local event of the change,
 // which the form runs as it shows what the action changed
 WHEN LOCAL FORMS uiWebMCPItems uiWebMCPNote() = 'asks after' DO
@@ -312,6 +321,7 @@ NAVIGATOR {
         NEW uiWebMCPClosing;
         NEW uiWebMCPOrders;
         NEW uiWebMCPItem;
+        NEW uiWebMCPNames;
         NEW uiWebMCPChrome;
         NEW uiWebMCPTabList;
         NEW uiWebMCPSlowOpen;

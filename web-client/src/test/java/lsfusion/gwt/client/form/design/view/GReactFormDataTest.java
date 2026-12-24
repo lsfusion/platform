@@ -6323,6 +6323,38 @@ public class GReactFormDataTest extends GWTTestCase {
         return [{row: row}, {row: row.objects}, {row: row.key}, {row: String(row.key)}];
     }-*/;
 
+    // a property the form's controller is given by its name alone, with no group: the form level's of that name, else that
+    // of the one object group that has one - its row, given beside it, a row of that group -; a name that several groups
+    // have, none of them the form level, or that none has is refused, saying how to name it
+    public void testTheFormsControllerTakesANameWithoutItsGroup() {
+        Fixture f = new Fixture(fixture -> {
+            fixture.addOuter();
+            fixture.property(54, "quantity", fixture.outer, true, fixture.form.mainContainer);
+            fixture.property(55, "single", fixture.outer, true, fixture.form.mainContainer);
+            fixture.property(56, "twice", fixture.outer, true, fixture.form.mainContainer);
+            fixture.property(57, "twice", fixture.outer, true, fixture.form.mainContainer);
+            fixture.filterIn(fixture.c, fixture.price);
+        });
+        JavaScriptObject form = field(f.sa.controller, "form"), rowKey = at(rowOptions(f.row("2")), 2);
+        call(form, "getValues", "price", "ab", rowKey);
+        assertEquals("lookup form.getValues('price') price@2 ab objects 0", lastOf(f.lookups));
+        assertRefusal("controller.form.getValues('single'): 'single' names a property of the form level, which has no rows",
+                refusedWith(form, "getValues", "single", "ab", rowKey));
+        call(form, "changeFilter", "price", 4.0, parse("{\"compare\": \">\"}"));
+        assertEquals("changeFilters items price>", lastOf(f.filtersCalls));
+
+        for (String method : Arrays.asList("getValues", "changeFilter")) {
+            for (String name : Arrays.asList("quantity", "nope"))
+                assertRefusal("controller.form." + method + "('" + name + "'): '" + name + "' names no property of the form level, nor of one"
+                        + " object group alone: a property several groups have is named with its group, '<group>." + name + "'",
+                        refusedWith(form, method, name, "4", null));
+            assertRefusal("controller.form." + method + "('twice'): 'twice' is drawn more than once on group 'outer'", refusedWith(form, method, "twice", "4", null));
+        }
+        assertRefusal("controller.form.changeFilter('single'): 'single' has no FILTER to change", refusedWith(form, "changeFilter", "single", 1.0));
+        assertEquals(1, f.lookups.size());
+        assertEquals(1, f.filtersCalls.size());
+    }
+
     // the form's controller asks for the same by the property's name - as the classic changeProperty names one: a
     // property of an object group with its group's name, one of the form level bare -, the row as its methods take one:
     // a data row, its objects handle or its key - looked up among the group's rows, refused where it names none -, of
@@ -6345,8 +6377,6 @@ public class GReactFormDataTest extends GWTTestCase {
                 refusedWith(form, "getValues", "items.price", "ab", parse("{\"row\": \"9\"}")));
         assertRefusal("controller.form.getValues('single'): 'single' names a property of the form level, which has no rows",
                 refusedWith(form, "getValues", "single", "ab", at(options, 0)));
-        assertRefusal("controller.form.getValues('price'): 'price' names no property of the form level; a property of an object group is"
-                + " named with its group, 'items.price'", refusedWith(form, "getValues", "price", "ab", null));
         assertRefusal("controller.form.getValues('nope.price'): unknown object group 'nope'", refusedWith(form, "getValues", "nope.price", "ab", null));
         assertRefusal("controller.form.getValues('items.nope'): property 'nope' is not drawn on group 'items'", refusedWith(form, "getValues", "items.nope", "ab", null));
         // ... with the names like it the group draws: one in another case
@@ -8649,9 +8679,8 @@ public class GReactFormDataTest extends GWTTestCase {
     }
 
     // ... and names that reach no user filters are refused, saying why, nothing written: a FILTER's property - unknown,
-    // with no FILTER the table's user filters keep (the design removes quantity's), named with no group's name -, a
-    // table as changeOrders names one; and the add and the controls' showing where the platform makes no filter input
-    // controller to give them to
+    // with no FILTER the table's user filters keep (the design removes quantity's) -, a table as changeOrders names one;
+    // and the add and the controls' showing where the platform makes no filter input controller to give them to
     public void testTheFormsControllerRefusesWhatItsFilterNamesDoNotReach() {
         Fixture f = new Fixture(fixture -> {
             fixture.filterIn(fixture.c, fixture.price);
@@ -8665,7 +8694,6 @@ public class GReactFormDataTest extends GWTTestCase {
                 refusedWith(form, "changeFilter", "items.PRICE", 1.0));
         assertRefusal("controller.form.changeFilter('items.quantity'): 'items.quantity' has no FILTER: a condition on it is stated as the"
                 + " table's, through changeFilters", refusedWith(form, "changeFilter", "items.quantity", 1.0));
-        assertRefusal("controller.form.changeFilter('price'): 'price' names no property of a group", refusedWith(form, "changeFilter", "price", 1.0));
         assertRefusal("controller.form.changeFilter(): takes the name of a property", refusedWith(form, "changeFilter", 1.0, 1.0));
         assertRefusal("controller.form.changeFilter('items.price'): unknown field 'nope'", refusedWith(form, "changeFilter", "items.price", 1.0, parse("{\"nope\": 1}")));
         assertRefusal("controller.form.changeFilters('nope'): unknown object group or tree 'nope'", refusedWith(form, "changeFilters", "nope", parse("[]")));
