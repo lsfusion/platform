@@ -54,7 +54,7 @@ Properties on the form have a large number of display settings in various [views
 
 For each form, the developer can create *filters* which will limit the list of object collections available for viewing/selection on the form.
 
-To define a filter, you must specify a property that will be used as a filter condition. The filter will be applied to the table of the object group that is the last for the set of objects which this property takes as input (i.e., similar to the definition of the property *display group*). In this case, only those object collections (rows) for which property values are not `NULL` will be shown.
+To define a filter, you must specify a property that will be used as a filter condition. The filter will be applied to the table of the object group that is the last for the set of objects which this property takes as input (i.e., similar to the definition of the property *display group*). In this case, only those object collections (rows) for which property values are not `NULL` will be shown. A filter has no [groups-in-columns](#groupcolumns): the objects of the other groups are taken by their current values, even if the form displays the same property in columns for all of them. To keep the rows that have a value in at least one column, the filter is given by a property that does not take the objects of the columns, for example by a total over them.
 
 ### Orders {#sort}
 
