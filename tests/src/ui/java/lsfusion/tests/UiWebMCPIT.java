@@ -2079,8 +2079,8 @@ public class UiWebMCPIT extends UiTest {
         assertEquals(0, count(requests, "ExecuteBatch"));
     }
 
-    // ... but a ZDATETIME one second past the last JavaScript Date fails the read once the change is made. The
-    // answer must say the call is done, lest the caller make it twice
+    // ... but a value the state cannot write - here any ZDATETIME, the Date of the client's own frame made to fail -
+    // fails the read once the change is made. The answer must say the call is done, lest the caller make it twice
     @Test
     public void aFailedStateReadSaysTheCallIsDone() {
         loadWithAgent();
@@ -2088,14 +2088,16 @@ public class UiWebMCPIT extends UiTest {
         assertThat(action(form, "uiFsKeep")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
         assertEquals("", call("lsfusion_eval", "{\"script\":\"run() { NEW i = UiFormState.UiFsItem {"
                 + " UiFormState.uiFsName(i) <- 'far'; UiFormState.uiFsShown(i) <- TRUE;"
-                + " UiFormState.uiFsZMoment(i) <- toZDateTime(8640000000001L); } }\",\"form\":{}}", VALUES));
+                + " UiFormState.uiFsZMoment(i) <- toZDateTime(0L); } }\",\"form\":{}}", VALUES));
         Locator far = row(form, "name", "far");
         assertThat(far.locator(cellSelector("zmoment"))).isVisible();
 
+        page.evaluate("() => { document.getElementById('main').contentWindow.Date.prototype.toJSON = () => { throw new Error('no such moment'); }; }");
         String change = formMethod("changeProperty", "{\"property\":\"i.qty\",\"row\":" + far.getAttribute("lsfusion-row") + ",\"value\":42}");
-        assertEquals(CLIENT_TOOL + " error: the call is done - do not make it again -, but its state is not read: Invalid time value",
+        assertEquals(CLIENT_TOOL + " error: the call is done - do not make it again -, but its state is not read: no such moment",
                 call(CLIENT_TOOL, withState(change, "{}")));
-        assertThat(far.locator(cellSelector("qty"))).hasText("42");
+        assertEquals("42", call("lsfusion_eval", "{\"script\":\"run() { RETURN GROUP MAX UiFormState.uiFsQty(UiFormState.UiFsItem i)"
+                + " IF UiFormState.uiFsName(i) = 'far'; }\",\"form\":{}}", VALUES)); // the cell shows it before the server answers
     }
 
     // without a form only {}: a folder's activation puts its elements into the navigator's windows
