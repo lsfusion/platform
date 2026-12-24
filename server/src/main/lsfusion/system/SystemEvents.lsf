@@ -345,7 +345,7 @@ onStarted() + {
         LOCAL unused = BOOLEAN();
         unused() <- NULL;
         FOR STRING t = unusedDBNames(t) DO {
-            IF isSubstring(resourcePaths(s), '/' + unusedDBNames(t) + '/') THEN {
+            IF resourcePaths(s) LIKE '%/' + unusedDBNames(t) + '/%' THEN {
                 unused() <- TRUE;
             }
         } 
@@ -359,7 +359,7 @@ onStarted() + {
 onWebClientInit() + {
     readResourcePaths('/onStarted/.*');
     FOR STRING s = resourcePaths(s) DO {
-        IF NOT endsWith(resourcePaths(s), '.sql') THEN {
+        IF NOT resourcePaths(s) LIKE '%.sql' THEN {
             onWebClientInit(resourcePaths(s)) <- 1;
         }
     }
@@ -398,10 +398,10 @@ onWebClientInit() + {
     readResourcePaths('/web/init/.*\\.jsx');
     FOR STRING s = resourcePaths(s) DO {
         // re-filter: readResourcePaths appends to resourcePaths, so earlier scans (e.g. /onStarted/) are still present
-        IF startsWith(resourcePaths(s), '/web/.compiled/') OR startsWith(resourcePaths(s), '/web/init/') THEN {
-            IF endsWith(resourcePaths(s), '.css') THEN { onWebClientInit(resourcePaths(s)) <- 99; } // a module's CSS just before its bundle
-            IF endsWith(resourcePaths(s), '.js') THEN { onWebClientInit(resourcePaths(s)) <- 100; }
-            IF endsWith(resourcePaths(s), '.jsx') THEN { onWebClientInit(resourcePaths(s)) <- 100; }
+        IF resourcePaths(s) LIKE '/web/.compiled/%' OR resourcePaths(s) LIKE '/web/init/%' THEN {
+            IF resourcePaths(s) LIKE '%.css' THEN { onWebClientInit(resourcePaths(s)) <- 99; } // a module's CSS just before its bundle
+            IF resourcePaths(s) LIKE '%.js' THEN { onWebClientInit(resourcePaths(s)) <- 100; }
+            IF resourcePaths(s) LIKE '%.jsx' THEN { onWebClientInit(resourcePaths(s)) <- 100; }
         }
     }
 }

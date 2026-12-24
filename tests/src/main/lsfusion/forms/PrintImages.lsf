@@ -40,8 +40,8 @@ testPiPrinted 'A markup with an image is printed as its text' () {
     PRINT piItems HTML TO piFile;
     fileToString(piFile());
 
-    assertTrue(isSubstring(resultString(), 'To pay'), 'the text is not printed: ' + resultString());
-    assertTrue(isSubstring(resultString(), 'A photo'), 'the text by a photo is not printed: ' + resultString());
-    assertFalse(isSubstring(resultString(), 'edit.png'), 'the name of the image is printed: ' + resultString());
-    assertFalse(isSubstring(resultString(), 'iVBORw'), 'the data of the photo is printed: ' + resultString());
+    assertTrue(resultString() LIKE '%To pay%', 'the text is not printed: ' + resultString());
+    assertTrue(resultString() LIKE '%A photo%', 'the text by a photo is not printed: ' + resultString());
+    assertFalse(resultString() LIKE '%edit.png%', 'the name of the image is printed: ' + resultString());
+    assertFalse(resultString() LIKE '%iVBORw%', 'the data of the photo is printed: ' + resultString());
 }

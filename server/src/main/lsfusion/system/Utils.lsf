@@ -145,12 +145,12 @@ getWord (TEXT p1, TEXT separator, INTEGER p3) = FORMULA NULL TEXT '(string_to_ar
 wordCount (TEXT p1, TEXT separator) = FORMULA INTEGER 'array_length((string_to_array($1,$2)),1)';
 splitPart (STRING string, STRING delimeter, INTEGER num) = FORMULA STRING 'split_part($1,$2,$3)';
 
-istartsWith = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) ILIKE (($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (($2)+\'%\')) THEN 1 ELSE NULL END';
-startsWith = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) LIKE (($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (($2)+\'%\')) THEN 1 ELSE NULL END';
-endsWith = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) LIKE (\'%\'||($2))) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (\'%\'+($2))) THEN 1 ELSE NULL END';
+istartsWith = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) ILIKE (($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (($2)+\'%\')) THEN 1 ELSE NULL END' @@deprecated('7.0', 'use ISTRING(string) LIKE prefix + \'%\' instead');
+startsWith = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) LIKE (($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (($2)+\'%\')) THEN 1 ELSE NULL END' @@deprecated('7.0', 'use string LIKE prefix + \'%\' instead');
+endsWith = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) LIKE (\'%\'||($2))) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (\'%\'+($2))) THEN 1 ELSE NULL END' @@deprecated('7.0', 'use string LIKE \'%\' + suffix instead');
 
-isISubstring = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) ILIKE (\'%\'||($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (\'%\'+($2)+\'%\')) THEN 1 ELSE NULL END'; 
-isSubstring = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) LIKE (\'%\'||($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (\'%\'+($2)+\'%\')) THEN 1 ELSE NULL END';
+isISubstring = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) ILIKE (\'%\'||($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (\'%\'+($2)+\'%\')) THEN 1 ELSE NULL END' @@deprecated('7.0', 'use ISTRING(string) LIKE \'%\' + substring + \'%\' instead');
+isSubstring = FORMULA NULL BOOLEAN PG 'CASE WHEN (($1) LIKE (\'%\'||($2)||\'%\')) THEN 1 ELSE NULL END', MS 'CASE WHEN (($1) LIKE (\'%\'+($2)+\'%\')) THEN 1 ELSE NULL END' @@deprecated('7.0', 'use string LIKE \'%\' + substring + \'%\' instead');
 
 replace (TEXT string, TEXT from, TEXT to) = FORMULA TEXT 'replace($1,$2,$3)';
 
@@ -236,6 +236,9 @@ generateUUID  INTERNAL 'lsfusion.server.logics.classes.data.utils.string.Generat
 
 escapeJSONValue (TEXT t) = replace(replace(replace(replace(replace(t, '\\', '\\\\'), '"', '\\"'), '\n', ''), '\r', ''), '\t', '');
 escapeXMLValue(TEXT t) = replace(replace(replace(replace(replace(t, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '\'', '&apos;');
+// \ in PostgreSQL and [ in MS SQL, whose LIKE has no escape character by default, are replaced first: otherwise the ones added
+// for % and _ would be escaped too
+escapeLIKEValue (TEXT t) = FORMULA TEXT PG r!'replace(replace(replace($1, '\', '\\'), '%', '\%'), '_', '\_')'!, MS r!'replace(replace(replace($1, '[', '[[]'), '%', '[%]'), '_', '[_]')'!;
 
 copyToClipboard INTERNAL 'lsfusion.server.logics.classes.data.utils.string.CopyToClipboardAction' (TEXT);
 

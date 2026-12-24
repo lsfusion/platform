@@ -13,7 +13,7 @@ istError = DATA LOCAL STRING ();
 istImported () = CONCAT ';', istBarcode(0) + '=' + STRING(istPrice(0)), istBarcode(1) + '=' + STRING(istPrice(1));
 
 istAssertMissing (STRING column, STRING message) {
-    assertTrue(isSubstring(istError(), 'field ' + column + ' doesn\'t exist in file'), message + ': ' + (OVERRIDE istError(), 'no error'));
+    assertTrue(istError() LIKE '%field ' + column + ' doesn\'t exist in file%', message + ': ' + (OVERRIDE istError(), 'no error'));
 }
 
 testIstCsv 'IMPORT CSV STRICT fails on a missing column and reads a present one' () {

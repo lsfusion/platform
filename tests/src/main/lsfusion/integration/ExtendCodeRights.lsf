@@ -62,7 +62,7 @@ ecrBuild () {
         dataExtendCode(form('ExtendCodeRights.ecrForm')) <- ecrUnsavedCode();
         EXPORT ecrForm JSON;
         fileToString(exportFile());
-        RETURN CONCAT ',', (IF isSubstring(resultString(), 'ecrSavedMark') THEN 'saved'),
-            (IF isSubstring(resultString(), 'ecrUnsavedMark') THEN 'unsaved');
+        RETURN CONCAT ',', (IF resultString() LIKE '%ecrSavedMark%' THEN 'saved'),
+            (IF resultString() LIKE '%ecrUnsavedMark%' THEN 'unsaved');
     }
 } @@noauth;

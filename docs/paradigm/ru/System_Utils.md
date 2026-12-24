@@ -74,7 +74,7 @@ title: 'Utils'
 | `pdfToString[PDFFILE, BOOLEAN]`                           | распознать текст из PDF                                                 |
 | `wordToPdf[WORDFILE]`                                     | сконвертировать Word в PDF                                              |
 
-### Строки
+### Строки {#strings}
 
 Почти все эти свойства объявлены через `FORMULA` и на PostgreSQL транслируются в одноимённую SQL-функцию или оператор. В строках, где свойство напрямую соответствует выражению PostgreSQL, оно приведено в конце описания после `; PG` (`$1`, `$2`, … — параметры по порядку). Свойства, результат которых — строка, возвращают её в неограниченном строковом классе независимо от классов аргументов: у большинства это `TEXT`, у `substring[STRING, STRING]`, `splitPart[STRING, STRING, INTEGER]`, `regexpReplace[STRING, STRING, STRING, STRING]` и `array[STRING, STRING, INTEGER]` — `STRING` без ограничения длины.
 
@@ -90,8 +90,7 @@ title: 'Utils'
 | `ltrim[TEXT, TEXT]` / `rtrim[TEXT, TEXT]`                 | срезание слева / справа любых символов, перечисленных во втором аргументе; PG `ltrim($1,$2)` / `rtrim($1,$2)`                            |
 | `lpad[TEXT, INTEGER, TEXT]` / `rpad[…]`                   | дополнение строкой `fill` слева / справа до длины `len`; если исходная строка длиннее `len`, она усекается; PG `lpad($1,$2,$3)` / `rpad($1,$2,$3)` |
 | `repeat[TEXT, INTEGER]`                                   | повторение строки `n` раз; PG `repeat($1,$2)`                                                                                          |
-| `startsWith[…]` / `istartsWith[…]` / `endsWith[…]`        | проверка начала / конца строки; `i`-форма — без учёта регистра; PG `$1 LIKE $2\|\|'%'` / `$1 LIKE '%'\|\|$2` (для `i`-форм — `ILIKE`)    |
-| `isSubstring[…]` / `isISubstring[…]`                      | вхождение подстроки с учётом / без учёта регистра; PG `$1 LIKE '%'\|\|$2\|\|'%'` (для `isISubstring` — `ILIKE`)                          |
+| `escapeLIKEValue[TEXT]`                                   | экранирование символов `%`, `_` и `\` строки, чтобы в шаблоне они совпадали только сами с собой; PG `replace(replace(replace($1,'\','\\'),'%','\%'),'_','\_')` |
 | `isWordInCSV[…]`                                          | разбивает второй аргумент по запятой и проверяет точное совпадение первого аргумента с одним из элементов; PG `string_to_array($2,',')` + `= ANY` |
 | `getWord[TEXT, TEXT, INTEGER]` / `wordCount[TEXT, TEXT]`  | `getWord` — фрагмент с номером `p3` (с 1) после разбиения по разделителю, `NULL` при выходе за границы; `wordCount` — число фрагментов; PG `(string_to_array($1,$2))[$3]` / `array_length(string_to_array($1,$2),1)` |
 | `splitPart[STRING, STRING, INTEGER]`                      | `num`-й фрагмент (с 1) после разбиения по разделителю; пустая строка при выходе за границы; PG `split_part($1,$2,$3)`                    |
@@ -100,7 +99,9 @@ title: 'Utils'
 | `onlyDigits[TEXT]`                                        | признак, что строка (без крайних пробелов) состоит только из цифр; PG `trim($1) ~ '^[0-9]*$'`                                           |
 | `array[STRING, STRING, INTEGER]`                          | табличная обёртка: разворачивает строку с разделителем в построчное множество значений; параметр `row` — итерационная переменная (как у `array[JSON, INTEGER]`, см. ниже); PG `unnest(string_to_array($1,$2))` |
 
-Свойства-признаки (`startsWith`, `endsWith`, `isSubstring`, `isWordInCSV`, `regexPatternMatch`, `onlyDigits` и подобные) объявлены как `FORMULA NULL BOOLEAN` и возвращают `TRUE`, когда условие выполнено, и `NULL` в противном случае (а не `FALSE`) — по принятому в lsFusion соглашению для условий.
+Для проверки того, как строка начинается, чем заканчивается или что содержит, используется [сравнение с шаблоном](Comparison_operators_=_etc.md). Текст, в котором могут встретиться специальные символы шаблона, например введённый пользователем, экранируется свойством `escapeLIKEValue[TEXT]`.
+
+Свойства-признаки (`isWordInCSV[?, ?]`, `regexPatternMatch[TEXT, STRING]` и `onlyDigits[TEXT]`) объявлены как `FORMULA NULL BOOLEAN` и возвращают `TRUE`, когда условие выполнено, и `NULL` в противном случае (а не `FALSE`) — по принятому в lsFusion соглашению для условий.
 
 Для генерации идентификаторов и буфера обмена: `generateUUID[]` → `generatedUUID[]`, `generatePassword[INTEGER, BOOLEAN, BOOLEAN]` → `generatedPassword[]`, `copyToClipboard[TEXT]`, а также cookie: `getCookie[STRING]` → `cookie[]`, `setCookie[STRING, STRING, JSON]`.
 

@@ -59,7 +59,7 @@ testRsSelectionApartFromWhoDraws 'A selection is apart from who draws the proper
             readSent('drawnBy');
             assertEquals(renderInForm('drawnBy'), 'rsStatusButtons', CONCAT '', 'SELECT with CUSTOM is drawn by ',
                          (OVERRIDE renderInForm('drawnBy'), 'nothing'), ', not by the render function');
-            assertTrue(isSubstring(sentInForm('drawnBy'), '"selected"'), CONCAT '', 'the render function of a selection is sent ',
+            assertTrue(sentInForm('drawnBy') LIKE '%"selected"%', CONCAT '', 'the render function of a selection is sent ',
                        (OVERRIDE sentInForm('drawnBy'), 'nothing'), ', not the options');
             readSent('plain');
             assertEquals(renderInForm('plain'), 'rsStatusButtons', CONCAT '', 'CUSTOM with NOSELECT is drawn by ',
@@ -143,29 +143,29 @@ testRsSeparatorOfSeveralValues 'A selection of several values is sent the separa
             assertEquals(separatorInForm('viewTags'), ', ', CONCAT '', 'a selection of several values was sent the separator [',
                          (OVERRIDE separatorInForm('viewTags'), 'none'), '], not [, ]');
             readSent('upperTags');
-            assertTrue(isSubstring(renderInForm('upperTags'), 'select'), 'upper(tags) has no selection: the test no longer reaches what it tests');
+            assertTrue(renderInForm('upperTags') LIKE '%select%', 'upper(tags) has no selection: the test no longer reaches what it tests');
             assertEquals(separatorInForm('upperTags'), '; ', CONCAT '', 'upper(tags) was sent the separator [',
                          (OVERRIDE separatorInForm('upperTags'), 'none'), '], not [; ]');
             readSent('paddedTags');
-            assertTrue(isSubstring(renderInForm('paddedTags'), 'select'), 'the padded tags have no selection: the test no longer reaches what it tests');
+            assertTrue(renderInForm('paddedTags') LIKE '%select%', 'the padded tags have no selection: the test no longer reaches what it tests');
             assertEquals(separatorInForm('paddedTags'), '; ', CONCAT '', 'the padded tags were sent the separator [',
                          (OVERRIDE separatorInForm('paddedTags'), 'none'), '], not [; ]');
             readSent('markedTags');
-            assertTrue(isSubstring(renderInForm('markedTags'), 'select'), 'the marked tags have no selection: the test no longer reaches what it tests');
+            assertTrue(renderInForm('markedTags') LIKE '%select%', 'the marked tags have no selection: the test no longer reaches what it tests');
             assertEquals(separatorInForm('markedTags'), '; ', CONCAT '', 'the marked tags were sent the separator [',
                          (OVERRIDE separatorInForm('markedTags'), 'none'), '], not [; ]');
             // ... a comma where the CONCAT's separator is computed, and of a union whose cases join by different texts
             readSent('computedTags');
-            assertTrue(isSubstring(renderInForm('computedTags'), 'select'), 'the tags joined as computed have no selection: the test no longer reaches what it tests');
+            assertTrue(renderInForm('computedTags') LIKE '%select%', 'the tags joined as computed have no selection: the test no longer reaches what it tests');
             assertEquals(separatorInForm('computedTags'), ', ', CONCAT '', 'the tags joined as computed were sent the separator [',
                          (OVERRIDE separatorInForm('computedTags'), 'none'), '], not [, ]');
             readSent('eitherTags');
-            assertTrue(isSubstring(renderInForm('eitherTags'), 'select'), 'OVERRIDE of tags has no selection: the test no longer reaches what it tests');
+            assertTrue(renderInForm('eitherTags') LIKE '%select%', 'OVERRIDE of tags has no selection: the test no longer reaches what it tests');
             assertEquals(separatorInForm('eitherTags'), ', ', CONCAT '', 'OVERRIDE of tags was sent the separator [',
                          (OVERRIDE separatorInForm('eitherTags'), 'none'), '], not [, ]');
             // ... the cases' own where they all join by one
             readSent('eitherMarkedTags');
-            assertTrue(isSubstring(renderInForm('eitherMarkedTags'), 'select'), 'OVERRIDE of tags and marked tags has no selection: the test no longer reaches what it tests');
+            assertTrue(renderInForm('eitherMarkedTags') LIKE '%select%', 'OVERRIDE of tags and marked tags has no selection: the test no longer reaches what it tests');
             assertEquals(separatorInForm('eitherMarkedTags'), '; ', CONCAT '', 'OVERRIDE of tags and marked tags was sent the separator [',
                          (OVERRIDE separatorInForm('eitherMarkedTags'), 'none'), '], not [; ]');
         };
@@ -203,10 +203,10 @@ testRsAllOptionsForAReactView 'A React view is given all the options of a select
         rsLabelled(o, RsLabel l) <- TRUE WHERE rsLabelName(l) = 'label1';
         SHOW rsAllLabels OBJECTS o = o NOWAIT {
             readSent('viewLabels');
-            assertTrue(isSubstring(sentInForm('viewLabels'), '"label2"'), CONCAT '', 'a React view was sent ',
+            assertTrue(sentInForm('viewLabels') LIKE '%"label2"%', CONCAT '', 'a React view was sent ',
                        (OVERRIDE sentInForm('viewLabels'), 'nothing'), ', not all the options');
             readSent('platformLabels');
-            assertFalse(isSubstring(sentInForm('platformLabels'), '"label2"'), CONCAT '', 'the element of the platform was sent ',
+            assertFalse(sentInForm('platformLabels') LIKE '%"label2"%', CONCAT '', 'the element of the platform was sent ',
                         (OVERRIDE sentInForm('platformLabels'), 'nothing'), ': the test no longer reaches what it tests');
         };
     }
@@ -437,11 +437,11 @@ testRsInputDefaultForAReactView 'A React view overrides the input a selection of
         SHOW rsReactInput OBJECTS t = t NOWAIT {
             readSent('phase');
             assertEquals(selectInForm('phase'), 'notNull', 'a required value lost its selection');
-            assertTrue(isSubstring(sentInForm('phase'), '"Done"'), CONCAT '', 'a React view was sent ',
+            assertTrue(sentInForm('phase') LIKE '%"Done"%', CONCAT '', 'a React view was sent ',
                        (OVERRIDE sentInForm('phase'), 'nothing'), ', not all the options of the required value');
             readSent('status');
             assertEquals(selectInForm('status'), 'none', 'an optional value lost its selection');
-            assertTrue(isSubstring(sentInForm('status'), '"Done"'), CONCAT '', 'a React view was sent ',
+            assertTrue(sentInForm('status') LIKE '%"Done"%', CONCAT '', 'a React view was sent ',
                        (OVERRIDE sentInForm('status'), 'nothing'), ', not all the options of the optional value');
         };
     }
@@ -490,15 +490,15 @@ testRsAutomaticSelectionForAReactView 'A React view is given the automatic selec
         rsLabelled(o, RsLabel l) <- TRUE WHERE rsLabelName(l) = 'label1';
         SHOW rsAutomatic OBJECTS o = o, r = o NOWAIT {
             readSent('status');
-            assertTrue(isSubstring(sentInForm('status'), '"Lost"'), CONCAT '', 'a panel property a React view draws was sent ',
+            assertTrue(sentInForm('status') LIKE '%"Lost"%', CONCAT '', 'a panel property a React view draws was sent ',
                        (OVERRIDE sentInForm('status'), 'nothing'), ', not the options of its link');
             readSent('rowStatus');
-            assertTrue(isSubstring(sentInForm('rowStatus'), '"Lost"'), CONCAT '', 'a column of the rows a React view draws was sent ',
+            assertTrue(sentInForm('rowStatus') LIKE '%"Lost"%', CONCAT '', 'a column of the rows a React view draws was sent ',
                        (OVERRIDE sentInForm('rowStatus'), 'nothing'), ', not the options of its link');
             readSent('tags');
             assertEquals(selectInForm('tags'), 'multi', CONCAT '', 'a selection of several values a React view draws has the parameters ',
                          (OVERRIDE selectInForm('tags'), 'none: no selection'), ', not multi');
-            assertTrue(isSubstring(sentInForm('tags'), '"green"'), CONCAT '', 'a selection of several values a React view draws was sent ',
+            assertTrue(sentInForm('tags') LIKE '%"green"%', CONCAT '', 'a selection of several values a React view draws was sent ',
                        (OVERRIDE sentInForm('tags'), 'nothing'), ', not all its options');
             readSent('labels');
             assertEquals(sentInForm('labels'), 'label1', CONCAT '', 'a React view was sent ', (OVERRIDE sentInForm('labels'), 'nothing'),
@@ -514,7 +514,7 @@ testRsAutomaticSelectionForAReactView 'A React view is given the automatic selec
         };
         SHOW rsAutomaticPlatform OBJECTS o = o NOWAIT {
             readSent('labels');
-            assertTrue(isSubstring(renderInForm('labels'), 'select'), CONCAT '', 'the platform draws the labels by ',
+            assertTrue(renderInForm('labels') LIKE '%select%', CONCAT '', 'the platform draws the labels by ',
                        (OVERRIDE renderInForm('labels'), 'nothing'), ', not by its element of a selection: the test no longer reaches what it tests');
         };
     }

@@ -29,7 +29,7 @@ NAVIGATOR {
 
 ```lsf
 findNemo 'Найти книгу' ()  {
-    FOR isSubstring(name(Book b), 'Nemo') DO {
+    FOR name(Book b) LIKE '%Nemo%' DO {
         MESSAGE 'Найдена книга ' + name(b) + ' с внутренним кодом ' + b;
     }
 }
@@ -38,7 +38,7 @@ EXTEND FORM books
 ;
 ```
 
-Для определения содержит ли одна строка другую используется свойство isSubstring, определенное в системном [модуле](../paradigm/Modules.md) `Utils`.
+Для определения, содержит ли одна строка другую, используется [оператор `LIKE`](../language/LIKE_operator.md): `%` в его шаблоне заменяет любое количество символов. Сравнение не учитывает регистр, так как `name[Book]` имеет класс `ISTRING[50]`.
 
 ## Пример 2
 

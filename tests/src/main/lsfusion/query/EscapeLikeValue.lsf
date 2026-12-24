@@ -1,0 +1,40 @@
+MODULE EscapeLikeValue;
+
+REQUIRE TestUtils, Utils;
+
+// a text escaped by escapeLIKEValue is found by LIKE as it is: %, _ and \ in it match only themselves
+
+elvS = DATA LOCAL STRING (INTEGER);
+elvT = DATA LOCAL TEXT (INTEGER);
+elvR = DATA LOCAL BOOLEAN (INTEGER);
+elvRows = GROUP CONCAT STRING(INTEGER i) IF elvR(i), ',' ORDER i;
+
+elvCheckRows (STRING what, STRING expected) {
+    assertEquals(elvRows(), expected, what + ' holds for rows ' + (OVERRIDE elvRows(), 'none'));
+}
+
+testElvLike 'An escaped text in a LIKE pattern' () {
+    elvS(1) <- 'abc123'; elvT(1) <- '_';
+    elvS(2) <- 'abc_'; elvT(2) <- '_';
+    elvS(3) <- 'total'; elvT(3) <- '%';
+    elvS(4) <- 'a%b'; elvT(4) <- '%';
+    elvS(5) <- 'ab'; elvT(5) <- 'a\\b';
+    elvS(6) <- 'a\\b'; elvT(6) <- 'a\\b';
+    // not escaped, a \ at the end of a pattern fails the query
+    elvS(7) <- 'abc\\'; elvT(7) <- '\\';
+    elvS(8) <- 'abc_x'; elvT(8) <- 'abc_';
+    elvS(9) <- 'abcdx'; elvT(9) <- 'abc_';
+    elvS(10) <- '%_abc'; elvT(10) <- '%_';
+    elvS(11) <- 'abc'; elvT(11) <- '';
+    // no text to look for
+    elvS(12) <- 'abc';
+
+    elvR(INTEGER i) <- TRUE IF elvS(i) LIKE escapeLIKEValue(elvT(i)) + '%';
+    elvCheckRows('LIKE with the text at the start', '6,8,10,11');
+    elvR(INTEGER i) <- TRUE IF elvS(i) LIKE '%' + escapeLIKEValue(elvT(i));
+    elvCheckRows('LIKE with the text at the end', '2,6,7,11');
+    elvR(INTEGER i) <- TRUE IF elvS(i) LIKE '%' + escapeLIKEValue(elvT(i)) + '%';
+    elvCheckRows('LIKE with the text inside', '2,4,6,7,8,10,11');
+
+    assertEquals(escapeLIKEValue('5%_\\'), '5\\%\\_\\\\', 'escapeLIKEValue gives ' + escapeLIKEValue('5%_\\'));
+}

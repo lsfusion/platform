@@ -494,9 +494,9 @@ The query is a form property here because an empty query must find nothing. A se
 // the window the header lives in: one form, drawn alone above the forms area, no taller than that form
 WINDOW header 'Header' FORMS AUTOSIZE POSITION(20, 6, 80, 10) HIDETITLE;
 
-// what the header searches with, and what it finds
+// what the header searches with, and what it finds: name and city are ISTRING, so LIKE ignores case in them
 query 'Search' = DATA LOCAL ISTRING[100] ();
-found (Customer c) = isISubstring(name(c), query()) OR isISubstring(city(c), query());
+found (Customer c) = name(c) LIKE '%' + query() + '%' OR city(c) LIKE '%' + query() + '%';
 
 // what a found record does: opens as an ordinary tab in System.forms
 openCustomer 'Open' (Customer c) { SHOW customer OBJECTS c = c NOWAIT; }

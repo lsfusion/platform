@@ -23,6 +23,6 @@ testZDateTimeLocaleFormat 'EXPORT and IMPORT CSV of ZDATETIME in the locale form
         popSetting('useISOTimeFormatsInIntegration'); // the setting is the thread's, which serves the tests after this one
     }
 
-    assertTrue(zdtlfText() AND NOT isSubstring(zdtlfText(), 'Z'), 'the locale format, not ISO (an instant in UTC with Z): ' + zdtlfText());
+    assertTrue(zdtlfText() AND NOT zdtlfText() LIKE '%Z%', 'the locale format, not ISO (an instant in UTC with Z): ' + zdtlfText());
     assertEquals(zdtlfImportedAny(), zdtlfAt(1), 'read back: ' + zdtlfText());
 }

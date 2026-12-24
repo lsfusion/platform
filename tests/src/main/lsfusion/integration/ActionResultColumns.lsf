@@ -29,7 +29,7 @@ testArcExportRows 'EXPORT takes the parameter of an action\'s result as one of i
 
 testArcExportNamed 'A column is named by the action only when all the arguments of the call are parameters, as with a property' () {
     EXPORT JSON FROM arcSquares(INTEGER i), arcSquares(i + 1) WHERE iterate(i, 1, 1);
-    assertTrue(isSubstring(arcExported(), '"arcSquares": 1'), 'exported ' + arcExported());
+    assertTrue(arcExported() LIKE '%"arcSquares": 1%', 'exported ' + arcExported());
 }
 
 testArcJson 'JSON FROM takes an action called for its result as a column' () {

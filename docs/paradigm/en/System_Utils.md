@@ -74,7 +74,7 @@ The `(ISTRING path, ...)` actions run on the server by default. The `isClient = 
 | `pdfToString[PDFFILE, BOOLEAN]`                           | recognize text from PDF                                                  |
 | `wordToPdf[WORDFILE]`                                     | convert Word to PDF                                                      |
 
-### Strings
+### Strings {#strings}
 
 Almost all of these properties are declared with `FORMULA` and, on PostgreSQL, translate into a same-named SQL function or operator. Where a property maps directly to a PostgreSQL expression, it is given at the end of the description after `; PG` (`$1`, `$2`, … are the parameters in order). The properties whose result is a string return it in an unlimited string class regardless of the argument classes: for most of them it is `TEXT`; for `substring[STRING, STRING]`, `splitPart[STRING, STRING, INTEGER]`, `regexpReplace[STRING, STRING, STRING, STRING]` and `array[STRING, STRING, INTEGER]` it is `STRING` with no length limit.
 
@@ -90,8 +90,7 @@ Almost all of these properties are declared with `FORMULA` and, on PostgreSQL, t
 | `ltrim[TEXT, TEXT]` / `rtrim[TEXT, TEXT]`                 | trim, on the left / right, any of the characters listed in the second argument; PG `ltrim($1,$2)` / `rtrim($1,$2)`                      |
 | `lpad[TEXT, INTEGER, TEXT]` / `rpad[…]`                   | pad with `fill` on the left / right up to length `len`; if the source string is longer than `len`, it is truncated; PG `lpad($1,$2,$3)` / `rpad($1,$2,$3)` |
 | `repeat[TEXT, INTEGER]`                                   | repeat the string `n` times; PG `repeat($1,$2)`                                                                                        |
-| `startsWith[…]` / `istartsWith[…]` / `endsWith[…]`        | check the start / end of a string; the `i`-form is case-insensitive; PG `$1 LIKE $2\|\|'%'` / `$1 LIKE '%'\|\|$2` (the `i`-forms use `ILIKE`) |
-| `isSubstring[…]` / `isISubstring[…]`                      | substring containment, case-sensitive / case-insensitive; PG `$1 LIKE '%'\|\|$2\|\|'%'` (`isISubstring` uses `ILIKE`)                    |
+| `escapeLIKEValue[TEXT]`                                   | escape the `%`, `_` and `\` characters of a string, so that in a pattern they match only themselves; PG `replace(replace(replace($1,'\','\\'),'%','\%'),'_','\_')` |
 | `isWordInCSV[…]`                                          | splits the second argument by comma and checks the first argument for an exact match against one of the elements; PG `string_to_array($2,',')` + `= ANY` |
 | `getWord[TEXT, TEXT, INTEGER]` / `wordCount[TEXT, TEXT]`  | `getWord` — the fragment numbered `p3` (1-based) after splitting by the separator, `NULL` if out of range; `wordCount` — the number of fragments; PG `(string_to_array($1,$2))[$3]` / `array_length(string_to_array($1,$2),1)` |
 | `splitPart[STRING, STRING, INTEGER]`                      | the `num`-th fragment (1-based) after splitting by the separator; an empty string if out of range; PG `split_part($1,$2,$3)`            |
@@ -100,7 +99,9 @@ Almost all of these properties are declared with `FORMULA` and, on PostgreSQL, t
 | `onlyDigits[TEXT]`                                        | flag that the string (with surrounding whitespace trimmed) consists only of digits; PG `trim($1) ~ '^[0-9]*$'`                          |
 | `array[STRING, STRING, INTEGER]`                          | table-valued wrapper: unnests a delimited string into a row-keyed set of values; the `row` parameter is the iteration variable (as in `array[JSON, INTEGER]`, see below); PG `unnest(string_to_array($1,$2))` |
 
-The predicate properties (`startsWith`, `endsWith`, `isSubstring`, `isWordInCSV`, `regexPatternMatch`, `onlyDigits`, and the like) are declared as `FORMULA NULL BOOLEAN` and return `TRUE` when the condition holds and `NULL` otherwise (not `FALSE`) — following the lsFusion convention for conditions.
+To check how a string starts, how it ends or what it contains, use a [comparison with a pattern](Comparison_operators_=_etc.md). Text that can contain characters special for a pattern, such as text entered by a user, is escaped with `escapeLIKEValue[TEXT]`.
+
+The predicate properties (`isWordInCSV[?, ?]`, `regexPatternMatch[TEXT, STRING]` and `onlyDigits[TEXT]`) are declared as `FORMULA NULL BOOLEAN` and return `TRUE` when the condition holds and `NULL` otherwise (not `FALSE`) — following the lsFusion convention for conditions.
 
 For identifiers and the clipboard: `generateUUID[]` → `generatedUUID[]`, `generatePassword[INTEGER, BOOLEAN, BOOLEAN]` → `generatedPassword[]`, `copyToClipboard[TEXT]`; for cookies: `getCookie[STRING]` → `cookie[]`, `setCookie[STRING, STRING, JSON]`.
 

@@ -98,14 +98,14 @@ sumBlocking '{process.monitor.sum.blocking}' (STRING[10] process) = sumPlusOneBl
 activeSQLProcess (STRING[10] i) = querySQLProcess(i) AND (isActiveSQLProcess(i) OR inTransactionSQLProcess(i));
 activeJavaBlockingProcess (STRING[10] i) = statusJavaProcess(i) == 'RUNNABLE' AND hasStackTraceJavaProcess(i);
 activeJavaProcess (STRING[10] i) = activeJavaBlockingProcess(i)
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'java.net.DualStackPlainSocketImpl')
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'sun.awt.windows.WToolkit.eventLoop')
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'java.net.SocketInputStream.socketRead0')
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'sun.management.ThreadImpl.dumpThreads0')
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'java.net.SocketOutputStream.socketWrite')                                        
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'java.net.PlainSocketImpl')
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'java.io.FileInputStream.readBytes')
-                                   AND NOT startsWith(stackTraceJavaProcess(i), 'java.lang.UNIXProcess.waitForProcessExit');
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'java.net.DualStackPlainSocketImpl%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'sun.awt.windows.WToolkit.eventLoop%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'java.net.SocketInputStream.socketRead0%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'sun.management.ThreadImpl.dumpThreads0%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'java.net.SocketOutputStream.socketWrite%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'java.net.PlainSocketImpl%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'java.io.FileInputStream.readBytes%'
+                                   AND NOT stackTraceJavaProcess(i) LIKE 'java.lang.UNIXProcess.waitForProcessExit%';
 activeBlockingProcess '{process.monitor.status.process.active}' (STRING[10] i) = activeSQLProcess(i) OR activeJavaBlockingProcess(i);
 activeProcess '{process.monitor.status.process.active}' (STRING[10] i) = activeSQLProcess(i) OR activeJavaProcess(i);
 
@@ -138,7 +138,7 @@ blue(STRING[10] i) = CASE
                         WHEN deltaDateTimeProcess(i) > 20 THEN 210
                         WHEN i IS STRING[10] THEN 240;
 sqlColorProcess(STRING[10] i) = COLOR(intToColor(red(i), green(i), blue(i)));
-backgroundProcess(STRING[10] i) = IF isActiveSQLProcess(i) OR startsWith(idThreadProcess(i), 's') THEN sqlColorProcess(i) ELSE RGB(240, 255, 255);  
+backgroundProcess(STRING[10] i) = IF isActiveSQLProcess(i) OR idThreadProcess(i) LIKE 's%' THEN sqlColorProcess(i) ELSE RGB(240, 255, 255);
                    
 cancelProcess '{process.monitor.cancel.process}' (STRING[10] i)  { 
     IF idSQLProcess(i) THEN cancelSQLProcess(i); ELSE cancelJavaProcess(i);
@@ -148,7 +148,7 @@ killProcess '{process.monitor.kill.process}' (STRING[10] i)  {
     IF isActiveSQLProcess(i) THEN killSQLProcess(i); ELSE killJavaProcess(i);
     updateProcessMonitorAction();
 }
-showExtraButtons(STRING[10] i) = idSQLProcess(i) AND NOT startsWith(idThreadProcess(i), 's');
+showExtraButtons(STRING[10] i) = idSQLProcess(i) AND NOT idThreadProcess(i) LIKE 's%';
                       
 setDefaultProcessType()  { 
     processType() <- ProcessType.activeSQL;

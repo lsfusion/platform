@@ -30,7 +30,7 @@ testIeoCsvSeparatorExpression 'EXPORT and IMPORT CSV take the separator from an 
     ieoSeparator() <- '|';
     EXPORT CSV ieoSeparator() NOHEADER FROM ieoName(i), ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), 'Мінск|MSQ'), 'the separator of EXPORT: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск|MSQ%', 'the separator of EXPORT: ' + resultString());
 
     IMPORT CSV ieoSeparator() NOHEADER FROM exportFile() TO ieoImportedName, ieoImportedCode;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'the separator of IMPORT');
@@ -40,7 +40,7 @@ testIeoCsvLiterals 'EXPORT and IMPORT CSV still take literals, escapes included'
     ieoFill();
     EXPORT CSV '\t' NOHEADER CHARSET 'CP1251' FROM ieoName(i), ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'CP1251');
-    assertTrue(isSubstring(resultString(), 'Мінск\tMSQ'), 'the literal separator and CHARSET of EXPORT: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск\tMSQ%', 'the literal separator and CHARSET of EXPORT: ' + resultString());
 
     IMPORT CSV '\t' NOHEADER CHARSET 'CP1251' FROM exportFile() TO ieoImportedName, ieoImportedCode;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'the literal separator and CHARSET of IMPORT');
@@ -50,7 +50,7 @@ testIeoCsvNullSeparator 'a NULL separator of CSV stands for ;' () {
     ieoFill();
     EXPORT CSV ieoSeparator() NOHEADER FROM ieoName(i), ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), 'Мінск;MSQ'), 'the default separator of EXPORT: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск;MSQ%', 'the default separator of EXPORT: ' + resultString());
 
     IMPORT CSV ieoSeparator() NOHEADER FROM exportFile() TO ieoImportedName, ieoImportedCode;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'the default separator of IMPORT');
@@ -61,9 +61,9 @@ testIeoCsvCharsetExpression 'EXPORT and IMPORT CSV take CHARSET from an expressi
     ieoCharset() <- 'CP1251';
     EXPORT CSV NOHEADER CHARSET ieoCharset() FROM ieoName(i), ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'CP1251');
-    assertTrue(isSubstring(resultString(), 'Мінск;MSQ'), 'EXPORT not in CP1251: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск;MSQ%', 'EXPORT not in CP1251: ' + resultString());
     fileToString(exportFile(), 'UTF-8');
-    assertFalse(isSubstring(resultString(), 'Мінск'), 'EXPORT in UTF-8');
+    assertFalse(resultString() LIKE '%Мінск%', 'EXPORT in UTF-8');
 
     IMPORT CSV NOHEADER CHARSET ieoCharset() FROM exportFile() TO ieoImportedName, ieoImportedCode;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'IMPORT not in CP1251');
@@ -73,7 +73,7 @@ testIeoCsvNullCharset 'a NULL CHARSET of CSV stands for UTF-8' () {
     ieoFill();
     EXPORT CSV NOHEADER CHARSET ieoCharset() FROM ieoName(i), ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), 'Мінск;MSQ'), 'EXPORT not in UTF-8: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск;MSQ%', 'EXPORT not in UTF-8: ' + resultString());
 
     IMPORT CSV NOHEADER CHARSET ieoCharset() FROM exportFile() TO ieoImportedName, ieoImportedCode;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'IMPORT not in UTF-8');
@@ -103,7 +103,7 @@ testIeoJsonCharsetExpression 'EXPORT and IMPORT JSON take CHARSET from an expres
     ieoCharset() <- 'CP1251';
     EXPORT JSON CHARSET ieoCharset() FROM name = ieoName(i), code = ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'CP1251');
-    assertTrue(isSubstring(resultString(), 'Мінск'), 'EXPORT not in CP1251: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск%', 'EXPORT not in CP1251: ' + resultString());
 
     IMPORT JSON CHARSET ieoCharset() FROM exportFile() TO ieoImportedName = name, ieoImportedCode = code;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'IMPORT not in CP1251');
@@ -115,7 +115,7 @@ testIeoXmlCharsetExpression 'EXPORT and IMPORT XML take CHARSET from an expressi
     // without the header the encoding of the document is the one IMPORT is given
     EXPORT XML NOHEADER CHARSET ieoCharset() FROM name = ieoName(i), code = ieoCode(i) WHERE ieoName(i);
     fileToString(exportFile(), 'CP1251');
-    assertTrue(isSubstring(resultString(), 'Мінск'), 'EXPORT not in CP1251: ' + resultString());
+    assertTrue(resultString() LIKE '%Мінск%', 'EXPORT not in CP1251: ' + resultString());
 
     IMPORT XML CHARSET ieoCharset() FROM exportFile() TO ieoImportedName = name, ieoImportedCode = code;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'IMPORT not in CP1251');
@@ -126,16 +126,16 @@ testIeoCsvSeparatorWithTop 'the separator and TOP of EXPORT CSV get their own va
     ieoSeparator() <- '|';
     EXPORT CSV ieoSeparator() NOHEADER FROM ieoName(i), ieoCode(i) WHERE ieoName(i) ORDER ieoCode(i) TOP 1;
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), 'Гродна|GNA'), 'the first row: ' + resultString());
-    assertFalse(isSubstring(resultString(), 'MSQ'), 'more than TOP rows: ' + resultString());
+    assertTrue(resultString() LIKE '%Гродна|GNA%', 'the first row: ' + resultString());
+    assertFalse(resultString() LIKE '%MSQ%', 'more than TOP rows: ' + resultString());
 }
 
 testIeoXmlRootWithTop 'ROOT and TOP of EXPORT XML get their own values' () {
     ieoFill();
     EXPORT XML ROOT 'cities' FROM name = ieoName(i) WHERE ieoName(i) ORDER ieoCode(i) TOP 1;
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), '<cities'), 'the root: ' + resultString());
-    assertFalse(isSubstring(resultString(), 'Мінск'), 'more than TOP rows: ' + resultString());
+    assertTrue(resultString() LIKE '%<cities%', 'the root: ' + resultString());
+    assertFalse(resultString() LIKE '%Мінск%', 'more than TOP rows: ' + resultString());
 }
 
 // EXPORT XML ... FROM wrote the values to child tags with ATTR too (#2081)
@@ -143,8 +143,8 @@ testIeoXmlAttr 'EXPORT XML ATTR writes the columns to the attributes of the pare
     ieoFill();
     EXPORT XML ATTR FROM name = ieoName(i), code = ieoCode(i) WHERE ieoName(i) ORDER ieoCode(i);
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), '<value name="Мінск" code="MSQ"'), 'the attributes of a row: ' + resultString());
-    assertFalse(isSubstring(resultString(), '<code>'), 'a child tag of a column: ' + resultString());
+    assertTrue(resultString() LIKE '%<value name="Мінск" code="MSQ"%', 'the attributes of a row: ' + resultString());
+    assertFalse(resultString() LIKE '%<code>%', 'a child tag of a column: ' + resultString());
 
     IMPORT XML ATTR FROM exportFile() TO ieoImportedName = name, ieoImportedCode = code;
     assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'IMPORT XML ATTR of the exported file');
@@ -153,7 +153,7 @@ testIeoXmlAttr 'EXPORT XML ATTR writes the columns to the attributes of the pare
 testIeoXmlAttrNoRows 'EXPORT XML ATTR with no parameters writes the columns to the attributes of the root' () {
     EXPORT XML ATTR FROM name = 'Мінск', code = 'MSQ';
     fileToString(exportFile(), 'UTF-8');
-    assertTrue(isSubstring(resultString(), '<export name="Мінск" code="MSQ"'), 'the attributes of the root: ' + resultString());
+    assertTrue(resultString() LIKE '%<export name="Мінск" code="MSQ"%', 'the attributes of the root: ' + resultString());
 }
 
 CLASS IeoCity;
@@ -180,8 +180,8 @@ testIeoFormCsvOptions 'EXPORT and IMPORT of a form take the separator and CHARSE
     ieoCharset() <- 'CP1251';
     EXPORT ieoCities CSV ieoSeparator() NOHEADER CHARSET ieoCharset() TOP 1 TO c = ieoCitiesFile;
     fileToString(ieoCitiesFile(), 'CP1251');
-    assertTrue(isSubstring(resultString(), 'Гродна|GNA'), 'EXPORT of a form: ' + resultString());
-    assertFalse(isSubstring(resultString(), 'MSQ'), 'more than TOP rows: ' + resultString());
+    assertTrue(resultString() LIKE '%Гродна|GNA%', 'EXPORT of a form: ' + resultString());
+    assertFalse(resultString() LIKE '%MSQ%', 'more than TOP rows: ' + resultString());
 
     IMPORT ieoImportCities CSV ieoSeparator() NOHEADER CHARSET ieoCharset() FROM r = ieoCitiesFile();
     assertEquals(ieoImportedNameByCode('GNA'), 'Гродна', 'IMPORT of a form');

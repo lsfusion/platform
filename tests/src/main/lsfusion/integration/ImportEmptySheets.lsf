@@ -122,5 +122,5 @@ testIesOnlyEmpty 'a file of empty sheets only has no columns, as one empty sheet
     } CATCH {
         iesError() <- messageCaughtException();
     }
-    assertTrue(isSubstring(iesError(), 'field barcode doesn\'t exist in file'), 'only empty sheets: ' + (OVERRIDE iesError(), 'no error'));
+    assertTrue(iesError() LIKE '%field barcode doesn\'t exist in file%', 'only empty sheets: ' + (OVERRIDE iesError(), 'no error'));
 }

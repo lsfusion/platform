@@ -578,7 +578,7 @@ changeFindText () {
 
 EXTEND FORM findNavigator
     PROPERTIES() findText ON CHANGE changeFindText()
-    FILTERS (GROUP SUM 1 IF isISubstring(caption(NavigatorElement child), findText()) AND 
+    FILTERS (GROUP SUM 1 IF ISTRING(caption(NavigatorElement child)) LIKE '%' + findText() + '%' AND
                             NOT child IS NavigatorFolder AND permit(currentUser(), child) AND
                             level(child, e)) 
 ;

@@ -1,6 +1,6 @@
 MODULE DrillDownCaption;
 
-REQUIRE TestUtils, Utils;
+REQUIRE TestUtils;
 
 // The drill-down form of a property that concatenates the values of a group is captioned by its kind of grouping, as
 // the forms of the other kinds are. Its caption was looked up by a key no bundle had - the bundles held the text under
@@ -20,6 +20,6 @@ ddcRead INTERNAL <{
 
 testConcatenationDrillDownIsCaptioned 'The drill-down form of a GROUP CONCAT property has the caption of a concatenation' () {
     ddcRead();
-    assertTrue(ddcCaption() = '{logics.property.drilldown.form.group.concat}' AND NOT isSubstring(ddcCaption(), 'logics.property'),
+    assertTrue(ddcCaption() = '{logics.property.drilldown.form.group.concat}' AND NOT ddcCaption() LIKE '%logics.property%',
         'The drill-down form of a GROUP CONCAT property is captioned ' + (OVERRIDE ddcCaption(), 'with nothing'));
 }

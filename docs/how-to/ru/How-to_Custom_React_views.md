@@ -494,9 +494,9 @@ export function AppLayout({ data }) {
 // окно, в котором живёт шапка: одна форма, нарисованная одна над областью форм, не выше этой формы
 WINDOW header 'Шапка' FORMS AUTOSIZE POSITION(20, 6, 80, 10) HIDETITLE;
 
-// чем шапка ищет и что находит
+// чем шапка ищет и что находит: name и city имеют класс ISTRING, поэтому LIKE не учитывает в них регистр
 query 'Поиск' = DATA LOCAL ISTRING[100] ();
-found (Customer c) = isISubstring(name(c), query()) OR isISubstring(city(c), query());
+found (Customer c) = name(c) LIKE '%' + query() + '%' OR city(c) LIKE '%' + query() + '%';
 
 // что делает найденная запись: открывается обычной закладкой в System.forms
 openCustomer 'Открыть' (Customer c) { SHOW customer OBJECTS c = c NOWAIT; }
