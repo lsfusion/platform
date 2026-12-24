@@ -1502,7 +1502,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     private final NFProperty<String> integrationSID = NFFact.property();
     
     public String getIntegrationSID() {
-        return integrationSID.get();
+        return BaseUtils.nvl(integrationSID.get(), getName());
     }
     public void setIntegrationSID(String value, Version version) {
         integrationSID.set(value, version);

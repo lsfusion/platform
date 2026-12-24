@@ -186,3 +186,20 @@ testIeoFormCsvOptions 'EXPORT and IMPORT of a form take the separator and CHARSE
     IMPORT ieoImportCities CSV ieoSeparator() NOHEADER CHARSET ieoCharset() FROM r = ieoCitiesFile();
     assertEquals(ieoImportedNameByCode('GNA'), 'Гродна', 'IMPORT of a form');
 }
+
+FORM ieoCitiesExtId
+    FORMEXTID 'cities'
+    OBJECTS c = IeoCity
+    PROPERTIES(c) ieoCityName, ieoCityCode
+;
+
+// without FORMEXTID the root was "export", the name EXPORT XML ... FROM gives it
+testIeoFormXmlRoot 'EXPORT XML of a form names the root by its FORMEXTID, without one by the name of the form' () {
+    EXPORT ieoCities XML;
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<ieoCities%', 'the root of a form without FORMEXTID: ' + resultString());
+
+    EXPORT ieoCitiesExtId XML;
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<cities%', 'the root of a form with FORMEXTID: ' + resultString());
+}
