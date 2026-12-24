@@ -97,7 +97,7 @@ If `lsfusion.platform.build:logics` is registered as parent, the logic of the pr
 mvn compile exec:exec@dry-run
 ```
 
-The command compiles the Java classes of the project and starts the application server with the `dryRun` [parameter](Working_parameters.md) and the [settings](Launch_parameters.md#filesettings) from this folder. If errors are found in the logic, they are written to the log and the command fails.
+The command compiles the Java classes of the project and starts the application server with the `dryRun` [parameter](Working_parameters.md) and the [settings](Launch_parameters.md#filesettings) from this folder. Additional [Java startup parameters](Launch_parameters.md#appjava) of the server are passed via the `dryRun.args` property, for example `-DdryRun.args=-Dlogics.topModule=MyModule`. If errors are found in the logic, they are written to the log and the command fails.
 
 The logic is checked on the platform version specified in `pom.xml`. If the `assemble` profile of the project sets another version (of the `lsfusion.platform:api` and `lsfusion.platform:server` dependencies), the logic is checked on that version when the profile is activated. This is needed when the project is developed on one version of the platform and delivered for another:
 

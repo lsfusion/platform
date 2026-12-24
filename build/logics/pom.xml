@@ -15,6 +15,7 @@
     <properties>
         <assemble.mainClass>lsfusion.server.logics.BusinessLogicsBootstrap</assemble.mainClass>
         <assemble.finalName>lsfusion-server-${project.version}</assemble.finalName>
+        <dryRun.args/>
 
         <docker.singlearch>true</docker.singlearch>
         <docker.multiarch>false</docker.multiarch>
@@ -403,7 +404,7 @@
                         <configuration>
                             <executable>${java.home}/bin/java</executable>
                             <classpathScope>compile</classpathScope> <!-- with the server, provided in the assemble profile -->
-                            <commandlineArgs>-Xmx8g -Dlsfusion.server.lightstart=true -Dsettings.dryRun=true -cp %classpath ${assemble.mainClass}</commandlineArgs>
+                            <commandlineArgs>-Xmx8g -XX:+ExitOnOutOfMemoryError -Dlsfusion.server.lightstart=true -Dsettings.dryRun=true ${dryRun.args} -cp %classpath ${assemble.mainClass}</commandlineArgs>
                         </configuration>
                     </execution>
                 </executions>
