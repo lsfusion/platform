@@ -65,6 +65,24 @@
                         <goals>
                             <goal>antlr</goal>
                         </goals>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/LsfLogics.g</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>lsf-logics</id>
+                        <goals>
+                            <goal>antlr</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>**/LsfLogics.g</include>
+                            </includes>
+                            <!-- every rule calls traceIn and traceOut, which the grammar overrides: StatementParts lives by them -->
+                            <trace>true</trace>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

@@ -1,0 +1,31 @@
+MODULE StatementParts;
+
+// what of a statement the rules of the grammar read, found by the text of the statement alone : no application has the
+// names these texts use, and nothing they declare is made. The parts are given in the order they end in, a line for each
+
+spAssertParts (TEXT statement, STRING rules, TEXT parts) INTERNAL 'lsfusion.tests.StatementPartsAction' (TEXT, STRING, TEXT);
+
+testPartsOfAStatement 'The parts of a statement are what the rules of the grammar read' () {
+    spAssertParts('CONSTRAINT LOCAL spSum(SpOrder o) < days(spDate(o), 1) CHECKED BY spSum[SpOrder] MESSAGE \'Negative \' + spName() PROPERTIES spSum(o), o;',
+        'baseEventPE, nonEmptyPropertyUsageList',
+        'baseEventPE: LOCAL\n' +
+        'nonEmptyPropertyUsageList: spSum[SpOrder]');
+    // options that are not there are no part
+    spAssertParts('WHEN CHANGED(spSum(SpOrder o)) ORDER DESC spDate(o), o NOINLINE (o) DO spPost(o);',
+        'baseEventPE, inlineStatement',
+        'inlineStatement: NOINLINE (o)');
+}
+
+testPartsInsideParts 'A part inside another one is before it' () {
+    spAssertParts('FORM spOrders \'Orders\' OBJECTS o = SpOrder PAGESIZE 10 PROPERTIES READONLY spSum(o), spTwice = spSum(o) * 2;',
+        'formGroupObjectOptions, formPropertyOptionsList, formPropertiesList, propertyExpressionOrNot',
+        'formGroupObjectOptions: PAGESIZE 10\n' +
+        'formPropertyOptionsList: READONLY\n' +
+        'propertyExpressionOrNot: o\n' +
+        'propertyExpressionOrNot: spSum(o) * 2\n' +
+        'formPropertiesList: PROPERTIES READONLY spSum(o), spTwice = spSum(o) * 2');
+}
+
+testPartsOfNoStatement 'A text that is not of the grammar has no parts' () {
+    spAssertParts('spSum(SpOrder o) = GROUP SUM spQuantity(SpLine l) IF;', 'propertyExpressionOrNot', '');
+}

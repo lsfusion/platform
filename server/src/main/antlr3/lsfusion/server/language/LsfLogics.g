@@ -164,11 +164,21 @@ grammar LsfLogics;
     private boolean isRawStringSpecialChar(int ch) {
     	return ScriptedStringUtils.isRawStringSpecialChar(ch);
     }
+
+	// the rules of the parser alone are followed (traceIn and traceOut in the members below)
+	@Override
+	public void traceIn(String rule, int index) {
+	}
+
+	@Override
+	public void traceOut(String rule, int index) {
+	}
 }
 
 @members {
 	public ScriptingLogicsModule self;
 	public ScriptParser.State parseState;
+	public StatementParts parts; // what is asked of a statement parsed by itself (StatementParts.get); null for any other parse
 
 	private boolean insideRecursion = false;
 	private boolean skipping = false;
@@ -287,6 +297,19 @@ grammar LsfLogics;
 	@Override
 	public void displayRecognitionError(String[] tokenNames, RecognitionException e) {
 		self.getErrLog().displayRecognitionError(this, self.getParser(), "error", tokenNames, e);
+	}
+
+	// every rule calls them as it starts and as it ends : the trace option in pom.xml. Not while it only looks ahead
+	@Override
+	public void traceIn(String rule, int index) {
+		if (parts != null && state.backtracking == 0)
+			parts.start(rule, input);
+	}
+
+	@Override
+	public void traceOut(String rule, int index) {
+		if (parts != null && state.backtracking == 0)
+			parts.end(rule, input);
 	}
 }
 
