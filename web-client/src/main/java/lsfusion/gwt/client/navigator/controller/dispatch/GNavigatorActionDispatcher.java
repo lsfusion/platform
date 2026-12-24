@@ -2,6 +2,7 @@ package lsfusion.gwt.client.navigator.controller.dispatch;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.NativeEvent;
+import lsfusion.gwt.client.RemoteDispatchAsync;
 import lsfusion.gwt.client.action.*;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.PopupOwner;
@@ -77,6 +78,11 @@ public class GNavigatorActionDispatcher extends GwtActionDispatcher {
     @Override
     protected FormsController getFormsController() {
         return formsController;
+    }
+
+    @Override
+    protected RemoteDispatchAsync getDispatchAsync() {
+        return MainFrame.navigatorDispatchAsync;
     }
 
     @Override

@@ -2654,10 +2654,10 @@ public class UiWebMCPIT extends UiTest {
         assertAsks(asking, "question", "First?", "[\"yes\",\"no\"]");
         String change = "{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"not asked for\"}" + ITEMS;
         List<String> sent = requests("ExecuteEventAction");
-        assertNotMade(CLIENT_TOOL, change, "the form", "First?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
+        assertNotMade(CLIENT_TOOL, change, "First?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
         assertEquals("3", state(ITEMS_STATE, "state => state.groups.i.rowCount"));
         assertAsks(interim(5, OPERATION_TOOL, operation(asking[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");
-        assertNotMade(CLIENT_TOOL, change, "the form", "Second?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
+        assertNotMade(CLIENT_TOOL, change, "Second?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
         assertTrue(sent.toString(), sent.isEmpty());
         assertEquals("{}", call(OPERATION_TOOL, operation(asking[1], "yes")));
         assertEquals("asked twice", formNote());
@@ -2665,24 +2665,10 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("not asked for", formNote());
     }
     private static final String ITEMS = ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
-    private void assertNotMade(String tool, String arguments, String place, String waiting, String whose) {
+    private void assertNotMade(String tool, String arguments, String waiting, String whose) {
         String answer = callWithin(3, tool, arguments, "answer => window.uiWebMCPText(answer)");
-        assertTrue(answer, answer.startsWith(tool + " error: the call is not made while " + place + " waits for the user to do {\"")
+        assertTrue(answer, answer.startsWith(tool + " error: the call is not made while the form waits for the user to do {\"")
                 && answer.endsWith(waiting + ", which " + whose));
-    }
-
-    // ... nor in the navigator, whose calls the server runs at once, only their answers waiting: an agent asked whether to
-    // save, whose save there answered that it runs, made it again, and it was saved twice
-    @Test
-    public void aCallIsNotMadeInTheNavigatorWhereAnotherCallAsksTheUser() throws Exception {
-        exec("UiWebMCP.uiWebMCPDropOrders");
-        loadWithAgent();
-        String[] asking = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
-        assertAsks(asking, "question", "Crash?", "[\"yes\",\"no\"]");
-        assertNotMade("lsfusion_eval", "{\"script\":\"run() { NEWSESSION { NEW o = UiWebMCP.UiWebMCPOrder { UiWebMCP.uiWebMCPOrderKind(o) <- 'plain'; } APPLY; } }\"}",
-                "the navigator", "Crash?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
-        call(OPERATION_TOOL, operation(asking[1], "no"));
-        assertEquals("0", orders());
     }
 
     // ... and where the user's own action waits, for a form the user's click opened: no operation waits for that form,
@@ -2695,7 +2681,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(other).isVisible();
         for (String method : Arrays.asList("{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"not asked for\"}",
                 "{\"method\":\"getStatistics\",\"args\":" + COUNT))
-            assertNotMade(CLIENT_TOOL, method + ITEMS, "the form",
+            assertNotMade(CLIENT_TOOL, method + ITEMS,
                     "form\":{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}}", "no operation waits for: it is done on the page");
         close(other);
         assertThat(form("UiWebMCP.uiWebMCPItems").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue("after the form");
@@ -2722,6 +2708,31 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("{}", call(OPERATION_TOOL, operation(asking[1], "yes")));
         assertEquals("{}", call(OPERATION_TOOL, operation(heldUp[1])));
         assertEquals("held up", formNote());
+    }
+
+    // ... but the navigator's calls wait for no other, as those of two forms do not: one made while another's question is
+    // open is done and answered - it answered that it runs, and an agent asked whether to save made it again, and it was
+    // saved twice -, and one that shows the user something too waits for it in its own operation, the first question
+    // answered under it
+    @Test
+    public void aCallInTheNavigatorIsDoneWhileAnotherAsksTheUser() throws Exception {
+        exec("UiWebMCP.uiWebMCPDropOrders");
+        loadWithAgent();
+        String[] asking = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
+        assertAsks(asking, "question", "Crash?", "[\"yes\",\"no\"]");
+        String save = "NEWSESSION { NEW o = UiWebMCP.UiWebMCPOrder { UiWebMCP.uiWebMCPOrderKind(o) <- 'plain'; } APPLY; }";
+        String saved = "{\"results\":[],\"status\":200}";
+        assertEquals(saved, call("lsfusion_eval", "{\"script\":\"run() { " + save + " }\"}"));
+        assertEquals("1", orders());
+        assertThat(dialog("Crash?")).isVisible();
+
+        String[] telling = interim(8, "lsfusion_eval", "{\"script\":\"run() { " + save + " MESSAGE 'Saved'; }\"}");
+        assertAsks(telling, "message", "Saved", "[\"close\"]");
+        call(OPERATION_TOOL, operation(asking[1], "no"));
+        assertThat(dialog("Crash?")).hasCount(0);
+        assertThat(dialog("Saved")).isVisible();
+        assertEquals(saved, call(OPERATION_TOOL, operation(telling[1], "close")));
+        assertEquals("2", orders());
     }
 
     // an exec of the navigator whose action asks, and fails once answered - and an activate of its element, which

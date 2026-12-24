@@ -8,7 +8,7 @@ public interface RequestAsyncCallback<T> {
 
     void onFailure(ExceptionResult exceptionResult);
 
-    // whether an answer can be proceeded to it now - a queue holds the answer until it can (RemoteDispatchAsync)
+    // whether an answer can be proceeded to it now - a queue in order holds the answer until it can (RemoteDispatchAsync)
     default boolean canProceed() {
         return true;
     }

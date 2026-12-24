@@ -43,7 +43,7 @@ public class NavigatorDispatchAsync extends RemoteDispatchAsync {
     }
 
     @Override
-    protected boolean synchronizeRequests() {
+    public boolean synchronizeRequests() {
         return false;
     }
 

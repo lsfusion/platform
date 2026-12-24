@@ -60,6 +60,20 @@ public class UiNavigatorInputIT extends UiTest {
         check("UiNavigatorInput.uiNavigatorInputCheck", attempt, "via controller");
     }
 
+    // a client function the navigator's action waits for waits itself for the request it makes: the request's answer was
+    // held till the action went on, and neither ended
+    @Test
+    public void aFunctionTheNavigatorWaitsForWaitsForItsRequest() throws Exception {
+        String attempt = "awaited " + System.nanoTime();
+        exec("UiNavigatorInput.uiNavigatorInputSeed", attempt);
+        open(FOLDER, "UiNavigatorInput.uiNavigatorInputAwaitController");
+        Locator dialog = inputDialog();
+        dialog.locator("input").fill("via controller");
+        dialogButton(dialog, "OK").click();
+        assertThat(dialog).hasCount(0);
+        check("UiNavigatorInput.uiNavigatorInputCheck", attempt, "awaited: via controller");
+    }
+
     @Test
     public void aNavigatorIntegerInputKeepsDialogOpenOnInvalidValue() throws Exception {
         String attempt = "int " + System.nanoTime();

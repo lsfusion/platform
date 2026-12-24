@@ -322,9 +322,10 @@ public class WebMCP {
             return form != null ? { form: form, controller: form.@GFormController::controller } : null;
         }
         // ... and its operation, the dispatcher's while the call runs up to its requests, which is at once
-        // (GwtActionDispatcher.runOperation): the requests it makes there are its own. No call is made while the dispatch
-        // there is paused for the user, who can do nothing there meanwhile either: it would run whatever is answered, and
-        // answer only after that. One made before waits behind that action (interim)
+        // (GwtActionDispatcher.runOperation): the requests it makes there are its own. No call is made in a form
+        // while its dispatch is paused for the user, who can do nothing there meanwhile either: it would run whatever is
+        // answered, only after that. One made before waits behind that action (interim). The navigator's calls wait for no
+        // other (GwtActionDispatcher.getWait)
         function inOperationContext(context, operation, run) {
             var form = context.form;
             var dispatcher = form != null ? form.@GFormController::actionDispatcher : formsController.@FormsController::getDispatcher()();
@@ -333,7 +334,7 @@ public class WebMCP {
             };
             var wait = operation.behind();
             if (wait != null)
-                throw new Error("the call is not made while " + (form != null ? "the form " : "the navigator ") + asks(wait));
+                throw new Error("the call is not made while the form " + asks(wait));
             return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)(operation, run);
         }
 

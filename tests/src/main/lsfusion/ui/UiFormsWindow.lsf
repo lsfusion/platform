@@ -478,6 +478,7 @@ NAVIGATOR {
         NEW uiFormsWindowEvents;
         NEW uiFormsWindowFirstOnce;
         NEW uiFormsWindowSecondIntoKeep;
+        NEW uiFormsWindowSecondIntoOneWait;
         NEW uiFormsWindowActivateSecond;
         NEW uiFormsWindowFirstAndPushIntoForms;
         NEW uiFormsWindowCloseSourceAndPushIntoForms;

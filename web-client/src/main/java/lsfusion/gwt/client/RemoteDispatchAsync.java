@@ -102,7 +102,7 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
         }
     }
 
-    protected boolean synchronizeRequests() { // should be synchronized with the same method in RemoteRequestObject
+    public boolean synchronizeRequests() { // should be synchronized with the same method in RemoteRequestObject
         return true;
     }
 
@@ -135,8 +135,8 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
         }
 
         @Override
-        public boolean canProceedEarly() { // a failure too: its error is not shown over what a paused dispatching asks
-            return finished && !proceeded && callback.canProceed();
+        public boolean canProceedEarly() {
+            return finished && !proceeded;
         }
 
         @Override

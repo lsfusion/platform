@@ -306,6 +306,20 @@ public class UiFormsWindowIT extends UiTest {
         assertThat(in(keep, "uiFormsWindowFirst")).hasCount(2);
     }
 
+    // the navigator's actions wait for no other: while one waits for the form it has opened, the form another one opens
+    // comes at once - it came only once the first one was closed
+    @Test
+    public void theNavigatorOpensAFormWhileItsActionWaitsForAnother() throws Exception {
+        seed();
+        Locator waited = in(window("one"), "uiFormsWindowSecond");
+        open(FOLDER, "UiFormsWindow.uiFormsWindowSecondIntoOneWait");
+        assertThat(waited).isVisible();
+        openCompleted("uiFormsWindowFirstOnce");
+        marks("after", "aspect after");
+        assertThat(in(window("keep"), "uiFormsWindowFirst")).isVisible();
+        assertThat(waited).isVisible();
+    }
+
     // the same open run by the navigator, with nothing open in System.forms - with Ctrl held as well, which changes
     // nothing for an open that always activates (ACTIVATE without USER) (#1843)
     @Test

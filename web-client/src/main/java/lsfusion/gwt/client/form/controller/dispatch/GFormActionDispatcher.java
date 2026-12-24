@@ -1,6 +1,7 @@
 package lsfusion.gwt.client.form.controller.dispatch;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import lsfusion.gwt.client.RemoteDispatchAsync;
 import lsfusion.gwt.client.action.*;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.EventHandler;
@@ -56,6 +57,11 @@ public class GFormActionDispatcher extends GwtActionDispatcher {
     @Override
     protected FormsController getFormsController() {
         return form.getFormsController();
+    }
+
+    @Override
+    protected RemoteDispatchAsync getDispatchAsync() {
+        return form.getDispatchAsync();
     }
 
     @Override

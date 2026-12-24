@@ -36,6 +36,13 @@ uiNavigatorInputThroughController 'Ask through the navigator controller' () {
     INTERNAL CLIENT 'uiNavigatorInputThroughController';
 }
 
+// ... an action that waits for that function, which waits for the request it makes
+uiNavigatorInputAwaitController 'Await the navigator controller' () {
+    INTERNAL CLIENT WAIT 'uiNavigatorInputThroughController';
+    uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- 'awaited: ' + uiNavigatorInputAnswer(uiNavigatorInputAttempt());
+    APPLY;
+}
+
 uiNavigatorInputAskInt 'Ask integer' () {
     INPUT n = INTEGER DO
         uiNavigatorInputAnswer(uiNavigatorInputAttempt()) <- STRING[100](n);
@@ -79,6 +86,7 @@ NAVIGATOR {
         NEW uiNavigatorInputAskList;
         NEW uiNavigatorInputAskObject;
         NEW uiNavigatorInputThroughController;
+        NEW uiNavigatorInputAwaitController;
         NEW uiNavigatorInputAskInt;
         NEW uiNavigatorInputAskDate;
         NEW uiNavigatorInputAskBoolean;

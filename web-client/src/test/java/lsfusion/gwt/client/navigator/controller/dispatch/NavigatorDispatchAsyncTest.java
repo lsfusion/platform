@@ -6,6 +6,7 @@ import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.action.GAction;
+import lsfusion.gwt.client.action.GClientWebAction;
 import lsfusion.gwt.client.action.GConfirmAction;
 import lsfusion.gwt.client.action.GControllerResultAction;
 import lsfusion.gwt.client.action.GMessageAction;
@@ -22,6 +23,7 @@ import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.ContinueNavigatorAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.ExecuteNavigatorAction;
+import lsfusion.gwt.client.controller.remote.action.navigator.LogClientExceptionAction;
 import lsfusion.gwt.client.controller.remote.action.navigator.NavigatorRequestAction;
 import lsfusion.gwt.client.form.controller.FormsController;
 import lsfusion.gwt.client.form.controller.GFormControllerTest;
@@ -42,9 +44,9 @@ import java.util.function.Supplier;
 
 import static lsfusion.gwt.client.base.jsni.JsniTestSupport.then;
 
-// the navigator's answers come in any order and are dispatched one at a time: one that comes while the dispatching waits
-// for the user is held, and dispatched once the dispatching finishes. The test holds every request and answers it in the
-// order it chooses; the question goes to an agent's call (WebMCP), which answers it as a user does
+// the navigator's answers come in any order, and none waits for another: one that comes while an action of another waits for
+// the user is dispatched at once, and each goes on with what its own action is given. The test holds every request and
+// answers it in the order it chooses; a question goes to an agent's call (WebMCP), which answers it as a user does
 public class NavigatorDispatchAsyncTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
@@ -108,10 +110,8 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         answer(0, true, new GRequestUserInputAction(new GCustomDynamicFormatFileType(), null, false, true, null, null, null));
         assertEquals("The navigator continued before the agent answered", 1, sent.size());
         String input = waiting(asking);
-        assertNotNull(dispatcher.getWait());
         choose(asking, 0);
         assertNull(waiting(asking));
-        assertNull(dispatcher.getWait());
         assertContinuation(1, 0, GUserInputResult.canceled);
         answer(1, false, result(1));
         assertEquals("{\"input\":{\"type\":\"file\",\"multiple\":true},\"answers\":[\"cancel\"]}", input);
@@ -136,94 +136,93 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         });
     }-*/;
 
-    // an exec asks the user, and the answer of another comes while the question is up: it is dispatched once the user
-    // answers - not lost, nor held until the first one's continuation is answered
-    public void testAnAnswerWaitsForTheQuestionAsked() {
-        List<Object> settled = settled(exec("Test.asks", asking), exec("Test.other"));
-
-        answer(0, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the dispatching waits for the user
-        assertEquals("Test: Go on?", question(asking));
-        answer(1, false, result(2));
-        choose(asking, 0); // yes
-        assertContinuation(2, 0, 0);
-
-        delayTestFinish(5000);
-        later(() -> {
-            assertSettled(settled, null, 2.0);
-            answer(2, false, result(1));
-            later(() -> {
-                assertSettled(settled, 1.0, 2.0);
-                finishTest();
-            });
-        });
-    }
-
-    // ... and so is one behind a request not answered yet: the dispatching that finished flushes the queue, not that
-    // request's answer
-    public void testAnAnswerBehindAnotherWaitsForTheQuestionAsked() {
-        List<Object> settled = settled(exec("Test.slow"), exec("Test.asks", asking), exec("Test.other"));
+    // an exec asks the user, and the answer of another comes while the question is up: it is dispatched at once - it was
+    // held till the user answered, and an agent's call done on the server answered that it runs -, a failure too, shown over
+    // the question. The question stays, and its exec goes on once it is answered
+    public void testAnAnswerIsDispatchedWhileAnotherAsks() {
+        List<Object> settled = settled(exec("Test.slow"), exec("Test.asks", asking), exec("Test.other"), exec("Test.fails"));
 
         answer(1, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the first is not answered yet
+        assertEquals("Test: Go on?", question(asking));
         answer(2, false, result(3));
-        choose(asking, 0); // yes
-        assertContinuation(3, 1, 0);
+        answers.get(3).onFailure(new RuntimeException("the server failed"));
 
         delayTestFinish(5000);
         later(() -> {
-            assertSettled(settled, null, null, 3.0);
-            answer(3, false, result(2));
+            assertEquals(Arrays.asList(null, null, 3.0, "the server failed"), settled);
+            assertTrue(GFormControllerTest.closeDialog("the server failed"));
+            assertEquals("Test: Go on?", question(asking));
+            assertEquals(5, sent.size()); // nothing sent for it, only the failure reported
+            assertTrue(sent.get(4) instanceof LogClientExceptionAction);
+            choose(asking, 0); // yes
+            assertContinuation(5, 1, 0);
+            answer(5, false, result(2));
             answer(0, false, result(1));
             later(() -> {
-                assertSettled(settled, 1.0, 2.0, 3.0);
+                assertEquals(Arrays.asList(1.0, 2.0, 3.0, "the server failed"), settled);
                 finishTest();
             });
         });
     }
 
-    // ... and so is a failure: told once the user answers, its error not shown over the question
-    public void testAFailureWaitsForTheQuestionAsked() {
-        List<Object> settled = settled(exec("Test.asks", asking), exec("Test.fails"));
+    // two execs ask the user at once, and are answered in the order the user chooses: each goes on with its own answer,
+    // and what comes after it in its own request
+    public void testEachQuestionAskedAtOnceGoesOnWithItsOwnAnswer() {
+        JavaScriptObject other = operation();
+        List<Object> settled = settled(exec("Test.asks", asking), exec("Test.asksToo", other));
 
-        answer(0, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the dispatching waits for the user
-        answers.get(1).onFailure(new RuntimeException("the server failed"));
-
-        delayTestFinish(5000);
-        later(() -> {
-            assertEquals(Arrays.asList(null, null), settled);
-            assertFalse(GFormControllerTest.closeDialog("the server failed"));
-            choose(asking, 0); // yes
-            later(() -> {
-                assertEquals("the server failed", settled.get(1));
-                assertTrue(GFormControllerTest.closeDialog("the server failed"));
-                finishTest();
-            });
-        });
-    }
-
-    // the server asks the client to go on with an exec, and another exec asks the user before the continuation's answer
-    // comes: that answer waits for the question as well, and is dispatched once the user answers
-    public void testAContinuationsAnswerWaitsForTheQuestionAsked() {
-        List<Object> settled = settled(exec("Test.goesOn"), exec("Test.asks", asking));
-
-        answer(0, true); // the server asks the client to go on with the first exec
-        assertContinuation(2, 0, null);
-        answer(1, true, new GConfirmAction("Go on?", "Test", false, 0, 0)); // the second asks
-        answer(2, false, result(1));
-        assertEquals("Test: Go on?", question(asking)); // still up, and nothing sent for it
-        assertEquals(3, sent.size());
-        choose(asking, 0); // yes
+        answer(0, true, new GConfirmAction("First?", "Test", false, 0, 0));
+        answer(1, true, new GConfirmAction("Second?", "Test", false, 0, 0));
+        assertEquals("Test: First?", question(asking));
+        assertEquals("Test: Second?", question(other));
+        choose(asking, 1); // no, under the other question
+        assertContinuation(2, 0, 1);
+        answer(2, true, new GConfirmAction("First again?", "Test", false, 0, 0));
+        assertEquals("Test: Second?", question(other));
+        choose(other, 0); // yes
         assertContinuation(3, 1, 0);
+        choose(asking, 0); // yes
+        assertContinuation(4, 0, 0);
+        answer(4, false, result(1));
+        answer(3, false, result(2));
 
         delayTestFinish(5000);
         later(() -> {
-            assertSettled(settled, 1.0, null);
-            answer(3, false, result(2));
-            later(() -> {
-                assertSettled(settled, 1.0, 2.0);
-                finishTest();
-            });
+            assertSettled(settled, 1.0, 2.0);
+            finishTest();
         });
     }
+
+    // the action of one answer gives another's its result - a script closes the message that one shows -: the other goes on
+    // inside it, to the question after its message, and the action keeps its own result and its own request
+    public void testAnAnswerGoesOnInsideTheActionOfAnother() {
+        List<Object> settled = settled(exec("Test.tellsAndAsks", asking), exec("Test.closes"));
+
+        answer(0, true, new GMessageAction("Told", "Told", "Test", new ArrayList<>(), new ArrayList<>(), GMessageType.DEFAULT, true),
+                new GConfirmAction("Go on?", "Test", false, 0, 0));
+        assertEquals("Test: Told", message(asking));
+        setResultClosing(asking, 5);
+        answer(1, true, new GClientWebAction("lsfTestResult", null, null, false, false, new ArrayList<>(), new ArrayList<>(), GIntegerType.instance,
+                true, false));
+        assertEquals("Test: Go on?", question(asking));
+        assertContinuation(2, 1, 5);
+        choose(asking, 0); // yes
+        assertContinuation(3, 0, 0);
+        answer(3, false, result(1));
+        answer(2, false, result(2));
+
+        delayTestFinish(5000);
+        later(() -> {
+            assertSettled(settled, 1.0, 2.0);
+            finishTest();
+        });
+    }
+    private static native void setResultClosing(JavaScriptObject operation, int result) /*-{
+        $wnd.lsfTestResult = function () {
+            operation.waits[0].choose(0);
+            return result;
+        };
+    }-*/;
 
     // the continuation's answer, at the head of the queue, does not tell the server that a request sent before it was
     // received while that one still runs: the server keeps its answer until then, to send it again if it is retried

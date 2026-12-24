@@ -132,6 +132,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private static final ClientMessages messages = ClientMessages.Instance.get();
 
     private final FormDispatchAsync dispatcher;
+    public RemoteDispatchAsync getDispatchAsync() {
+        return dispatcher;
+    }
 
     public int getDispatchPriority() {
         return dispatcher.dispatchPriority;

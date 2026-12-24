@@ -28,7 +28,7 @@ A [custom view of the forms window](Navigator_design.md#systemwindows) decides w
 
 By default, forms in the synchronous mode are shown as windows, in the asynchronous mode – as tabs.
 
-A tab opened in the synchronous mode blocks the calling form until it is closed, or the navigator, if it is opened by the [navigator](Navigator.md) or by a client's [launch event](Launch_events.md) handler. If the calling form is itself shown as a window, the opened form is shown as a window instead of a tab.
+A tab opened in the synchronous mode blocks the calling form until it is closed. A tab that the [navigator](Navigator.md) or a client's [launch event](Launch_events.md) handler opens has no calling form: in the web client the navigator goes on working while it is open, in the desktop client the navigator is blocked until it is closed. If the calling form is itself shown as a window, the opened form is shown as a window instead of a tab.
 
 Each execution of the action opens a new instance of the form, even if the same form is already open, unless the opening is set to activate an instance that is already open: then, if the same form is open in the same window with the same label, that form is [activated](Activation_ACTIVATE.md) instead of a new one. Such an opening does so either always, or only while duplicate forms are forbidden for the user. Opening a form from the [navigator](Navigator.md) does the latter.
 

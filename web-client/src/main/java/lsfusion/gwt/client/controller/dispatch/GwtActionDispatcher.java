@@ -10,6 +10,7 @@ import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.xhr.client.XMLHttpRequest;
+import lsfusion.gwt.client.RemoteDispatchAsync;
 import lsfusion.gwt.client.action.*;
 import lsfusion.gwt.client.action.com.GWriteToComPortAction;
 import lsfusion.gwt.client.action.file.*;
@@ -28,6 +29,7 @@ import lsfusion.gwt.client.base.view.PopupOwner;
 import lsfusion.gwt.client.classes.GType;
 import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingErrorHandlingCallback;
+import lsfusion.gwt.client.controller.remote.action.RequestErrorHandlingCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import lsfusion.gwt.client.controller.remote.action.navigator.LogClientExceptionAction;
 import lsfusion.gwt.client.form.controller.FormsController;
@@ -198,14 +200,16 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         RequestPromise promise = requestPromises.get(requestIndex);
         return promise != null ? promise.operation : null;
     }
-    // ... what the dispatch paused asks the user to do - null once it goes on. No call of the agent's is made here till
-    // then, and one made before waits behind it (WebMCP.inOperationContext)
+    // ... what the dispatch paused asks the user to do, where the requests go in order: a request made here till it goes on
+    // waits for it. No call of the agent's is made here till then, and one made before waits behind it
+    // (WebMCP.inOperationContext). Where they do not - in the navigator -, none waits for another's
     private void setWait(JavaScriptObject wait) {
         pausing.wait = wait;
     }
     public JavaScriptObject getWait() {
-        return paused.isEmpty() ? null : paused.get(0).wait;
+        return getDispatchAsync().synchronizeRequests() && !paused.isEmpty() ? paused.get(0).wait : null;
     }
+    protected abstract RemoteDispatchAsync getDispatchAsync();
 
     public static abstract class ServerResponseCallback extends RequestCountingErrorHandlingCallback<ServerResponseResult> {
 
@@ -221,7 +225,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             return null;
         }
 
-        // not while the dispatching is paused: the answer would be taken for the paused one's going on
+        // where the answers go in order, not while one is paused: the rest of its actions go first
         @Override
         public boolean canProceed() {
             return getDispatcher().paused.isEmpty();
@@ -249,7 +253,6 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     }
     public void dispatchServerResponse(ServerResponseResult response, int continueIndex, Runnable onDispatchFinished, Runnable onRequestFinished) {
         assert response != null;
-        assert paused.isEmpty();
         onServerInvocationResponse(response);
 
         dispatchResponse(response, 0, null, null, continueIndex, onDispatchFinished, onRequestFinished);
@@ -265,7 +268,11 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         // before the last one (a print on the client)
         for (int i = beginIndex; actionThrowable == null && i < response.actions.length; i++) {
             GAction action = response.actions[i];
+            Paused pause;
             try {
+                // the action may give another answer's action its result, and that answer go on inside this one's
+                long outerIndex = dispatchingIndex;
+                Paused outerPausing = pausing;
                 dispatchingIndex = response.requestIndex;
                 pausing = null;
                 try {
@@ -292,20 +299,22 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
                     //for unsupported actions null is send to preserve number of actions and thus the order of responses
                     actionResult = action == null ? null : action.dispatch(this, lookAhead);
                 } finally {
-                    dispatchingIndex = -1;
+                    pause = pausing;
+                    dispatchingIndex = outerIndex;
+                    pausing = outerPausing;
                 }
             } catch (Throwable ex) {
                 actionThrowable = ex;
                 break;
             }
 
-            boolean waits = paused.contains(pausing);
+            boolean waits = paused.contains(pause);
             // actionResult can be not null only if the action does not wait and it's the last action
             assert actionResult == null || (!waits && i == response.actions.length - 1);
 
             if (waits) {
                 int nextIndex = i + 1;
-                pausing.goOn = (result, throwable) -> dispatchResponse(response, nextIndex, result, throwable, continueIndex, onDispatchFinished, onRequestFinished);
+                pause.goOn = (result, throwable) -> dispatchResponse(response, nextIndex, result, throwable, continueIndex, onDispatchFinished, onRequestFinished);
                 return;
             }
         }
@@ -315,15 +324,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
 
         if (response.resumeInvocation) {
             int nextContinueIndex = continueIndex + 1;
-            // a ServerResponseCallback, as the request's own: its answer, too, waits while another answer's dispatching is
-            // paused (canProceed)
-            ServerResponseCallback continueRequestCallback =
-                    new ServerResponseCallback(false) {
-                        @Override
-                        protected GwtActionDispatcher getDispatcher() {
-                            return GwtActionDispatcher.this;
-                        }
-
+            RequestErrorHandlingCallback<ServerResponseResult> continueRequestCallback =
+                    new RequestErrorHandlingCallback<ServerResponseResult>() {
                         @Override
                         public void onSuccess(ServerResponseResult response, Runnable onDispatchFinished) {
                             dispatchServerResponse(response, nextContinueIndex, onDispatchFinished, onRequestFinished);
