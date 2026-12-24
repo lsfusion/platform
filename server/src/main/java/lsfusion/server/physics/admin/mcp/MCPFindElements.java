@@ -232,17 +232,20 @@ class MCPFindElements {
 
     // what an element is to be for the search to find it : every part that is given holds
     private class Filter {
+        private final ImList<String> givenNames;
         private final ImList<NameFilter> names;
         private final ImList<String> captions;
         private final ImList<Predicate<String>> contains;
         private final ImSet<MCPElement.Type> types;
-        private final FunctionSet<String> modules; // of what the answer shows; all, if none is given
+        private final ImSet<String> givenModules;
+        private final FunctionSet<String> modules; // of what the answer shows : these, and unless it says otherwise what they require; all, if none is given
         private final ImList<CustomClass> classes;
         private final ImSet<Object> seeds; // what the elements `relatedElements` gives are for the logics; none - no such part
         private final Direction relatedDirection;
 
         private Filter(BusinessLogics BL, JSONObject args) {
-            names = JsonToolArgs.getStrings(args, NAMES).mapListValues(this::getNameFilter);
+            givenNames = JsonToolArgs.getStrings(args, NAMES);
+            names = givenNames.mapListValues(this::getNameFilter);
             captions = JsonToolArgs.getStrings(args, CAPTIONS);
             contains = JsonToolArgs.getStrings(args, CONTAINS).mapListValues(this::getTextFilter);
 
@@ -256,6 +259,7 @@ class MCPFindElements {
 
             ImList<String> moduleNames = JsonToolArgs.getStrings(args, MODULES);
             boolean requiredModules = JsonToolArgs.getBoolean(args, REQUIRED_MODULES, true);
+            givenModules = moduleNames.getCol().toSet();
             if (moduleNames.isEmpty())
                 modules = FullFunctionSet.instance();
             else {
@@ -384,6 +388,15 @@ class MCPFindElements {
             return false;
         }
 
+        // where an element it holds for goes among the others, the least first : an answer cut to its first ones is to hold what
+        // the call names - what the given modules declare and what has its name given whole, then what these modules extend
+        private int getPlace(MCPElement<?> element) {
+            String name = element.getName();
+            if (element.isIn(givenModules) || name != null && givenNames.containsFn(given -> name.equalsIgnoreCase(given) || Seed.isName(element.getCanonicalName(), given)))
+                return 0;
+            return element.getExtensions(givenModules).isEmpty() ? 2 : 1;
+        }
+
         // something of the element is of `modules` - its own statement, or one that extends it -, and with `contains`,
         // the text of it has one of them
         private boolean isShown(MCPElement<?> element) {
@@ -464,15 +477,17 @@ class MCPFindElements {
     private JSONObject find() {
         // a found element with the modules of what is shown of it : those of the filters that hold for it
         MAddMap<MCPElement<?>, FunctionSet<String>> shown = MapFact.mAddMap(MapFact.override());
+        MAddMap<MCPElement<?>, Integer> places = MapFact.mAddMap(BaseUtils.addMinInt());
         for (Filter filter : filters)
             for (MCPElement<?> element : filter.find(elements.list)) {
                 FunctionSet<String> modules = shown.get(element);
                 shown.add(element, modules != null ? BaseUtils.merge(modules, filter.modules) : filter.modules);
+                places.add(element, filter.getPlace(element));
             }
 
-        // by type, then by name; the statements that declare none stay as the modules have them
+        // what the call names first; by type, then by name; the statements that declare none stay as the modules have them
         return getAnswer(elements.list.filterList(shown::containsKey).getCol().sort(
-                Comparator.comparing((MCPElement<?> element) -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
+                Comparator.<MCPElement<?>>comparingInt(places::get).thenComparing(element -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
     }
 
     // everything the objects use, themselves and through what they use; the objects are among it

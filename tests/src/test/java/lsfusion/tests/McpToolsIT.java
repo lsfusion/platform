@@ -621,8 +621,8 @@ public class McpToolsIT {
     // is no word nor such a name is a regex, found in the element's own name
     @Test
     public void aNameIsAWordACanonicalNameOrARegex() throws Exception {
-        // the word finds the class MfeOrder and the form mfeOrders too
-        Assert.assertEquals("class McpFindElements.MfeOrder\nproperty McpFindElements.mfeOrder[McpFindElements.MfeLine]\nform McpFindElements.mfeOrders\nnavigatorElement McpFindElements.mfeOrders\ntable McpFindElements.mfeOrder",
+        // the word finds the class MfeOrder, whose name it is too, and the form mfeOrders, whose name has it
+        Assert.assertEquals("class McpFindElements.MfeOrder\nproperty McpFindElements.mfeOrder[McpFindElements.MfeLine]\ntable McpFindElements.mfeOrder\nform McpFindElements.mfeOrders\nnavigatorElement McpFindElements.mfeOrders",
                 names(find(new JSONObject().put("names", new JSONArray().put("mfeOrder")))));
         Assert.assertEquals("property McpFindElements.mfeOrder[McpFindElements.MfeLine]\ntable McpFindElements.mfeOrder",
                 names(find(new JSONObject().put("names", new JSONArray().put("McpFindElements.mfeOrder")))));
@@ -631,9 +631,41 @@ public class McpToolsIT {
         // a regex with a dot and a bracket is no canonical name: a signature is the names of classes
         Assert.assertEquals("property McpFindElements.mfeNumber[McpFindElements.MfeOrder]", names(find(new JSONObject().put("names", new JSONArray().put("mfe.umbe[a-z]")))));
         Assert.assertEquals("property McpFindElements.mfeNumber[McpFindElements.MfeOrder]", names(find(new JSONObject().put("names", new JSONArray().put("mfeN.m[bc]er")))));
-        // any of the names
-        Assert.assertEquals("action McpFindElements.mfePost[McpFindElements.MfeOrder]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]\ngroup McpFindElements.mfeGroup",
+        // any of the names; the group's is given whole, a regex is not
+        Assert.assertEquals("group McpFindElements.mfeGroup\naction McpFindElements.mfePost[McpFindElements.MfeOrder]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
                 names(find(new JSONObject().put("names", new JSONArray().put("^mfeP(ost|rint)$").put("McpFindElements.mfeGroup")))));
+    }
+
+    // what the call names goes first, as an answer that does not hold every element found is cut to the first of them : what
+    // the given modules declare and what has its name given whole, then what these modules extend, then the rest; in each - by
+    // type, then by name
+    @Test
+    public void whatTheCallNamesGoesFirst() throws Exception {
+        JSONArray types = new JSONArray().put("class").put("property").put("form");
+        // McpFindElementsScope declares one property, extends a class and a form of McpFindElementsExtend, which it requires,
+        // and has nothing to do with the rest of it; `mfxTotal` and `StaticObject` are whole names, the others are parts
+        JSONObject scope = new JSONObject().put("names", new JSONArray().put("mfs").put("mfx").put("mfxTotal").put("CustomObject").put("StaticObject")).put("modules", new JSONArray().put("McpFindElementsScope")).put("elementTypes", types);
+        Assert.assertEquals(String.join("\n",
+                "class System.StaticObject",
+                "property McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]",
+                "property McpFindElementsScope.mfsExtra[McpFindElementsExtend.MfxOrder]",
+                "property System.staticObject[STRING]",
+                "class McpFindElementsExtend.MfxState",
+                "form McpFindElementsExtend.mfxOrders",
+                "class McpFindElementsExtend.MfxOrder",
+                "class System.CustomObjectClass",
+                "property McpFindElementsExtend.mfxNumber[McpFindElementsExtend.MfxOrder]"), names(find(scope)));
+
+        // of the places several filters give an element, the first : both hold for MfxState, and only the second one gives a
+        // module, which extends it
+        Assert.assertEquals(String.join("\n",
+                "property McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]",
+                "property McpFindElementsScope.mfsExtra[McpFindElementsExtend.MfxOrder]",
+                "class McpFindElementsExtend.MfxState",
+                "form McpFindElementsExtend.mfxOrders",
+                "class McpFindElementsExtend.MfxOrder",
+                "property McpFindElementsExtend.mfxNumber[McpFindElementsExtend.MfxOrder]"), names(find(new JSONObject().put("names", new JSONArray().put("mfx").put("McpFindElementsExtend.mfxTotal")).put("elementTypes", types)
+                .put("moreFilters", new JSONArray().put(new JSONObject().put("modules", new JSONArray().put("McpFindElementsScope")).put("requiredModules", false).put("elementTypes", types))))));
     }
 
     // the statements that declare no element by a name - an event, a calculated event, a constraint, an index - are found
@@ -976,7 +1008,7 @@ public class McpToolsIT {
         Assert.assertEquals("McpFindElementsExtend(13:1) " + own + "\n" + other, either.getString("location") + " " + extensions(either));
 
         // everything the extending module has: what it declares, and what it extends
-        Assert.assertEquals("module McpFindElementsScope\nclass McpFindElementsExtend.MfxState\nproperty McpFindElementsScope.mfsExtra[McpFindElementsExtend.MfxOrder]\nform McpFindElementsExtend.mfxOrders",
+        Assert.assertEquals("module McpFindElementsScope\nproperty McpFindElementsScope.mfsExtra[McpFindElementsExtend.MfxOrder]\nclass McpFindElementsExtend.MfxState\nform McpFindElementsExtend.mfxOrders",
                 names(find(new JSONObject().put("modules", new JSONArray().put(scope)).put("requiredModules", false))));
 
         // `contains` is of what is shown
@@ -1081,7 +1113,7 @@ public class McpToolsIT {
     @Test
     public void aPropertyUsesTheActionsOfItsOwnEvents() throws Exception {
         String flag = "property McpFindElementsUses.mfuOwnFlag[McpFindElementsUses.MfuOrder]", own = "property McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]";
-        Assert.assertEquals(flag + "\nproperty McpFindElementsUses.mfuOwnNumber[McpFindElementsUses.MfuOrder]\n" + own + "\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
+        Assert.assertEquals(own + "\n" + flag + "\nproperty McpFindElementsUses.mfuOwnNumber[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
                         + "action McpFindElementsUses.mfuOwnEdit[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnGroup[McpFindElementsUses.MfuOrder]",
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("property:mfuOwn")).put("relatedDirection", "uses").put("names", new JSONArray().put("mfuOwn")))));
         Assert.assertEquals(own, related("action:mfuOwnChange", "used", "property"));
@@ -1230,7 +1262,7 @@ public class McpToolsIT {
     @Test
     public void aClassOfAMetacodeIsWhereItsCodeHasIt() throws Exception {
         JSONObject found = find(new JSONObject().put("names", new JSONArray().put("mfmSecond")));
-        Assert.assertEquals("class McpFindElementsMeta.MfmSecond\nproperty McpFindElementsMeta.mfmSecondNumber[McpFindElementsMeta.MfmSecond]\ntable McpFindElementsMeta.mfmSecond", names(found));
+        Assert.assertEquals("class McpFindElementsMeta.MfmSecond\ntable McpFindElementsMeta.mfmSecond\nproperty McpFindElementsMeta.mfmSecondNumber[McpFindElementsMeta.MfmSecond]", names(found));
 
         String property = item(found, "property", "McpFindElementsMeta.mfmSecondNumber[McpFindElementsMeta.MfmSecond]").getString("location");
         Matcher position = Pattern.compile("McpFindElementsMeta\\((\\d+)(:\\d+↕\\))").matcher(property);
