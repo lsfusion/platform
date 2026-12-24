@@ -9,8 +9,10 @@ import lsfusion.server.logics.form.interactive.action.async.AsyncChange;
 import lsfusion.server.logics.form.interactive.action.async.AsyncEventExec;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.ConnectionContext;
 import lsfusion.server.logics.form.interactive.controller.remote.serialization.FormInstanceContext;
+import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
+import lsfusion.server.logics.form.struct.order.OrderEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.property.implement.PropertyInterfaceImplement;
 import lsfusion.server.logics.property.implement.PropertyMapImplement;
@@ -43,7 +45,12 @@ public class AsyncMapChange<X extends PropertyInterface, T extends PropertyInter
         if(valueInterface != null)
             return null;
 
-        ImList<PropertyDrawEntity> changedProps = ((FormInstanceContext)context).entity.findChangedProperties(object != null ? object : property.mapEntityObjects(mapObjects), value == null);
+        FormEntity form = ((FormInstanceContext) context).entity;
+        OrderEntity<?, ?> changeProp = object != null ? form.getExEntity(object) : property.mapEntityObjects(mapObjects);
+        if(changeProp == null) // an object of another form: nothing here changes
+            return null;
+
+        ImList<PropertyDrawEntity> changedProps = form.findChangedProperties(changeProp, value == null);
         if(changedProps != null)
             return new AsyncChange(changedProps, value instanceof LocalizedString ? ThreadLocalContext.localize((LocalizedString) value) : (Serializable) value);
 

@@ -226,3 +226,67 @@ testTopOfACustomizedForm 'TOP and OFFSET of a group limit it in the form a code 
         cfCustomize('CustomizedForms.cfProducts', NULL);
     }
 }
+
+// a value the client itself sets to NULL as the user asks for it - by the cross of its input, by an action that seeks NULL -
+// changes at once, the server's answer only confirms it. The object the form's module names was looked for among the objects
+// of the copy a customized form is, and not found : the value stayed until the answer. A form built with FORMS is such a copy
+// too
+
+FORM cfDays 'Customized day'
+    OBJECTS d = DATE PANEL NULL
+    PROPERTIES day = VALUE(d)
+;
+
+cfClearDay () {
+    SEEK cfDays.d = NULL;
+}
+
+EXTEND FORM cfDays
+    PROPERTIES() clear = cfClearDay
+;
+
+// for the property reset by the cross of its input and for the action, by the name in the form the reader runs in : the names
+// of the properties the client sets to NULL at once
+cfNulled = DATA LOCAL STRING (STRING);
+cfReadNulled INTERNAL <{
+    lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
+    for (String name : new String[] {"day", "clear"}) {
+        lsfusion.server.logics.form.interactive.action.async.AsyncEventExec async = form.getPropertyDraw(name).entity.getAsyncEventExec(form.context, "change", false);
+        if (async instanceof lsfusion.server.logics.form.interactive.action.async.AsyncInput)
+            for (lsfusion.server.logics.form.interactive.action.async.InputListAction action : ((lsfusion.server.logics.form.interactive.action.async.AsyncInput) async).inputListActions)
+                if (action.id.equals("reset"))
+                    async = action.asyncExec;
+        String nulled = "";
+        if (async instanceof lsfusion.server.logics.form.interactive.action.async.AsyncChange)
+            for (lsfusion.server.logics.form.struct.property.PropertyDrawEntity property : ((lsfusion.server.logics.form.interactive.action.async.AsyncChange) async).properties)
+                nulled += property.getSID() + ";";
+        findProperty("cfNulled[STRING]").change(nulled, context, new lsfusion.server.data.value.DataObject(name));
+    }
+}>;
+
+cfAssertNulled (STRING form) {
+    assertEquals(cfNulled('day'), 'day;', 'the cross of the day of ' + form);
+    assertEquals(cfNulled('clear'), 'day;', 'the action of ' + form);
+}
+
+testNullInACustomizedForm 'A value set to NULL in the form a code customizes changes at once' () {
+    SHOW cfDays NOWAIT { cfReadNulled(); };
+    cfAssertNulled('the form');
+
+    cfCustomize('CustomizedForms.cfDays', 'EXTEND FORM cfDays PROPERTIES() cfSecondActive');
+    TRY {
+        SHOW cfDays NOWAIT { cfReadNulled(); };
+        cfAssertNulled('the customized form');
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfDays', NULL);
+    }
+}
+
+FORM cfDaysCopy 'Day of a form of forms'
+    FORMS cfDays
+;
+
+testNullInAFormOfForms 'A value set to NULL in a form built from its form with FORMS changes at once' () {
+    SHOW cfDaysCopy NOWAIT { cfReadNulled(); };
+    cfAssertNulled('the form built with FORMS');
+}
