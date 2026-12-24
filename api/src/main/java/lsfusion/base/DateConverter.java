@@ -199,8 +199,11 @@ public class DateConverter {
         return LocalDateTime.ofInstant(Instant.ofEpochMilli(epoch), ZoneId.of("UTC"));
     }
 
+    // the bounds are divided by " - ", as formatInterval writes them, or by "/", as ISO 8601 does
     public static <E extends Exception> Object parseInterval(String s, EFunction<String, Long, E> parseFunction) throws E {
-        String[] dates = s.split(" - ");
+        String[] dates = s.split(s.contains(" - ") ? " - " : "/");
+        if (dates.length != 2 || dates[0].isEmpty())
+            throw new IllegalArgumentException("'" + s + "' is no interval: it is given by its bounds, '<from> - <to>'");
         Long epochFrom = parseFunction.apply(dates[0]);
         Long epochTo = parseFunction.apply(dates[1]);
         return epochFrom <= epochTo ? new IntervalValue(epochFrom, epochTo) : null;

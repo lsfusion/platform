@@ -1833,8 +1833,11 @@ public class GwtClientUtils {
         return null;
     }
 
+    // the bounds are divided by " - ", as formatInterval writes them, or by "/", as ISO 8601 does; null for no two of them
     public static <E extends Exception> PValue parseInterval(String s, EFunction<String, Long, E> parseFunction) throws E {
-        String[] dates = s.split(" - ");
+        String[] dates = s.split(s.contains(" - ") ? " - " : "/");
+        if (dates.length != 2 || dates[0].isEmpty())
+            return null;
         Long epochFrom = parseFunction.apply(dates[0]);
         Long epochTo = parseFunction.apply(dates[1]);
         return epochFrom <= epochTo ? PValue.getPValue(epochFrom, epochTo) : null;

@@ -59,7 +59,8 @@ public class JSValueConverter {
         if (type instanceof GColorType)
             return fromOwnString((GDataType) type, value, "a color", "'#rrggbb'");
         if (type instanceof GIntervalType)
-            return fromOwnString((GDataType) type, value, "an interval", "'<from>.<to>', its bounds in milliseconds");
+            return fromOwnString((GDataType) type, value, "an interval",
+                    "'<from> - <to>', the start not after the end, each in ISO - '2026-12-01 - 2026-12-22', of times '09:00 - 18:00' -, or '<from>.<to>', in milliseconds");
         // ... and a value of any other type is a string: what is none, its class on the server would fail to cast
         if (type != null && !GwtClientUtils.isJSString(value))
             throw GwtClientUtils.refusal(describe(value) + " is not a string");
@@ -221,8 +222,8 @@ public class JSValueConverter {
     // ... and as JSON has it, which the form's state gives (GValueFormat.JSON), by its type first: a logical, a number
     // as JS has them; of a file where the platform draws it, only that there is one, the server sending no more of it
     // then (FormChanges.convertFileValue); a date or a time as its ISO string, exactly - a Date would be written in UTC,
-    // not as the form shows it -, a ZDATETIME with its offset; then an image a property's name makes it by its address,
-    // the name of one where the server sends the name; the rest as JS has it
+    // not as the form shows it -, a ZDATETIME with its offset, an interval as its bounds' ones; then an image a property's
+    // name makes it by its address, the name of one where the server sends the name; the rest as JS has it
     // - a call reads a date back so (fromJSDate)
     public static JavaScriptObject convertToJSONValue(GType type, GPropertyDraw property, PValue value) {
         GType dataType = type != null ? type.getDataType() : null;
@@ -232,6 +233,8 @@ public class JSValueConverter {
                 return fromBoolean(true);
             if (dataType instanceof GADateType)
                 return fromString(((GADateType) dataType).formatISOString(value));
+            if (dataType instanceof GIntervalType)
+                return fromString(((GIntervalType) dataType).formatJSONString(value));
             if (property != null && property.isPredefinedImage())
                 return fromString(data instanceof AppBaseImage ? ((AppBaseImage) data).getImageElementSrc(true) : PValue.getStringValue(value));
         }

@@ -6,6 +6,8 @@ import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.jsni.JsniTestSupport;
 import lsfusion.gwt.client.classes.GObjectType;
 import lsfusion.gwt.client.classes.GType;
+import lsfusion.gwt.client.classes.data.GDateIntervalType;
+import lsfusion.gwt.client.classes.data.GDateTimeIntervalType;
 import lsfusion.gwt.client.classes.data.GDateTimeType;
 import lsfusion.gwt.client.classes.data.GDoubleType;
 import lsfusion.gwt.client.classes.data.GIntegerType;
@@ -15,11 +17,14 @@ import lsfusion.gwt.client.classes.data.GLogicalType;
 import lsfusion.gwt.client.classes.data.GLongType;
 import lsfusion.gwt.client.classes.data.GNumericType;
 import lsfusion.gwt.client.classes.data.GStringType;
+import lsfusion.gwt.client.classes.data.GTimeIntervalType;
 import lsfusion.gwt.client.classes.data.GTimeType;
 import lsfusion.gwt.client.classes.data.GXMLType;
+import lsfusion.gwt.client.classes.data.GZDateTimeIntervalType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.property.cell.classes.GDateTimeDTO;
+import lsfusion.gwt.client.form.property.cell.classes.GIntervalValue;
 import lsfusion.gwt.client.form.property.cell.classes.GNumericDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GTimeDTO;
 import lsfusion.gwt.client.form.property.cell.classes.GZDateTimeDTO;
@@ -185,6 +190,49 @@ public class JSValueConverterTest extends GWTTestCase {
         assertRefused("a date and time: a date and time with a time zone is given as a Date, or as its ISO string: its moment, '2026-11-15T07:30:15.250Z',"
                 + " or with another offset up to 18 hours, '2026-11-15T10:30:15+03:00', or as the form's time zone has it, " + local,
                 GZDateTimeType.instance, "\"2026-11-30T10:30:15+18:01\"");
+    }
+
+    // An interval was given and taken by its bounds in milliseconds alone, which an agent worked out in its head, wrongly.
+    // The state gives it by its bounds as it gives a value of their class, and a call takes it back so - a bound in any
+    // shape a value of its class is taken in -, and as a view has it.
+    public void testAnIntervalIsGivenAndTakenByItsDates() {
+        JsniTestSupport.installDates();
+        long day = 86_400_000L, first = 20788 * day, last = 20809 * day; // 2026-12-01, 2026-12-22
+        GIntervalValue days = new GIntervalValue(first, last);
+        assertEquals("2026-12-01 - 2026-12-22", state(GDateIntervalType.instance, days));
+        assertEquals(days, read(GDateIntervalType.instance, "\"2026-12-01 - 2026-12-22\""));
+        assertEquals(days, read(GDateIntervalType.instance, "\"" + first + "." + last + "\""));
+        assertEquals(new GIntervalValue(first, first), read(GDateIntervalType.instance, "\"2026-12-01 - 2026-12-01\""));
+        assertEquals("2026-12-01 - 2026-12-22", state(GDateIntervalType.instance, new GIntervalValue(first, last + day - 1))); // the picker's: the end of the day
+
+        assertEquals(days, read(GDateIntervalType.instance, "\"2026-12-01/2026-12-22\"")); // as ISO 8601 has it
+
+        GIntervalValue moments = new GIntervalValue(first + 37_815_250, last);
+        assertEquals("2026-12-01T10:30:15.250 - 2026-12-22T00:00:00.000", state(GDateTimeIntervalType.instance, moments));
+        assertEquals(moments, read(GDateTimeIntervalType.instance, "\"2026-12-01T10:30:15.250 - 2026-12-22\""));
+        // ... a ZDATETIME's as their moments, in UTC
+        assertEquals("2026-12-01T10:30:15.250Z - 2026-12-22T00:00:00.000Z", state(GZDateTimeIntervalType.instance, moments));
+        assertEquals(moments, read(GZDateTimeIntervalType.instance, "\"2026-12-01T13:30:15.250+03:00 - 2026-12-22T00:00:00Z\""));
+
+        // ... of times, whatever the day they are on: the server's, a picker's, the one a time is read on
+        assertEquals("09:00:00.000 - 18:00:00.000", state(GTimeIntervalType.instance, new GIntervalValue(9 * 3_600_000, 18 * 3_600_000)));
+        assertEquals("09:00:00.000 - 18:00:00.000", state(GTimeIntervalType.instance, new GIntervalValue(first + 9 * 3_600_000, first + 18 * 3_600_000)));
+        assertEquals("10:30:15.250 - 18:00:00.000", state(GTimeIntervalType.instance, read(GTimeIntervalType.instance, "\"10:30:15.250 - 18:00\"")));
+    }
+    // what the form's state gives for a value (GValueFormat.JSON)
+    private static String state(GType type, Serializable value) {
+        return JSValueConverter.toString(GValueFormat.JSON.convert(type, null, PValue.convertFileValue(value)));
+    }
+
+    // ... and any other text is refused with the shapes: one bound, another separator, bounds that are no dates or the
+    // wrong way round
+    public void testAnIntervalOfAnotherShapeIsRefused() {
+        JsniTestSupport.installDates();
+        String shapes = "an interval: an interval is given in the shape it is projected in, '<from> - <to>', the start not after the end, each in ISO";
+        for (String value : new String[] {"\"2026-12-01\"", "\"2026/12/01\"", "\"2026-12-01/2026-12-05 - 2026-12-22\"", "\"2026-12-01 - 2026-12-32\"", "\"2026-12-22 - 2026-12-01\"",
+                "\"2026-12-01 - \"", "\"/2026-12-22\"", "\"2026-12-01 - 2026-12-05 - 2026-12-22\"", "[\"2026-12-01\",\"2026-12-22\"]"})
+            assertRefused(shapes, GDateIntervalType.instance, value);
+        assertRefused(shapes, GTimeIntervalType.instance, "\"9 - 18\"");
     }
 
     // A Date a call gives an eval or an exec is written as its offset ISO string, a year below 1000 in its 4 digits too:

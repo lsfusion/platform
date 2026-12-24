@@ -268,6 +268,17 @@ public class McpToolsIT {
         Assert.assertEquals("21", value(eval("run() { RETURN params('', 0); }", "[21]")));
     }
 
+    @Test
+    public void anIntervalIsAParameterByItsBounds() throws Exception {
+        String script = "run(INTERVAL[DATE] p) { RETURN p; }";
+        for (String separator : new String[] {" - ", "/"}) // the platform's and ISO 8601's
+            Assert.assertEquals("2026-11-01 - 2026-11-15", value(eval(script, "[\"2026-11-01" + separator + "2026-11-15\"]")));
+        for (String wrong : new String[] {"1782907200000.1796040000000", "2026/11/01", "2026-11-01", "/2026-11-15", "2026-11-01 - 2026-11-15 - 2026-11-30"}) {
+            String refusal = error(eval(script, "[\"" + wrong + "\"]"));
+            Assert.assertTrue(refusal, refusal.contains("'" + wrong + "' is no interval: it is given by its bounds, '<from> - <to>'"));
+        }
+    }
+
     // the content of a file is named in a result as in a parameter - text, base64 -, so a file that came out of a call
     // is given to the next one as it came
     @Test

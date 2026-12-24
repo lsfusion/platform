@@ -1471,6 +1471,38 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(noDate, noDate.startsWith(CLIENT_TOOL + " error: \"december\" is not a date"));
     }
 
+    // An interval is given and taken by its bounds as dates, in ISO, as a date is - by a property's value, by a row's
+    // object, by a script's parameter -: an agent that had to give milliseconds worked them out in its head, wrongly
+    @Test
+    public void anIntervalIsGivenAndTakenByItsDates() throws Exception {
+        exec("UiWebMCP.uiWebMCPSeedItems");
+        loadWithAgent();
+        Locator form = open("UiWebMCP.uiWebMCPFolder", "UiWebMCP.uiWebMCPNumbers");
+        assertThat(row(form, "number", "1")).hasCount(1);
+        String days = "2026-12-01 - 2026-12-22", hours = "2026-12-01T08:00:00.000 - 2026-12-01T17:30:15.250";
+        assertEquals("{}", callFormMethods("changeProperty", "{\"property\":\"n.period\",\"row\":1,\"value\":\"" + days + "\"}",
+                "changeProperty", "{\"property\":\"n.shift\",\"row\":1,\"value\":\"2026-12-01T08:00 - 2026-12-01T17:30:15.250\"}"));
+        assertEquals(days + ", " + hours, state("{\"form\":{},\"state\":{\"groups\":[\"n\"],\"count\":1}}",
+                "answer => answer.groups.n.rows[0].cells.period.value + ', ' + answer.groups.n.rows[0].cells.shift.value"));
+        // ... which the server has as the interval of those dates, and takes as a script's parameter
+        String eval = "{\"script\":\"run(INTERVAL[DATE] given) { RETURN IF UiWebMCP.uiWebMCPNumberPeriod(1) = Time.interval(2026_12_01, 2026_12_22) AND"
+                + " given = UiWebMCP.uiWebMCPNumberPeriod(1) THEN 'the same'; }\",\"params\":[\"" + days + "\"],\"form\":{}}";
+        assertEquals("the same", call("lsfusion_eval", eval, VALUES));
+        // ... and with ISO 8601's separator, as an agent writes one by itself
+        assertEquals("the same", call("lsfusion_eval", eval.replace(days, "2026-12-01/2026-12-22"), VALUES));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"n.period\",\"row\":1,\"value\":\"2026-12-02/2026-12-23\"}"));
+        assertEquals("2026-12-02 - 2026-12-23", state("{\"form\":{},\"state\":{\"groups\":[\"n\"],\"count\":1}}", "answer => answer.groups.n.rows[0].cells.period.value"));
+        for (String wrong : new String[] {"12/01/2026 - 12/22/2026", "2026-12-22 - 2026-12-01"}) {
+            String refusal = callForm("changeProperty", "{\"property\":\"n.period\",\"row\":1,\"value\":\"" + wrong + "\"}");
+            assertTrue(refusal, refusal.startsWith(CLIENT_TOOL + " error: \"" + wrong + "\" is not an interval") && refusal.contains("'2026-12-01 - 2026-12-22'"));
+        }
+        // ... a row of an interval's object too, by the values the state gives of its objects
+        String objects = state("{\"form\":{},\"state\":{\"groups\":[\"r\"],\"count\":1}}", "answer => JSON.stringify(answer.groups.r.rows[0].objectValues)");
+        assertTrue(objects, objects.contains("\"p\":\"2026-01-02 - 2026-01-02\""));
+        assertEquals("{}", callForm("changeProperty", "{\"property\":\"r.kindNote\",\"row\":" + objects + ",\"value\":\"by its dates\"}"));
+        assertEquals("by its dates", call("lsfusion_eval", "{\"script\":\"run() { RETURN UiWebMCP.uiWebMCPNumberNote(1); }\",\"form\":{}}", VALUES));
+    }
+
     // A ROW GIVES THE VALUES OF ITS OBJECTS BY THEIR NAMES, `objectValues`, beside its key: what a script's params take
     // for the objects - a key of several objects is none of their ids
     @Test

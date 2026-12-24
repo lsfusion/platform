@@ -62,6 +62,8 @@ public class GGroupObjectValueTest extends GWTTestCase {
         return key.getValue(index);
     }
 
+    private static final long DAY = 86_400_000;
+
     // a row of objects of every class a key reads back
     private GGroupObjectValue everyClassRow() {
         object(10, GObjectType.instance);
@@ -88,12 +90,12 @@ public class GGroupObjectValueTest extends GWTTestCase {
                 .put(18, new GNumericDTO(12.25))
                 .put(19, true)
                 .put(20, new ColorDTO("fa0000"))
-                .put(21, new GIntervalValue(1000, 2000))
+                .put(21, new GIntervalValue(DAY, 2 * DAY))
                 .toGroupObjectValue();
     }
 
     public void testARowsKeyWritesEachValueAsItsTypeWritesItExactly() {
-        assertEquals("31228|250|5000000000|a%7Cb:c|2026-03-05|1.5|12:30:00.000|2026-03-05T12:30:00.250|12.25|true|#fa0000|1000.2000",
+        assertEquals("31228|250|5000000000|a%7Cb:c|2026-03-05|1.5|12:30:00.000|2026-03-05T12:30:00.250|12.25|true|#fa0000|" + DAY + "." + 2 * DAY,
                 everyClassRow().toKeyString(form));
     }
 
@@ -122,7 +124,7 @@ public class GGroupObjectValueTest extends GWTTestCase {
         assertEquals(new GNumericDTO(12.25), valueAt(read, 8));
         assertEquals(true, valueAt(read, 9));
         assertEquals(new ColorDTO("fa0000"), valueAt(read, 10));
-        assertEquals(new GIntervalValue(1000, 2000), valueAt(read, 11));
+        assertEquals(new GIntervalValue(DAY, 2 * DAY), valueAt(read, 11));
     }
 
     // ... and read as its type reads it, coerced as a paste or an agent's value is: another spelling of a value names

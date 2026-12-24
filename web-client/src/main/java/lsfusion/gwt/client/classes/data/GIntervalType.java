@@ -84,7 +84,7 @@ public abstract class GIntervalType extends GFormatType {
         return GwtClientUtils.formatInterval(value, epoch -> format(epoch, pattern));
     }
 
-    // an interval's text: "<from>.<to>", its bounds in milliseconds - what the form's state gives
+    // an interval's text: "<from>.<to>", its bounds in milliseconds - what a view is given
     // (JSValueConverter.convertToJSValue) and a row's key writes
     @Override
     public String formatISOString(PValue value) {
@@ -92,9 +92,14 @@ public abstract class GIntervalType extends GFormatType {
         return interval.from + "." + interval.to;
     }
     // ... and back, the end bound no negative - the server writes the two as one decimal, the end bound its digits
-    // after the point (IntervalValue.toBigDecimal) -: what a row's key and an agent's interval are read by
+    // after the point (IntervalValue.toBigDecimal) -: what a row's key and a call's interval are read by;
+    // or its bounds, each as a call gives a value of its class (GADateType.parseISOString)
     @Override
-    public PValue parseISOString(String value) {
+    public PValue parseISOString(String value) throws ParseException {
+        if (value.contains(" - ") || value.contains("/")) {
+            GADateType timeSeriesType = getTimeSeriesType();
+            return GwtClientUtils.parseInterval(value, date -> fromJsDate(timeSeriesType.toJsDate(timeSeriesType.parseISOString(date))));
+        }
         int dot = value.indexOf('.');
         try {
             long to = dot > 0 ? Long.parseLong(value.substring(dot + 1)) : -1;
@@ -102,6 +107,11 @@ public abstract class GIntervalType extends GFormatType {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+    // ... an interval's text in the form's state: its bounds, each as the state gives a value of its class
+    public String formatJSONString(PValue value) {
+        GADateType timeSeriesType = getTimeSeriesType();
+        return GwtClientUtils.formatInterval(value, epoch -> timeSeriesType.formatISOString(timeSeriesType.fromJsDate(toJsDate(epoch))));
     }
 
     public abstract String getIntervalType();

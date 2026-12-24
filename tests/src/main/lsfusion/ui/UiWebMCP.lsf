@@ -264,6 +264,8 @@ FORM uiWebMCPPairs 'WebMCP pairs'
 // objects' values, though the client has not read it
 uiWebMCPNumber 'Number' (INTEGER n) = n;
 uiWebMCPNumberNote 'Note' = DATA STRING[50] (INTEGER);
+uiWebMCPNumberPeriod 'Period' = DATA INTERVAL[DATE] (INTEGER);
+uiWebMCPNumberShift 'Shift' = DATA INTERVAL[DATETIME] (INTEGER);
 uiWebMCPDay 'Day' (DATE d) = d;
 uiWebMCPDayNote 'Note' = DATA STRING[50] (DATE);
 uiWebMCPNumberMark 'Mark' = DATA INTEGER (INTEGER, UiWebMCPItem);
@@ -274,7 +276,7 @@ uiWebMCPPeriod (INTEGER q) = interval(sum(2026_01_01, q), sum(2026_01_01, q));
 FORM uiWebMCPNumbers 'WebMCP numbers'
     OBJECTS n = INTEGER
     PROPERTIES(n) READONLY number = uiWebMCPNumber
-    PROPERTIES(n) note = uiWebMCPNumberNote
+    PROPERTIES(n) note = uiWebMCPNumberNote, period = uiWebMCPNumberPeriod, shift = uiWebMCPNumberShift
     FILTERS iterate(n, 1, 1000)
 
     OBJECTS d = DATE
