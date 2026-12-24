@@ -2,17 +2,21 @@ package lsfusion.server.physics.admin.mcp;
 
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.ListFact;
+import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.interop.action.ServerResponse;
+import lsfusion.server.base.caches.IdentityLazy;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.language.ScriptedElement;
 import lsfusion.server.language.ScriptedStatement;
 import lsfusion.server.language.ScriptingLogicsModule;
+import lsfusion.server.language.StatementParts;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeCall;
 import lsfusion.server.language.metacode.MetaCodeFragment;
@@ -78,6 +82,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.BitSet;
+
 /**
  * An element of the logics as the find elements tool sees it: what the search asks of it - its names, its module, its
  * classes, what it uses - and what the answer tells of it. A kind for each kind of elements the logics keeps.
@@ -86,14 +92,39 @@ abstract class MCPElement<T> {
 
     // in the order of the answer
     enum Type {
-        MODULE("module"), CLASS("class"), PROPERTY("property"), ACTION("action"), FORM("form"),
-        NAVIGATOR_ELEMENT("navigatorElement"), WINDOW("window"), GROUP("group"), TABLE("table"), METACODE("metacode"),
-        EVENT("event"), CALCULATED_EVENT("calculatedEvent"), CONSTRAINT("constraint"), INDEX("index"), NAVIGATOR("navigator");
+        MODULE("module"), CLASS("class"),
+        // its name, its caption and its signature tell what it is
+        PROPERTY("property", cut(0, "propertyExpressionOrNot", "propertyOptions")),
+        ACTION("action", cut(0, "listActionDefinitionBody", "actionOptions")),
+        FORM("form", cut(0, "componentStatementBody", "formObjectOptions", "formGroupObjectOptions", "formPropertyOptionsList",
+                "imageOption", "localAsyncDeclaration", "formHintsList", "dialogFormDeclaration", "editFormDeclaration", "reportFilesDeclaration",
+                "reportDeclaration", "formExtIDDeclaration", "formFiltersList", "filterGroupDeclaration", "userFiltersDeclaration", "formOrderByList",
+                "formPivotOptionsDeclaration", "formEventsList", "propertyExpressionOrNot", "listActionDefinitionBody").addExcl(cut(120, "formPropertiesList"))),
+        NAVIGATOR_ELEMENT("navigatorElement"), WINDOW("window", cut(0, "windowOptions")),
+        GROUP("group"), TABLE("table"), METACODE("metacode", cut(0, "statements")),
+        // its condition and its action are what it is
+        EVENT("event", cut(120, "propertyExpressionOrNot", "topContextDependentActionDefinitionBody").addExcl(cut(0, "baseEventPE", "baseEventNotPE"))),
+        CALCULATED_EVENT("calculatedEvent", cut(120, "propertyExpressionOrNot")),
+        CONSTRAINT("constraint", cut(120, "propertyExpressionOrNot").addExcl(cut(0, "baseEventPE", "nonEmptyPropertyUsageList"))),
+        INDEX("index"), NAVIGATOR("navigator", cut(0, "navigatorElementOptions", "navigatorSchedulerStatement"));
 
         final String name;
+        // the parts the short code of an element is without : the rules of the grammar that read them, each with how many
+        // symbols of the start of a part stay. The table follows that of the IDE plugin's tool (LSFMCPDeclaration.ElementType).
+        // The text of a module and of a navigator element is no statement, so StatementParts finds no parts of it
+        final ImMap<String, Integer> shortCodeRules;
 
         Type(String name) {
+            this(name, MapFact.EMPTY());
+        }
+
+        Type(String name, ImMap<String, Integer> shortCodeRules) {
             this.name = name;
+            this.shortCodeRules = shortCodeRules;
+        }
+
+        private static ImMap<String, Integer> cut(int start, String... rules) {
+            return SetFact.toExclSet(rules).toMap(start);
         }
 
         // of the name, written in any case; null - of none
@@ -306,24 +337,25 @@ abstract class MCPElement<T> {
         return getExtensions().filterList(extension -> modules.contains(extension.debugPoint.moduleName));
     }
 
-    // an item of the answer, of what is shown of the element, each text cut to codeSymbols : what the element has not,
-    // the item is left without (as JSONObject.put leaves out a null). A position is as the platform writes it in its
-    // messages, the module first : an item that has one does not say the module again, of thousands of items each
-    // would
-    JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
+    // an item of the answer, of what is shown of the element : what the element has not, the item is left without (as
+    // JSONObject.put leaves out a null). The greater the size, the more there is of it : up to MAX_MAX_SYMBOLS it is a
+    // longer start of each short code, then longer starts of the parts left out of the codes. A position is as the
+    // platform writes it in its messages, the module first : an item that has one does not say the module again, of
+    // thousands of items each would
+    JSONObject toJSON(int size, FunctionSet<String> modules) {
         boolean own = isIn(modules);
         DebugInfo.DebugPoint point = own ? getDebugPoint() : null;
         JSONObject item = putStatement(new JSONObject().put("type", type.name).put("name", getCanonicalName()).put("caption", getCaption()).put("module", point == null ? module : null),
-                point, own ? getCode() : null, codeSymbols);
+                point, own ? getCode() : null, size);
         ImList<ScriptedStatement> extensions = getExtensions(modules);
         if (!extensions.isEmpty())
             item.put("extends", new JSONArray(extensions.mapListValues((ScriptedStatement extension) ->
-                    putStatement(new JSONObject(), extension.debugPoint, extension.script, codeSymbols)).toJavaList()));
+                    putStatement(new JSONObject(), extension.debugPoint, extension.script, size)).toJavaList()));
         return item;
     }
 
-    private static JSONObject putStatement(JSONObject json, DebugInfo.DebugPoint point, String code, int codeSymbols) {
-        return json.put("location", point != null ? point.toString() : null).put("metacodeStack", getMetaCodeStack(point)).put("code", cut(code, codeSymbols));
+    private JSONObject putStatement(JSONObject json, DebugInfo.DebugPoint point, String code, int size) {
+        return json.put("location", point != null ? point.toString() : null).put("metacodeStack", getMetaCodeStack(point)).put("code", cut(code, size));
     }
 
     // the calls of metacodes that generate the statement at a point, the nearest first - the call whose code has the
@@ -349,24 +381,65 @@ abstract class MCPElement<T> {
             mUses.add(call.metaCode);
     }
 
+    // what stands in a code for what is left out of it, as in the answers of the IDE plugin's tool
+    private static final String PLACEHOLDER = "/*…*/";
+
     // what an answer has of a text however it is cut : its head - the first line, where as a rule what the statement
     // declares is named, with its caption and its parameters -, up to as many symbols. An element with none of its code
     // tells too little of itself for the room it takes
     private static final int HEAD_SYMBOLS = 120;
 
-    // the start of a text, of codeSymbols and of no less than its head, with the mark of a cut after. A text the cut
-    // would not make shorter in the answer - JSON writes the mark, as it writes the end of a line, in more symbols than
-    // one - stays whole, so a longer start never takes less of the answer than a shorter one : what the search of the
-    // longest start goes by. A character of two symbols is not parted
-    private static String cut(String code, int codeSymbols) {
-        if (code == null || code.length() <= codeSymbols) // the whole of it : no head is looked for
+    // a code without the parts its type names, but for their starts, and without what is past its own start. What takes no
+    // more of the answer than the mark stays, so a greater size never takes less of it : what the search of the greatest
+    // one goes by
+    private String cut(String code, int size) {
+        int partSymbols = Math.max(size - MCPFindElements.MAX_MAX_SYMBOLS, 0);
+        if (code == null || code.length() <= partSymbols) // no part of it is longer, so none is looked for
             return code;
-        int line = StringUtils.indexOfAny(code, '\r', '\n');
-        int symbols = Math.max(codeSymbols, Math.min(line < 0 ? code.length() : line, HEAD_SYMBOLS));
-        if (code.length() <= symbols)
-            return code;
-        String start = code.substring(0, Character.isHighSurrogate(code.charAt(symbols - 1)) ? symbols - 1 : symbols) + "…";
-        return JSONObject.quote(start).length() < JSONObject.quote(code).length() ? start : code;
+
+        BitSet leftOut = new BitSet(); // the symbols of the code : a part may be inside another one
+        for (StatementParts.Part part : getParts(code)) {
+            int start = part.start + type.shortCodeRules.get(part.rule) + partSymbols;
+            if (start < part.end)
+                leftOut.set(getBound(code, start), part.end);
+        }
+        leftOut.set(getCodeEnd(code, leftOut, size), code.length());
+
+        StringBuilder shortCode = new StringBuilder();
+        int shown = 0;
+        for (int start = leftOut.nextSetBit(0), end; start >= 0; start = leftOut.nextSetBit(end)) {
+            end = leftOut.nextClearBit(start);
+            for (int next; (next = leftOut.nextSetBit(end)) >= 0 && StringUtils.isBlank(code.substring(end, next)); )
+                end = leftOut.nextClearBit(next);
+            if (JSONObject.quote(PLACEHOLDER).length() < JSONObject.quote(code.substring(start, end)).length()) {
+                shortCode.append(code, shown, start).append(PLACEHOLDER);
+                shown = end;
+            }
+        }
+        return shortCode.append(code, shown, code.length()).toString();
+    }
+
+    @IdentityLazy
+    private ImList<StatementParts.Part> getParts(String code) {
+        return StatementParts.get(ThreadLocalContext.getBusinessLogics(), code, type.shortCodeRules.keys());
+    }
+
+    // where the start of a code ends, by those of its symbols that are not left out
+    private static int getCodeEnd(String code, BitSet leftOut, int codeSymbols) {
+        boolean head = true;
+        int symbols = 0;
+        for (int i = leftOut.nextClearBit(0); i < code.length(); i = leftOut.nextClearBit(i + 1)) {
+            head = head && symbols < HEAD_SYMBOLS && code.charAt(i) != '\r' && code.charAt(i) != '\n';
+            if (!head && symbols >= codeSymbols)
+                return getBound(code, i);
+            symbols++;
+        }
+        return code.length();
+    }
+
+    // where to cut a text : a character of two symbols is not parted
+    private static int getBound(String code, int end) {
+        return Character.isLowSurrogate(code.charAt(end)) ? end - 1 : end;
     }
 
     // its statement is its header : MODULE with the REQUIRE, PRIORITY and NAMESPACE after it
@@ -400,8 +473,8 @@ abstract class MCPElement<T> {
         }
 
         // with the file of its code, which is that of what the module declares
-        JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
-            return super.toJSON(codeSymbols, modules).put("namespace", object.getNamespace()).put("path", object.getPath());
+        JSONObject toJSON(int size, FunctionSet<String> modules) {
+            return super.toJSON(size, modules).put("namespace", object.getNamespace()).put("path", object.getPath());
         }
     }
 
@@ -468,8 +541,8 @@ abstract class MCPElement<T> {
         }
 
         // with those parents, of a class that has them
-        JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
-            JSONObject item = super.toJSON(codeSymbols, modules);
+        JSONObject toJSON(int size, FunctionSet<String> modules) {
+            JSONObject item = super.toJSON(size, modules);
             ImList<CustomClass> parents = getParents();
             if (!parents.isEmpty())
                 item.put("parents", parents.mapListValues(CustomClass::getCanonicalName).toJavaList());
@@ -674,8 +747,8 @@ abstract class MCPElement<T> {
             return "META " + object.getName() + "(" + String.join(", ", object.getParameters()) + ")\n    " + object.getScript() + "\nEND";
         }
 
-        JSONObject toJSON(int codeSymbols, FunctionSet<String> modules) {
-            return super.toJSON(codeSymbols, modules).put("params", object.getParameters());
+        JSONObject toJSON(int size, FunctionSet<String> modules) {
+            return super.toJSON(size, modules).put("params", object.getParameters());
         }
     }
 

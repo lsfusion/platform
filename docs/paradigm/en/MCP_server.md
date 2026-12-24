@@ -131,7 +131,13 @@ A property uses the properties it is calculated from, the classes of its paramet
 
 The first elements of the result are the ones that the modules of the `modules` parameter declare and the ones whose name the `names` parameter gives whole, as a word or as a canonical name. After them go the ones that these modules only extend, then the others. Each of these three parts is in the order of the types listed above and, within a type, of the names, the statements that declare no element by a name staying in the module initialization order and, in a module, in the order of its code.
 
-The `maxSymbols` parameter limits the length of the result, in characters of its JSON: 20000 by default, 200000 at most. A longer result is marked with `truncated` and is cut: each text — of an element and of a statement that extends it — is cut to its beginning, of the greatest length with which the result has all the elements found, but not shorter than the first line of the text, up to 120 characters: as a rule, this line names what the statement declares. When the result cannot have all the elements found even with the texts cut this way, it leaves out those it has no room for, a hundred at most, after which it ends. `total` is the number of the elements found. The result has it and, when it is cut, `truncated` under any limit, also under one too small for them.
+The `maxSymbols` parameter limits the length of the result, in characters of its JSON: 20000 by default, 200000 at most. A longer result is marked with `truncated` and is cut, by no more than it takes for the result to have all the elements found. Each of the following steps is taken only when the previous ones are not enough:
+
+1.  In each text, of an element and of a statement that extends it, `/*…*/` replaces the less significant parts: expressions, the bodies of actions and of metacodes, options, and, in a form, also its filters, orders, events, reports and design. As long as there is room, the beginnings of these parts stay, all of them getting longer together. Of a form's list of properties, of the expressions of an event, of a calculated event and of a constraint, and of the action of an event, only what is past the first 120 characters is replaced.
+2.  Each text shortened this way is cut to its beginning, of the greatest length that fits, followed by `/*…*/`, but not shorter than its first line, up to 120 characters: as a rule, this line names what the statement declares.
+3.  The elements for which there is no room are left out. After a hundred of them, the result ends.
+
+`total` is the number of the elements found. The result has it and, when it is cut, `truncated` under any limit, also under one too small for them.
 
 The tool only reads. It tells the structure of the code the File API gives, so it depends on [the `enableAPI` parameter](#enableapi) as the File API does.
 

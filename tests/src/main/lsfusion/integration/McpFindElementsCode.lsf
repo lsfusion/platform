@@ -1,0 +1,67 @@
+MODULE McpFindElementsCode;
+
+REQUIRE Utils, Time, Reflection;
+
+// for McpToolsIT: what lsfusion_find_elements leaves out of the code of an element when an answer does not hold its
+// elements whole - an element of each type that has parts to leave out and is not in McpFindElements. The names all
+// have `mfc`
+
+CLASS MfcOrder 'Order';
+CLASS MfcLine 'Line';
+// its symbols 120 and 121 are one character
+CLASS MfcLong 'A class whose caption is so long that the first line of its statement does not go into the head of code 😀 of a smile, which is left out of it whole';
+mfcDate 'Date' = DATA DATE (MfcOrder);
+mfcNumber 'Number' = DATA STRING[20] (MfcOrder) CHARWIDTH 12 CHANGEKEY 'CTRL F7' NONULL;
+mfcPosted 'Posted' = DATA BOOLEAN (MfcOrder);
+mfcOrder 'Order' = DATA MfcOrder (MfcLine);
+mfcOrdered 'Ordered quantity' = DATA NUMERIC[16,3] (MfcLine);
+mfcShipped 'Shipped quantity' = DATA NUMERIC[16,3] (MfcLine);
+mfcReturned 'Returned quantity' = DATA NUMERIC[16,3] (MfcLine);
+mfcOrderedWeight 'Ordered weight' = DATA NUMERIC[16,3] (MfcLine);
+mfcShippedWeight 'Shipped weight' = DATA NUMERIC[16,3] (MfcLine);
+mfcReturnedWeight 'Returned weight' = DATA NUMERIC[16,3] (MfcLine);
+mfcComment 'Comment' = DATA STRING[100] (MfcLine);
+
+mfcTotal 'Total' (MfcOrder o) = GROUP SUM mfcOrdered(MfcLine l) IF mfcOrder(l) = o CHARWIDTH 12;
+mfcPost 'Post' (MfcOrder o) {
+    mfcPosted(o) <- TRUE;
+    APPLY;
+} CHANGEKEY 'F7';
+
+FORM mfcOrders 'Orders'
+    OBJECTS o = MfcOrder PAGESIZE 20
+    PROPERTIES(o) READONLY mfcDate, mfcNumber, mfcPosted
+    PROPERTIES mfcTitle = 'Order ' + mfcNumber(o) SHOWIF mfcPosted(o), mfcPost(o)
+    FILTERS NOT mfcPosted(o)
+    ORDERS mfcDate(o) DESC
+
+    OBJECTS l = MfcLine
+    PROPERTIES(l) mfcOrdered, mfcShipped, mfcReturned, mfcComment, mfcOrderedWeight, mfcShippedWeight, mfcReturnedWeight, NEW, DELETE
+    FILTERS mfcOrder(l) = o
+;
+DESIGN mfcOrders {
+    OBJECTS {
+        caption = 'All orders';
+    }
+}
+
+WHEN LOCAL FORMS mfcOrders CHANGED(mfcOrdered(MfcLine l)) OR CHANGED(mfcShipped(l)) OR CHANGED(mfcReturned(l)) OR CHANGED(mfcComment(l)) OR CHANGED(mfcOrder(l))
+    ORDER mfcNumber(mfcOrder(l)) DO {
+    // an order with a changed line is not posted, whatever it is that is changed in the line, and is to be posted once more
+    mfcPosted(mfcOrder(l)) <- NULL;
+}
+mfcComment(MfcLine l) <- 'The shipped quantity is ' + STRING[20](mfcShipped(l)) + ' of ' + STRING[20](mfcOrdered(l)) + ', the returned one is ' + STRING[20](mfcReturned(l)) + ' of the shipped one'
+    WHEN CHANGED(mfcShipped(l));
+CONSTRAINT mfcShipped(MfcLine l) > mfcOrdered(l) (+) mfcReturned(l) CHECKED BY mfcOrder[MfcLine], mfcComment[MfcLine]
+    MESSAGE 'More is shipped than is ordered' PROPERTIES mfcOrdered(l), mfcShipped(l), mfcReturned(l);
+
+mfcOpen = DATA BOOLEAN ();
+mfcDots 'Dots' () = '………………';
+// the action an event names has no text of its own
+ON mfcCleared LOCAL FORMS mfcOrders { mfcOpen() <- NULL; }
+AFTER mfcCleared() DO mfcOpen() <- TRUE;
+NAVIGATOR {
+    NEW FOLDER mfcFolder 'Code' WINDOW toolbar SHOWIF mfcOpen() CLASS 'mfc-folder' {
+        NEW mfcOrders;
+    }
+}
