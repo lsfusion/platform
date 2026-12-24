@@ -253,13 +253,25 @@ A single `OBJECTS` block can contain several comma-delimited declarations of [ob
 
     If this option is not specified, the platform determines the option to be used depending on the current filters.
 
+<a className="lsdoc-anchor" id="pagesize"/>
+
 - `PAGESIZE pageSize`
 
-    Specification of the number of readable objects in the table. By default, the quantity is determined dynamically depending on the size of the component in the user interface and equals to `3 * <number of visible rows in the table>`. For an object group with a view type other than the table and the calendar, `1000` objects are read by default. The calendar reads object collections with a filter by the visible date range and, by default, a page size of `1000`. A value of `0` means that all objects must be read.
+    Specification of the page size with which the interactive view reads the list of object collections of the group. A value of `0` means that the entire list is read. Otherwise it is read in parts, each replacing the previous one:
+
+    - from the beginning or the end of the list — up to `3 * pageSize` object collections, for example when the form opens without passed or last used objects, or when Ctrl+Home or Ctrl+End is pressed;
+    - around the current object collection — up to `1.5 * pageSize` object collections in each direction (the current one is counted in one of them), for example after a change in the data by which the group is filtered or sorted, after the changes are applied, or when the form opens with a passed or last used object;
+    - with a shift in the direction of scrolling — up to `3 * pageSize` object collections, when there may be more of them in that direction and fewer than `pageSize` read ones remain beyond the current one.
+
+    So a list longer than `1.5 * pageSize` object collections can be read whole when the form opens and only in part after a change.
+
+    A pivot table reads all object collections if there are fewer than `pageSize` of them, and otherwise up to `pageSize` groups by its rows and columns. The option does not affect the object groups of a tree, nor a table for which [`quickSearch`](DESIGN_statement.md) is set in `DESIGN`: such a table reads all object collections.
+
+    By default, the page size is determined dynamically depending on the size of the component in the user interface and equals `<height of the visible part of the table> / <row height> + 1`, with the quotient rounded down. For `PIVOT`, `MAP` and `CUSTOM` it is `1000` by default. The calendar reads object collections with a filter by the visible date range and, by default, a page size of `1000`. A page size specified explicitly is changed neither by the client nor by the [table settings](../paradigm/User_interface.md#table-settings).
 
     - `pageSize`
 
-        Number of objects read. [Integer literal](Literals.md#intliteral).
+        Page size. [Integer literal](Literals.md#intliteral).
 
 - `IN propertyGroup`
 
@@ -314,7 +326,7 @@ CLASS Shipment;
 // declaring the delivery form
 FORM shipments 'Deliveries'
     OBJECTS s = Shipment // adding one object of the shipment class
-                        PAGESIZE 100 // indicating that the table should always contain 100 rows
+                        PAGESIZE 100 // setting the page size of the table to 100 rows
 
     // ... adding properties and filters to the form
 ;

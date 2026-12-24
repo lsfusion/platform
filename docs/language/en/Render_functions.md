@@ -39,7 +39,7 @@ The older declaration of a group's render function with parameters, `function it
 
 ### An object group's rows {#object-group}
 
-_list_ receives only the read page, not the whole set of objects: for an object group with the `CUSTOM` view type its default size is 1000 objects. For the view to receive all objects of the group, specify the `PAGESIZE 0` option (read all objects) in the [`OBJECTS`](Object_blocks.md) block.
+_list_ receives only the objects read — [up to three pages](Object_blocks.md#pagesize), not necessarily the whole set of objects: for an object group with the `CUSTOM` view type the default page size is 1000 objects. For the view to receive all objects of the group, specify the `PAGESIZE 0` option (read all objects) in the [`OBJECTS`](Object_blocks.md) block.
 
 The names of the object fields correspond to the names of the properties on the form. For a property grouped in columns, a column with a nonempty key has a field named `<property>_<index>`, where `index` is its zero-based position among that property's column keys. A column hidden by `SHOWIF` has no field in the row.
 
@@ -178,7 +178,7 @@ The _clearDiff_ method resets the remembered list — it is called in the compon
 
 #### View filters {#view-filters}
 
-`setBooleanViewFilter` and `setDateIntervalViewFilter` set a server view filter and the page size `pageSize`: the next _update_ call receives an already filtered list. `setBooleanViewFilter` keeps the objects whose `property` value is true. `setDateIntervalViewFilter` keeps the objects whose period from the `startProperty` value to the `endProperty` value intersects the interval from `start` to `end` (the values are JS `Date`s, and when `endProperty` is `null`, both ends of the period are taken from `startProperty`). This is how the built-in calendar view reads only the events of the visible date range.
+`setBooleanViewFilter` and `setDateIntervalViewFilter` set a server view filter and, unless `PAGESIZE` is specified for the group, the page size `pageSize`: the next _update_ call receives an already filtered list. `setBooleanViewFilter` keeps the objects whose `property` value is true. `setDateIntervalViewFilter` keeps the objects whose period from the `startProperty` value to the `endProperty` value intersects the interval from `start` to `end` (the values are JS `Date`s, and when `endProperty` is `null`, both ends of the period are taken from `startProperty`). This is how the built-in calendar view reads only the events of the visible date range.
 
 A view filter naming an unknown column leaves the filter and page size in place.
 

@@ -98,9 +98,9 @@ Where a name does not single out one property in a view, the form is rejected th
 
 #### Paged reading {#paged-reading}
 
-`list` contains the rows read — up to three pages, not all rows of the group. The view type of a group rendered by a React container remains the table, and the group is read page by page, but since the table itself is not displayed, the page size is not adjusted to the visible rows — the server default page size (50 objects) applies, so `list` holds up to 150 rows.
+`list` contains the rows read — [up to three pages](Object_blocks.md#pagesize), not necessarily all rows of the group. The view type of a group rendered by a React container remains the table, and the group is read page by page, but since the table itself is not displayed, the page size is not adjusted to the visible rows — the server default page size (50 objects) applies, so `list` holds up to 150 rows.
 
-For a view that shows all rows of the group — a calendar, a board, a map — specify the `PAGESIZE 0` option (read all objects) or an explicit page size in the [`OBJECTS`](Object_blocks.md) block.
+For a view that shows all rows of the group — a calendar, a board, a map — specify the `PAGESIZE 0` option (read all objects) in the [`OBJECTS`](Object_blocks.md) block. With any other page size, `list` can contain all rows when the form opens and only some of them later, for example after the changes are applied.
 
 The number of rows read is `list.length`, not how many rows the group's filters admit, so under paged reading the projection alone does not give that number.
 

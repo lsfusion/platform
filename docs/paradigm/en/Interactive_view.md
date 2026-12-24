@@ -11,7 +11,7 @@ In the interactive view, object groups can be displayed in a table. The rows in 
 
 [Current values](Form_structure.md#currentObject) of objects can change either as a result of an action created using the special search operator [(`ACTIVATE`)](Activation_ACTIVATE.md#search), or as a result of a change to the current row, if an object group is displayed in a table.
 
-When an object group is displayed in a table, the number of rows (object collections) displayed can either be determined automatically based on the height of the visible part of the table, or specified by the developer explicitly when creating the form.
+When an object group is displayed in a table, its rows (object collections) are read page by page. The page size can be determined automatically based on the height of the visible part of the table, taken from the [table settings](User_interface.md#table-settings), or specified by the developer explicitly when creating the form.
 
 In the web client, Ctrl+Home and Ctrl+End make the first or last row of the entire list current, under the current filters and sortings. The server finds that row and reads a portion of the list starting at the beginning or ending at the end, replacing the rows previously loaded into the table. The [object search](Activation_ACTIVATE.md#search) operation with the first or last direction and no seek objects performs the same move.
 
@@ -58,7 +58,7 @@ The user moves an event by dragging it to another day or, in the day view, to an
 
 A click on an event makes its object the current one and shows the table's [record](Form_design.md#record), if the table has one, over the event.
 
-The calendar filters the object collections by the range of dates it shows, using the date property and, for a period, the end property as well, so that a period overlapping the range passes. The filter changes when the user goes to other dates or switches the view or the date property. When the dates shown hold more object collections than the calendar reads at a time, it shows only some of them. When `1000` or more object collections have been read, a note under the calendar offers the user to show all of them, and showing all reads the rest unless the developer has specified the number of rows of the group explicitly.
+The calendar filters the object collections by the range of dates it shows, using the date property and, for a period, the end property as well, so that a period overlapping the range passes. The filter changes when the user goes to other dates or switches the view or the date property. When the dates shown hold more object collections than the calendar reads at a time, it shows only some of them. When `1000` or more object collections have been read, a note under the calendar offers the user to show all of them, and showing all reads the rest unless the developer has specified the page size of the group explicitly.
 
 ### Object trees {#tree}
 
@@ -267,6 +267,8 @@ Hovering over a table column header, on either client, or over any other UI elem
 All of the above options, as well as defining the form structure, can be done using the [`FORM` statement](../language/FORM_statement.md).
 
 The `inputlist` and `noinputlist` annotations of the asynchronous value list are written among the [property options](../language/Property_options.md) in the declaration of the property.
+
+The page size of an object group is specified by the [`PAGESIZE`](../language/Object_blocks.md#pagesize) option of the object block.
 
 The calendar is selected for an object group by the `CALENDAR` option of the [object block](../language/Object_blocks.md#objects).
 
