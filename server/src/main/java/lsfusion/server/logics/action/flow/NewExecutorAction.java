@@ -117,7 +117,8 @@ public class NewExecutorAction extends AroundAspectAction {
                 service.shutdown();
             }
 
-            if (sync && result.isFinish()) {
+            // RETURN, BREAK and CONTINUE of the body wait for the threads too, an interrupt of it (THROWS) does not
+            if (sync && !result.isThrows()) {
                 NestedThreadException nestedThreadException;
                 try {
                     nestedThreadException = service.await(timeoutMs);

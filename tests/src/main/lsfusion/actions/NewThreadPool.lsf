@@ -67,6 +67,51 @@ testNewExecutorNestedWait 'NEWEXECUTOR ... THREADS ... WAIT runs a thread that i
     assertEquals(result(), 42, 'the value returned by the thread that a thread started is ' + (OVERRIDE STRING(result()), 'NULL') + ', not 42');
 }
 
+// a body that ends by RETURN, or by BREAK or CONTINUE of a loop around the operator : with WAIT the operator went on
+// without its threads, the values they returned were lost, and their errors were only logged
+ntpResult = DATA LOCAL INTEGER ();
+ntpReturn () {
+    NEWEXECUTOR {
+        NEWTHREAD { sleep(500); ntpMake('thread'); }
+        NEWTHREAD { RETURN 42; } TO ntpResult;
+        RETURN;
+    } THREADS 2 WAIT;
+    ntpMake('after the operator');
+}
+ntpReturnFailed () {
+    NEWEXECUTOR {
+        NEWTHREAD throwException('the error of the thread');
+        RETURN;
+    } THREADS 1 WAIT;
+}
+
+testNewExecutorReturn 'NEWEXECUTOR ... THREADS ... WAIT waits for its threads when RETURN ends its body, and RETURN then leaves the action' () {
+    ntpClear();
+
+    ntpReturn();
+    assertTrue(ntpStep('thread'), 'the operator did not wait for the thread');
+    assertEquals(ntpResult(), 42, 'the value returned by the thread is ' + (OVERRIDE STRING(ntpResult()), 'NULL') + ', not 42');
+    assertNull(ntpStep('after the operator'), 'RETURN did not leave the action');
+
+    LOCAL error = TEXT ();
+    TRY ntpReturnFailed(); CATCH error() <- javaStackTraceCaughtException();
+    assertTrue(error() LIKE '%the error of the thread%', 'the error of the thread did not come out of the operator');
+}
+
+// CONTINUE ends the first body and BREAK the second, so the threads of the two add up to 3
+testNewExecutorBreak 'NEWEXECUTOR ... THREADS ... WAIT waits for its threads when BREAK or CONTINUE of the loop around it ends its body' () {
+    LOCAL sum = INTEGER ();
+
+    FOR iterate(INTEGER i, 1, 3) ORDER i DO
+        NEWEXECUTOR {
+            NEWTHREAD { RETURN (OVERRIDE sum(), 0) + i; } TO sum;
+            IF i = 1 THEN CONTINUE;
+            BREAK;
+        } THREADS 1 WAIT;
+
+    assertEquals(sum(), 3, 'the values returned by the threads add up to ' + (OVERRIDE STRING(sum()), 'NULL') + ', not 3');
+}
+
 testNewExecutorNestedNoWait 'NEWEXECUTOR ... THREADS ... NOWAIT runs a thread that its thread starts, and then lets the pool go' () {
     ntpClear();
 
