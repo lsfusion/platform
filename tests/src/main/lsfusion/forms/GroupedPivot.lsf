@@ -82,3 +82,22 @@ testAGroupedPivotIsSentItsLastRows 'A pivot whose rows the server groups is sent
         assertLastSent('the rows grouped by another column');
     };
 }
+
+// a group opened as its pivot holds its rows back until the pivot has told what to group them by, but not the HEADERs, as
+// one switched to its pivot does not: the pivot is drawn without its rows first. Before the fix it was drawn under the
+// names of the form's design first and drawn again, renamed, once the rows came, and a web client still drawing it the
+// first time then reported a TypeError
+FORM gpPivotItems 'Items in a pivot'
+    OBJECTS i = GpItem PIVOT
+    PROPERTIES(i) READONLY quantity = gpQuantity HEADER gpTitle()
+;
+
+testAGroupOpenedAsItsPivotIsSentItsCaptions 'A group opened as its pivot is sent the HEADER of its column at once, while its rows are held back' () {
+    NEW i = GpItem { gpQuantity(i) <- 1; }
+    gpTitle() <- 'Pieces';
+    SHOW gpPivotItems NOWAIT {
+        readValuesSent();
+        assertFalse(valueSentInForm('quantity'), 'a group opened as its pivot did not hold its rows back: the steps no longer reach what they test');
+        assertTrue(extraSentInForm('quantity', 'CAPTION'), 'a group opened as its pivot was not sent the HEADER of its column with its first answer');
+    };
+}

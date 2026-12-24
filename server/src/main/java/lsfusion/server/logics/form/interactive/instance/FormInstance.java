@@ -2957,7 +2957,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 GroupObjectInstance toDraw = drawProperty.toDraw;
                 boolean isList = drawProperty.isList();
                 boolean update = toDraw == null || !isList || toDraw.toUpdate();
-                boolean updateCaption = update || (isList && toDraw.listViewType.isPivot() && toDraw.toRefresh()); // we want to update captions when switching to pivot to avoid some unnecessary effects (blinking when default property captions are shown, especially when there are group-to-columns) since pivot really relies on caption
+                boolean updateCaption = update || (isList && toDraw.listViewType.isPivot() && (toDraw.toRefresh() || toDraw.setGroupMode == null)); // we want to update captions when switching to pivot, and while the one opened as pivot waits for its first changeGroupMode, to avoid some unnecessary effects (blinking when default property captions are shown, especially when there are group-to-columns) since pivot really relies on caption
                 boolean hidden = isUserHidden(drawProperty);
                 // ... and its label follows where it is drawn (getLabelPlace): a tab strip keeps showing the title of
                 // a page it does not show - the caption with its change key and mouse, the caption's class, the image,
