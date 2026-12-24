@@ -138,15 +138,15 @@ When exporting to **JSON**, a string value that starts and ends with a square or
 
 - `rootExpr`
 
-    [Expression](Expression.md) whose value is used as the name of the root XML element. The value of the expression must be of a string class. If not specified, the name of the exported form is used (`export` when properties are exported directly). Only applicable for export to **XML**.
+    [Expression](Expression.md) whose value is used as the name of the root XML element. The value of the expression must be of a string class. If not specified, `export` is used. Only applicable for export to **XML**, and not supported when exporting a form: the name of its root element is set by [`FORMEXTID`](FORM_statement.md#blocks) (by default, the name of the form).
 
 - `tagExpr`
 
-    Expression whose value is used as the name of the XML element that wraps each exported record. The value of the expression must be of a string class. If not specified, the name of the exported form's object group is used. Only applicable for export to **XML**.
+    Expression whose value is used as the name of the XML element that wraps each exported record. The value of the expression must be of a string class. If not specified, `value` is used. Only applicable for export to **XML**, and not supported when exporting a form: each record's element is named by the object group's [`EXTID`](Object_blocks.md#objects) option (by default, the name of the object group).
 
 - `ATTR`
 
-    A keyword that specifies that values should be exported to the attributes of the parent tag. If not specified, the values are exported to child tags. Only applicable for export to **XML**.
+    A keyword that specifies that values should be exported to the attributes of the parent tag. If not specified, the values are exported to child tags. Only applicable for export to **XML**, and not supported when exporting a form: on a form, the [`ATTR`](Properties_and_actions_block.md#options) option is specified for the properties.
 
 - `separatorExpr`
 
