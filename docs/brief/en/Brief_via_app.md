@@ -42,7 +42,7 @@ A save compiles a changed code without running it — the logics' code by a buil
 
 ## Customization effect {#customization-effect}
 
-A form's change shows when the form is created again. The application's shows when a connection starts again, and the logics' when the server starts again, which disconnects every user. Over `/mcp` each call of `lsfusion_eval` or `lsfusion_exec` takes the application's code, and what it declares, as saved when the call begins, while the user reopens the form or restarts the client. On the page see [form recreation](Brief_via_webapp.md#form-recreation). A start the logics' code stops is fixed in the database, outside this kind.
+A form's change shows when the form is created again. The application's shows when a connection starts again, and the logics' when the server starts again, which disconnects every user. `Service.restartServerAction[]` stops the server in 5 minutes and does not start it itself. Over `/mcp` each call of `lsfusion_eval` or `lsfusion_exec` takes the application's code, and what it declares, as saved when the call begins, while the user reopens the form or restarts the client. On the page see [form recreation](Brief_via_webapp.md#form-recreation). A start the logics' code stops is fixed in the database, outside this kind.
 
 What a form's code declares is named in a namespace new at every compilation: the code cannot give one. So is what the application's code declares, unless the header of the joined code, the fragment for all users first, gives `NAMESPACE`. The logics' code names its declarations in `LogicsExtendCode` unless it gives its own namespace, and a form a code customizes keeps its name.
 
