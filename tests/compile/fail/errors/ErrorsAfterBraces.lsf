@@ -1,0 +1,28 @@
+MODULE ErrorsAfterBraces;
+
+REQUIRE System;
+
+// a statement that ends with a brace, not with a semicolon, fails alone : the ones after it are read, and their errors
+// reported in the same run
+first () { noSuchOne(); }
+
+second () { noSuchTwo(); }
+
+// the second line is an error only if the first one was read
+declared = DATA INTEGER ();
+declared = DATA INTEGER ();
+
+// here the statement goes on after a closing brace
+ON TRY { noSuchThree(); } FINALLY { MESSAGE 'finally'; }
+
+third () { noSuchFour(); } EXTID 'third';
+
+DESIGN noSuchForm {
+    NEW box { caption = 'box'; }
+}
+
+NAVIGATOR {
+    NEW FOLDER folder { NEW noSuchFive; }
+}
+
+last = noSuchSix();

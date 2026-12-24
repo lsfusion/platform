@@ -1,0 +1,8 @@
+ErrorsAfterBraces:7:22 action 'noSuchOne[]' is not found
+ErrorsAfterBraces:9:23 action 'noSuchTwo[]' is not found
+ErrorsAfterBraces:13:27 property 'declared' was already defined in modules:
+ErrorsAfterBraces:16:22 action 'noSuchThree[]' is not found
+ErrorsAfterBraces:18:23 action 'noSuchFour[]' is not found
+ErrorsAfterBraces:20:8 form 'noSuchForm' is not found
+ErrorsAfterBraces:25:29 action 'noSuchFive[]' is not found
+ErrorsAfterBraces:28:18 property or action 'noSuchSix[]' is not found

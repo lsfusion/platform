@@ -1,0 +1,9 @@
+MODULE LiteralErrors;
+
+REQUIRE System;
+
+// a literal is checked by an earlier parse than the names are, and fails its statement in the middle : the rest of the
+// statement is skipped, whatever wrong literal it has, and the next statement is read
+first () { MESSAGE 2026_13_01; MESSAGE 2026_02_30; }
+
+second = 2026_04_31;
