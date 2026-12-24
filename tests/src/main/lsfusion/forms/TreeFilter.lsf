@@ -178,6 +178,111 @@ testRegionWithADeepMatchCanBeOpened 'A region with only a match deep in it is on
     };
 }
 
+// the categories under a level of one row, 'All', which is of a data class and which their filters say nothing of: a
+// filter the form opens with failed the form with a NullPointerException
+FORM tfAllTree 'All'
+    TREE t a = STRING[3], k = TfCategory PARENT tfParent(k)
+    PROPERTIES(a) READONLY VALUE
+    PROPERTIES(k) READONLY tfName
+    FILTERS a == 'All'
+    FILTERGROUP tfAllNameGroup
+        FILTER 'Apples' tfName(k) == 'Apples' DEFAULT
+;
+
+testFilterUnderALevelItDoesNotRead 'A filter on the categories under a level it does not read shows the match with its path under the row of that level' () {
+    tfCategories();
+    SHOW tfAllTree NOWAIT {
+        readShown();
+        EXPAND DOWN tfAllTree.a OBJECTS a = 'All';
+        readShown();
+        assertTrue(tfShown(tfMatch()), 'the filter does not show its match with the path to it');
+        assertFalse(tfShown(tfRoot2()), 'the filter shows a root with no match under it');
+    };
+}
+
+// the same level of one row above the regions: the filters read one of the two levels above the categories
+FORM tfAllRegionTree 'All'
+    TREE t a = STRING[3], r = TfRegion, k = TfCategory PARENT tfParent(k)
+    PROPERTIES(a) READONLY VALUE
+    PROPERTIES(k) READONLY tfName
+    FILTERS a == 'All', tfRegion(k) == r
+    FILTERGROUP tfAllRegionNameGroup
+        FILTER 'Apples' tfName(k) == 'Apples' DEFAULT
+;
+
+testFilterThatReadsOneOfTheLevelsAbove 'A filter on the categories under two levels, of which it reads one, shows the matches with their path under the open region' () {
+    tfRegionCategories();
+    SHOW tfAllRegionTree NOWAIT {
+        readShown();
+        EXPAND DOWN tfAllRegionTree.a OBJECTS a = 'All';
+        EXPAND DOWN tfAllRegionTree.r OBJECTS a = 'All', r = tfRegion(tfRegionMatch(1));
+        readShown();
+        assertTrue(tfShown(tfRegionMatch(1)), 'the filter does not show the match under the open region');
+        assertFalse(tfShown(tfRegionMatch(2)), 'the filter shows the match under a region that is closed');
+        assertFalse(shownInForm(tfStrayParent()), 'the filter shows a row of another region above a match');
+    };
+}
+
+// the categories of no region are under every region, so FILTERS read the region in one alternative of the OR only: the
+// form worked without a filter on the categories and failed once one was applied
+FORM tfSharedTree 'Regions'
+    TREE t r = TfRegion, k = TfCategory PARENT tfParent(k)
+    PROPERTIES(k) READONLY tfName
+    FILTERS tfRegion(k) == r OR NOT tfRegion(k)
+    FILTERGROUP tfSharedNameGroup
+        FILTER 'Apples' tfName(k) == 'Apples'
+;
+
+testFilterThatReadsTheLevelAboveInOneAlternative 'A filter on the categories of a region and of no region shows the matches of both with their path under the open region' () {
+    tfRegionCategories();
+    tfCategories(); // of no region
+    SHOW tfSharedTree NOWAIT {
+        FILTERGROUP tfSharedTree.tfSharedNameGroup FROM 1;
+        readShown();
+        assertTrue(expandableInForm(tfRegion(tfRegionMatch(1))), 'the region with a match is not one the client can open');
+        EXPAND DOWN tfSharedTree.r OBJECTS r = tfRegion(tfRegionMatch(1));
+        readShown();
+        assertTrue(tfShown(tfRegionMatch(1)), 'the filter does not show the match of the open region');
+        assertTrue(tfShown(tfMatch()), 'the filter does not show the match of no region');
+        assertFalse(tfShown(tfRegionMatch(2)), 'the filter shows the match of a region that is closed');
+        assertFalse(tfShown(tfRoot2()), 'the filter shows a root with no match under it');
+        assertFalse(shownInForm(tfStrayParent()), 'the filter shows a row of another region above a match');
+    };
+}
+
+// the regions under the countries in the same way: the filters of the categories do not read the country, and the ones of
+// the regions, which bound the region for them, read it in one alternative of the OR only. The country is LOCAL: with a
+// stored one the form shows the same rows, but fails an assertion of the query compiler (GroupSplitWhere)
+CLASS TfCountry 'Country';
+tfCountry = DATA LOCAL TfCountry (TfRegion);
+
+FORM tfSharedRegionTree 'Countries'
+    TREE t c = TfCountry, r = TfRegion, k = TfCategory PARENT tfParent(k)
+    PROPERTIES(k) READONLY tfName
+    FILTERS tfCountry(r) == c OR NOT tfCountry(r), tfRegion(k) == r OR NOT tfRegion(k)
+    FILTERGROUP tfSharedRegionNameGroup
+        FILTER 'Apples' tfName(k) == 'Apples' DEFAULT
+;
+
+testFilterUnderALevelBoundInOneAlternative 'A filter shows the matches with their path under a region that is itself of a country or of none' () {
+    tfRegionCategories();
+    tfCategories(); // of no region
+    NEW c = TfCountry {
+        tfCountry(tfRegion(tfRegionMatch(1))) <- c;
+        SHOW tfSharedRegionTree NOWAIT {
+            readShown();
+            EXPAND DOWN tfSharedRegionTree.c OBJECTS c = c;
+            EXPAND DOWN tfSharedRegionTree.r OBJECTS c = c, r = tfRegion(tfRegionMatch(1));
+            EXPAND DOWN tfSharedRegionTree.r OBJECTS c = c, r = tfRegion(tfRegionMatch(3));
+            readShown();
+            assertTrue(tfShown(tfRegionMatch(1)), 'the filter does not show the match of the open region of the country');
+            assertTrue(tfShown(tfRegionMatch(3)), 'the filter does not show the match of the open region of no country');
+            assertTrue(tfShown(tfMatch()), 'the filter does not show the match of no region');
+            assertFalse(tfShown(tfRegionMatch(2)), 'the filter shows the match of a region that is closed');
+        };
+    }
+}
+
 // a level below the categories: the form reads its rows under the rows of the path the filter opens
 CLASS TfItem 'Item';
 tfCategory = DATA TfCategory (TfItem);

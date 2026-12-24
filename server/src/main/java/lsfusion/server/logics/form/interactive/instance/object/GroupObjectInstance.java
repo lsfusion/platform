@@ -834,8 +834,18 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                              getWhere(MapFact.override(mapAllKeys, parentExprs), modifier, reallyChanged).not());
         Where stepWhere = getFixedWhere(mapAllKeys, modifier, reallyChanged).and(
                           getRecursiveStepWhere(mapKeys, MapFact.override(mapAllKeys, mapKeys.join(mapKeysPrevKeys)), modifier, reallyChanged));
-        return getWhere(mapExprs, modifier, reallyChanged).or(
-               RecursiveExpr.create(mapKeysPrevKeys, ValueExpr.get(initialWhere), ValueExpr.get(stepWhere), mapAllKeys.crossJoin(mapExprs)).getWhere());
+        Where matchWhere = getWhere(mapExprs, modifier, reallyChanged);
+        // an object of the upper groups that the filters do not read is not a key of the recursion: nothing there gives it a class
+        ImSet<KeyExpr> usedKeys = immutableCast(initialWhere.getOuterKeys().merge(stepWhere.getOuterKeys()));
+        // one that they read but leave without a class, in some of their branches or in all, takes the rows of its group, in the matches and in the path to them
+        for (GroupObjectInstance upGroup : getOrderUpTreeGroups().reverseOrder()) // from the nearest one: the filters of a group read the groups above it
+            if (upGroup != this && upGroup.isUnbounded(initialWhere, mapAllKeys, usedKeys)) {
+                initialWhere = initialWhere.and(upGroup.getTreeWhere(mapAllKeys, modifier, reallyChanged));
+                matchWhere = matchWhere.and(upGroup.getTreeWhere(mapExprs, modifier, reallyChanged));
+                usedKeys = usedKeys.merge(BaseUtils.<ImSet<KeyExpr>>immutableCast(initialWhere.getOuterKeys()));
+            }
+        return matchWhere.or(
+               RecursiveExpr.create(mapKeysPrevKeys, ValueExpr.get(initialWhere), ValueExpr.get(stepWhere), mapAllKeys.filterValuesRev(usedKeys).crossJoin(mapExprs)).getWhere());
     }
 
     private Where getFixedWhere(ImMap<ObjectInstance, ? extends Expr> mapKeys, Modifier modifier, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
@@ -865,11 +875,25 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         return new Query<>(mapKeys, MapFact.EMPTY(), expandWhere);
     }
 
+    // whether the where leaves an object of the group, its key one of the keys, without a class in all its branches or in some
+    private boolean isUnbounded(Where where, ImMap<ObjectInstance, KeyExpr> mapKeys, ImSet<KeyExpr> keys) {
+        for (ObjectInstance object : objects) {
+            KeyExpr key = mapKeys.get(object);
+            if (keys.contains(key) && where.getKeyType(key) == null)
+                return true;
+        }
+        return false;
+    }
+
     private void expandFilterTree(SQLSession session, QueryEnvironment env, Modifier modifier, BaseClass baseClass, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
         if (expandTable == null)
             expandTable = createKeyTable("expgo");
         final ImRevMap<ObjectInstance, KeyExpr> mapKeys = KeyExpr.getMapKeys(GroupObjectInstance.getObjects(getUpTreeGroups()));
         Where pathWhere = getTreeWhere(mapKeys, modifier, reallyChanged).and(getWhere(mapKeys, modifier, reallyChanged).not());
+        // every object is a key of the table: one that the filters do not read takes the rows of its group
+        for (GroupObjectInstance upGroup : getOrderUpTreeGroups().reverseOrder())
+            if (upGroup != this && upGroup.isUnbounded(pathWhere, mapKeys, mapKeys.valuesSet()))
+                pathWhere = pathWhere.and(upGroup.getTreeWhere(mapKeys, modifier, reallyChanged));
         expandTable.modifyRows(session, new Query<>(mapKeys, MapFact.EMPTY(), pathWhere), baseClass, Modify.LEFT, env, SessionTable.nonead);
         updated |= UPDATED_EXPANDS;
     }
