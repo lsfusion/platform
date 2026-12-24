@@ -470,9 +470,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             dialog.show(getPopupOwner());
             // told once its editor has started, which may give the value or cancel the input at once (a custom one)
             if (dialog.isAttached()) {
-                JavaScriptObject wait = WebMCP.inputWait(dialog, action);
-                dialog.setWait(wait);
-                setWait(wait);
+                dialog.setWait(WebMCP.inputWait(dialog, action));
+                setWait(dialog.getWait());
             }
         });
     }
@@ -516,7 +515,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
             executeAsyncNoResult(action.syncType, onResult -> {
                 DialogBoxHelper.MessageBox box = DialogBoxHelper.showMessageBox(action.caption, GLog.toPrintMessage(message, image, action.data, action.titles), backgroundClass, getPopupOwner(), chosenOption -> onResult.accept(null));
                 if (action.syncType)
-                    setWait(WebMCP.dialogWait(box));
+                    setWait(box.getWait());
             });
 
             ifNotFocused = true;
@@ -537,7 +536,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         return executeAsyncResult(onResult -> {
             DialogBoxHelper.MessageBox box = DialogBoxHelper.showConfirmBox(action.caption, EscapeUtils.toHTML(action.message, StaticImage.MESSAGE_WARN), action.cancel, action.timeout, action.initialValue, getPopupOwner(),
                     chosenOption -> onResult.accept(chosenOption.asInteger(), null));
-            setWait(WebMCP.dialogWait(box));
+            setWait(box.getWait());
         });
     }
 

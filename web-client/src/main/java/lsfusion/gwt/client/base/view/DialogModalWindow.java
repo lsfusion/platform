@@ -60,8 +60,13 @@ public class DialogModalWindow extends ModalWindow {
         hide();
     }
     public void setWait(JavaScriptObject wait) {
+        this.wait = wait;
         closed = GwtActionDispatcher.shown(wait);
     }
+    public JavaScriptObject getWait() {
+        return wait;
+    }
+    private JavaScriptObject wait;
     private Runnable closed;
 
     private Element focusedElement;
