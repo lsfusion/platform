@@ -112,7 +112,8 @@ public class XMLNode implements Node<XMLNode> {
         if(nsName == null) {
             Namespace defaultNamespace;
             if (inheritNamespace) {
-                if(namespaceElement != null && (defaultNamespace = namespaceElement.getNamespace("")) != null)
+                // an element outside any default namespace answers NO_NAMESPACE, not null : the form declares none, so the document's one is taken
+                if(namespaceElement != null && (defaultNamespace = namespaceElement.getNamespace("")) != null && defaultNamespace != Namespace.NO_NAMESPACE)
                     return defaultNamespace;
 
                 if ((defaultNamespace = element.getNamespace("")) != null)

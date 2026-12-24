@@ -138,6 +138,96 @@ testIeoXmlRootWithTop 'ROOT and TOP of EXPORT XML get their own values' () {
     assertFalse(resultString() LIKE '%Мінск%', 'more than TOP rows: ' + resultString());
 }
 
+ieoAmount = DATA LOCAL INTEGER ();
+ieoLineAmount = DATA LOCAL INTEGER (INTEGER);
+
+GROUP ieoDetails EXTID 'details';
+ieoDetailsAmount = DATA LOCAL INTEGER ();
+
+// what the last IMPORT read: the amount of the document, of its details, and the sum of its lines
+ieoAmounts () = CONCAT ',', STRING(ieoAmount()), STRING(ieoDetailsAmount()), STRING(GROUP SUM ieoLineAmount(INTEGER r));
+
+ieoAssertAmounts (STRING amounts, STRING file) {
+    assertEquals(ieoAmounts(), amounts, 'the amounts of ' + file + ': ' + (OVERRIDE ieoAmounts(), 'none'));
+}
+
+ieoAmountsFile (STRING xmlns) {
+    stringToFile('<doc' + xmlns + '><amount>5</amount><details><amount>7</amount></details>' +
+        '<line><amount>1</amount></line><line><amount>2</amount></line></doc>');
+}
+
+FORM ieoNoNamespace
+    OBJECTS r = INTEGER EXTID 'line'
+    PROPERTIES() ieoAmount EXTID 'amount', ieoDetailsAmount IN ieoDetails EXTID 'amount'
+    PROPERTIES(r) ieoLineAmount EXTID 'amount'
+;
+
+// a form that says nothing of a default namespace was taken for one that says there is none, and its tags were not found
+// in a file with xmlns="..."
+testIeoFormXmlDefaultNamespace 'IMPORT XML of a form with no namespaces takes the default one of the file' () {
+    ieoAmountsFile(' xmlns="http://example.com/ieo"');
+    IMPORT ieoNoNamespace XML FROM resultFile();
+    ieoAssertAmounts('5,7,3', 'a file with a default namespace');
+    IMPORT ieoNoNamespace XML ROOT 'doc' FROM resultFile();
+    ieoAssertAmounts('5,7,3', 'a file with a default namespace, with ROOT');
+
+    // each file by its own namespace, not by that of the first one
+    ieoAmountsFile(' xmlns="http://example.com/other"');
+    IMPORT ieoNoNamespace XML FROM resultFile();
+    ieoAssertAmounts('5,7,3', 'a file with another default namespace');
+    ieoAmountsFile('');
+    IMPORT ieoNoNamespace XML FROM resultFile();
+    ieoAssertAmounts('5,7,3', 'a file with no namespace');
+}
+
+testIeoXmlDefaultNamespace 'IMPORT XML ... FROM takes the default namespace of the file' () {
+    ieoAmountsFile(' xmlns="http://example.com/ieo"');
+    IMPORT XML FROM resultFile() TO() ieoAmount = amount;
+    ieoAssertAmounts('5', 'a file with a default namespace');
+    IMPORT XML ROOT 'details' FROM resultFile() TO() ieoAmount = amount;
+    ieoAssertAmounts('7', 'a file with a default namespace, with ROOT');
+
+    ieoAmount() <- NULL;
+    stringToFile('<doc xmlns="http://example.com/ieo"><line><amount>1</amount></line><line><amount>2</amount></line></doc>');
+    IMPORT XML FROM resultFile() TO ieoLineAmount = amount;
+    ieoAssertAmounts('3', 'the lines of a file with a default namespace');
+}
+
+FORM ieoDefaultNamespace
+    FORMEXTID 'http://example.com/ieo:doc'
+    PROPERTIES() ieoAmount EXTID 'amount'
+;
+
+testIeoFormXmlOwnDefaultNamespace 'IMPORT XML of a form with a default namespace reads the tags of that one only' () {
+    ieoAmountsFile(' xmlns="http://example.com/ieo"');
+    IMPORT ieoDefaultNamespace XML FROM resultFile();
+    ieoAssertAmounts('5', 'a file with the namespace of the form');
+    stringToFile('<x:doc xmlns:x="http://example.com/ieo"><x:amount>5</x:amount></x:doc>');
+    IMPORT ieoDefaultNamespace XML FROM resultFile();
+    ieoAssertAmounts('5', 'a file with the namespace of the form under a prefix');
+
+    ieoAmountsFile(' xmlns="http://example.com/other"');
+    IMPORT ieoDefaultNamespace XML FROM resultFile();
+    assertNull(ieoAmounts(), 'a file with another default namespace is read: ' + ieoAmounts());
+    ieoAmountsFile('');
+    IMPORT ieoDefaultNamespace XML FROM resultFile();
+    assertNull(ieoAmounts(), 'a file with no namespace is read: ' + ieoAmounts());
+}
+
+FORM ieoPrefixedNamespace
+    FORMEXTID 'ns=http://example.com/ieo:doc'
+    PROPERTIES() ieoDetailsAmount IN ieoDetails EXTID 'amount'
+;
+
+testIeoFormXmlPrefixedRoot 'IMPORT XML reads a group with no prefix under a root with one, with and without a default namespace' () {
+    stringToFile('<ns:doc xmlns:ns="http://example.com/ieo"><details><amount>7</amount></details></ns:doc>');
+    IMPORT ieoPrefixedNamespace XML FROM resultFile();
+    ieoAssertAmounts('7', 'a file with no default namespace');
+    stringToFile('<ns:doc xmlns:ns="http://example.com/ieo" xmlns="http://example.com/details"><details><amount>7</amount></details></ns:doc>');
+    IMPORT ieoPrefixedNamespace XML FROM resultFile();
+    ieoAssertAmounts('7', 'a file with a default namespace');
+}
+
 // EXPORT XML ... FROM wrote the values to child tags with ATTR too (#2081)
 testIeoXmlAttr 'EXPORT XML ATTR writes the columns to the attributes of the parent tag' () {
     ieoFill();
