@@ -193,9 +193,8 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         RequestPromise promise = requestPromises.get(requestIndex);
         return promise != null ? promise.operation : null;
     }
-    // ... what the dispatch paused asks the user to do (WebMCP.formWait, dialogWait, inputWait) - null once it goes on. A
-    // call whose request waits behind it is not told it as its own, nor answers it: it answers as one that takes long,
-    // saying what it waits behind (getWait)
+    // ... what the dispatch paused asks the user to do (WebMCP.formWait, dialogWait, inputWait) - null once it goes on. No
+    // call of the agent's is made here till then, and one made before waits behind it (WebMCP.inOperationContext)
     private JavaScriptObject wait;
     private void setWait(JavaScriptObject wait) {
         this.wait = wait;

@@ -74,6 +74,8 @@ import lsfusion.gwt.client.classes.data.GTimeType;
 import lsfusion.gwt.client.classes.data.GZDateTimeType;
 import lsfusion.gwt.client.action.GAction;
 import lsfusion.gwt.client.action.GConfirmAction;
+import lsfusion.gwt.client.action.GMessageAction;
+import lsfusion.gwt.client.action.GMessageType;
 import lsfusion.gwt.client.action.printer.GPrintFileAction;
 import lsfusion.gwt.client.controller.remote.action.RequestCountingAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ContinueInvocation;
@@ -4667,41 +4669,67 @@ public class GFormControllerTest extends GWTTestCase {
             $wnd.fetch = fetch;
         }
     }-*/;
+    // ... in the form, a dialog over it or not, as a call that names the form is made: `{}` is no form under a dialog
     private static native JavaScriptObject pageChange(JavaScriptObject tools, GFormController form) /*-{
-        var current = @lsfusion.gwt.client.view.MainFrame::currentForm;
+        var current = @lsfusion.gwt.client.view.MainFrame::currentForm, modal = @lsfusion.gwt.client.view.MainFrame::modalPopup;
         var container = form.@GFormController::formContainer;
         container.@lsfusion.gwt.client.form.view.FormContainer::form = form;
         try {
             @lsfusion.gwt.client.view.MainFrame::currentForm = container;
+            @lsfusion.gwt.client.view.MainFrame::modalPopup = false;
             return tools.lsfusion_client.execute({form: {}, method: 'changeProperty', args: {property: 'note'}});
         } finally {
             @lsfusion.gwt.client.view.MainFrame::currentForm = current;
+            @lsfusion.gwt.client.view.MainFrame::modalPopup = modal;
         }
     }-*/;
     private static native JavaScriptObject pageValue(JavaScriptObject tools, JavaScriptObject operation, String value) /*-{
         return tools.lsfusion_operation.execute({operation: operation, value: value});
     }-*/;
 
-    // The call behind an input is told what is asked for, and that it is another call's to answer.
+    // A call made before another one's input opened is told what is asked for, and that it is another call's to answer.
     public void testACallBehindAnInputPointsToTheCallThatAskedForIt() {
         ChangeServer changes = inputChanges();
-        JavaScriptObject asking = agentChange(changes.controller);
         JavaScriptObject tools = pageTools();
+        JavaScriptObject asking = pageChange(tools, changes.controller);
         JavaScriptObject held = pastBudget(() -> pageChange(tools, changes.controller), () -> changes.answer(0, true, excelInput()));
         changes.answer(1, false);
-        call(field(asking, "wait"), "choose", 0);
-        changes.answer(2, false);
         delayTestFinish(5000);
-        then(held, (JavaScriptObject answer) -> later(() -> {
+        then(asking, (JavaScriptObject waiting) -> then(held, (JavaScriptObject answer) -> later(() -> {
             assertEquals(jsonStringify(answer), "running", GwtClientUtils.getOwnString(answer, "status"));
-            JavaScriptObject behind = field(answer, "behind");
-            assertNotNull(jsonStringify(answer), behind);
-            assertNotNull(field(behind, "input"));
-            assertFalse(own(behind, "answers"));
-            String note = GwtClientUtils.getOwnString(answer, "note");
-            assertTrue(note, note.contains("waits behind another action") && note.contains("that call's `operation` does"));
+            String operation = GwtClientUtils.getOwnString(waiting, "operation"), note = GwtClientUtils.getOwnString(answer, "note");
+            assertTrue(note, note.contains("waits behind an action that waits for the user to do " + jsonStringify(field(waiting, "waiting")) + ", which operation `" + operation + "` waits for"));
+            pageAnswer(tools, operation, "cancel");
+            changes.answer(2, false);
             finishTest();
-        }), error -> later(() -> fail(error)));
+        }), error -> later(() -> fail(error))), error -> later(() -> fail(error)));
+    }
+    private static void pageAnswer(JavaScriptObject tools, String operation, String answer) {
+        call(field(tools, "lsfusion_operation"), "execute", parse("{\"operation\":\"" + operation + "\",\"answer\":\"" + answer + "\"}"));
+    }
+
+    // A call made while another one's input was open waited in the queue and ran whatever was entered. It is not made, and
+    // says which operation the input is answered through - a message shown before the input is that operation's too, its
+    // wait told first -; once it is answered, the same call is made
+    public void testACallIsNotMadeWhereAnotherCallsInputIsOpen() {
+        ChangeServer changes = inputChanges();
+        JavaScriptObject tools = pageTools();
+        JavaScriptObject asking = pageChange(tools, changes.controller);
+        changes.answer(0, true, new GMessageAction("Choose a file", "Choose a file", "lsFusion", new ArrayList<>(), new ArrayList<>(), GMessageType.WARN, false), excelInput());
+        JavaScriptObject refused = pageChange(tools, changes.controller);
+        assertEquals(1, changes.actions.size());
+        delayTestFinish(5000);
+        then(asking, (JavaScriptObject waiting) -> then(refused, (JavaScriptObject answer) -> later(() -> {
+            String operation = GwtClientUtils.getOwnString(waiting, "operation"), text = jsonStringify(answer);
+            assertTrue(text, text.contains("the call is not made while the form waits for the user to do") && text.contains("which operation `" + operation + "` waits for"));
+            pageAnswer(tools, operation, "close");
+            pageAnswer(tools, operation, "cancel");
+            changes.answer(1, false);
+            pageChange(tools, changes.controller);
+            assertEquals(3, changes.actions.size());
+            changes.answer(2, false);
+            finishTest();
+        }), error -> later(() -> fail(error))), error -> later(() -> fail(error)));
     }
 
     // What is refused leaves the input open, so the agent can correct the whole answer when one of its values is wrong.

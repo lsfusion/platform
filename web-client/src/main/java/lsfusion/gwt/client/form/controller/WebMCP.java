@@ -156,28 +156,27 @@ public class WebMCP {
                 check();
             });
         }
-        // ... the answer of an operation that is not done: the operation to ask for its answer, and what it waits for -
-        // or, held up behind another action that waits for the user, what that action waits for, which is not the
-        // call's to answer (inOperationContext): its request is sent, and runs whatever is answered there
+        // ... the answer of an operation that is not done: the operation to ask for its answer, and what it waits for - or,
+        // sent before another action there asked the user something, what that action waits for, which is not the call's to
+        // answer (inOperationContext)
         function interim(operation) {
             if (operation.id == null)
                 operations[operation.id = String(++lastOperation)] = operation;
             var wait = operation.told = waitOf(operation);
             var answer = { operation: operation.id, status: wait != null ? 'waiting' : 'running' };
             var again = " lsfusion_operation with this `operation` gives its answer; calling " + operation.name + " again would run it again.";
-            if (wait != null) {
+            if (wait != null)
                 answer.waiting = wait.waiting;
-                answer.note = "The call is not done: it waits for the user to do what `waiting` says." + again;
-            } else {
-                var behind = operation.behind != null ? operation.behind() : null;
-                if (behind != null) {
-                    answer.behind = Object.assign({}, behind.waiting);
-                    delete answer.behind.answers;
-                    answer.note = "The call is not done: it waits behind another action, which waits for the user to do what `behind` says. The call has been sent and cannot be taken back; whatever is answered there, it runs, and may have run already. This call does not answer it: where another call answered with it as its `waiting`, that call's `operation` does." + again;
-                } else
-                    answer.note = "The call is not done: it takes long." + again;
-            }
+            var behind = wait == null && operation.behind != null ? operation.behind() : null;
+            answer.note = "The call is not done: it " + (wait != null ? "waits for the user to do what `waiting` says."
+                    : behind != null ? "waits behind an action that " + asks(behind) + "." : "takes long.") + again;
             return answer;
+        }
+        // ... what an action that is not the call's own waits for, said with the operation that is told it, if any
+        function asks(wait) {
+            var asking = Object.keys(operations).find(function (id) { return operations[id].waits.indexOf(wait) >= 0; });
+            return "waits for the user to do " + JSON.stringify(wait.waiting) + ", which "
+                    + (asking != null ? "operation `" + asking + "` waits for" : "no operation waits for: it is done on the page");
         }
         // ... and the answer lsfusion_operation gives of the operation it names: what answerOf gives - with an answer,
         // after the wait the operation told is answered, in the user's place: the dialog's option chosen, as its button
@@ -220,7 +219,6 @@ public class WebMCP {
                 operation: { type: 'string', description: "The operation, for lsfusion_operation." },
                 status: { type: 'string', 'enum': ['waiting', 'running'] },
                 waiting: { type: 'object', description: "What the call waits for the user to do: `form`, the address of a form an action opened; or, with `answers`, the names of the answers, `question` or `message`, the text the user is shown, or `input`, a value to enter: its `type` (`file` for a file, of `extensions` where given), the old `value` if any, `multiple` where it takes several." },
-                behind: { type: 'object', description: "Of a call that runs: what the action it waits behind waits for the user to do, as `waiting` says it, without `answers`." },
                 note: { type: 'string' }
             },
             required: ['operation', 'status']
@@ -324,14 +322,18 @@ public class WebMCP {
             return form != null ? { form: form, controller: form.@GFormController::controller } : null;
         }
         // ... and its operation, the dispatcher's while the call runs up to its requests, which is at once
-        // (GwtActionDispatcher.runOperation): the requests it makes there are its own, and wait while the dispatch there
-        // is paused for the user - what the operation then waits behind is what that dispatch asks (interim)
+        // (GwtActionDispatcher.runOperation): the requests it makes there are its own. No call is made while the dispatch
+        // there is paused for the user, who can do nothing there meanwhile either: it would run whatever is answered, and
+        // answer only after that. One made before waits behind that action (interim)
         function inOperationContext(context, operation, run) {
             var form = context.form;
             var dispatcher = form != null ? form.@GFormController::actionDispatcher : formsController.@FormsController::getDispatcher()();
             operation.behind = function () {
                 return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::getWait()();
             };
+            var wait = operation.behind();
+            if (wait != null)
+                throw new Error("the call is not made while " + (form != null ? "the form " : "the navigator ") + asks(wait));
             return dispatcher.@lsfusion.gwt.client.controller.dispatch.GwtActionDispatcher::runOperation(*)(operation, run);
         }
 
@@ -642,7 +644,7 @@ public class WebMCP {
         // an operation itself - it answers within BUDGET
         registerTool({
             name: 'lsfusion_operation',
-            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says; `running`, it takes long - with `behind`, it waits behind another action, which waits for the user to do what `behind` says, without `answers`: that wait is answered through the `operation` of the call that told it as its `waiting`, one no call told only on the page. Such a call has been sent: called again, its tool runs it again; held up behind another action, it cannot be taken back and may have run already. Once the call is done, its own answer, a failure too; until then its `status` again, as soon as the call waits for something new (an answered action may wait again) or after some seconds. With `answer`, it answers the question or the message in the user's place: the user decides the answer - ask, unless the user has answered this very question. The call goes on with it. With `value`, it gives what `waiting.input` asks for - as changeProperty's `value`, an array where `multiple`, a file as lsfusion_eval's parameters take one -; `answer` `cancel` cancels it. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the done ones the last " + KEPT + ".",
+            description: "The answer of a call of this page's tools that answered before it was done, with `operation` and `status`: `waiting`, it waits for the user to do what `waiting` says; `running`, it takes long, or waits behind another action. Such a call has been sent: called again, its tool runs it again. Once the call is done, its own answer, a failure too; until then its `status` again, as soon as the call waits for something new (an answered action may wait again) or after some seconds. With `answer`, it answers the question or the message in the user's place: the user decides the answer - ask, unless the user has answered this very question. The call goes on with it. With `value`, it gives what `waiting.input` asks for - as changeProperty's `value`, an array where `multiple`, a file as lsfusion_eval's parameters take one -; `answer` `cancel` cancels it. A form the action waits for is answered by closing it, with lsfusion_client. The page keeps its operations until it is loaded again, of the done ones the last " + KEPT + ".",
             inputSchema: {
                 type: 'object',
                 properties: {

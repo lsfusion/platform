@@ -2252,8 +2252,7 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("lsfusion_exec error: Action was not found: System.root", call("lsfusion_exec", "{\"action\":\"System.root\"}"));
     }
 
-    // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON - and what
-    // it waits behind -, its note
+    // what a call that is not done answers in `seconds`: its status, its operation, what it waits for as JSON, its note
     private String[] interim(int seconds, String tool, String arguments) {
         return callWithin(seconds, tool, arguments, INTERIM).split(" \\| ");
     }
@@ -2262,7 +2261,7 @@ public class UiWebMCPIT extends UiTest {
                 Arrays.asList(started, seconds * 1000)).split(" \\| ");
     }
     private static final String INTERIM = "answer => { if ('state' in answer) throw new Error('state in an interim answer');"
-            + " return [answer.status, answer.operation, JSON.stringify(answer.waiting), JSON.stringify(answer.behind), answer.note].join(' | '); }";
+            + " return [answer.status, answer.operation, JSON.stringify(answer.waiting), answer.note].join(' | '); }";
     // ... that it waits for the user to answer a question or a message - its text, after the caption, the box's
     // answers
     private static void assertAsks(String[] interim, String kind, String text, String answers) {
@@ -2645,19 +2644,67 @@ public class UiWebMCPIT extends UiTest {
         return call("lsfusion_eval", "{\"script\":\"run() { RETURN OVERRIDE UiWebMCP.uiWebMCPOrderCount(), 0; }\"}", VALUES);
     }
 
-    // ... that it runs, held up behind another action that waits for the user: what that action waits for, a question
-    // or a message by its text after the caption, with no answers
-    private static void assertBehind(String[] interim, String kind, String text) {
-        assertEquals(String.join(" | ", interim), "running", interim[0]);
-        assertTrue(String.join(" | ", interim), interim.length == 5 && interim[3].startsWith("{\"" + kind + "\":\"") && interim[3].endsWith(text + "\"}"));
+    // A call made while another call's question was open waited in the form's queue and ran whatever was answered. It is
+    // not made, and says which operation the question is answered through; the form is read all the same, and the next
+    // question holds a call off as the first does
+    @Test
+    public void aCallIsNotMadeWhereAnotherCallAsksTheUser() throws Exception {
+        openItems();
+        String[] asking = interim(8, CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
+        assertAsks(asking, "question", "First?", "[\"yes\",\"no\"]");
+        String change = "{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"not asked for\"}" + ITEMS;
+        List<String> sent = requests("ExecuteEventAction");
+        assertNotMade(CLIENT_TOOL, change, "the form", "First?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
+        assertEquals("3", state(ITEMS_STATE, "state => state.groups.i.rowCount"));
+        assertAsks(interim(5, OPERATION_TOOL, operation(asking[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");
+        assertNotMade(CLIENT_TOOL, change, "the form", "Second?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
+        assertTrue(sent.toString(), sent.isEmpty());
+        assertEquals("{}", call(OPERATION_TOOL, operation(asking[1], "yes")));
+        assertEquals("asked twice", formNote());
+        assertEquals("{}", call(CLIENT_TOOL, change)); // ... and made once the user is asked nothing there
+        assertEquals("not asked for", formNote());
+    }
+    private static final String ITEMS = ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
+    private void assertNotMade(String tool, String arguments, String place, String waiting, String whose) {
+        String answer = callWithin(3, tool, arguments, "answer => window.uiWebMCPText(answer)");
+        assertTrue(answer, answer.startsWith(tool + " error: the call is not made while " + place + " waits for the user to do {\"")
+                && answer.endsWith(waiting + ", which " + whose));
     }
 
-    // a call held up by a question another call's action asks in the same form - its request waits behind that one's -
-    // is not told that question as its own: it runs, saying what it waits behind, and has no question to answer - the
-    // next one it waits behind once the first is answered; the call whose action asks is told both of its questions,
-    // and once they are answered through it both calls are done
+    // ... nor in the navigator, whose calls the server runs at once, only their answers waiting: an agent asked whether to
+    // save, whose save there answered that it runs, made it again, and it was saved twice
     @Test
-    public void aCallHeldUpByAnotherCallsQuestionSaysWhatItWaitsBehind() throws Exception {
+    public void aCallIsNotMadeInTheNavigatorWhereAnotherCallAsksTheUser() throws Exception {
+        exec("UiWebMCP.uiWebMCPDropOrders");
+        loadWithAgent();
+        String[] asking = interim(8, "lsfusion_exec", "{\"action\":\"UiWebMCP.uiWebMCPAskCrash\"}");
+        assertAsks(asking, "question", "Crash?", "[\"yes\",\"no\"]");
+        assertNotMade("lsfusion_eval", "{\"script\":\"run() { NEWSESSION { NEW o = UiWebMCP.UiWebMCPOrder { UiWebMCP.uiWebMCPOrderKind(o) <- 'plain'; } APPLY; } }\"}",
+                "the navigator", "Crash?\",\"answers\":[\"yes\",\"no\"]}", "operation `" + asking[1] + "` waits for");
+        call(OPERATION_TOOL, operation(asking[1], "no"));
+        assertEquals("0", orders());
+    }
+
+    // ... and where the user's own action waits, for a form the user's click opened: no operation waits for that form,
+    // which the user is to close. A change and a read alike, neither run after it is closed
+    @Test
+    public void aCallIsNotMadeWhereTheUsersActionWaits() throws Exception {
+        openItems();
+        form("UiWebMCP.uiWebMCPItems").locator("button[lsfusion-container='PROPERTY(uiWebMCPOpenWait())']").click();
+        Locator other = form("UiWebMCP.uiWebMCPOther");
+        assertThat(other).isVisible();
+        for (String method : Arrays.asList("{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"not asked for\"}",
+                "{\"method\":\"getStatistics\",\"args\":" + COUNT))
+            assertNotMade(CLIENT_TOOL, method + ITEMS, "the form",
+                    "form\":{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}}", "no operation waits for: it is done on the page");
+        close(other);
+        assertThat(form("UiWebMCP.uiWebMCPItems").locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).hasValue("after the form");
+    }
+
+    // ... but a call sent before the other one's question is asked - an agent makes several at once - waits behind it: it
+    // only runs, saying which operation that question is answered through, and has none to answer; it is done after it
+    @Test
+    public void aCallSentBeforeAnotherOnesQuestionRunsOnceItIsAnswered() throws Exception {
         openItems();
         hold(); // both calls' requests made before the answer to the first one comes
         start("uiWebMCPAsking", CLIENT_TOOL, formMethod("changeProperty", "{\"property\":\"uiWebMCPAskTwice\"}"));
@@ -2666,57 +2713,15 @@ public class UiWebMCPIT extends UiTest {
         String[] asking = startedInterim(8, "uiWebMCPAsking");
         assertAsks(asking, "question", "First?", "[\"yes\",\"no\"]");
         String[] heldUp = startedInterim(12, "uiWebMCPHeldUp"); // once the call has run 10 s
-        assertBehind(heldUp, "question", "First?");
-        assertEquals("3", state(ITEMS_STATE, "state => state.groups.i.rowCount")); // the read does not wait behind either call
-        String noAnswer = OPERATION_TOOL + " error: operation `" + heldUp[1] + "` waits for no answer: it runs";
-        assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes")));
+        assertEquals("running", heldUp[0]);
+        assertEquals("", heldUp[2]);
+        assertEquals("The call is not done: it waits behind an action that waits for the user to do " + asking[2] + ", which operation `" + asking[1] + "` waits for."
+                + " lsfusion_operation with this `operation` gives its answer; calling " + CLIENT_TOOL + " again would run it again.", heldUp[3]);
+        assertEquals(OPERATION_TOOL + " error: operation `" + heldUp[1] + "` waits for no answer: it runs", call(OPERATION_TOOL, operation(heldUp[1], "yes")));
         assertAsks(interim(5, OPERATION_TOOL, operation(asking[1], "yes")), "question", "Second?", "[\"yes\",\"no\"]");
-        assertEquals(noAnswer, call(OPERATION_TOOL, operation(heldUp[1], "yes"))); // nor is the next question told to it
-        assertBehind(interim(12, OPERATION_TOOL, operation(heldUp[1])), "question", "Second?");
         assertEquals("{}", call(OPERATION_TOOL, operation(asking[1], "yes")));
         assertEquals("{}", call(OPERATION_TOOL, operation(heldUp[1])));
         assertEquals("held up", formNote());
-    }
-
-    // ... and a call held up by a wait the user started - a form the user's click opened, the click's action waiting
-    // until it is closed -: it says what it waits behind as well, the form by its address, which it has no answer to -
-    // a change and a read alike, the read's Promise being no request's of a view -, its note saying what becomes of it:
-    // it has been sent and runs whatever is answered there, maybe already, and it cannot be taken back; the user closes
-    // the form, and the calls are done
-    @Test
-    public void aCallHeldUpByTheUsersWaitSaysWhatItWaitsBehind() throws Exception {
-        openItems();
-        form("UiWebMCP.uiWebMCPItems").locator("button[lsfusion-container='PROPERTY(uiWebMCPOpenWait())']").click();
-        Locator other = form("UiWebMCP.uiWebMCPOther");
-        assertThat(other).isVisible();
-        String items = ",\"form\":{\"name\":\"UiWebMCP.uiWebMCPItems\"}}";
-        start("uiWebMCPChange", CLIENT_TOOL, "{\"method\":\"changeProperty\",\"args\":{\"property\":\"uiWebMCPNote\",\"value\":\"behind the user\"}" + items);
-        start("uiWebMCPCount", CLIENT_TOOL, "{\"method\":\"getStatistics\",\"args\":" + COUNT + items);
-        String behind = "{\"form\":{\"name\":\"UiWebMCP.uiWebMCPOther\",\"label\":\"\",\"window\":\"System.forms\"}}";
-        String[] change = startedInterim(12, "uiWebMCPChange"), count = startedInterim(2, "uiWebMCPCount");
-        for (String[] heldUp : Arrays.asList(change, count)) {
-            assertEquals(String.join(" | ", heldUp), "running", heldUp[0]);
-            assertEquals(behind, heldUp[3]);
-        }
-        assertEquals("The call is not done: it waits behind another action, which waits for the user to do what `behind` says."
-                + " The call has been sent and cannot be taken back; whatever is answered there, it runs, and may have run already."
-                + " This call does not answer it: where another call answered with it as its `waiting`, that call's `operation` does."
-                + " lsfusion_operation with this `operation` gives its answer; calling " + CLIENT_TOOL + " again would run it again.", change[4]);
-        assertEquals(OPERATION_TOOL + " error: operation `" + change[1] + "` waits for no answer: it runs", call(OPERATION_TOOL, operation(change[1], "yes")));
-        close(other);
-        assertEquals("{}", call(OPERATION_TOOL, operation(change[1])));
-        assertEquals("3", call(OPERATION_TOOL, operation(count[1]), ROWS));
-        assertEquals("behind the user", formNote());
-    }
-
-    // ... what every such call's note says of it - sent, run again when its tool is called again, held up behind another
-    // action not to be taken back - is the operation tool's contract, which its description says
-    @Test
-    public void theOperationToolSaysACallAnsweredBeforeItIsDoneHasBeenSent() {
-        loadWithAgent();
-        String description = (String) page.evaluate("name => window.uiWebMCPTools[name].description", OPERATION_TOOL);
-        assertTrue(description, description.contains("Such a call has been sent: called again, its tool runs it again; held up behind another action,"
-                + " it cannot be taken back and may have run already."));
     }
 
     // an exec of the navigator whose action asks, and fails once answered - and an activate of its element, which
