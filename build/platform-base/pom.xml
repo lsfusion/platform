@@ -694,6 +694,19 @@
                 <groupId>nl.martijndwars</groupId>
                 <artifactId>web-push</artifactId>
                 <version>${web.push.version}</version>
+                <exclusions>
+                    <!-- only PushAsyncService uses it, while PushAction sends with PushService, over httpasyncclient; it brings
+                         netty 4.1 beside the 4.2 of amqp-client -->
+                    <exclusion>
+                        <groupId>org.asynchttpclient</groupId>
+                        <artifactId>async-http-client</artifactId>
+                    </exclusion>
+                    <!-- only its command-line tools use it -->
+                    <exclusion>
+                        <groupId>com.beust</groupId>
+                        <artifactId>jcommander</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>

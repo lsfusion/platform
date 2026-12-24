@@ -153,6 +153,11 @@
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
             <exclusions>
+                <!-- only its command-line tools use it -->
+                <exclusion>
+                    <groupId>com.beust</groupId>
+                    <artifactId>jcommander</artifactId>
+                </exclusion>
                 <exclusion>
                     <groupId>com.github.jai-imageio</groupId>
                     <artifactId>jai-imageio-core</artifactId>
