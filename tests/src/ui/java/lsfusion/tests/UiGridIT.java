@@ -48,13 +48,14 @@ public class UiGridIT extends UiTest {
 
         Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridSpans");
         Locator row = row(form, "uiGridName(i)", name), span = row.locator(cellSelector("uiGridSpan(i)"));
-        assertThat(span).hasText(Pattern.compile("30:15 - .*30:15"));
+        assertThat(row.locator(cellSelector("uiGridMoment(i)"))).containsText("10:30");
         String moment = row.locator(cellSelector("uiGridMoment(i)")).innerText();
         assertThat(span).hasText(moment + " - " + moment);
-        String later = moment.replace("30:15", "45:00");
-        edit(span, later + " - " + later);
-        assertThat(row.locator(cellSelector("uiGridSpanStart(i)"))).hasText(later);
-        form.locator("button[lsfusion-container='PROPERTY(formCancel())']").click();
+        span.dblclick();
+        page.locator(".daterangepicker .left .hourselect").selectOption("11"); // the end goes after the start
+        page.locator(".daterangepicker .applyBtn").click();
+        assertThat(row.locator(cellSelector("uiGridSpanStart(i)"))).hasText(moment.replace("10:30", "11:30"));
+        form.locator("button[lsfusion-container='PROPERTY(formApply())']").click();
         close(form);
     }
 
@@ -67,9 +68,14 @@ public class UiGridIT extends UiTest {
         Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridSpans");
         Locator row = row(form, "uiGridName(i)", name), shift = row.locator(cellSelector("uiGridShift(i)"));
         assertThat(shift).containsText("10:00");
-        edit(shift, shift.innerText().replace("10:00", "09:00"));
+        String earlier = shift.innerText().replace("10:00", "9:00");
+        shift.dblclick();
+        Locator editor = shift.locator("input");
+        editor.fill(earlier);
+        editor.press("End"); // the picker, whose times are committed, reads the text when a key is let go
+        editor.press("Enter");
         assertThat(row.locator(cellSelector("uiGridShiftKind(i)"))).hasText("day shift");
-        form.locator("button[lsfusion-container='PROPERTY(formCancel())']").click();
+        form.locator("button[lsfusion-container='PROPERTY(formApply())']").click();
         close(form);
     }
 
