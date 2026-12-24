@@ -800,7 +800,7 @@ public abstract class LogicsModule {
     }
 
     private IntegrationForm addIntegrationForm(int resInterfaces, ImList<ValueClass> explicitInnerClasses, ImList<ScriptingLogicsModule.IntegrationPropUsage> propUsages, ImOrderMap<String, Boolean> orders,
-                                               boolean hasWhere, Object[] params, boolean interactive) {
+                                               boolean hasWhere, Object[] params, boolean attr) {
         ImOrderSet<PropertyInterface> innerInterfaces = genInterfaces(getIntNum(params));
         ImList<PropertyInterfaceImplement<PropertyInterface>> readImplements = readCalcImplements(innerInterfaces, params);
 
@@ -811,17 +811,17 @@ public abstract class LogicsModule {
         PropertyInterfaceImplement<PropertyInterface> where = hasWhere ? readImplements.get(readImplements.size() - 1) : null;
         where = PropertyFact.getFullWhereProperty(innerInterfaces.getSet(), mapInterfaces.getSet(), where, exprs);
 
-        IntegrationForm integrationForm = addIntegrationForm(innerInterfaces, explicitInnerClasses, mapInterfaces, exprs, propUsages, orders, where, interactive);
+        IntegrationForm integrationForm = addIntegrationForm(innerInterfaces, explicitInnerClasses, mapInterfaces, exprs, propUsages, orders, where, attr, false);
         addAutoFormEntityNotFinalized(integrationForm.form);
 
         return integrationForm;
     }
 
     protected <I extends PropertyInterface> IntegrationForm<I> addIntegrationForm(ImOrderSet<I> innerInterfaces, ImList<ValueClass> explicitInnerClasses, ImOrderSet<I> mapInterfaces, ImList<PropertyInterfaceImplement<I>> properties, ImList<ScriptingLogicsModule.IntegrationPropUsage> propUsages, ImOrderMap<String, Boolean> orders,
-                                                                                  PropertyInterfaceImplement<I> where, boolean interactive) {
+                                                                                  PropertyInterfaceImplement<I> where, boolean attr, boolean interactive) {
         // creating integration form
         IntegrationFormEntity<I> form = new IntegrationFormEntity<>(baseLM, innerInterfaces, explicitInnerClasses, mapInterfaces, properties, propUsages,
-                where, orders, false, interactive, version);
+                where, orders, attr, interactive, version);
 
         ImOrderSet<ObjectEntity> objectsToSet = mapInterfaces.mapOrder(form.mapObjects);
 
@@ -855,7 +855,7 @@ public abstract class LogicsModule {
     protected LA addExportPropertyAProp(LocalizedString caption, FormIntegrationType type, int resInterfaces, ImList<ValueClass> explicitInnerClasses, ImList<ScriptingLogicsModule.IntegrationPropUsage> propUsages, ImOrderMap<String, Boolean> orders,
                                         LP singleExportFile, boolean hasWhere, ValueClass sheetName, ValueClass root, ValueClass tag, ValueClass separator,
                                         Boolean hasHeader, boolean noEscape, SelectTop<ValueClass> selectTop, ValueClass charset, boolean attr, Object... params) {
-        IntegrationForm integrationForm = addIntegrationForm(resInterfaces, explicitInnerClasses, propUsages, orders, hasWhere, params, false);
+        IntegrationForm integrationForm = addIntegrationForm(resInterfaces, explicitInnerClasses, propUsages, orders, hasWhere, params, attr);
         IntegrationFormEntity<PropertyInterface> form = integrationForm.form;
 
         ImMap<GroupObjectEntity, LP> exportFiles = MapFact.EMPTY();

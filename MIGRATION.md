@@ -741,3 +741,23 @@ What an upgrading application can notice:
   by a render function. `NOSELECT` gives the value with no options.
 - In the group's table view a selection of several values over so many options is a drop-down list
   with check marks instead of an input.
+
+### `EXPORT XML ATTR FROM` writes the values to attributes again
+
+`ATTR` of an `EXPORT XML` that lists its columns after `FROM` had no effect since version 5.0: the
+values were written to child tags. They are written to the attributes of the parent tag now, as
+before 5.0 and as [`EXPORT`](docs/language/en/EXPORT_operator.md) says:
+
+```
+<value name="Minsk" code="MSQ" />                          now
+<value><name>Minsk</name><code>MSQ</code></value>          since 5.0
+```
+
+What an upgrading application can notice:
+
+- What reads such a file finds no child tags in it: `IMPORT XML` without `ATTR` gets `NULL` for these
+  columns.
+- A tag has one attribute of a name, and its value is text: of columns with the same ID only the last
+  one is left, and a value that is XML itself is escaped, where it gave nested tags.
+
+To write child tags as before, drop `ATTR` from the `EXPORT`.

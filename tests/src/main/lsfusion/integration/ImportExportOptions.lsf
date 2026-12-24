@@ -138,6 +138,24 @@ testIeoXmlRootWithTop 'ROOT and TOP of EXPORT XML get their own values' () {
     assertFalse(isSubstring(resultString(), 'Мінск'), 'more than TOP rows: ' + resultString());
 }
 
+// EXPORT XML ... FROM wrote the values to child tags with ATTR too (#2081)
+testIeoXmlAttr 'EXPORT XML ATTR writes the columns to the attributes of the parent tag' () {
+    ieoFill();
+    EXPORT XML ATTR FROM name = ieoName(i), code = ieoCode(i) WHERE ieoName(i) ORDER ieoCode(i);
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(isSubstring(resultString(), '<value name="Мінск" code="MSQ"'), 'the attributes of a row: ' + resultString());
+    assertFalse(isSubstring(resultString(), '<code>'), 'a child tag of a column: ' + resultString());
+
+    IMPORT XML ATTR FROM exportFile() TO ieoImportedName = name, ieoImportedCode = code;
+    assertEquals(ieoImportedNameByCode('MSQ'), 'Мінск', 'IMPORT XML ATTR of the exported file');
+}
+
+testIeoXmlAttrNoRows 'EXPORT XML ATTR with no parameters writes the columns to the attributes of the root' () {
+    EXPORT XML ATTR FROM name = 'Мінск', code = 'MSQ';
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(isSubstring(resultString(), '<export name="Мінск" code="MSQ"'), 'the attributes of the root: ' + resultString());
+}
+
 CLASS IeoCity;
 ieoCityName = DATA STRING (IeoCity);
 ieoCityCode = DATA STRING (IeoCity);
