@@ -1231,12 +1231,12 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
     public static class LPTrivialLA extends LPNotExpr {
         public final FormActionOrPropertyUsage action;
-        public final List<TypedParameter> mapParams;
+        public final LAP<?, ?> lp; // what the usage names, null with the error
         public final ScriptingErrorLog.SemanticErrorException error;
 
-        public LPTrivialLA(FormActionOrPropertyUsage action, List<TypedParameter> mapParams, ScriptingErrorLog.SemanticErrorException error) {
+        public LPTrivialLA(FormActionOrPropertyUsage action, LAP<?, ?> lp, ScriptingErrorLog.SemanticErrorException error) {
             this.action = action;
-            this.mapParams = mapParams;
+            this.lp = lp;
             this.error = error;
         }
     }
@@ -1791,6 +1791,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
     public Pair<LPWithParams, LPTrivialLA> addScriptedJProp(boolean user, NamedPropertyUsage pUsage, List<LPWithParams> paramProps, List<TypedParameter> params, ScriptingLogicsModule.ActionStatementContext actions) throws ScriptingErrorLog.SemanticErrorException {
         LP mainProp = null;
+        LA<?> mainAction = null;
         ScriptingErrorLog.SemanticErrorException deferredError = null;
         try {
             mainProp = findLPByPropertyUsage(pUsage, paramProps, params, true);
@@ -1806,6 +1807,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             result = addScriptedJProp(user, mainProp, paramProps);
         } else if (deferredError == null) {
 //            splitting paramProps to using extend params, and not using (if there is a explicit classes, move from not extend params to extend
+            List<LPWithParams> actionParamProps = paramProps;
             List<LPWithParams> extendParamProps = null;
             if(actions != null) {
                 int exParams = paramProps.size() - 1;
@@ -1813,10 +1815,10 @@ public class ScriptingLogicsModule extends LogicsModule {
                     exParams--;
                 }
                 extendParamProps = paramProps.subList(exParams + 1, paramProps.size());
-                paramProps = paramProps.subList(0, exParams + 1);
+                actionParamProps = paramProps.subList(0, exParams + 1);
             }
 
-            LA<?> mainAction = findLAByPropertyUsage(pUsage, paramProps, params, true);
+            mainAction = findLAByPropertyUsage(pUsage, actionParamProps, params, true);
             Pair<ValueClass, ImList<ValueClass>> resultClasses = mainAction.getResultClasses();
 
             if(actions != null && resultClasses != null) {
@@ -1824,7 +1826,7 @@ public class ScriptingLogicsModule extends LogicsModule {
 
                 result = addScriptedJProp(user, returnDataProp, extendParamProps);
 
-                actions.addBeforeAction(addScriptedJoinAProp(mainAction, returnDataProp, paramProps));
+                actions.addBeforeAction(addScriptedJoinAProp(mainAction, returnDataProp, actionParamProps));
             }
         }                
 
@@ -1835,12 +1837,15 @@ public class ScriptingLogicsModule extends LogicsModule {
             if (jParams != null) {
                 List<String> paramNames = getParamNamesFromTypedParams(jParams);
                 FormActionOrPropertyUsage formUsage;
-                if (mainProp == null && deferredError == null) { // action hack
+                LAP<?, ?> usageLP;
+                if (mainAction != null) { // action hack
                     formUsage = new FormActionUsage(pUsage, paramNames);
+                    usageLP = mainAction;
                 } else {
                     formUsage = new FormPropertyUsage(pUsage, paramNames);
+                    usageLP = mainProp;
                 }
-                la = new LPTrivialLA(formUsage, jParams, deferredError);
+                la = new LPTrivialLA(formUsage, usageLP, deferredError);
             } else if (result == null ) {
                 if (deferredError != null)
                     throw deferredError;
@@ -5047,9 +5052,9 @@ public class ScriptingLogicsModule extends LogicsModule {
         for (int i = 0, size = exprs.size(); i < size; i++) {
             Pair<ActionOrProperty, List<String>> inherited = null;
             LPTrivialLA propUsage = propUsages.get(i);
-            if (propUsage != null) { // we need property to get the correct integrationSID
-                LAP usageProperty = findLPByPropertyUsage(propUsage.action.usage.property, propUsage.mapParams);
-                inherited = new Pair<>(usageProperty.getActionOrProperty(), propUsage.action.mapping);
+            if (propUsage != null) { // we need the action or property to get the correct integrationSID
+                checks.checkNotTLAInExpr(exprs.get(i), propUsage);
+                inherited = new Pair<>(propUsage.lp.getActionOrProperty(), propUsage.action.mapping);
             }
             mPropUsages.add(new IntegrationPropUsage(ids.get(i), literals.get(i), exprs.get(i), inherited));
         }

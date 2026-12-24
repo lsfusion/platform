@@ -1,0 +1,39 @@
+MODULE ActionResultColumns;
+
+REQUIRE TestUtils, Utils;
+
+// an action called for its result is a column of EXPORT ... FROM and of JSON FROM as a property is, named by the action
+// when it is given no ID : such a column did not compile, the action was looked for among the properties (#2080)
+
+arcAnswer () { RETURN 42; }
+arcTwice (INTEGER i) { RETURN i * 2; }
+arcSquares () { RETURN INTEGER i * i IF iterate(i, 1, 2); }
+
+arcExported () = STRING(JSON(exportFile()));
+
+testArcExport 'EXPORT takes an action called for its result as a column, with an ID and without one' () {
+    EXPORT JSON FROM a = 1, arcAnswer(), b = arcAnswer();
+    assertEquals(arcExported(), '\{"a": 1, "b": 42, "arcAnswer": 42\}', 'exported ' + arcExported());
+}
+
+testArcExportParameter 'EXPORT calls the action of a column with a parameter of the action it is in' () {
+    FOR iterate(INTEGER j, 3, 3) DO
+        EXPORT JSON FROM a = 1, arcTwice(j);
+    assertEquals(arcExported(), '\{"a": 1, "arcTwice": 6\}', 'exported ' + arcExported());
+}
+
+testArcExportRows 'EXPORT takes the parameter of an action\'s result as one of its own' () {
+    EXPORT JSON FROM a = INTEGER i, arcSquares(i) WHERE iterate(i, 1, 3) ORDER i;
+    assertEquals(arcExported(), '[\{"a": 1, "arcSquares": 1\}, \{"a": 2, "arcSquares": 4\}, \{"a": 3\}]', 'exported ' + arcExported());
+}
+
+testArcExportNamed 'A column is named by the action only when all the arguments of the call are parameters, as with a property' () {
+    EXPORT JSON FROM arcSquares(INTEGER i), arcSquares(i + 1) WHERE iterate(i, 1, 1);
+    assertTrue(isSubstring(arcExported(), '"arcSquares": 1'), 'exported ' + arcExported());
+}
+
+testArcJson 'JSON FROM takes an action called for its result as a column' () {
+    LOCAL json = STRING ();
+    json() <- STRING(JSON FROM a = 1, arcAnswer());
+    assertEquals(json(), '\{"a": 1, "arcAnswer": 42\}', 'built ' + json());
+}

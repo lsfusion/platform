@@ -1,0 +1,15 @@
+MODULE ActionWithoutResultInExport;
+
+REQUIRE System;
+
+// a column of EXPORT ... FROM and of JSON FROM may be an action called for its result, but one with no result, or one
+// called outside of an action, is refused as in any other expression (#2080)
+actionWithNoResult() {
+    exportFile() <- NULL;
+}
+
+jsonOfAction() = JSON FROM a = 1, actionWithNoResult();
+
+exportOfAction() {
+    EXPORT JSON FROM a = 1, actionWithNoResult();
+}
