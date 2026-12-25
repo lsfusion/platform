@@ -240,6 +240,7 @@ public class XMLNode implements Node<XMLNode> {
 
     @Override
     public Object getValue(String key, boolean attr, Type type) throws ParseException {
+        key = getPropertyName(key);
         String stringValue;
         if(attr)
             stringValue = getXMLAttributeValue(key);

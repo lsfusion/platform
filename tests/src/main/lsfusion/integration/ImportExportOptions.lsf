@@ -294,15 +294,76 @@ testIeoXmlAttrEscapeInnerXml 'EXPORT XML ATTR FROM takes the :escapeInnerXML pos
     assertTrue(resultString() LIKE '%<export c="&lt;b&gt;1&lt;/b&gt;"%', 'the name of the attribute: ' + resultString());
 }
 
+ieoEscapedTag = DATA LOCAL STRING ();
+ieoEscapedAttribute = DATA LOCAL STRING ();
+
 FORM ieoEscaped
-    PROPERTIES tag = '<b>1</b>' EXTID 'c:escapeInnerXML', attribute = '<b>1</b>' EXTID 'c:escapeInnerXML' ATTR
+    PROPERTIES() ieoEscapedTag EXTID 'c:escapeInnerXML', ieoEscapedAttribute EXTID 'c:escapeInnerXML' ATTR
 ;
 
-testIeoFormXmlEscapeInnerXml 'EXPORT XML of a form takes the :escapeInnerXML postfix off the name of a tag and of an attribute' () {
+// IMPORT looked for a name with the postfix, which EXPORT takes off, and read NULL from the file the same form exported
+testIeoFormXmlEscapeInnerXml 'EXPORT and IMPORT XML of a form take the :escapeInnerXML postfix off the name of a tag and of an attribute' () {
+    ieoEscapedTag() <- '<b>1</b>';
+    ieoEscapedAttribute() <- '<b>2</b>';
     EXPORT ieoEscaped XML;
     fileToString(exportFile(), 'UTF-8');
     assertTrue(resultString() LIKE '%<c>&lt;b&gt;1&lt;/b&gt;</c>%', 'the name of the tag: ' + resultString());
-    assertTrue(resultString() LIKE '%<ieoEscaped c="&lt;b&gt;1&lt;/b&gt;"%', 'the name of the attribute: ' + resultString());
+    assertTrue(resultString() LIKE '%<ieoEscaped c="&lt;b&gt;2&lt;/b&gt;"%', 'the name of the attribute: ' + resultString());
+
+    ieoEscapedTag() <- NULL;
+    ieoEscapedAttribute() <- NULL;
+    IMPORT ieoEscaped XML FROM exportFile();
+    assertEquals(ieoEscapedTag(), '<b>1</b>', 'the tag read back: ' + (OVERRIDE ieoEscapedTag(), 'none'));
+    assertEquals(ieoEscapedAttribute(), '<b>2</b>', 'the attribute read back: ' + (OVERRIDE ieoEscapedAttribute(), 'none'));
+}
+
+FORM ieoEscapedNamespace
+    FORMEXTID 'ns=http://example.com/ieo:doc'
+    PROPERTIES() ieoEscapedTag EXTID 'ns:c:escapeInnerXML', ieoEscapedAttribute EXTID 'ns:c:escapeInnerXML' ATTR
+;
+
+testIeoFormXmlEscapeInnerXmlNamespace 'EXPORT and IMPORT XML of a form take the :escapeInnerXML postfix off a name with a namespace' () {
+    ieoEscapedTag() <- '<b>1</b>';
+    ieoEscapedAttribute() <- '<b>2</b>';
+    EXPORT ieoEscapedNamespace XML;
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '% ns:c="&lt;b&gt;2&lt;/b&gt;"%<ns:c>&lt;b&gt;1&lt;/b&gt;</ns:c>%', 'the exported file: ' + resultString());
+
+    ieoEscapedTag() <- NULL;
+    ieoEscapedAttribute() <- NULL;
+    IMPORT ieoEscapedNamespace XML FROM exportFile();
+    assertEquals(ieoEscapedTag(), '<b>1</b>', 'the tag read back: ' + (OVERRIDE ieoEscapedTag(), 'none'));
+    assertEquals(ieoEscapedAttribute(), '<b>2</b>', 'the attribute read back: ' + (OVERRIDE ieoEscapedAttribute(), 'none'));
+}
+
+FORM ieoEscapedValue
+    PROPERTIES() ieoEscapedTag EXTID 'value:escapeInnerXML'
+;
+
+testIeoFormXmlEscapeInnerXmlValue 'EXPORT and IMPORT XML of a form know the name value with the :escapeInnerXML postfix' () {
+    ieoEscapedTag() <- '<b>1</b>';
+    EXPORT ieoEscapedValue XML;
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<ieoEscapedValue>&lt;b&gt;1&lt;/b&gt;</ieoEscapedValue>%', 'the exported file: ' + resultString());
+
+    ieoEscapedTag() <- NULL;
+    IMPORT ieoEscapedValue XML FROM exportFile();
+    assertEquals(ieoEscapedTag(), '<b>1</b>', 'the value read back: ' + (OVERRIDE ieoEscapedTag(), 'none'));
+}
+
+FORM ieoEscapedJson
+    PROPERTIES() ieoEscapedTag EXTID 'c:escapeInnerJSON'
+;
+
+testIeoFormJsonEscapeInnerJson 'EXPORT and IMPORT JSON of a form take the :escapeInnerJSON postfix off the name of a key' () {
+    ieoEscapedTag() <- '[0-9]';
+    EXPORT ieoEscapedJson JSON;
+    fileToString(exportFile(), 'UTF-8');
+    assertEquals(resultString(), r'{"c":"[0-9]"}', 'the exported file: ' + resultString());
+
+    ieoEscapedTag() <- NULL;
+    IMPORT ieoEscapedJson JSON FROM exportFile();
+    assertEquals(ieoEscapedTag(), '[0-9]', 'the value read back: ' + (OVERRIDE ieoEscapedTag(), 'none'));
 }
 
 CLASS IeoCity;

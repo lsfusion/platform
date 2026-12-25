@@ -42,7 +42,7 @@ Because of the grammar nature, the option for specifying import/export name of t
 Unlike property names on the form, property export/import names (`EXTID`) of different properties can be equal if these properties are located in different nodes of the hierarchy (i.e., different groups of objects/properties). The same applies to export/import names of object groups and property groups.
 :::
 
-`EXTID` can have specialized postfixes:
+A property's `EXTID` can have specialized postfixes. A postfix affects only how the value is exported and is not part of the name: in the file the name is without it, both on export and on import.
 -   ':escapeInnerJSON'
     This postfix disables the [embedding of JSON values](#innerjson): the property value is exported as a string even if it is itself JSON.
     Example:

@@ -72,6 +72,7 @@ public class JSONNode implements Node<JSONNode> {
 
     @Override
     public Object getValue(String key, boolean attr, Type type) throws ParseException {
+        key = getPropertyName(key);
         try {
             Object value = element.opt(key);
 //            if(value instanceof JSONArray || value instanceof JSONObject) // if incorrect structure just consider it missing
