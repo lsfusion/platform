@@ -468,10 +468,10 @@ public class ReportGenerator {
             // the rows of the automatic design apart (see ReportLayout.layoutRows), all the other elements together: what is hidden in
             // one row would be cut out of the cells of another one, leaving them too narrow for a text
             for (Collection<JRElement> elements : BaseUtils.group(element -> BaseUtils.nvl(element.getPropertiesMap().getProperty(rowPropertyName), ""), getDesignElements(design)).values()) {
-                Collection<JRTextField> fieldsToHide = findTextFieldsToHide(elements, hidingFieldsNames);
-                if (!fieldsToHide.isEmpty()) {
+                Collection<JRElement> elementsToHide = findElementsToHide(elements, hidingFieldsNames);
+                if (!elementsToHide.isEmpty()) {
                     int rightmostX = rightmostXCoord(elements);
-                    cutSegments(elements, findCutSegments(fieldsToHide));
+                    cutSegments(elements, findCutSegments(elementsToHide));
                     if (!ignorePagination) {
                         expandElements(elements, rightmostX);
                     }
@@ -499,16 +499,16 @@ public class ReportGenerator {
         }
     }
     
-    private List<Segment> findCutSegments(Collection<JRTextField> fieldsToHide) {
-        List<FieldXBorder> fieldsBorders = createSortedFieldsBordersList(fieldsToHide);
+    private List<Segment> findCutSegments(Collection<JRElement> elementsToHide) {
+        List<FieldXBorder> fieldsBorders = createSortedFieldsBordersList(elementsToHide);
         return findCutSegments(fieldsBorders);
     }
 
-    private List<FieldXBorder> createSortedFieldsBordersList(Collection<JRTextField> fieldsToHide) {
+    private List<FieldXBorder> createSortedFieldsBordersList(Collection<JRElement> elementsToHide) {
         List<FieldXBorder> borders = new ArrayList<>();
-        for (JRTextField field : fieldsToHide) {
-            borders.add(new FieldXBorder(field.getX(), true));
-            borders.add(new FieldXBorder(field.getX() + field.getWidth(), false));
+        for (JRElement element : elementsToHide) {
+            borders.add(new FieldXBorder(element.getX(), true));
+            borders.add(new FieldXBorder(element.getX() + element.getWidth(), false));
         }
         Collections.sort(borders);
         return borders;
@@ -534,23 +534,21 @@ public class ReportGenerator {
         return segments;
     }
     
-    private List<JRTextField> findTextFieldsToHide(Collection<JRElement> elements, Set<String> hidingFieldsNames) {
-        List<JRTextField> textFieldsToHide = new ArrayList<>();
+    private List<JRElement> findElementsToHide(Collection<JRElement> elements, Set<String> hidingFieldsNames) {
+        List<JRElement> elementsToHide = new ArrayList<>();
         for (JRElement element : elements) {
-            if (element instanceof JRTextField) {
-                JRTextField textElement = (JRTextField) element;
-                if (textElement.getExpression() != null) {
-                    String exprText = textElement.getExpression().getText();
-                    if (exprText.startsWith("$F{")) {
-                        String fieldName = getFieldName(exprText);
-                        if (hidingFieldsNames.contains(fieldName)) { 
-                            textFieldsToHide.add(textElement);
-                        }
+            JRExpression expr = element instanceof JRTextField ? ((JRTextField) element).getExpression() : null;
+            if (expr != null) {
+                String exprText = expr.getText();
+                if (exprText.startsWith("$F{")) {
+                    String fieldName = getFieldName(exprText);
+                    if (hidingFieldsNames.contains(fieldName)) { 
+                        elementsToHide.add(element);
                     }
                 }
             }
         }
-        return textFieldsToHide;
+        return elementsToHide;
     }
     
     private Set<String> getHidingFieldsNames(JasperDesign design, String subreportID) {
