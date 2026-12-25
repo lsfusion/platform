@@ -2745,7 +2745,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(first).isVisible();
         interim(8, "lsfusion_eval", "{\"script\":\"run() { SHOW UiWebMCP.uiWebMCPOrders FLOAT WAIT; }\"}");
         second.click(new Locator.ClickOptions().setTrial(true).setTimeout(5_000)); // nothing is over it
-        call(CLIENT_TOOL, "{\"method\":\"close\",\"form\":{}}");
+        callForm("changeProperty", "{\"property\":\"formClose\"}"); // of the form the user is in
         assertThat(second).hasCount(0);
         assertThat(first).isVisible();
     }
