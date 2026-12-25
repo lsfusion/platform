@@ -317,7 +317,10 @@ public class ReportGenerator {
         return null;
     }
     
-    private void transformExpression(JRDesignExpression expr, int index, String subreportID) {
+    private void transformExpression(JRExpression expr, int index, String subreportID) {
+        if (expr == null)
+            return;
+
         String exprText = expr.getText();
         Set<String> columnFieldsStr = new HashSet<>();
         Matcher match = fieldPattern.matcher(exprText);
@@ -332,7 +335,7 @@ public class ReportGenerator {
             String newFieldStr = fieldStr.substring(0, fieldStr.length() - 1) + indexSuffix(index) + "}";
             exprText = exprText.replace(fieldStr, newFieldStr);
         }
-        expr.setText(exprText);
+        ((JRDesignExpression) expr).setText(exprText);
     }
     
     private void transformStyleExpressions(JRDesignStyle style, int index, String subreportID) {
@@ -665,37 +668,15 @@ public class ReportGenerator {
         }
     }
 
-    private void transformTextFieldExpressions(JRDesignTextField oldField, JRDesignTextField newField, int i, String subreportID) {
-        if (oldField.getExpression() != null) {
-            JRDesignExpression subExpr = new JRDesignExpression(oldField.getExpression().getText());
-            transformExpression(subExpr, i, subreportID);
-            newField.setExpression(subExpr);
-        }
-        
-        if (oldField.getPrintWhenExpression() != null && oldField.getPrintWhenExpression().getText() != null) {
-            JRDesignExpression subPWExpr = new JRDesignExpression(oldField.getPrintWhenExpression().getText());
-            transformExpression(subPWExpr, i, subreportID);
-            newField.setPrintWhenExpression(subPWExpr);
-        }
+    private void transformTextFieldExpressions(JRDesignTextField textField, int i, String subreportID) {
+        transformExpression(textField.getExpression(), i, subreportID);
+        transformExpression(textField.getPrintWhenExpression(), i, subreportID);
+        transformExpression(textField.getPatternExpression(), i, subreportID);
 
-        if (oldField.getPatternExpression() != null && oldField.getPatternExpression().getText() != null) {
-            JRDesignExpression subPatExpr = new JRDesignExpression(oldField.getPatternExpression().getText());
-            transformExpression(subPatExpr, i, subreportID);
-            newField.setPatternExpression(subPatExpr);
-        }
-
-        JRPropertyExpression[] propertyExpressions = oldField.getPropertyExpressions();
+        JRPropertyExpression[] propertyExpressions = textField.getPropertyExpressions();
         if(propertyExpressions != null) {
-            JRPropertyExpression[] newPropertyExpressions = newField.getPropertyExpressions();
-            for (int j = 0; j < propertyExpressions.length; j++) {
-                JRPropertyExpression propExpr = propertyExpressions[j];
-                JRPropertyExpression newPropExpr = newPropertyExpressions[j];
-                if (propExpr instanceof JRDesignPropertyExpression) {
-                    JRDesignExpression subDesignExpr = new JRDesignExpression(((JRDesignPropertyExpression) propExpr).getValueExpression().getText());
-                    transformExpression(subDesignExpr, i, subreportID);
-                    ((JRDesignPropertyExpression)newPropExpr).setValueExpression(subDesignExpr);
-                }
-            }
+            for (JRPropertyExpression propExpr : propertyExpressions)
+                transformExpression(propExpr.getValueExpression(), i, subreportID);
         }
     }
     
@@ -711,7 +692,7 @@ public class ReportGenerator {
                     String oldStyleName = textField.getStyle() == null ? null : textField.getStyle().getName();
 
                     for (int i = 0; i < newFieldsCount; i++) {
-                        transformTextFieldExpressions(textField, subFields.get(i), i, subreportID);
+                        transformTextFieldExpressions(subFields.get(i), i, subreportID);
                         if (oldStyleName != null && transformedStyleNames.contains(oldStyleName)) {
                             subFields.get(i).setStyle(design.getStylesMap().get(oldStyleName + indexSuffix(i)));
                         }
