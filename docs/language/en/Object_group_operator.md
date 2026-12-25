@@ -35,6 +35,21 @@ The `VIEWTYPE` operator creates a parameterless property whose value is the curr
 
 The `SELECT PROPERTY` operator creates a property whose value is `TRUE` if the specified form property is currently selected by the user, otherwise `NULL`. It accepts as parameters the objects by which the property is shown across columns. A property shown as a single column has no parameters.
 
+#### Values before the form is updated {#update}
+
+A form is updated at the end of the client's request, once the action it called has ended, and for a [batch](Form_and_navigator_controllers.md#batch) after all its calls. An action that has changed the form and reads its state before this update gets:
+
+| What | Value |
+| --- | --- |
+| `FILTER`, `ORDER`, the selected rows in `SELECT` | New: the changes of filters, orders, selection, data and the current objects of other groups are taken into account |
+| The current object [`ACTIVATE`](ACTIVATE_operator.md) has set to a value | New: the `ON CHANGE` handlers of this object have already been executed |
+| The current object the form itself chooses: the previous one does not pass the filter, or `ACTIVATE` has set no value | Previous, also in `SELECT` without a selection |
+| `VIEW` | Previous: the rows displayed before the change |
+
+In `ON INIT`, before the group is first read, and also in another session (`NEWSESSION`, `NESTEDSESSION`) and in an `APPLY` block, the `FILTER` and `ORDER` operators return `NULL`.
+
+The `SHOWIF` conditions are calculated and the `ON FILTER`, `ON ORDER` and `ON SELECT` events are executed when the form is updated. The object groups are then read one after another, in their order on the form. If an event handler changes data that the filter of a group already read depends on, its previous rows stay on the screen until the next change that affects it.
+
 ### Parameters
 
 - `groupObjectId`

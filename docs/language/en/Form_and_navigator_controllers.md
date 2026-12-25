@@ -402,7 +402,7 @@ Only the requests wait: when `fn` returns, the members' changes and action runs 
 - a tab selected, a container collapsed or expanded — by the form's controller's [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs);
 - an action run with `exec()` — it runs as part of that request, which, like a property change, does not hold up the user.
 
-The server makes them in the order the calls were made, whatever their kind, and answers once, reading the form again once for all of them.
+The server makes them in the order the calls were made, whatever their kind, and answers once, reading the form again once for all of them. An action in the batch reads the filters and orders set by the calls before it, while the displayed rows are still [the previous ones](Object_group_operator.md#update).
 
 A change of the user filters that the [manual apply mode](React_filters_and_toolbar.md#filter-controls) holds back waits for the apply, a batch's too.
 
