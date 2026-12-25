@@ -447,7 +447,7 @@ send2FACode(JSONFILE input) {
                         expiry2FA(cu) <- sumSeconds(currentDateTime(), twoFaExpiry());
                         lastInitiated2FA(cu) <- currentDateTime();
                         failedAttempts2FA(cu) <- NULL;
-                        sentCodes2FA(cu) <- (OVERRIDE sentCodes2FA(cu), 0) + 1;
+                        sentCodes2FA(cu) <- sentCodes2FA(cu) (+) 1;
                     }
                 }
             }
