@@ -568,7 +568,10 @@ public class ReportGenerator {
         if (isCorrespondingFieldName(fieldName, ReportFieldExtraType.SHOWIF)) {
             ClientKeyData clientKeyData = keyData.get(subreportID);
             if (!clientKeyData.keyRowsIsEmpty()) {
-                return propData.getFieldValue(clientKeyData.getKeyRowsFirst(), fieldName) == null;
+                for (Map<Integer, Object> keyRow : clientKeyData.getKeyRows())
+                    if (propData.getColumnRow(keyRow, fieldName) != null) // the first row can have fewer columns than the others
+                        return propData.getFieldValue(keyRow, fieldName) == null;
+                return true;
             }
         }
         return false;

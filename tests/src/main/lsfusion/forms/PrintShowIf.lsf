@@ -1,0 +1,50 @@
+MODULE PrintShowIf;
+
+REQUIRE TestUtils, Utils;
+
+// a property whose SHOWIF is not met leaves a report with its caption and its place on the sheet, as it leaves an open form,
+// and one whose SHOWIF is met stays
+
+CLASS PsiItem;
+CLASS PsiView;
+psiName = DATA LOCAL STRING[20] (PsiItem);
+psiView = DATA LOCAL STRING[20] (PsiView);
+psiViewItem = DATA LOCAL PsiItem (PsiView);
+psiHidden = DATA LOCAL BOOLEAN ();
+
+psiFile = DATA LOCAL FILE ();
+
+// a row of the sheet readExcel read last, each cell by its column : a column left with nothing in it is seen as well
+psiRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + (OVERRIDE excelText(row, column), '[image]' IF excelImage(row, column)),
+                                    ' | ' ORDER column;
+
+// the first item has no views, the second one has two
+psiSeedViews () {
+    NEW i = PsiItem { psiName(i) <- 'ball'; }
+    NEW i = PsiItem {
+        psiName(i) <- 'cube';
+        NEW v = PsiView { psiView(v) <- 'front'; psiViewItem(v) <- i; }
+        NEW v = PsiView { psiView(v) <- 'side'; psiViewItem(v) <- i; }
+    }
+}
+
+// each item has columns of its own. SHOWIF of a column was read in the first row alone, so what the first item has no column
+// for was hidden for all of them
+FORM psiOwnViews 'Own views'
+    OBJECTS i = PsiItem, v = PsiView
+    PROPERTIES name 'Name' = psiName(i), note = psiName(i) + ' ' + psiView(v) COLUMNS (v) SHOWIF NOT psiHidden(), last 'Last' = psiName(i)
+    FILTERS psiName(i), psiViewItem(v) = i
+    ORDERS name
+;
+
+testPsiOwnColumns 'A column the first row does not have is exported by its own SHOWIF' () {
+    psiSeedViews();
+    PRINT psiOwnViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertEquals(psiRow(2), '0 cube | 1 cube front | 2 cube side | 3 cube', 'the second item is exported as ' + psiRow(2));
+
+    psiHidden() <- TRUE;
+    PRINT psiOwnViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertEquals(psiRow(2), '0 cube | 1 cube', 'the second item is exported with nothing shown in columns as ' + psiRow(2));
+}

@@ -70,8 +70,8 @@ public class ClientKeyData {
         return keyRows.isEmpty();
     }
     
-    public Map<Integer, Object> getKeyRowsFirst() {
-        return keyRows.get(0);
+    public List<Map<Integer, Object>> getKeyRows() {
+        return keyRows;
     }
 }
 
