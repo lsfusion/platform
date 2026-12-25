@@ -248,7 +248,7 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     }
 
     // ... and a request that goes on after a later one was received is not received till it ends: the server keeps its
-    // answer too - it would drop it as the continuation comes, and a retry of that one would find no action to go on with
+    // answer too - it would drop it once the continuation ends, and a retry of that one would find no action to go on with
     public void testAContinuationIsNotReceivedThoughALaterRequestIs() {
         settled(exec("Test.asks", asking), exec("Test.other"));
 

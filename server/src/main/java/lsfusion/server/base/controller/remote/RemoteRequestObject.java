@@ -211,15 +211,16 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     // however it's not clear what to do in the opposite case (because in that, case requests are not synchronized on the client, so we should send all request indexes to understand which one we can dispose)
     // as a temporary solution, something like simple timer logics can be used (i.e dispose sent requests after some timeout), but for now we'll leave it this way
     private void clearRecentResults(long lastReceivedRequestIndex) {
-        //assert: current thread holds the request lock
+        //assert: current thread holds the request lock, if requests are synchronized
         if(lastReceivedRequestIndex == -1)
             return;
         // if request is already received, there is no need for recentResults for that request (we'll assume that there cannot be retryableRequest after that)
         // however it is < (and not <=) because the same requestIndex is used for continueServerInvocation (so it would be possible to clear result that might be needed for retryable request)
         // the cleaner solution is to lookahead if there will be continueServerInvocation and don't set lastReceivedRequestIndex in RmiQueue in that case, but now using < is a lot easier
         // in unsynchronized mode lastReceivedRequestIndex can advance past ongoing paused invocations, so their entries are
-        // preserved until they complete. The last response is preserved too: an invocation that goes on is sent with the
-        // index before its own, less than sent before (RemoteDispatchAsync.getLastReceivedRequestIndex)
+        // preserved until they complete. The last response is preserved too: an invocation that goes on, and every request
+        // sent till its answer is received, has an index below it, less than one sent before may be, so it is this index
+        // that is compared with, and not minReceivedRequestIndex (RemoteDispatchAsync.getLastReceivedRequestIndex)
         recentResults.keySet().removeIf(requestIndex -> requestIndex < lastReceivedRequestIndex && !currentInvocations.containsKey(requestIndex));
         requestsContinueIndices.keySet().retainAll(recentResults.keySet());
         minReceivedRequestIndex.accumulateAndGet(lastReceivedRequestIndex, Math::max);
