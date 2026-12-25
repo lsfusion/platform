@@ -280,26 +280,41 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     }
 
     // the loading form shown for a request expected to open one is shown while that request runs, whatever another's
-    // answer that comes meanwhile: one answered with no form showed it still, once the answer to a request sent before it
-    // came - and nothing closed it -, and one still running showed none, once a later one was answered
-    public void testALoadingFormIsShownWhileItsOwnRequestRuns() {
-        settled(exec("Test.slow"), exec("Test.answered"), exec("Test.running"), exec("Test.later"));
+    // answer comes meanwhile: answered with no form, it showed one still - and nothing closed it - once the answer to a
+    // request sent before it came
+    public void testNoLoadingFormIsShownForAnAnsweredRequest() {
+        settled(exec("Test.slow"), exec("Test.answered"));
         List<String> loading = new ArrayList<>();
         scheduleOpen(1, () -> loading.add("answered"));
-        scheduleOpen(2, () -> loading.add("running"));
-
-        answer(3, false, result(4));
         answer(1, false, result(2));
         answer(0, false, result(1));
 
         delayTestFinish(5000);
+        laterThanLoading(() -> {
+            assertEquals(Collections.emptyList(), loading);
+            finishTest();
+        });
+    }
+    // ... and still running, it showed none once a later one was answered
+    public void testALoadingFormIsShownThoughALaterRequestIsAnswered() {
+        settled(exec("Test.running"), exec("Test.later"));
+        List<String> loading = new ArrayList<>();
+        scheduleOpen(0, () -> loading.add("running"));
+        answer(1, false, result(2));
+
+        delayTestFinish(5000);
+        laterThanLoading(() -> {
+            assertEquals(Collections.singletonList("running"), loading);
+            finishTest();
+        });
+    }
+    private static void laterThanLoading(Runnable run) { // shown 100 ms after the request
         new Timer() {
             @Override
             public void run() {
-                assertEquals(Collections.singletonList("running"), loading);
-                finishTest();
+                run.run();
             }
-        }.schedule(500); // the loading form is shown 100 ms after the request
+        }.schedule(500);
     }
     private void scheduleOpen(int index, Scheduler.ScheduledCommand open) {
         dispatcher.getAsyncFormController(((NavigatorRequestAction<?>) sent.get(index)).requestIndex).scheduleOpen(open);
