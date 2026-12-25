@@ -6608,6 +6608,19 @@ public class ScriptingLogicsModule extends LogicsModule {
         return ci instanceof LPCompoundID ? (LPCompoundID)ci : null;
     }
 
+    // ORDER of EXPORT and JSON : a name that becomes a parameter only here would have nothing to iterate over, so it is the
+    // ID of a column when there is one with it
+    public LPWithParams checkColumnInExpr(LPWithParams lp, LPNotExpr ci, List<TypedParameter> context, int contextSize, List<String> columnIds, List<LPWithParams> columns) throws ScriptingErrorLog.SemanticErrorException {
+        int column = ci instanceof LPCompoundID && context.size() > contextSize ? columnIds.indexOf(((LPCompoundID) ci).name) : -1;
+        if (column < 0) {
+            checkNotExprInExpr(lp, ci);
+            return lp;
+        }
+
+        context.remove(contextSize);
+        return columns.get(column);
+    }
+
     public LPNotExpr checkNumericLiteralInExpr(LPWithParams lp, LPNotExpr ci) throws ScriptingErrorLog.SemanticErrorException {
         checkNotExprInExpr(lp, ci);
         if (ci instanceof LPLiteral && ((LPLiteral) ci).value instanceof Number) {

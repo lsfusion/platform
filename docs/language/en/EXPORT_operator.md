@@ -104,7 +104,7 @@ When exporting to **JSON**, a string value that starts and ends with a square or
 
 - `orderExpr1, ..., orderExprL`
 
-    List of [expressions](Expression.md) by which the exported data is sorted. The expressions are arbitrary: they do not have to be present in the list `propertyExpr1, ..., propertyExprN`. A sort expression is added to the internal query as a hidden column and does not appear in the export result.
+    List of [expressions](Expression.md) by which the exported data is sorted. The expressions are arbitrary: they do not have to be present in the list `propertyExpr1, ..., propertyExprN`. A sort expression is added to the internal query as a hidden column and does not appear in the export result. An expression that is a single [simple ID](IDs.md#id), and not the name of an already declared parameter, refers to the column explicitly given this ID: `EXPORT FROM n = number(Order o) ORDER n`. In `whereExpr` and inside a larger expression column IDs are not recognized.
 
 - `DESC`
 

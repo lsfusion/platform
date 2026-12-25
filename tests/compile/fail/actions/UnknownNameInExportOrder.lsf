@@ -1,0 +1,12 @@
+MODULE UnknownNameInExportOrder;
+
+REQUIRE System;
+
+// ORDER of EXPORT ... FROM and of JSON FROM takes a bare name as the ID of a column or as a parameter. A name with a dot
+// can be neither: it is reported where it is written, as in any expression
+
+uneNumber = DATA INTEGER (INTEGER);
+
+uneJson () = JSON FROM n = uneNumber(INTEGER i) WHERE uneNumber(i) ORDER n, i.n DESC;
+
+uneExport () { EXPORT JSON FROM n = uneNumber(INTEGER i) WHERE uneNumber(i) ORDER i.n; }

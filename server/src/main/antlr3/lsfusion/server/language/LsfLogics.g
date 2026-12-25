@@ -2701,7 +2701,7 @@ jsonPropertyDefinition[List<TypedParameter> context, ActionStatementContext acti
 	:	('JSON' | 'JSONTEXT' { returnString = true; })
 		'FROM' plist=nonEmptyAliasedPropertyExpressionList[newContext, actions, true]
 		('WHERE' whereExpr=propertyExpression[newContext, actions, true])?
-		(order=columnsOrder[newContext, actions] { orderProperties = $order.properties; orderDescendings = $order.descendings; })?
+		(order=columnsOrder[newContext, actions, $plist.aliases, $plist.properties] { orderProperties = $order.properties; orderDescendings = $order.descendings; })?
         (to = topOffset[newContext, actions, true])?
 	;
 
@@ -3026,18 +3026,24 @@ exportActionDefinitionBody[List<TypedParameter> context, ActionStatementContext 
 	                                                    sheetName = $type.sheetName; charset = $type.charset; root = $type.root; tag = $type.tag; attr = $type.attr; })?
 		'FROM' plist=nonEmptyAliasedPropertyExpressionList[newContext, actions, true]
 		('WHERE' whereExpr=propertyExpression[newContext, actions, true])?
-		(order=columnsOrder[newContext, actions] { orderProperties = $order.properties; orderDescendings = $order.descendings; })?
+		(order=columnsOrder[newContext, actions, $plist.aliases, $plist.properties] { orderProperties = $order.properties; orderDescendings = $order.descendings; })?
 		(to = topOffset[context, actions, dynamic])?
 		('TO' pUsage=propertyUsage)?
 	;
 
-columnsOrder[List<TypedParameter> context, ActionStatementContext actions] returns [List<LPWithParams> properties = new ArrayList<>(), List<Boolean> descendings = new ArrayList<>()]
-	:	'ORDER' orderedProp=propertyExpressionWithOrder[context, actions] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); }
-		(',' orderedProp=propertyExpressionWithOrder[context, actions] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); } )*
+// ORDER of EXPORT and JSON : an item can be the ID of a column. What the other operators with ORDER take has no IDs
+columnsOrder[List<TypedParameter> context, ActionStatementContext actions, List<String> columnIds, List<LPWithParams> columns] returns [List<LPWithParams> properties = new ArrayList<>(), List<Boolean> descendings = new ArrayList<>()]
+	:	'ORDER' orderedProp=propertyExpressionWithOrder[context, actions, columnIds, columns] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); }
+		(',' orderedProp=propertyExpressionWithOrder[context, actions, columnIds, columns] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); } )*
 	;
 
-propertyExpressionWithOrder[List<TypedParameter> context, ActionStatementContext actions] returns [LPWithParams property, boolean descending = false]
-	:	pDraw=propertyExpression[context, actions, true] { $property = $pDraw.property; } ('DESC' { $descending = true; })?
+propertyExpressionWithOrder[List<TypedParameter> context, ActionStatementContext actions, List<String> columnIds, List<LPWithParams> columns] returns [LPWithParams property, boolean descending = false]
+@init {
+	int contextSize = context.size();
+}
+	:	exprOrNotExpr=propertyExpressionOrNot[context, actions, true]
+		{ if(inMainParseState()) { $property = self.checkColumnInExpr($exprOrNotExpr.property, $exprOrNotExpr.ci, context, contextSize, columnIds, columns); } }
+		('DESC' { $descending = true; })?
 	;
 
 nonEmptyAliasedPropertyExpressionList[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [List<String> aliases = new ArrayList<>(), List<Boolean> literals = new ArrayList<>(), List<LPWithParams> properties = new ArrayList<>(), List<LPTrivialLA> propUsages = new ArrayList<>()]

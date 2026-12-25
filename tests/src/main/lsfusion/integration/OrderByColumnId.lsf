@@ -1,0 +1,50 @@
+MODULE OrderByColumnId;
+
+REQUIRE TestUtils, Utils;
+
+// a name in ORDER of EXPORT ... FROM and of JSON FROM that is no parameter is the ID of a column: it became a parameter
+// of its own, with nothing to iterate over, and the request failed
+
+obcExported () = STRING(JSON(exportFile()));
+
+testObcExport 'EXPORT orders by the column with the ID' () {
+    EXPORT JSON FROM a = INTEGER i, n = 5 - i WHERE iterate(i, 1, 3) ORDER n;
+    assertEquals(obcExported(), '[\{"a": 3, "n": 2\}, \{"a": 2, "n": 3\}, \{"a": 1, "n": 4\}]', 'exported ' + obcExported());
+}
+
+testObcExportKeys 'EXPORT orders by several columns, each in its own direction' () {
+    EXPORT JSON FROM odd = 1 IF mod(INTEGER i, 2) = 1, n = i WHERE iterate(i, 1, 4) ORDER odd DESC, n;
+    assertEquals(obcExported(), '[\{"n": 1, "odd": 1\}, \{"n": 3, "odd": 1\}, \{"n": 2\}, \{"n": 4\}]', 'exported ' + obcExported());
+}
+
+testObcExportOwnParameter 'A name that is a parameter of a column stays one' () {
+    EXPORT JSON FROM i = 5 - INTEGER i WHERE iterate(i, 1, 3) ORDER i;
+    assertEquals(obcExported(), '[\{"i": 4\}, \{"i": 3\}, \{"i": 2\}]', 'exported ' + obcExported());
+}
+
+testObcExportWhereParameter 'A name WHERE makes a parameter stays one' () {
+    EXPORT JSON FROM n = 5 - INTEGER i WHERE iterate(n, 1, 3) AND i = n ORDER n;
+    assertEquals(obcExported(), '[\{"n": 4\}, \{"n": 3\}, \{"n": 2\}]', 'exported ' + obcExported());
+}
+
+testObcExportOuterParameter 'A name that is a parameter of the action stays one' () {
+    FOR iterate(INTEGER n, 1, 1) DO
+        EXPORT JSON FROM n = 5 - INTEGER i WHERE iterate(i, 1, 3) ORDER n, i;
+    assertEquals(obcExported(), '[\{"n": 4\}, \{"n": 3\}, \{"n": 2\}]', 'exported ' + obcExported());
+}
+
+CLASS ObcKind 'Kind' {
+    one 'One',
+    two 'Two'
+}
+
+testObcExportOrderParameter 'An expression of ORDER still declares a parameter of its own' () {
+    EXPORT JSON FROM n = 1 ORDER name(ObcKind k);
+    assertEquals(obcExported(), '[\{"n": 1\}, \{"n": 1\}]', 'exported ' + obcExported());
+}
+
+testObcJson 'JSON FROM orders by the column with the ID' () {
+    LOCAL json = STRING ();
+    json() <- STRING(JSON FROM a = INTEGER i, n = 5 - i WHERE iterate(i, 1, 3) ORDER n DESC TOP 2);
+    assertEquals(json(), '[\{"a": 1, "n": 4\}, \{"a": 2, "n": 3\}]', 'built ' + json());
+}
