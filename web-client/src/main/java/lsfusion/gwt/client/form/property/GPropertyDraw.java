@@ -537,7 +537,7 @@ public class GPropertyDraw extends GComponent implements GPropertyReader, GPrope
     public ArrayList<GPropertyDraw> formulaOperands;
 
     public String aggrFunc;
-    public ArrayList<GLastReader> lastReaders;
+    public ArrayList<GOrderReader> lastReaders;
     public boolean lastAggrDesc;
 
     public GPropertyDraw quickFilterProperty;

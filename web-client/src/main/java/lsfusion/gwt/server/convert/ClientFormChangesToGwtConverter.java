@@ -157,7 +157,7 @@ public class ClientFormChangesToGwtConverter extends ObjectConverter {
                 j++;
             }
 
-            dto.properties[i] = new GPropertyReaderDTO(reader.getID(), reader.getType(), reader instanceof ClientPropertyDraw.LastReader ? ((ClientPropertyDraw.LastReader) reader).index : -1);
+            dto.properties[i] = new GPropertyReaderDTO(reader.getID(), reader.getType(), reader instanceof ClientPropertyDraw.OrderReader ? ((ClientPropertyDraw.OrderReader) reader).index : -1);
             dto.propertiesValueKeys[i] = propValueKeys;
             dto.propertiesValueValues[i] = propValueValues;
             i++;

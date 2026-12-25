@@ -202,8 +202,8 @@ public class FormChanges {
             // сериализация PropertyReadInterface
             outStream.writeByte(propertyReadInstance.getTypeID());
             outStream.writeInt(propertyReadInstance.getID());
-            if(propertyReadInstance instanceof PropertyDrawInstance.LastReaderInstance)
-                outStream.writeInt(((PropertyDrawInstance.LastReaderInstance) propertyReadInstance).index);
+            if(propertyReadInstance instanceof PropertyDrawInstance.OrderReaderInstance)
+                outStream.writeInt(((PropertyDrawInstance.OrderReaderInstance) propertyReadInstance).index);
 
             ConvertData convertData = getConvertData(propertyReadInstance, context);
 

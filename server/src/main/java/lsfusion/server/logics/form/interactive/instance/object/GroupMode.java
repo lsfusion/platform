@@ -99,9 +99,9 @@ public class GroupMode {
                     GroupType groupType = getGroupType(propertyGroupType);
 
                     // first find last values
-                    ImMap<PropertyDrawInstance<K>.LastReaderInstance, Expr> lastAggrExprs = property.aggrLastReaders.<Expr, SQLException, SQLHandledException>mapOrderValuesEx(lastReaderInstance -> getExpr.apply(lastReaderInstance.getGroupProperty()));
+                    ImMap<PropertyDrawInstance<K>.OrderReaderInstance, Expr> lastAggrExprs = property.aggrLastReaders.<Expr, SQLException, SQLHandledException>mapOrderValuesEx(lastReaderInstance -> getExpr.apply(lastReaderInstance.getGroupProperty()));
                     ImOrderMap<Expr, Boolean> orders = property.aggrLastReaders.mapOrderKeyValues(lastAggrExprs::get, lastReaderInstance -> property.entity.isLastAggrDesc());
-                    ImMap<PropertyDrawInstance<K>.LastReaderInstance, Expr> lastValues = property.aggrLastReaders.getSet().mapValues((PropertyDrawInstance<K>.LastReaderInstance aggrLastReader) ->
+                    ImMap<PropertyDrawInstance<K>.OrderReaderInstance, Expr> lastValues = property.aggrLastReaders.getSet().mapValues((PropertyDrawInstance<K>.OrderReaderInstance aggrLastReader) ->
                             GroupExpr.create(groupModeExprs, ListFact.toList(ValueExpr.get(groupModeWhere), lastAggrExprs.get(aggrLastReader)), orders, false, GroupType.LAST, groupModeExprs, false));
 
                     if(aggrReader instanceof PropertyDrawInstance) { // calculate value
@@ -110,7 +110,7 @@ public class GroupMode {
 //                        groupExpr = FormulaExpr.create(new CastFormulaImpl(NumericClass.get(100, 20)), ListFact.singleton(groupExpr));
                         groupExpr = GroupExpr.create(groupModeExprs, groupExpr, groupModeWhere.and(CompareWhere.equalsNull(lastAggrExprs, lastValues)), groupType, groupModeExprs);
                     } else // select last value
-                        groupExpr = lastValues.get((PropertyDrawInstance<K>.LastReaderInstance)aggrReader);
+                        groupExpr = lastValues.get((PropertyDrawInstance<K>.OrderReaderInstance)aggrReader);
                 } else
                     groupExpr = getExpr.apply(aggrReader.getGroupProperty());
 

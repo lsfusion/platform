@@ -226,7 +226,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
     public ExtraReaderInstance changeKeyReader;
     public ExtraReaderInstance changeMouseReader;
     public ExtraReaderInstance defaultValueReader;
-    public final ImOrderSet<LastReaderInstance> aggrLastReaders;
+    public final ImOrderSet<OrderReaderInstance> aggrLastReaders;
 
     public PropertyDrawInstance(PropertyDrawEntity<P, ?> entity,
                                 ActionOrPropertyObjectInstance<?, ?> actionOrProperty,
@@ -291,7 +291,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         changeKeyReader = new ExtraReaderInstance(PropertyDrawExtraType.CHANGEKEY, propertyChangeKey);
         changeMouseReader = new ExtraReaderInstance(PropertyDrawExtraType.CHANGEMOUSE, propertyChangeMouse);
         defaultValueReader = new ExtraReaderInstance(PropertyDrawExtraType.DEFAULTVALUE, propertyDefaultValue);
-        aggrLastReaders = SetFact.toOrderExclSet(propertiesAggrLast.size(), LastReaderInstance::new);
+        aggrLastReaders = SetFact.toOrderExclSet(propertiesAggrLast.size(), OrderReaderInstance::new);
     }
 
     // the value of a property the group's PIVOT draws - its values, not its cells (RendererType.PIVOT) -, the cell of any
@@ -479,10 +479,10 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         return this;
     }
 
-    public class LastReaderInstance implements AggrReaderInstance {
+    public class OrderReaderInstance implements AggrReaderInstance {
         public final int index;
 
-        public LastReaderInstance(int index) {
+        public OrderReaderInstance(int index) {
             this.index = index;
         }
 

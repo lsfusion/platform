@@ -59,8 +59,8 @@ public class ReadValuesSentAction extends InternalAction {
             String extra = null;
             if (reader instanceof PropertyDrawInstance.ExtraReaderInstance)
                 extra = ((PropertyDrawInstance<?>.ExtraReaderInstance) reader).getType().name();
-            else if (reader instanceof PropertyDrawInstance.LastReaderInstance)
-                extra = "LAST" + ((PropertyDrawInstance<?>.LastReaderInstance) reader).index;
+            else if (reader instanceof PropertyDrawInstance.OrderReaderInstance)
+                extra = "LAST" + ((PropertyDrawInstance<?>.OrderReaderInstance) reader).index;
             if (extra != null)
                 extraSent.change(true, context, new DataObject(reader.getPropertyDraw().getSID()), new DataObject(extra));
         }

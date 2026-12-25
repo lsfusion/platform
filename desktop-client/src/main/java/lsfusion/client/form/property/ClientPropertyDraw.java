@@ -92,7 +92,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
     public ClientPropertyDraw[] formulaOperands;
 
     public String aggrFunc;
-    public List<LastReader> lastReaders = new ArrayList<>();
+    public List<OrderReader> lastReaders = new ArrayList<>();
     public boolean lastAggrDesc;
 
     public ClientPropertyDraw quickFilterProperty;
@@ -719,7 +719,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         aggrFunc = pool.readString(inStream);
         int size = inStream.readInt();
         for (int i = 0; i < size; i++)
-            lastReaders.add(new LastReader(i, inStream.readBoolean() ? ClientTypeSerializer.deserializeClientType(inStream) : null));
+            lastReaders.add(new OrderReader(i, inStream.readBoolean() ? ClientTypeSerializer.deserializeClientType(inStream) : null));
         lastAggrDesc = inStream.readBoolean();
 
         quickFilterProperty = pool.deserializeObject(inStream);
@@ -1042,12 +1042,12 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         }
     }
 
-    public class LastReader implements ClientPropertyReader {
+    public class OrderReader implements ClientPropertyReader {
 
         public final int index;
         public final ClientType type; // of the order, not of the property
 
-        public LastReader(int index, ClientType type) {
+        public OrderReader(int index, ClientType type) {
             this.index = index;
             this.type = type;
         }
