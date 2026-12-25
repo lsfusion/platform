@@ -11,7 +11,6 @@ import lsfusion.server.logics.form.stat.FormSelectTop;
 import lsfusion.server.logics.form.stat.struct.FormIntegrationType;
 import lsfusion.server.logics.form.stat.struct.export.hierarchy.ExportHierarchicalAction;
 import lsfusion.server.logics.form.stat.struct.hierarchy.xml.XMLNode;
-import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.filter.ContextFilterSelector;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
@@ -22,8 +21,6 @@ import org.jdom2.output.XMLOutputter;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-
-import static lsfusion.base.BaseUtils.nvl;
 
 public class ExportXMLAction<O extends ObjectSelector> extends ExportHierarchicalAction<XMLNode, O> {
 
@@ -38,11 +35,7 @@ public class ExportXMLAction<O extends ObjectSelector> extends ExportHierarchica
     }
 
     protected XMLNode createRootNode(String root, String tag) {
-        return new XMLNode(createRootElement(root, getForm(), false), tag);
-    }
-
-    public static Element createRootElement(String root, FormEntity formEntity, boolean importResolving) {
-        return XMLNode.createRootElement(nvl(root != null ? root : formEntity.getIntegrationSID(), "export"), importResolving);
+        return new XMLNode(XMLNode.createRootElement(root, false), tag);
     }
 
     @Override

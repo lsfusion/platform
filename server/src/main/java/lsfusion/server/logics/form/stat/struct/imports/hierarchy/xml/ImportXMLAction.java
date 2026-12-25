@@ -2,7 +2,6 @@ package lsfusion.server.logics.form.stat.struct.imports.hierarchy.xml;
 
 import com.google.common.base.Throwables;
 import lsfusion.base.file.RawFileData;
-import lsfusion.server.logics.form.stat.struct.export.hierarchy.xml.ExportXMLAction;
 import lsfusion.server.logics.form.stat.struct.hierarchy.ChildParseNode;
 import lsfusion.server.logics.form.stat.struct.hierarchy.FormParseNode;
 import lsfusion.server.logics.form.stat.struct.hierarchy.GroupParseNode;
@@ -38,7 +37,7 @@ public class ImportXMLAction extends ImportHierarchicalAction<XMLNode> {
                 synchronized (formParseNode) {
                     if(formParseNode.namespaceElement == null) // double check
                         // not from root: the node is shared by all the imports of the form, and root only says where to read this file from
-                        fillNamespaceElements(ExportXMLAction.createRootElement(null, formEntity, true), formParseNode);
+                        fillNamespaceElements(XMLNode.createRootElement(formEntity.getIntegrationSID(), true), formParseNode);
                 }
             return new XMLNode(findRootNode(fileData, root, charset), formParseNode);
         } catch (JDOMException | IOException e) {

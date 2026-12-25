@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+import static lsfusion.base.BaseUtils.nvl;
+
 public abstract class ExportHierarchicalAction<T extends Node<T>, O extends ObjectSelector> extends ExportAction<O> {
 
     private ClassPropertyInterface rootInterface;
@@ -77,7 +79,7 @@ public abstract class ExportHierarchicalAction<T extends Node<T>, O extends Obje
         FormParseNode parseNode = hierarchy.getIntegrationHierarchy();
         String root = rootInterface == null ? null : (String) context.getKeyObject(rootInterface);
         String tag = tagInterface == null ? null : (String) context.getKeyObject(tagInterface);
-        T rootNode = createRootNode(root, tag);
+        T rootNode = createRootNode(nvl(root, getForm().getIntegrationSID()), tag);
         parseNode.exportNode(rootNode, MapFact.EMPTY(), exportData);
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();

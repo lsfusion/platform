@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static lsfusion.base.BaseUtils.nvl;
+
 public class XMLNode implements Node<XMLNode> {
     public final Element element; // addContent, getChildren
     private final Element namespaceElement; // null during export; parallel element built from form EXTIDs during import
@@ -172,7 +174,7 @@ public class XMLNode implements Node<XMLNode> {
     }
 
     public static Element createRootElement(String key, boolean importResolving) {
-        return addElement(null, key, importResolving);
+        return addElement(null, nvl(key, "export"), importResolving);
     }
 
     public static Element addElement(Element parentElement, String key, boolean importResolving) {
