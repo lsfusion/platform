@@ -122,6 +122,5 @@ public class FormsControllerTest extends GWTTestCase {
         public long getEditRequestIndex() { return 1; }
         public GwtActionDispatcher getDispatcher() { return null; }
         public void scheduleOpen(Scheduler.ScheduledCommand command) { command.execute(); }
-        public void cancelScheduledOpening() { }
     }
 }

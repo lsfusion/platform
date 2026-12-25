@@ -1410,7 +1410,6 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         return responseHeaders;
     }
 
-    private long lastCompletedRequest = -1L;
     private NativeHashMap<Long, FormContainer> asyncForms = new NativeHashMap<>();
     private NativeHashMap<Long, Pair<FormDockable, Integer>> asyncClosedForms = new NativeHashMap<>();
     private NativeHashMap<Long, Timer> openTimers = new NativeHashMap<>();
@@ -1437,18 +1436,17 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
                 asyncClosedForms.put(requestIndex, container);
             }
 
-            public boolean checkNotCompleted() {
-                return requestIndex > lastCompletedRequest;
-            }
-
             @Override
             public boolean onServerInvocationOpenResponse() {
-                lastCompletedRequest = requestIndex;
+                // the answer has come: no placeholder is needed
+                Timer timer = openTimers.remove(requestIndex);
+                if(timer != null)
+                    timer.cancel();
                 return asyncForms.containsKey(requestIndex);
             }
 
+            @Override
             public boolean onServerInvocationCloseResponse() {
-                lastCompletedRequest = requestIndex;
                 return asyncClosedForms.containsKey(requestIndex);
             }
 
@@ -1473,23 +1471,13 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
                     @Override
                     public void run() {
                         Scheduler.get().scheduleDeferred(() -> {
-                            if (openTimers.remove(requestIndex) != null) {
-                                if(checkNotCompleted())  //request is not completed yet
-                                    command.execute();
-                            } else
-                                assert !checkNotCompleted();
+                            if (openTimers.remove(requestIndex) != null) // the answer may have come meanwhile
+                                command.execute();
                         });
                     }
                 };
                 openFormTimer.schedule(100);
                 openTimers.put(requestIndex, openFormTimer);
-            }
-
-            @Override
-            public void cancelScheduledOpening() {
-                Timer timer = openTimers.remove(requestIndex);
-                if(timer != null)
-                    timer.cancel();
             }
         };
     }

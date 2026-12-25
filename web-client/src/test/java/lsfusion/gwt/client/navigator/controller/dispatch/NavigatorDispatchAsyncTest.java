@@ -1,8 +1,10 @@
 package lsfusion.gwt.client.navigator.controller.dispatch;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.junit.client.GWTTestCase;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.action.GAction;
@@ -38,6 +40,7 @@ import net.customware.gwt.dispatch.shared.Result;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -274,6 +277,32 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
 
         exec("Test.next");
         assertEquals(0, (int) priorities.get(2).get());
+    }
+
+    // the loading form shown for a request expected to open one is shown while that request runs, whatever another's
+    // answer that comes meanwhile: one answered with no form showed it still, once the answer to a request sent before it
+    // came - and nothing closed it -, and one still running showed none, once a later one was answered
+    public void testALoadingFormIsShownWhileItsOwnRequestRuns() {
+        settled(exec("Test.slow"), exec("Test.answered"), exec("Test.running"), exec("Test.later"));
+        List<String> loading = new ArrayList<>();
+        scheduleOpen(1, () -> loading.add("answered"));
+        scheduleOpen(2, () -> loading.add("running"));
+
+        answer(3, false, result(4));
+        answer(1, false, result(2));
+        answer(0, false, result(1));
+
+        delayTestFinish(5000);
+        new Timer() {
+            @Override
+            public void run() {
+                assertEquals(Collections.singletonList("running"), loading);
+                finishTest();
+            }
+        }.schedule(500); // the loading form is shown 100 ms after the request
+    }
+    private void scheduleOpen(int index, Scheduler.ScheduledCommand open) {
+        dispatcher.getAsyncFormController(((NavigatorRequestAction<?>) sent.get(index)).requestIndex).scheduleOpen(open);
     }
 
     // a message shown NOWAIT - as a constraint an apply broke is - pauses no dispatching: the exec settles with what its

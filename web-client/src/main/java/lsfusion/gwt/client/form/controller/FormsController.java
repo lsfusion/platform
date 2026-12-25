@@ -496,7 +496,6 @@ public abstract class FormsController {
         }
 
         if (!asyncOpened) {
-            asyncFormController.cancelScheduledOpening();
             formContainer = createFormContainer(windowType, false, syncType, -1, form.canonicalName, context.editEvent, context.editContext, formController);
         }
 

@@ -27,6 +27,4 @@ public interface GAsyncFormController {
     GwtActionDispatcher getDispatcher();
 
     void scheduleOpen(Scheduler.ScheduledCommand command);
-
-    void cancelScheduledOpening();
 }
