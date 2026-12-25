@@ -185,6 +185,8 @@ class TestServer {
                 "-ea:lsfusion...",
                 "--add-opens=java.base/java.util=ALL-UNNAMED",
                 "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                // what a server leaves there - the fonts it printed with, unfinished reports - outlives the forced stop (kill): mvn clean takes it
+                "-Djava.io.tmpdir=" + Files.createDirectories(BASE.resolve("target/tmp")),
                 // set in tests/pom.xml : by default a server takes a quarter of the machine, and several run at once
                 "-Xmx" + System.getProperty("tests.serverXmx", "1536m")));
         command.addAll(jvmOptions); // after the heap, so that a caller's -Xmx wins
