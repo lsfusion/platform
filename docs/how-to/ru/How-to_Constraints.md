@@ -147,7 +147,7 @@ constraintBook (OrderDetail d) =
     (CHANGED(book(d)) OR CHANGED(customer(d)) OR CHANGED(posted(order(d)))) AND posted(order(d)) AND book(d) AND NOT in(customer(d), book(d));
 WHEN (GROUP MAX constraintBook(OrderDetail d)) DO {
     MESSAGE 'В строке заказа выбрана книга, которая не разрешена для покупателя по строкам : \n' +
-            (GROUP CONCAT ('Дата ' + date(order(OrderDetail d)) + '; Номер ' + number(order(d))) IF constraintBook(d), ',') NOWAIT;
+            (GROUP CONCAT ('Дата ' + date(order(OrderDetail d)) + '; Номер ' + number(order(d))) IF constraintBook(d), ',' ORDER d) NOWAIT;
     CANCEL;
 }
 ```

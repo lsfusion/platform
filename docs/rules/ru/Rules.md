@@ -276,8 +276,8 @@ C. ОБРАТНАЯ СВЯЗЬ / ОТЧЁТЫ (`lsfusion_report_feedback`)
    над целыми числами.
 
 5. Выражение, чья запятая НЕ заключена в собственные скобки —
-   `OVERRIDE a, b`, `CONCAT sep, a, b`, `GROUP CONCAT expr, sep`,
-   `MAX a, b` — НЕ ДОЛЖНО попадать прямо в список
+   `OVERRIDE a, b`, `CONCAT sep, a, b`,
+   `GROUP CONCAT expr, sep ORDER key`, `MAX a, b` — НЕ ДОЛЖНО попадать прямо в список
    с разделением запятыми (`PROPERTIES`, `EXPORT FROM`,
    `JSON FROM`, `ORDER`, списки групп объектов и параметров):
    эта запятая читается как разделитель списка,

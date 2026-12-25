@@ -92,8 +92,9 @@ testNewSession ()  {
 // migrate a new object together with the selected local property into the new session
 selected = DATA LOCAL BOOLEAN (Sku);
 markSelected ()  {
-    NEW s = Sku;
-    selected(s) <- TRUE;
+    NEW s = Sku {
+        selected(s) <- TRUE;
+    }
     NEWSESSION NESTED (selected[Sku]) CLASSES {
         // both the newly created Sku and selected[Sku] are visible here
         MESSAGE (GROUP SUM 1 IF selected(Sku s));

@@ -147,7 +147,7 @@ constraintBook (OrderDetail d) =
     (CHANGED(book(d)) OR CHANGED(customer(d)) OR CHANGED(posted(order(d)))) AND posted(order(d)) AND book(d) AND NOT in(customer(d), book(d));
 WHEN (GROUP MAX constraintBook(OrderDetail d)) DO {
     MESSAGE 'A book is selected in the order line that is not allowed for the customer by lines: \n' +
-            (GROUP CONCAT ('Date ' + date(order(OrderDetail d)) + '; Number ' + number(order(d))) IF constraintBook(d), ',') NOWAIT;
+            (GROUP CONCAT ('Date ' + date(order(OrderDetail d)) + '; Number ' + number(order(d))) IF constraintBook(d), ',' ORDER d) NOWAIT;
     CANCEL;
 }
 ```

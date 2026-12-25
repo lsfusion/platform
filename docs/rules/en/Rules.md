@@ -270,8 +270,8 @@ C. FEEDBACK / REPORTING (`lsfusion_report_feedback`)
 
 5. An expression whose comma is NOT enclosed in brackets of
    its own — `OVERRIDE a, b`, `CONCAT sep, a, b`,
-   `GROUP CONCAT expr, sep`, `MAX a, b` — MUST NOT go
-   straight into a comma-separated list (`PROPERTIES`,
+   `GROUP CONCAT expr, sep ORDER key`, `MAX a, b` — MUST NOT
+   go straight into a comma-separated list (`PROPERTIES`,
    `EXPORT FROM`, `JSON FROM`, `ORDER`, group-object and
    parameter lists): that comma reads as the list separator
    and the list silently reshapes. Group it, or name it as
