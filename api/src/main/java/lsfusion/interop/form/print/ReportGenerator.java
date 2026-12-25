@@ -636,25 +636,22 @@ public class ReportGenerator {
             List<JRDesignElement> toDelete = new ArrayList<>();
             List<JRDesignElement> toAdd = new ArrayList<>();
 
-            Map<String, List<JRDesignTextField>> fieldsInGroup = new HashMap<>();
+            Map<String, List<JRDesignElement>> elementsInGroup = new HashMap<>();
             for (JRElement element : band.getElements()) {
                 if (element instanceof JRDesignTextField) {
                     String groupKey = element.getKey();
                     if (groupKey != null) {
-                        if (!fieldsInGroup.containsKey(groupKey)) {
-                            fieldsInGroup.put(groupKey, new ArrayList<>());
+                        if (!elementsInGroup.containsKey(groupKey)) {
+                            elementsInGroup.put(groupKey, new ArrayList<>());
                         }
-                        fieldsInGroup.get(groupKey).add((JRDesignTextField) element);
+                        elementsInGroup.get(groupKey).add((JRDesignElement) element);
                     }
                 }
             }
             
             for (JRElement element : band.getElements()) {
-                if (element instanceof JRDesignTextField) {
-                    JRDesignTextField textField = (JRDesignTextField) element;
-                    if (textField.getExpression() != null) {
-                        transformTextField(design, textField, fieldsInGroup, toAdd, toDelete, transformedStyleNames, subreportID);
-                    }
+                if (getExpression(element) != null) {
+                    transformElement(design, (JRDesignElement) element, elementsInGroup, toAdd, toDelete, transformedStyleNames, subreportID);
                 } else if (ignorePagination && element instanceof JRDesignBreak) {
                     toDelete.add((JRDesignBreak) element);
                 }
@@ -668,31 +665,37 @@ public class ReportGenerator {
         }
     }
 
-    private void transformTextFieldExpressions(JRDesignTextField textField, int i, String subreportID) {
-        transformExpression(textField.getExpression(), i, subreportID);
-        transformExpression(textField.getPrintWhenExpression(), i, subreportID);
-        transformExpression(textField.getPatternExpression(), i, subreportID);
+    // JasperReports has no common type for the elements that show the value of an expression
+    private static JRExpression getExpression(JRElement element) {
+        return element instanceof JRDesignTextField ? ((JRDesignTextField) element).getExpression() : null;
+    }
 
-        JRPropertyExpression[] propertyExpressions = textField.getPropertyExpressions();
+    private void transformElementExpressions(JRDesignElement element, int i, String subreportID) {
+        transformExpression(getExpression(element), i, subreportID);
+        transformExpression(element.getPrintWhenExpression(), i, subreportID);
+        if (element instanceof JRDesignTextField)
+            transformExpression(((JRDesignTextField) element).getPatternExpression(), i, subreportID);
+
+        JRPropertyExpression[] propertyExpressions = element.getPropertyExpressions();
         if(propertyExpressions != null) {
             for (JRPropertyExpression propExpr : propertyExpressions)
                 transformExpression(propExpr.getValueExpression(), i, subreportID);
         }
     }
     
-    private void transformTextField(JasperDesign design, JRDesignTextField textField, Map<String, List<JRDesignTextField>> fieldsInGroup, List<JRDesignElement> toAdd, List<JRDesignElement> toDelete, Set<String> transformedStyleNames, String subreportID) {
-        String fieldName = findColumnFieldName(textField.getExpression(), subreportID);
+    private void transformElement(JasperDesign design, JRDesignElement element, Map<String, List<JRDesignElement>> elementsInGroup, List<JRDesignElement> toAdd, List<JRDesignElement> toDelete, Set<String> transformedStyleNames, String subreportID) {
+        String fieldName = findColumnFieldName(getExpression(element), subreportID);
 
         if (fieldName != null) {
-            toDelete.add(textField);
+            toDelete.add(element);
             if (hasColumns(fieldName, subreportID)) {
                 int newFieldsCount = getColumnsCount(fieldName, subreportID);
-                if(newFieldsCount > 0) { // optimization + otherwise where will be division by zero in makeTextFieldPartition
-                    List<JRDesignTextField> subFields = makeTextFieldPartition(textField, newFieldsCount, fieldsInGroup);
-                    String oldStyleName = textField.getStyle() == null ? null : textField.getStyle().getName();
+                if(newFieldsCount > 0) { // optimization + otherwise where will be division by zero in makeElementPartition
+                    List<JRDesignElement> subFields = makeElementPartition(element, newFieldsCount, elementsInGroup);
+                    String oldStyleName = element.getStyle() == null ? null : element.getStyle().getName();
 
                     for (int i = 0; i < newFieldsCount; i++) {
-                        transformTextFieldExpressions(subFields.get(i), i, subreportID);
+                        transformElementExpressions(subFields.get(i), i, subreportID);
                         if (oldStyleName != null && transformedStyleNames.contains(oldStyleName)) {
                             subFields.get(i).setStyle(design.getStylesMap().get(oldStyleName + indexSuffix(i)));
                         }
@@ -702,7 +705,8 @@ public class ReportGenerator {
             }
         }
 
-        transformTextFieldPattern(textField);
+        if (element instanceof JRDesignTextField)
+            transformTextFieldPattern((JRDesignTextField) element);
     }
     
     private void transformTextFieldPattern(JRDesignTextField textField) {
@@ -723,13 +727,13 @@ public class ReportGenerator {
         }
     }
 
-    private static Rectangle getBoundRectangle(JRDesignTextField textField, Map<String, List<JRDesignTextField>> fields) {
-        if (!fields.containsKey(textField.getKey())) {
-            return new Rectangle(textField.getX(), textField.getY(), textField.getWidth(), textField.getHeight());
+    private static Rectangle getBoundRectangle(JRDesignElement element, Map<String, List<JRDesignElement>> elementsInGroup) {
+        if (!elementsInGroup.containsKey(element.getKey())) {
+            return new Rectangle(element.getX(), element.getY(), element.getWidth(), element.getHeight());
         } else {
             boolean first = true;
             int minX = 0, minY = 0 , maxX = 0, maxY = 0;
-            for (JRDesignTextField field : fields.get(textField.getKey())) {
+            for (JRDesignElement field : elementsInGroup.get(element.getKey())) {
                 if (first) {
                     minX = field.getX(); minY = field.getY();
                     maxX = field.getX() + field.getWidth(); maxY = field.getY() + field.getHeight();
@@ -746,19 +750,19 @@ public class ReportGenerator {
     }
 
     // Разбивает поле на cnt полей с примерно одинаковой шириной
-    private static List<JRDesignTextField> makeTextFieldPartition(JRDesignTextField textField, int cnt, Map<String, List<JRDesignTextField>> fields) {
-        List<JRDesignTextField> res = new ArrayList<>();
+    private static List<JRDesignElement> makeElementPartition(JRDesignElement element, int cnt, Map<String, List<JRDesignElement>> elementsInGroup) {
+        List<JRDesignElement> res = new ArrayList<>();
 
-        Rectangle boundRect = getBoundRectangle(textField, fields);
+        Rectangle boundRect = getBoundRectangle(element, elementsInGroup);
         int baseX = (int) boundRect.getX();
         
-        int xShift = (textField.getX() - baseX) / cnt;
-        int xEndShift = (textField.getX() + textField.getWidth() - baseX) / cnt;
+        int xShift = (element.getX() - baseX) / cnt;
+        int xEndShift = (element.getX() + element.getWidth() - baseX) / cnt;
         int subWidth = (int)boundRect.getWidth() / cnt;
-        boolean rightmost = (textField.getX() + textField.getWidth() == boundRect.getX() + boundRect.getWidth());
+        boolean rightmost = (element.getX() + element.getWidth() == boundRect.getX() + boundRect.getWidth());
         
         for (int i = 0; i < cnt; ++i) {
-            JRDesignTextField subField = (JRDesignTextField) textField.clone();
+            JRDesignElement subField = (JRDesignElement) element.clone();
             subField.setX(baseX + xShift);
             int setWidth;
             if (rightmost) {
