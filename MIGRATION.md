@@ -788,3 +788,19 @@ What an upgrading application can notice:
   one is left, and a value that is XML itself is escaped, where it gave nested tags.
 
 To write child tags as before, drop `ATTR` from the `EXPORT`.
+
+### `[FILTER]` and `[ORDER]` give the rows of a filter or an order set just before them
+
+`[FILTER f.g]` and `[ORDER f.g]` took a new filter or order of the list only after the action that
+set it, or the handler of the user's change, had ended, so both went over the rows of before. Now
+the two take it at once. In `ON INIT`, before the list is first read, and inside a transaction they
+work as before.
+
+What an upgrading application can notice, with no error:
+
+- An action that sets a filter or an order - `FILTER`, `FILTERGROUP`, `ORDER` - and then reads
+  `[FILTER]` or `[ORDER]` goes over the new rows, so it can change other objects than it did.
+- So do the handlers `ON FILTERGROUPS`, `ON FILTERS`, `ON FILTERS PROPERTY` and `ON ORDERS`.
+
+There is no setting to go back. An action that needs the rows of before writes them to a local
+property before the change. A handler runs after the change and has no way to read them.

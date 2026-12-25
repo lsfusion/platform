@@ -406,12 +406,15 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
     }
 
     private final Set<FilterInstance> viewFilters = new HashSet<>();
-    public void setViewFilters(Set<FilterInstance> filters) {
+    // the filters the view has change nothing. Returns whether they changed
+    public boolean setViewFilters(Set<FilterInstance> filters) {
         if(!BaseUtils.hashEquals(viewFilters, filters)) {
             viewFilters.clear();
             viewFilters.addAll(filters);
             dynamicFiltersUpdated();
+            return true;
         }
+        return false;
     }
 
     public ImOrderMap<OrderInstance, Boolean> fixedOrders = MapFact.EMPTYORDER();
@@ -1032,8 +1035,7 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                 } else { // setting / changing selection
                     if(selectionDir == 0 || !BaseUtils.nullHashEquals(endSelection, changeObject)) {
                         endSelection = changeObject;
-                        selectionDir = startSelection.compare(eventForm.session.sql, orders, endSelection); // != 0
-                        selectionUpdated(eventForm);
+                        updateSelectionOrders(eventForm); // selectionDir != 0
                     }
                 }
             }
@@ -1055,10 +1057,33 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         selectionUpdated(eventForm);
     }
 
+    // the bounds of the selection become values of the current orders
+    private void updateSelectionOrders(SQLSession sql, QueryEnvironment env, Modifier modifier, BaseClass baseClass, ReallyChanged reallyChanged) throws SQLException, SQLHandledException {
+        startSelection = readOrderValues(startSelection, sql, env, modifier, baseClass, reallyChanged);
+        endSelection = readOrderValues(endSelection, sql, env, modifier, baseClass, reallyChanged);
+
+        selectionDir = startSelection.compare(sql, orders, endSelection);
+    }
+
+    private void updateSelectionOrders(FormInstance eventForm) throws SQLException, SQLHandledException {
+        updateSelectionOrders(eventForm.session.sql, eventForm.getQueryEnv(), eventForm.getModifier(), eventForm.BL.LM.baseClass, eventForm);
+
+        selectionUpdated(eventForm);
+    }
+
+    // the orders set become the current ones before the form is read
+    public void applyOrders(FormInstance eventForm) throws SQLException, SQLHandledException {
+        orders = getSetOrders();
+
+        if(selectionDir != 0)
+            updateSelectionOrders(eventForm);
+    }
+
     private void selectionUpdated(FormInstance eventForm) throws SQLException, SQLHandledException {
         entity.getIsSelectProperty().change(eventForm, hasRowSelection() ? true : null);
 
         updated |= UPDATED_SELECT;
+        eventForm.updateRowProp(this, GroupObjectRowProp.SELECT);
     }
 
     public void update(MFormChanges changes, FormInstance eventForm, ImMap<ObjectInstance, ? extends ObjectValue> value, ExecutionStack stack) throws SQLException, SQLHandledException {
@@ -1253,19 +1278,10 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         if(updateOrders) {
             updateRowProp(GroupObjectRowProp.ORDER, true, modifier, environmentIncrement, changedProps, reallyChanged);
 
-            changeEvents.onOrderChanged();
-
-            // a handler of ON ORDER may set the orders: the rows are read with the ones it leaves
-            if(!BaseUtils.hashEquals(getSetOrders(), orders)) {
-                orders = getSetOrders();
-                updateRowProp(GroupObjectRowProp.ORDER, true, modifier, environmentIncrement, changedProps, reallyChanged);
-            }
+            changeEvents.onOrderChanged(); // a handler may set the orders: the rows are read with the ones it leaves
 
             if(selectionDir != 0) { // we need to update selection when order is changed
-                startSelection = readOrderValues(startSelection, sql, env, modifier, baseClass, reallyChanged);
-                endSelection = readOrderValues(endSelection, sql, env, modifier, baseClass, reallyChanged);
-
-                selectionDir = startSelection.compare(sql, orders, endSelection);
+                updateSelectionOrders(sql, env, modifier, baseClass, reallyChanged);
 
                 updateSelect = true;
             }
@@ -1565,8 +1581,6 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
 
     public ListViewType listViewType;
     public void changeListViewType(ExecutionEnvironment execEnv, ConcreteCustomClass listViewType, ListViewType value) throws SQLException, SQLHandledException {
-        setViewFilters(Collections.emptySet());
-
         if(this.listViewType != null && this.listViewType.isValue() != value.isValue())
             updated |= UPDATED_VIEWTYPEVALUE;
         this.listViewType = value;

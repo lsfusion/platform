@@ -1,0 +1,249 @@
+MODULE UnreadLists;
+
+REQUIRE TestUtils;
+
+// what the FILTER, ORDER and SELECT properties of a group give an action that runs after the group's filters, orders,
+// selection or an object its filters depend on have changed and before the form has read its rows again: the calls of one
+// batch, a request that comes while another is being made, a handler of the change, the rest of the action that made it.
+// They used to give the rows of before the change, and an action over the group's rows - mark all, post all - silently
+// took other rows than it was asked to
+
+CLASS UlOrder 'Order';
+CLASS UlItem 'Item';
+ulName 'Name' = DATA STRING[20] (UlItem);
+ulQty 'Qty' = DATA INTEGER (UlItem);
+ulOrder 'Order' = DATA UlOrder (UlItem);
+ulNumber 'Number' = DATA INTEGER (UlOrder);
+
+// requests of the client of the open form the action runs in: a batch and, unless NULL, one that comes while it is made
+ulSend INTERNAL 'lsfusion.tests.SendBatchAction' (STRING, STRING) NULL;
+
+ulMarked = DATA LOCAL BOOLEAN (UlItem);
+ulMarkedNames = GROUP CONCAT ulName(UlItem i) IF ulMarked(i), ',' ORDER ulName(i), i;
+ulFirst = DATA LOCAL UlItem ();
+
+ulSeed () {
+    NEW o1 = UlOrder { NEW o2 = UlOrder {
+        ulNumber(o1) <- 1;
+        ulNumber(o2) <- 2;
+        NEW a = UlItem { ulName(a) <- 'A'; ulQty(a) <- 1; ulOrder(a) <- o1; }
+        NEW b = UlItem { ulName(b) <- 'B'; ulQty(b) <- 5; ulOrder(b) <- o1; }
+        NEW c = UlItem { ulName(c) <- 'C'; ulQty(c) <- 9; ulOrder(c) <- o2; }
+        NEW d = UlItem { ulName(d) <- 'D'; ulQty(d) <- 2; ulOrder(d) <- o2; }
+    } }
+}
+
+ulAssertMarked (STRING names) {
+    assertEquals(ulMarkedNames(), names, 'the action took the rows ' + (OVERRIDE ulMarkedNames(), 'none') + ', not ' + names);
+}
+
+FORM ulItems 'Items'
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName, qty = ulQty
+    ORDERS name
+    FILTERGROUP qtyGroup FILTER 'Qty > 2' ulQty(i) > 2
+;
+
+ulPasses = FILTER ulItems.i;
+ulPlace = ORDER ulItems.i;
+ulSelected = SELECT ulItems.i;
+
+ulMarkRows () { ulMarked(UlItem i) <- ulPasses(i); }
+ulMarkSelected () { ulMarked(UlItem i) <- ulSelected(i); }
+ulTakeFirst () {
+    ulFirst() <- NULL;
+    FOR UlItem i IS UlItem ORDER ulPlace(i) DO { ulFirst() <- i; BREAK; }
+}
+
+EXTEND FORM ulItems
+    PROPERTIES() markRows = ulMarkRows, markSelected = ulMarkSelected, takeFirst = ulTakeFirst
+;
+
+testAFilterGroupThenAnAction 'An action after a filter group in one batch takes the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('filterGroup qtyGroup 1; run markRows', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testAUserFilterThenAnAction 'An action after a user filter in one batch takes the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('filter qty 5; run markRows', NULL); };
+    ulAssertMarked('C');
+}
+
+testAViewFilterThenAnAction 'An action after a view filter in one batch takes the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('view qty 5; run markRows', NULL); };
+    ulAssertMarked('C');
+}
+
+testAFilterComesWhileAnotherRequest 'An action that comes while the request of a filter is being made takes the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('filterGroup qtyGroup 1', 'run markRows'); };
+    ulAssertMarked('B,C');
+}
+
+testAnOrderThenAnAction 'An action after an order in one batch goes over the rows in the new order' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('order qty; run takeFirst', NULL); };
+    assertEquals(ulName(ulFirst()), 'C', 'the first row is ' + ulName(ulFirst()));
+}
+
+testASelectionThenAnAction 'An action after a selection in one batch takes the rows selected' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('row i 2; select i 3; run markSelected', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testASelectionOfAllThenAnAction 'An action after a selection of all the rows in one batch takes them all' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('selectAll i; run markSelected', NULL); };
+    ulAssertMarked('A,B,C,D');
+}
+
+testAFilterThenASelectionThenAnAction 'An action after a filter and a selection of all in one batch takes the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('filterGroup qtyGroup 1; selectAll i; run markSelected', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testNewOrdersThenASelectionThenAnAction 'An action after new orders and a selection in one batch takes the rows selected by the new orders' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('row i 1', NULL); ulSend('order qty; select i 2; run markSelected', NULL); };
+    ulAssertMarked('A,B,D');
+}
+
+testASelectionThenNewOrdersThenAnAction 'An action after new orders of a selected range takes the rows the range has by them' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('row i 1; select i 2', NULL); ulSend('order qty; run markSelected', NULL); };
+    ulAssertMarked('A,B,D');
+}
+
+ulMark (UlItem i) { ulMarked(i) <- TRUE; }
+
+FORM ulPlain 'Items with no FILTER used'
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName, qty = ulQty
+    PROPERTIES(i) mark = ulMark
+    ORDERS name
+    FILTERGROUP qtyGroup FILTER 'Qty > 2' ulQty(i) > 2
+;
+
+testAFilterThenAChangeOfAllRows 'An action for all the rows after a filter in one batch takes the rows of the new filter' () {
+    ulSeed();
+    SHOW ulPlain NOWAIT { readShown(); ulSend('row i 2; filterGroup qtyGroup 1; runForAll mark 2', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testAFilterOfAListUpdatedByHand 'An action for all the rows after a filter of a list updated by hand takes the rows shown' () {
+    ulSeed();
+    SHOW ulPlain NOWAIT { readShown(); ulSend('manual i; filterGroup qtyGroup 1; runForAll mark 1', NULL); };
+    ulAssertMarked('A,B,C,D');
+}
+
+testAFilterOfAListUpdatedByHandThenAnAction 'An action after a filter of a list updated by hand reads the new filter in one batch too' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ulSend('manual i; filterGroup qtyGroup 1; run markRows', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testAFilterOfAListUpdatedByHandAndItsUpdate 'An action for all the rows after the update of a list updated by hand takes the rows of its filter' () {
+    ulSeed();
+    SHOW ulPlain NOWAIT {
+        readShown(); ulSend('manual i; filterGroup qtyGroup 1', NULL); ulSend('update i', NULL); ulSend('runForAll mark 1', NULL);
+    };
+    ulAssertMarked('B,C');
+}
+
+testASelectionThenAChangeOfSelectedRows 'An action for all the rows after a selection in one batch takes the rows selected' () {
+    ulSeed();
+    SHOW ulPlain NOWAIT { readShown(); ulSend('row i 2; select i 3; runForAll mark 3', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testAFilterGroupThenTheFilter 'FILTER after FILTERGROUP in one action gives the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); FILTERGROUP ulItems.qtyGroup FROM 1; ulMarkRows(); };
+    ulAssertMarked('B,C');
+}
+
+testAFilterThenTheFilter 'FILTER after the FILTER operator in one action gives the rows of the new filter' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); FILTER ulItems.i FROM (JSON FROM property = 'qty', compare = '>', value = 5); ulMarkRows(); };
+    ulAssertMarked('C');
+}
+
+testAnOrderThenTheOrder 'ORDER after the ORDER operator in one action gives the new order' () {
+    ulSeed();
+    SHOW ulItems NOWAIT { readShown(); ORDER ulItems.i FROM (JSON FROM property = 'qty', desc = TRUE); ulTakeFirst(); };
+    assertEquals(ulName(ulFirst()), 'C', 'the first row is ' + ulName(ulFirst()));
+}
+
+testADataChangeThenTheFilter 'FILTER after a change of the data the filter reads gives the rows it selects now' () {
+    ulSeed();
+    SHOW ulItems NOWAIT {
+        FILTERGROUP ulItems.qtyGroup FROM 1; readShown();
+        ulQty(UlItem i) <- 7 WHERE ulName(i) = 'A'; ulMarkRows(); };
+    ulAssertMarked('A,B,C');
+}
+
+FORM ulHandled 'Items with handlers of their lists'
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName, qty = ulQty
+    ORDERS name
+    FILTERGROUP qtyGroup FILTER 'Qty > 2' ulQty(i) > 2
+;
+ulPassesHandled = FILTER ulHandled.i;
+ulPlaceHandled = ORDER ulHandled.i;
+ulMarkHandledRows () { ulMarked(UlItem i) <- ulPassesHandled(i); }
+ulTakeFirstHandled () {
+    ulFirst() <- NULL;
+    FOR UlItem i IS UlItem ORDER ulPlaceHandled(i) DO { ulFirst() <- i; BREAK; }
+}
+EXTEND FORM ulHandled EVENTS
+    ON FILTERGROUPS qtyGroup ulMarkHandledRows(),
+    ON FILTERS PROPERTY qty ulMarkHandledRows(),
+    ON ORDERS i ulTakeFirstHandled()
+;
+
+testAHandlerOfAFilterGroup 'ON FILTERGROUPS reads the FILTER of the filter it fires for' () {
+    ulSeed();
+    SHOW ulHandled NOWAIT { readShown(); ulSend('filterGroup qtyGroup 1', NULL); };
+    ulAssertMarked('B,C');
+}
+
+testAHandlerOfAPropertyFilter 'ON FILTERS PROPERTY reads the FILTER of the filter it fires for' () {
+    ulSeed();
+    SHOW ulHandled NOWAIT { readShown(); ulSend('filter qty 5', NULL); };
+    ulAssertMarked('C');
+}
+
+testAHandlerOfAnOrder 'ON ORDERS reads the ORDER of the orders it fires for' () {
+    ulSeed();
+    SHOW ulHandled NOWAIT { readShown(); ulSend('order qty', NULL); };
+    assertEquals(ulName(ulFirst()), 'C', 'the first row is ' + ulName(ulFirst()));
+}
+
+ulLeast = DATA LOCAL INTEGER ();
+ulTakeLeast (UlOrder o) { ulLeast() <- IF ulNumber(o) = 2 THEN 2 ELSE 0; }
+
+FORM ulFollowed 'Items with a list read after them that changes what they are filtered by'
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName, qty = ulQty
+    PROPERTIES(i) mark = ulMark
+    ORDERS name
+    FILTERS ulQty(i) > (OVERRIDE ulLeast(), 0)
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    FILTERGROUP secondGroup FILTER 'The second' ulNumber(o) = 2
+    EVENTS ON CHANGE o ulTakeLeast(o)
+;
+
+testAChangeAfterAListIsRead 'An action for all the rows takes the rows shown when what they are filtered by changed after the list was read' () {
+    ulSeed();
+    SHOW ulFollowed NOWAIT {
+        readShown(); ulSend('manual i; order qty', NULL); ulSend('filterGroup secondGroup 1', NULL); ulSend('update i', NULL); ulSend('runForAll mark 1', NULL);
+    };
+    ulAssertMarked('B,C');
+}

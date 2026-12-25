@@ -127,6 +127,7 @@ import lsfusion.server.logics.form.interactive.instance.filter.FilterInstance;
 import lsfusion.server.logics.form.interactive.instance.filter.NotNullFilterInstance;
 import lsfusion.server.logics.form.interactive.instance.filter.RegularFilterGroupInstance;
 import lsfusion.server.logics.form.interactive.instance.filter.RegularFilterInstance;
+import lsfusion.server.logics.form.interactive.instance.filter.UserFilterInstance;
 import lsfusion.server.logics.form.interactive.instance.object.*;
 import lsfusion.server.logics.form.interactive.instance.order.OrderInstance;
 import lsfusion.server.logics.form.interactive.instance.property.*;
@@ -511,7 +512,54 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     public void changeListViewType(GroupObjectInstance groupObject, ListViewType listViewType) throws SQLException, SQLHandledException {
+        setViewFilters(groupObject, Collections.emptySet());
         groupObject.changeListViewType(this, BL.LM.listViewType, listViewType);
+    }
+
+    public boolean setUserFilters(GroupObjectInstance groupObject, ImList<UserFilterInstance> filters) throws SQLException, SQLHandledException {
+        boolean changed = groupObject.setUserFilters(filters);
+        if(changed)
+            updateRowProp(groupObject, GroupObjectRowProp.FILTER);
+        return changed;
+    }
+
+    private void addRegularFilter(FilterInstance filter) throws SQLException, SQLHandledException {
+        GroupObjectInstance groupObject = filter.getApplyObject();
+        groupObject.addRegularFilter(filter);
+        updateRowProp(groupObject, GroupObjectRowProp.FILTER);
+    }
+
+    private void removeRegularFilter(FilterInstance filter) throws SQLException, SQLHandledException {
+        GroupObjectInstance groupObject = filter.getApplyObject();
+        groupObject.removeRegularFilter(filter);
+        updateRowProp(groupObject, GroupObjectRowProp.FILTER);
+    }
+
+    public void setViewFilters(GroupObjectInstance groupObject, Set<FilterInstance> filters) throws SQLException, SQLHandledException {
+        if(groupObject.setViewFilters(filters))
+            updateRowProp(groupObject, GroupObjectRowProp.FILTER);
+    }
+
+    public boolean setUserOrders(GroupObjectInstance groupObject, ImOrderMap<PropertyColumn, Boolean> orders) throws SQLException, SQLHandledException {
+        boolean changed = groupObject.setUserOrders(orders);
+        if(changed) {
+            groupObject.applyOrders(this);
+            updateRowProp(groupObject, GroupObjectRowProp.ORDER);
+        }
+        return changed;
+    }
+
+    // the rows are read by the new filters, orders or selection of a group when the form is read, while its property is
+    // calculated by them at once, as it is once the data it reads changes: an action that comes before that reading - the
+    // next call of a batch, a handler of the change, the rest of the action that made it - reads the property. Before the
+    // first reading, and in a group updated by hand, it waits as the rows do
+    public void updateRowProp(GroupObjectInstance groupObject, GroupObjectRowProp propType) throws SQLException, SQLHandledException {
+        if(groupObject.keyTable != null) {
+            if(groupObject.toUpdate() || groupObject.entity.isExplicitlyUsed(propType))
+                getModifier().updateSource(new Pair<>(groupObject, propType), true, true);
+            else
+                groupObject.pendingUpdateRowProps.add(propType);
+        }
     }
 
     public static class DiffForm {
@@ -1076,19 +1124,19 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
     // the filter selected in a filter group, null for none - as a client, FILTERGROUP or the form's default selects it;
     // the filter selected already changes nothing. Returns whether the selection changed
-    public boolean setRegularFilter(RegularFilterGroupInstance filterGroup, RegularFilterInstance filter) {
+    public boolean setRegularFilter(RegularFilterGroupInstance filterGroup, RegularFilterInstance filter) throws SQLException, SQLHandledException {
         RegularFilterInstance prevFilter = regularFilterValues.get(filterGroup);
         if (filter == prevFilter)
             return false;
 
         if (prevFilter != null)
-            prevFilter.filter.getApplyObject().removeRegularFilter(prevFilter.filter);
+            removeRegularFilter(prevFilter.filter);
 
         if (filter == null) {
             regularFilterValues.remove(filterGroup);
         } else {
             regularFilterValues.put(filterGroup, filter);
-            filter.filter.getApplyObject().addRegularFilter(filter.filter);
+            addRegularFilter(filter.filter);
         }
 
         updatedRegularFilterGroups = updatedRegularFilterGroups.merge(filterGroup);
@@ -3396,16 +3444,19 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         @Override
         protected void updateSource(SessionDataProperty property, boolean dataChanged, boolean forceUpdate) throws SQLException, SQLHandledException {
+            updateSource(environmentIncrementSources.get(property), false, dataChanged);
+        }
+
+        public void updateSource(Pair<GroupObjectInstance, GroupObjectRowProp> source, boolean propsChanged, boolean dataChanged) throws SQLException, SQLHandledException {
             if(!getSQL().isInTransaction()) { // если в транзакции предполагается что все обновится само (в форме - refresh будет)
-                Pair<GroupObjectInstance, GroupObjectRowProp> source = environmentIncrementSources.get(property);
                 GroupObjectInstance group = source.first;
                 if(!group.entity.isExplicitlyUsed(source.second) && (isHidden(group) || group.isPending())) { // only the actions over the group's rows read it, once the group is visible and refreshed
                     if(!updateChangesRecursionGuard.contains(source)) // it is being calculated right now
                         group.pendingUpdateRowProps.add(source.second);
                 } else
-                    updateEnvironmentIncrementProp(source, environmentIncrement, null, FormInstance.this, false, dataChanged);
+                    updateEnvironmentIncrementProp(source, environmentIncrement, null, FormInstance.this, propsChanged, dataChanged);
             } else
-                ServerLoggers.exinfoLog("FAILED TO UPDATE SOURCE IN TRANSACTION " + property);
+                ServerLoggers.exinfoLog("FAILED TO UPDATE SOURCE IN TRANSACTION " + source);
         }
     }
 

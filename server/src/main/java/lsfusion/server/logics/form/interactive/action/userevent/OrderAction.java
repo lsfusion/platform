@@ -37,7 +37,7 @@ public class OrderAction extends UserEventAction {
                         mOrders.add(new PropertyColumn(propertyDraw, MapFact.EMPTY()), jsonObject.optBoolean(DESC_KEY, false));
                 }
             }
-            groupObjectInstance.setUserOrders(mOrders.immutableOrder());
+            formInstance.setUserOrders(groupObjectInstance, mOrders.immutableOrder());
         }
     }
 }

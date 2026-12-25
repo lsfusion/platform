@@ -68,7 +68,7 @@ public class FilterAction extends UserEventAction {
                     }
                 }
             }
-            groupObjectInstance.setUserFilters(mFilters.immutableList());
+            formInstance.setUserFilters(groupObjectInstance, mFilters.immutableList());
         }
     }
 }

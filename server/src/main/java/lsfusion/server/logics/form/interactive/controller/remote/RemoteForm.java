@@ -588,7 +588,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             }
             // a user event is for what the user changes: a group whose orders stay as they are - a tree sends all its
             // groups - fires none
-            if (groupObject.setUserOrders(mOrders.immutableOrder()))
+            if (form.setUserOrders(groupObject, mOrders.immutableOrder()))
                 mChanged.add(groupObject);
         }
         // ... and it fires once all the groups are set, as the client shows them: the first handler runs with every
@@ -695,7 +695,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
             // a user event is for what the user changes: a group whose filters stay as they are - a tree sends all its
             // groups - fires none
-            if (goi.setUserFilters(userFilters))
+            if (form.setUserFilters(goi, userFilters))
                 mChanged.exclAdd(goi, userFilters);
         }
         // ... and it fires once all the groups are set, as the orders' do (setPropertyOrders)
@@ -763,7 +763,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         GroupObjectInstance applyObject = form.getGroupObjectInstance(request.groupObjectID);
         for (byte[] state : request.filters)
             filtersInstances.add(UserFilterInstance.deserialize(new DataInputStream(new ByteArrayInputStream(state)), form).filter);
-        applyObject.setViewFilters(filtersInstances);
+        form.setViewFilters(applyObject, filtersInstances);
         if (request.pageSize != null)
             applyObject.setPageSize(request.pageSize);
     }
