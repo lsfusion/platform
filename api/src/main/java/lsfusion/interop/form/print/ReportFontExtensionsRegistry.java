@@ -50,7 +50,8 @@ public class ReportFontExtensionsRegistry implements ExtensionsRegistry {
         return null;
     }
 
-    protected void ensureFontExtensions()
+    // a print that comes while another one loads the fonts waits for them: the list gets the system fonts last
+    protected synchronized void ensureFontExtensions()
     {
         if ((fontFamilies == null || fontSets == null) && fontFamiliesLocations != null)
         {
