@@ -392,6 +392,11 @@ public class MCPDispatcher {
 
     // ── descriptors ──────────────────────────────────────────────────────────
 
+    // the characters of a tool's answer Claude Code gives the model whole, a longer one going to a file the model may have
+    // no tool to read; its own 50 000 is under what an answer has inline here - the guidance's first answer, a text up to
+    // MCPBinaryContent.LARGE_TEXT_THRESHOLD_BYTES. The model is not told it, nor the page's agent
+    private static final int MAX_RESULT_CHARS = 100_000;
+
     private static JSONArray buildToolsList() {
         JSONArray tools = new JSONArray();
         tools.put(filesListDescriptor());
@@ -403,6 +408,8 @@ public class MCPDispatcher {
         tools.put(reportFeedbackDescriptor());
         tools.put(evalDescriptor());
         tools.put(execDescriptor());
+        for (int i = 0; i < tools.length(); i++)
+            tools.getJSONObject(i).put("_meta", new JSONObject().put("anthropic/maxResultSizeChars", MAX_RESULT_CHARS));
         return tools;
     }
 

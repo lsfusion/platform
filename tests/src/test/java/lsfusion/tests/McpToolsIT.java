@@ -221,6 +221,16 @@ public class McpToolsIT {
         Assert.assertEquals("hup42", value(eval(number, "[\"" + id + "\"]"))); // a string still is taken
     }
 
+    // Claude Code puts a tool's answer over 50 000 characters in a file, and gives the model its first 2 KB: the guidance's
+    // first answer is longer, as a source read in one call may be. Each tool says it may answer more
+    @Test
+    public void aToolsAnswerIsLetWholeIntoTheConversation() throws Exception {
+        JSONArray tools = tools();
+        Assert.assertTrue(tools.length() > 0);
+        for (int i = 0; i < tools.length(); i++)
+            Assert.assertEquals(tools.getJSONObject(i).getString("name"), 100_000, tools.getJSONObject(i).getJSONObject("_meta").getInt("anthropic/maxResultSizeChars"));
+    }
+
     private static final String EVAL_JSON = "run(JSON j) { RETURN STRING(j); }";
     private static final String EVAL_FILE = "run(FILE f) { RETURN f; }";
 
@@ -1306,8 +1316,11 @@ public class McpToolsIT {
         return result.getJSONObject("structuredContent").getJSONArray("results").getJSONObject(0);
     }
 
+    private static JSONArray tools() throws Exception {
+        return answer(send(new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/list").toString())).getJSONArray("tools");
+    }
     private static JSONObject tool(String name) throws Exception {
-        JSONArray tools = answer(send(new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/list").toString())).getJSONArray("tools");
+        JSONArray tools = tools();
         for (int i = 0; i < tools.length(); i++)
             if (tools.getJSONObject(i).getString("name").equals(name))
                 return tools.getJSONObject(i);
