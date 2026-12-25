@@ -13,6 +13,7 @@ import lsfusion.server.logics.form.stat.struct.hierarchy.GroupParseNode;
 import lsfusion.server.logics.form.stat.struct.hierarchy.Node;
 import lsfusion.server.logics.form.stat.struct.hierarchy.PropertyGroupParseNode;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.jdom2.*;
 import org.jdom2.input.SAXBuilder;
 import org.jdom2.input.sax.XMLReaderJAXPFactory;
@@ -230,6 +231,13 @@ public class XMLNode implements Node<XMLNode> {
         return element.getText();
     }
 
+    private static final String escapeInnerXMLPostfix = ":escapeInnerXML";
+
+    // the postfix says how EXPORT writes the value, the file has the name without it
+    private static String getPropertyName(String key) {
+        return StringUtils.removeEnd(key, escapeInnerXMLPostfix);
+    }
+
     @Override
     public Object getValue(String key, boolean attr, Type type) throws ParseException {
         String stringValue;
@@ -343,12 +351,8 @@ public class XMLNode implements Node<XMLNode> {
     }
 
     public void addValue(XMLNode node, String key, boolean attr, Object value, Type type) {
-        boolean escapeInnerXML = false;
-        String escapeInnerXMLKey = ":escapeInnerXML";
-        if(key.endsWith(escapeInnerXMLKey)) {
-            escapeInnerXML = true;
-            key = key.substring(0, key.lastIndexOf(escapeInnerXMLKey));
-        }
+        boolean escapeInnerXML = key.endsWith(escapeInnerXMLPostfix);
+        key = getPropertyName(key);
 
         String stringValue = value == null ? "" : type.formatXML(value);
         if(attr) {

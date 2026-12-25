@@ -11,6 +11,7 @@ import lsfusion.server.logics.form.stat.struct.hierarchy.GroupObjectParseNode;
 import lsfusion.server.logics.form.stat.struct.hierarchy.Node;
 import lsfusion.server.logics.form.stat.struct.hierarchy.PropertyGroupParseNode;
 import lsfusion.server.logics.form.stat.struct.imports.hierarchy.json.JSONReader;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -60,6 +61,13 @@ public class JSONNode implements Node<JSONNode> {
     public void removeNode(JSONNode node, JSONNode childNode) { 
         assert !isUpDown();
         throw new UnsupportedOperationException();
+    }
+
+    private static final String escapeInnerJSONPostfix = ":escapeInnerJSON";
+
+    // the postfix says how EXPORT writes the value, the file has the name without it
+    private static String getPropertyName(String key) {
+        return StringUtils.removeEnd(key, escapeInnerJSONPostfix);
     }
 
     @Override
@@ -115,13 +123,8 @@ public class JSONNode implements Node<JSONNode> {
 
     public void addValue(JSONNode node, String key, boolean attr, Object value, Type type) {
         try {
-            boolean escapeInnerJSON = false;
-            String escapeInnerJSONKey = ":escapeInnerJSON";
-            if(key.endsWith(escapeInnerJSONKey)) {
-                escapeInnerJSON = true;
-                key = key.substring(0, key.lastIndexOf(escapeInnerJSONKey));
-            }
-            node.element.put(key, value == null ? JSONObject.NULL : parseObject(type.formatJSON(value), escapeInnerJSON));
+            boolean escapeInnerJSON = key.endsWith(escapeInnerJSONPostfix);
+            node.element.put(getPropertyName(key), value == null ? JSONObject.NULL : parseObject(type.formatJSON(value), escapeInnerJSON));
         } catch (JSONException e) {
             throw Throwables.propagate(e);
         }
