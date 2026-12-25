@@ -11,10 +11,12 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import java.awt.*;
+import java.io.File;
+import java.io.IOException;
 import java.util.*;
 import java.util.List;
 
-// c/p of FontExtensionsRegistry. added addPhysicalFontFamilies() and setFontFaceTtf()
+// c/p of FontExtensionsRegistry. added addPhysicalFontFamilies()
 public class ReportFontExtensionsRegistry implements ExtensionsRegistry {
     private static final Log log = LogFactory.getLog(ReportFontExtensionsRegistry.class);
     
@@ -145,22 +147,24 @@ public class ReportFontExtensionsRegistry implements ExtensionsRegistry {
     }
 
     private static SimpleFontFace createFontFace(DefaultJasperReportsContext context, Font font, String fontPath) {
-        if (fontPath.toLowerCase(Locale.ENGLISH).contains(".ttc,"))
-            return new CollectionFontFace(context, font, fontPath);
-
-        SimpleFontFace face = new SimpleFontFace(context);
-        if (!setFontFaceTtf(face, fontPath))
-            return null;
-        face.setPdf(fontPath);
-        return face;
+        // the AWT font is of the file that goes to PDF: the installed font of that name may be of another one, with other metrics (the URW fonts come as .otf and as Type 1).
+        // Only a face from a TrueType collection, OpenPDF path "<file>.ttc,<index>", keeps the installed font: createFont makes just the first font of a file
+        if (!fontPath.toLowerCase(Locale.ENGLISH).contains(".ttc,")) {
+            try {
+                font = Font.createFont(Font.TRUETYPE_FONT, new File(fontPath));
+            } catch (FontFormatException | IOException e) { // a font Java doesn't read
+                return null;
+            }
+        }
+        return new PhysicalFontFace(context, font, fontPath);
     }
 
-    // a face from a TrueType collection, OpenPDF path "<file>.ttc,<index>": SimpleFontFace loads only .ttf / .otf files and takes any other ttf
-    // for the name of a JVM font (a "not available to the JVM" warning and the Dialog font), so the AWT font is the installed one and the path is used for PDF only
-    private static class CollectionFontFace extends SimpleFontFace {
+    // SimpleFontFace creates its AWT font from a copy of the file, which it puts into the temporary folder, and only for .ttf / .otf files: any other ttf it takes
+    // for the name of a JVM font (a "not available to the JVM" warning and the Dialog font). So here the AWT font is given
+    private static class PhysicalFontFace extends SimpleFontFace {
         private final Font font;
 
-        public CollectionFontFace(DefaultJasperReportsContext context, Font font, String fontPath) {
+        public PhysicalFontFace(DefaultJasperReportsContext context, Font font, String fontPath) {
             super(context);
             this.font = font;
             setTtf(fontPath, false);
@@ -176,14 +180,5 @@ public class ReportFontExtensionsRegistry implements ExtensionsRegistry {
         public Font getFont() {
             return font;
         }
-    }
-
-    private static boolean setFontFaceTtf(SimpleFontFace fontFace, String fontPath) {
-        try {
-            fontFace.setTtf(fontPath);
-        } catch (Exception e) { // к примеру JRFontNotFoundException, если шрифт не доступен ни Jasper'у, ни JVM
-            return false;
-        }
-        return true;
     }
 }
