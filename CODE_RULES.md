@@ -727,6 +727,9 @@ the code before that fix: no step added beside it, no handling left that it supe
 change copies counts as touched: the two are merged there, in the platform's views too (R2 is about the platform's
 behaviour, and keeps no copy apart).
 
+A refactoring keeps the order of lines: a line is moved only where there is a need, grouping by meaning included, so
+that the diff stays small.
+
 *Why:* every changed line has to be reviewed and can break something; a duplicate kept to save lines costs more later.
 
 *Example:* `6e0ec50b88` — the grouping of `WITHIN ORDER` arguments replaced the earlier fix's check, removing more lines
