@@ -289,7 +289,8 @@ public class UiCsrfIT extends UiTest {
             Page tab = page.context().newPage();
             tab.navigate(pages("127.0.0.1"));
             Response answer = tab.waitForResponse(response -> response.url().equals(url), () -> tab.evaluate("url => {"
-                    + " document.body.innerHTML = '<form method=POST><input name=username value=admin><input name=password></form>';"
+                    + " document.body.innerHTML = '<form method=POST><input name=username value=admin><input name=password>"
+                    + "<input name=firstName><input name=lastName><input name=email></form>';"
                     + " document.forms[0].action = url; document.forms[0].submit(); }", url));
             assertEquals(path, 302, answer.status());
             assertEquals(path, "/login", redirect(answer));

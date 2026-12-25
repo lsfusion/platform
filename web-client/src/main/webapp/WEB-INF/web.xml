@@ -287,17 +287,6 @@
         <url-pattern>/push-notification</url-pattern>
     </filter-mapping>
 
-    <!-- a login or registration form not of the web client's own page gets the login page -->
-    <filter>
-        <filter-name>LSFLoginFormFilter</filter-name>
-        <filter-class>lsfusion.http.authentication.LSFLoginFormFilter</filter-class>
-    </filter>
-    <filter-mapping>
-        <filter-name>LSFLoginFormFilter</filter-name>
-        <url-pattern>/login_check</url-pattern>
-        <url-pattern>/registration</url-pattern>
-    </filter-mapping>
-
     <!-- exposes request params and locale to the thread, used in LSFRemoteAuthenticationProvider and ServerMessages.getString (where there is no explicit request) -->
     <filter>
         <filter-name>springRequestContextFilter</filter-name>

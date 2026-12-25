@@ -23,6 +23,11 @@ public class LSFUrlAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
+        if (request.getServletPath().equals("/login_check") && LSFCrossSiteRequestFilter.isOtherSite(request)) { // the login form is taken from own pages only
+            response.sendRedirect(MainController.getDirectUrl("/login", request));
+            return;
+        }
+
         String userName = request.getParameter("user");
         String password = request.getParameter("password");
 

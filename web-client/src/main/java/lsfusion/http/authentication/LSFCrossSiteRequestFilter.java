@@ -63,6 +63,12 @@ public class LSFCrossSiteRequestFilter extends OncePerRequestFilter {
         return !isGet(request);
     }
 
+    // a request of a page of another site, or of another subdomain or port, as the browser tells over https and to localhost
+    public static boolean isOtherSite(HttpServletRequest request) {
+        String site = request.getHeader("Sec-Fetch-Site");
+        return "cross-site".equals(site) || "same-site".equals(site);
+    }
+
     // an Origin or a Referer of the web client, by host and port alone: behind a proxy that ends TLS the request's
     // scheme is not the page's
     private static boolean isOwn(String url, HttpServletRequest request) {

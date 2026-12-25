@@ -14,6 +14,7 @@ import lsfusion.gwt.server.convert.ClientActionToGwtConverter;
 import lsfusion.gwt.server.convert.ClientFormChangesToGwtConverter;
 import lsfusion.http.authentication.LSFAuthenticationToken;
 import lsfusion.http.authentication.LSFClientRegistrationRepository;
+import lsfusion.http.authentication.LSFCrossSiteRequestFilter;
 import lsfusion.http.authentication.LSFRemoteAuthenticationProvider;
 import lsfusion.http.authentication.TwoFactorAuthenticationFilter;
 import lsfusion.http.provider.logics.LogicsProvider;
@@ -181,6 +182,9 @@ public class MainController {
     @RequestMapping(value = "/registration", method = RequestMethod.POST)
     public String processRegistration(HttpServletRequest request, @RequestParam String username, @RequestParam String password,
                                       @RequestParam String firstName, @RequestParam String lastName, @RequestParam String email) {
+
+        if (LSFCrossSiteRequestFilter.isOtherSite(request)) // the registration form is taken from own pages only
+            return getRedirectUrl("/login", null, request);
 
         if (getDisableRegistration(getAndCheckServerSettings(request, checkVersionError, false)))
             return "login";
