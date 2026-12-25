@@ -56,7 +56,7 @@ contract. **R4** A container is the union of its parts.
 
 Tests: **T1** Tests use the existing API. **T2** A mirror has a parity test.
 
-Commits: **K1** One concern per commit; wherever possible, first the refactorings, with no change of behaviour, then the
+Commits: **K1** One concern per commit; always first the refactorings, with no change of behaviour, then the
 functionality. **K2** Each commit shows the final form of what it adds. **K3** Minimal diff.
 
 ## Do it the platform's way
@@ -692,10 +692,16 @@ by value, so far from the view's fields only, its exceptions listed with their r
 
 ### K1. One concern per commit, refactorings first
 
-Wherever possible, a change starts with the refactorings it needs (code moved, extracted, renamed or generalized for
-what follows), in commits of their own that change no behaviour; the functionality comes only after them. A pre-existing
-bug met on the way is a commit of its own; so is platform support a feature needs. Fixes of one shape at several places
-are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its own.
+A change starts with the refactorings it needs (code moved, extracted, renamed or generalized for what follows), in
+commits of their own that change no behaviour; the functionality comes only after them. This holds for every hunk of a
+functional commit, whether or not a refactoring commit precedes it already: one that would be as right with the old
+behaviour goes into a commit before. Only what means nothing without the functionality stays with it, such as a
+parameter or a method that nothing would use yet; where a refactoring cannot be made a step of its own, the commit
+message says why.
+
+A pre-existing bug met on the way is a commit of its own; so is platform support a feature needs. Fixes of one shape at
+several places are one commit. A doubtful or heavy piece goes on top, alone, so that it can be taken or dropped on its
+own.
 
 *Why:* a reviewer reads a series commit by commit, to see how the design is built; in a diff that also moves or renames
 code, a change of behaviour is easy to miss.
