@@ -179,6 +179,17 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(bytes.get(0) + " bytes: " + bytes.subList(1, bytes.size()), ((Number) bytes.get(0)).intValue() <= CHATGPT_DESCRIPTOR_BYTES - ADDRESS_RESERVE);
     }
 
+    // Claude Code gives the model the first 4 096 characters of a tool's description, and the schema whole: what is past
+    // them - the methods of lsfusion_client were - a model never read
+    @Test
+    public void thePageToolsDescriptionsFitClaudeCodesCut() {
+        loadWithAgent();
+        for (Object tool : (List<?>) page.evaluate("() => Object.keys(window.uiWebMCPTools)")) {
+            int length = ((Number) page.evaluate("name => window.uiWebMCPTools[name].description.length", tool)).intValue();
+            assertTrue(tool + " " + length, length <= 4096);
+        }
+    }
+
     // the page's requests to /mcp say they are the page's - `via=webapp` in their query -, which the server tells the
     // central MCP server the tools it runs come from (McpToolsIT)
     @Test
@@ -695,6 +706,11 @@ public class UiWebMCPIT extends UiTest {
         return file;
     }
 
+    // what the client's tool says of its methods
+    private String methodsText() {
+        return (String) page.evaluate("name => window.uiWebMCPTools[name].inputSchema.properties.method.description", CLIENT_TOOL);
+    }
+
     // the controller of the form the user is in, kept as window.uiWebMCPController: an INTERNAL CLIENT action's function
     // is given it, and uiWebMCPKeep keeps it
     private void keepFormController() {
@@ -830,7 +846,7 @@ public class UiWebMCPIT extends UiTest {
         String c = row(form, "rowName", "c").getAttribute("lsfusion-row");
         assertEquals(c, call(CLIENT_TOOL, formMethod("getValues", "{\"property\":\"i.inputParent\",\"value\":\"a\"}"),
                 "answer => answer.result.map(value => value.key).join()"));
-        String description = (String) page.evaluate("name => window.uiWebMCPTools[name].description", CLIENT_TOOL);
+        String description = methodsText();
         assertTrue(description, description.contains("`objects` (the default), rows of the property's group found by its value"));
     }
 
@@ -2164,7 +2180,7 @@ public class UiWebMCPIT extends UiTest {
         assertThat(form.locator("[lsfusion-container='PROPERTY(uiWebMCPNote())'] input")).isVisible(); // the user is in the form
         keepFormController();
         String functions = "() => Object.keys(window.uiWebMCPController).filter(name => typeof window.uiWebMCPController[name] === 'function').sort().join()";
-        String methods = "([heading, leftOut]) => { const description = window.uiWebMCPTools." + CLIENT_TOOL + ".description, from = description.indexOf(heading);"
+        String methods = "([heading, leftOut]) => { const description = window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties.method.description, from = description.indexOf(heading);"
                 + " const till = description.indexOf('\\n\\n', from);"
                 + " return (description.slice(from, till < 0 ? undefined : till).match(/^- `\\w+/gm) || []).map(name => name.slice(3))"
                 + "   .concat(leftOut).sort().join(); }";
@@ -2183,9 +2199,9 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("activate,changeColumn", page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties.method.enum.filter(name => name === 'activate' || name === 'changeColumn').sort().join()"));
         // ... a call of a sequence names the same methods
         assertEquals(true, page.evaluate("() => { const properties = window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties;"
-                + " return JSON.stringify(properties.batch.items.properties.method) === JSON.stringify(properties.method); }"));
+                + " return JSON.stringify(properties.batch.items.properties.method.enum) === JSON.stringify(properties.method.enum); }"));
         // ... and each is described, with what it takes
-        String description = (String) page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".description");
+        String description = (String) page.evaluate("() => window.uiWebMCPTools." + CLIENT_TOOL + ".inputSchema.properties.method.description");
         assertTrue(description, description.contains("- `changeOrders(table, orders)` — ") && description.contains("- `export(table)` — "));
         // ... one it can do without in brackets
         assertTrue(description, description.contains("- `changeProperty(property[, row][, value][, column])` — ") && description.contains("- `getStatistics(group, type[, property][, column])` — "));

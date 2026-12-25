@@ -568,39 +568,42 @@ public class WebMCP {
         var aloneMethods = Object.keys(formMethods).filter(function (name) {
             return formMethods[name].alone;
         }).join(', ');
-        var methodSchema = { type: 'string', 'enum': Object.keys(formMethods).concat(Object.keys(navigatorMethods).filter(function (name) {
-            return !formMethods.hasOwnProperty(name);
-        })), description: "The method to call." };
+        // the methods are described where a method is named, not in the tool's description: Claude Code cuts that at 4 096
+        // characters, and nothing of a schema
+        function methodSchema(description) {
+            return { type: 'string', 'enum': Object.keys(formMethods).concat(Object.keys(navigatorMethods).filter(function (name) {
+                return !formMethods.hasOwnProperty(name);
+            })), description: description };
+        }
         registerTool({
             name: CLIENT,
             description: "Call a method of the application's client, where the user works - of an open form: what the user does with its tables, sortings, filters and values -, or of the navigator; done in what the user sees. Or read what the client has, `state`.\n\n" +
-                "`method` names the method, `args` its arguments by their names, as listed below; with `form` a method of the form `form` addresses, `{}` being the one the user is in, with no `form` the navigator's. A method answers `{result}`, `{}` for changes alone. A refusal says why. A call that waits for the user - a form an action opened, a question, a message, an input - or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer and answers what it asks.\n\n" +
-                "`batch`, with `form`, in place of `method` and `args`: calls of the form's methods, `[{method, args}]`, whose changes go to the server in one request, in their order; the answer is `{}`. A call sees the earlier calls' changes as the page has them before the server answers: a row is one the form showed, or one named beside a property by its key or objects' values; one the server finds (`changeObject` to `{to}`) is not current yet. Called alone: " + aloneMethods + ". An unknown method, one called alone, or an argument unknown or left out refuses the whole batch before any call is made; a call refused as it is made stops the later ones, the error naming it; the earlier ones' changes are sent. The server's refusals name their calls. A failure on the server is the request's; what was made before it stays done.\n\n" +
+                "`method` names the method - its own description lists them all -, `args` its arguments: with `form` a method of that form, with none the navigator's. A method answers `{result}`, `{}` for changes alone. A refusal says why. A call that waits for the user - a form an action opened, a question, a message, an input - or takes long answers before it is done, with an `operation`: lsfusion_operation gives its answer and answers what it asks.\n\n" +
                 "`state` alone reads it at once, `{state}`; it changes nothing. Beside `method` or `batch`, on success the answer adds the form's `state` when done, the navigator's with no `form` or once the form is closed.\n\n" +
                 "**Names in a form**, as `state` gives them: `group`, `tree`, `filterGroup` and `container` (of the design) by their names; `table`, a group's table, by the group's name, or a tree; `tab`, a container that is a tab, or a property or a table that is one, `PROPERTY(name)` or `GRID(group)` - tabs and collapsing containers in the state's `components`. The page shows them in `lsfusion-container` (`GRID(group)`, `GRID(TREE tree)`, `FILTERGROUP(filterGroup)`, a container's name), a tab's in `lsfusion-tab`. A `property` is as `lsfusion-property` on its cells, header and field shows it: `group.property`, or `property` of no group; the group can be left out where no other property of the form has the name; beside its `group`, and in a group's table's sortings and conditions, the part after the group; in a tree's, whole.\n\n" +
                 "**Rows.** `row` is a row of `group`, beside a `property` of its group: its key, a string or a number - a `key` of the group's `rows` in `state`, a row element's `lsfusion-row` (its `lsfusion-group` the group), a `key` `getValues` answers -, a row the form has; or its objects' values, `{object: value}`, as `objectValues` give them - of an object of a custom class its id. By objects' values a call takes any row of a list group, not in a tree nor a pivot, its filters leave, though the client may not have it: the server finds it, and refuses the call where the list has none or is not shown now (hidden, or updated by hand) - in `batch`, that call alone. `changeObject` to a row the client does not have makes it current when the server answers, so it is called alone, and a property drawn as a selection is not set in it.\n\n" +
                 "**Columns.** A property grouped in columns (`COLUMNS`) has a column per key: `column` is its key - a `key` of its `columns` in `state`, the `lsfusion-column` of its cell or its column's header in a table, or of its view in a panel - or its objects' values, `{object: value}`, as `objectValues` give them; a method that takes `column` beside `property` is given one for such a property, and for no other; a sorting and a condition take `''` too, at the current objects of its column groups, as the form's `ORDERS` sorts by such a property.\n\n" +
-                "**Values** are JSON: a number, a string, `true` / `false`, an object or an array for a JSON property, `null` for none; a date or a time an ISO string, as shown (`2026-11-15`, `10:30`, `2026-11-15T10:30`) or with seconds, and milliseconds, in the form's time zone, a date and time's date its start; a `ZDATETIME` its moment too (`2026-11-15T07:30:15.250Z`, or another offset up to 18 hours); interval `from - to`. Methods answer values as the state gives them.\n\n" +
-                "**Methods of a form.**\n" + describeMethods(formMethods) + "\n\n" +
-                "**Methods of the navigator.**\n" + describeMethods(navigatorMethods),
+                "**Values** are JSON: a number, a string, `true` / `false`, an object or an array for a JSON property, `null` for none; a date or a time an ISO string, as shown (`2026-11-15`, `10:30`, `2026-11-15T10:30`) or with seconds, and milliseconds, in the form's time zone, a date and time's date its start; a `ZDATETIME` its moment too (`2026-11-15T07:30:15.250Z`, or another offset up to 18 hours); interval `from - to`. Methods answer values as the state gives them.",
             inputSchema: {
                 type: 'object',
                 properties: {
-                    method: methodSchema,
-                    args: { type: 'object', description: "The method's arguments, by their names; one in brackets may be left out." },
+                    method: methodSchema("The method to call: its name, with its arguments - one in brackets may be left out -, and what it does.\n\n" +
+                        "**Methods of a form.**\n" + describeMethods(formMethods) + "\n\n" +
+                        "**Methods of the navigator.**\n" + describeMethods(navigatorMethods)),
+                    args: { type: 'object', description: "The method's arguments, by their names." },
                     batch: {
                         type: 'array',
                         items: {
                             type: 'object',
                             properties: {
-                                method: methodSchema,
+                                method: methodSchema("A method of a form, as `method`."),
                                 args: { type: 'object', description: "Its arguments, as `args` are." }
                             },
                             required: ['method'],
                             additionalProperties: false
                         },
                         minItems: 1,
-                        description: "With `form`, in place of `method` and `args`: calls of the form's methods whose changes are sent in one request."
+                        description: "With `form`, in place of `method` and `args`: calls of the form's methods, whose changes go to the server in one request, in their order; the answer is `{}`. A call sees the earlier calls' changes as the page has them before the server answers: a row is one the form showed, or one named beside a property by its key or objects' values; one the server finds (`changeObject` to `{to}`) is not current yet. Called alone: " + aloneMethods + ". An unknown method, one called alone, or an argument unknown or left out refuses the whole batch before any call is made; a call the page refuses stops the later ones, the earlier ones' changes being sent; one the server refuses stops no other; the error names either. A failure on the server is the request's, no call named: the later calls are not made, what was made before stays done."
                     },
                     form: {
                         type: 'object',
@@ -610,7 +613,7 @@ public class WebMCP {
                             window: { type: 'string', description: "The `FORMS` window it is docked into, none without `lsfusion-form-window`." }
                         },
                         additionalProperties: false,
-                        description: "The form whose method is called, or whose state is read: the address of ONE open form by any of its `name`, `label` and `window` — failing when it names none or several —, or `{}`, the form the user is in; the page shows it in the form element's `lsfusion-form`, `lsfusion-form-label`, `lsfusion-form-window`, and the navigator's state lists it. Omitted: the navigator's method, or its state."
+                        description: "The form whose method is called or state read: the address of ONE open form by any of its `name`, `label` and `window`, or `{}`, the form the user is in; the page shows it in the form element's `lsfusion-form`, `lsfusion-form-label`, `lsfusion-form-window`, and the navigator's state lists it. Omitted: the navigator."
                     },
                     state: {
                         type: 'object',
@@ -716,7 +719,7 @@ public class WebMCP {
             changeObject: { takes: ['group', 'row', 'options'], optional: ['options'],
                 does: "Make `row` the current row of the group, the one `changeProperty` and `getValues` take when given none. Where the group's rows are a grid, not a tree's, `row` is also `{to: 'home'}` or `{to: 'end'}`, the first or the last row, and `options.selection` says what becomes of the selected rows: `start` (the default) selects none, `extend` the rows up to this one, `keep` leaves them." },
             changeProperty: { takes: ['property', 'row', 'value', 'column'], optional: ['row', 'value', 'column'],
-                does: "Set the property's value in `row` (the current row when none): `value`, `null` for none; with no `value` at all, start its change as a click does - an action is run; a value its list lacks and a change the form does not allow are refused. A property drawn as a selection (a list, buttons, a drop-down, a lookup input) takes the option's text as the page shows it (its HTML if shown so), several values an array; only options the page has are picked, of a lookup input its picked ones only. Such a property is refused in rows a list view draws, in a panel for a `row` other than the current one, and while the form does not show it. For a property grouped in columns, give its `column`: a selection's value is refused in a column the form does not show.",
+                does: "Set the property's value in `row` (the current row when none): `value`, `null` for none; with no `value` at all, start its change as a click does - an action is run; a value its list lacks and a change the form does not allow are refused. A property drawn as a selection (a list, buttons, a drop-down, a lookup input) takes the option's text as the page shows it (its HTML if shown so), several values an array; only options the page has are picked, of a lookup input its picked ones only. Such a property is refused in rows a list view draws, in a panel for a `row` other than the current one, and while the form does not show it. A selection's value is refused in a `column` the form does not show.",
                 // the controller's method takes (property, value) and (property, row, value) - no row is no argument -,
                 // the property named with its column, {property, column}, where the call gives one
                 call: function (form, controller, given, row) {
@@ -734,13 +737,13 @@ public class WebMCP {
                     return controller.getValues(given.property, given.value, options)
                             .then(function (answer) { return lookupAnswer(answer, form); });
                 },
-                does: "The values the form suggests for the property in `row` (the current row when none) by the text `value`, `''` for any; `options` `{mode, count}`: `mode` `objects` (the default), rows of the property's group found by its value - an empty answer says nothing of the options -, `values`, the property's values, `change`, what its change offers (for a `list` change); `count`, how many more than the server suggests. Refused, in every mode, for a property with `echoSymbols: true`, a password. For a property grouped in columns, give its `column`. Answers `[{displayString, rawString, key, objectValues}]`; in `objects` mode `key` and `objectValues` name, as `row`, the row of the property's group the value is of - not in a tree's group below its first. Of a group of one object of a custom class the key is the object's id, which `changeProperty` takes as a value of such an object." },
+                does: "The values the form suggests for the property in `row` (the current row when none) by the text `value`, `''` for any; `options` `{mode, count}`: `mode` `objects` (the default), rows of the property's group found by its value - an empty answer says nothing of the options -, `values`, the property's values, `change`, what its change offers (for a `list` change); `count`, how many more than the server suggests. Refused, in every mode, for a property with `echoSymbols: true`, a password. Answers `[{displayString, rawString, key, objectValues}]`; in `objects` mode `key` and `objectValues` name, as `row`, the row of the property's group the value is of - not in a tree's group below its first. Of a group of one object of a custom class the key is the object's id, which `changeProperty` takes as a value of such an object." },
             changeOrders: { takes: ['table', 'orders'],
-                does: "An array `[{property, desc}]` replaces sortings in priority order in every group, including omitted groups. It keeps sortings on properties with no integration name (NOEXTID), with one the group repeats or, in a tree, whose `group.property` is read as another group's property, which `orders` omits, even with `[]`. One `{property, desc}` changes the sorting by that property. Omit `desc` to remove it. A sorting by a property grouped in columns gives its `column` too, `{property, desc, column}`, one such changing the sorting by that property and column." },
+                does: "An array `[{property, desc}]` replaces sortings in priority order in every group, including omitted groups. Even `[]` keeps sortings `orders` omits: by a property with no integration name (NOEXTID), with one the group repeats or, in a tree, whose `group.property` is read as another group's property. One `{property, desc}` changes the sorting by that property. Omit `desc` to remove it. A sorting by a property grouped in columns is `{property, desc, column}`, one such changing the sorting by that property and column." },
             resetOrders: { takes: ['table'],
                 does: "Clear all the table's user sortings, including those omitted from `orders`." },
             changeFilters: { takes: ['table', 'conditions'],
-                does: "An array of `{property, compare, value, negation, or}` replaces the user filter conditions the view can list. `[]` clears those conditions; it keeps conditions on properties with no integration name (NOEXTID), with one the group repeats or, in a tree, whose `group.property` is read as another group's property, and on actions, which `filters` omits. Use `resetFilters` to clear them all. `compare` is `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains) or `@` (search), the property's own when left out; no `value` is \"is empty\"; `negation: true` negates; `or: true` joins it to the next by OR. One condition, not in an array, states the first on its property, keeping what it leaves out, or adds one; with no `value` it takes it off. A condition on a property grouped in columns gives its `column` too, `{property, compare, value, negation, or, column}`, one such stating the first on that property and column." },
+                does: "An array of `{property, compare, value, negation, or}` replaces the user filter conditions the view can list. `[]` clears those conditions; it keeps conditions on properties with no integration name (NOEXTID), with one the group repeats or, in a tree, whose `group.property` is read as another group's property, and on actions, which `filters` omits. `compare` is `=`, `>`, `<`, `>=`, `<=`, `!=`, `_` (contains) or `@` (search), the property's own when left out; no `value` is \"is empty\"; `negation: true` negates; `or: true` joins it to the next by OR. One condition, not in an array, states the first on its property, keeping what it leaves out, or adds one; with no `value` it takes it off. A condition on a property grouped in columns is `{property, compare, value, negation, or, column}`, one such stating the first on that property and column." },
             changeFilter: { takes: ['property', 'value', 'options'], optional: ['value', 'options'],
                 does: "The value of the filter the form has for the property, where it has one: `value`, `null` or no `value` at all to take its condition off. `options`, any of `{compare, negation, or}`, as in `changeFilters`. The filter of a property grouped in columns is on its own column, the `column` of its group's `filter` entry in `state`; a condition on another column of it is stated by `changeFilters`, which names its column." },
             addFilter: { takes: ['table'],
@@ -748,13 +751,13 @@ public class WebMCP {
             applyFilters: { takes: ['table'],
                 does: "Apply the table's conditions that wait for it." },
             resetFilters: { takes: ['table'],
-                does: "Reset the table's user filters." },
+                does: "Clear all the table's user filters, those `filters` omits too." },
             changeFilterControlsVisible: { takes: ['table', 'shown'],
                 does: "Show (`true`) or hide (`false`) the table's filter controls." },
             changeFilterGroup: { takes: ['filterGroup', 'index'], optional: ['index'],
                 does: "Select the filter group's filter by its index, from 0; `null` or no `index` for none, where the group may have none selected." },
             getStatistics: { alone: true, takes: ['group', 'type', 'property', 'column'], optional: ['property', 'column'],
-                does: "Statistics of the rows of the group's table as its filters leave them - of the marked ones, where any are - by `type`: `count`, with no `property`; `sum` of a number `property`; `all` of `property`, any class. For a property grouped in columns, give its `column` too. Answers an object of `rows`, `filled`, `checked` (TRUE, of a BOOLEAN or a TBOOLEAN), `distinct`, `mostFrequent` (the least on a tie), `mostFrequentCount`, `min`, `max`, `range` (of dates and times in ms), `sum`, `average`, `median`, `negative` (below zero) - these four of a number but a YEAR, `sum` asked alone of a YEAR too -, `minLength`, `maxLength` (of a string of a limited length): a field `null` where `type` or the property's class has none, and, with no value in any row, all but `rows`, `filled`, `checked`, `distinct`, `sum` and `negative`." },
+                does: "Statistics of the rows of the group's table as its filters leave them - of the marked ones, where any are - by `type`: `count`, with no `property`; `sum` of a number `property`; `all` of `property`, any class. Answers an object of `rows`, `filled`, `checked` (TRUE, of a BOOLEAN or a TBOOLEAN), `distinct`, `mostFrequent` (the least on a tie), `mostFrequentCount`, `min`, `max`, `range` (of dates and times in ms), `sum`, `average`, `median`, `negative` (below zero) - these four of a number but a YEAR, `sum` asked alone of a YEAR too -, `minLength`, `maxLength` (of a string of a limited length): `null` where `type` or the property's class has none, and, with no value in any row, all but `rows`, `filled`, `checked`, `distinct`, `sum` and `negative`." },
             changeManual: { takes: ['group', 'manual'],
                 does: "Turn the manual update of the group's table on (`true`), its rows read again only by `update`, or off (`false`), the server reading what it held back once the form shows the group." },
             update: { takes: ['group'],
@@ -776,7 +779,7 @@ public class WebMCP {
             expandTree: { takes: ['tree'],
                 does: "Open the tree from the current node's group down." },
             changeColumn: { takes: ['group', 'column', 'options'], optional: ['options'],
-                does: "Make `column`, a property of the group's rows named as beside `group`, the current column of its grid - the first of that name it shows that the user can move to. Of a property grouped in columns (`COLUMNS`) `column` is `{property, column}` - refused where two properties of the group carry the name: give them explicit EXTIDs -, the inner `column` as in **Columns.** `options.selection`: `start` (the default) selects it alone, `extend` the columns up to it, `keep` leaves them." },
+                does: "Make `column`, a property of the group's rows named as beside `group`, the current column of its grid - the first of that name it shows that the user can move to. Of a property grouped in columns (`COLUMNS`) `column` is `{property, column}`, refused where two properties of the group carry the name, the inner `column` as in **Columns.** `options.selection`: `start` (the default) selects it alone, `extend` the columns up to it, `keep` leaves them." },
             selectAll: { takes: ['group'],
                 does: "Select every row and every column of the group's grid." },
             copy: { alone: true, takes: ['group'],
