@@ -51,6 +51,7 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
     private final List<BaseAction<?>> sent = new ArrayList<>();
+    private final List<Supplier<Integer>> priorities = new ArrayList<>();
     private final List<AsyncCallback<ServerResponseResult>> answers = new ArrayList<>();
     private NavigatorDispatchAsync pageQueue;
     private NavigatorDispatchAsync queue;
@@ -69,6 +70,7 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
             @Override
             protected <A extends BaseAction<R>, R extends Result> void gwtExecute(A action, Supplier<Integer> priority, Object id, AsyncCallback<R> callback) {
                 sent.add(action);
+                priorities.add(priority);
                 answers.add((AsyncCallback<ServerResponseResult>) callback);
             }
         };
@@ -260,6 +262,18 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         answer(2, false, result(1)); // ... and once it has ended, all are but the one that runs
         exec("Test.after");
         assertEquals(asks + 1, ((NavigatorRequestAction<?>) sent.get(4)).lastReceivedRequestIndex);
+    }
+
+    // the requests sent while a continuation is waited for are put below it, and one sent after it is answered is not: the
+    // request that went on stayed in the queue under its continuation, and leaving it after, had a next one waited for
+    public void testNoContinuationIsWaitedForOnceAnswered() {
+        settled(exec("Test.goesOn"));
+        answer(0, true, result(1));
+        assertContinuation(1, 0, null);
+        answer(1, false, result(1));
+
+        exec("Test.next");
+        assertEquals(0, (int) priorities.get(2).get());
     }
 
     // a message shown NOWAIT - as a constraint an apply broke is - pauses no dispatching: the exec settles with what its

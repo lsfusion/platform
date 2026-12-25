@@ -244,7 +244,8 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
                 break;
 
             q.remove();
-            waitingForContinueInvocation = action.isContinueInvocation();
+            // one proceeded before is not waited for: its continuation is sent already, or waits for the user
+            waitingForContinueInvocation = !action.proceeded && action.isContinueInvocation();
             if(!waitingForContinueInvocation) // see priority function (should be synchronized with it)
                 gwtOnPriorityExecuted(q);
 
