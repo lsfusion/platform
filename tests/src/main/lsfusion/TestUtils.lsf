@@ -121,9 +121,12 @@ changePivotGroups INTERNAL 'lsfusion.tests.ChangePivotGroupsAction' (STRING, STR
 // readExcel(): each value, a formula's computed, formatted by its cell's format, as Excel formats it, in the US locale; a
 // cell that shows nothing has none
 excelText = DATA LOCAL STRING (INTEGER, INTEGER);
+// ... and the images of the sheet, each by the cell its top left corner is in
+excelImage = DATA LOCAL IMAGEFILE (INTEGER, INTEGER);
 readExcelCells INTERNAL 'lsfusion.tests.ReadExcelCellsAction' (FILE);
 readExcel (FILE file) {
     excelText(INTEGER row, INTEGER column) <- NULL;
+    excelImage(INTEGER row, INTEGER column) <- NULL;
     readExcelCells(file);
 }
 

@@ -59,9 +59,9 @@ Declare three parameters in the parent template for each subreport. The `<subrep
 
 ### Properties in columns {#columns}
 
-In a text field for a property with the [`COLUMNS` option](Properties_and_actions_block.md#options), write the field reference without an index. The platform appends the zero-based column index in the expressions of the [field copies](../paradigm/Report_design.md#columns). For example, it converts `$F{price}` to `$F{price[0]}`, `$F{price[1]}`, and so on.
+In a text field or an image for a property with the [`COLUMNS` option](Properties_and_actions_block.md#options), write the field reference without an index. The platform appends the zero-based column index in the expressions of the [element's copies](../paradigm/Report_design.md#columns). For example, it converts `$F{price}` to `$F{price[0]}`, `$F{price[1]}`, and so on.
 
-To lay out several text fields as a block, set the same `key` on their `reportElement` elements. For example, set `key="prices"` on text fields that show `$F{price.header}` and `$F{price}` in the same band.
+To lay out several text fields and images as a block, set the same `key` on their `reportElement` elements. For example, set `key="prices"` on text fields that show `$F{price.header}` and `$F{price}` in the same band.
 
 ### Additional fields {#auxiliary-fields}
 
@@ -102,6 +102,6 @@ The template can set the following JasperReports properties in the `property` el
 
 | JasperReports property | Set on | Effect |
 |---|---|---|
-| `net.sf.jasperreports.export.xls.column.width` | an element | The width of the column where the element starts, in the same units as the width of the elements. If several elements starting in one column set it, the largest value is used. The copies of a text field keep its properties, so the width applies to the columns of all of them. Which part of the text is kept still depends on the size of the element, not of the column. |
+| `net.sf.jasperreports.export.xls.column.width` | an element | The width of the column where the element starts, in the same units as the width of the elements. If several elements starting in one column set it, the largest value is used. The copies of a text field or an image keep its properties, so the width applies to the columns of all of them. Which part of the text is kept still depends on the size of the element, not of the column. |
 | `net.sf.jasperreports.print.keep.full.text` | a text field, a `staticText` or `jasperReport` | `true` writes the whole text to the cell, including the part that does not fit the element. |
-| `net.sf.jasperreports.export.xls.auto.filter` | an element | `Start` marks the cell where the element starts as the first cell of the sheet's autofilter, `End` as the last one. If several cells get the same mark, the last of them, row by row, is used: `End` on a field of the `detail` band marks its last cell, and on a text field of a property in columns, the cell of its last copy. With only one of the two marks, the autofilter covers that cell alone. |
+| `net.sf.jasperreports.export.xls.auto.filter` | an element | `Start` marks the cell where the element starts as the first cell of the sheet's autofilter, `End` as the last one. If several cells get the same mark, the last of them, row by row, is used: `End` on a field of the `detail` band marks its last cell, and on a text field or an image of a property in columns, the cell of its last copy. With only one of the two marks, the autofilter covers that cell alone. |

@@ -45,3 +45,84 @@ testPiPrinted 'A markup with an image is printed as its text' () {
     assertFalse(resultString() LIKE '%edit.png%', 'the name of the image is printed: ' + resultString());
     assertFalse(resultString() LIKE '%iVBORw%', 'the data of the photo is printed: ' + resultString());
 }
+
+// an image in COLUMNS is printed in each of the columns, as a text is: the report left it the field of the property,
+// which the fields of the columns had replaced, and failed
+
+CLASS PiView;
+piName 'Item' = DATA LOCAL STRING[20] (PiItem);
+piView = DATA LOCAL STRING[20] (PiView);
+// the images by their names, and the name of an item's image in a view
+piImage = DATA LOCAL IMAGEFILE (STRING[20]);
+piViewImage = DATA LOCAL STRING[20] (PiItem, PiView);
+piViewPhoto (PiItem i, PiView v) = piImage(piViewImage(i, v));
+
+FORM piViews 'Views'
+    OBJECTS i = PiItem, v = PiView
+    PROPERTIES(i) piName
+    PROPERTIES(i, v) COLUMNS 'view' (v) piViewPhoto HEADER piView(v), piViewImage HEADER piView(v) + ' image'
+    FILTERS piName(i), piView(v)
+    ORDERS piView(v)
+;
+
+piReadImage (STRING[20] name) {
+    readResource('images/' + name + '.png');
+    piImage(name) <- IMAGEFILE(resource());
+}
+
+// the sheet readExcel read last, row by row: each cell as its column, its text and its image, by its name in brackets
+piImageName (IMAGEFILE image) = OVERRIDE (GROUP MAX STRING[20] name IF piImage(name) = image), 'unknown' IF image;
+piRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + (CONCAT ' ', excelText(row, column), '[' + piImageName(excelImage(row, column)) + ']'),
+                                   ' | ' ORDER column;
+piSheet () = GROUP CONCAT piRow(INTEGER row), ' / ' ORDER row;
+
+testPiColumnsExported 'An image in columns is exported to Excel in each of them' () {
+    piReadImage('edit');
+    piReadImage('delete');
+    NEW i = PiItem {
+        piName(i) <- 'ball';
+        NEW v = PiView { piView(v) <- 'front'; piViewImage(i, v) <- 'edit'; }
+        NEW v = PiView { piView(v) <- 'side'; piViewImage(i, v) <- 'none'; }
+        NEW v = PiView { piView(v) <- 'top'; piViewImage(i, v) <- 'delete'; }
+    }
+    PRINT piViews XLSX TO piFile;
+    readExcel(piFile());
+
+    assertEquals(piSheet(), '0 Item | 1 front | 2 front image | 3 side | 4 side image | 5 top | 6 top image' +
+                            ' / 0 ball | 1 [edit] | 2 edit | 4 none | 5 [delete] | 6 delete', 'the columns are exported as ' + piSheet());
+}
+
+testPiNoColumnsExported 'A form with an image in columns is exported to Excel without any column' () {
+    NEW i = PiItem { piName(i) <- 'ball'; }
+    PRINT piViews XLSX TO piFile;
+    readExcel(piFile());
+
+    assertEquals(piSheet(), '0 Item / 0 ball', 'the item is exported as ' + piSheet());
+}
+
+// an image in a single column is not split: the texts split in columns of the same name are not laid over it
+CLASS PiSize;
+piSize = DATA LOCAL STRING[20] (PiSize);
+
+FORM piSizes 'Sizes'
+    OBJECTS i = PiItem, v = PiView, s = PiSize
+    PROPERTIES(i) piName
+    PROPERTIES(i, v) piViewPhoto COLUMNS 'shown' (v) HEADER piView(v)
+    PROPERTIES size = piName(i) + ' ' + piSize(s) COLUMNS 'shown' (s) HEADER piSize(s)
+    FILTERS piName(i), piView(v), piSize(s)
+    ORDERS piSize(s)
+;
+
+testPiSingleColumnExported 'An image in a single column is exported to Excel beside the texts in columns' () {
+    piReadImage('edit');
+    NEW i = PiItem {
+        piName(i) <- 'ball';
+        NEW v = PiView { piView(v) <- 'front'; piViewImage(i, v) <- 'edit'; }
+    }
+    NEW s = PiSize { piSize(s) <- 'large'; }
+    NEW s = PiSize { piSize(s) <- 'small'; }
+    PRINT piSizes XLSX TO piFile;
+    readExcel(piFile());
+
+    assertTrue(piRow(1) LIKE '0 ball | 1 [edit] | _ ball large | _ ball small', 'the item is exported as ' + piRow(1));
+}

@@ -272,6 +272,9 @@ public class ReportGenerator {
     }
     
     private String findColumnFieldName(JRExpression expr, String subreportID) {
+        if (expr == null)
+            return null;
+
         String exprText = expr.getText();
         Matcher match = fieldPattern.matcher(exprText);
         while (match.find()) {
@@ -638,7 +641,8 @@ public class ReportGenerator {
 
             Map<String, List<JRDesignElement>> elementsInGroup = new HashMap<>();
             for (JRElement element : band.getElements()) {
-                if (element instanceof JRDesignTextField) {
+                // an image that keeps its place is left out: the columns would be laid over it
+                if (element instanceof JRDesignTextField || findColumnFieldName(getExpression(element), subreportID) != null) {
                     String groupKey = element.getKey();
                     if (groupKey != null) {
                         if (!elementsInGroup.containsKey(groupKey)) {
@@ -667,6 +671,8 @@ public class ReportGenerator {
 
     // JasperReports has no common type for the elements that show the value of an expression
     private static JRExpression getExpression(JRElement element) {
+        if (element instanceof JRDesignImage)
+            return ((JRDesignImage) element).getExpression();
         return element instanceof JRDesignTextField ? ((JRDesignTextField) element).getExpression() : null;
     }
 
