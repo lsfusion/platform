@@ -74,7 +74,7 @@ The first passed file is used to automatically determine a flat file format by i
 
 - `ATTR`
 
-    A keyword that specifies that values should be read from the attributes of an element. If not specified, then reading happens from child elements. Only applicable for import from **XML**.
+    A keyword that specifies that values should be read from the attributes of an element. If not specified, then reading happens from child elements. Only applicable for import from **XML**, and not supported when importing a form: on a form, the [`ATTR`](Properties_and_actions_block.md#options) option is specified for the properties.
 
 - `separatorExpr`
 
@@ -127,7 +127,7 @@ The first passed file is used to automatically determine a flat file format by i
 
 - `memoExpr`
 
-    Expression whose value is used as the file with DBF MEMO data (external `.dbt` / `.fpt`). The value of the expression must be of a file class. Only applicable for import from **DBF**.
+    Expression whose value is used as the file with DBF MEMO data (external `.dbt` / `.fpt`). The value of the expression must be of a file class. Only applicable for import from **DBF**, and not supported when importing a form.
 
 - `actionOperator`
 
