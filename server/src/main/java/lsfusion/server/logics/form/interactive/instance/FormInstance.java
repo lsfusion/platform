@@ -2638,26 +2638,27 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             valuesMap.exclAdd(key, queryResult.mapValues(value -> value.get(key)));
     }
 
-    private void updateData(Result<ChangedData> mChangedProps, ExecutionStack stack, boolean forceLocalEvents, MList<ClientAction> resultActions) throws SQLException, SQLHandledException {
-        mChangedProps.set(mChangedProps.result.merge(session.updateExternal(this)));
+    // returns what has changed since the last call
+    private ChangedData updateData(Result<ChangedData> mChangedProps, ExecutionStack stack, boolean forceLocalEvents) throws SQLException, SQLHandledException {
+        ChangedData changedProps = session.updateExternal(this);
 
         if (dataChanged) {
             if(forceLocalEvents || !entity.getLocalAsync()) {
                 session.executeSessionEvents(BL, this, stack);
-            } else {
-                resultActions.add(new AsyncGetRemoteChangesClientAction(true));
             }
 
             updateAsyncPropertyChanges();
             ChangedData update = session.update(this);
             if(update.wasRestart) // очищаем кэш при рестарте
                 isReallyChanged.clear();
-            mChangedProps.set(mChangedProps.result.merge(update));
+            changedProps = changedProps.merge(update);
             if(forceLocalEvents || !entity.getLocalAsync()) {
                 dataChanged = false;
             }
         }
 
+        mChangedProps.set(mChangedProps.result.merge(changedProps));
+        return changedProps;
     }
 
     public FormChanges getChanges(ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
@@ -2675,15 +2676,14 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         QueryEnvironment queryEnv = getQueryEnv();
 
-        // если изменились данные, применяем изменения
-        Result<ChangedData> mChangedProps = new Result<>(ChangedData.EMPTY);  // так как могут еще измениться свойства созданные при помощи операторов форм
-        updateData(mChangedProps, stack, forceLocalEvents, resultActions);
-
+        Result<ChangedData> mChangedProps = new Result<>(ChangedData.EMPTY);
         MSet<PropertyDrawInstance> mChangedDrawProps = SetFact.mSet();
 
-        fillChangedObjects(result, stack, queryEnv, mChangedProps, mChangedDrawProps);
+        fillChangedObjects(result, stack, queryEnv, mChangedProps, mChangedDrawProps, forceLocalEvents);
 
-        updateData(mChangedProps, stack, forceLocalEvents, resultActions); // повторная проверка для VIEW свойств
+        updateData(mChangedProps, stack, forceLocalEvents); // повторная проверка для VIEW свойств
+        if (dataChanged) // the local events of a LOCALASYNC form are left for a request of their own
+            resultActions.add(new AsyncGetRemoteChangesClientAction(true));
 
         fillChangedDrawProps(context, result, mChangedDrawProps.immutable().merge(forcePropertyDrawUpdates), mChangedProps.result);
         
@@ -2731,8 +2731,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     @StackMessage("{message.getting.changed.objects}")
-    public void fillChangedObjects(MFormChanges result, ExecutionStack stack, QueryEnvironment queryEnv, Result<ChangedData> changeProps, MSet<PropertyDrawInstance> mChangedDrawProps) throws SQLException, SQLHandledException {
-        updateContainersShowIfs(GroupObjectEntity.NULL, changeProps.result);
+    public void fillChangedObjects(MFormChanges result, ExecutionStack stack, QueryEnvironment queryEnv, Result<ChangedData> changeProps, MSet<PropertyDrawInstance> mChangedDrawProps, boolean forceLocalEvents) throws SQLException, SQLHandledException {
+        updateContainersShowIfs(GroupObjectEntity.NULL, updateData(changeProps, stack, forceLocalEvents), refresh);
 
         GroupObjectValue updateGroupObject = null; // так как текущий groupObject идет относительно treeGroup, а не group
         for (GroupObjectInstance group : getOrderGroups()) {
@@ -2750,11 +2750,11 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                         fireOnUpdateKeys(stack, updatedGroup, GroupObjectEventObject.Type.SELECT); // no dedup with the fire from updateKeys - one gesture may give two events, and a handler of a change event has to be idempotent anyway
 
                     if (updatedGroup != group)
-                        updateContainersShowIfs(updatedGroup.entity, changeProps.result);
+                        updateContainersShowIfs(updatedGroup.entity, changeProps.result, refresh);
                 }
 
                 if (updateGroupObject == null || updateGroupObject.group != group)
-                    updateContainersShowIfs(group.entity, changeProps.result);
+                    updateContainersShowIfs(group.entity, changeProps.result, refresh);
             } catch (EmptyStackException e) {
                 systemLogger.error("OBJECTS : " + group + " FORM " + entity.toString());
                 throw Throwables.propagate(e);
@@ -2917,7 +2917,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return true;
     }
 
-    private void updateContainersShowIfs(GroupObjectEntity updatedGroup, ChangedData changedProps) throws SQLException, SQLHandledException {
+    private void updateContainersShowIfs(GroupObjectEntity updatedGroup, ChangedData changedProps, boolean refresh) throws SQLException, SQLHandledException {
         ImSet<ComponentView> components = entity.getPropertyComponentShowIfs().get(updatedGroup);
         if(components == null)
             components = SetFact.EMPTY();
