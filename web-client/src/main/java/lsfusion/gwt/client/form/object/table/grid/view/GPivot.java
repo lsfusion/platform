@@ -161,15 +161,19 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
                 GGroupObjectValue fullKey = key != null ? GGroupObjectValue.getFullKey(key, columnKey) : GGroupObjectValue.EMPTY;
 
                 pushValue(rowValues, propValues, fullKey, renderType, renderer, patternValues);
-                // until the group mode first changes the group is pending, and the order has no values yet; they go by
-                // the order's type, since checkLastValue compares them by < and >, which would take 10 before 9 as text
-                for (int j = 0; j < property.lastReaders.size(); j++) {
-                    PValue lastValue = attributes.get(property.lastReaders.get(j), fullKey);
-                    rowValues.push(lastValue != null ? convertToJSValue(property.lastReaders.get(j).type, null, false, lastValue) : null);
-                }
+                pushOrders(rowValues, property.lastReaders, fullKey);
             }
         }
         return rowValues;
+    }
+
+    // until the group mode first changes the group is pending, and an order has no values yet; they go by the order's
+    // type, since they are compared by < and >, which would take 10 before 9 as text
+    private void pushOrders(JsArrayMixed values, ArrayList<GOrderReader> readers, GGroupObjectValue fullKey) {
+        for (GOrderReader reader : readers) {
+            PValue value = attributes.get(reader, fullKey);
+            values.push(value != null ? convertToJSValue(reader.type, null, false, value) : null);
+        }
     }
 
     private JsArrayMixed getCaptions(NativeStringMap<Column> columnMap, Aggregator aggregator, List<String> aggrCaptions, JsArrayString systemCaptions) {

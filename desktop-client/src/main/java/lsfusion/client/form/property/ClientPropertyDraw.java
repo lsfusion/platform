@@ -717,9 +717,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         }
 
         aggrFunc = pool.readString(inStream);
-        int size = inStream.readInt();
-        for (int i = 0; i < size; i++)
-            lastReaders.add(new OrderReader(i, inStream.readBoolean() ? ClientTypeSerializer.deserializeClientType(inStream) : null));
+        deserializeOrders(inStream, PropertyReadType.LAST, lastReaders);
         lastAggrDesc = inStream.readBoolean();
 
         quickFilterProperty = pool.deserializeObject(inStream);
@@ -1042,12 +1040,20 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         }
     }
 
+    private void deserializeOrders(DataInputStream inStream, byte readType, List<OrderReader> readers) throws IOException {
+        int size = inStream.readInt();
+        for (int i = 0; i < size; i++)
+            readers.add(new OrderReader(readType, i, inStream.readBoolean() ? ClientTypeSerializer.deserializeClientType(inStream) : null));
+    }
+
     public class OrderReader implements ClientPropertyReader {
 
+        private final byte readType;
         public final int index;
         public final ClientType type; // of the order, not of the property
 
-        public OrderReader(int index, ClientType type) {
+        public OrderReader(byte readType, int index, ClientType type) {
+            this.readType = readType;
             this.index = index;
             this.type = type;
         }
@@ -1065,7 +1071,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         }
 
         public byte getType() {
-            return PropertyReadType.LAST;
+            return readType;
         }
     }
 

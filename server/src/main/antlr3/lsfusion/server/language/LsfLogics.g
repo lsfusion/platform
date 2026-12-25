@@ -890,9 +890,8 @@ propertyGroupType returns [PropertyGroupType type]
 	: 	('SUM' {$type = PropertyGroupType.SUM;} | 'MAX' {$type = PropertyGroupType.MAX;} | 'MIN' {$type = PropertyGroupType.MIN;})
 	;
 
-propertyLastAggr returns [List<PropertyObjectEntity> properties = new ArrayList<>(), Boolean desc = false]
-	: 	'LAST'
-	    ('DESC' { $desc = true; } )?
+propertyPivotOrders returns [List<PropertyObjectEntity> properties = new ArrayList<>(), Boolean desc = false]
+	: 	('DESC' { $desc = true; } )?
 	    '('
         prop=formPropertyObject { $properties.add($prop.property); }
         (',' prop=formPropertyObject { $properties.add($prop.property); })*
@@ -1140,7 +1139,7 @@ formPropertyOptionsList returns [FormPropertyOptions options]
 		|	selectView=propertySelectView { $options.setSelect($selectView.select); }
 		|	'NOCUSTOM' { $options.setCustom(Custom.NOCUSTOM); }
 		|	'PIVOT' pgt=propertyGroupType { $options.setAggrFunc($pgt.type); }
-		|	'PIVOT' pla=propertyLastAggr { $options.setLastAggr($pla.properties, $pla.desc); }
+		|	'PIVOT' 'LAST' pla=propertyPivotOrders { $options.setLastAggr($pla.properties, $pla.desc); }
 		|	'PIVOT' pf=propertyFormula { $options.setFormula($pf.formula, $pf.operands); }
 		|	'DRAW' toDraw=formGroupObjectEntity { $options.setToDraw($toDraw.groupObject); }
 		|   pl=formPropertyDrawRelativePosition { $options.setLocation($pl.location, $pl.propText); }

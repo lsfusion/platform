@@ -9,8 +9,8 @@ public class GOrderReader extends GExtraPropertyReader {
     public GOrderReader() {
     }
 
-    public GOrderReader(int readerID, int index, int groupObjectID, GType type) {
-        super(readerID, groupObjectID, "LAST_" + index); // one of the property's orders: a reader, and a name, of its own
+    public GOrderReader(int readerID, String prefix, int index, int groupObjectID, GType type) {
+        super(readerID, groupObjectID, prefix + "_" + index); // one of the property's orders: a reader, and a name, of its own
         this.type = type;
     }
 }

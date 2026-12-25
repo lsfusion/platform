@@ -750,15 +750,7 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
 
         Object aggrFunc = entity.getAggrFunc();
         pool.writeString(outStream, aggrFunc != null ? aggrFunc.toString() : null);
-        ImList<PropertyObjectEntity> lastAggrColumns = entity.getLastAggrColumns();
-        outStream.writeInt(lastAggrColumns.size());
-        for (PropertyObjectEntity<?> lastAggrColumn : lastAggrColumns) {
-            Type lastAggrType = lastAggrColumn.getType();
-            outStream.writeBoolean(lastAggrType != null);
-            if (lastAggrType != null)
-                TypeSerializer.serializeType(outStream, lastAggrType);
-        }
-        outStream.writeBoolean(entity.isLastAggrDesc());
+        serializeOrders(outStream, entity.getLastAggrColumns(), entity.isLastAggrDesc());
 
         PropertyDrawEntity quickFilterProperty = entity.getQuickFilterProperty();
         pool.serializeObject(outStream, quickFilterProperty != null ? pool.context.view.get(quickFilterProperty) : null);
@@ -851,6 +843,17 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
         outStream.writeBoolean(entity.getActiveProperty() != null);
         outStream.writeBoolean(entity.getColumnProp(ColumnProp.SELECT) != null);
         outStream.writeBoolean(entity.getPropertyExtra(PropertyDrawExtraType.FOOTER) != null);
+    }
+
+    private static void serializeOrders(DataOutputStream outStream, ImList<PropertyObjectEntity> orders, boolean desc) throws IOException {
+        outStream.writeInt(orders.size());
+        for (PropertyObjectEntity<?> order : orders) {
+            Type type = order.getType();
+            outStream.writeBoolean(type != null);
+            if (type != null)
+                TypeSerializer.serializeType(outStream, type);
+        }
+        outStream.writeBoolean(desc);
     }
 
     public Boolean getChangeOnSingleClick(FormInstanceContext context) {

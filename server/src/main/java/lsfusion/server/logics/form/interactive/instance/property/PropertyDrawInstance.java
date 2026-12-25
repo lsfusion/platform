@@ -29,6 +29,7 @@ import lsfusion.server.logics.form.interactive.property.AsyncMode;
 import lsfusion.server.logics.form.struct.action.ActionObjectEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawExtraType;
+import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.logics.property.value.NullValueProperty;
 import lsfusion.server.physics.admin.Settings;
@@ -291,7 +292,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         changeKeyReader = new ExtraReaderInstance(PropertyDrawExtraType.CHANGEKEY, propertyChangeKey);
         changeMouseReader = new ExtraReaderInstance(PropertyDrawExtraType.CHANGEMOUSE, propertyChangeMouse);
         defaultValueReader = new ExtraReaderInstance(PropertyDrawExtraType.DEFAULTVALUE, propertyDefaultValue);
-        aggrLastReaders = SetFact.toOrderExclSet(propertiesAggrLast.size(), OrderReaderInstance::new);
+        aggrLastReaders = SetFact.toOrderExclSet(propertiesAggrLast.size(), i -> new OrderReaderInstance(PropertyReadType.LAST, i, entity.getLastAggrColumns().get(i), propertiesAggrLast.get(i)));
     }
 
     // the value of a property the group's PIVOT draws - its values, not its cells (RendererType.PIVOT) -, the cell of any
@@ -480,15 +481,21 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
     }
 
     public class OrderReaderInstance implements AggrReaderInstance {
+        private final byte typeID;
         public final int index;
+        private final PropertyObjectEntity<?> order;
+        private final PropertyObjectInstance<?> property;
 
-        public OrderReaderInstance(int index) {
+        public OrderReaderInstance(byte typeID, int index, PropertyObjectEntity<?> order, PropertyObjectInstance<?> property) {
+            this.typeID = typeID;
             this.index = index;
+            this.order = order;
+            this.property = property;
         }
 
         @Override
         public PropertyObjectInstance getReaderProperty() {
-            return propertiesAggrLast.get(index);
+            return property;
         }
 
         @Override
@@ -498,7 +505,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
 
         @Override
         public byte getTypeID() {
-            return PropertyReadType.LAST;
+            return typeID;
         }
 
         @Override
@@ -508,7 +515,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
 
         @Override
         public Object getProfiledObject() {
-            return entity.getLastAggrColumns().get(index);
+            return order;
         }
 
         @Override

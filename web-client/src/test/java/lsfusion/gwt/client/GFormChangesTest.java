@@ -195,7 +195,7 @@ public class GFormChangesTest extends GWTTestCase {
     // the last values of two orders of one property - a pivot's LAST aggregation over two orders - are two readers'
     public void testTheLastValuesOfTwoOrdersOfAPropertyAreKeptApart() {
         setUpForm();
-        price.lastReaders = new ArrayList<>(Arrays.asList(new GOrderReader(21, 0, 10, null), new GOrderReader(21, 1, 10, null)));
+        price.lastReaders = new ArrayList<>(Arrays.asList(new GOrderReader(21, "LAST", 0, 10, null), new GOrderReader(21, "LAST", 1, 10, null)));
         GFormChangesDTO dto = noChanges();
         dto.properties = new GPropertyReaderDTO[] {new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 0),
                                                    new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 1)};

@@ -428,9 +428,7 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
 
         propertyDraw.aggrFunc = clientPropertyDraw.aggrFunc;
         propertyDraw.lastAggrDesc = clientPropertyDraw.lastAggrDesc;
-        propertyDraw.lastReaders = new ArrayList<>();
-        for(ClientPropertyDraw.OrderReader lastReader : clientPropertyDraw.lastReaders)
-            propertyDraw.lastReaders.add(convertOrderReader(lastReader));
+        propertyDraw.lastReaders = convertOrderReaders(clientPropertyDraw.lastReaders, "LAST");
 
         propertyDraw.quickFilterProperty = convertOrCast(clientPropertyDraw.quickFilterProperty);
 
@@ -510,8 +508,11 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         return reader == null ? null : new GReadOnlyReader(reader.getID(), reader.getGroupObject() != null ? reader.getGroupObject().ID : -1);
     }
 
-    public GOrderReader convertOrderReader(ClientPropertyDraw.OrderReader reader) {
-        return reader == null ? null : new GOrderReader(reader.getID(), reader.index, reader.getGroupObject() != null ? reader.getGroupObject().ID : -1, typeConverter.convertOrCast(reader.type));
+    public ArrayList<GOrderReader> convertOrderReaders(List<ClientPropertyDraw.OrderReader> readers, String prefix) {
+        ArrayList<GOrderReader> result = new ArrayList<>();
+        for (ClientPropertyDraw.OrderReader reader : readers)
+            result.add(new GOrderReader(reader.getID(), prefix, reader.index, reader.getGroupObject() != null ? reader.getGroupObject().ID : -1, typeConverter.convertOrCast(reader.type)));
+        return result;
     }
 
     public GGridElementClassReader convertGridElementClassReader(ClientPropertyDraw.GridElementClassReader reader) {
