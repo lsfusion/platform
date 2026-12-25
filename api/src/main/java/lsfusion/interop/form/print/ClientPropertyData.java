@@ -9,6 +9,7 @@ import java.util.*;
 
 import static lsfusion.interop.form.print.ReportConstants.beginIndexMarker;
 import static lsfusion.interop.form.print.ReportConstants.endIndexMarker;
+import static lsfusion.interop.form.print.ReportConstants.removeIndexMarkerIfExists;
 
 public class ClientPropertyData {
 
@@ -111,21 +112,23 @@ public class ClientPropertyData {
         return columns;
     }
 
-    public Object getFieldValue(Map<Integer, Object> currentKeyRow, String fieldName) {
+    // the objects of the field's column, null if the row has no such column
+    public Map<Integer, Object> getColumnRow(Map<Integer, Object> currentKeyRow, String fieldName) {
         int columnIndex = 0;
-        if (fieldName.endsWith(endIndexMarker)) { // group columns
-            int markerPos = fieldName.substring(0, fieldName.length() - endIndexMarker.length()).lastIndexOf(beginIndexMarker);
-
-            columnIndex = Integer.parseInt(fieldName.substring(markerPos + beginIndexMarker.length(), fieldName.length() - endIndexMarker.length()));
-            fieldName = fieldName.substring(0, markerPos);
-        }
+        if (fieldName.endsWith(endIndexMarker)) // group columns
+            columnIndex = Integer.parseInt(fieldName.substring(fieldName.lastIndexOf(beginIndexMarker) + beginIndexMarker.length(), fieldName.length() - endIndexMarker.length()));
 
         List<Map<Integer, Object>> columns = getColumns(fieldName, currentKeyRow);
-        if(columnIndex >= columns.size())
+        return columnIndex < columns.size() ? columns.get(columnIndex) : null;
+    }
+
+    public Object getFieldValue(Map<Integer, Object> currentKeyRow, String fieldName) {
+        Map<Integer, Object> columnRow = getColumnRow(currentKeyRow, fieldName);
+        if(columnRow == null)
             return null;
-        Map<Integer, Object> columnRow = columns.get(columnIndex);
         currentKeyRow = BaseUtils.override(currentKeyRow, columnRow); // override because group columns can contain this group 
 
+        fieldName = removeIndexMarkerIfExists(fieldName);
         Map<Map<Integer, Object>, Object> fieldData = data.get(fieldName);
         if(fieldData == null) // unknown field
             return null;

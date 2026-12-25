@@ -25,7 +25,7 @@ public class ReportConstants {
     }
     
     public static String removeIndexMarkerIfExists(String name) {
-        if (name.matches(".*\\[\\d+]$")) {
+        if (name.endsWith(endIndexMarker) && name.matches(".*\\[\\d+]$")) { // the end first, for speed: the name of every value a report reads comes here
             return name.substring(0, name.lastIndexOf('['));
         }
         return name;
