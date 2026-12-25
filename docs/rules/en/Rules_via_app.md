@@ -43,9 +43,7 @@ title: 'Rules: running application'
 
 ## Client actions over `/mcp`
 
-[Client actions](../brief/Brief_via_app.md) in a call over `/mcp` have no client to run on; on the page the user's own client runs them directly, and delivery is left for the rare case of another tab or client.
-
-1. To show something to a user or open a form for them from a call over `/mcp`, the assistant MUST deliver the action to that user's connection with [`NEWEXECUTOR ... CLIENT`](../language/NEWEXECUTOR_operator.md) and a nested plain `NEWTHREAD`: in the call itself a `MESSAGE` only returns to the caller, and a form cannot open. Before delivering, it MUST establish which user and which of the user's connections are meant. It MUST NOT assume the delivered action shares an open form's session: it runs in a separate navigator session, which matters when the task depends on an open form's pending changes.
+1. To show something to a user or open a form for them from a call over `/mcp`, the assistant MUST [deliver the action](../brief/Brief_via_app.md) to that user's connection with [`NEWEXECUTOR ... CLIENT`](../language/NEWEXECUTOR_operator.md) and a nested plain `NEWTHREAD`: in the call itself a `MESSAGE` only returns to the caller, and a form cannot open. Before delivering, it MUST establish which user and which of the user's connections are meant. It MUST NOT assume the delivered action shares an open form's session: it runs in a separate navigator session, which matters when the task depends on an open form's pending changes.
 
 2. The assistant MUST NOT substitute [`NEWTHREAD ... CLIENT`](../language/NEWTHREAD_operator.md) with a local property for that delivery: it only records a notification id. It MUST NOT treat a returning `NOWAIT` delivery as proof that the action has completed.
 
