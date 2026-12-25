@@ -71,7 +71,7 @@ When building JSON from a form, the `OBJECTS` block fixes form objects to given 
 
 - `columnId1, ..., columnIdN`
 
-    A list of column IDs in the resulting JSON into which data from the corresponding property will be written. Each list element is either [a simple ID](IDs.md#id) or a [string literal](Literals.md#strliteral). If no ID is specified, it is considered equal to `expr<column number>` by default.
+    A list of column IDs in the resulting JSON into which data from the corresponding property will be written. Each list element is either [a simple ID](IDs.md#id) or a [string literal](Literals.md#strliteral). If no ID is specified, the ID is the name of the property or action if the expression is a named one all of whose arguments are parameters, `obj<parameter number>` if it is a parameter (the parameters used in the columns, `WHERE` and `ORDER` are numbered from 1, those of the context first), otherwise `expr<column number>` (numbered from 1 too). The only column gets the ID `value` instead of `obj<parameter number>` or `expr<column number>`.
 
 - `whereExpr`
 

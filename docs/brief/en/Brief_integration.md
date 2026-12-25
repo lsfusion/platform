@@ -153,10 +153,10 @@ exportSku (Store store) {
 
 - The format, if not specified, is **JSON**.
 - `WHERE`, if not specified, is the disjunction of all exported properties: the exported object sets are those for which at least one of them is not `NULL`.
-- Column names, if not set, are `expr1`, ..., `exprN` by the position of the expression in the list.
+- A column name, if not set, is the name of the property or action for a named one all of whose arguments are parameters, `obj<N>` by the number of the parameter for a parameter, otherwise `expr<N>` by the position of the expression in the list. The only column is named `value` instead of `obj<N>` or `expr<N>`.
 - A `NULL` value is omitted from the record in **JSON** and **XML** (the key or the element is absent) and is written as an empty cell in the flat formats. The record itself remains while the `WHERE` condition holds.
 - `ORDER` takes arbitrary expressions: an expression that is not among the exported ones is added to the internal query as a hidden column and does not appear in the result.
-- Exporting a single value without a column name gives the value itself in **JSON**, not an object with a field.
+- The only column named `value` gives the value itself in **JSON**, not an object with a field.
 
 ## Integration
 

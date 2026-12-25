@@ -205,7 +205,7 @@ Data is exported with the [`EXPORT` operator](../language/EXPORT_operator.md).
 
 2. The `WHERE` condition SHOULD be stated explicitly. Without it the condition is the disjunction of all exported properties, so the export includes every object set with at least one field filled — which almost never matches the intended set of rows.
 
-3. Column identifiers SHOULD be given explicitly (`columnId = expr`). The default `expr1`, ..., `exprN` ties the field names in the external format to the order of the expressions, so inserting a column in the middle of the list silently changes the export contract.
+3. Column identifiers SHOULD be given explicitly (`columnId = expr`). The default `expr<N>` of an expression with no name ties the field name in the external format to the position of the expression in the list, so inserting a column in the middle of the list silently changes the export contract.
 
 4. `ORDER` SHOULD be stated explicitly whenever the receiving side depends on the row order. Its expressions are arbitrary and need not be among the exported ones — a sorting expression is added to the internal query as a hidden column and does not reach the result — so a column SHOULD be added to the export only when the recipient needs it, not merely in order to sort by it.
 

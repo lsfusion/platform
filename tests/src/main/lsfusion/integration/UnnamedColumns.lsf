@@ -2,10 +2,55 @@ MODULE UnnamedColumns;
 
 REQUIRE TestUtils, Utils;
 
+// a column EXPORT ... FROM and JSON FROM get no ID for, of an expression that has no name itself, is named by its number :
+// it was named by a number of the platform's own, which another version changed
+
 ucA = DATA LOCAL STRING (INTEGER);
 ucB = DATA LOCAL STRING (INTEGER, INTEGER);
 
 ucExported () = STRING(JSON(exportFile()));
+
+testUcExportJson 'EXPORT JSON names a column with no ID by its number' () {
+    ucA(1) <- 'x';
+    EXPORT JSON FROM ucA(INTEGER i), ucA(i) + '!', last = ucA(i) + '.', ucA(i) + '?' WHERE ucA(i) ORDER ucA(i) + '-';
+    assertEquals(ucExported(), '[\{"ucA": "x", "last": "x.", "expr2": "x!", "expr4": "x?"\}]', 'exported ' + ucExported());
+}
+
+testUcExportCsv 'EXPORT CSV names a column with no ID by its number' () {
+    ucA(1) <- 'x';
+    EXPORT CSV HEADER FROM ucA(INTEGER i), ucA(i) + '!', last = ucA(i) + '.', ucA(i) + '?' WHERE ucA(i);
+    assertEquals(TEXT(exportFile()), 'ucA;expr2;last;expr4\r\nx;x!;x.;x?\r\n', 'exported ' + TEXT(exportFile()));
+}
+
+testUcJson 'JSON FROM names a column with no ID by its number' () {
+    ucA(1) <- 'x';
+    LOCAL json = STRING ();
+    json() <- STRING(JSON FROM ucA(1), ucA(1) + '!');
+    assertEquals(json(), '\{"expr1": "x", "expr2": "x!"\}', 'built ' + json());
+}
+
+ucOnlyColumn (INTEGER i, INTEGER j) {
+    EXPORT JSON FROM ucB(j, i);
+}
+
+testUcArgumentsOrder 'A named property names its column whatever the order of its arguments is' () {
+    ucA(1) <- 'x';
+    ucB(2, 1) <- 'y';
+    EXPORT JSON FROM a = ucA(INTEGER i), ucB(INTEGER j, i), ucB(j, i) + '!' WHERE ucB(j, i);
+    assertEquals(ucExported(), '[\{"a": "x", "ucB": "y", "expr3": "y!"\}]', 'exported ' + ucExported());
+    ucOnlyColumn(1, 2);
+    assertEquals(ucExported(), '\{"ucB": "y"\}', 'exported ' + ucExported());
+    ucB(3, 3) <- 'z';
+    EXPORT JSON FROM ucB(INTEGER i, i) WHERE i = 3;
+    assertEquals(ucExported(), '[\{"ucB": "z"\}]', 'exported ' + ucExported());
+}
+
+ucAnswer () { RETURN 42; }
+
+testUcOnlyAction 'An action called for its result names its column when it is the only one too' () {
+    EXPORT JSON FROM ucAnswer();
+    assertEquals(ucExported(), '\{"ucAnswer": 42\}', 'exported ' + ucExported());
+}
 
 // the parameters of the context are numbered first, wherever they are in the list
 ucContextParameter (INTEGER i) {

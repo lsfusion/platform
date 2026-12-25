@@ -807,3 +807,23 @@ What an upgrading application can notice, with no error:
 
 There is no setting to go back. An action that needs the rows of before writes them to a local
 property before the change. A handler runs after the change and has no way to read them.
+
+### `EXPORT ... FROM` and `JSON FROM` name a column with no ID by its number or its property
+
+Among several columns, one with no ID and an expression with no name was named by an internal number
+of the platform, such as `propertyDraw8101`, which any change of the application could change. It is
+named `expr<column number>` now, as [`EXPORT`](docs/language/en/EXPORT_operator.md) says.
+
+The only column has the name of its property now whatever the order of the arguments is. With the
+arguments repeated or not in the order of the parameters it was `value`, which JSON, and XML without
+`ATTR`, write with no name:
+
+```
+exportPrice (Sku s, Store st) { EXPORT JSON FROM price(st, s); }
+
+{"price": 5}        now, as price(s, st) gave before
+5                   before
+```
+
+What reads such a file by the old name, or takes the value itself, finds neither. To have the value
+itself as before, name the column: `EXPORT JSON FROM value = price(st, s)`.

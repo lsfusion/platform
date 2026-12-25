@@ -85,7 +85,9 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
                 ImRevMap<M, ObjectEntity> addMapping = mapProperty.mapping.join(mapObjects);
                 propertyDraw = addPropertyDraw(addProperty, propUsage.inherited, propUsage.listInterfaces, addMapping, version);
                 addObjects = addMapping.valuesSet();
-                isNamed = addProperty.isNamed();
+                isNamed = propertyDraw.getInheritedProperty().isNamed();
+                if(!isNamed)
+                    propertyDraw.setSID("expr" + (i + 1));
             } else {
                 ObjectEntity object = mapObjects.get((P)property);
                 propertyDraw = addValuePropertyDraw(LM, object, version);

@@ -14,7 +14,7 @@ Similar to the other [set operations](Set_operations.md), the condition must be 
 It should be noted that data export is a special case of (syntactic sugar for) [form export](In_a_structured_view_EXPORT_IMPORT.md), in which the exported form is created automatically, named `export` and consists of:
 
 -   one [object group](Form_structure.md#objects) named `value` whose objects correspond to exported property parameters (not created if all exported property parameters are fixed values).
--   exported properties. The [built-in](Groups_of_properties_and_actions.md#builtin) `System.private` group is used as the [property group](Form_structure.md#propertygroup) for the created properties on the form, and the created object group is used as the [display group](Form_structure.md#drawgroup). If there is only one exported property and it does not have a name, the corresponding property on the form is created with the name `value`.
+-   exported properties. The [built-in](Groups_of_properties_and_actions.md#builtin) `System.private` group is used as the [property group](Form_structure.md#propertygroup) for the created properties on the form, and the created object group is used as the [display group](Form_structure.md#drawgroup). If there is only one exported property and it does not have a name, the corresponding property on the form is created with the name `value`. If there are several, a property without a name is created with the name `expr<number of the property in the list>`, or `obj<number of the parameter>` if it is just a parameter.
 -   a filter equal to the defined condition.
 -   defined orders.
 
