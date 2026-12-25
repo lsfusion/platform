@@ -12,7 +12,7 @@ public abstract class PausableInvocation<T, E extends Exception> implements Call
     protected final String sid;
     private final ExecutorService invocationsExecutor;
 
-    private InvocationResult invocationResult;
+    private volatile InvocationResult invocationResult;
     private Future<?> invocationFuture;
     
     //т.к. это просто вспомогательный объект, то достаточно одного статического
@@ -29,6 +29,10 @@ public abstract class PausableInvocation<T, E extends Exception> implements Call
 
     public String getSID() {
         return sid;
+    }
+
+    public final boolean isPaused() {
+        return invocationResult == InvocationResult.PAUSED;
     }
 
     // should be called from the remote call (main) thread

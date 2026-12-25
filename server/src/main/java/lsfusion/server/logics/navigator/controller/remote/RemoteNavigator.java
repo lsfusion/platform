@@ -668,7 +668,9 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
 
     @Override
     protected ServerResponse prepareResponse(long requestIndex, List<ClientAction> pendingActions, ExecutionStack stack, boolean forceLocalEvents, boolean paused) {
-        if (!paused && getInvocationsCount() <= 1)
+        // the last of those running at once brings the changes: one that waits for the user may do so for as long as a form
+        // it opened is open, and brings what is changed by then once it goes on
+        if (!paused && getRunningInvocationsCount() <= 1)
             pendingActions.add(0, getNavigatorChangesAction());
 
         // the code is read as the connection is initialized, when there is no answer to put a message into yet. An answer

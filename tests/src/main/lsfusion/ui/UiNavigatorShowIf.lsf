@@ -18,7 +18,16 @@ uiNsShow () {
     APPLY;
 }
 
+// an action that waits for the form it opens, of the root window
+FORM uiNsWaiting 'Waited for'
+    PROPERTIES() uiNsOn
+;
+uiNsWait 'Wait for a form' () {
+    SHOW uiNsWaiting DOCKED WAIT;
+}
+
 NAVIGATOR {
+    NEW uiNsWait;
     NEW FOLDER uiNs 'UI navigator SHOWIF' WINDOW toolbar SHOWIF uiNsOn() {
         NEW uiNsHide;
     }

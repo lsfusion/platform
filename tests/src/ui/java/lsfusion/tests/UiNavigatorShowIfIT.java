@@ -30,4 +30,19 @@ public class UiNavigatorShowIfIT extends UiTest {
         assertThat(hide).hasCount(0);
         assertEquals(false, shown(toolbar)); // set in the same update that took the buttons away
     }
+
+    // the navigator is told what an action changed in it though another one waits for the form it has opened: the folder
+    // stayed till that form was closed
+    @Test
+    public void aFolderIsHiddenWhileAnotherActionWaits() throws Exception {
+        exec("UiNavigatorShowIf.uiNsShow");
+        page.reload();
+        Locator waited = page.locator("[lsfusion-form='UiNavigatorShowIf.uiNsWaiting']");
+        page.locator("[lsfusion-container='UiNavigatorShowIf.uiNsWait']").click();
+        assertThat(waited).isVisible();
+
+        open("UiNavigatorShowIf.uiNs", page.locator("[lsfusion-container='UiNavigatorShowIf.uiNsHide']"));
+        assertThat(page.locator("[lsfusion-container='UiNavigatorShowIf.uiNs']")).hasCount(0);
+        assertThat(waited).isVisible();
+    }
 }

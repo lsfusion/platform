@@ -89,6 +89,13 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         return currentInvocations.size();
     }
 
+    // ... without those that wait for the client
+    protected long getRunningInvocationsCount() {
+        synchronized (currentInvocations) {
+            return currentInvocations.values().stream().filter(invocation -> !invocation.isPaused()).count();
+        }
+    }
+
     private final Map<Long, RemotePausableInvocation> currentInvocations = Collections.synchronizedMap(new HashMap<>());
 
     private RemotePausableInvocation getInvocation(long requestIndex) {
