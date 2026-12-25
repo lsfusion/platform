@@ -845,6 +845,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("value of class '%s' is not comparable with value of class '%s'", leftClassName, rightClassName));
     }
 
+    public void emitClassificationClassCompatibilityError(ScriptParser parser, String valueClassName, String checkClassName) throws SemanticErrorException {
+        emitSimpleError(parser, format("value of class '%s' is never of class '%s': AS and IS only check the class of a value, className(expr) converts it to a built-in one", valueClassName, checkClassName));
+    }
+
     public void emitUseNullInsteadOfFalseError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "use NULL instead of FALSE");
     }

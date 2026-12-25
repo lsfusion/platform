@@ -278,6 +278,22 @@ property, and the setting lets the start skip dropping the column of the removed
 the rename has already taken away. Later starts need no setting. There is no setting to switch the
 check off.
 
+### `AS` or `IS` with a class the value is never of is now reported at startup
+
+`AS` and `IS` check the class of a value and do not convert it, so `createdAt(o) AS DATE` for a
+`DATETIME` property never gave a date. Only a property that could have no other value than such an
+`AS` was rejected, as always `NULL`; an `IS`, or an `AS` in a condition, used to load. With a value
+of a built-in class read from a table it failed with an internal error, and with a constant (`10 IS
+DATE`) it was `NULL`: an `IF` took its `ELSE` branch. Such a check is now rejected when the logic
+loads: `value of class 'DATETIME' is never of class 'DATE': AS and IS only check the class of a
+value, className(expr) converts it to a built-in one`. So is a check of an object of a user class
+for a built-in class, and the other way round.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup.
+The fix is to convert the value, `DATE(createdAt(o))`, or to remove the check and leave what it gave,
+the `ELSE` branch. A check of an expression on a parameter with no class and the code of a metacode are
+not reported. There is no setting to switch the check off.
+
 ### An `ORDER` or `FILTER` item naming no property of the form is now rejected
 
 An `ORDER` or `FILTER` item whose `property` names no property of the form now fails the action:

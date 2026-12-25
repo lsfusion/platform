@@ -777,6 +777,20 @@ public class ScriptingLogicsModuleChecks {
         }
     }
     
+    // IS / AS with a class a value is never of. Nothing is said of two user classes - a class declared later may extend both -,
+    // of a parameter with no class - the class of the value may be a guess then (INTEGER for d + 1) -, nor in a metacode, which
+    // may tell by such a check what a call gives it
+    public void checkClassificationCompatibility(LPWithParams prop, ValueClass checkClass, List<TypedParameter> context) throws ScriptingErrorLog.SemanticErrorException {
+        if (parser.isInsideMetacode() || ScriptingLogicsModule.getUsedClasses(context, prop.usedParams).contains(null))
+            return;
+
+        ExClassSet classSet = prop.getLP() != null ? inferValueClass(prop.getLP(), prop.usedParams, context) : ExClassSet.toExValue(context.get(prop.usedParams.get(0)).cls);
+        ValueClass valueClass = classSet != null && !classSet.orAny ? ExClassSet.fromExValue(classSet) : null; // with orAny the value may be of any other class too
+        if (valueClass != null && !(valueClass instanceof CustomClass && checkClass instanceof CustomClass) && !isClassesSoftCompatible(valueClass.getResolveSet(), checkClass.getResolveSet())) {
+            errLog.emitClassificationClassCompatibilityError(parser, valueClass.getParsedName(), checkClass.getParsedName());
+        }
+    }
+
     private ValueClass getValueClass(LPWithParams prop, List<TypedParameter> context) {
         if (prop.getLP() == null) {
             return context.get(prop.usedParams.get(0)).cls;
@@ -786,7 +800,7 @@ public class ScriptingLogicsModuleChecks {
             // only an integral guess can be wrong so (an unknown operand with an integral one), and it gives way only when it does not even
             // match the class with them, so a comparison is checked as strictly as before otherwise
             if (valueClass instanceof IntegralClass) {
-                ValueClass contextClass = inferValueClass(prop.getLP(), prop.usedParams, context);
+                ValueClass contextClass = ExClassSet.fromExValue(inferValueClass(prop.getLP(), prop.usedParams, context));
                 if (contextClass != null && !isClassesSoftCompatible(valueClass.getResolveSet(), contextClass.getResolveSet()))
                     return contextClass;
             }
@@ -795,7 +809,7 @@ public class ScriptingLogicsModuleChecks {
     }
 
     // the value class with the classes of the used parameters from the context, e.g. DATE for d + 1 when d is DATE
-    private static <T extends PropertyInterface> ValueClass inferValueClass(LP<T> lp, List<Integer> usedParams, List<TypedParameter> context) {
+    private static <T extends PropertyInterface> ExClassSet inferValueClass(LP<T> lp, List<Integer> usedParams, List<TypedParameter> context) {
         AlgType algType = ClassType.valuePolicy.getAlg();
         if (!(algType instanceof InferType) || usedParams.size() != lp.listInterfaces.size())
             return null;
@@ -806,7 +820,7 @@ public class ScriptingLogicsModuleChecks {
             if (paramClass != null)
                 mInferred.exclAdd(lp.listInterfaces.get(i), ExClassSet.toExValue(paramClass));
         }
-        return ExClassSet.fromExValue(lp.property.inferValueClass(mInferred.immutable(), (InferType) algType));
+        return lp.property.inferValueClass(mInferred.immutable(), (InferType) algType);
     }
 
     public void checkBooleanUsage(boolean value) throws ScriptingErrorLog.SemanticErrorException {

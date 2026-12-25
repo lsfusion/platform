@@ -5536,8 +5536,10 @@ public class ScriptingLogicsModule extends LogicsModule {
         }
     }
 
-    public LPWithParams addScriptedTypeProp(LPWithParams ccProp, String className, boolean bIs) throws ScriptingErrorLog.SemanticErrorException {
-        return addScriptedJProp(addTypeProp(findClass(className), bIs), Collections.singletonList(ccProp));
+    public LPWithParams addScriptedTypeProp(LPWithParams ccProp, String className, boolean bIs, List<TypedParameter> context) throws ScriptingErrorLog.SemanticErrorException {
+        ValueClass valueClass = findClass(className);
+        checks.checkClassificationCompatibility(ccProp, valueClass, context);
+        return addScriptedJProp(addTypeProp(valueClass, bIs), Collections.singletonList(ccProp));
     }
 
     <T extends PropertyInterface> void addScriptedConstraint(LP<T> property, List<TypedParameter> context, Event event, boolean checked, List<NamedPropertyUsage> propUsages, LP<?> messageProperty, List<LPWithParams> properties, DebugInfo.DebugPoint debugPoint, String script) throws ScriptingErrorLog.SemanticErrorException {

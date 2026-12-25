@@ -1,0 +1,61 @@
+MODULE AsCompatibleClass;
+
+REQUIRE System, Time;
+
+// AS and IS with a class the value can be of : its own, of another length or precision, a class of the same family, a
+// parent, a child, a class declared apart - a class made later may extend both -, and a value whose class is not known
+
+CLASS AccItem 'Item';
+CLASS AccGoods 'Goods' : AccItem;
+CLASS AccOther 'Other';
+accTime = DATA DATETIME (AccItem);
+accDate = DATA DATE (AccItem);
+accName = DATA STRING[10] (AccItem);
+accPrice = DATA NUMERIC[10,2] (AccItem);
+
+accSame (AccItem i) = accTime(i) AS DATETIME;
+accLonger (AccItem i) = accName(i) AS STRING[100];
+accText (AccItem i) = accName(i) IS TEXT;
+accInteger (AccItem i) = accPrice(i) AS INTEGER;
+accChild (AccItem i) = i IS AccGoods;
+accParent (AccGoods g) = g AS AccItem;
+accApart (AccItem i) = i IS AccOther;
+accUnknown (x) = x AS DATE;
+accUnknownObject (x) = x IS AccItem;
+accObject (Object o) = o AS AccItem;
+
+// the class of a value is the one its parameters give it : a difference of dates is a number, a date with days a date
+accDays (DATE d) = (2026_12_25 - d) IS INTEGER;
+accItemDays (AccItem i, DATE d) = (accDate(i) - d) AS INTEGER;
+accNext (DATE d) = (d + 1) AS DATE;
+accNextUnknown (d) = (d + 1) IS DATE;
+
+// the class of a call is the one its arguments give it : by the signature alone, which has no class
+// for the parameter, d + 1 would be a number, 2026_12_25 - d and s + 2026_12_25 dates
+accStored = DATA DATE (INTEGER);
+accDayAfter (d) = (d + 1) IF d IS DATE;
+accOfCall () = accDayAfter(2026_12_24) AS DATE;
+accIsOfCall (DATE d) = accDayAfter(d) IS DATE;
+accOfStored (INTEGER i) = accDayAfter(accStored(i)) AS DATE;
+accDaysTo (d) = 2026_12_25 - d;
+accOfDaysTo () = accDaysTo(2026_12_01) AS INTEGER;
+accStamped (s) = s + 2026_12_25;
+accOfStamped () = accStamped('on ') AS STRING;
+accShifted (x, y) = (2026_12_25 - x) + y;
+accOfShifted (TIME t) = accShifted(2026_12_24, t) AS TIME;
+accLonger (x, STRING s) = FORMULA '$1 + length($2)';
+accOfLonger () = accLonger(10, 'abc') AS INTEGER;
+
+// a value with a branch whose class is not known can be of any class, and NULL is of none
+accCondition = DATA BOOLEAN ();
+accFormula () = FORMULA '1';
+accMixed () = (IF accCondition() THEN 2026_12_25 ELSE accFormula()) AS INTEGER;
+accMixedApart (AccItem i) = (IF accCondition() THEN (i AS AccOther) ELSE accFormula()) IS DATE;
+accNone () = NULL IS DATE;
+
+// a metacode may tell by such a check what a call gives it
+META accKind(name, expr)
+    name () = IF expr IS DATE THEN 'date' ELSE 'other';
+END
+@accKind(accKindDate, 2026_12_25);
+@accKind(accKindNumber, 10);

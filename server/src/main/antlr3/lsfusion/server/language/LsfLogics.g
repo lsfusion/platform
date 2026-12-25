@@ -2161,7 +2161,7 @@ postfixUnaryPE[List<TypedParameter> context, ActionStatementContext actions, boo
 	    if(hasPostfix)
     		$property = self.addScriptedDCCProp($expr.property, $index.val);
         else if(type != null)
-            $property = self.addScriptedTypeProp($expr.property, $clsId.sid, type);
+            $property = self.addScriptedTypeProp($expr.property, $clsId.sid, type, context);
 	}
 }
 	:	expr=simplePE[context, actions, dynamic] { $property = $expr.property; $ci = $expr.ci; }

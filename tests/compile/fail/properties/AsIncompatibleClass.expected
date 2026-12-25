@@ -1,0 +1,12 @@
+AsIncompatibleClass:13:34 value of class 'DATETIME' is never of class 'DATE': AS and IS only check the class of a value, className(expr) converts it to a built-in one
+AsIncompatibleClass:15:55
+AsIncompatibleClass:17:42
+AsIncompatibleClass:19:48 value of class 'STRING[10]' is never of class 'INTEGER'
+AsIncompatibleClass:21:43 value of class 'DATETIME' is never of class 'AsIncompatibleClass.AicInvoice'
+AsIncompatibleClass:23:47 value of class 'STRING[10]' is never of class 'AsIncompatibleClass.AicInvoice'
+AsIncompatibleClass:25:29 value of class 'AsIncompatibleClass.AicInvoice' is never of class 'LONG'
+AsIncompatibleClass:27:29 value of class 'System.Object' is never of class 'STRING'
+AsIncompatibleClass:29:32
+AsIncompatibleClass:32:34 value of class 'DATE' is never of class 'INTEGER'
+AsIncompatibleClass:34:40 value of class 'INTEGER' is never of class 'DATEINTERVAL'
+AsIncompatibleClass:37:43

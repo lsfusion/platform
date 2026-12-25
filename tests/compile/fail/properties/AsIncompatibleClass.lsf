@@ -1,0 +1,37 @@
+MODULE AsIncompatibleClass;
+
+REQUIRE System, Time;
+
+// AS and IS check the class of a value, they do not convert it. With a class a value is never of, a property with no
+// other value than such an AS was refused as always NULL, while an IS and an AS in a condition compiled, and failed with an
+// internal error on a value read from a table, or were NULL, on a constant
+
+CLASS AicInvoice 'Invoice';
+aicTime = DATA DATETIME (AicInvoice);
+aicNumber = DATA STRING[10] (AicInvoice);
+
+aicParameter (DATETIME x) = x AS DATE;
+
+aicOnDay () = GROUP SUM 1 IF aicTime(AicInvoice i) AS DATE;
+
+aicIsDate (AicInvoice i) = aicTime(i) IS DATE;
+
+aicFromString (AicInvoice i) = aicNumber(i) AS INTEGER;
+
+aicInvoice (AicInvoice i) = aicTime(i) IS AicInvoice;
+
+aicAsInvoice (AicInvoice i) = aicNumber(i) AS AicInvoice;
+
+aicId (AicInvoice i) = i AS LONG;
+
+aicIsText (Object o) = o IS STRING;
+
+aicPair () = STRUCT(1, 'a') AS AicInvoice;
+
+aicNext (d) = (d + 1) IF d IS DATE;
+aicCall (DATE d) = aicNext(d) AS INTEGER;
+
+aicDays (DATE d) = (2026_12_25 - d) AS INTERVAL[DATE];
+
+// the last one : after an error in an action the parser leaves the next statement out
+aicToday () { RETURN currentDateTime() AS DATE; }
