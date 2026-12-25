@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="PrintShowIf_psiItemViews" pageWidth="200" pageHeight="600" columnWidth="200" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+	<parameter name="v_report" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="v_source" class="net.sf.jasperreports.engine.JRDataSource"/>
+	<parameter name="v_params" class="java.util.Map"/>
+	<field name="name" class="java.lang.String"/>
+	<field name="note" class="java.lang.String"/>
+	<field name="note.showif" class="java.lang.Boolean"/>
+	<detail>
+		<band height="50">
+			<textField>
+				<reportElement x="0" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{name}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="100" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{note}]]></textFieldExpression>
+			</textField>
+		</band>
+		<band height="50">
+			<subreport>
+				<reportElement x="0" y="0" width="0" height="50"/>
+				<parametersMapExpression><![CDATA[$P{v_params}]]></parametersMapExpression>
+				<dataSourceExpression><![CDATA[$P{v_source}]]></dataSourceExpression>
+				<subreportExpression><![CDATA[$P{v_report}]]></subreportExpression>
+			</subreport>
+		</band>
+	</detail>
+</jasperReport>

@@ -610,7 +610,8 @@ public class ReportGenerator {
     private void removeZeroWidthElements(Collection<JRElement> elements) {
         for (Iterator<JRElement> it = elements.iterator(); it.hasNext(); ) {
             JRDesignElement element = (JRDesignElement) it.next();
-            if (element.getWidth() == 0) {
+            // a subreport is as wide as its own design, and a break as the page, whatever the width of the element is
+            if (element.getWidth() == 0 && !(element instanceof JRDesignSubreport || element instanceof JRDesignBreak)) {
                 getElementGroup(element).removeElement(element);
                 it.remove();
             }
