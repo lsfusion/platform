@@ -29,7 +29,7 @@ For a property with a visibility condition (`SHOWIF`), the platform checks its v
 
 ### Automatic design {#auto}
 
-The platform creates a template for each report in the hierarchy and includes its properties and subreports. In a report without subreports, the last object group in the list supplies the detail rows. In a report with subreports, each subreport occupies a separate detail band. The platform creates a report group with its own header for each non-empty object group outside the detail rows and places that group’s properties in the header.
+The platform creates a template for each report in the hierarchy and includes its properties and subreports. In a report without subreports, the last object group in the list supplies the detail rows. In a report with subreports, each subreport occupies a separate detail band. The platform creates a report group with its own header for each non-empty object group outside the detail rows and places that group’s properties in the header. If a property shown in [columns](#columns) has no column values when the document is built, the automatic design is created without it.
 
 ### Template format {#format}
 

@@ -165,7 +165,7 @@ public class ReportDesignGenerator {
                 reportField.pattern = userPattern;
 
             return reportField;
-        });
+        }).filterList(reportField -> reportField.scale > 0); // a property in COLUMNS with no column in the data : ReportGenerator would remove the texts of its fields only, not its constant caption or its band
     }
 
     private int calculateGroupPreferredWidth(ImList<ReportDrawField> fields) {

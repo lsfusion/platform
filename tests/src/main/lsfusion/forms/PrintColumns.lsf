@@ -1,0 +1,230 @@
+MODULE PrintColumns;
+
+REQUIRE TestUtils, Utils;
+
+// a property in COLUMNS is printed in every column the data has for it, and where the data has none, the form is printed
+// without the property. Only the texts of its fields went with the columns, and what else the design had for it stayed :
+// without HEADER its caption, a constant text - the report failed to lay it out, as it had no width, or printed the
+// caption of a column that is not there -, with HEADER too the rows of a group's header and an image, which failed without
+// its field
+
+CLASS PcKind;
+CLASS PcItem;
+CLASS PcView;
+pcKindName 'Kind' = DATA LOCAL STRING[20] (PcKind);
+pcKind = DATA LOCAL PcKind (PcItem);
+pcName 'Item' = DATA LOCAL STRING[20] (PcItem);
+pcDate 'Date' = DATA LOCAL DATE (PcItem) PATTERN 'yyyy.MM.dd';
+pcView 'View' = DATA LOCAL STRING[20] (PcView);
+pcKindNote 'Kind note' (PcKind k, PcView v) = pcKindName(k) + ' ' + pcView(v);
+pcNote 'Note' (PcItem i, PcView v) = pcName(i) + ' ' + pcView(v);
+pcQuantity 'Quantity' = DATA LOCAL INTEGER (PcItem, PcView);
+pcTotal (PcView v) = GROUP SUM pcQuantity(PcItem i, v);
+pcPhoto 'Photo' = DATA LOCAL IMAGEFILE (PcItem, PcView);
+
+FORM pcNotes 'Items'
+    OBJECTS i = PcItem, v = PcView
+    PROPERTIES(i) pcName
+    PROPERTIES(i, v) pcNote COLUMNS (v)
+    FILTERS pcName(i), pcView(v)
+    ORDERS pcView(v)
+;
+
+// ... and nothing else, so that nothing at all is left to print
+FORM pcNotesOnly 'Items'
+    OBJECTS i = PcItem, v = PcView
+    PROPERTIES(i, v) pcNote COLUMNS (v)
+    FILTERS pcName(i), pcView(v)
+;
+
+FORM pcPhotos 'Items'
+    OBJECTS i = PcItem, v = PcView
+    PROPERTIES(i) pcName
+    PROPERTIES(i, v) pcPhoto COLUMNS (v) HEADER pcView(v)
+    FILTERS pcName(i), pcView(v)
+;
+
+// a date is of a fixed width, so the columns are left the rest of the row, whether there are any or not
+FORM pcDates 'Items'
+    OBJECTS i = PcItem, v = PcView
+    PROPERTIES(i) pcDate
+    PROPERTIES(i, v) pcNote COLUMNS (v) HEADER pcView(v), pcQuantity COLUMNS (v) FOOTER pcTotal(v)
+    FILTERS pcName(i), pcView(v)
+    ORDERS pcView(v)
+;
+
+// the columns are of the whole report, in its header
+FORM pcViews 'Items'
+    OBJECTS v = PcView, i = PcItem
+    PROPERTIES(v) pcView COLUMNS (v)
+    PROPERTIES(i) pcName
+    FILTERS pcName(i), pcView(v)
+;
+
+// the columns are of the kinds, in a header of their own above their items : beside another property and alone
+FORM pcKinds 'Kinds'
+    OBJECTS k = PcKind, i = PcItem, v = PcView
+    PROPERTIES(k) pcKindName
+    PROPERTIES(k, v) pcKindNote COLUMNS (v) HEADER pcView(v)
+    PROPERTIES(i) pcName
+    FILTERS pcKindName(k), pcKind(i) = k, pcView(v)
+;
+
+FORM pcKindNotes 'Kinds'
+    OBJECTS k = PcKind, i = PcItem, v = PcView
+    PROPERTIES(k, v) pcKindNote COLUMNS (v) HEADER pcView(v)
+    PROPERTIES(i) pcName
+    FILTERS pcKindName(k), pcKind(i) = k, pcView(v)
+;
+
+// the forms above without their properties in columns
+FORM pcPlainItems 'Items'
+    OBJECTS i = PcItem
+    PROPERTIES(i) pcName
+    FILTERS pcName(i)
+;
+
+FORM pcPlainDates 'Items'
+    OBJECTS i = PcItem
+    PROPERTIES(i) pcDate
+    FILTERS pcName(i)
+;
+
+FORM pcPlainKinds 'Kinds'
+    OBJECTS k = PcKind, i = PcItem
+    PROPERTIES(k) pcKindName
+    PROPERTIES(i) pcName
+    FILTERS pcKindName(k), pcKind(i) = k
+;
+
+FORM pcPlainKindItems 'Kinds'
+    OBJECTS k = PcKind, i = PcItem
+    PROPERTIES(i) pcName
+    FILTERS pcKindName(k), pcKind(i) = k
+;
+
+pcFile = DATA LOCAL FILE ();
+// the texts of the sheet readExcel read last
+pcSheet () = GROUP CONCAT excelText(INTEGER row, INTEGER column), ' | ' ORDER row, column;
+
+// a form printed to HTML is all of its look : the texts, the widths, the heights of the rows. The links to its fonts are
+// left out, as their files get other names each time
+pcHtml () = getWord(resultString(), '<link', 1);
+pcPlainHtml = DATA LOCAL TEXT ();
+pcReadPlain () {
+    fileToString(pcFile());
+    pcPlainHtml() <- pcHtml();
+    assertTrue(pcPlainHtml() LIKE '%ball%' OR pcPlainHtml() LIKE '%2026.12.25%', 'the item is not printed: ' + pcPlainHtml());
+}
+assertPcPlain (STRING printed) {
+    fileToString(pcFile());
+    assertEquals(pcHtml(), pcPlainHtml(), printed + ' are printed as ' + pcHtml() + ', and without the property as ' + pcPlainHtml());
+}
+
+pcSeedItem () {
+    NEW k = PcKind {
+        pcKindName(k) <- 'toys';
+        NEW i = PcItem { pcName(i) <- 'ball'; pcDate(i) <- 2026_12_25; pcKind(i) <- k; }
+    }
+}
+pcSeedView (STRING[20] name) {
+    NEW v = PcView { pcView(v) <- name; pcQuantity(PcItem i, v) <- 5 WHERE pcName(i); }
+}
+
+testPcNoColumns 'A form with a property in columns is printed without any column' () {
+    pcSeedItem();
+
+    PRINT pcNotes XLSX TO pcFile;
+    readExcel(pcFile());
+    assertEquals(pcSheet(), 'Item | ball', 'the notes are exported as ' + pcSheet());
+
+    PRINT pcNotes PDF TO pcFile; // in pages, unlike the other two
+
+    PRINT pcPlainItems HTML TO pcFile;
+    pcReadPlain();
+    PRINT pcNotes HTML TO pcFile;
+    assertPcPlain('the notes');
+}
+
+testPcNoImageColumns 'A form with an image in columns is printed without any column' () {
+    pcSeedItem();
+
+    PRINT pcPlainItems HTML TO pcFile;
+    pcReadPlain();
+    PRINT pcPhotos HTML TO pcFile;
+    assertPcPlain('the photos');
+}
+
+testPcNoImageRows 'A form with an image in columns is printed without any row' () {
+    pcSeedView('front');
+
+    PRINT pcPhotos XLSX TO pcFile;
+    readExcel(pcFile());
+    assertNull(pcSheet(), 'the photos of no items are exported as ' + pcSheet());
+}
+
+testPcNoColumnCaption 'A property in columns has no caption where it has no column' () {
+    pcSeedItem();
+
+    PRINT pcDates XLSX TO pcFile;
+    readExcel(pcFile());
+    assertEquals(pcSheet(), 'Date | 2026.12.25', 'the dates are exported as ' + pcSheet());
+
+    PRINT pcPlainDates HTML TO pcFile;
+    pcReadPlain();
+    PRINT pcDates HTML TO pcFile;
+    assertPcPlain('the dates');
+}
+
+testPcNothingToPrint 'A form of nothing but a property in columns is printed without any column' () {
+    pcSeedItem();
+
+    PRINT pcNotesOnly XLSX TO pcFile;
+    readExcel(pcFile());
+    assertNull(pcSheet(), 'the notes alone are exported as ' + pcSheet());
+
+    PRINT pcNotesOnly HTML TO pcFile;
+    PRINT pcNotesOnly PDF TO pcFile;
+}
+
+testPcNoReportColumns 'A report\'s header has nothing of a property in columns where it has no column' () {
+    pcSeedItem();
+
+    PRINT pcPlainItems HTML TO pcFile;
+    pcReadPlain();
+    PRINT pcViews HTML TO pcFile;
+    assertPcPlain('the views');
+}
+
+testPcNoGroupColumns 'A group\'s header has nothing of a property in columns where it has no column' () {
+    pcSeedItem();
+
+    PRINT pcPlainKinds HTML TO pcFile;
+    pcReadPlain();
+    PRINT pcKinds HTML TO pcFile;
+    assertPcPlain('the kinds');
+
+    PRINT pcPlainKindItems HTML TO pcFile;
+    pcReadPlain();
+    PRINT pcKindNotes HTML TO pcFile;
+    assertPcPlain('the notes of the kinds');
+}
+
+testPcColumns 'A property in columns is printed in each of them' () {
+    pcSeedItem();
+
+    pcSeedView('front');
+    PRINT pcNotes XLSX TO pcFile;
+    readExcel(pcFile());
+    assertEquals(pcSheet(), 'Item | Note | ball | ball front', 'one column is exported as ' + pcSheet());
+
+    pcSeedView('side');
+    PRINT pcNotes XLSX TO pcFile;
+    readExcel(pcFile());
+    assertEquals(pcSheet(), 'Item | Note | ball | ball front | ball side', 'two columns are exported as ' + pcSheet());
+
+    PRINT pcDates XLSX TO pcFile;
+    readExcel(pcFile());
+    assertEquals(pcSheet(), 'Date | front | side | Quantity | 2026.12.25 | ball front | ball side | 5 | 5 | 5 | 5',
+                 'the dates are exported as ' + pcSheet());
+}
