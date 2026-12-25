@@ -129,7 +129,7 @@ The operator has two top-level modes — the *interactive mode* (a preview windo
 
 - `groupName1, ..., groupNameK`
 
-    Names of group objects on the form whose limits or offsets are specified individually. Simple IDs.
+    Names of group objects on the form whose limits or offsets are specified individually. Simple IDs. Cannot be specified with `classFormType`, since no specific form is named in this case.
 
 #### Interactive mode options
 

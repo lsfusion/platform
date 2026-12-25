@@ -250,6 +250,10 @@ public class ScriptingErrorLog {
         emitNotFoundError(parser, "group object", name);
     }
 
+    public void emitGroupObjectOfClassFormError(ScriptParser parser, String name) throws SemanticErrorException {
+        emitSimpleError(parser, format("group object '%s' cannot be specified for LIST / EDIT: the form of the class is not known at compile time", name));
+    }
+
     public void emitTreeGroupObjectNotFoundError(ScriptParser parser, String name) throws SemanticErrorException {
         emitNotFoundError(parser, "tree", name);
     }

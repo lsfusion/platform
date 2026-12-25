@@ -4790,6 +4790,9 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     public GroupObjectEntity findGroupObjectEntity(FormEntity form, String objectName) throws ScriptingErrorLog.SemanticErrorException {
+        if (form == null) // LIST / EDIT of a class
+            errLog.emitGroupObjectOfClassFormError(parser, objectName);
+
         GroupObjectEntity result = form.getNFGroupObject(objectName, getVersion(), true); // external usages
         if (result == null) {
             errLog.emitGroupObjectNotFoundError(parser, objectName);

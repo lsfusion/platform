@@ -1,0 +1,13 @@
+MODULE GroupOfClassForm;
+
+REQUIRE System;
+
+// LIST / EDIT of a class name no form, so its object groups are not known here, and TOP, OFFSET and TO cannot name them :
+// such a name stopped the start with a NullPointerException
+CLASS GroupOfClassFormOrder;
+
+exportTop (GroupOfClassFormOrder o) { EXPORT EDIT GroupOfClassFormOrder = o JSON TOP exportTop = 1; }
+exportOffset (GroupOfClassFormOrder o) { EXPORT LIST GroupOfClassFormOrder = o XML OFFSET exportOffset = 1; }
+exportTo (GroupOfClassFormOrder o) { EXPORT EDIT GroupOfClassFormOrder = o CSV TO exportTo = exportFile; }
+printTop (GroupOfClassFormOrder o) { PRINT LIST GroupOfClassFormOrder = o MESSAGE TOP printTop = 1; }
+jsonTop (GroupOfClassFormOrder o) = JSON(EDIT GroupOfClassFormOrder = o TOP jsonTop = 1);
