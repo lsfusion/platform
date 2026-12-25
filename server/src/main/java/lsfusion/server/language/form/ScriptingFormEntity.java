@@ -520,7 +520,8 @@ public class ScriptingFormEntity {
     public void applyPropertyOptions(PropertyDrawEntity<?, ?> property, FormPropertyOptions commonOptions, FormPropertyOptions options, LocalizedString caption, Version version) throws ScriptingErrorLog.SemanticErrorException {
         options = commonOptions.overrideWith(options);
 
-        property.setCaption(caption, version);
+        if (caption != null)
+            property.setCaption(caption, version);
         String appImage = options.getAppImage();
         if(appImage != null)
             property.setImage(appImage, version);
@@ -535,17 +536,25 @@ public class ScriptingFormEntity {
 
         property.setPropertyExtra(options.getShowIf(), PropertyDrawExtraType.SHOWIF, version);
 
-        property.setFormula(options.formula, version);
-        property.setFormulaOperands(options.formulaOperands, version);
-        property.setAggrFunc(options.aggrFunc, version);
-        property.setLastAggrColumns(nvl(options.lastAggrColumns, ListFact.EMPTY()), version);
-        property.setLastAggrDesc(nvl(options.lastAggrDesc, false), version);
+        if (options.formula != null) {
+            property.setFormula(options.formula, version);
+            property.setFormulaOperands(options.formulaOperands, version);
+        }
+        if (options.aggrFunc != null)
+            property.setAggrFunc(options.aggrFunc, version);
+        if (options.lastAggrColumns != null) {
+            property.setLastAggrColumns(options.lastAggrColumns, version);
+            property.setLastAggrDesc(options.lastAggrDesc, version);
+        }
 
-        property.setDefaultChangeEventScope(options.getFormSessionScope(), version);
+        if (options.getFormSessionScope() != null)
+            property.setDefaultChangeEventScope(options.getFormSessionScope(), version);
         // APPLY: commit the change at the end of its session (commit-on-edit). combinable with any/no session scope - developer's responsibility.
-        property.setApplyChange(options.getApplyChange(), version);
+        if (options.getApplyChange() != null)
+            property.setApplyChange(options.getApplyChange(), version);
 
-        property.setQuickFilterProperty(options.getQuickFilterPropertyDraw(), version);
+        if (options.getQuickFilterPropertyDraw() != null)
+            property.setQuickFilterProperty(options.getQuickFilterPropertyDraw(), version);
 
         PropertyObjectEntity valueElementClassProperty = options.getValueElementClass();
         if(valueElementClassProperty != null) {

@@ -1,0 +1,51 @@
+MODULE ExtendProperties;
+
+REQUIRE TestUtils;
+
+// EXTEND PROPERTIES gives a property the options it names in addition to the ones the property has, as if they were all
+// given where it was added. Before the fix it took off the ones it did not name, of those below: the caption, given in
+// DESIGN too, PIVOT SUM, PIVOT LAST, PIVOT FORMULA, NEWSESSION, APPLY and QUICKFILTER
+
+CLASS EpItem 'Item';
+epName 'Name' = DATA STRING[20] (EpItem);
+epDay 'Day' = DATA INTEGER (EpItem);
+epNumber 'Number' = DATA INTEGER (EpItem);
+epAmount 'Amount' = DATA INTEGER (EpItem);
+
+FORM epItems 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) name = epName, day = epDay, designed = epAmount
+    PROPERTIES(i) NEWSESSION APPLY PIVOT SUM PIVOT LAST DESC (epDay(i)) PIVOT FORMULA '$1' (day) QUICKFILTER name
+        kept 'Total' = epAmount, changed 'Total' = epAmount
+    PROPERTIES() refresh = formRefresh, named 'Reread' = formRefresh
+;
+
+DESIGN epItems {
+    PROPERTY(designed) { caption = 'Total'; }
+}
+
+EXTEND FORM epItems
+    EXTEND PROPERTIES kept READONLY, designed READONLY
+    EXTEND PROPERTIES 'Largest' = changed THISSESSION PIVOT MAX PIVOT LAST (epNumber(i)) PIVOT FORMULA '$1 + $2' (day, name) QUICKFILTER day
+;
+
+// the options a property of a form has, by its name in the form - its caption and those of the options above it has, as
+// they are written in FORM -, failing unless they are `options`
+epAssertOptions INTERNAL 'lsfusion.tests.PropertyOptionsAction' (STRING, STRING, STRING);
+
+testExtendPropertiesKeepsOptions 'EXTEND PROPERTIES keeps the options of a property it does not name' () {
+    epAssertOptions('ExtendProperties.epItems', 'kept',
+        '\'Total\' NEWSESSION APPLY PIVOT SUM PIVOT LAST DESC (epDay) PIVOT FORMULA \'$1\' (day) QUICKFILTER name');
+    epAssertOptions('ExtendProperties.epItems', 'designed', '\'Total\'');
+}
+
+testExtendPropertiesChangesOptions 'EXTEND PROPERTIES gives a property the options it names in place of the ones it has' () {
+    epAssertOptions('ExtendProperties.epItems', 'changed',
+        '\'Largest\' THISSESSION APPLY PIVOT MAX PIVOT LAST (epNumber) PIVOT FORMULA \'$1 + $2\' (day, name) QUICKFILTER day');
+}
+
+// Refresh is drawn as its icon alone, wherever it is added: PROPERTIES took that off too
+testPropertiesKeepsNoCaption 'PROPERTIES gives an action drawn without a caption one only where it names it' () {
+    epAssertOptions('ExtendProperties.epItems', 'refresh', '\'\'');
+    epAssertOptions('ExtendProperties.epItems', 'named', '\'Reread\'');
+}
