@@ -30,11 +30,7 @@ public class UiMarkupIT extends UiTest {
     @Test
     public void markupFromDataIsDrawnSanitized() throws Exception {
         exec("UiMarkup.uiMarkupSet", VALUE);
-        List<String> images = new ArrayList<>();
-        page.onRequest(request -> {
-            if (request.url().contains("uiMarkupImage"))
-                images.add(request.url());
-        });
+        List<String> images = watchRequests();
 
         Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupForm");
         Locator message = form.locator("[lsfusion-container='PROPERTY(uiMarkupMessage())']");
@@ -167,5 +163,31 @@ public class UiMarkupIT extends UiTest {
         page.context().waitForPage(() -> action(form, "uiMarkupOpenAddress").click()).waitForURL(url -> url.endsWith(opened));
         page.waitForTimeout(500); // a script would run a moment later
         assertEquals("a script of the value took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
+    }
+
+    // the color of a map's rows is a color only in the circle that joins them: no file is asked for by it
+    @Test
+    public void theColorOfAMapClusterIsAColor() throws Exception {
+        page.route(Pattern.compile("^https?://(?!localhost)"), route -> route.abort()); // no map tiles from the internet
+        List<String> requests = watchRequests();
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        exec("UiMarkup.uiMarkupSeedOption", "plum");
+        exec("UiMarkup.uiMarkupSet", "var(--uiMarkup, url(/uiMarkupImage.png))");
+        try {
+            assertThat(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupClusters").locator(".leaflet-marker-cluster")).hasText("2");
+            page.waitForTimeout(200); // a file is asked for a moment after the circle is drawn
+            assertEquals("the files of the web client's host asked for", List.of(), requests);
+        } finally {
+            exec("UiMarkup.uiMarkupDropOption", "plum");
+        }
+    }
+
+    private List<String> watchRequests() {
+        List<String> requests = new ArrayList<>();
+        page.onRequest(request -> {
+            if (request.url().contains("uiMarkupImage"))
+                requests.add(request.url());
+        });
+        return requests;
     }
 }

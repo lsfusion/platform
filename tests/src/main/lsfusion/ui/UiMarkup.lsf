@@ -53,17 +53,32 @@ FORM uiMarkupAddresses 'Addresses'
     PROPERTIES htmlLink = HTMLLINK(uiMarkupAddress()), pdfLink = PDFLINK(uiMarkupAddress())
 ;
 
+uiMarkupLatitude (UiMarkupOption o) = 53.9 IF o IS UiMarkupOption;
+uiMarkupLongitude (UiMarkupOption o) = 27.56 IF o IS UiMarkupOption;
+uiMarkupColor (UiMarkupOption o) = uiMarkupValue() IF o IS UiMarkupOption;
+
+FORM uiMarkupClusters 'Clusters'
+    OBJECTS o = UiMarkupOption MAP
+    PROPERTIES(o) READONLY latitude = uiMarkupLatitude, longitude = uiMarkupLongitude, color = uiMarkupColor
+;
+
 NAVIGATOR {
     NEW FOLDER uiMarkup 'UI markup' WINDOW toolbar {
         NEW uiMarkupForm;
         NEW uiMarkupInputs;
         NEW uiMarkupAddresses;
+        NEW uiMarkupClusters;
     }
 }
 
 uiMarkupSeedOption (STRING[150] name) {
     IF NOT (GROUP SUM 1 IF uiMarkupOptionName(UiMarkupOption o) = name) THEN
         NEW o = UiMarkupOption { uiMarkupOptionName(o) <- name; }
+    APPLY;
+}
+
+uiMarkupDropOption (STRING[150] name) {
+    DELETE UiMarkupOption o WHERE uiMarkupOptionName(o) = name;
     APPLY;
 }
 

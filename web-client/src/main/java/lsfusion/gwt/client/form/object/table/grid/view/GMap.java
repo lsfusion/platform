@@ -396,10 +396,12 @@ public class GMap extends GSimpleStateTableView<JavaScriptObject> implements Req
                     backgroundColor += ")"
                 }
 
+                var element = L.DomUtil.create('div', 'leaflet-marker-cluster');
+                element.style[colorsSetArray.length === 1 ? 'backgroundColor' : 'backgroundImage'] = backgroundColor;
+                L.DomUtil.create('div', 'leaflet-marker-cluster-text', element).textContent = cluster.getChildCount();
+
                 return L.divIcon({
-                    html: "<div class=\"leaflet-marker-cluster\" style=\"background:" + backgroundColor + ";\">" +
-                        "<div class=\"leaflet-marker-cluster-text\">" + cluster.getChildCount() + "</div>" +
-                        "</div>",
+                    html: element,
                     className: '' // removing leaflet-div-icon because we don't want it as white box
                 });
             }
@@ -609,7 +611,7 @@ public class GMap extends GSimpleStateTableView<JavaScriptObject> implements Req
 
     protected native void updateColor(JavaScriptObject marker, String color, String clusterColor)/*-{
         marker.color = color;
-        marker.clusterColor = clusterColor;
+        marker.clusterColor = $wnd.CSS.supports('color', clusterColor) ? clusterColor : 'transparent';
     }-*/;
 
     protected native void enableEditing(JavaScriptObject object, boolean poly)/*-{
