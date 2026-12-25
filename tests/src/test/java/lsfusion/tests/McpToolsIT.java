@@ -213,6 +213,12 @@ public class McpToolsIT {
         Assert.assertEquals("false", value(eval("run(STRING s) { RETURN s; }", "[false]"))); // its text for a string
     }
 
+    // The way the description gives for a file of another format than JSON
+    @Test
+    public void aFileIsReturnedFromALocalProperty() throws Exception {
+        Assert.assertEquals("1;x", result(eval("run() { LOCAL f = FILE(); EXPORT CSV FROM a = 1, b = 'x' TO f; RETURN f(); }", "[]")).getString("text").trim());
+    }
+
     @Test
     public void anObjectsIdIsANumber() throws Exception {
         String id = value(eval("run() { HttpUntypedParams.hupSeed(); RETURN (GROUP MAX HttpUntypedParams.HupOrder o IF HttpUntypedParams.hupNumber(o) = 'hup42'); }", "[]"));

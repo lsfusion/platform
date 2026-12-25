@@ -88,7 +88,7 @@ The platform also fills the following properties with information about the curr
 
 ##### Results {#httpresult}
 
-The response carries the [result](Actions.md) of the called action, and if the action has no result, the resulting property is the first one with a non-`NULL` value from the following [list](Built-in_classes.md#export).
+The response carries the [result](Actions.md) of the called action, and if the action has no result, the resulting property — an obsolete way to return a value — is the first one with a non-`NULL` value from the following [list](Built-in_classes.md#export).
 
 An action that has a result returns it directly as the response body — the simplest way to return a value, and the usual form for [`EVAL` / `EVAL ACTION`](#actiontype):
 
