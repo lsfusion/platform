@@ -224,6 +224,8 @@ public class ClientFormChanges {
                 return clientForm.getGroupObject(inStream.readInt()).rowSelectReader;
             case PropertyReadType.LAST:
                 return clientForm.getProperty(inStream.readInt()).lastReaders.get(inStream.readInt());
+            case PropertyReadType.PIVOT_ORDER:
+                return clientForm.getProperty(inStream.readInt()).pivotOrderReaders.get(inStream.readInt());
             case PropertyReadType.CONTAINER_CAPTION:
                 return clientForm.findContainerByID(inStream.readInt()).captionReader;
             case PropertyReadType.CONTAINER_IMAGE:

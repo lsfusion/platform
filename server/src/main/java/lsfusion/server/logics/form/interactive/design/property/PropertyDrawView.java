@@ -751,6 +751,7 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
         Object aggrFunc = entity.getAggrFunc();
         pool.writeString(outStream, aggrFunc != null ? aggrFunc.toString() : null);
         serializeOrders(outStream, entity.getLastAggrColumns(), entity.isLastAggrDesc());
+        serializeOrders(outStream, entity.getPivotOrderColumns(), entity.isPivotOrderDesc());
 
         PropertyDrawEntity quickFilterProperty = entity.getQuickFilterProperty();
         pool.serializeObject(outStream, quickFilterProperty != null ? pool.context.view.get(quickFilterProperty) : null);

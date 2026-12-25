@@ -15,6 +15,7 @@ import lsfusion.gwt.client.form.object.table.grid.GGrid;
 import lsfusion.gwt.client.form.property.GOrderReader;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
 import lsfusion.gwt.client.form.property.GPropertyReaderDTO;
+import lsfusion.gwt.client.form.property.PValue;
 import lsfusion.gwt.client.form.view.Column;
 
 import java.io.Serializable;
@@ -192,19 +193,22 @@ public class GFormChangesTest extends GWTTestCase {
         assertNull(main.findContainerBySID("GRID(g)"));
     }
 
-    // the last values of two orders of one property - a pivot's LAST aggregation over two orders - are two readers'
-    public void testTheLastValuesOfTwoOrdersOfAPropertyAreKeptApart() {
+    // the values of the orders of one property - two of its PIVOT LAST and one of its PIVOT ORDER - are three readers'
+    public void testTheValuesOfTheOrdersOfAPropertyAreKeptApart() {
         setUpForm();
         price.lastReaders = new ArrayList<>(Arrays.asList(new GOrderReader(21, "LAST", 0, 10, null), new GOrderReader(21, "LAST", 1, 10, null)));
+        price.pivotOrderReaders = new ArrayList<>(Arrays.asList(new GOrderReader(21, "ORDER", 0, 10, null)));
         GFormChangesDTO dto = noChanges();
         dto.properties = new GPropertyReaderDTO[] {new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 0),
-                                                   new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 1)};
-        dto.propertiesValueKeys = new GGroupObjectValue[][] {{GGroupObjectValue.EMPTY}, {}};
-        dto.propertiesValueValues = new Serializable[][] {{"first"}, {}};
+                                                   new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.LAST, 1),
+                                                   new GPropertyReaderDTO(21, GFormChanges.GPropertyReadType.PIVOT_ORDER, 0)};
+        dto.propertiesValueKeys = new GGroupObjectValue[][] {{GGroupObjectValue.EMPTY}, {}, {GGroupObjectValue.EMPTY}};
+        dto.propertiesValueValues = new Serializable[][] {{"first"}, {}, {"order"}};
 
         GFormChanges changes = GFormChanges.remap(form, dto);
-        assertEquals(1, changes.properties.get(price.lastReaders.get(0)).size());
+        assertEquals("first", PValue.getStringValue(changes.properties.get(price.lastReaders.get(0)).get(GGroupObjectValue.EMPTY)));
         assertEquals(0, changes.properties.get(price.lastReaders.get(1)).size());
+        assertEquals("order", PValue.getStringValue(changes.properties.get(price.pivotOrderReaders.get(0)).get(GGroupObjectValue.EMPTY)));
     }
 
     private static GContainer container(int id, GContainer parent) {

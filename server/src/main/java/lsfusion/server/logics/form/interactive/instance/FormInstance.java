@@ -2966,7 +2966,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     private boolean propertyUpdated(PropertyReaderInstance propertyDraw, GroupObjectInstance toDraw, PropertyObjectInstance propertyObjectInstance, ImSet<GroupObjectInstance> groupObjects, ImSet<PropertyDrawInstance> changedDrawProps, ChangedData changedProps, boolean hidden, FormInstanceContext context) throws SQLException, SQLHandledException {
-        if (propertyDraw instanceof AggrReaderInstance) // an order of PIVOT LAST is needed along with the property it is of
+        if (propertyDraw instanceof AggrReaderInstance) // an order of PIVOT LAST or PIVOT ORDER is needed along with the property it is of
             propertyDraw = ((AggrReaderInstance) propertyDraw).getAggrProperty();
 
         if (propertyDraw instanceof PropertyDrawInstance) {
@@ -3057,8 +3057,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 fillChangedReader(drawProperty.changeKeyReader, toDraw, result, propRowColumnGrids, labelHidden, updateCaption, oldPropIsShown, mReadProperties, changedDrawProps, changedProps, context);
                 fillChangedReader(drawProperty.changeMouseReader, toDraw, result, propRowColumnGrids, labelHidden, updateCaption, oldPropIsShown, mReadProperties, changedDrawProps, changedProps, context);
                 fillChangedReader(drawProperty.defaultValueReader, toDraw, result, propRowColumnGrids, hidden, updateCaption, oldPropIsShown, mReadProperties, changedDrawProps, changedProps, context);
-                for(PropertyDrawInstance<?>.OrderReaderInstance aggrLastReader : drawProperty.aggrLastReaders)
-                    fillChangedReader(aggrLastReader, toDraw, result, propRowGrids, hidden, update, oldPropIsShown, mReadProperties, changedDrawProps, changedProps, context);
+                for(PropertyDrawInstance<?>.OrderReaderInstance orderReader : drawProperty.orderReaders)
+                    fillChangedReader(orderReader, toDraw, result, propRowGrids, hidden, update, oldPropIsShown, mReadProperties, changedDrawProps, changedProps, context);
             } else if (oldPropIsShown) {
                 result.dropProperties.exclAdd(drawProperty);
 

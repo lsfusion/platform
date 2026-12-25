@@ -4,6 +4,7 @@ import com.google.common.base.Throwables;
 import lsfusion.base.ReflectionUtils;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.interop.form.property.PropertyReadType;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.language.ScriptingErrorLog;
@@ -27,7 +28,7 @@ import java.util.Set;
 // opened with no client never does it by itself. A property the client does not show - on a page its tab strip does not
 // show, in a collapsed container - is not read: the answer only says it is hidden. Each property of the form is marked in
 // valueSentInForm by its name in the form, and in extraSentInForm with each extra - its caption, footer, background, ... -
-// and each order of its PIVOT LAST - LAST0, LAST1, ... - the answer carries of it
+// and each order of its PIVOT LAST - LAST0, LAST1, ... - and PIVOT ORDER - ORDER0, ... - the answer carries of it
 public class ReadValuesSentAction extends InternalAction {
 
     public ReadValuesSentAction(ScriptingLogicsModule LM, ValueClass... classes) {
@@ -60,7 +61,7 @@ public class ReadValuesSentAction extends InternalAction {
             if (reader instanceof PropertyDrawInstance.ExtraReaderInstance)
                 extra = ((PropertyDrawInstance<?>.ExtraReaderInstance) reader).getType().name();
             else if (reader instanceof PropertyDrawInstance.OrderReaderInstance)
-                extra = "LAST" + ((PropertyDrawInstance<?>.OrderReaderInstance) reader).index;
+                extra = (reader.getTypeID() == PropertyReadType.LAST ? "LAST" : "ORDER") + ((PropertyDrawInstance<?>.OrderReaderInstance) reader).index;
             if (extra != null)
                 extraSent.change(true, context, new DataObject(reader.getPropertyDraw().getSID()), new DataObject(extra));
         }

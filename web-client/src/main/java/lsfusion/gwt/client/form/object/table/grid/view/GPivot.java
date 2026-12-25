@@ -180,11 +180,47 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
     private WrapperObject getSorters() {
         WrapperObject sorters = JavaScriptObject.createObject().cast();
         sorters.putValue(COLUMN, sortAs(GwtClientUtils.toArray(aggrCaptions)));
+        columnMap.foreachEntry((caption, column) -> {
+            GPropertyDraw property = column.property;
+            if (keys != null && !property.pivotOrderReaders.isEmpty()) {
+                CellRenderer renderer = property.getCellRenderer(RendererType.PIVOT);
+                NativeHashMap<GGroupObjectValue, PValue> propValues = values.get(properties.indexOf(property));
+                WrapperObject orders = GwtClientUtils.newBareObject().cast(); // by the texts of the values, as formatValue gives them
+                for (GGroupObjectValue key : keys) {
+                    GGroupObjectValue fullKey = GGroupObjectValue.getFullKey(key, column.columnKey);
+                    PValue value = propValues.get(fullKey);
+                    JsArrayMixed valueOrders = JavaScriptObject.createArray().cast();
+                    pushOrders(valueOrders, property.pivotOrderReaders, fullKey);
+                    orders.putValue(value != null ? renderer.format(value, RendererType.PIVOT, null) : "null", valueOrders);
+                }
+                sorters.putValue(caption, sortByOrders(orders, property.pivotOrderDesc));
+            }
+        });
         return sorters;
     }
 
     private static native JavaScriptObject sortAs(JsArrayString values)/*-{
         return $wnd.$.pivotUtilities.sortAs(values);
+    }-*/;
+
+    // by the orders, the values equal by them as the pivot sorts them with no sorter
+    private static native JavaScriptObject sortByOrders(JavaScriptObject orders, boolean desc)/*-{
+        var naturalSort = $wnd.$.pivotUtilities.naturalSort;
+        for (var text in orders) // the search of a filter gives the texts in lower case
+            orders[text.toLowerCase()] = orders[text.toLowerCase()] || orders[text];
+        return function (a, b, attr, callbacks) {
+            var getOrders = function (value) { // a filter gives the texts, with no callbacks
+                return orders[callbacks ? callbacks.formatValue(attr, value, true) : value];
+            };
+            var aOrders = getOrders(a), bOrders = getOrders(b);
+            if (aOrders && bOrders) // the text typed into a filter has none
+                for (var i = 0; i < aOrders.length; i++) {
+                    var result = naturalSort(aOrders[i], bOrders[i]);
+                    if (result !== 0)
+                        return desc ? -result : result;
+                }
+            return naturalSort(a, b, attr, callbacks);
+        };
     }-*/;
 
     private JsArrayMixed getCaptions(NativeStringMap<Column> columnMap, Aggregator aggregator, List<String> aggrCaptions, JsArrayString systemCaptions) {

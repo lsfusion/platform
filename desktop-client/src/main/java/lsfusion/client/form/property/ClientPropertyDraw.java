@@ -94,6 +94,8 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
     public String aggrFunc;
     public List<OrderReader> lastReaders = new ArrayList<>();
     public boolean lastAggrDesc;
+    public List<OrderReader> pivotOrderReaders = new ArrayList<>();
+    public boolean pivotOrderDesc;
 
     public ClientPropertyDraw quickFilterProperty;
 
@@ -719,6 +721,8 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         aggrFunc = pool.readString(inStream);
         deserializeOrders(inStream, PropertyReadType.LAST, lastReaders);
         lastAggrDesc = inStream.readBoolean();
+        deserializeOrders(inStream, PropertyReadType.PIVOT_ORDER, pivotOrderReaders);
+        pivotOrderDesc = inStream.readBoolean();
 
         quickFilterProperty = pool.deserializeObject(inStream);
 

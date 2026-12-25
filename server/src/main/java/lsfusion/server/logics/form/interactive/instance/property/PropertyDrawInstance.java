@@ -228,6 +228,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
     public ExtraReaderInstance changeMouseReader;
     public ExtraReaderInstance defaultValueReader;
     public final ImOrderSet<OrderReaderInstance> aggrLastReaders;
+    public final ImOrderSet<OrderReaderInstance> orderReaders; // those of PIVOT LAST and those of PIVOT ORDER
 
     public PropertyDrawInstance(PropertyDrawEntity<P, ?> entity,
                                 ActionOrPropertyObjectInstance<?, ?> actionOrProperty,
@@ -235,7 +236,8 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
                                 GroupObjectInstance toDraw,
                                 ImOrderSet<GroupObjectInstance> columnGroupObjects,
                                 ImMap<PropertyDrawExtraType, PropertyObjectInstance<?>> propertyExtras,
-                                ImList<PropertyObjectInstance<?>> propertiesAggrLast) {
+                                ImList<PropertyObjectInstance<?>> propertiesAggrLast,
+                                ImList<PropertyObjectInstance<?>> propertiesPivotOrder) {
         this.entity = entity;
         this.actionOrProperty = actionOrProperty;
         this.cellProperty = cellProperty;
@@ -293,6 +295,7 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         changeMouseReader = new ExtraReaderInstance(PropertyDrawExtraType.CHANGEMOUSE, propertyChangeMouse);
         defaultValueReader = new ExtraReaderInstance(PropertyDrawExtraType.DEFAULTVALUE, propertyDefaultValue);
         aggrLastReaders = SetFact.toOrderExclSet(propertiesAggrLast.size(), i -> new OrderReaderInstance(PropertyReadType.LAST, i, entity.getLastAggrColumns().get(i), propertiesAggrLast.get(i)));
+        orderReaders = aggrLastReaders.addOrderExcl(SetFact.toOrderExclSet(propertiesPivotOrder.size(), i -> new OrderReaderInstance(PropertyReadType.PIVOT_ORDER, i, entity.getPivotOrderColumns().get(i), propertiesPivotOrder.get(i))));
     }
 
     // the value of a property the group's PIVOT draws - its values, not its cells (RendererType.PIVOT) -, the cell of any

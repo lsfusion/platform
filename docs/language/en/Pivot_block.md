@@ -53,6 +53,8 @@ The block only sets these settings — it does not change the view type of the o
 
 An `objectGroupId pivotOptions` entry specifies only the options listed in it. The rest keep the values specified in the `PIVOT` object group option or in an earlier settings block. If the same option is specified several times, the last one declared takes effect.
 
+The values of a property in the rows and columns go in ascending order, unless the property has the [`PIVOT ORDER` option](Properties_and_actions_block.md).
+
 ### Parameters
 
 - `formPropertyName`
@@ -113,7 +115,7 @@ An `objectGroupId pivotOptions` entry specifies only the options listed in it. T
 ```lsf
 FORM PivotTest 
     OBJECTS s = Store
-    PROPERTIES(s) name, storeSizeCode, storeSizeName, storeSizeFullName
+    PROPERTIES(s) name, storeSizeCode, storeSizeName PIVOT ORDER (storeSizeCode(s)), storeSizeFullName
     PIVOT s 'Bar Chart' NOSETTINGS MAX
         ROWS (name(s), MEASURES(s)) COLUMNS storeSizeName(s), storeSizeFullName(s) MEASURES storeSizeCode(s)    
 ;

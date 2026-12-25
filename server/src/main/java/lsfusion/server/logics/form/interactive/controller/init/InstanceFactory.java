@@ -178,7 +178,8 @@ public class InstanceFactory {
                     getInstance(entity.getToDraw()),
                     columnGroupObjects,
                     PropertyDrawExtraType.extras.mapValues((PropertyDrawExtraType type) -> entity.hasPropertyExtra(type) ? getInstance(entity.getPropertyExtra(type)) : null),
-                    entity.getLastAggrColumns().mapListValues(this::getInstance)
+                    entity.getLastAggrColumns().mapListValues(this::getInstance),
+                    entity.getPivotOrderColumns().mapListValues(this::getInstance)
             );
             propertyDrawInstances.exclAdd(entity, propertyDrawInstance);
         }

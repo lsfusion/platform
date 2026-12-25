@@ -1140,6 +1140,7 @@ formPropertyOptionsList returns [FormPropertyOptions options]
 		|	'NOCUSTOM' { $options.setCustom(Custom.NOCUSTOM); }
 		|	'PIVOT' pgt=propertyGroupType { $options.setAggrFunc($pgt.type); }
 		|	'PIVOT' 'LAST' pla=propertyPivotOrders { $options.setLastAggr($pla.properties, $pla.desc); }
+		|	'PIVOT' 'ORDER' po=propertyPivotOrders { $options.setPivotOrder($po.properties, $po.desc); }
 		|	'PIVOT' pf=propertyFormula { $options.setFormula($pf.formula, $pf.operands); }
 		|	'DRAW' toDraw=formGroupObjectEntity { $options.setToDraw($toDraw.groupObject); }
 		|   pl=formPropertyDrawRelativePosition { $options.setLocation($pl.location, $pl.propText); }

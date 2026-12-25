@@ -83,4 +83,6 @@ public class PropertyReadType {
     // group waits for its update (FormInstance.pendingRead): TRUE under the empty key with every response that holds a
     // read of them back, NULL with the one that reads them
     public final static byte PENDING = 39;
+
+    public final static byte PIVOT_ORDER = 40;
 }

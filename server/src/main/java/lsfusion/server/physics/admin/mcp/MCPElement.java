@@ -636,6 +636,8 @@ abstract class MCPElement<T> {
                         addOption(mUses, option);
                     for (PropertyObjectEntity<?> option : propertyDraw.getLastAggrColumns())
                         addOption(mUses, option);
+                    for (PropertyObjectEntity<?> option : propertyDraw.getPivotOrderColumns())
+                        addOption(mUses, option);
                 }
                 // of such a one too : the form's code sets it. One made when the form is opened - a selector's - is none
                 // the code names

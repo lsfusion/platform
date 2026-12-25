@@ -61,6 +61,7 @@ FILTER
 QUICKFILTER formPropertyName
 PIVOT calcType
 PIVOT LAST [DESC] (propertyExpression1, ..., propertyExpressionZ)
+PIVOT ORDER [DESC] (propertyExpression1, ..., propertyExpressionZ)
 PIVOT FORMULA formulaStr (operand1, ..., operandM)
 COLUMN
 ROW
@@ -400,6 +401,18 @@ PROPERTIES(o) d=date, Order.number;
     - `propertyExpression1, ..., propertyExpressionZ`
 
         Непустой список выражений, задающих порядок строк.
+
+- `PIVOT ORDER [DESC] (propertyExpression1, ..., propertyExpressionZ)`
+
+    Указание того, что в рядах и колонках [сводной таблицы](Pivot_block.md) значения добавляемого свойства идут в порядке значений перечисленных выражений, а равные по всем этим выражениям — по возрастанию, как и без этой опции. Выражения не обязательно должны быть на форме. Пока свойство размещено в измерениях, опция не действует.
+
+    - `DESC`
+
+        Ключевое слово, при указании которого используется обратный порядок.
+
+    - `propertyExpression1, ..., propertyExpressionZ`
+
+        Непустой список выражений, задающих порядок. У каждого выражения должно быть одно значение для каждого значения свойства: например, номер месяца для его названия. Если значений несколько, может быть использовано любое из них.
 
 - `PIVOT FORMULA formulaStr (operand1, ..., operandM)`
 

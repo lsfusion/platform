@@ -429,6 +429,8 @@ public class ClientComponentToGwtConverter extends CachedFormObjectConverter {
         propertyDraw.aggrFunc = clientPropertyDraw.aggrFunc;
         propertyDraw.lastAggrDesc = clientPropertyDraw.lastAggrDesc;
         propertyDraw.lastReaders = convertOrderReaders(clientPropertyDraw.lastReaders, "LAST");
+        propertyDraw.pivotOrderDesc = clientPropertyDraw.pivotOrderDesc;
+        propertyDraw.pivotOrderReaders = convertOrderReaders(clientPropertyDraw.pivotOrderReaders, "ORDER");
 
         propertyDraw.quickFilterProperty = convertOrCast(clientPropertyDraw.quickFilterProperty);
 

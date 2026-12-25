@@ -53,6 +53,8 @@ CONFIG configFunction
 
 Указание `objectGroupId pivotOptions` задает только перечисленные в нем опции. Остальные сохраняют значения, заданные в опции группы объектов `PIVOT` или в более раннем блоке настроек. Если одна и та же опция задана несколько раз, действует последнее объявленное указание.
 
+Значения свойства в рядах и колонках идут по возрастанию, если для свойства не задана [опция `PIVOT ORDER`](Properties_and_actions_block.md).
+
 ### Параметры 
 
 - `formPropertyName`
@@ -113,7 +115,7 @@ CONFIG configFunction
 ```lsf
 FORM PivotTest 
     OBJECTS s = Store
-    PROPERTIES(s) name, storeSizeCode, storeSizeName, storeSizeFullName
+    PROPERTIES(s) name, storeSizeCode, storeSizeName PIVOT ORDER (storeSizeCode(s)), storeSizeFullName
     PIVOT s 'Bar Chart' NOSETTINGS MAX 
         ROWS (name(s), MEASURES(s)) COLUMNS storeSizeName(s), storeSizeFullName(s) MEASURES storeSizeCode(s)    
 ;

@@ -5,6 +5,7 @@ import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
 import lsfusion.base.col.interfaces.mutable.MOrderSet;
 import lsfusion.interop.form.property.PropertyGroupType;
+import lsfusion.interop.form.property.PropertyReadType;
 import lsfusion.server.base.caches.ManualLazy;
 import lsfusion.server.data.expr.Expr;
 import lsfusion.server.data.expr.query.GroupExpr;
@@ -96,6 +97,9 @@ public class GroupMode {
 
                 Expr groupExpr;
                 if(propertyGroupType != PropertyGroupType.GROUP) {
+                    if(aggrReader.getTypeID() == PropertyReadType.PIVOT_ORDER) // only the values grouped by have an order
+                        continue;
+
                     GroupType groupType = getGroupType(propertyGroupType);
 
                     // first find last values

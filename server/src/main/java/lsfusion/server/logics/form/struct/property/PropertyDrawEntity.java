@@ -236,6 +236,9 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     private final NFProperty<ImList<PropertyObjectEntity>> lastAggrColumns = NFFact.property();
     private final NFProperty<Boolean> lastAggrDesc = NFFact.property();
 
+    private final NFProperty<ImList<PropertyObjectEntity>> pivotOrderColumns = NFFact.property();
+    private final NFProperty<Boolean> pivotOrderDesc = NFFact.property();
+
     private final NFProperty<PropertyDrawEntity> quickFilterProperty = NFFact.property();
 
     public Group getGroup() {
@@ -316,6 +319,18 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     }
     public void setLastAggrDesc(boolean lastAggrDesc, Version version) {
         this.lastAggrDesc.set(lastAggrDesc, version);
+    }
+    public ImList<PropertyObjectEntity> getPivotOrderColumns() {
+        return BaseUtils.nvl(pivotOrderColumns.get(), ListFact.EMPTY());
+    }
+    public void setPivotOrderColumns(ImList<PropertyObjectEntity> pivotOrderColumns, Version version) {
+        this.pivotOrderColumns.set(pivotOrderColumns, version);
+    }
+    public boolean isPivotOrderDesc() {
+        return BaseUtils.nvl(pivotOrderDesc.get(), false);
+    }
+    public void setPivotOrderDesc(boolean pivotOrderDesc, Version version) {
+        this.pivotOrderDesc.set(pivotOrderDesc, version);
     }
 
     public PropertyDrawEntity getQuickFilterProperty() {
@@ -1562,6 +1577,8 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
         mapping.sets(aggrFunc, src.aggrFunc);
         mapping.setl(lastAggrColumns, src.lastAggrColumns);
         mapping.sets(lastAggrDesc, src.lastAggrDesc);
+        mapping.setl(pivotOrderColumns, src.pivotOrderColumns);
+        mapping.sets(pivotOrderDesc, src.pivotOrderDesc);
 
         mapping.sets(defaultChangeEventScope, src.defaultChangeEventScope);
         mapping.sets(applyChange, src.applyChange);

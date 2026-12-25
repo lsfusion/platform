@@ -546,6 +546,10 @@ public class ScriptingFormEntity {
             property.setLastAggrColumns(options.lastAggrColumns, version);
             property.setLastAggrDesc(options.lastAggrDesc, version);
         }
+        if (options.pivotOrderColumns != null) {
+            property.setPivotOrderColumns(options.pivotOrderColumns, version);
+            property.setPivotOrderDesc(options.pivotOrderDesc, version);
+        }
 
         if (options.getFormSessionScope() != null)
             property.setDefaultChangeEventScope(options.getFormSessionScope(), version);

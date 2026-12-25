@@ -171,6 +171,8 @@ public class GFormChanges {
                 return form.getGroupObject(readerId).rowForegroundReader;
             case GPropertyReadType.LAST:
                 return form.getProperty(readerId).lastReaders.get(index);
+            case GPropertyReadType.PIVOT_ORDER:
+                return form.getProperty(readerId).pivotOrderReaders.get(index);
             case GPropertyReadType.CONTAINER_CAPTION:
                 return form.findContainerByID(readerId).captionReader;
             case GPropertyReadType.CONTAINER_IMAGE:
@@ -269,5 +271,6 @@ public class GFormChanges {
         public final static byte DEFAULTVALUE = 37;
         public final static byte ROW_SELECT = 38;
         public final static byte PENDING = 39;
+        public final static byte PIVOT_ORDER = 40;
     }
 }

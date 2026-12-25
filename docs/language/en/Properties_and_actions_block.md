@@ -61,6 +61,7 @@ FILTER
 QUICKFILTER formPropertyName
 PIVOT calcType
 PIVOT LAST [DESC] (propertyExpression1, ..., propertyExpressionZ)
+PIVOT ORDER [DESC] (propertyExpression1, ..., propertyExpressionZ)
 PIVOT FORMULA formulaStr (operand1, ..., operandM)
 COLUMN
 ROW
@@ -400,6 +401,18 @@ In the current platform implementation, `=` is required before an expression or 
     - `propertyExpression1, ..., propertyExpressionZ`
 
         Non-empty list of expressions defining the row order.
+
+- `PIVOT ORDER [DESC] (propertyExpression1, ..., propertyExpressionZ)`
+
+    Specifying that in the rows and columns of a [pivot table](Pivot_block.md) the values of the property being added go in the order of the values of the listed expressions, and those equal by them all in ascending order, as without this option. The expressions do not have to be on the form. While the property is a measure, the option has no effect.
+
+    - `DESC`
+
+        Keyword. When specified, reverse order is used.
+
+    - `propertyExpression1, ..., propertyExpressionZ`
+
+        Non-empty list of expressions defining the order. Each expression should have a single value for each value of the property: the number of a month for its name, for example. If it has several, any of them can be used.
 
 - `PIVOT FORMULA formulaStr (operand1, ..., operandM)`
 

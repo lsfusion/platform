@@ -1,14 +1,15 @@
 MODULE UiPivot;
 
-REQUIRE System, SystemEvents;
+REQUIRE System, SystemEvents, Time;
 
 // the forms UiPivotIT works on in the browser - a group's pivot: a group in manual update switched to its pivot and
 // back to its table before an update there, on the platform's toolbar and on the toolbar a React view draws
 // (UiPivot.js), the pivot of a group whose design hides the XLS export button, a pivot switched on before a row
 // change is answered, pivots with a PIVOT LAST quantity by a name, a number and a date-time, one with the three of
 // them under the same caption, ones with properties captioned alike, ones with a measure and no rows or columns, one
-// with a layout of its own, and two whose rows the server groups, with a column per period and with a PIVOT LAST
-// quantity -, and the actions it seeds the items and the periods with
+// with a layout of its own, two whose rows the server groups, with a column per period and with a PIVOT LAST
+// quantity, one with its measures in the rows, one with a date-time there, and ones of sales by their months, which have
+// a PIVOT ORDER -, and the actions it seeds the items, the periods and the sales with
 
 CLASS UiPivotItem 'Item';
 uiPivotName 'Name' = DATA STRING[50] (UiPivotItem);
@@ -269,6 +270,49 @@ FORM uiPivotZero 'Zero in the rows'
     FILTERS uiPivotShown(i)
 ;
 
+// sales by their months, which go by PIVOT ORDER: by the number of the month, which is not on the form, the months in the
+// columns under their years ...
+CLASS UiPivotSale 'Sale';
+uiPivotSaleCustomer 'Customer' = DATA STRING[50] (UiPivotSale);
+uiPivotSaleDate 'Date' = DATA DATE (UiPivotSale);
+uiPivotSaleAmount 'Amount' = DATA INTEGER (UiPivotSale);
+uiPivotSaleYear 'Year' (UiPivotSale s) = extractYear(uiPivotSaleDate(s));
+uiPivotSaleMonth 'Month' (UiPivotSale s) = extractMonthName(uiPivotSaleDate(s));
+uiPivotSaleMonthNumber 'Month number' (UiPivotSale s) = extractMonthNumber(uiPivotSaleDate(s));
+uiPivotSaleSeason (UiPivotSale s) = IF uiPivotSaleMonthNumber(s) < 10 THEN 2 ELSE 1 IF s IS UiPivotSale; // it starts in October
+
+FORM uiPivotMonths 'Months under years'
+    OBJECTS s = UiPivotSale PIVOT
+    PROPERTIES(s) READONLY uiPivotSaleCustomer ROW, uiPivotSaleYear COLUMN, uiPivotSaleAmount MEASURE,
+        uiPivotSaleMonth COLUMN PIVOT ORDER (uiPivotSaleMonthNumber(s))
+    FILTERS uiPivotSaleDate(s)
+;
+
+// the months keep their order when another option is given them later
+EXTEND FORM uiPivotMonths
+    EXTEND PROPERTIES uiPivotSaleMonth(s) BACKGROUND IF uiPivotSaleMonthNumber(s) = 12 THEN RGB(255, 255, 200)
+;
+
+// ... and in the rows across the years, by two orders, descending: the last season first
+FORM uiPivotMonthsAcross 'Months across years'
+    OBJECTS s = UiPivotSale PIVOT
+    PROPERTIES(s) READONLY uiPivotSaleYear COLUMN, uiPivotSaleAmount MEASURE,
+        uiPivotSaleMonth ROW PIVOT ORDER DESC (uiPivotSaleSeason(s), uiPivotSaleMonthNumber(s))
+    FILTERS uiPivotSaleDate(s)
+;
+
+// ... and grouped by the server, the nine sales filling a page and the six months, one of them of a sale with no date,
+// not; the amount has both a PIVOT LAST and a PIVOT ORDER, and the form's action turns the order of the months
+uiPivotMonthsTurned = DATA LOCAL BOOLEAN ();
+uiPivotTurnMonths 'Turn' () { uiPivotMonthsTurned() <- NOT uiPivotMonthsTurned(); }
+
+FORM uiPivotMonthsGrouped 'Months grouped by the server'
+    OBJECTS s = UiPivotSale PIVOT PAGESIZE 7
+    PROPERTIES(s) READONLY uiPivotSaleMonth ROW PIVOT ORDER (IF uiPivotMonthsTurned() THEN -uiPivotSaleMonthNumber(s) ELSE uiPivotSaleMonthNumber(s)),
+        uiPivotSaleAmount MEASURE PIVOT LAST (uiPivotSaleDate(s)) PIVOT ORDER DESC (uiPivotSaleDate(s))
+    PROPERTIES() uiPivotTurnMonths
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -295,6 +339,9 @@ NAVIGATOR {
         NEW uiPivotMeasuresInRows;
         NEW uiPivotDateTimes;
         NEW uiPivotZero;
+        NEW uiPivotMonths;
+        NEW uiPivotMonthsAcross;
+        NEW uiPivotMonthsGrouped;
     }
 }
 
@@ -312,5 +359,24 @@ uiPivotSeedPeriods (STRING[50] first, STRING[50] second) {
     uiPivotPeriodShown(UiPivotPeriod p) <- NULL;
     NEW p = UiPivotPeriod { uiPivotPeriodName(p) <- first; uiPivotPeriodShown(p) <- TRUE; }
     NEW p = UiPivotPeriod { uiPivotPeriodName(p) <- second; uiPivotPeriodShown(p) <- TRUE; }
+    APPLY;
+}
+
+uiPivotAddSale (STRING[50] customer, DATE date, INTEGER amount) {
+    NEW s = UiPivotSale { uiPivotSaleCustomer(s) <- customer; uiPivotSaleDate(s) <- date; uiPivotSaleAmount(s) <- amount; }
+}
+
+// the sales of two customers in five months, the first year starting in November, and one with no date yet
+uiPivotSeedSales () {
+    DELETE UiPivotSale s WHERE s IS UiPivotSale;
+    uiPivotAddSale('Fabrikam', 2025_11_30, 10);
+    uiPivotAddSale('Contoso', 2025_12_10, 20);
+    uiPivotAddSale('Contoso', 2026_09_01, 30);
+    uiPivotAddSale('Contoso', 2026_07_14, 50);
+    uiPivotAddSale('Fabrikam', 2026_07_03, 40);
+    uiPivotAddSale('Fabrikam', 2026_08_20, 60);
+    uiPivotAddSale('Fabrikam', 2026_12_20, 80);
+    uiPivotAddSale('Contoso', 2026_12_05, 70);
+    uiPivotAddSale('Contoso', NULL, 90);
     APPLY;
 }

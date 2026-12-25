@@ -23,7 +23,8 @@ import static org.junit.Assert.assertTrue;
 // a group's pivot in the web client: what a group in manual update holds back once it is back from its pivot, the pivot
 // of a group whose design hides the XLS export button, a pivot switched on before a row change is answered, PIVOT LAST
 // quantities, quantities with the same caption, a measure with no rows or columns, columns renamed in a layout of the
-// pivot's own, and the columns and the PIVOT LAST quantity of a pivot whose rows the server groups
+// pivot's own, the columns and the PIVOT LAST quantity of a pivot whose rows the server groups, and the order of the
+// measures and the date-times in the rows, and of the months of a PIVOT ORDER
 public class UiPivotIT extends UiTest {
 
     private static final String RENDER_ERROR = "An error occurred rendering the PivotTable results.";
@@ -364,16 +365,61 @@ public class UiPivotIT extends UiTest {
         close(form);
     }
 
-    // the labels at the pivot's rows
+    // the months of a header go by the number of the month, their PIVOT ORDER, and not by their names, under their years
+    @Test
+    public void theMonthsInTheColumnsGoByTheirPivotOrder() throws Exception {
+        Locator form = openSales("UiPivot.uiPivotMonths");
+        assertLabels(columns(form), "2025", "2026", "November", "December", "July", "August", "September", "December");
+        close(form);
+    }
+
+    // ... and in the rows, descending by both its orders, until a double click on the header sorts by the names
+    @Test
+    public void theMonthsInTheRowsGoByTheirPivotOrder() throws Exception {
+        Locator form = openSales("UiPivot.uiPivotMonthsAcross");
+        assertLabels(rows(form), "September", "August", "July", "December", "November");
+        form.locator(".subtotalouterdiv th.pvtAxisLabel[title='Month']").dblclick();
+        assertLabels(rows(form), "August", "December", "July", "November", "September");
+        close(form);
+    }
+
+    // ... and when the server groups the rows, the sale with no month first, and they follow the order once its values
+    // change, as the search of the filter does; the PIVOT ORDER of the amount changes nothing of its PIVOT LAST while the
+    // amount is a measure
+    @Test
+    public void theMonthsTheServerGroupsGoByTheirPivotOrder() throws Exception {
+        Locator form = openSales("UiPivot.uiPivotMonthsGrouped");
+        assertLabels(rows(form), "", "July", "August", "September", "November", "December");
+        Locator amounts = form.locator(".subtotalouterdiv td"); // the total and those of the rows
+        assertThat(amounts).hasText(new String[]{"80", "90", "50", "60", "30", "10", "80"});
+        Locator filter = form.locator(".pvtFilterBox").filter(new Locator.FilterOptions().setHas(page.locator("h4", new Page.LocatorOptions().setHasText("Month"))));
+        filter.locator(".pvtSearch").evaluate("search => { search.value = '> july'; search.dispatchEvent(new Event('keyup')); }");
+        assertLabels(filter.locator(".pvtCheckContainer p:not([style*='none']) span.value"), "August", "September", "November", "December");
+        action(form, "uiPivotTurnMonths").click();
+        assertLabels(rows(form), "", "December", "November", "September", "August", "July");
+        assertThat(amounts).hasText(new String[]{"80", "90", "80", "10", "30", "60", "50"});
+        close(form);
+    }
+
+    private Locator openSales(String formName) throws Exception {
+        exec("UiPivot.uiPivotSeedSales");
+        return open("UiPivot.uiPivot", formName);
+    }
+
+    // the labels over the pivot's columns, level by level, but for those of the only measure, and at its rows
+    private static Locator columns(Locator form) {
+        return form.locator(".subtotalouterdiv th.pvtColLabel").filter(new Locator.FilterOptions().setHasNotText("Amount"));
+    }
     private static Locator rows(Locator form) {
         return form.locator(".subtotalouterdiv th.pvtRowLabel");
     }
 
-    // the texts of the labels, but for the soft hyphens of a long one
+    // the texts of the labels, but for the soft hyphens of a long one, the separator of the thousands and the space of an
+    // empty one
     private void assertLabels(Locator labels, String... texts) {
         List<String> expected = Arrays.asList(texts), actual;
         long deadline = System.currentTimeMillis() + 20_000;
-        while (!expected.equals(actual = labels.allTextContents().stream().map(text -> text.replaceAll("\u00AD", "").trim()).collect(Collectors.toList())) && System.currentTimeMillis() < deadline)
+        while (!expected.equals(actual = labels.allTextContents().stream().map(text -> text.replaceAll("[\u00AD\u00A0,]", "").trim()).collect(Collectors.toList())) && System.currentTimeMillis() < deadline)
             page.waitForTimeout(50);
         assertEquals(expected, actual);
     }

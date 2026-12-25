@@ -71,6 +71,9 @@ public class FormPropertyOptions {
     public ImList<PropertyObjectEntity> lastAggrColumns;
     public Boolean lastAggrDesc;
 
+    public ImList<PropertyObjectEntity> pivotOrderColumns;
+    public Boolean pivotOrderDesc;
+
     private PropertyDrawEntity quickFilterPropertyDraw;
     private String neighbourPropertyText;
 
@@ -93,6 +96,11 @@ public class FormPropertyOptions {
     public void setLastAggr(List<PropertyObjectEntity> lastAggrColumns, boolean lastAggrDesc) {
         this.lastAggrColumns = ListFact.fromJavaList(lastAggrColumns);
         this.lastAggrDesc = lastAggrDesc;
+    }
+
+    public void setPivotOrder(List<PropertyObjectEntity> pivotOrderColumns, boolean pivotOrderDesc) {
+        this.pivotOrderColumns = ListFact.fromJavaList(pivotOrderColumns);
+        this.pivotOrderDesc = pivotOrderDesc;
     }
 
     public void setFormula(String formula, List<PropertyDrawEntity> formulaOperands) {
@@ -570,6 +578,8 @@ public class FormPropertyOptions {
         merged.aggrFunc = nvl(overrides.aggrFunc, aggrFunc);
         merged.lastAggrColumns = nvl(overrides.lastAggrColumns, lastAggrColumns);
         merged.lastAggrDesc = nvl(overrides.lastAggrDesc, lastAggrDesc);
+        merged.pivotOrderColumns = nvl(overrides.pivotOrderColumns, pivotOrderColumns);
+        merged.pivotOrderDesc = nvl(overrides.pivotOrderDesc, pivotOrderDesc);
 
         merged.setQuickFilterPropertyDraw(nvl(overrides.getQuickFilterPropertyDraw(), quickFilterPropertyDraw));
 

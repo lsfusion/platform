@@ -1898,6 +1898,8 @@ public class GFormControllerTest extends GWTTestCase {
         for (GPropertyDraw property : form.propertyDraws) {
             if (property.lastReaders == null)
                 property.lastReaders = new ArrayList<>();
+            if (property.pivotOrderReaders == null)
+                property.pivotOrderReaders = new ArrayList<>();
             if (property.showIfReader == null)
                 property.showIfReader = new GShowIfReader(property.ID, property.groupObject != null ? property.groupObject.ID : -1);
             if (property.captionReader == null)
