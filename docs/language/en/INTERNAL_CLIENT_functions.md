@@ -33,4 +33,4 @@ When the action waits for the function (`WAIT` or `TO`), the function must finis
 
 Requests made through the navigator controller do not wait for one another, nor for an action in the navigator that waits for the function: the function can wait for such a request.
 
-The web client starts the next `CLIENT` call in the same form or navigator after the current asynchronous function invokes one of its callbacks. If the action waits for that next call, the current function must invoke a callback before a queued form request it makes can run.
+The web client starts the next `CLIENT` call in the same form or navigator after the current asynchronous function invokes one of its callbacks. If the action waits for that next call, the current function must invoke a callback before a queued form request it makes can run. If a request the function makes through the navigator controller runs an action that itself waits for a `CLIENT` call in the same navigator, that request can finish only after the current function invokes a callback.

@@ -283,9 +283,9 @@ title: 'Rules: view logic'
    used afterwards, so a `SHOW` there with neither option is
    synchronous (rule 1): the rest of the action, or the next
    handlers of the event, run only once the form is closed,
-   and in the desktop client such a tab blocks the navigator
-   until then. To open a tab there, the assistant MUST
-   specify `NOWAIT`.
+   and until then the desktop client does not support running
+   other actions of the navigator. To open a tab there, the
+   assistant MUST specify `NOWAIT`.
 
 ## Form design
 
