@@ -4,10 +4,13 @@ import lsfusion.gwt.client.controller.remote.action.RequestAsyncCallback;
 import lsfusion.gwt.client.controller.remote.action.form.ServerResponseResult;
 import net.customware.gwt.dispatch.shared.Result;
 
-public abstract class QueuedAction<R extends Result> {
+public class QueuedAction<R extends Result> {
     public RequestAsyncCallback<R> callback;
 
     public long requestIndex;
+
+    // proceeded as soon as it is finished, before the answers to the requests sent before it
+    public final boolean anyOrder;
 
     public boolean succeeded = false;
     public boolean finished = false;
@@ -15,16 +18,11 @@ public abstract class QueuedAction<R extends Result> {
     private R result;
     private Throwable throwable;
 
-    public QueuedAction(long requestIndex, RequestAsyncCallback<R> callback) {
+    public QueuedAction(long requestIndex, RequestAsyncCallback<R> callback, boolean anyOrder) {
         this.requestIndex = requestIndex;
         this.callback = callback;
+        this.anyOrder = anyOrder;
     }
-
-    // proceeded now, before the answers to the requests sent before it
-    public abstract boolean canProceedEarly();
-
-    // ... and at the queue's head: removed now, proceeded then if it has not been
-    public abstract boolean canLeaveQueue();
 
     public void succeeded(R result) {
         finished = true;

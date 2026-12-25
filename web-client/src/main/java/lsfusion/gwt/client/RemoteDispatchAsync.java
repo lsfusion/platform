@@ -106,51 +106,13 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
         return true;
     }
 
-    // a lookup's answer goes before the others', and so does any answer of a queue whose requests are not synchronized
-    private <A extends RequestAction<R>, R extends Result> QueuedAction<R> createQueuedAction(long requestIndex, A action, RequestAsyncCallback<R> callback) {
-        if(action instanceof GetAsyncValues || !synchronizeRequests())
-            return new AnyOrderQueuedAction<>(requestIndex, callback);
-        return new InOrderQueuedAction<>(requestIndex, callback);
-    }
-
-    private static final class InOrderQueuedAction<R extends Result> extends QueuedAction<R> {
-        InOrderQueuedAction(long requestIndex, RequestAsyncCallback<R> callback) {
-            super(requestIndex, callback);
-        }
-
-        @Override
-        public boolean canProceedEarly() {
-            return false;
-        }
-
-        @Override
-        public boolean canLeaveQueue() { // a failure whatever the callback does
-            return !succeeded || callback.canProceed();
-        }
-    }
-
-    private static final class AnyOrderQueuedAction<R extends Result> extends QueuedAction<R> {
-        AnyOrderQueuedAction(long requestIndex, RequestAsyncCallback<R> callback) {
-            super(requestIndex, callback);
-        }
-
-        @Override
-        public boolean canProceedEarly() {
-            return finished && !proceeded;
-        }
-
-        @Override
-        public boolean canLeaveQueue() {
-            return proceeded;
-        }
-    }
-
     public <A extends RequestAction<R>, R extends Result> long executeQueue(A action, RequestAsyncCallback<R> callback, boolean sync, boolean continueInvocation) {
         // in desktop there is direct query mechanism (for continuing single invocating), which blocks EDT, and guarantee synchronization
         // in web there is no such mechanism, so we'll put the queued action to the very beginning of the queue
         // otherwise there might be deadlock, when, for example, between ExecuteEventAction and continueServerInvocation there was changePageSize
         long requestIndex = fillQueuedAction(action);
-        final QueuedAction queuedAction = createQueuedAction(requestIndex, action, callback);
+        // a lookup's answer goes before the others', and so does any answer of a queue whose requests are not synchronized
+        final QueuedAction queuedAction = new QueuedAction<>(requestIndex, callback, action instanceof GetAsyncValues || !synchronizeRequests());
         if (continueInvocation) {
             q.add(0, queuedAction);
             waitingForContinueInvocation = false;
@@ -257,7 +219,7 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
     private boolean pendingFlushCompletedRequests;
     private void flushCompletedRequests() {
         q.forEach(queuedAction -> {
-            if (queuedAction.canProceedEarly())
+            if (queuedAction.anyOrder && queuedAction.finished && !queuedAction.proceeded)
                 proceed(queuedAction);
         });
 
@@ -272,7 +234,8 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
                 break;
             }
 
-            if (!action.canLeaveQueue())
+            // a failure goes whatever the callback does
+            if (!action.proceeded && action.succeeded && !action.callback.canProceed())
                 break;
 
             q.remove();

@@ -383,7 +383,7 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
     public <T> void continueDispatching(Paused pause, T actionResult, Throwable actionThrowable, Result<T> result) {
         assert paused.contains(pause);
         paused.remove(pause);
-        if (pause.goOn == null) { // means that we continueDispatching before exiting to dispatchResponse cycle (for example LogicalCellRenderer commits editing immediately)
+        if (pause.goOn == null) { // means that we continueDispatching before exiting to dispatchActions cycle (for example LogicalCellRenderer commits editing immediately)
             // in this case we have to return result as the dispatching has not been left
             // however scheduleDeferred might be used
             if(actionThrowable != null)
