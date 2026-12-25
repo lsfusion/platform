@@ -72,7 +72,7 @@ When a form is exported to a hierarchical format (**JSON**, **XML**), a single f
 
 Date and time class values in text formats (**JSON**, **XML**, **CSV**) are written as strings, by default in ISO 8601 formats (for example, `2026-08-17`, `2026-08-17T12:34:56`, and `ZDATETIME` values — the instant in UTC with the `Z` suffix). This behavior is defined by the `useISOTimeFormatsInIntegration` [working parameter](../paradigm/Working_parameters.md): when it is off, the formats of the current locale are used. In the **XLS** and **XLSX** formats such values are written as typed date/time values, not as strings. In the **DBF** format, `DATE` and `DATETIME` values are written to a date field (the time part of `DATETIME` is lost), while `TIME` is written as an `HH:mm:ss` string.
 
-When exporting to **JSON**, a string value that starts and ends with a square or curly bracket is [embedded](../paradigm/Structured_view.md#innerjson) into the result as a nested object or array rather than as a string, if it can be parsed as JSON.
+When exporting to **JSON**, a string value that starts and ends with a square or curly bracket is [embedded](../paradigm/Structured_view.md#innerjson) into the result as a nested object or array rather than as a string, if it can be parsed as JSON. When exporting to **XML**, a string value that contains XML tags and is written to a tag, not to an attribute, is [embedded](../paradigm/Structured_view.md#innerxml) into the result as nested tags rather than as text, if it can be parsed as XML.
 
 ## Parameters
 
@@ -96,7 +96,7 @@ When exporting to **JSON**, a string value that starts and ends with a square or
 
 - `columnId1, ..., columnIdN`
 
-    A list of column IDs in the resulting file into which data from the corresponding property will be exported. Each list element is either [a simple ID](IDs.md#id) or a [string literal](Literals.md#strliteral). If no ID is specified, it is considered equal to `expr<Column number>` by default. When exporting to **JSON**, an ID given by a string literal can end with the `:escapeInnerJSON` [postfix](../paradigm/Structured_view.md#extid): it does not get into the key and disables the embedding of JSON values for this column.
+    A list of column IDs in the resulting file into which data from the corresponding property will be exported. Each list element is either [a simple ID](IDs.md#id) or a [string literal](Literals.md#strliteral). If no ID is specified, it is considered equal to `expr<Column number>` by default. When exporting to **JSON**, an ID given by a string literal can end with the `:escapeInnerJSON` [postfix](../paradigm/Structured_view.md#extid): it does not get into the key and disables the embedding of JSON values for this column. When exporting to **XML**, the `:escapeInnerXML` postfix works the same way: it does not get into the name of the tag or attribute and disables the embedding of XML values.
 
 - `whereExpr`
 
