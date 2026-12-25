@@ -6,3 +6,16 @@ REQUIRE System;
 nextDay (DATE d, DATE e) = e = d + 1;
 dayBefore (DATE d, DATE e) = e = d - 1;
 nextSecond (DATETIME x, DATETIME y) = y = x + 1;
+
+// a call that is always NULL for the classes of its arguments has no class to compare by, and compiles too
+asNumber (x) = x AS INTEGER;
+isOne (DATE d) = asNumber(d) = 1;
+
+// the same where another branch may give a value of any class : in a comparison, and as the key of a GROUP
+CLASS DacItem 'Item';
+dacMarked = DATA BOOLEAN (DacItem);
+dacCondition = DATA BOOLEAN ();
+dacRaw () = FORMULA '1';
+asNumberOrRaw (x) = IF dacCondition() THEN (x AS INTEGER) ELSE dacRaw();
+isOneOrRaw (DacItem i) = asNumberOrRaw(i) = 1;
+dacCount () = GROUP SUM 1 IF dacMarked(DacItem i) AND y == asNumberOrRaw(i);

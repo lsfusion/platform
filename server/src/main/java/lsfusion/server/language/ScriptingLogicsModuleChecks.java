@@ -806,7 +806,7 @@ public class ScriptingLogicsModuleChecks {
             if (paramClass != null)
                 mInferred.exclAdd(lp.listInterfaces.get(i), ExClassSet.toExValue(paramClass));
         }
-        return ExClassSet.fromResolveValue(ExClassSet.fromEx(lp.property.inferValueClass(mInferred.immutable(), (InferType) algType)));
+        return ExClassSet.fromExValue(lp.property.inferValueClass(mInferred.immutable(), (InferType) algType));
     }
 
     public void checkBooleanUsage(boolean value) throws ScriptingErrorLog.SemanticErrorException {

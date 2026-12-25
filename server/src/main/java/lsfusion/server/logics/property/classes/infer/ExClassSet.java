@@ -131,8 +131,9 @@ public class ExClassSet extends TwinImmutableObject {
     }
 
     public static ValueClass fromExValue(ExClassSet set) {
+        if(set == null || set.isEmpty()) return null;
         ResolveClassSet orSet = fromEx(set);
-        if(orSet == null) return null;
+        if(orSet == null || orSet.isEmpty()) return null; // with orAny the set itself may be empty
         return orSet.getCommonClass();
     }
 
