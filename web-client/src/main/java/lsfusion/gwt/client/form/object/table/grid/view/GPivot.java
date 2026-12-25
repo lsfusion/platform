@@ -176,6 +176,17 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         }
     }
 
+    // how the pivot sorts its values: the measures as the properties of the form go
+    private WrapperObject getSorters() {
+        WrapperObject sorters = JavaScriptObject.createObject().cast();
+        sorters.putValue(COLUMN, sortAs(GwtClientUtils.toArray(aggrCaptions)));
+        return sorters;
+    }
+
+    private static native JavaScriptObject sortAs(JsArrayString values)/*-{
+        return $wnd.$.pivotUtilities.sortAs(values);
+    }-*/;
+
     private JsArrayMixed getCaptions(NativeStringMap<Column> columnMap, Aggregator aggregator, List<String> aggrCaptions, JsArrayString systemCaptions) {
         // we need correct formulas order
         List<GPropertyDraw> orderedProperties = new ArrayList<>();
@@ -312,7 +323,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         else
             GwtClientUtils.removeClassName(getDrawElement(), "pivotTable-noSettings");
 
-        render(getDrawElement(), getPageSizeWidget().getElement(), data, config, GwtClientUtils.toArray(aggrCaptions), GwtClientUtils.getCurrentLanguage(), clusterize); // we need to updateRendererState after it is painted
+        render(getDrawElement(), getPageSizeWidget().getElement(), data, config, getSorters(), GwtClientUtils.getCurrentLanguage(), clusterize); // we need to updateRendererState after it is painted
     }
 
     public void initDefaultSettings(GPlatformGridController gridController) {
@@ -759,7 +770,6 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
         );
 
         return {
-            sorters: {}, // Configuration ordering column for group
             dataClass: $wnd.$.pivotUtilities.SubtotalPivotData,
             cols: columns, // inital columns since overwrite is false
             splitCols: splitCols,
@@ -802,13 +812,12 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
     }-*/;
 
     protected native void render(com.google.gwt.dom.client.Element element, com.google.gwt.dom.client.Element pageSizeElement, JavaScriptObject array,
-                                 JavaScriptObject config, JsArrayString orderColumns, String language, boolean clusterize)/*-{
+                                 JavaScriptObject config, JavaScriptObject sorters, String language, boolean clusterize)/*-{
 //        var d = element;
         var d = $doc.createElement('div'); // we need some div to append it later to avoid blinking
         d.className = 'pvtUiWrapperDiv';
 
-        // Configuration ordering column for group
-        config.sorters[@lsfusion.gwt.client.form.object.table.grid.view.GPivot::COLUMN] = $wnd.$.pivotUtilities.sortAs(orderColumns);
+        config.sorters = sorters;
 
         // because we create new element, aggregators every time
         $wnd.$(d).pivotUI(array, config, true, language, clusterize);
