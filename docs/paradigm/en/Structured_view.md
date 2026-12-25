@@ -154,7 +154,7 @@ When exporting/importing to XML, the special `ATTR` option can be specified for 
 
 A value stored in an attribute is always exported as text.
 
-When importing from XML, the name of the uppermost tag (in the rule) is ignored (according to the XML specification, there should be only one such tag).
+When importing from XML, the name of the uppermost tag (in the rule) is ignored (according to the XML specification, there should be only one such tag). However, the [namespaces](#namespaces) declared in the export/import name of the form (`FORMEXTID`) apply to the attributes of this tag and to the tags and attributes inside it.
 
 On import, the file is matched against this hierarchy by names: the value of each property, property group, or object group is read from the element under its [export/import name](#extid). Elements of the file that do not correspond to any name in the hierarchy are ignored. The reverse situation raises no error or warning either: an object group or property group with no matching element imports nothing (its entire subtree is skipped), while a property whose own element is missing from an imported record — with its parent element present — is imported as `NULL`. In particular, when importing from JSON, the records of an object group are read only from an array under a key equal to that group's export/import name. A root-level array is converted to `{ "value" : [ ... ] }` (see [Predefined value](#value)) and is therefore read only by an object group with the export/import name `value`.
 
@@ -230,7 +230,7 @@ When importing/exporting XML, if the property is named `value`, then the value o
 
 When importing XML, if the object group is named `value`, then all tags are read (with any name).
 
-### XML namespaces
+### XML namespaces {#namespaces}
 
 Unlike other formats, XML supports the concept of namespaces for tags and attributes.
 
@@ -249,7 +249,7 @@ It is not possible to specify the property name described above (for example, `h
 
 If a namespace must be declared in a tag, but the tag itself should not belong to it, you must add a property marked `ATTR` and named `xmlns:namespace` to the export. It is assumed that the value of this property will contain the URI of the declared namespace.
 
-Working with namespaces is similar when importing properties, as well as when working with object groups/property groups.
+Working with namespaces is similar when importing properties, as well as when working with object groups/property groups. On import, a namespace for which no URI is specified, as well as the default namespace of a tag specified without a prefix, is first looked up in the export/import names of the form and of the groups that contain the tag or attribute, and only then in the declarations of the imported file.
 
 ### Flat view {#flat}
 
