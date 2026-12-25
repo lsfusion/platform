@@ -1,0 +1,78 @@
+MODULE ReadingHandlers;
+
+REQUIRE TestUtils, UnreadLists;
+
+// what a form shows when a handler its own reading runs changes what a list read after it is filtered by, or what the
+// SHOWIF of a container reads: a filter drops the current row of a list, so another row becomes current while the lists are
+// read one after another, and ON CHANGE of that object changes the data. The next list was shown with its old rows, the
+// container with its old visibility
+
+rhShownNames = GROUP CONCAT ulName(UlItem i) IF shownInForm(i), ',' ORDER ulName(i), i;
+rhAssertShown (STRING names) {
+    readShown();
+    assertEquals(rhShownNames(), names, 'the form shows ' + (OVERRIDE rhShownNames(), 'none') + ', not ' + names);
+}
+// ... and an action for all the rows takes the same ones
+rhAssertShownAndTaken (STRING names) {
+    rhAssertShown(names);
+    ulSend('runForAll mark 1', NULL);
+    ulAssertMarked(names);
+}
+
+FORM rhAfter 'Items read after the list that changes what they are filtered by'
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    FILTERGROUP secondGroup FILTER 'The second' ulNumber(o) = 2
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName, qty = ulQty
+    PROPERTIES(i) mark = ulMark
+    ORDERS name
+    FILTERS ulQty(i) > (OVERRIDE ulLeast(), 0)
+    EVENTS ON CHANGE o ulTakeLeast(o)
+;
+
+testDataOfAListReadAfter 'A list read after the handler shows the rows of the data it changes' () {
+    ulSeed();
+    SHOW rhAfter NOWAIT { readShown(); FILTERGROUP rhAfter.secondGroup FROM 1; rhAssertShownAndTaken('B,C'); };
+}
+
+rhAssertHidden () {
+    readShownColumns();
+    assertNull(shownColumnInForm('name'), 'the form shows the list');
+}
+
+FORM rhShown 'A container shown by the data a handler changes, with a list read after the handler'
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    FILTERGROUP secondGroup FILTER 'The second' ulNumber(o) = 2
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName
+    PROPERTIES(i) mark = ulMark
+    ORDERS name
+    EVENTS ON CHANGE o ulTakeLeast(o)
+;
+DESIGN rhShown { NEW items { showIf = ulLeast() = 2; MOVE BOX(i); } }
+
+testAContainerShown 'A container the handler shows is shown with its list' () {
+    ulSeed();
+    SHOW rhShown NOWAIT { rhAssertHidden(); FILTERGROUP rhShown.secondGroup FROM 1; rhAssertShownAndTaken('A,B,C,D'); };
+}
+
+FORM rhHiddenBy 'A container hidden by the data a handler changes'
+    OBJECTS i = UlItem
+    PROPERTIES(i) READONLY name = ulName
+    ORDERS name
+    OBJECTS o = UlOrder
+    PROPERTIES(o) READONLY number = ulNumber
+    ORDERS number
+    FILTERGROUP secondGroup FILTER 'The second' ulNumber(o) = 2
+    EVENTS ON CHANGE o ulTakeLeast(o)
+;
+DESIGN rhHiddenBy { NEW items { showIf = NOT ulLeast() = 2; MOVE BOX(i); } }
+
+testAContainerHidden 'A container the handler hides is hidden' () {
+    ulSeed();
+    SHOW rhHiddenBy NOWAIT { rhAssertShown('A,B,C,D'); FILTERGROUP rhHiddenBy.secondGroup FROM 1; rhAssertHidden(); };
+}

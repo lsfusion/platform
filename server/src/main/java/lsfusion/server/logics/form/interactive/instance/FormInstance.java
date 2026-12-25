@@ -2681,7 +2681,6 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         fillChangedObjects(result, stack, queryEnv, mChangedProps, mChangedDrawProps, forceLocalEvents);
 
-        updateData(mChangedProps, stack, forceLocalEvents); // повторная проверка для VIEW свойств
         if (dataChanged) // the local events of a LOCALASYNC form are left for a request of their own
             resultActions.add(new AsyncGetRemoteChangesClientAction(true));
 
@@ -2752,6 +2751,9 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                     if (updatedGroup != group)
                         updateContainersShowIfs(updatedGroup.entity, changeProps.result, refresh);
                 }
+
+                // the handlers of the group and its VIEW properties may have changed what the next groups are read by
+                updateContainersShowIfs(GroupObjectEntity.NULL, updateData(changeProps, stack, forceLocalEvents), false);
 
                 if (updateGroupObject == null || updateGroupObject.group != group)
                     updateContainersShowIfs(group.entity, changeProps.result, refresh);
