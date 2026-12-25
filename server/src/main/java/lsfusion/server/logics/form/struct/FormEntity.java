@@ -1976,8 +1976,6 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
 
         script = src.script;
 
-        mapping.sets(integrationSID, src.integrationSID);
-
         view = mapping.get(src.view);
 
         editActionPropertyDraw = mapping.get(src.editActionPropertyDraw);
@@ -1998,6 +1996,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     public void extend(FormEntity src, ObjectMapping mapping) {
         super.extend(src, mapping);
 
+        mapping.sets(integrationSID, src.integrationSID);
         mapping.sets(localAsync, src.localAsync);
 
         mapping.set(reportPathProp, src.reportPathProp);

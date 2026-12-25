@@ -93,3 +93,42 @@ testFormsOfFormsTitle 'A form that extends another one keeps its own caption and
     assertTitled('FormsOfForms.ffTitledInPart', 'Titled in part', 'edit.png');
     assertTitled('FormsOfForms.ffTitled', 'Titled', 'edit.png');
 }
+
+// and it takes the FORMEXTID of the other form as it takes the EXTID of that one's groups and properties : of two, the one
+// that stands later in the statement is in force. It was lost, so the root of an XML of ffNamedByTheOther was the name of
+// the form
+ffNamedAmount = DATA LOCAL INTEGER ();
+FORM ffNamed FORMEXTID 'named'
+    PROPERTIES() ffNamedAmount
+;
+FORM ffNamedByTheOther
+    EXTEND FORMS ffNamed
+;
+FORM ffNamedBefore FORMEXTID 'before'
+    EXTEND FORMS ffNamed
+;
+FORM ffNamedAfter
+    EXTEND FORMS ffNamed
+    FORMEXTID 'after'
+;
+// FORMS embeds the other form as a part, and a part does not name the whole
+FORM ffNamedPart
+    FORMS ffNamed
+;
+
+ffNamedFile = DATA LOCAL FILE ();
+assertFfRoot (STRING root)  {
+    assertTrue(TEXT(ffNamedFile()) LIKE '%<' + root + '>%', 'the root is not ' + root + ': ' + TEXT(ffNamedFile()));
+}
+
+testFormsOfFormsExtID 'A form that extends another one takes its FORMEXTID, as the EXTID of its groups' () {
+    ffNamedAmount() <- 5;
+    EXPORT ffNamedByTheOther XML TO ffNamedFile;
+    assertFfRoot('named');
+    EXPORT ffNamedBefore XML TO ffNamedFile;
+    assertFfRoot('named');
+    EXPORT ffNamedAfter XML TO ffNamedFile;
+    assertFfRoot('after');
+    EXPORT ffNamedPart XML TO ffNamedFile;
+    assertFfRoot('ffNamedPart');
+}
