@@ -28,7 +28,7 @@ For every tool the page registers — its own, and the MCP server's (`MCPDispatc
 - **No summary of what the answer already holds** — the agent derives it, as the platform stores nothing derivable without a measured need (`CODE_RULES.md` S2).
 - **A refusal: a call the tool does not carry.** It names the field, the value or the method to use; a call done in part, or done before a later step failed, says what stays done and how to go on without making it again.
 
-What the agent is to do — ask before a change, which tool first — is the guidance's (`docs/rules/{en,ru}/Rules_via_webapp.md`), not a description's.
+What the agent is to do — which tool first, how to check a result — is the guidance's (`docs/rules/{en,ru}/Rules_via_webapp.md`), not a description's. Three of its rules, and no more, the descriptions give too, in a sentence each: an agent that opens no guidance reads the descriptions alone, and breaking these harms the user. Before it changes stored data, it asks the user (lsfusion_client); it does not undo, unless asked, a change it did not make (lsfusion_client); the user decides the answer to the page's question (lsfusion_operation).
 
 ## Checking the UI in headless Chrome (CDP)
 

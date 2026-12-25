@@ -693,6 +693,18 @@ public class UiWebMCPIT extends UiTest {
         assertTrue(workbook(bytes).contains("Report item 5000"));
     }
 
+    // The three rules an agent that opens no guidance is told by the descriptions (web-client/AGENTS.md): it changed data
+    // with no question asked, put its filter back over the user's, and answered "Do you really want to delete" itself
+    @Test
+    public void theDescriptionsSayWhatTheUserDecides() {
+        loadWithAgent();
+        for (String[] said : new String[][] {{CLIENT_TOOL, "wait for a yes"},
+                {CLIENT_TOOL, "Unless asked, do not undo a change you did not make"}, {OPERATION_TOOL, "the user decides the answer - ask"}}) {
+            String description = (String) page.evaluate("name => window.uiWebMCPTools[name].description", said[0]);
+            assertTrue(said[0] + ": " + description, description.contains(said[1]));
+        }
+    }
+
     private JSONObject export(String table) {
         JSONObject answer = new JSONObject(callForm("export", "{\"table\":\"" + table + "\"}"));
         // the first report may take longer than the ten seconds a call is answered in
