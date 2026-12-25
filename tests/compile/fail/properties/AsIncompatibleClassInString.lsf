@@ -1,0 +1,10 @@
+MODULE AsIncompatibleClassInString;
+
+REQUIRE System, Time;
+
+// a string with an interpolation has a parser of its own, as the code of a metacode has, but it is no metacode
+
+CLASS AicsInvoice 'Invoice';
+aicsTime = DATA DATETIME (AicsInvoice);
+
+aicsText (AicsInvoice i) = 'on ${aicsTime(i) AS DATE}';

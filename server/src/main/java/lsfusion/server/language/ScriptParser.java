@@ -278,7 +278,8 @@ public class ScriptParser {
     }
 
     public boolean isInsideMetacode() {
-        return parsers.size() > 1;
+        // not by the number of the parsers : a string with an interpolation has one of its own too
+        return !parsers.isEmpty() && getCurrentParserInfo().getMetaCodeCall() != null;
     }
 
     public LsfLogicsParser getCurrentParser() {
