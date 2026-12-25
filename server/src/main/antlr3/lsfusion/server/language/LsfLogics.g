@@ -2701,9 +2701,7 @@ jsonPropertyDefinition[List<TypedParameter> context, ActionStatementContext acti
 	:	('JSON' | 'JSONTEXT' { returnString = true; })
 		'FROM' plist=nonEmptyAliasedPropertyExpressionList[newContext, actions, true]
 		('WHERE' whereExpr=propertyExpression[newContext, actions, true])?
-		('ORDER' orderedProp=propertyExpressionWithOrder[newContext, actions, true] { orderProperties.add($orderedProp.property); orderDescendings.add($orderedProp.descending); }
-        	(',' orderedProp=propertyExpressionWithOrder[newContext, actions, true] { orderProperties.add($orderedProp.property); orderDescendings.add($orderedProp.descending); } )*
-        )?
+		(order=columnsOrder[newContext, actions] { orderProperties = $order.properties; orderDescendings = $order.descendings; })?
         (to = topOffset[newContext, actions, true])?
 	;
 
@@ -3028,15 +3026,18 @@ exportActionDefinitionBody[List<TypedParameter> context, ActionStatementContext 
 	                                                    sheetName = $type.sheetName; charset = $type.charset; root = $type.root; tag = $type.tag; attr = $type.attr; })?
 		'FROM' plist=nonEmptyAliasedPropertyExpressionList[newContext, actions, true]
 		('WHERE' whereExpr=propertyExpression[newContext, actions, true])?
-		('ORDER' orderedProp=propertyExpressionWithOrder[newContext, actions, true] { orderProperties.add($orderedProp.property); orderDescendings.add($orderedProp.descending); }
-        	(',' orderedProp=propertyExpressionWithOrder[newContext, actions, true] { orderProperties.add($orderedProp.property); orderDescendings.add($orderedProp.descending); } )*
-        )?
+		(order=columnsOrder[newContext, actions] { orderProperties = $order.properties; orderDescendings = $order.descendings; })?
 		(to = topOffset[context, actions, dynamic])?
 		('TO' pUsage=propertyUsage)?
 	;
 
-propertyExpressionWithOrder[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [LPWithParams property, boolean descending = false]
-	:	pDraw=propertyExpression[context, actions, dynamic] { $property = $pDraw.property; } ('DESC' { $descending = true; })?
+columnsOrder[List<TypedParameter> context, ActionStatementContext actions] returns [List<LPWithParams> properties = new ArrayList<>(), List<Boolean> descendings = new ArrayList<>()]
+	:	'ORDER' orderedProp=propertyExpressionWithOrder[context, actions] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); }
+		(',' orderedProp=propertyExpressionWithOrder[context, actions] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); } )*
+	;
+
+propertyExpressionWithOrder[List<TypedParameter> context, ActionStatementContext actions] returns [LPWithParams property, boolean descending = false]
+	:	pDraw=propertyExpression[context, actions, true] { $property = $pDraw.property; } ('DESC' { $descending = true; })?
 	;
 
 nonEmptyAliasedPropertyExpressionList[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [List<String> aliases = new ArrayList<>(), List<Boolean> literals = new ArrayList<>(), List<LPWithParams> properties = new ArrayList<>(), List<LPTrivialLA> propUsages = new ArrayList<>()]
