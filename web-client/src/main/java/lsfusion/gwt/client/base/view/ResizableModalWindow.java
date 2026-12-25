@@ -20,7 +20,8 @@ public class ResizableModalWindow extends ModalWindow {
     //This scheme is necessary when one modal window is started before the second one, but is displayed later due to delays.
     //In this case, the order in which the windows are displayed must be maintained according to the order of request indexes.
     // That is for a window waited for: the server runs its opener's later requests only once it is closed. A window not
-    // waited for (FLOAT NOWAIT) holds no request back, so a later window of its opener goes on top of it as any other
+    // waited for (FLOAT NOWAIT) holds no request back, so a later window of its opener goes on top of it as any other. And
+    // where the requests do not go in order - in the navigator - no window holds one back (FormRequestData.isBefore)
     private FormRequestData formRequestData;
 
     public void show(FormRequestData formRequestData, Integer insertIndex, PopupOwner popupOwner) {

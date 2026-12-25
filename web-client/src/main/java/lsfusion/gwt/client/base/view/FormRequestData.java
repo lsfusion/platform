@@ -15,6 +15,6 @@ public class FormRequestData {
     }
 
     public boolean isBefore(FormRequestData formRequestData) {
-        return dispatcher.equals(formRequestData.dispatcher) && requestIndex < formRequestData.requestIndex;
+        return dispatcher.equals(formRequestData.dispatcher) && dispatcher.synchronizeRequests() && requestIndex < formRequestData.requestIndex;
     }
 }

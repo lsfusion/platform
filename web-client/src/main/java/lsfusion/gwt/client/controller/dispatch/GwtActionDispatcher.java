@@ -207,7 +207,10 @@ public abstract class GwtActionDispatcher implements GActionDispatcher {
         pausing.wait = wait;
     }
     public JavaScriptObject getWait() {
-        return getDispatchAsync().synchronizeRequests() && !paused.isEmpty() ? paused.get(0).wait : null;
+        return synchronizeRequests() && !paused.isEmpty() ? paused.get(0).wait : null;
+    }
+    public boolean synchronizeRequests() {
+        return getDispatchAsync().synchronizeRequests();
     }
     protected abstract RemoteDispatchAsync getDispatchAsync();
 

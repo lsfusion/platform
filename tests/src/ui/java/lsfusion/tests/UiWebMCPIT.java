@@ -2735,6 +2735,21 @@ public class UiWebMCPIT extends UiTest {
         assertEquals("2", orders());
     }
 
+    // ... nor does a window one of them opens go under the one another waits for: it is on top, and is the form the user is
+    // in - under it, it was out of the user's reach till that one was closed
+    @Test
+    public void aWindowOfTheNavigatorIsOnTopOfTheOneAnotherActionWaitsFor() {
+        loadWithAgent();
+        Locator first = page.locator(".modal-form [lsfusion-form='UiWebMCP.uiWebMCPOther']"), second = page.locator(".modal-form [lsfusion-form='UiWebMCP.uiWebMCPOrders']");
+        interim(8, "lsfusion_eval", "{\"script\":\"run() { SHOW UiWebMCP.uiWebMCPOther FLOAT WAIT; }\"}");
+        assertThat(first).isVisible();
+        interim(8, "lsfusion_eval", "{\"script\":\"run() { SHOW UiWebMCP.uiWebMCPOrders FLOAT WAIT; }\"}");
+        second.click(new Locator.ClickOptions().setTrial(true).setTimeout(5_000)); // nothing is over it
+        call(CLIENT_TOOL, "{\"method\":\"close\",\"form\":{}}");
+        assertThat(second).hasCount(0);
+        assertThat(first).isVisible();
+    }
+
     // an exec of the navigator whose action asks, and fails once answered - and an activate of its element, which
     // answers its request's Promise as exec does: the call is told the question - the navigator's controller knows the
     // call its exec is for -, and its answer is the failure, which the server sends to the request's continuation: the
