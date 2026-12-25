@@ -90,7 +90,7 @@ public class IntegrationFormEntity<P extends PropertyInterface> extends AutoForm
                 ObjectEntity object = mapObjects.get((P)property);
                 propertyDraw = addValuePropertyDraw(LM, object, version);
                 addObjects = SetFact.singleton(object);
-                propertyDraw.setSID(object.getSID()); // important for SELECT change json somewhy
+                propertyDraw.setSID(object.getSID()); // a change of this JSON finds the object by the name of its column (JSONProperty.change)
             }
             mPropertyDraws.add(propertyDraw);
 

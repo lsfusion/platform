@@ -1,0 +1,57 @@
+MODULE UnnamedColumns;
+
+REQUIRE TestUtils, Utils;
+
+ucA = DATA LOCAL STRING (INTEGER);
+ucB = DATA LOCAL STRING (INTEGER, INTEGER);
+
+ucExported () = STRING(JSON(exportFile()));
+
+// the parameters of the context are numbered first, wherever they are in the list
+ucContextParameter (INTEGER i) {
+    EXPORT JSON FROM INTEGER j, ucB(i, j), i WHERE ucB(i, j);
+}
+
+testUcParameter 'EXPORT names a column of a parameter by the number of the parameter' () {
+    ucA(1) <- 'x';
+    EXPORT JSON FROM ucA(INTEGER i), i WHERE ucA(i);
+    assertEquals(ucExported(), '[\{"ucA": "x", "obj1": 1\}]', 'exported ' + ucExported());
+    ucB(1, 2) <- 'y';
+    ucContextParameter(1);
+    assertEquals(ucExported(), '[\{"ucB": "y", "obj1": 1, "obj2": 2\}]', 'exported ' + ucExported());
+}
+
+testUcOnlyColumn 'The only column with no ID, an expression or a parameter, is named value, and JSON has its values themselves' () {
+    ucA(1) <- 'x';
+    EXPORT CSV HEADER FROM ucA(INTEGER i) + '!' WHERE ucA(i);
+    assertEquals(TEXT(exportFile()), 'value\r\nx!\r\n', 'exported ' + TEXT(exportFile()));
+    EXPORT JSON FROM ucA(INTEGER i) + '!' WHERE ucA(i) ORDER ucA(i) + '-';
+    assertEquals(ucExported(), '["x!"]', 'exported ' + ucExported());
+    EXPORT JSON FROM INTEGER i WHERE ucA(i);
+    assertEquals(ucExported(), '[1]', 'exported ' + ucExported());
+}
+
+// a change of a property JSON FROM builds, as a view makes it with controller.change({property, objects, value}) : it finds
+// the objects by the names of the columns their parameters are, so a view can give the item it drew
+ucPicked = DATA LOCAL BOOLEAN (INTEGER);
+ucItems () = JSON FROM ucA(INTEGER i), ucPicked(i), i WHERE ucA(i);
+
+ucChange = DATA LOCAL JSON ();
+ucChangeItems INTERNAL <{
+    try {
+        lsfusion.server.logics.action.implement.ActionMapImplement<?, ?> change = findProperty("ucItems[]").property.getDefaultEventAction(lsfusion.interop.action.ServerResponse.CHANGE, null, lsfusion.base.col.ListFact.EMPTY(), null);
+        lsfusion.server.logics.form.interactive.action.input.InputResult input = new lsfusion.server.logics.form.interactive.action.input.InputResult(lsfusion.base.col.ListFact.singleton(findProperty("ucChange[]").readClasses(context)), null);
+        change.action.execute(lsfusion.base.col.MapFact.EMPTY(), context.getEnv(), context.stack, null, new lsfusion.server.logics.form.interactive.action.async.PushAsyncInput(input));
+    } catch (Exception failure) {
+        throw new AssertionError(failure);
+    }
+}>;
+
+testUcChangeItem 'A change of a JSON property given its own item changes the property of the item' () {
+    ucA(7) <- 'x';
+    LOCAL items = STRING ();
+    items() <- STRING(ucItems());
+    ucChange() <- JSON('\{"property": "ucPicked", "value": true, "objects": ' + substr(items(), 2, length(items()) - 2) + '\}');
+    ucChangeItems();
+    assertTrue(ucPicked(7), 'the change found no object in ' + STRING(ucChange()));
+}
