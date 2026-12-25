@@ -242,6 +242,26 @@ public class NavigatorDispatchAsyncTest extends GWTTestCase {
         assertEquals(((NavigatorRequestAction<?>) sent.get(1)).requestIndex, ((NavigatorRequestAction<?>) sent.get(4)).lastReceivedRequestIndex);
     }
 
+    // ... and a request that goes on after a later one was received is not received till it ends: the server keeps its
+    // answer too - it would drop it as the continuation comes, and a retry of that one would find no action to go on with
+    public void testAContinuationIsNotReceivedThoughALaterRequestIs() {
+        settled(exec("Test.asks", asking), exec("Test.other"));
+
+        answer(0, true, new GConfirmAction("Go on?", "Test", false, 0, 0));
+        answer(1, false, result(2)); // received while the first waits for the user
+        choose(asking, 0); // yes
+        assertContinuation(2, 0, 0);
+        exec("Test.next"); // ... and while its continuation runs
+
+        long asks = ((NavigatorRequestAction<?>) sent.get(0)).requestIndex;
+        assertEquals(asks - 1, ((NavigatorRequestAction<?>) sent.get(2)).lastReceivedRequestIndex);
+        assertEquals(asks - 1, ((NavigatorRequestAction<?>) sent.get(3)).lastReceivedRequestIndex);
+
+        answer(2, false, result(1)); // ... and once it has ended, all are but the one that runs
+        exec("Test.after");
+        assertEquals(asks + 1, ((NavigatorRequestAction<?>) sent.get(4)).lastReceivedRequestIndex);
+    }
+
     // a message shown NOWAIT - as a constraint an apply broke is - pauses no dispatching: the exec settles with what its
     // action returned, and so does the next request's. But the agent's call the request is made for waits for it till it
     // is closed, here by its answer: the user is shown what the call did, and so is the call

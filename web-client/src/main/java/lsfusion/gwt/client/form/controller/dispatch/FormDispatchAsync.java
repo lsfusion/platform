@@ -42,7 +42,7 @@ public class FormDispatchAsync extends RemoteDispatchAsync {
         FormRequestAction formRequestAction = (FormRequestAction) action;
         if (action instanceof FormRequestCountingAction)
             formRequestAction.requestIndex = nextRequestIndex++;
-        formRequestAction.lastReceivedRequestIndex = lastReceivedRequestIndex;
+        formRequestAction.lastReceivedRequestIndex = getLastReceivedRequestIndex(formRequestAction.requestIndex);
         return formRequestAction.requestIndex;
     }
 

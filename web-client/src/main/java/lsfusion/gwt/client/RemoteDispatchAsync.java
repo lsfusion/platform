@@ -28,7 +28,6 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
     private final GWTDispatch gwtDispatch = GWTDispatch.instance;
 
     protected long nextRequestIndex = 0;
-    protected long lastReceivedRequestIndex = -1;
 
     private final LinkedList<QueuedAction> q = new LinkedList<>();
 
@@ -45,6 +44,12 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
 
     protected abstract <A extends BaseAction<R>, R extends Result> void fillAction(A action);
     protected abstract <A extends RequestAction<R>, R extends Result> long fillQueuedAction(A action);
+
+    // the server drops the answers it keeps for a retry below this index, so every request up to it is received: neither one
+    // still in the queue nor the one being sent - which may go on after later ones are received - is
+    protected long getLastReceivedRequestIndex(long requestIndex) {
+        return q.stream().mapToLong(queued -> queued.requestIndex).reduce(requestIndex, Math::min) - 1;
+    }
 
     public <A extends RequestCountingAction<R>, R extends Result> long asyncExecute(A action, RequestCountingAsyncCallback<R> callback) {
         return executeQueue(action, callback, false, false);
@@ -242,12 +247,6 @@ public abstract class RemoteDispatchAsync implements ServerMessageProvider {
             waitingForContinueInvocation = action.isContinueInvocation();
             if(!waitingForContinueInvocation) // see priority function (should be synchronized with it)
                 gwtOnPriorityExecuted(q);
-
-            // the server drops the answers it keeps for a retry below this index - so it does not go past a request still
-            // in the queue: a continuation goes to the head with its request's index, and in a queue of any order that
-            // request may have been sent after one not answered yet
-            if (q.stream().noneMatch(queued -> queued.requestIndex < requestIndex))
-                lastReceivedRequestIndex = requestIndex;
 
             if (!action.proceeded)
                 proceed(action);

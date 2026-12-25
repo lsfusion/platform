@@ -76,6 +76,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 import static com.google.common.base.Optional.fromNullable;
@@ -102,20 +103,15 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     }
     private void finishInvocation(long requestIndex, RemotePausableInvocation invocation) {
         currentInvocations.remove(requestIndex);
-        if (requestLock == null) {
-            // in unsynchronized mode clearRecentResults skips ongoing invocations' entries; clean them up now
-            if (requestIndex < minReceivedRequestIndex) {
-                recentResults.remove(requestIndex);
-                requestsContinueIndices.remove(requestIndex);
-            }
-        } else
+
+        if(requestLock != null)
             requestLock.releaseRequestLock(invocation.getSID(), requestIndex, this);
     }
 
     private final Map<Long, Optional<?>> recentResults = Collections.synchronizedMap(new HashMap<>());
     private final Map<Long, Integer> requestsContinueIndices = Collections.synchronizedMap(new HashMap<>());
 
-    private long minReceivedRequestIndex = 0;
+    private final AtomicLong minReceivedRequestIndex = new AtomicLong();
 
     protected RemoteRequestObject(int port, ExecutionStack upStack, String sID, SyncType type) throws RemoteException {
         super(port, upStack, sID, type);
@@ -134,11 +130,11 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     protected <T> T processRMIRequest(long requestIndex, long lastReceivedRequestIndex, final EExecutionStackCallable<T> request) throws RemoteException {
         Optional<?> optionalResult = recentResults.get(requestIndex);
         if (optionalResult != null) {
-            assert requestIndex >= minReceivedRequestIndex;
+            assert requestIndex >= minReceivedRequestIndex.get();
             return optionalResult(optionalResult);
         }
 
-        if(requestIndex < minReceivedRequestIndex) // request can be lost and reach server only after retried and even next request already received, proceeded
+        if(requestIndex < minReceivedRequestIndex.get()) // request can be lost and reach server only after retried and even next request already received, proceeded
             return null; // this check is important, because otherwise acquireRequestLock will never stop
 
         String invocationSID = generateInvocationSid(requestIndex);
@@ -162,7 +158,7 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
             return optionalResult(optionalResult);
         }
 
-        if(requestIndex < minReceivedRequestIndex) // request can be lost and reach server only after retried and even next request already received, proceeded
+        if(requestIndex < minReceivedRequestIndex.get()) // request can be lost and reach server only after retried and even next request already received, proceeded
             return null; // this check is important, because otherwise acquireRequestLock will never stop and numberOfFormChangesRequests will be always > 0
 
         startInvocation(requestIndex, invocation);
@@ -214,15 +210,12 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         // if request is already received, there is no need for recentResults for that request (we'll assume that there cannot be retryableRequest after that)
         // however it is < (and not <=) because the same requestIndex is used for continueServerInvocation (so it would be possible to clear result that might be needed for retryable request)
         // the cleaner solution is to lookahead if there will be continueServerInvocation and don't set lastReceivedRequestIndex in RmiQueue in that case, but now using < is a lot easier
-        for (long i = minReceivedRequestIndex; i < lastReceivedRequestIndex; ++i) {
-            // in unsynchronized mode lastReceivedRequestIndex can advance past ongoing paused invocations;
-            // preserve their recentResults and requestsContinueIndices entries until they complete (see finishInvocation)
-            if (requestLock != null || !currentInvocations.containsKey(i)) {
-                recentResults.remove(i);
-                requestsContinueIndices.remove(i);
-            }
-        }
-        minReceivedRequestIndex = lastReceivedRequestIndex;
+        // in unsynchronized mode lastReceivedRequestIndex can advance past ongoing paused invocations, so their entries are
+        // preserved until they complete. The last response is preserved too: an invocation that goes on is sent with the
+        // index before its own, less than sent before (RemoteDispatchAsync.getLastReceivedRequestIndex)
+        recentResults.keySet().removeIf(requestIndex -> requestIndex < lastReceivedRequestIndex && !currentInvocations.containsKey(requestIndex));
+        requestsContinueIndices.keySet().retainAll(recentResults.keySet());
+        minReceivedRequestIndex.accumulateAndGet(lastReceivedRequestIndex, Math::max);
     }
 
     public void waitRecentResults(long waitRequestIndex) {

@@ -57,7 +57,7 @@ public class NavigatorDispatchAsync extends RemoteDispatchAsync {
         NavigatorRequestAction navigatorRequestAction = (NavigatorRequestAction) action;
         if(action instanceof NavigatorRequestCountingAction)
             navigatorRequestAction.requestIndex = nextRequestIndex++;
-        navigatorRequestAction.lastReceivedRequestIndex = lastReceivedRequestIndex;
+        navigatorRequestAction.lastReceivedRequestIndex = getLastReceivedRequestIndex(navigatorRequestAction.requestIndex);
         return navigatorRequestAction.requestIndex;
     }
 }

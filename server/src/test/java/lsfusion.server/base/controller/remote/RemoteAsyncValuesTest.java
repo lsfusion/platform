@@ -56,7 +56,7 @@ public class RemoteAsyncValuesTest {
 
     private static final byte[] CANCELED = Async.serialize(CONTEXT, new Async[] {Async.CANCELED});
 
-    private static class TestRemote extends RemoteRequestObject {
+    static class TestRemote extends RemoteRequestObject {
         InputContext<?> inputContext;
         int lockCount;
         int unlockCount;
