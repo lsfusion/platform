@@ -165,8 +165,14 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
         setImage(AppServerImage.createPropertyImage(image, this), version);
     }
 
+    // the image is one setting, a file or a property computing it: the one given last replaces the other, as in the navigator
     public void setImage(AppServerImage.Reader value,Version version) {
         image.set(value,version);
+        dropPropertyExtra(IMAGE, version);
+    }
+    public void setImage(PropertyObjectEntity<?> property, Version version) {
+        image.set(null, version);
+        setPropertyExtra(property, IMAGE, version);
     }
 
     public AppServerImage getImage(ConnectionContext context) {
@@ -205,6 +211,9 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
     public void setPropertyExtra(PropertyObjectEntity<?> property, PropertyDrawExtraType type, Version version) {
         if(property != null)
             propertyExtras.add(type, property, version);
+    }
+    public void dropPropertyExtra(PropertyDrawExtraType type, Version version) {
+        propertyExtras.remove(type, version);
     }
 
     public boolean hasDynamicImage() {

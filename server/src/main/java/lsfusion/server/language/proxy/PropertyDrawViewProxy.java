@@ -300,7 +300,7 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
         if(image instanceof LocalizedString)
             target.entity.setImage(((LocalizedString) image).getSourceString(), getVersion());
         else
-            target.entity.setPropertyExtra((PropertyObjectEntity<?>) image, PropertyDrawExtraType.IMAGE, getVersion());
+            target.entity.setImage((PropertyObjectEntity<?>) image, getVersion());
     }
 
     @SuppressWarnings("unused")

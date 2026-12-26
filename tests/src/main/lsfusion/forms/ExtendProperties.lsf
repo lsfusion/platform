@@ -110,3 +110,52 @@ testCopyTurnsSort 'EXTEND PROPERTIES turns a sort a form and the one it is built
     SHOW epSortsCopy NOWAIT { ORDERS epSortsCopy.i TO epOrders; };
     epAssertOrders(r'[{"property":"number","desc":false},{"property":"day","desc":false},{"property":"name","desc":true}]');
 }
+
+// a file and a property computing the image are one option, IMAGE or NOIMAGE: before the fix the computed one was kept,
+// and drawn, under the one an extension or the design gave after it, and a file stayed under the property given after it
+epIcon 'Icon' (EpItem i) = 'edit.png' IF epDay(i);
+epOpen 'Open' (EpItem i) {}
+
+FORM epImages 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) none = epOpen NOIMAGE, file = epOpen IMAGE 'save.png', computed = epOpen IMAGE epIcon(i)
+    PROPERTIES(i) IMAGE epIcon(i) toNone = epOpen, toFile = epOpen, designedFile = epOpen
+    PROPERTIES(i) noneToComputed = epOpen NOIMAGE, fileToComputed = epOpen IMAGE 'save.png', designedComputed = epOpen IMAGE 'save.png'
+;
+
+EXTEND FORM epImages
+    EXTEND PROPERTIES toNone NOIMAGE, toFile IMAGE 'save.png'
+    EXTEND PROPERTIES IMAGE epIcon(i) noneToComputed, fileToComputed
+;
+
+DESIGN epImages {
+    PROPERTY(designedFile) { image = 'save.png'; }
+    PROPERTY(designedComputed) { image = epIcon(i); }
+}
+
+// that a property of a form has the same image as another one, both by their names in the form
+epAssertImage INTERNAL 'lsfusion.tests.PropertyImageAction' (STRING, STRING, STRING);
+
+testExtendImageOverComputed 'An image given in an extension or in the design replaces the one a property computes' () {
+    epAssertImage('ExtendProperties.epImages', 'toNone', 'none');
+    epAssertImage('ExtendProperties.epImages', 'toFile', 'file');
+    epAssertImage('ExtendProperties.epImages', 'designedFile', 'file');
+}
+
+testExtendComputedImage 'A property computing the image, given in an extension or in the design, replaces the image a property has' () {
+    epAssertImage('ExtendProperties.epImages', 'noneToComputed', 'computed');
+    epAssertImage('ExtendProperties.epImages', 'fileToComputed', 'computed');
+    epAssertImage('ExtendProperties.epImages', 'designedComputed', 'computed');
+}
+
+// FORMS brings the computed options of the other form's property and not its file
+FORM epFormsImages 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) open = epOpen IMAGE epIcon(i), replaced = epOpen IMAGE epIcon(i), computed = epOpen IMAGE epIcon(i)
+    FORMS epImages (OBJECTS i = i PROPERTIES open = file, replaced = toFile)
+;
+
+testFormsKeepsImage 'A file given to a property does not take off the computed image of the property it is merged into by FORMS' () {
+    epAssertImage('ExtendProperties.epFormsImages', 'open', 'computed');
+    epAssertImage('ExtendProperties.epFormsImages', 'replaced', 'computed'); // the file came after a computed one there
+}

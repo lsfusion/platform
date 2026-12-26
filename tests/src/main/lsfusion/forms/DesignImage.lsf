@@ -1,0 +1,8 @@
+MODULE DesignImage;
+
+// in this order: the one with the file comes later and does not see the one with the property computing the image
+REQUIRE TestUtils, DesignImageComputed, DesignImageFile, ExtendProperties;
+
+testDesignImageOfUnseenModule 'An image replaces the one computed in the design of a module that comes before and is not required' () {
+    epAssertImage('DesignImageForm.dimItems', 'open', 'file');
+}

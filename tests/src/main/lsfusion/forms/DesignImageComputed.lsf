@@ -1,0 +1,7 @@
+MODULE DesignImageComputed;
+
+REQUIRE DesignImageForm;
+
+DESIGN dimItems {
+    PROPERTY(open) { image = dimIcon(i); }
+}

@@ -577,7 +577,7 @@ public class ScriptingFormEntity {
 
         PropertyObjectEntity imageProperty = options.getImage();
         if (imageProperty != null) {
-            property.setPropertyExtra(imageProperty, PropertyDrawExtraType.IMAGE, version);
+            property.setImage(imageProperty, version);
         }
 
         PropertyObjectEntity disableIf = options.getDisableIf();

@@ -1,0 +1,7 @@
+MODULE DesignImageFile;
+
+REQUIRE DesignImageForm;
+
+DESIGN dimItems {
+    PROPERTY(open) { image = 'save.png'; }
+}

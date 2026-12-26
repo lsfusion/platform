@@ -1,0 +1,11 @@
+MODULE DesignImageForm;
+
+// the form two modules that do not see one another design (DesignImage)
+CLASS DimItem 'Item';
+dimIcon 'Icon' = DATA STRING[20] (DimItem);
+dimOpen 'Open' (DimItem i) {}
+
+FORM dimItems 'Items'
+    OBJECTS i = DimItem
+    PROPERTIES(i) open = dimOpen, file = dimOpen IMAGE 'save.png'
+;
