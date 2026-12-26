@@ -839,14 +839,16 @@ public class TreeGroupTable extends ClientFormTreeTable implements AsyncChangeCe
         return currentActionSID;
     }
 
+    private Integer contextAction = null;
     @Override
     public Integer getContextAction() {
-        return null;
+        return contextAction;
     }
-
     @Override
     public void setContextAction(Integer contextAction) {
+        this.contextAction = contextAction;
     }
+
     @Override
     public Object getEditValue() {
         return getValueAt(editRow, editCol);
@@ -982,7 +984,7 @@ public class TreeGroupTable extends ClientFormTreeTable implements AsyncChangeCe
 
     private void commitValue(Object value) {
         commitingValue = true;
-        editDispatcher.commitValue(value);
+        editDispatcher.commitValue(value, contextAction);
         form.clearCurrentEditingTable(this);
     }
 
