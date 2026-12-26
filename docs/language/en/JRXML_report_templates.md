@@ -96,7 +96,7 @@ When the document is exported to [XLS or XLSX](../paradigm/Report_design.md#xls)
 
 While the `jasperReportsIgnorePageMargins` [working parameter](../paradigm/Print_view.md#generation) is on (the default), the empty edges of the page, its margins included, add no columns or rows.
 
-The copies of a [property in columns](#columns) are laid out like any other elements. They are [added to the band](../paradigm/Report_design.md#columns) after all its other elements, so a copy that overlaps an element of the template is written instead of it. Of two overlapping copies, the one added later is written. A copy inside which no edge of another element falls takes one column, by default as wide as the copy.
+The copies of a [property in columns](#columns) are laid out like any other elements. They are [added to the band or its element group](../paradigm/Report_design.md#columns) after all the other elements there, so a copy is written instead of any element of the template it overlaps, except one that comes after the copy's element group in the band. Of two overlapping copies, the one added later is written. A copy inside which no edge of another element falls takes one column, by default as wide as the copy.
 
 The template can set the following JasperReports properties in the `property` elements of `reportElement` or of `jasperReport`:
 

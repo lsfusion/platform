@@ -623,7 +623,7 @@ public class ReportGenerator {
                     }
                 }
                 for (JRDesignElement element : removedElements) {
-                    ((JRDesignBand) band).removeElement(element);
+                    getElementGroup(element).removeElement(element);
                 }
             }
         }
@@ -635,7 +635,6 @@ public class ReportGenerator {
     
     private void transformBand(JasperDesign design, JRBand band, boolean ignorePagination, Set<String> transformedStyleNames, String subreportID) {
         if (band instanceof JRDesignBand) {
-            JRDesignBand designBand = (JRDesignBand) band;
             List<JRDesignElement> toDelete = new ArrayList<>();
             List<JRDesignElement> toAdd = new ArrayList<>();
 
@@ -661,12 +660,17 @@ public class ReportGenerator {
                 }
             }
             for (JRDesignElement element : toDelete) {
-                designBand.removeElement(element);
+                getElementGroup(element).removeElement(element);
             }
             for (JRDesignElement element : toAdd) {
-                designBand.addElement(element);
+                getElementGroup(element).addElement(element); // a copy keeps the group of its original
             }
         }
+    }
+
+    // the band itself, or a group in it: a row of the automatic design
+    private static JRDesignElementGroup getElementGroup(JRDesignElement element) {
+        return (JRDesignElementGroup) element.getElementGroup();
     }
 
     // JasperReports has no common type for the elements that show the value of an expression
