@@ -48,10 +48,10 @@ testPmfPrinted 'a text in a font that is nowhere is printed to PDF whole, by the
     pmfAdd(r'fontName="Nowhere" isBold="true" isItalic="true"', 'Итого');
     pmfAdd(r'fontName="DejaVu Serif" markup="html"', '<font face="Nowhere">Сумма</font>');
     // a part of the text keeps the font the template gives it for PDF, one PDF itself has
-    pmfAdd(r'fontName="Nowhere" markup="styled"', 'Код <style pdfFontName="Helvetica">EAN</style>');
+    pmfAdd(r'fontName="Nowhere" markup="styled"', 'Код <style pdfFontName="Helvetica-Bold">EAN</style>');
 
     assertEquals(pmfList(), 'Накладная 12 Invoice : DejaVuSans | Итого : DejaVuSans-BoldOblique | Сумма : DejaVuSans, DejaVuSerif' +
-        ' | Код EAN : DejaVuSans, Helvetica (not embedded)', 'the texts are printed as ' + pmfList());
+        ' | Код EAN : DejaVuSans, Helvetica-Bold (not embedded)', 'the texts are printed as ' + pmfList());
 }
 
 // JasperReports measured such a text by the font Java takes for one it does not find, and the last lines of a text that

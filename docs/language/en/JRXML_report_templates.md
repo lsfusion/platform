@@ -83,7 +83,7 @@ For the [visibility rule for removing text fields](../paradigm/Report_design.md#
 
 ### Fonts {#fonts}
 
-In PDF, a font that is not in the platform, the project, or the operating system is replaced by the font specified in the `pdfFontName` attribute of the `style` or `font` element, by default `DejaVu Sans`. This attribute must name a font that is found there too, a standard PDF font such as `Helvetica`, or the path to a font file; otherwise, printing fails with an error.
+In PDF, a font that is not in the platform, the project, or the operating system is replaced by the font specified in the `pdfFontName` attribute, by default `DejaVu Sans`. This attribute must name a font that is found there too, a standard PDF font such as `Helvetica`, or the path to a font file; otherwise, printing fails with an error.
 
 ### XLS and XLSX {#xls}
 
