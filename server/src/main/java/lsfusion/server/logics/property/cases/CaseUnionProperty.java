@@ -118,7 +118,7 @@ public class CaseUnionProperty extends IncrementUnionProperty {
     protected ImSet<Property> calculateUsedDataChanges(StructChanges propChanges, CalcDataType type) {
         MSet<Property> mPropValues = SetFact.mSet(); fillDepends(mPropValues, getProps());
         MSet<Property> mPropWheres = SetFact.mSet(); fillDepends(mPropWheres, getWheres());
-        return SetFact.add(propChanges.getUsedDataChanges(type, mPropValues.immutable()), propChanges.getUsedChanges(mPropValues.immutable()));
+        return SetFact.add(propChanges.getUsedDataChanges(type, mPropValues.immutable()), propChanges.getUsedChanges(mPropWheres.immutable()));
     }
 
     public enum Type { CASE, MULTI, VALUE }

@@ -1,0 +1,19 @@
+MODULE AssignThrough;
+
+REQUIRE TestUtils;
+
+// the same assignment again, the condition changed in between
+assignTwiceFlag = DATA LOCAL BOOLEAN (INTEGER);
+assignTwiceFirst = DATA LOCAL STRING (INTEGER);
+assignTwiceSecond = DATA LOCAL STRING (INTEGER);
+assignTwice (INTEGER n) = IF assignTwiceFlag(n) THEN assignTwiceFirst(n) ELSE assignTwiceSecond(n);
+
+testAssignConditionChanged 'An assignment follows the condition as it is now, not as it was at the same assignment before' () {
+    assignTwice(1) <- 'x';
+    assertEquals(assignTwiceSecond(1), 'x', 'ELSE: ' + assignTwiceSecond(1));
+    assignTwiceSecond(1) <- NULL;
+    assignTwiceFlag(1) <- TRUE;
+    assignTwice(1) <- 'x';
+    assertEquals(assignTwiceFirst(1), 'x', 'THEN: ' + assignTwiceFirst(1));
+    assertNull(assignTwiceSecond(1), 'ELSE after the condition is changed');
+}
