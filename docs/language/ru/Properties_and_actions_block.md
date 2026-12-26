@@ -57,7 +57,7 @@ OPTIMISTICASYNC
 DRAW groupObjectName 
 insertPosition
 ORDER [USER | FIXED] [DESC]
-FILTER [USER | FIXED]
+FILTER
 QUICKFILTER formPropertyName
 PIVOT calcType
 PIVOT LAST [DESC] (propertyExpression1, ..., propertyExpressionZ)
@@ -363,17 +363,9 @@ PROPERTIES(o) d=date, Order.number;
 
         Используется сортировка по убыванию. Если не указано, используется сортировка по возрастанию.
 
-- `FILTER [USER | FIXED]`
+- `FILTER`
 
-    Указание опции фильтра для добавляемого свойства. Аналогично указанию свойства в [блоке фиксированных фильтров](Filters_and_sortings_block.md#fixedfilters).
-
-    - `USER`
-
-        Свойство добавляется как [пользовательский фильтр](../paradigm/Interactive_view.md#userfilters): строка его условия показывается сразу при открытии формы, если его компонент `FILTER` и все содержащие его контейнеры остаются в дизайне формы. Это поведение по умолчанию (в отличие от блока фиксированных фильтров, где по умолчанию фильтр фиксированный).
-
-    - `FIXED`
-
-        Свойство добавляется как фиксированный фильтр.
+    Добавляет [пользовательский фильтр](../paradigm/Interactive_view.md#userfilters) по добавляемому свойству, как это делает свойство с `USER` в [блоке фильтров](Filters_and_sortings_block.md#fixedfilters): строка его условия показывается сразу при открытии формы, если его компонент `FILTER` и все содержащие его контейнеры остаются в дизайне формы. Фиксированный фильтр задаётся только в этом блоке.
 
 - `QUICKFILTER formPropertyName`
 

@@ -1129,7 +1129,7 @@ formPropertyOptionsList returns [FormPropertyOptions options]
 		|   ('EXTID' id=stringLiteral { $options.setIntegrationSID($id.val); } | 'NOEXTID' { $options.setIntegrationSID("NOEXTID"); })
 		|   'EXTNULL' { $options.setExtNull(true); }
 		|   ol=formPropertyOptionOrderLiteral { $options.setFixedOrder($ol.fixed); $options.setDescending($ol.descending); }
-		|   fl=formPropertyOptionFilterLiteral { $options.setFixedFilter($fl.fixed); $options.setFilter(true); }
+		|   'FILTER' { $options.setFilter(true); }
 		|   'COLUMN' { $options.setPivotColumn(true); }
 		|   'ROW' { $options.setPivotRow(true); }
 		|   'MEASURE' { $options.setPivotMeasure(true); }
@@ -1714,10 +1714,6 @@ orderLiteral returns [boolean descending = false]
 
 formPropertyOptionOrderLiteral returns [Boolean fixed = null, boolean descending = false]
     :   'ORDER' ('USER' { $fixed = false; } | 'FIXED' { $fixed = true; })? ('DESC' { $descending = true; })?
-    ;
-
-formPropertyOptionFilterLiteral returns [Boolean fixed = null]
-    :   'FILTER' ('USER' { $fixed = false; } | 'FIXED' { $fixed = true; })?
     ;
 
 formPivotOptionsDeclaration

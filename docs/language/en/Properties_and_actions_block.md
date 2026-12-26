@@ -57,7 +57,7 @@ OPTIMISTICASYNC
 DRAW groupObjectName 
 insertPosition
 ORDER [USER | FIXED] [DESC]
-FILTER [USER | FIXED]
+FILTER
 QUICKFILTER formPropertyName
 PIVOT calcType
 PIVOT LAST [DESC] (propertyExpression1, ..., propertyExpressionZ)
@@ -363,17 +363,9 @@ In the current platform implementation, `=` is required before an expression or 
 
         Uses descending order. If not specified, ascending order is used.
 
-- `FILTER [USER | FIXED]`
+- `FILTER`
 
-    Specifies the filtering option for the added property. Similar to specifying the property in the [fixed filters block](Filters_and_sortings_block.md#fixedfilters).
-
-    - `USER`
-
-        The property is added as a [user filter](../paradigm/Interactive_view.md#userfilters): its condition row is shown as soon as the form opens if its `FILTER` component and every container holding it remain in the form design. This is the default behavior (unlike the fixed filters block, where the fixed filter is the default).
-
-    - `FIXED`
-
-        The property is added as a fixed filter.
+    Adds a [user filter](../paradigm/Interactive_view.md#userfilters) by the added property, as the property with `USER` in the [filter block](Filters_and_sortings_block.md#fixedfilters) does: its condition row is shown as soon as the form opens if its `FILTER` component and every container holding it remain in the form design. A fixed filter is given in that block only.
 
 - `QUICKFILTER formPropertyName`
 

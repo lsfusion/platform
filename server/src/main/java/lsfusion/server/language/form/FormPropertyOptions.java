@@ -54,7 +54,6 @@ public class FormPropertyOptions {
     private String integrationSID;
     private Boolean fixedOrder;
     private Boolean descending;
-    private Boolean fixedFilter;
     private Boolean filter;
     private Boolean pivotColumn;
     private Boolean pivotRow;
@@ -476,14 +475,6 @@ public class FormPropertyOptions {
         this.descending = descending;
     }
 
-    public Boolean getFixedFilter() {
-        return fixedFilter;
-    }
-
-    public void setFixedFilter(Boolean fixedFilter) {
-        this.fixedFilter = fixedFilter;
-    }
-
     public Boolean getFilter() {
         return filter;
     }
@@ -588,7 +579,6 @@ public class FormPropertyOptions {
 
         merged.setFixedOrder(nvl(overrides.getFixedOrder(), fixedOrder));
         merged.setDescending(nvl(overrides.getDescending(), descending));
-        merged.setFixedFilter(nvl(overrides.getFixedFilter(), fixedFilter));
         merged.setFilter(nvl(overrides.getFilter(), filter));
 
         merged.setPivotColumn(nvl(overrides.getPivotColumn(), pivotColumn));

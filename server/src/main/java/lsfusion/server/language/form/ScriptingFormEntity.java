@@ -714,15 +714,8 @@ public class ScriptingFormEntity {
             property.setPropertyExtra(propertyCustomOptions, PropertyDrawExtraType.PROPERTY_CUSTOM_OPTIONS, version);
 
         Boolean filter = options.getFilter();
-        if(filter != null && filter) {
-            if (nvl(options.getFixedFilter(), false)) {
-                if (!property.isStaticProperty()) // an action
-                    LM.getErrLog().emitFixedActionError(LM.getParser(), property.getSID(), "filter");
-                form.addFixedFilter(new FilterEntity<>(property.getAssertStaticProperty(), true), version);
-            } else {
-                form.addUserFilter(property, version);
-            }
-        }
+        if(filter != null && filter)
+            form.addUserFilter(property, version);
 
         ComplexLocation<PropertyDrawEntity> location = options.getLocation();
     }

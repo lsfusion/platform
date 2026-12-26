@@ -25,7 +25,7 @@ The fixed filters block adds filters that will be automatically applied when any
 
 Each filter is defined with an [expression](Expression.md) that defines the filtering condition. In all expressions you can use the names of the objects already declared on the form as parameters. An object of the form on its own cannot be a filter: the platform reports an error for it.
 
-A filter for a property being added to the form can also be defined with the `FILTER` option in the [property and action block](Properties_and_actions_block.md).
+A user filter for a property being added to the form can also be defined with the `FILTER` option in the [property and action block](Properties_and_actions_block.md).
 
 ### Parameters
 
