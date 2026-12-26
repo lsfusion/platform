@@ -33,10 +33,11 @@ public class TreeGroupViewProxy extends GridPropertyViewProxy<TreeGroupView> {
 
     @SuppressWarnings("unused")
     public void setHierarchicalCaption(Object caption) {
+        Version version = getVersion();
         if(caption instanceof LocalizedString)
-            target.setHierarchicalCaption(((LocalizedString) caption).getSourceString(), getVersion());
+            target.setHierarchicalCaption(((LocalizedString) caption).getSourceString(), version);
         else
-            target.setPropertyHierarchicalCaption((PropertyObjectEntity<?>) caption, getVersion());
+            target.setPropertyHierarchicalCaption((PropertyObjectEntity<?>) caption, version);
     }
 
     @Deprecated //since 6.2, will be removed in 8.0

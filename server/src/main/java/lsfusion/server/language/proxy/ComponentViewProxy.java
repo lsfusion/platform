@@ -3,6 +3,7 @@ package lsfusion.server.language.proxy;
 import lsfusion.interop.base.view.FlexAlignment;
 import lsfusion.interop.form.design.FontInfo;
 import lsfusion.server.base.Custom;
+import lsfusion.server.base.version.Version;
 import lsfusion.server.language.ElementClassProxy;
 import lsfusion.server.language.converters.FontInfoConverter;
 import lsfusion.server.logics.form.interactive.design.ComponentView;
@@ -155,10 +156,11 @@ public class ComponentViewProxy<T extends ComponentView> extends ViewProxy<T> im
 
     @SuppressWarnings("unused")
     public void setClass(Object elementClass) {
+        Version version = getVersion();
         if(elementClass instanceof LocalizedString)
-            target.setElementClass(elementClass.toString(), getVersion());
+            target.setElementClass(elementClass.toString(), version);
         else
-            target.setPropertyElementClass((PropertyObjectEntity<?>) elementClass, getVersion());
+            target.setPropertyElementClass((PropertyObjectEntity<?>) elementClass, version);
     }
 
     @SuppressWarnings("unused")

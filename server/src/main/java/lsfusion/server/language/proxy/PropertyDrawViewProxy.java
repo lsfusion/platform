@@ -269,25 +269,28 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
 
     @SuppressWarnings("unused")
     public void setCaptionClass(Object valueClass) {
+        Version version = getVersion();
         if(valueClass instanceof LocalizedString)
-            target.setCaptionElementClass(((LocalizedString) valueClass).getSourceString(), getVersion());
+            target.setCaptionElementClass(((LocalizedString) valueClass).getSourceString(), version);
         else
-            target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.CAPTIONELEMENTCLASS, getVersion());
+            target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.CAPTIONELEMENTCLASS, version);
     }
 
     public void setFooterClass(Object valueClass) {
+        Version version = getVersion();
         if(valueClass instanceof LocalizedString)
-            target.setFooterElementClass(((LocalizedString) valueClass).getSourceString(), getVersion());
+            target.setFooterElementClass(((LocalizedString) valueClass).getSourceString(), version);
         else
-            target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.FOOTERELEMENTCLASS, getVersion());
+            target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.FOOTERELEMENTCLASS, version);
     }
 
     @SuppressWarnings("unused")
     public void setCaption(Object caption) {
+        Version version = getVersion();
         if(caption instanceof LocalizedString)
-            target.entity.setCaption((LocalizedString) caption, getVersion());
+            target.entity.setCaption((LocalizedString) caption, version);
         else
-            target.entity.setPropertyExtra((PropertyObjectEntity<?>) caption, PropertyDrawExtraType.CAPTION, getVersion());
+            target.entity.setPropertyExtra((PropertyObjectEntity<?>) caption, PropertyDrawExtraType.CAPTION, version);
     }
 
     @Deprecated //since 6.2, will be removed in 8.0

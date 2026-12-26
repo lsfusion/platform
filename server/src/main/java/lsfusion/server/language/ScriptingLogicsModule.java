@@ -952,7 +952,9 @@ public class ScriptingLogicsModule extends LogicsModule {
         ScriptingFormView scriptingView = getFormDesign(form);
 
         if (caption != null) { // later should be removed
-            scriptingView.getView().mainContainer.setCaption(caption, getVersion());
+            Version version = getVersion();
+            ContainerView mainContainer = scriptingView.getView().mainContainer;
+            mainContainer.setCaption(caption, version);
         }
 
         return scriptingView;

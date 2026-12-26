@@ -14,45 +14,49 @@ public class ContainerViewProxy extends ComponentViewProxy<ContainerView> {
 
     @SuppressWarnings("unused")
     public void setCaption(Object caption) {
+        Version version = getVersion();
         if(caption instanceof LocalizedString)
-            target.setCaption((LocalizedString) caption, getVersion());
+            target.setCaption((LocalizedString) caption, version);
         else {
             // we want to keep base name for example for form name prediction in async form opening
-            if (target.getNFCaption(getVersion()) == null) {
+            if (target.getNFCaption(version) == null) {
                 // it's important for web-client to know that caption may appear as container caption is implemented as wrapper panel
-                target.setCaption(LocalizedString.NONAME, getVersion());
+                target.setCaption(LocalizedString.NONAME, version);
             }
-            target.setPropertyCaption((PropertyObjectEntity<?>) caption, getVersion());
+            target.setPropertyCaption((PropertyObjectEntity<?>) caption, version);
         }
     }
 
     @SuppressWarnings("unused")
     public void setCaptionClass(Object caption) {
+        Version version = getVersion();
         if(caption instanceof LocalizedString)
-            target.setCaptionClass(((LocalizedString) caption).getSourceString(), getVersion());
+            target.setCaptionClass(((LocalizedString) caption).getSourceString(), version);
         else
-            target.setPropertyCaptionClass((PropertyObjectEntity<?>) caption, getVersion());
+            target.setPropertyCaptionClass((PropertyObjectEntity<?>) caption, version);
     }
 
     @SuppressWarnings("unused")
     public void setValueClass(Object caption) {
+        Version version = getVersion();
         if(caption instanceof LocalizedString)
-            target.setValueClass(((LocalizedString) caption).getSourceString(), getVersion());
+            target.setValueClass(((LocalizedString) caption).getSourceString(), version);
         else
-            target.setPropertyValueClass((PropertyObjectEntity<?>) caption, getVersion());
+            target.setPropertyValueClass((PropertyObjectEntity<?>) caption, version);
     }
 
     @SuppressWarnings("unused")
     public void setImage(Object image) {
+        Version version = getVersion();
         if(image instanceof LocalizedString)
-            target.setImage(((LocalizedString) image).getSourceString(), null, getVersion()); // should be something else, but for now it's not that important
+            target.setImage(((LocalizedString) image).getSourceString(), null, version); // should be something else, but for now it's not that important
         else {
             // we want to keep base name for example for form name prediction in async form opening
 //            if (target.caption == null) {
                 // it's important for web-client to know that caption may appear as container caption is implemented as wrapper panel
 //                target.caption = LocalizedString.NONAME;
 //            }
-            target.setPropertyImage((PropertyObjectEntity<?>) image, getVersion());
+            target.setPropertyImage((PropertyObjectEntity<?>) image, version);
         }
     }
 
