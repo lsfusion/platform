@@ -94,7 +94,7 @@ public class AbstractRowLayout {
         int curRow = 0;
         int left = 0;
         for (T element : elements) {
-            int scaledWidth = calculateScaledWidth(element, coeff);
+            int scaledWidth = calculateScaledWidth(element, rowWidth, coeff);
             if (left + scaledWidth > rowWidth) {
                 if (curRow + 1 == rowCount) return false;
                 ++curRow;
@@ -109,7 +109,7 @@ public class AbstractRowLayout {
         Set<T> set = new HashSet<>();
         int left = 0;
         for (T element : elements) {
-            int scaledWidth = calculateScaledWidth(element, coeff);
+            int scaledWidth = calculateScaledWidth(element, rowWidth, coeff);
             if (left + scaledWidth > rowWidth) {
                 set.add(element);
                 left = 0;
@@ -125,7 +125,7 @@ public class AbstractRowLayout {
 
             int left = 0;
             for (T element : row) {
-                int width = calculateScaledWidth(element, coeff);
+                int width = calculateScaledWidth(element, rowWidth, coeff);
                 if (row.indexOf(element)+1 == row.size()) width = rowWidth - left;
 
                 element.setLeft(left);
@@ -142,11 +142,12 @@ public class AbstractRowLayout {
         int curWidth = 0;
         int rows = 1;
         for (T element : elements) {
-            if (curWidth + element.getMinimumWidth() > rowWidth) {
+            int minimumWidth = getMinimumWidth(element, rowWidth);
+            if (curWidth + minimumWidth > rowWidth) {
                 ++rows;
                 curWidth = 0;
             }
-            curWidth += element.getMinimumWidth();
+            curWidth += minimumWidth;
         }
         return rows;
     }
@@ -156,7 +157,7 @@ public class AbstractRowLayout {
         int preferredWidth = 0;
 
         for (T element : row) {
-            minimumWidth += element.getMinimumWidth();
+            minimumWidth += getMinimumWidth(element, rowWidth);
             preferredWidth += element.getPreferredWidth();
         }
 
@@ -170,8 +171,16 @@ public class AbstractRowLayout {
         return (double)(rowWidth - minWidth) / Math.max(prefWidth - minWidth, 1);
     }
     
-    private static <T extends AbstractRowLayoutElement> int calculateScaledWidth(T element, double coeff) {
-        return ((Double)(element.getMinimumWidth() + (element.getPreferredWidth() - element.getMinimumWidth()) * coeff)).intValue();
+    private static <T extends AbstractRowLayoutElement> int calculateScaledWidth(T element, int rowWidth, double coeff) {
+        int minimumWidth = getMinimumWidth(element, rowWidth);
+        if (minimumWidth == rowWidth) // takes the whole row already
+            return rowWidth;
+        return ((Double)(minimumWidth + (element.getPreferredWidth() - minimumWidth) * coeff)).intValue();
+    }
+
+    // an element can be wider than the page, as a property with many columns: it takes a whole row then
+    private static <T extends AbstractRowLayoutElement> int getMinimumWidth(T element, int rowWidth) {
+        return Math.min(element.getMinimumWidth(), rowWidth);
     }
 
     private static <T> Collection<Set<T>> buildCombinations(int count, List<T> listElements) {

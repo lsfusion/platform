@@ -1,6 +1,6 @@
 MODULE PrintColumnGroups;
 
-REQUIRE TestUtils;
+REQUIRE TestUtils, Utils;
 
 // the columns of several properties with one name in COLUMNS alternate, and a report prints them as the table of the form
 // shows them
@@ -192,4 +192,28 @@ testPgFooters 'A footer is under its column where another property of the altern
 
     PRINT pgFooters XLSX TO pgFile;
     pgCheck('0 Item | 1 front | 2 front quantity | 3 side | 4 side quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7 / 2 5 | 4 7');
+}
+
+// a property whose columns do not fit in the width of a page takes a row of its own: with no place found for it, none of the
+// properties got any width
+
+FORM pgMany 'Items'
+    OBJECTS i = PgItem, v = PgView
+    PROPERTIES(i) pgName
+    PROPERTIES(i, v) COLUMNS (v) pgQuantity
+    FILTERS pgName(i), pgView(v)
+    ORDERS pgView(v)
+;
+
+testPgMany 'A property with more columns than fit in the width of a page is printed with the others' () {
+    pgSeedItem();
+    FOR iterate(INTEGER n, 11, 40) DO
+        pgSeedView('view' + n, n);
+
+    PRINT pgMany PDF TO pgFile;
+    pdfToString(PDFFILE(pgFile()), TRUE);
+    assertTrue(resultString() LIKE '%ball%', 'the item is printed as ' + resultString());
+    LOCAL lost = STRING ();
+    lost() <- GROUP CONCAT STRING(INTEGER n), ' ' IF iterate(n, 11, 40) AND NOT resultString() LIKE '%' + STRING(n) + '%' ORDER n;
+    assertNull(lost(), 'not printed: ' + lost());
 }
