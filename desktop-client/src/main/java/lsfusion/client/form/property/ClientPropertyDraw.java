@@ -528,6 +528,15 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         return PropertyReadType.DRAW;
     }
 
+    // by its index, which is not its place in the array: the server leaves out the actions the user may not run
+    public static ClientInputListAction getInputListAction(ClientInputListAction[] actions, int index) {
+        if (actions != null)
+            for (ClientInputListAction action : actions)
+                if (action.index == index)
+                    return action;
+        return null;
+    }
+
     public Integer getInputActionIndex(KeyEvent editEvent) {
         ClientInputListAction[] inputListActions = getInputListActions();
         if (inputListActions != null) {

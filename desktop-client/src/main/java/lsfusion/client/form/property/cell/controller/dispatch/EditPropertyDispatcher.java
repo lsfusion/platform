@@ -76,7 +76,7 @@ public class EditPropertyDispatcher extends ClientFormActionDispatcher {
             ClientFormController form = getFormController();
 
             //async actions
-            ClientAsyncEventExec asyncEventExec = contextAction != null ? property.getInputListActions()[contextAction].asyncExec : property.getAsyncEventExec(actionSID);
+            ClientAsyncEventExec asyncEventExec = contextAction != null ? ClientPropertyDraw.getInputListAction(property.getInputListActions(), contextAction).asyncExec : property.getAsyncEventExec(actionSID);
             if (asyncEventExec != null && asyncEventExec.isDesktopEnabled(canShowDockedModal()))
                 return showConfirmDialog(property, actionSID) || asyncEventExec.exec(form, this, property, columnKey, actionSID);
             else if (showConfirmDialog(property, actionSID)) return true;
