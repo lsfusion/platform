@@ -79,7 +79,7 @@ public abstract class ExportHierarchicalAction<T extends Node<T>, O extends Obje
         FormParseNode parseNode = hierarchy.getIntegrationHierarchy();
         String root = rootInterface == null ? null : (String) context.getKeyObject(rootInterface);
         String tag = tagInterface == null ? null : (String) context.getKeyObject(tagInterface);
-        T rootNode = createRootNode(nvl(root, getForm().getIntegrationSID()), tag);
+        T rootNode = createRootNode(nvl(root, parseNode.getKey()), tag);
         parseNode.exportNode(rootNode, MapFact.EMPTY(), exportData);
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();

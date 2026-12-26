@@ -208,6 +208,38 @@ testExportInACustomizedForm 'EXPORT run in the form a code customizes writes the
     }
 }
 
+// the root of an XML was named by the form EXPORT names too, not by the copy : a FORMEXTID the code gives changed nothing
+testXmlRootOfACustomizedForm 'EXPORT XML names the root by the FORMEXTID a code gives the form' () {
+    cfCustomize('CustomizedForms.cfProducts', 'EXTEND FORM cfProducts FORMEXTID \'goods\'');
+    TRY {
+        cfFillProducts();
+        EXPORT cfProducts XML TO cfFile;
+        assertTrue(TEXT(cfFile()) LIKE '%<goods>%', 'EXPORT XML wrote ' + TEXT(cfFile()));
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfProducts', NULL);
+    }
+}
+
+// the root is named by the copy, and a copy whose code gives no FORMEXTID has the one of the form, the namespaces included
+cfAmount = DATA LOCAL INTEGER ();
+FORM cfNamed FORMEXTID 'ns=http://example.com/cf:named'
+    PROPERTIES() cfAmount EXTID 'ns:amount'
+;
+
+testXmlRootOfACustomizedFormWithExtID 'EXPORT XML keeps the FORMEXTID of a form whose code gives none, and IMPORT reads what it wrote' () {
+    cfCustomize('CustomizedForms.cfNamed', 'EXTEND FORM cfNamed PROPERTIES() added = cfAmount');
+    TRY {
+        cfAmount() <- 5;
+        EXPORT cfNamed XML TO cfFile;
+        assertTrue(TEXT(cfFile()) LIKE '%<ns:named xmlns:ns="http://example.com/cf">%<added>5</added>%', 'EXPORT XML wrote ' + TEXT(cfFile()));
+        cfAmount() <- NULL;
+        IMPORT cfNamed XML FROM cfFile();
+        assertTrue(cfAmount() = 5, 'IMPORT XML read ' + cfAmount());
+    } FINALLY {
+        cfCustomize('CustomizedForms.cfNamed', NULL);
+    }
+}
+
 testTopOfACustomizedForm 'TOP and OFFSET of a group limit it in the form a code customizes' () {
     cfCustomize('CustomizedForms.cfProducts', 'EXTEND FORM cfProducts PROPERTIES(p) color = cfColor');
     TRY {

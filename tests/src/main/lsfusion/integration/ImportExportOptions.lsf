@@ -414,6 +414,34 @@ testIeoFormXmlRoot 'EXPORT XML of a form names the root by its FORMEXTID, withou
     assertTrue(resultString() LIKE '%<cities%', 'the root of a form with FORMEXTID: ' + resultString());
 }
 
+CLASS IeoPart 'Part';
+FORM ieoPartEdit 'Part'
+    OBJECTS p = IeoPart PANEL
+    PROPERTIES() ieoAmount EXTID 'amount'
+    EDIT IeoPart OBJECT p
+;
+
+CLASS IeoWheel 'Wheel' : IeoPart;
+FORM ieoWheelEdit 'Wheel'
+    FORMEXTID 'ns=http://example.com/ieo:wheel'
+    OBJECTS w = IeoWheel PANEL
+    PROPERTIES() ieoAmount EXTID 'ns:amount'
+    EDIT IeoWheel OBJECT w
+;
+
+// EXPORT EDIT writes the edit form of the object's own class, and the root was made by the edit form of the class in the
+// operator: under its name and without the namespaces of the form written, so IMPORT of that form read NULL
+testIeoEditFormXmlRoot 'EXPORT EDIT XML names the root by the form of the class of the object' () {
+    ieoAmount() <- 5;
+    NEW w = IeoWheel { EXPORT EDIT IeoPart = w XML; }
+    fileToString(exportFile(), 'UTF-8');
+    assertTrue(resultString() LIKE '%<ns:wheel %', 'the root of the form of a subclass: ' + resultString());
+
+    ieoAmount() <- NULL;
+    IMPORT ieoWheelEdit XML FROM exportFile();
+    ieoAssertAmounts('5', 'the exported file');
+}
+
 FORM ieoRootFirst
     FORMEXTID 'ns=http://example.com/ieo:doc'
     PROPERTIES() ieoAmount EXTID 'ns:amount'
