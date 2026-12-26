@@ -14,7 +14,8 @@ The platform currently supports four types of *simple constraints*: *consequence
 
 \* A change to `NULL`/non-`NULL` is the following:
 
--   For [data](Data_properties_DATA.md) properties - [input](Property_change_CHANGE.md) `NULL` or the [default value](Built-in_classes.md#defaultvalue) for this property value class.
+-   For [data](Data_properties_DATA.md) properties and the other [mutable](Property_change_CHANGE.md#changeable) ones, except those below - [input](Property_change_CHANGE.md) `NULL` or the [default value](Built-in_classes.md#defaultvalue) for this property value class.
+-   For a [conjunction](Logical_operators_AND_OR_NOT_XOR.md) and a selection `a IF b` - input of `NULL` / a change to non-`NULL` of each operand that is `NULL`.
 -   For [membership](Classification_IS_AS.md) to a class - deleting an object / adding an object of a class for which belonging to the class is checked.
 -   For an [aggregation](Grouping_GROUP.md) constraint - (only if changing to non-`NULL`) create an object of the base class (`System.Object`), change to non-`NULL` conditions of the aggregation constraint, write the values of the corresponding parameters to all grouping values.
 

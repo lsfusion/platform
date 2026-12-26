@@ -35,6 +35,8 @@ WHEN eventClause DROPPED(rightExpr) DO
     DROPACTION(leftPropertyId(param1, ..., paramN));
 ```
 
+Что изменяют `SETACTION` и `DROPACTION` для каждого вида свойства, описано в статье [Простые ограничения](../paradigm/Simple_constraints.md).
+
 ### Параметры
 
 - `leftPropertyId`

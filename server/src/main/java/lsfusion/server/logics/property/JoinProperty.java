@@ -6,6 +6,7 @@ import lsfusion.base.col.ListFact;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
+import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.interop.form.property.Compare;
 import lsfusion.server.base.caches.IdentityStartLazy;
@@ -503,11 +504,21 @@ public class JoinProperty<T extends PropertyInterface> extends SimpleIncrementPr
 
     @Override
     public ActionMapImplement<?, Interface> getSetNotNullAction(boolean notNull) {
+        if(notNull && implement.property instanceof AndFormulaProperty) { // every operand has to become not null, each by its own action
+            MList<ActionMapImplement<?, Interface>> mActions = ListFact.mList();
+            for(PropertyMapImplement<?, Interface> operand : PropertyMapImplement.filter(implement.mapping.values())) {
+                ActionMapImplement<?, Interface> action = operand.getSetNotNullAction(true);
+                if(action != null)
+                    mActions.add(PropertyFact.createIfAction(interfaces, PropertyFact.createNot(operand), action, null));
+            }
+            return mActions.size() > 0 ? PropertyFact.createListAction(interfaces, mActions.immutableList()) : null;
+        }
+
         ImRevMap<T,Interface> identityMap = PropertyInterface.getIdentityMap(implement.mapping);
         if(identityMap == null)
             return super.getSetNotNullAction(notNull);
 
-        return implement.property.getSetNotNullAction(notNull).map(identityMap);
+        return new PropertyMapImplement<>(implement.property, identityMap).getSetNotNullAction(notNull);
     }
 
     @Override

@@ -5,6 +5,7 @@ REQUIRE TestUtils;
 CLASS AssignItem;
 
 assignNumber = DATA LOCAL INTEGER (AssignItem);
+assignReady = DATA LOCAL BOOLEAN (AssignItem);
 
 assignRowNumber = DATA LOCAL INTEGER (AssignItem, INTEGER);
 assignRowDone = DATA LOCAL BOOLEAN (AssignItem, INTEGER);
@@ -34,4 +35,55 @@ testAssignConditionChanged 'An assignment follows the condition as it is now, no
     assignTwice(1) <- 'x';
     assertEquals(assignTwiceFirst(1), 'x', 'THEN: ' + assignTwiceFirst(1));
     assertNull(assignTwiceSecond(1), 'ELSE after the condition is changed');
+}
+
+// what makes an AND hold sets every operand that is NULL
+assignPosted = DATA BOOLEAN (AssignItem);
+assignPaid = DATA BOOLEAN (AssignItem);
+assignRank = DATA INTEGER (AssignItem);
+assignClosed = DATA BOOLEAN (AssignItem);
+assignClosed(AssignItem i) => assignPosted(i) AND assignPaid(i) AND assignRank(i) RESOLVE LEFT;
+
+testAssignResolved 'RESOLVE LEFT sets every operand of an AND that is NULL' () {
+    NEWSESSION {
+        NEW i = AssignItem NEW j = AssignItem {
+            assignClosed(i) <- TRUE;
+            assignClosed(j) <- TRUE;
+            assignRank(j) <- 5;
+            APPLY;
+            assertNull(canceled(), 'APPLY canceled: ' + applyMessage());
+            assertTrue(assignPosted(i) AND assignPaid(i), 'the operands of BOOLEAN');
+            assertEquals(assignRank(i), 0, 'an operand of INTEGER, NULL before: ' + assignRank(i));
+            assertTrue(assignPosted(j) AND assignPaid(j), 'the operands of BOOLEAN, the other one with a value');
+            assertEquals(assignRank(j), 5, 'an operand with a value: ' + assignRank(j));
+        }
+    }
+}
+
+// the same step as when an object is added on a form with FILTERS
+CLASS AssignSpecialItem : AssignItem;
+assignSpecialMark = DATA LOCAL BOOLEAN (AssignItem);
+assignOwner = DATA LOCAL AssignItem (AssignItem);
+assignOwnerRenamed (AssignItem i) = assignOwner(i);
+assignSpecialReady (AssignItem i) = assignSpecialMark(i) AND assignNumber(i) AND i IS AssignSpecialItem;
+assignOwnedReady (AssignItem i) = assignOwnerRenamed(i) IF assignReady(i);
+assignAddedItem = DATA LOCAL AssignItem ();
+assignAdd INTERNAL <{
+    for(String name : new String[] {"assignSpecialReady", "assignOwnedReady"}) {
+        lsfusion.server.logics.property.Property property = findProperty("AssignThrough." + name + "[AssignItem]").property;
+        property.setNotNull(lsfusion.base.col.MapFact.singleton(property.interfaces.single(), findProperty("assignAddedItem[]").readClasses(context)),
+            context.getEnv(), context.stack, true, true);
+    }
+}>;
+
+testAssignAdded 'An object added into a filtered list gets every operand of the filter, its class included' () {
+    NEW i = AssignItem {
+        assignAddedItem() <- i;
+        assignAdd();
+        assertTrue(i IS AssignSpecialItem, 'the class');
+        assertTrue(assignSpecialMark(i), 'an operand of BOOLEAN');
+        assertEquals(assignNumber(i), 0, 'an operand of INTEGER: ' + assignNumber(i));
+        assertTrue(assignReady(i), 'an operand of BOOLEAN, the other one with no default value');
+        assertNull(assignOwner(i), 'an operand with no default value');
+    }
 }
