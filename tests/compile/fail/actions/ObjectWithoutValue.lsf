@@ -1,0 +1,22 @@
+MODULE ObjectWithoutValue;
+
+REQUIRE System;
+
+// only DIALOG takes an object with no value : in the other operators it stopped the start with an AssertionError. The log
+// names the first places and counts the rest
+CLASS ObjectWithoutValueA;
+
+FORM objectWithoutValue
+    OBJECTS a = ObjectWithoutValueA, b = ObjectWithoutValueA
+;
+
+showObject () { SHOW objectWithoutValue OBJECTS a; }
+showSecond (ObjectWithoutValueA x) { SHOW objectWithoutValue OBJECTS a = x, b NOWAIT; }
+showClass () { SHOW LIST ObjectWithoutValueA; }
+printObject () { PRINT objectWithoutValue OBJECTS a; }
+exportObject () { EXPORT objectWithoutValue OBJECTS a JSON; }
+jsonObject () = JSON(objectWithoutValue OBJECTS a);
+
+// no error here : an object not named needs no value, and DIALOG takes one without it
+showNone () { SHOW objectWithoutValue; }
+dialogObject () { DIALOG objectWithoutValue OBJECTS a; }

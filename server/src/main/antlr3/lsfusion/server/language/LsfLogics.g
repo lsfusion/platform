@@ -4127,6 +4127,7 @@ formActionProps[String objectName, ValueClass objectClass, List<TypedParameter> 
             // the passes before the main one get here with no newContext too (the check above is only in the main one), and GROUP copies the list
             ('LIST' listExpr=propertyExpression[newContext != null ? newContext : new ArrayList<TypedParameter>(), actions, dynamic] { listProp = $listExpr.property; } )?
         )?
+        { if(newContext == null && in == null && inMainParseState()) self.getErrLog().emitObjectWithoutValueError(self.getParser()); }
     ;
 
 idEqualPEList[List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [List<String> ids = new ArrayList<>(), List<LPWithParams> exprs = new ArrayList<>(), List<Boolean> nulls = new ArrayList<>()]

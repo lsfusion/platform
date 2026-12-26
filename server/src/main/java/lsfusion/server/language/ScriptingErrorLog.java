@@ -929,6 +929,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, "INPUT / CHANGE of an object can be specified only in DIALOG: SHOW, PRINT, EXPORT and JSON take only the value of the object (= expr [NULL])");
     }
 
+    public void emitObjectWithoutValueError(ScriptParser parser) throws SemanticErrorException {
+        emitSimpleError(parser, "the object has no value: SHOW, PRINT, EXPORT and JSON need one (= expr [NULL]), only DIALOG takes an object without it");
+    }
+
     public void emitInputNothingToChangeError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "INPUT has no property to change or to filter by: give CHANGE a property (CHANGE = f(...)), " +
                 "or, with no expression there, give the input an initial value that is a property (INPUT alias = f(...))");

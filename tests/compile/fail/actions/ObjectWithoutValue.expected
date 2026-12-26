@@ -1,0 +1,5 @@
+ObjectWithoutValue:13:49 the object has no value: SHOW, PRINT, EXPORT and JSON need one (= expr [NULL]), only DIALOG takes an object without it
+also at ObjectWithoutValue:14:77
+also at ObjectWithoutValue:15:26
+also at ObjectWithoutValue:16:51
+and 2 more
