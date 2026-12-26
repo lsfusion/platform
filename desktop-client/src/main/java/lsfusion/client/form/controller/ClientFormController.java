@@ -1474,21 +1474,21 @@ public class ClientFormController implements AsyncListener {
     private int editAsyncIndex;
     private int editLastReceivedAsyncIndex;
     // we don't want to proceed results if "later" request results where proceeded
-    private AsyncCallback<ClientAsyncResult> checkLast(int editAsyncIndex, AsyncCallback<ClientAsyncResult> callback) {
+    private AsyncCallback<ClientAsyncResult> checkLast(int index, AsyncCallback<ClientAsyncResult> callback) {
         return new AsyncCallback<ClientAsyncResult>() {
             @Override
             public void failure(Throwable t) {
-                if(editAsyncIndex >= editLastReceivedAsyncIndex) {
-                    editLastReceivedAsyncIndex = editAsyncIndex;
+                if(index >= editLastReceivedAsyncIndex) {
+                    editLastReceivedAsyncIndex = index;
                     callback.failure(t);
                 }
             }
 
             @Override
             public void done(ClientAsyncResult result) {
-                if(editAsyncIndex >= editLastReceivedAsyncIndex) {
-                    editLastReceivedAsyncIndex = editAsyncIndex;
-                    if(!result.moreRequests && editAsyncIndex < editAsyncIndex - 1)
+                if(index >= editLastReceivedAsyncIndex) {
+                    editLastReceivedAsyncIndex = index;
+                    if(!result.moreRequests && index < editAsyncIndex - 1)
                         result = new ClientAsyncResult(result.asyncs, result.needMoreSymbols, true);
                     callback.done(result);
                 }
