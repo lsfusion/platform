@@ -9,6 +9,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -58,18 +59,10 @@ public class UiMarkupIT extends UiTest {
     }
 
     // a link of a rich text opened by Ctrl+click in its editor opens with no access to the form's page and no referrer:
-    // a page of another site, a server of the test's own on the loopback (as UiCsrfIT's)
+    // a page of another site
     @Test
     public void aRichTextLinkOpensWithoutTheFormsPage() throws Exception {
-        HttpServer site = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
-        site.createContext("/", exchange -> {
-            byte[] body = "<!doctype html><title>another site</title><body></body>".getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-            exchange.sendResponseHeaders(200, body.length);
-            exchange.getResponseBody().write(body);
-            exchange.close();
-        });
-        site.start();
+        HttpServer site = site(new ArrayList<>());
         try {
             String link = "http://127.0.0.1:" + site.getAddress().getPort() + "/linked";
             exec("UiMarkup.uiMarkupSetLink", "<p>open <a href=\"" + link + "\">linked</a></p>");
@@ -87,6 +80,43 @@ public class UiMarkupIT extends UiTest {
         } finally {
             site.stop(0);
         }
+    }
+
+    // an image of another site is asked for with no address of the form's page
+    @Test
+    public void aRichTextImageIsAskedForWithNoReferrer() throws Exception {
+        List<String> referrers = Collections.synchronizedList(new ArrayList<>());
+        HttpServer site = site(referrers);
+        try {
+            exec("UiMarkup.uiMarkupSetLink", "<p><img src=\"http://127.0.0.1:" + site.getAddress().getPort() + "/image\"></p>");
+            open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupForm");
+            page.waitForCondition(() -> !referrers.isEmpty());
+            assertEquals(Collections.singletonList(null), referrers);
+        } finally {
+            site.stop(0);
+        }
+    }
+
+    // ... in the input of a chat message too, on a page with no rich text
+    @Test
+    public void aChatInputsImageHasNoReferrer() throws Exception {
+        exec("UiMarkup.uiMarkupSet", "<p>" + IMAGE + "</p>");
+        assertThat(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupDraft").locator(".ql-editor img")).hasAttribute("referrerpolicy", "no-referrer");
+    }
+
+    // another site, a server of the test's own on the loopback (as UiCsrfIT's), which keeps the referrers it is asked with
+    private static HttpServer site(List<String> referrers) throws Exception {
+        HttpServer site = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
+        site.createContext("/", exchange -> {
+            referrers.add(exchange.getRequestHeaders().getFirst("Referer"));
+            byte[] body = "<!doctype html><title>another site</title><body></body>".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        site.start();
+        return site;
     }
 
     // a text input's suggestion of a value with markup is drawn in the rich text editor's formats only - with no search

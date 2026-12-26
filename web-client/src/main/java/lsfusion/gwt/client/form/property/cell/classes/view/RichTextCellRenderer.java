@@ -56,6 +56,7 @@ public class RichTextCellRenderer extends CellRenderer {
 
         changeQuillBlotTagName('formats/bold', 'B'); // Quill uses <strong> by default
         changeQuillBlotTagName('formats/italic', 'I'); // Quill uses <em> by default
+        $wnd.askQuillImageWithNoReferrer();
 
         var quillParent = element;
         // need a wrapper element because if the snow theme is used, the quill replaces the element

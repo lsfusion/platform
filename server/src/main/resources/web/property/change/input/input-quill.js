@@ -23,6 +23,7 @@ function inputQuill(json) {
               ['clean']                                         // remove formatting button
             ];
 
+            askQuillImageWithNoReferrer();
             var quill = new Quill(inputEditor, {
                 modules: {
                     toolbar: toolbarOptions

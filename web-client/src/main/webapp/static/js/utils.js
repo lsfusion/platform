@@ -571,8 +571,8 @@ function deepEquals(obj1, obj2) {
 // markup that comes from data (a rich text, a chat message), as markup a page shows: only the elements and attributes
 // of the rich text editor's (quill's) formats are kept - its format classes, colors of the text and of its background,
 // text alignment, links to web, mail and phone addresses (opened in a new tab), images of data or of another host (an
-// image loads by itself, so not one of the page's own host) -, another element gives way to its content, and an element
-// whose content is no text (a script, a style, a frame, svg) goes with its content
+// image loads by itself, so not one of the page's own host, and with no referrer) -, another element gives way to its
+// content, and an element whose content is no text (a script, a style, a frame, svg) goes with its content
 const sanitizedHtmlTags = new Map(Object.entries({
     p: ['align'], div: ['data-language', 'spellcheck'], br: [], span: ['contenteditable'], b: [], strong: [], i: [], em: [], u: [], s: [],
     strike: [], sub: [], sup: [], code: [], pre: ['data-language', 'spellcheck'], blockquote: [], h1: [], h2: [], h3: [], h4: [], h5: [],
@@ -635,8 +635,11 @@ function sanitizeHtmlNodes(source, target, format) {
                 if (tag === 'a' && element.hasAttribute('href')) { // the attributes of quill's links, in its order
                     element.setAttribute('rel', 'noopener noreferrer');
                     element.setAttribute('target', '_blank');
-                } else if (tag === 'img' && !element.hasAttribute('src'))
-                    continue;
+                } else if (tag === 'img') {
+                    if (!element.hasAttribute('src'))
+                        continue;
+                    element.setAttribute('referrerpolicy', 'no-referrer');
+                }
                 sanitizeHtmlNodes(node, element, format);
                 target.appendChild(element);
             } else if (namespace === xhtmlNamespace && !droppedHtmlTags.has(tag))
@@ -681,4 +684,18 @@ function sanitizeHtmlUrl(value, image) {
     if (image)
         return (url.protocol === 'data:' && /^data:image\//i.test(url.href)) || (web && url.hostname.replace(/\.$/, '') !== location.hostname.replace(/\.$/, '')) ? value : null;
     return web || url.protocol === 'mailto:' || url.protocol === 'tel:' || url.protocol === 'sms:' ? value : null;
+}
+
+// Quill makes the images of a value anew, with the attributes of its own only
+function askQuillImageWithNoReferrer() {
+    let image = Quill.import('formats/image');
+    if (image.withNoReferrer)
+        return;
+    let create = image.create;
+    image.create = function (value) {
+        let node = create.call(this, value);
+        node.setAttribute('referrerpolicy', 'no-referrer');
+        return node;
+    };
+    image.withNoReferrer = true;
 }
