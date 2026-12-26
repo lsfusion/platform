@@ -49,3 +49,64 @@ testPropertiesKeepsNoCaption 'PROPERTIES gives an action drawn without a caption
     epAssertOptions('ExtendProperties.epItems', 'refresh', '\'\'');
     epAssertOptions('ExtendProperties.epItems', 'named', '\'Reread\'');
 }
+
+// a sort given again takes the direction given last, in the place it has among the sorts: before the fix it kept the first one
+epOrders = DATA LOCAL JSONTEXT ();
+epRows = DATA LOCAL FILE ();
+
+epAssertOrders (STRING expected) {
+    assertEquals(STRING(epOrders()), expected, 'the form has the sorts ' + STRING(epOrders()));
+}
+epAssertRows (STRING expected) {
+    assertEquals(STRING(epRows()), expected, 'the form has the rows ' + STRING(epRows()));
+}
+
+epAddItems () {
+    NEW i = EpItem { epName(i) <- 'a'; epDay(i) <- 2; epNumber(i) <- 1; }
+    NEW i = EpItem { epName(i) <- 'b'; epDay(i) <- 1; }
+    NEW i = EpItem { epName(i) <- 'c'; epNumber(i) <- 1; }
+}
+
+FORM epSorts 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) day = epDay ORDER, number = epNumber ORDER DESC, name = epName
+    ORDERS name
+;
+
+EXTEND FORM epSorts
+    EXTEND PROPERTIES day ORDER DESC
+    ORDERS name DESC
+;
+
+FORM epFixedSort 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) name = epName, day = epDay ORDER FIXED DESC
+;
+
+EXTEND FORM epFixedSort
+    EXTEND PROPERTIES day ORDER FIXED
+;
+
+testExtendTurnsSort 'EXTEND PROPERTIES and ORDERS turn a sort the form has the other way, leaving it in its place' () {
+    SHOW epSorts NOWAIT { ORDERS epSorts.i TO epOrders; };
+    epAssertOrders(r'[{"property":"day","desc":true},{"property":"number","desc":true},{"property":"name","desc":true}]');
+}
+
+testExtendTurnsFixedSort 'EXTEND PROPERTIES turns a fixed sort the other way' () {
+    epAddItems();
+    EXPORT epFixedSort JSON TO epRows;
+    epAssertRows(r'{"i":[{"name":"c"},{"name":"b","day":1},{"name":"a","day":2}]}');
+}
+
+// a property two forms give a sort of is one in a form built from both, and so is its sort
+FORM epSortsCopy 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) number = epNumber ORDER, day = epDay ORDER
+    EXTEND FORMS epSorts
+    EXTEND PROPERTIES number ORDER, day ORDER
+;
+
+testCopyTurnsSort 'EXTEND PROPERTIES turns a sort a form and the one it is built from both have' () {
+    SHOW epSortsCopy NOWAIT { ORDERS epSortsCopy.i TO epOrders; };
+    epAssertOrders(r'[{"property":"number","desc":false},{"property":"day","desc":false},{"property":"name","desc":true}]');
+}

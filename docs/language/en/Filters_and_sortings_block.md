@@ -198,7 +198,7 @@ USER | FIXED
 
 An order block adds sorts to the form that will be automatically applied when any data are read on it. One block can list an arbitrary number of sorts separated by a comma.
 
-For each object group, user sorts are applied before fixed sorts, wherever they are written. Sorts of the same type written in one block are applied in the order in which they are written.
+For each object group, user sorts are applied before fixed sorts, wherever they are written. Sorts of the same type written in one block are applied in the order in which they are written. A sort the form already has, given again with the same type, takes the direction given last and keeps its place, or goes to the beginning with `FIRST`.
 
 After all the sorts, the object collections of a group are ordered by the objects of the group (see [orderings](../paradigm/Form_structure.md#sort)), so an object of the group does not need to be listed as the last sort to make the order unique.
 

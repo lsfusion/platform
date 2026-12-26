@@ -558,6 +558,11 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         fixedOrders.add(order, descending, version);
     }
 
+    // in an extension : the form can have this sort already
+    public void putFixedOrder(OrderEntity order, boolean descending, Version version) {
+        fixedOrders.put(order, descending, version);
+    }
+
     public void addRegularFilterGroup(RegularFilterGroupEntity group, Version version) {
         regularFilterGroups.add(group, version);
         FormView richDesign = view;
@@ -1693,11 +1698,11 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
             richDesign.addFilter(property, version);
     }
 
-    public void addUserOrder(PropertyDrawEntity propertyDraw, Boolean order, boolean first, Version version) {
+    public void putUserOrder(PropertyDrawEntity propertyDraw, Boolean order, boolean first, Version version) {
         if (first) {
             addDefaultOrderFirst(propertyDraw, order, version);
         } else {
-            addDefaultOrder(propertyDraw, order, version);
+            putDefaultOrder(propertyDraw, order, version);
         }
     }
 
@@ -1705,15 +1710,19 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         defaultOrders.add(property, descending, version);
     }
 
+    public void putDefaultOrder(PropertyDrawEntity property, boolean descending, Version version) {
+        defaultOrders.put(property, descending, version);
+    }
+
     public void addDefaultOrderFirst(PropertyDrawEntity property, boolean descending, Version version) {
         defaultOrders.addFirst(property, descending, version);
     }
 
-    public void addFixedOrder(OrderEntity order, Boolean descending, boolean first, Version version) {
+    public void putFixedOrder(OrderEntity order, Boolean descending, boolean first, Version version) {
         if (first) {
             addFixedOrderFirst(order, descending, version);
         } else {
-            addFixedOrder(order, descending, version);
+            putFixedOrder(order, descending, version);
         }
     }
 

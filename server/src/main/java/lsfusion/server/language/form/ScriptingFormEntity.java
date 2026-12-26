@@ -683,9 +683,9 @@ public class ScriptingFormEntity {
             if (nvl(options.getFixedOrder(), false)) {
                 if (!property.isStaticProperty()) // an action
                     LM.getErrLog().emitFixedActionError(LM.getParser(), property.getSID(), "order");
-                form.addFixedOrder(property.getOrder(), descending, version);
+                form.putFixedOrder(property.getOrder(), descending, version);
             } else {
-                form.addDefaultOrder(property, descending, version);
+                form.putDefaultOrder(property, descending, version);
             }
         }
 
@@ -928,14 +928,14 @@ public class ScriptingFormEntity {
         PropertyDrawEntity propertyDraw = explicitFixed ? null : property.propertyDraw;
         if (explicitFixed || (property.fixed == null && propertyDraw == null)) {
             if (property.propertyDraw != null) {
-                form.addFixedOrder(property.propertyDraw.getOrder(), order, first, version);
+                form.putFixedOrder(property.propertyDraw.getOrder(), order, first, version);
             } else {
                 // checkSingleParam: a bare object orders by its own value
                 PropertyObjectEntity<?> fixedOrderProperty = form.addPropertyObject(LM.checkSingleParam(property.propertyExpr).getLP(), getMappingObjects(property.mapping));
-                form.addFixedOrder(fixedOrderProperty, order, first, version);
+                form.putFixedOrder(fixedOrderProperty, order, first, version);
             }
         } else if (propertyDraw != null) {
-            form.addUserOrder(propertyDraw, order, first, version);
+            form.putUserOrder(propertyDraw, order, first, version);
         } else {
             LM.getErrLog().emitUnableToResolveUserOrderPropertyError(LM.getParser());
         }
