@@ -1,9 +1,11 @@
 package lsfusion.server.logics.form.stat.print.design;
 
 import lsfusion.base.BaseUtils;
+import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
+import lsfusion.base.col.interfaces.mutable.MOrderSet;
 import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.interop.form.design.FontInfo;
 import lsfusion.interop.form.print.FormPrintType;
@@ -90,7 +92,7 @@ public class ReportDesignGenerator {
         Map<GroupObjectEntity, ImList<ReportDrawField>> groupFields = new HashMap<>();
         for (ReportNode reportNode : hierarchy.reportHierarchy.getAllNodes())
             for (GroupObjectEntity group : reportNode.getGroupList())
-                groupFields.put(group, getReportDrawFields(group, hierarchy.hierarchy, types));
+                groupFields.put(group, setupColumnGroups(getReportDrawFields(group, hierarchy.hierarchy, types)));
         this.groupFields = groupFields;
 
         this.printType = printType;
@@ -166,6 +168,14 @@ public class ReportDesignGenerator {
 
             return reportField;
         }).filterList(reportField -> reportField.scale > 0); // a property in COLUMNS with no column in the data : ReportGenerator would remove the texts of its fields only, not its constant caption or its band
+    }
+
+    private static ImList<ReportDrawField> setupColumnGroups(ImList<ReportDrawField> fields) {
+        ImMap<String, ImList<ReportDrawField>> columnGroups = fields.groupList(field -> field.columnGroupName);
+        MOrderSet<ReportDrawField> mFields = SetFact.mOrderSet(); // the fields of a group stand together, at the place of the first of them, as in the form's table
+        for (ReportDrawField field : fields)
+            mFields.addAll(field.columnGroupName != null ? columnGroups.get(field.columnGroupName).toOrderSet() : SetFact.singletonOrder(field));
+        return mFields.immutableOrder();
     }
 
     private int calculateGroupPreferredWidth(ImList<ReportDrawField> fields) {

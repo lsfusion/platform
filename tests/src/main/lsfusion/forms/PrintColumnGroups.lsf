@@ -1,0 +1,68 @@
+MODULE PrintColumnGroups;
+
+REQUIRE TestUtils;
+
+// the columns of several properties with one name in COLUMNS alternate, and a report prints them as the table of the form
+// shows them
+
+CLASS PgItem;
+CLASS PgView;
+pgName 'Item' = DATA LOCAL STRING[20] (PgItem);
+pgView 'View' = DATA LOCAL STRING[20] (PgView);
+pgNote 'Note' (PgItem i, PgView v) = pgName(i) + ' ' + pgView(v);
+pgQuantity 'Quantity' = DATA LOCAL INTEGER (PgItem, PgView);
+
+pgFile = DATA LOCAL FILE ();
+// the sheet readExcel read last, row by row: each cell as its column and its text
+pgRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + excelText(row, column), ' | ' ORDER column;
+pgSheet () = GROUP CONCAT pgRow(INTEGER row), ' / ' ORDER row;
+
+pgSeedItem () {
+    NEW i = PgItem { pgName(i) <- 'ball'; }
+}
+pgSeedView (STRING[20] name, INTEGER quantity) {
+    NEW v = PgView { pgView(v) <- name; pgQuantity(PgItem i, v) <- quantity WHERE pgName(i); }
+}
+
+// these properties stand together, at the place of the first of them: one that was between them was lost under their
+// columns. The columns of other objects do not alternate with them
+
+FORM pgApart 'Items'
+    OBJECTS i = PgItem, v = PgView
+    PROPERTIES(i, v) COLUMNS 'view' (v) pgNote HEADER pgView(v)
+    PROPERTIES(i) pgName
+    PROPERTIES(i, v) COLUMNS 'view' (v) pgQuantity HEADER pgView(v) + ' quantity'
+    FILTERS pgName(i), pgView(v)
+    ORDERS pgView(v)
+;
+
+FORM pgOtherObjects 'Items'
+    OBJECTS i = PgItem, v = PgView, w = PgView
+    PROPERTIES(i) pgName
+    PROPERTIES(i, v) COLUMNS 'view' (v) pgNote HEADER pgView(v)
+    PROPERTIES(i, w) COLUMNS 'view' (w) pgQuantity HEADER pgView(w) + ' quantity'
+    FILTERS pgName(i), pgView(v), pgView(w)
+    ORDERS pgView(v), pgView(w)
+;
+
+testPgTogether 'The properties whose columns alternate stand together' () {
+    pgSeedItem();
+    pgSeedView('front', 5);
+    pgSeedView('side', 7);
+
+    PRINT pgApart XLSX TO pgFile;
+    readExcel(pgFile());
+    assertEquals(pgSheet(), '0 front | 1 front quantity | 2 side | 3 side quantity | 4 Item / 0 ball front | 1 5 | 2 ball side | 3 7 | 4 ball',
+                 'the items are exported as ' + pgSheet());
+}
+
+testPgOtherObjects 'The columns of the properties with other objects in COLUMNS do not alternate' () {
+    pgSeedItem();
+    pgSeedView('front', 5);
+    pgSeedView('side', 7);
+
+    PRINT pgOtherObjects XLSX TO pgFile;
+    readExcel(pgFile());
+    assertEquals(pgSheet(), '0 Item | 1 front | 2 side | 3 front quantity | 4 side quantity / 0 ball | 1 ball front | 2 ball side | 3 5 | 4 7',
+                 'the items are exported as ' + pgSheet());
+}

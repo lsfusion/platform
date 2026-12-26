@@ -40,6 +40,8 @@ Each property is displayed exactly in one of the object groups on the form (this
 
 By default, a property is displayed in its display group exactly once. In this case, the values of objects which are not in the display group of this property (these objects shall be called *upper*) are used as their current values. However, it is also possible to display one property multiple times so that all object collections are used as the values of certain upper objects (not their current values). With this display of the property, a kind of "matrix" is formed - upper objects x objects of the display group. Thus, to create such a matrix, when adding a property to the form you must specify which *upper* objects (specifically, object groups) must be used to create columns (these object groups shall be called *groups-in-columns*).
 
+By default, all the columns of one property are displayed first, then all the columns of the next one. For properties with the same groups-in-columns, you can specify that their columns alternate: the columns of these properties for each object collection are then displayed side by side, at the place of the first of these properties.
+
 When determining the [display group](#drawgroup) of a property, its groups-in-columns are ignored.
 
 #### Property groups {#propertygroup}

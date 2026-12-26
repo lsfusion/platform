@@ -403,9 +403,12 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
     }
 
     private void setupColumnGroupObjects(ReportDrawField reportField) {
-        if (!entity.getColumnGroupObjects().isEmpty()) {
+        ImOrderSet<GroupObjectEntity> columnGroupObjects = entity.getColumnGroupObjects();
+        if (!columnGroupObjects.isEmpty()) {
             reportField.hasColumnGroupObjects = true;
-            reportField.columnGroupName = entity.getColumnsName();
+            String columnsName = entity.getColumnsName();
+            if (columnsName != null) // the columns of the properties with the same name and the same objects alternate
+                reportField.columnGroupName = columnsName + "(" + columnGroupObjects.toString(GroupObjectEntity::getSID, ",") + ")";
         }
     }
 
