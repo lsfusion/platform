@@ -15,6 +15,8 @@ public class ReportConstants {
     public static final String foregroundSuffix = ".foreground";
     public static final String imageSuffix = ".image";
 
+    public static final String rowPropertyName = "lsfusion.row";
+
     public static final String beginIndexMarker = "[";
     public static final String endIndexMarker = "]";
 

@@ -465,13 +465,16 @@ public class ReportGenerator {
         
         if (generationData.useShowIf) {
             Set<String> hidingFieldsNames = getHidingFieldsNames(design, subreportID);
-            Collection<JRElement> elements = getDesignElements(design);
-            Collection<JRTextField> fieldsToHide = findTextFieldsToHide(elements, hidingFieldsNames);
-            if (!fieldsToHide.isEmpty()) {
-                int rightmostX = rightmostXCoord(elements);
-                cutSegments(elements, findCutSegments(fieldsToHide));
-                if (!ignorePagination) {
-                    expandElements(elements, rightmostX);
+            // the rows of the automatic design apart (see ReportLayout.layoutRows), all the other elements together: what is hidden in
+            // one row would be cut out of the cells of another one, leaving them too narrow for a text
+            for (Collection<JRElement> elements : BaseUtils.group(element -> BaseUtils.nvl(element.getPropertiesMap().getProperty(rowPropertyName), ""), getDesignElements(design)).values()) {
+                Collection<JRTextField> fieldsToHide = findTextFieldsToHide(elements, hidingFieldsNames);
+                if (!fieldsToHide.isEmpty()) {
+                    int rightmostX = rightmostXCoord(elements);
+                    cutSegments(elements, findCutSegments(fieldsToHide));
+                    if (!ignorePagination) {
+                        expandElements(elements, rightmostX);
+                    }
                 }
             }
         }

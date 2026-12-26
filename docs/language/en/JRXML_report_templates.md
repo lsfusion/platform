@@ -81,6 +81,8 @@ The automatic design declares the `<field name>.showif` field for a property wit
 
 For the [visibility rule for removing text fields](../paradigm/Report_design.md#showif) to match a text field, write its text field expression as exactly `$F{<field name>}`.
 
+The `lsfusion.row` property, a `property` in the `reportElement` of an element, limits this rule: it applies separately to the elements with each value of the property, in all the bands, and to all the elements without it. In a saved automatic design, for the object groups whose properties take several rows, the captions, values and footers of a row have the name of the row in it, and the row separators have `separator`.
+
 ### Fonts {#fonts}
 
 In PDF, a font that is not in the platform, the project, or the operating system is replaced by the font specified in the `pdfFontName` attribute, by default `DejaVu Sans`. This attribute must name a font that is found there too, a standard PDF font such as `Helvetica`, or the path to a font file; otherwise, printing fails with an error.

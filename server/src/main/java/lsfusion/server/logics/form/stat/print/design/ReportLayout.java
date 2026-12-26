@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static lsfusion.interop.form.print.ReportConstants.rowPropertyName;
+
 public abstract class ReportLayout {
     public static class ReportFieldJasperElement { 
         public JRDesignTextField caption;
@@ -74,9 +76,12 @@ public abstract class ReportLayout {
                     band.addElement(createRowSeparator(y, pageWidth));
 
                 JRDesignElementGroup rowGroup = new JRDesignElementGroup();
+                String rowName = reportFields.get(0).sID + ":" + row; // the same in all the bands of the layout, another one in the other layouts of the design
                 for (JRElement cell : cells)
-                    if (cell.getY() == y)
+                    if (cell.getY() == y) {
+                        cell.getPropertiesMap().setProperty(rowPropertyName, rowName);
                         rowGroup.addElement(band.removeElement((JRDesignElement) cell));
+                    }
                 band.addElementGroup(rowGroup);
             }
         }
@@ -91,6 +96,7 @@ public abstract class ReportLayout {
         separator.setWidth(pageWidth);
         separator.setPositionType(PositionTypeEnum.FLOAT);
         separator.setPrintWhenExpression(ReportUtils.createExpression("false", Boolean.class));
+        separator.getPropertiesMap().setProperty(rowPropertyName, "separator"); // nothing is hidden there, so it keeps its width
         return separator;
     }
 

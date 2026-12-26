@@ -147,3 +147,57 @@ testPwAlternating 'Alternating columns in two rows are printed beside the other 
     assertTrue(resultString() LIKE '%total v1 v2%', 'the footers are printed as ' + resultString());
     pwAssertPrinted(pwLostCodes());
 }
+
+// a property hidden by SHOWIF gives its place to its own row alone. It was cut out of the cells of the next row too: these
+// got too narrow for their numbers, and the report failed or came without them
+pwHidden = DATA LOCAL BOOLEAN (PwView);
+pwHiddenName = DATA LOCAL BOOLEAN ();
+
+FORM pwHiddenNote 'Items'
+    OBJECTS i = PwItem, v = PwView
+    PROPERTIES(i) pwName SHOWIF NOT pwHiddenName()
+    PROPERTIES(i, v) pwNote COLUMNS (v) HEADER pwViewCode(v) SHOWIF NOT pwHidden(v), pwCode COLUMNS (v)
+    FILTERS pwNumber(i), pwViewNumber(v)
+    ORDERS pwNumber(i), pwViewNumber(v)
+;
+
+testPwHiddenNote 'A property hidden in a row of a wide form leaves the cells of the next one whole' () {
+    pwSeed(2);
+    pwHidden(PwView v) <- TRUE WHERE pwViewNumber(v) == 3;
+
+    PRINT pwHiddenNote PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostCodes());
+    assertEquals(pwLostViewCodes(), '20003', 'the captions not printed: ' + pwLostViewCodes());
+}
+
+testPwHiddenRow 'A row of a wide form hidden whole leaves the next one' () {
+    pwSeed(2);
+    pwHiddenName() <- TRUE;
+    pwHidden(PwView v) <- TRUE WHERE pwViewNumber(v);
+
+    PRINT pwHiddenNote PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostCodes());
+    assertNull((GROUP MIN pwViewCode(PwView v) IF resultString() LIKE '%' + pwViewCode(v) + '%'), 'a hidden caption is printed');
+}
+
+// the rows of a group above the details are not those of the details
+
+FORM pwHiddenDetail 'Groups'
+    OBJECTS i = PwItem, j = PwItem, v = PwView
+    PROPERTIES(i, v) pwNote COLUMNS (v), pwCode COLUMNS (v)
+    PROPERTIES jNote = pwNote(j, v) COLUMNS (v), jSecondNote = pwNote(j, v) COLUMNS (v) FOOTER pwViewCode(v) SHOWIF NOT pwHidden(v)
+    FILTERS pwNumber(i), i = j, pwViewNumber(v)
+    ORDERS pwNumber(i), pwNumber(j), pwViewNumber(v)
+;
+
+testPwHiddenDetail 'A property hidden in the details leaves the cells of the group above them whole' () {
+    pwSeed(2);
+    pwHidden(PwView v) <- TRUE WHERE pwViewNumber(v) == 3;
+
+    PRINT pwHiddenDetail PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostCodes());
+    assertEquals(pwLostViewCodes(), '20003', 'the footers not printed: ' + pwLostViewCodes());
+}
