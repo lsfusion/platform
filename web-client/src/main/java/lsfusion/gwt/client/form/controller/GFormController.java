@@ -2276,7 +2276,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         DeferredRunner.get().commitDelayedGroupObjectChange(group);
 
         long requestIndex = syncResponseDispatch(new SelectAll(group.ID, changeSelectionProps, changeSelectionColumnKeys, changeSelectionValues));
-        pendingChangeGroupObject(group, changeSelectionRows, requestIndex);
+        pendingChangeSelectionRows(group, changeSelectionRows, requestIndex); // the rows only: the current one is not moved
         return requestIndex;
     }
 

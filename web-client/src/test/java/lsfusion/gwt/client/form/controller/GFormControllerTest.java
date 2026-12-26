@@ -2772,6 +2772,33 @@ public class GFormControllerTest extends GWTTestCase {
         requests.answer(0, false);
         requests.answer(1, false);
     }
+    // ... while selecting every row holds its rows alone, moving no current row: a current row the server gives in the answer
+    // to an earlier request, which selecting all follows, is taken, and was dropped as older than a move
+    public void testSelectingEveryRowLeavesTheCurrentRowOfAnEarlierAnswer() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.deliver(true);
+        filters.form.sessionID = "all" + (++asksForms);
+        filters.group.rowSelectReader = new GRowSelectReader(filters.group.ID); // the rows selected, as every group of a form reads them
+        GFormController controller = filters.controller();
+        Server requests = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof SelectAll && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        server = requests;
+        GGroupObject group = filters.group;
+        GGroupObjectValue two = new GGroupObjectValue(group.ID, 2);
+        assertFalse(two.equals(controller.getGroupController(group).getSelectedKey()));
+        call(controller.controller, "selectAll", "items");
+        GFormChanges earlier = new GFormChanges(); // the server had moved the current row, and had no row selected
+        earlier.objects.put(group, two);
+        earlier.properties.put(group.rowSelectReader, new NativeHashMap<>());
+        controller.applyRemoteChanges(earlier, (int) ((FormRequestAction<?>) requests.actions.get(0)).requestIndex - 1);
+        assertEquals(two, controller.getGroupController(group).getSelectedKey());
+        assertEquals("1,2", rowsSelected(controller, group));
+        requests.answer(0, false);
+    }
     // the rows of a group that say they are selected, by their keys, as the view of its grid that draws them is given
     // them now
     private static native String rowsSelected(GFormController controller, GGroupObject group) /*-{
