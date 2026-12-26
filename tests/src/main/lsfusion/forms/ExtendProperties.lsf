@@ -159,3 +159,46 @@ testFormsKeepsImage 'A file given to a property does not take off the computed i
     epAssertImage('ExtendProperties.epFormsImages', 'open', 'computed');
     epAssertImage('ExtendProperties.epFormsImages', 'replaced', 'computed'); // the file came after a computed one there
 }
+
+// a user sort goes before the fixed ones, so ORDER FIXED takes the one the property has off: before the fix the form kept
+// both, and its rows went in the order of the user one. The fixed one ORDER left was seen once the user took theirs off
+epCurrent = DATA LOCAL EpItem ();
+
+FORM epSortKinds 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) name = epName, day = epDay ORDER DESC, number = epNumber ORDER
+;
+
+EXTEND FORM epSortKinds
+    EXTEND PROPERTIES day ORDER FIXED
+;
+
+FORM epUserSort 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) name = epName, day = epDay ORDER FIXED
+    EVENTS ON CHANGE i { epCurrent() <- i; }
+;
+
+EXTEND FORM epUserSort
+    EXTEND PROPERTIES day ORDER
+;
+
+testExtendFixesSort 'EXTEND PROPERTIES gives a fixed sort in place of the user one' () {
+    epAddItems();
+    EXPORT epSortKinds JSON TO epRows;
+    epAssertRows(r'{"i":[{"name":"b","day":1},{"name":"c","number":1},{"name":"a","day":2,"number":1}]}');
+    SHOW epSortKinds NOWAIT { ORDERS epSortKinds.i TO epOrders; };
+    epAssertOrders(r'[{"property":"number","desc":false}]');
+}
+
+testExtendUnfixesSort 'EXTEND PROPERTIES gives a user sort in place of the fixed one' () {
+    epAddItems();
+    SHOW epUserSort NOWAIT {
+        ORDERS epUserSort.i TO epOrders;
+        ORDER epUserSort.i FROM JSON('[]');
+        SEEK FIRST epUserSort.i;
+    };
+    epAssertOrders(r'[{"property":"day","desc":false}]');
+    // c, of no day, is the first by day, a - without a sort
+    assertEquals(epName(epCurrent()), 'a', 'the first row is ' + epName(epCurrent()));
+}

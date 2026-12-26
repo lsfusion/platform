@@ -563,6 +563,10 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         fixedOrders.put(order, descending, version);
     }
 
+    public void removeFixedOrder(OrderEntity order, Version version) {
+        fixedOrders.remove(order, version);
+    }
+
     public void addRegularFilterGroup(RegularFilterGroupEntity group, Version version) {
         regularFilterGroups.add(group, version);
         FormView richDesign = view;
@@ -1716,6 +1720,10 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
 
     public void addDefaultOrderFirst(PropertyDrawEntity property, boolean descending, Version version) {
         defaultOrders.addFirst(property, descending, version);
+    }
+
+    public void removeDefaultOrder(PropertyDrawEntity property, Version version) {
+        defaultOrders.remove(property, version);
     }
 
     public void putFixedOrder(OrderEntity order, Boolean descending, boolean first, Version version) {

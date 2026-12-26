@@ -683,8 +683,11 @@ public class ScriptingFormEntity {
             if (nvl(options.getFixedOrder(), false)) {
                 if (!property.isStaticProperty()) // an action
                     LM.getErrLog().emitFixedActionError(LM.getParser(), property.getSID(), "order");
+                form.removeDefaultOrder(property, version); // it would go before the fixed one
                 form.putFixedOrder(property.getOrder(), descending, version);
             } else {
+                if (property.isStaticProperty())
+                    form.removeFixedOrder(property.getOrder(), version); // it would be back once the user takes theirs off
                 form.putDefaultOrder(property, descending, version);
             }
         }
