@@ -331,7 +331,7 @@ registerUser(JSONFILE user) {
     }
     IMPORT FROM user FIELDS STRING[100] login, STRING[100] password, STRING[100] firstName, STRING[100] lastName, STRING[400] email DO {
         checkPasswordStrength(password);
-        IF isSubstring(login, ':') THEN { // Basic authentication ends the login at its first colon
+        IF login LIKE '%:%' THEN { // Basic authentication ends the login at its first colon
             EXPORT FROM error = '{registration.login.colon}';
         } ELSE IF customUserLogin(login) THEN {
             EXPORT FROM error = '{registration.not.successful.login.exist}';
