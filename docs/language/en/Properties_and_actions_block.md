@@ -737,7 +737,7 @@ The options `formPropertyOptions` are the same as when adding a property (action
 
 ### Description
 
-The property and action extension block changes properties and actions already added to the form structure. The specified options are applied to the existing property (action) in the same way as if they were specified when it was added. The options specified right after the `EXTEND PROPERTIES` keywords are applied to all the properties (actions) listed in the block. If an option is specified both for the entire block and for a specific element, the option value for the element is used. The block is available starting with platform version 7.0.
+The property and action extension block changes properties and actions already added to the form structure. The specified options are applied to the existing property (action) in the same way as if they were specified when it was added. The options specified right after the `EXTEND PROPERTIES` keywords are applied to all the properties (actions) listed in the block. If an option is specified both for the entire block and for a specific element, the option value for the element is used. `DISABLEIF` and `READONLYIF` are replaced together: if at least one of them is specified in the block for a property (action), both conditions it had before are replaced. The block is available starting with platform version 7.0.
 
 ### Parameters
 
