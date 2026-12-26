@@ -825,8 +825,9 @@ public class ClientFormController implements AsyncListener {
 
             if (entry.getValue() <= currentDispatchingRequestIndex) {
                 iterator.remove();
-            } else {
-                formChanges.objects.remove(entry.getKey());
+            } else { // ... of every group of its tree, the path above the row and the groups below it changed with it
+                ClientTreeGroup tree = entry.getKey().parent;
+                formChanges.objects.keySet().removeAll(tree != null ? tree.groups : Collections.singletonList(entry.getKey()));
             }
         }
     }
