@@ -2,6 +2,24 @@ MODULE AssignThrough;
 
 REQUIRE TestUtils;
 
+CLASS AssignItem;
+
+assignNumber = DATA LOCAL INTEGER (AssignItem);
+
+assignRowNumber = DATA LOCAL INTEGER (AssignItem, INTEGER);
+assignRowDone = DATA LOCAL BOOLEAN (AssignItem, INTEGER);
+assignRowSame (AssignItem i, INTEGER row) = assignNumber(i) = assignRowNumber(i, row) OR assignRowDone(i, row);
+
+testAssignEqualityByRow 'A row an equality has no value for goes on to the next operand' () {
+    NEW i = AssignItem {
+        assignRowNumber(i, 1) <- 5;
+        assignRowSame(i, INTEGER row) <- TRUE WHERE row = 1 OR row = 2;
+        assertEquals(assignNumber(i), 5, 'the equality: ' + assignNumber(i));
+        assertNull(assignRowDone(i, 1), 'the second operand, the row of the equality');
+        assertTrue(assignRowDone(i, 2), 'the second operand, the other row');
+    }
+}
+
 // the same assignment again, the condition changed in between
 assignTwiceFlag = DATA LOCAL BOOLEAN (INTEGER);
 assignTwiceFirst = DATA LOCAL STRING (INTEGER);

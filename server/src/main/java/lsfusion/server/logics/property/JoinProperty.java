@@ -211,8 +211,12 @@ public class JoinProperty<T extends PropertyInterface> extends SimpleIncrementPr
         ImMap<Interface, Expr> mapExprs = change.getMapExprs();
         Expr toChangeExpr = valueImp.mapExpr(mapExprs, propChanges);
         Where toChangeWhere = change.expr.getWhere();
-        return changeImp.mapJoinDataChanges(mapExprs, toChangeExpr.and(toChangeWhere), // меняем на новое значение, если надо и скидываем в null если было какое-то
-                change.where.and(toChangeWhere.and(toChangeExpr.getWhere()).or(toChangeExpr.compare(changeImp.mapExpr(mapExprs, propChanges), Compare.EQUALS))), GroupType.ASSERTSINGLE_CHANGE(), changedWhere, propChanges, type);
+        Where changeWhere = change.where.and(toChangeWhere.and(toChangeExpr.getWhere()).or(toChangeExpr.compare(changeImp.mapExpr(mapExprs, propChanges), Compare.EQUALS)));
+        WhereBuilder changedImpWhere = cascadeWhere(changedWhere);
+        DataChanges result = changeImp.mapJoinDataChanges(mapExprs, toChangeExpr.and(toChangeWhere), // меняем на новое значение, если надо и скидываем в null если было какое-то
+                changeWhere, GroupType.ASSERTSINGLE_CHANGE(), changedImpWhere, propChanges, type);
+        if(changedWhere!=null) changedWhere.add(changeWhere.and(changedImpWhere.toWhere())); // the operand can report more rows than it was given, and the caller has to pass on those it was not
+        return result;
     }
     
     private static <T extends PropertyInterface> T getObjectAndInterface(Property<T> property) {
