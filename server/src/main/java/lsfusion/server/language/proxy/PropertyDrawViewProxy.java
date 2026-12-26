@@ -127,6 +127,7 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
         Version version = getVersion();
         if(changeKey instanceof LocalizedString) {
             target.setChangeKey(KeyStrokeConverter.parseInputBindingEvent(changeKey.toString(), false), version);
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.CHANGEKEY, version);
         } else {
             if (target.getNFChangeKey(version) == null) {
                 //dumb value will be replaced with a dynamic one
@@ -146,6 +147,7 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
         Version version = getVersion();
         if(changeMouse instanceof LocalizedString) {
             target.setChangeMouse(KeyStrokeConverter.parseInputBindingEvent(changeMouse.toString(), true), version);
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.CHANGEMOUSE, version);
         } else {
             if (target.getNFChangeMouse(version) == null) {
                 //dumb value will be replaced with a dynamic one.
@@ -214,9 +216,10 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
     @SuppressWarnings("unused")
     public void setComment(Object comment) {
         Version version = getVersion();
-        if (comment instanceof LocalizedString)
+        if (comment instanceof LocalizedString) {
             target.setComment((LocalizedString) comment, version);
-        else {
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.COMMENT, version);
+        } else {
             if (target.getNFComment(version) == null)
                 target.setComment(LocalizedString.NONAME, version);
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) comment, PropertyDrawExtraType.COMMENT, version);
@@ -226,9 +229,10 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
     @SuppressWarnings("unused")
     public void setCommentClass(Object valueClass) {
         Version version = getVersion();
-        if(valueClass instanceof LocalizedString)
+        if(valueClass instanceof LocalizedString) {
             target.setCommentElementClass(((LocalizedString) valueClass).getSourceString(), version);
-        else
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.COMMENTELEMENTCLASS, version);
+        } else
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.COMMENTELEMENTCLASS, version);
     }
 
@@ -255,7 +259,7 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
     @SuppressWarnings("unused")
     public void setClass(Object elementClass) {
         super.setClass(elementClass);
-        if(elementClass instanceof PropertyObjectEntity)
+        if(elementClass instanceof PropertyObjectEntity) // a string leaves it: a cell of a grid is drawn with the string where it is NULL
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) elementClass, PropertyDrawExtraType.GRIDELEMENTCLASS, getVersion());
     }
 
@@ -270,26 +274,29 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
     @SuppressWarnings("unused")
     public void setCaptionClass(Object valueClass) {
         Version version = getVersion();
-        if(valueClass instanceof LocalizedString)
+        if(valueClass instanceof LocalizedString) {
             target.setCaptionElementClass(((LocalizedString) valueClass).getSourceString(), version);
-        else
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.CAPTIONELEMENTCLASS, version);
+        } else
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.CAPTIONELEMENTCLASS, version);
     }
 
     public void setFooterClass(Object valueClass) {
         Version version = getVersion();
-        if(valueClass instanceof LocalizedString)
+        if(valueClass instanceof LocalizedString) {
             target.setFooterElementClass(((LocalizedString) valueClass).getSourceString(), version);
-        else
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.FOOTERELEMENTCLASS, version);
+        } else
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) valueClass, PropertyDrawExtraType.FOOTERELEMENTCLASS, version);
     }
 
     @SuppressWarnings("unused")
     public void setCaption(Object caption) {
         Version version = getVersion();
-        if(caption instanceof LocalizedString)
+        if(caption instanceof LocalizedString) {
             target.entity.setCaption((LocalizedString) caption, version);
-        else
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.CAPTION, version);
+        } else
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) caption, PropertyDrawExtraType.CAPTION, version);
     }
 
@@ -376,9 +383,10 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
     @SuppressWarnings("unused")
     public void setTooltip(Object tooltip) {
         Version version = getVersion();
-        if(tooltip instanceof LocalizedString)
+        if(tooltip instanceof LocalizedString) {
             target.setTooltip((LocalizedString) tooltip, version);
-        else {
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.TOOLTIP, version);
+        } else {
             if (target.getNFTooltip(version) == null)
                 target.setTooltip(LocalizedString.NONAME, version);
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) tooltip, PropertyDrawExtraType.TOOLTIP, version);
@@ -509,9 +517,10 @@ public class PropertyDrawViewProxy extends ComponentViewProxy<PropertyDrawView> 
 
     public void setDefaultValue(Object defaultValue) {
         Version version = getVersion();
-        if(defaultValue instanceof LocalizedString)
+        if(defaultValue instanceof LocalizedString) {
             target.setDefaultValue((LocalizedString) defaultValue, version);
-        else {
+            target.entity.dropPropertyExtra(PropertyDrawExtraType.DEFAULTVALUE, version);
+        } else {
             target.entity.setPropertyExtra((PropertyObjectEntity<?>) defaultValue, PropertyDrawExtraType.DEFAULTVALUE, version);
         }
     }

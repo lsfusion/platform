@@ -154,12 +154,15 @@ public class ComponentViewProxy<T extends ComponentView> extends ViewProxy<T> im
         }
     }
 
+    // here and in the other options of components: a string given after a property computing it replaces it, unless a client
+    // draws the string where the property is NULL, as it does with a color or a font
     @SuppressWarnings("unused")
     public void setClass(Object elementClass) {
         Version version = getVersion();
-        if(elementClass instanceof LocalizedString)
+        if(elementClass instanceof LocalizedString) {
             target.setElementClass(elementClass.toString(), version);
-        else
+            target.setPropertyElementClass(null, version);
+        } else
             target.setPropertyElementClass((PropertyObjectEntity<?>) elementClass, version);
     }
 

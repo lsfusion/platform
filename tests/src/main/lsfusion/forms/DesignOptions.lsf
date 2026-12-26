@@ -1,0 +1,175 @@
+MODULE DesignOptions;
+
+REQUIRE TestUtils;
+
+// a string the design gives an option of a component replaces the property computing it given before, as an image does. Before
+// the fix the computed one stayed, NULL too, and was drawn, and the string was not seen
+CLASS DopItem 'Item';
+dopName 'Name' = DATA STRING[20] (DopItem);
+dopParent = DATA DopItem (DopItem);
+dopComputed 'Computed' = DATA STRING[20] ();
+dopColor 'Color' = DATA COLOR ();
+
+FORM dopItems 'Items'
+    OBJECTS i = DopItem, j = DopItem, k = DopItem
+    PROPERTIES(i) string = dopName, computed = dopName, none = dopName, headed = dopName HEADER dopComputed()
+    TREE strings m = DopItem PARENT dopParent(m)
+    TREE computeds n = DopItem PARENT dopParent(n)
+;
+
+DESIGN dopItems {
+    PROPERTY(computed) {
+        caption = dopComputed(); captionClass = dopComputed(); footerClass = dopComputed(); class = dopComputed();
+        comment = dopComputed(); commentClass = dopComputed(); tooltip = dopComputed(); defaultValue = dopComputed();
+        changeKey = dopComputed(); changeMouse = dopComputed();
+    }
+    PROPERTY(none) {
+        caption = NULL; captionClass = NULL; footerClass = NULL; class = NULL;
+        comment = NULL; commentClass = NULL; tooltip = NULL; defaultValue = NULL;
+        changeKey = NULL; changeMouse = NULL;
+    }
+    NEW computedBox { caption = dopComputed(); captionClass = dopComputed(); valueClass = dopComputed(); class = dopComputed(); image = dopComputed(); }
+    NEW noneBox { caption = NULL; captionClass = NULL; valueClass = NULL; class = NULL; image = NULL; }
+    GRID(i) { valueClass = dopComputed(); class = dopComputed(); }
+    GRID(j) { valueClass = NULL; class = NULL; }
+    GRID(TREE computeds) { hierarchicalCaption = dopComputed(); valueClass = dopComputed(); class = dopComputed(); }
+    caption = dopComputed();
+}
+
+DESIGN dopItems 'Given' {
+    PROPERTY(string) {
+        caption = 'Given'; captionClass = 'given'; footerClass = 'given'; class = 'given';
+        comment = 'Given'; commentClass = 'given'; tooltip = 'Given'; defaultValue = 'Given';
+        changeKey = 'F7'; changeMouse = 'DBLCLK';
+    }
+    PROPERTY(computed) {
+        caption = 'Given'; captionClass = 'given'; footerClass = 'given'; class = 'given';
+        comment = 'Given'; commentClass = 'given'; tooltip = 'Given'; defaultValue = 'Given';
+        changeKey = 'F7'; changeMouse = 'DBLCLK';
+    }
+    PROPERTY(none) {
+        caption = 'Given'; captionClass = 'given'; footerClass = 'given'; class = 'given';
+        comment = 'Given'; commentClass = 'given'; tooltip = 'Given'; defaultValue = 'Given';
+        changeKey = 'F7'; changeMouse = 'DBLCLK';
+    }
+    PROPERTY(headed) { caption = 'Given'; }
+    NEW stringBox { caption = 'Given'; captionClass = 'given'; valueClass = 'given'; class = 'given'; image = 'save.png'; }
+    computedBox { caption = 'Given'; captionClass = 'given'; valueClass = 'given'; class = 'given'; image = 'save.png'; }
+    noneBox { caption = 'Given'; captionClass = 'given'; valueClass = 'given'; class = 'given'; image = 'save.png'; }
+    GRID(i) { valueClass = 'given'; class = 'given'; }
+    GRID(j) { valueClass = 'given'; class = 'given'; }
+    GRID(k) { valueClass = 'given'; class = 'given'; }
+    GRID(TREE strings) { hierarchicalCaption = 'Given'; valueClass = 'given'; class = 'given'; }
+    GRID(TREE computeds) { hierarchicalCaption = 'Given'; valueClass = 'given'; class = 'given'; }
+}
+
+// that a component of a form has the same options, of those named, as another one of the form, both by the names in DESIGN
+dopAssertOptions INTERNAL 'lsfusion.tests.DesignOptionsAction' (STRING, STRING, STRING, STRING);
+
+dopAssertProperty (STRING form, STRING property) {
+    dopAssertOptions(form, property, 'PROPERTY(string)', 'caption, captionClass, footerClass, class, comment, commentClass, tooltip, defaultValue, changeKey, changeMouse');
+}
+dopAssertContainer (STRING form, STRING container) {
+    dopAssertOptions(form, container, 'stringBox', 'caption, captionClass, valueClass, class, image');
+}
+
+testDesignPropertyStrings 'A string the design gives an option of a property replaces the property computing it' () {
+    dopAssertProperty('DesignOptions.dopItems', 'PROPERTY(computed)');
+}
+
+testDesignPropertyStringsOverNull 'A string the design gives an option of a property replaces NULL' () {
+    dopAssertProperty('DesignOptions.dopItems', 'PROPERTY(none)');
+}
+
+testDesignPropertyHeader 'A caption the design gives a property replaces its HEADER' () {
+    dopAssertOptions('DesignOptions.dopItems', 'PROPERTY(headed)', 'PROPERTY(string)', 'caption');
+}
+
+testDesignContainerStrings 'A string the design gives an option of a container replaces the property computing it' () {
+    dopAssertContainer('DesignOptions.dopItems', 'computedBox');
+}
+
+testDesignContainerStringsOverNull 'A string the design gives an option of a container replaces NULL' () {
+    dopAssertContainer('DesignOptions.dopItems', 'noneBox');
+}
+
+testDesignGridStrings 'A string the design gives an option of a grid replaces the property computing it, and NULL' () {
+    dopAssertOptions('DesignOptions.dopItems', 'GRID(i)', 'GRID(k)', 'valueClass, class');
+    dopAssertOptions('DesignOptions.dopItems', 'GRID(j)', 'GRID(k)', 'valueClass, class');
+}
+
+testDesignTreeStrings 'A string the design gives an option of a tree replaces the property computing it' () {
+    dopAssertOptions('DesignOptions.dopItems', 'GRID(TREE computeds)', 'GRID(TREE strings)', 'hierarchicalCaption, valueClass, class');
+}
+
+testDesignFormCaption 'The caption DESIGN gives the form replaces the property computing it' () {
+    dopAssertOptions('DesignOptions.dopItems', 'BOX', 'stringBox', 'caption');
+}
+
+// the caption and the image FORM gives come after the design of the form it extends
+FORM dopTitled 'Items'
+    OBJECTS i = DopItem
+    PROPERTIES(i) name = dopName
+;
+
+DESIGN dopTitled { caption = dopComputed(); image = dopComputed(); }
+
+FORM dopTitledCopy 'Given' IMAGE 'save.png'
+    EXTEND FORMS dopTitled
+;
+
+DESIGN dopTitledCopy {
+    NEW stringBox { caption = 'Given'; image = 'save.png'; }
+}
+
+testExtendFormsCaption 'The caption and the image FORM gives replace the properties computing them in the design of the form it extends' () {
+    dopAssertOptions('DesignOptions.dopTitledCopy', 'BOX', 'stringBox', 'caption, image');
+}
+
+// a form built from this one has them as this one
+FORM dopItemsCopy 'Items'
+    EXTEND FORMS dopItems
+;
+
+testDesignCopyStrings 'A form built from another one has the strings that replaced the properties computing them' () {
+    dopAssertProperty('DesignOptions.dopItemsCopy', 'PROPERTY(computed)');
+    dopAssertContainer('DesignOptions.dopItemsCopy', 'computedBox');
+}
+
+// FORMS brings the computed options of the other form's property and not its strings
+FORM dopFormsItems 'Items'
+    OBJECTS i = DopItem
+    PROPERTIES(i) name = dopName HEADER dopComputed(), replaced = dopName HEADER dopComputed(), computed = dopName HEADER dopComputed()
+    FORMS dopItems (OBJECTS i = i PROPERTIES name = string, replaced = headed)
+;
+
+testFormsKeepsComputed 'A string given to a property does not take off the computed option of the property it is merged into by FORMS' () {
+    dopAssertOptions('DesignOptions.dopFormsItems', 'PROPERTY(name)', 'PROPERTY(computed)', 'caption');
+    dopAssertOptions('DesignOptions.dopFormsItems', 'PROPERTY(replaced)', 'PROPERTY(computed)', 'caption'); // replaced a HEADER there
+}
+
+// a color given is what the property is drawn with while the one computed is NULL, and so is a class in a cell of a grid:
+// they are both kept, whichever is given first. HEADER is an option of its own beside the caption EXTEND PROPERTIES gives
+FORM dopFallbacks 'Items'
+    OBJECTS i = DopItem
+    PROPERTIES(i) first = dopName BACKGROUND dopColor(), last = dopName, headed = dopName HEADER dopComputed(), other 'Other' = dopName HEADER dopComputed()
+;
+
+DESIGN dopFallbacks {
+    PROPERTY(first) { class = dopComputed(); }
+    PROPERTY(first) { background = #FFFFCC; class = 'given'; }
+    PROPERTY(last) { background = #FFFFCC; class = 'given'; }
+    PROPERTY(last) { background = dopColor(); class = dopComputed(); }
+}
+
+EXTEND FORM dopFallbacks
+    EXTEND PROPERTIES 'Other' = headed
+;
+
+testDesignKeepsFallbacks 'A color given after the property computing it is the one drawn where that one is NULL' () {
+    dopAssertOptions('DesignOptions.dopFallbacks', 'PROPERTY(first)', 'PROPERTY(last)', 'background, cellClass');
+}
+
+testExtendCaptionKeepsHeader 'A caption EXTEND PROPERTIES gives leaves HEADER' () {
+    dopAssertOptions('DesignOptions.dopFallbacks', 'PROPERTY(headed)', 'PROPERTY(other)', 'caption');
+}

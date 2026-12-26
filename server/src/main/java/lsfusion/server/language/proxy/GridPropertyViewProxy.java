@@ -13,9 +13,10 @@ public class GridPropertyViewProxy<T extends GridPropertyView> extends Component
 
     public void setValueClass(Object caption) {
         Version version = getVersion();
-        if(caption instanceof LocalizedString)
+        if(caption instanceof LocalizedString) {
             target.setValueClass(((LocalizedString) caption).getSourceString(), version);
-        else
+            target.setPropertyValueClass(null, version);
+        } else
             target.setPropertyValueClass((PropertyObjectEntity<?>) caption, version);
     }
 }

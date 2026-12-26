@@ -115,6 +115,8 @@ To access design components, you can use their names or address property compone
 
     The value assigned to the corresponding container property. Acceptable value types are provided in the tables below.
 
+    Where an expression is accepted, a literal given after it, in an extension of the form's design for example, replaces it. `background`, `foreground`, `font`, `placeholder`, `pattern`, `regexp`, `regexpMessage`, `valueTooltip` and `valueClass` of a property and its `class` in a table keep both, whichever is given first: the literal is the value where the expression returns `NULL`. `custom` of a container has a rule of its own (see [container properties](#containerprops)).
+
 ### Component properties {#component-properties}
 
 |Property name|Description|Value type|Default value|Examples|
@@ -212,7 +214,7 @@ To access design components, you can use their names or address property compone
 |`footerClass`|[CSS classes](CSS_view_styles.md#classes) of the property footer|Expression (string value)|`NULL`|`some-footer-class`|
 |`valueClass`|[CSS classes](CSS_view_styles.md#property-value-classes) of the property value|Expression (string value)|`NULL`|`some-value-class`|
 |`captionClass`|[CSS classes](CSS_view_styles.md#classes) of a property caption or an aligned caption of a panel action|Expression (string value)|`NULL`|`some-caption-class`|
-|`caption`|Caption of a property or action|String literal|caption of a property or action|`'Caption'`|
+|`caption`|Caption of a property or action. Replaces the header given by `HEADER` in the [properties block](Properties_and_actions_block.md)|Expression (string value)|caption of a property or action|`'Caption'`|
 |`tag`|HTML tag of the value element (for example `input`, `a`, `button`, `select`). It overrides the [tag chosen by the platform](CSS_view_styles.md#property-value-elements). The empty string `''` leaves the value without an explicit tag.|String literal|`NULL`|`'a'`|
 |`inputType`|HTML input type used when editing the value (for example `password`, `range`); overrides the type-derived default|String literal|`NULL`|`'password'`|
 |`image`|Image displayed as a property or action icon. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), an HTTP(S) URL, a keyword looked up in the `Icon.lsf` module, `'auto'` for explicit automatic selection, or `'null'` to disable the icon (including an automatically assigned one)|Expression (string value)|`NULL`|`'image.png'`<br/>`'bi bi-box'`<br/>`'null'`|
@@ -283,7 +285,7 @@ To access design components, you can use their names or address property compone
 |`lineHeight`|Number of rows the [default base height](../paradigm/Form_design.md#defaultSizes) of the table is computed from|Integer literal|`5`|`10`|
 |`enableManualUpdate`|Enables the manual update mode by default|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`hierarchicalWidth`|Width of the hierarchical (first) column of the tree in pixels. A positive value is applied. In the web client the column does not take part in the distribution of the table's free width, and a node of level `L` (the top level is `0`) is drawn with `L + 1` indent blocks of `16` pixels each, which may wrap onto a second line of the cell when the column is narrower than their total width|Integer literal|without a positive value, the sum over the object groups of the tree: `20` per ordinary group, `80` per [hierarchical](../paradigm/Interactive_view.md#treegroup) group|`100`|
-|`hierarchicalCaption`|Caption of first tree column|String literal|'Tree'|`Tree caption`|
+|`hierarchicalCaption`|Caption of first tree column|Expression (string value)|'Tree'|`Tree caption`|
 
 ### Other properties
 

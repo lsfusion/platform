@@ -955,6 +955,7 @@ public class ScriptingLogicsModule extends LogicsModule {
             Version version = getVersion();
             ContainerView mainContainer = scriptingView.getView().mainContainer;
             mainContainer.setCaption(caption, version);
+            mainContainer.setPropertyCaption(null, version);
         }
 
         return scriptingView;
@@ -981,10 +982,14 @@ public class ScriptingLogicsModule extends LogicsModule {
         FormEntity formEntity = form.getForm();
 
         FormView formView = formEntity.view;
-        if (caption != null)
+        if (caption != null) {
             formView.mainContainer.setCaption(caption, version);
-        if (icon != null)
+            formView.mainContainer.setPropertyCaption(null, version);
+        }
+        if (icon != null) {
             formView.mainContainer.setImage(icon, formView, version);
+            formView.mainContainer.setPropertyImage(null, version);
+        }
 
         formEntity.setScript(script);
         formEntity.finalizeInit(version);
