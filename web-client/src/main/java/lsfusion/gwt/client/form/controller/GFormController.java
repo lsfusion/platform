@@ -2065,7 +2065,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private void pendingChangeGroupObject(GGroupObject group, NativeHashMap<GGroupObjectValue, PValue> changeSelectionRows, long requestIndex) {
         pendingChangeCurrentObjectsRequests.put(group, requestIndex);
         if(changeSelectionRows != null)
-            changeSelectionRows.foreachEntry((k, v) -> putToDoubleNativeMap(pendingChangePropertyRequests, group.rowSelectReader, k, new Change(requestIndex, v, getPendingOldValue(group.rowSelectReader, k, GridDataRecord.invertSelect(v)))));
+            pendingChangeSelectionRows(group, changeSelectionRows, requestIndex);
+    }
+    private void pendingChangeSelectionRows(GGroupObject group, NativeHashMap<GGroupObjectValue, PValue> changeSelectionRows, long requestIndex) {
+        changeSelectionRows.foreachEntry((k, v) -> putToDoubleNativeMap(pendingChangePropertyRequests, group.rowSelectReader, k, new Change(requestIndex, v, getPendingOldValue(group.rowSelectReader, k, GridDataRecord.invertSelect(v)))));
     }
 
     private final NativeSIDMap<GGroupObject, NativeHashMap<GGroupObjectValue, PValue>> delayedChangeSelectionRows = new NativeSIDMap<>();
