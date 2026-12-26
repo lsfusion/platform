@@ -262,11 +262,11 @@ public class UiCsrfIT extends UiTest {
 
         follow(address);
         sessionIs("anonymous");
-        open(address);
+        open(address).frame().page().close(); // no tab is left on /main as the next login gives the session a new id (see login)
         sessionIs(user);
 
         login();
-        open(address);
+        open(address).frame().page().close();
         sessionIs("admin");
         page.context().request().get(address);
         sessionIs(user);
