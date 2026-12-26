@@ -5521,7 +5521,10 @@ windowExtendStatement
 	;
 
 windowCustom returns [String custom, LPWithParams property]
-	:	'CUSTOM' cst=propertyExpressionOrLiteral[null, null] {
+@init {
+	List<TypedParameter> context = new ArrayList<>();
+}
+	:	'CUSTOM' cst=propertyExpressionOrLiteral[context, null] {
 			if (inMainParseState()) {
 				if($cst.literal != null && $cst.literal.value instanceof LocalizedString) {
 					$custom = ((LocalizedString) $cst.literal.value).toString();
@@ -5547,6 +5550,7 @@ windowHideStatement
 windowOptions returns [NavigatorWindowOptions options]
 @init {
 	$options = new NavigatorWindowOptions();
+	List<TypedParameter> context = new ArrayList<>();
 }
 	:	(	'HIDETITLE' { $options.setDrawTitle(false); }
 		|	'HIDESCROLLBARS' { $options.setDrawScrollBars(false); }
@@ -5558,7 +5562,7 @@ windowOptions returns [NavigatorWindowOptions options]
 		|	'VALIGN' '(' va=flexAlignmentLiteral ')' { $options.setVAlign($va.val); }
 		|	'TEXTHALIGN' '(' tha=flexAlignmentLiteral ')' { $options.setTextHAlign($tha.val); }
 		|	'TEXTVALIGN' '(' tva=flexAlignmentLiteral ')' { $options.setTextVAlign($tva.val); }
-        |	'CLASS' aclass=propertyExpressionOrLiteral[null, null] {
+        |	'CLASS' aclass=propertyExpressionOrLiteral[context, null] {
                 if (inMainParseState()) {
                     if($aclass.literal != null && $aclass.literal.value instanceof LocalizedString) {
                         $options.elementClass = ((LocalizedString) $aclass.literal.value).toString();
@@ -5679,11 +5683,12 @@ navigatorElementDescription returns [NavigatorElement element]
 navigatorElementOptions returns [NavigatorElementOptions options] 
 @init {
 	$options = new NavigatorElementOptions();
+	List<TypedParameter> context = new ArrayList<>();
 }
 	:
 	(	('WINDOW' wid=compoundID { $options.windowName = $wid.sid; } ('PARENT' { $options.parentWindow = true; })? )
 	|	pos=navigatorElementRelativePosition { $options.location = $pos.location; }
-	|	('IMAGE' (image=propertyExpressionOrLiteral[null, null])? {
+	|	('IMAGE' (image=propertyExpressionOrLiteral[context, null])? {
 	        if (inMainParseState()) {
 	            if($image.literal != null && $image.literal.value instanceof LocalizedString) {
 	                $options.imageOption = new ImageOption(((LocalizedString) $image.literal.value).toString());
@@ -5693,7 +5698,7 @@ navigatorElementOptions returns [NavigatorElementOptions options]
 	                $options.imageOption = new ImageOption(true);
 	        }
 	    } | 'NOIMAGE' { $options.imageOption = new ImageOption(false); } )
-	|	'CLASS' aclass = propertyExpressionOrLiteral[null, null] {
+	|	'CLASS' aclass = propertyExpressionOrLiteral[context, null] {
 	        if (inMainParseState()) {
 	            if($aclass.literal != null && $aclass.literal.value instanceof LocalizedString) {
 	                $options.elementClass = ((LocalizedString) $aclass.literal.value).toString();
@@ -5702,8 +5707,8 @@ navigatorElementOptions returns [NavigatorElementOptions options]
 	            }
 	        }
 	    }
-	|   'HEADER' headerExpr = propertyExpression[null, null, false] { $options.headerProperty = $headerExpr.property; }
-	|   'SHOWIF' showIfExpr = propertyExpression[null, null, false] { $options.showIfProperty = $showIfExpr.property; }
+	|   'HEADER' headerExpr = propertyExpression[context, null, false] { $options.headerProperty = $headerExpr.property; }
+	|   'SHOWIF' showIfExpr = propertyExpression[context, null, false] { $options.showIfProperty = $showIfExpr.property; }
 	|   'NOCUSTOM' { $options.custom = Custom.NOCUSTOM; }
 	|   changeKey = changeKeyNavigatorElement { $options.setChangeKey($changeKey.changeKey, $changeKey.show); }
 	|   changeMouse = changeMouseNavigatorElement { $options.setChangeMouse($changeMouse.changeMouse, $changeMouse.show); }

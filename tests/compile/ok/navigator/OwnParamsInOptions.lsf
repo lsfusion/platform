@@ -1,0 +1,25 @@
+MODULE OwnParamsInOptions;
+
+REQUIRE System;
+
+// an expression of the navigator or of a window has no parameters to use, but an operator in it may introduce ones of
+// its own : GROUP and JSON crashed the start with a NullPointerException there. Below are all the options that take an
+// expression
+CLASS OwnParam;
+ownParamFlag = DATA BOOLEAN (OwnParam);
+ownParamName = DATA STRING[100] (OwnParam);
+
+WINDOW ownParamsWindow 'Own parameters' HORIZONTAL POSITION(20, 0, 80, 1)
+    CLASS (GROUP MAX ownParamName(OwnParam p))
+    CUSTOM (GROUP MAX ownParamName(OwnParam p));
+HIDE WINDOW ownParamsWindow;
+
+NAVIGATOR {
+    NEW FOLDER ownParamsFolder 'Own parameters' WINDOW ownParamsWindow
+        IMAGE (GROUP MAX ownParamName(OwnParam p))
+        CLASS (GROUP MAX ownParamName(OwnParam p))
+        HEADER (GROUP MAX ownParamName(OwnParam p))
+        SHOWIF (GROUP MAX TRUE IF ownParamFlag(OwnParam p));
+    NEW FOLDER ownParamsJsonFolder 'Own parameters of JSON' WINDOW ownParamsWindow
+        HEADER STRING(JSON FROM name = ownParamName(OwnParam p) WHERE ownParamFlag(p));
+}

@@ -1,0 +1,27 @@
+MODULE OuterParamInOptions;
+
+REQUIRE System;
+
+// the operators of these expressions may introduce parameters of their own (compile/ok/navigator/OwnParamsInOptions),
+// the expression itself may not : there is nothing to give their values
+CLASS OuterParam;
+outerParamFlag = DATA BOOLEAN (OuterParam);
+outerParamName = DATA STRING[100] (OuterParam);
+
+WINDOW outerParamClass 'Class' HORIZONTAL POSITION(20, 0, 80, 1) CLASS outerParamName(windowClass);
+
+WINDOW outerParamCustom 'Custom' HORIZONTAL POSITION(20, 0, 80, 1) CUSTOM outerParamName(windowCustom);
+
+NAVIGATOR { NEW FOLDER outerParamImage 'Image' IMAGE outerParamName(elementImage); }
+
+NAVIGATOR { NEW FOLDER outerParamElementClass 'Class' CLASS outerParamName(elementClass); }
+
+NAVIGATOR { NEW FOLDER outerParamHeader 'Header' HEADER outerParamName(elementHeader); }
+
+NAVIGATOR { NEW FOLDER outerParamShowIf 'Show if' SHOWIF outerParamFlag(elementShowIf); }
+
+// one used beside an operator that introduces its own
+NAVIGATOR { NEW FOLDER outerParamGroup 'Group' SHOWIF (GROUP MAX TRUE IF outerParamFlag(OuterParam besideGroup)) AND outerParamFlag(besideGroup); }
+
+// PARTITION introduces no parameters
+NAVIGATOR { NEW FOLDER outerParamPartition 'Partition' SHOWIF (PARTITION CUSTOM BOOLEAN 'bool_or' outerParamFlag(inPartition)); }

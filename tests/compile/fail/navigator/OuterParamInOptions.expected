@@ -1,0 +1,8 @@
+parameter 'windowClass' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'windowCustom' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'elementImage' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'elementClass' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'elementHeader' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'elementShowIf' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'besideGroup' is not declared earlier, and a new parameter cannot be introduced here
+parameter 'inPartition' is not declared earlier, and a new parameter cannot be introduced here
