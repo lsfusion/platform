@@ -2,11 +2,94 @@ MODULE AssignThrough;
 
 REQUIRE TestUtils;
 
+// an assignment to a computed property passes the value on to the DATA properties it is computed from, where its
+// operator does: those operators are accepted when the logic loads, and the value has to arrive. The ones that pass
+// it nowhere are refused: compile/fail/actions/AssignComputed
+
 CLASS AssignItem;
 
 assignNote = DATA LOCAL STRING (AssignItem);
 assignNumber = DATA LOCAL INTEGER (AssignItem);
 assignReady = DATA LOCAL BOOLEAN (AssignItem);
+assignDone = DATA LOCAL BOOLEAN (AssignItem);
+assignFlag = DATA LOCAL BOOLEAN ();
+assignGrid = DATA LOCAL INTEGER (INTEGER, INTEGER);
+
+assignNoteOrNone (AssignItem i) = OVERRIDE assignNote(i), 'none';
+assignFlaggedNote (AssignItem i) = IF assignFlag() THEN assignNote(i) ELSE 'none';
+assignAbstractNote = ABSTRACT STRING (AssignItem);
+assignAbstractNote (AssignItem i) += assignNote(i);
+assignNoteOrAbstract (AssignItem i) = OVERRIDE 'none' IF assignFlag(), assignAbstractNote(i);
+
+testAssignSelection 'A selection and an ABSTRACT pass the value on to their DATA property' () {
+    NEW i = AssignItem {
+        assignNoteOrNone(i) <- 'override';
+        assertEquals(assignNote(i), 'override', 'OVERRIDE: ' + assignNote(i));
+
+        assignFlaggedNote(i) <- 'no flag';
+        assertEquals(assignNote(i), 'override', 'IF, its condition not met: ' + assignNote(i));
+        assignFlag() <- TRUE;
+        assignFlaggedNote(i) <- 'flag';
+        assertEquals(assignNote(i), 'flag', 'IF, its condition met: ' + assignNote(i));
+
+        assignAbstractNote(i) <- 'abstract';
+        assertEquals(assignNote(i), 'abstract', 'ABSTRACT: ' + assignNote(i));
+        assignNoteOrAbstract(i) <- 'nested';
+        assertEquals(assignNote(i), 'nested', 'ABSTRACT in an OVERRIDE: ' + assignNote(i));
+    }
+}
+
+assignReadyAndDone (AssignItem i) = assignReady(i) AND assignDone(i);
+assignReadyOrDone (AssignItem i) = assignReady(i) OR assignDone(i);
+assignReadyXorDone (AssignItem i) = assignReady(i) XOR assignDone(i);
+assignIsFirst (AssignItem i) = assignNumber(i) = 1;
+
+testAssignLogical 'A logical operator and an equality pass the value on to their DATA properties' () {
+    NEW i = AssignItem {
+        assignReadyAndDone(i) <- TRUE;
+        assertNull(assignReady(i) OR assignDone(i), 'TRUE to AND, its second operand NULL');
+        assignDone(i) <- TRUE;
+        assignReadyAndDone(i) <- TRUE;
+        assertTrue(assignReady(i) AND assignDone(i), 'TRUE to AND, its second operand TRUE');
+
+        // the first operand takes the whole change, as the first property of an OVERRIDE does : the second stays TRUE
+        assignReadyOrDone(i) <- NULL;
+        assertNull(assignReady(i), 'NULL to OR, its first operand');
+        assertTrue(assignDone(i), 'NULL to OR, its second operand');
+        assignDone(i) <- NULL;
+        assignReadyOrDone(i) <- TRUE;
+        assertTrue(assignReady(i), 'TRUE to OR');
+
+        assignReadyXorDone(i) <- NULL;
+        assertTrue(assignReady(i) AND assignDone(i), 'NULL to XOR, one of its operands TRUE');
+        assignReadyXorDone(i) <- TRUE;
+        assertTrue(assignReady(i) AND NOT assignDone(i), 'TRUE to XOR, both of its operands TRUE');
+
+        assignIsFirst(i) <- TRUE;
+        assertEquals(assignNumber(i), 1, 'an equality: ' + assignNumber(i));
+    }
+}
+
+assignSwap (INTEGER row, INTEGER column) { assignGrid(column, row) <- 5; }
+assignTurned (INTEGER row, INTEGER column) = assignGrid(column, row);
+
+testAssignParametersOrder 'The parameters in another order pass the value on' () {
+    assignSwap(1, 2);
+    assertEquals(assignGrid(2, 1), 5, 'arguments in another order: ' + assignGrid(2, 1));
+
+    assignTurned(3, 4) <- 6;
+    assertEquals(assignGrid(4, 3), 6, 'a property of the parameters in another order: ' + assignGrid(4, 3));
+}
+
+// an ABSTRACT is accepted with no implementation too: which modules implement it is not known when it is assigned
+assignUnimplemented = ABSTRACT STRING (AssignItem);
+
+testAssignUnimplemented 'An ABSTRACT with no implementation takes an assignment and changes nothing' () {
+    NEW i = AssignItem {
+        assignUnimplemented(i) <- 'x';
+        assertNull(assignUnimplemented(i), 'the value of an ABSTRACT with no implementation');
+    }
+}
 
 assignCount = DATA LOCAL INTEGER (AssignItem);
 assignOther = DATA LOCAL STRING (AssignItem);

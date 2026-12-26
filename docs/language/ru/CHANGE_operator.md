@@ -19,7 +19,7 @@ title: 'Оператор CHANGE'
 
 - `propertyId`
 
-    [Идентификатор](IDs.md#propertyid) свойства, значение которого изменяется. Свойство должно быть [изменяемым](../paradigm/Property_change_CHANGE.md#changeable).
+    [Идентификатор](IDs.md#propertyid) свойства, значение которого изменяется. Свойство должно быть [изменяемым](../paradigm/Property_change_CHANGE.md#changeable). Иначе платформа выдаёт ошибку при загрузке модуля.
 
 - `expr1, ..., exprN`
 

@@ -1,0 +1,18 @@
+MODULE AssignCondition;
+
+REQUIRE System;
+
+// a change of a value with a condition goes to the value: where only the condition could be changed, there is nothing to change
+CLASS ConditionInvoice;
+
+conditionReady = DATA BOOLEAN (ConditionInvoice);
+conditionDone = DATA BOOLEAN (ConditionInvoice);
+conditionQuantity = DATA INTEGER (ConditionInvoice);
+
+conditionIsReady (ConditionInvoice i) = TRUE IF conditionReady(i);
+conditionDouble (ConditionInvoice i) = conditionQuantity(i) * 2 IF conditionReady(i);
+conditionNotReady (ConditionInvoice i) = NOT conditionReady(i) AND conditionDone(i);
+
+conditionSetIsReady (ConditionInvoice i) { conditionIsReady(i) <- TRUE; }
+conditionSetDouble (ConditionInvoice i) { conditionDouble(i) <- NULL; }
+conditionSetNotReady (ConditionInvoice i) { conditionNotReady(i) <- TRUE; }

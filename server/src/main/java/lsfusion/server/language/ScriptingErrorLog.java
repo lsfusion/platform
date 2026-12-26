@@ -758,8 +758,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("parameter '%s' of class '%s' has actual class '%s'", paramName, paramClass, actualParamClass));
     }
     
-    public void emitOnlyDataOrCasePropertyIsAllowedError(ScriptParser parser, String propertyName) throws SemanticErrorException {
-        emitSimpleError(parser, format("'%s' is only allowed to be DATA/MULTI/CASE property", propertyName));
+    // the name is null for an expression: name(customer(i)) and f(1) of CHANGE in INPUT and DIALOG, f(b, a)
+    public void emitComputedPropertyChangeError(ScriptParser parser, String propertyName) throws SemanticErrorException {
+        emitSimpleError(parser, format("%s can't be changed, its value is computed: change what it is computed from",
+                propertyName != null ? "property '" + propertyName + "'" : "the expression"));
     }
 
     public void emitOnlyDataPropertyIsAllowedError(ScriptParser parser, String propertyName) throws SemanticErrorException {

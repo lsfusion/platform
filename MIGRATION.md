@@ -474,6 +474,36 @@ gave that parameter two values. The fix is to list the parameter in `TO`, giving
 more argument, or to move it into a `GROUP` inside `WHERE`, so that it is not a parameter of the
 `NEW`. There is no setting to switch the check off.
 
+### An assignment that changes nothing is now reported at startup
+
+An assignment `propertyId(...) <- valueExpr`, and `CHANGE` of `INPUT` and `DIALOG`, passes the value
+on to the `DATA` properties the property is computed from. Where there is none to pass it on to, the
+assignment used to load, and changed nothing when it ran, with no error:
+
+```lsf
+status (Invoice i) = IF ready(i) THEN Status.ready ELSE Status.draft;
+nameCustomer (Invoice i) = name(customer(i));
+
+setReady (Invoice i) {
+    status(i) <- Status.ready;  // the status stayed as it was
+    nameCustomer(i) <- 'Smith'; // and so did the name
+}
+```
+
+It is now rejected when the logic loads: `property 'status' can't be changed, its value is computed:
+change what it is computed from`, or the same of `the expression`, where it is not a property by
+itself, such as `name(customer(i))` given to `CHANGE`. So is a script run by `EVAL` or through the external API, when
+it runs. What passes the value on is listed in
+[Property change](docs/paradigm/en/Property_change_CHANGE.md#changeable); an assignment to an
+`ABSTRACT` property is not rejected when the logic loads, whatever its implementations are, or with
+none: they are not known yet. A script run later knows them.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup.
+The line did nothing, so dropping it keeps the behavior as it was; to do what it was written for,
+assign the properties the value is computed from (`ready(i) <- TRUE`, `name(customer(i)) <- 'Smith'`).
+In `INPUT` and `DIALOG`, `CHANGE = propertyId(...)` names another property to write to, and `NOCHANGE`
+writes nothing. There is no setting to switch the check off.
+
 ### A change of a value with a condition no longer changes the condition
 
 A change of `note(i) IF ready(i)` or of `ready(i) AND done(i)` used to give the new value to every
@@ -492,7 +522,8 @@ setNote (Invoice i) {
 ```
 
 In `OVERRIDE note(i) IF ready(i), other(i)` the change of an `i` with no `ready(i)` now goes on to
-`other(i)`.
+`other(i)`. An assignment that only a condition could take, such as one to `TRUE IF ready(i)`, is
+rejected when the logic loads, as above.
 
 What an upgrading application can notice:
 

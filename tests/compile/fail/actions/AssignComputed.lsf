@@ -1,0 +1,53 @@
+MODULE AssignComputed;
+
+REQUIRE System;
+
+// an assignment to a computed property that has no DATA property to pass the value to used to compile, and changed
+// nothing when it ran, with no error
+CLASS ComputedInvoice;
+CLASS ComputedCustomer;
+CLASS ComputedStatus {
+    draft 'Draft',
+    ready 'Ready'
+}
+
+computedReady = DATA BOOLEAN (ComputedInvoice);
+computedQuantity = DATA INTEGER (ComputedInvoice);
+computedPrice = DATA INTEGER (ComputedInvoice);
+computedNumber = DATA INTEGER (ComputedInvoice);
+computedCustomer = DATA ComputedCustomer (ComputedInvoice);
+computedName = DATA STRING (ComputedCustomer);
+computedCell = DATA INTEGER (INTEGER, INTEGER);
+
+computedStatus (ComputedInvoice i) = IF computedReady(i) THEN ComputedStatus.ready ELSE ComputedStatus.draft;
+computedNested (ComputedInvoice i) = OVERRIDE computedStatus(i), ComputedStatus.draft;
+computedCustomerName (ComputedInvoice i) = computedName(computedCustomer(i));
+computedSum (ComputedInvoice i) = computedQuantity(i) * computedPrice(i);
+computedNotReady (ComputedInvoice i) = NOT computedReady(i);
+computedMax (ComputedInvoice i) = MAX computedQuantity(i), computedPrice(i);
+computedTotal (ComputedCustomer c, INTEGER n) = GROUP SUM computedQuantity(ComputedInvoice i) BY computedCustomer(i), computedNumber(i);
+computedSquare (INTEGER n) = computedCell(n, n);
+
+FORM computedStatuses
+    OBJECTS s = ComputedStatus
+;
+
+computedSetStatus (ComputedInvoice i) { computedStatus(i) <- ComputedStatus.ready; }
+computedSetNested (ComputedInvoice i) { computedNested(i) <- ComputedStatus.ready; }
+computedSetCustomerName (ComputedInvoice i) { computedCustomerName(i) <- 'x'; }
+computedSetSum (ComputedInvoice i) { computedSum(i) <- 5; }
+computedSetNotReady (ComputedInvoice i) { computedNotReady(i) <- TRUE; }
+computedSetMax (ComputedInvoice i) { computedMax(i) <- 5; }
+computedSetTotal (ComputedCustomer c, INTEGER n) { computedTotal(c, n) <- 5; }
+
+// the arguments in an order other than that of the action's parameters
+computedSetTotalSwapped (INTEGER n, ComputedCustomer c) { computedTotal(c, n) <- 5; }
+
+// an argument given twice
+computedSetSquare (INTEGER n) { computedSquare(n) <- 5; }
+
+// CHANGE of an INPUT and of a DIALOG writes the value entered the same way
+computedInputName (ComputedInvoice i) { INPUT s = computedName(computedCustomer(i)) CHANGE; }
+computedInputTotal (INTEGER n, ComputedCustomer c) { INPUT s = computedTotal(c, n) CHANGE; }
+computedInputCell () { INPUT s = computedCell(1, 1) CHANGE; }
+computedDialogStatus (ComputedInvoice i) { DIALOG computedStatuses OBJECTS s = computedStatus(i) CHANGE; }

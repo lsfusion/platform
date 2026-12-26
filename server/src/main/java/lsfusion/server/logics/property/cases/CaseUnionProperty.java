@@ -147,6 +147,9 @@ public class CaseUnionProperty extends IncrementUnionProperty {
 
     @Override
     public boolean canBeHeurChanged(boolean global) {
+        if(isAbstract() && !finalized) // the implementations are not known yet
+            return true;
+
         for(CalcCase<Interface> operand : getCases()) // считаем where сиблингов и потом ими xor'им change
             if(operand.implement instanceof PropertyMapImplement && ((PropertyMapImplement) operand.implement).property.canBeHeurChanged(global))
                 return true;

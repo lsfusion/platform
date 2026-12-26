@@ -1,0 +1,3 @@
+property 'conditionIsReady' can't be changed, its value is computed: change what it is computed from
+property 'conditionDouble' can't be changed, its value is computed: change what it is computed from
+property 'conditionNotReady' can't be changed, its value is computed: change what it is computed from

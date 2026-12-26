@@ -45,7 +45,6 @@ import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.navigator.window.FormsWindow;
 import lsfusion.server.logics.navigator.window.NavigatorWindow;
-import lsfusion.server.logics.property.JoinProperty;
 import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.cases.CaseUnionProperty;
 import lsfusion.server.logics.property.classes.infer.AlgType;
@@ -53,7 +52,6 @@ import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.classes.infer.ExClassSet;
 import lsfusion.server.logics.property.classes.infer.InferType;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
-import lsfusion.server.logics.property.data.DataProperty;
 import lsfusion.server.logics.property.data.SessionDataProperty;
 import lsfusion.server.physics.dev.i18n.LocalizedString;
 import lsfusion.server.physics.dev.id.name.PropertyCanonicalNameUtils;
@@ -745,8 +743,8 @@ public class ScriptingLogicsModuleChecks {
 
     public void checkAssignProperty(LPWithParams fromProperty, LPWithParams toProperty) throws ScriptingErrorLog.SemanticErrorException {
         LP<?> toLCP = toProperty.getLP();
-        if (!(toLCP.property instanceof DataProperty || toLCP.property instanceof CaseUnionProperty || toLCP.property instanceof JoinProperty)) { // joinproperty только с неповторяющимися параметрами
-            errLog.emitOnlyDataOrCasePropertyIsAllowedError(parser, toLCP.property.getName());
+        if (!toLCP.property.canBeHeurChanged(false)) {
+            errLog.emitComputedPropertyChangeError(parser, toLCP.property.getName());
         }
 
         if (fromProperty.getLP() != null && fromProperty.getLP().property.getType() != null &&

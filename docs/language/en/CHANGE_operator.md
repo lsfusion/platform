@@ -19,7 +19,7 @@ The `CHANGE` operator creates an action that writes the value of `valueExpr` int
 
 - `propertyId`
 
-    [ID](IDs.md#propertyid) of the property whose value is changed. The property must be [mutable](../paradigm/Property_change_CHANGE.md#changeable).
+    [ID](IDs.md#propertyid) of the property whose value is changed. The property must be [mutable](../paradigm/Property_change_CHANGE.md#changeable). Otherwise the platform reports an error when the module is loaded.
 
 - `expr1, ..., exprN`
 

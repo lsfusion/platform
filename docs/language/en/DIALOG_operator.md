@@ -123,7 +123,7 @@ The operator runs synchronously (waits for the form to close) whenever the input
 
 - `CHANGE`
 
-    Keyword. Like `INPUT`, but additionally writes the returned value back to a property. By default the written-to property is the one supplied as the initial value (`expr`). To use a different one, give `changeExpr` after `CHANGE`. Also, by default `CHANGE` adds a filter to the form so that only those object values are selectable that would not break any existing [constraint](../paradigm/Constraints.md) when assigned. Unless both the filter and the write-back are turned off (`NOCONSTRAINTFILTER NOCHANGE`), `changeExpr`, or `expr` when `changeExpr` is not given, must be an expression with a property, not just a parameter; otherwise the platform reports an error when the module is loaded.
+    Keyword. Like `INPUT`, but additionally writes the returned value back to a property. By default the written-to property is the one supplied as the initial value (`expr`). To use a different one, give `changeExpr` after `CHANGE`. Also, by default `CHANGE` adds a filter to the form so that only those object values are selectable that would not break any existing [constraint](../paradigm/Constraints.md) when assigned. Unless both the filter and the write-back are turned off (`NOCONSTRAINTFILTER NOCHANGE`), `changeExpr`, or `expr` when `changeExpr` is not given, must be an expression with a property, not just a parameter. When the value is written, this expression as a whole must be [mutable](../paradigm/Property_change_CHANGE.md#changeable): `name(customer(i))`, for example, is not. Otherwise the platform reports an error when the module is loaded.
 
 - `NOCONSTRAINTFILTER`
 
