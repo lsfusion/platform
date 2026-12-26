@@ -11,9 +11,9 @@ import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
-// the caption of a property of a form, by its name in the form, and its session scope, APPLY, PIVOT options and
-// QUICKFILTER, the ones it has, written as FORM writes them, and a failure unless they are the ones expected. Only the
-// form keeps them all, so only java can ask
+// the caption of a property of a form, by its name in the form, and its session scope, APPLY, PIVOT options, QUICKFILTER
+// and CUSTOM or NOCUSTOM, the ones it has, written as FORM writes them, and a failure unless they are the ones expected.
+// Only the form keeps them all, so only java can ask
 public class PropertyOptionsAction extends InternalAction {
 
     public PropertyOptionsAction(ScriptingLogicsModule LM, ValueClass... classes) {
@@ -47,6 +47,8 @@ public class PropertyOptionsAction extends InternalAction {
             options += " PIVOT FORMULA '" + property.getFormula() + "' (" + property.getFormulaOperands().toString(PropertyDrawEntity::getSID, ", ") + ")";
         if (property.getQuickFilterProperty() != null)
             options += " QUICKFILTER " + property.getQuickFilterProperty().getSID();
+        if (property.hasExplicitCustom())
+            options += property.getCustom() != null ? " CUSTOM '" + property.getCustom() + "'" : " NOCUSTOM";
         return options;
     }
 }

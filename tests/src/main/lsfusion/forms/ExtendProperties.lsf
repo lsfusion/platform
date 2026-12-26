@@ -202,3 +202,37 @@ testExtendUnfixesSort 'EXTEND PROPERTIES gives a user sort in place of the fixed
     // c, of no day, is the first by day, a - without a sort
     assertEquals(epName(epCurrent()), 'a', 'the first row is ' + epName(epCurrent()));
 }
+
+// an option of an element of a block goes in place of the block's, its other form too: before the fix NOCUSTOM of the
+// block won over CUSTOM of the element, IMAGE of the block stayed under an image of the other form, and ORDER of
+// the element was FIXED as the block's
+FORM epBlockOptions 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) none = epOpen NOIMAGE, file = epOpen IMAGE 'save.png', computed = epOpen IMAGE epIcon(i)
+    PROPERTIES(i) IMAGE epIcon(i) computedToNone = epOpen NOIMAGE, computedToFile = epOpen IMAGE 'save.png'
+    PROPERTIES(i) NOIMAGE noneToComputed = epOpen IMAGE epIcon(i)
+    PROPERTIES(i) NOCUSTOM standard = epName, drawn = epName CUSTOM 'epRender', edited = epName CUSTOM CHANGE 'epEdit'
+;
+
+testBlockImage 'An image of an element of PROPERTIES replaces the one of the block' () {
+    epAssertImage('ExtendProperties.epBlockOptions', 'computedToNone', 'none');
+    epAssertImage('ExtendProperties.epBlockOptions', 'computedToFile', 'file');
+    epAssertImage('ExtendProperties.epBlockOptions', 'noneToComputed', 'computed');
+}
+
+testBlockCustom 'CUSTOM of an element of PROPERTIES replaces NOCUSTOM of the block' () {
+    epAssertOptions('ExtendProperties.epBlockOptions', 'standard', '\'Name\' NOCUSTOM');
+    epAssertOptions('ExtendProperties.epBlockOptions', 'drawn', '\'Name\' CUSTOM \'epRender\'');
+    epAssertOptions('ExtendProperties.epBlockOptions', 'edited', '\'Name\''); // the editor is not among these, NOCUSTOM takes it off
+}
+
+FORM epBlockKinds 'Items'
+    OBJECTS i = EpItem
+    PROPERTIES(i) name = epName ORDER
+    PROPERTIES(i) ORDER FIXED number = epNumber ORDER
+;
+
+testBlockSort 'ORDER of an element of PROPERTIES is a user sort under ORDER FIXED of the block' () {
+    SHOW epBlockKinds NOWAIT { ORDERS epBlockKinds.i TO epOrders; };
+    epAssertOrders(r'[{"property":"name","desc":false},{"property":"number","desc":false}]');
+}

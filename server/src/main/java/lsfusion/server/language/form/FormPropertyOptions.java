@@ -548,8 +548,9 @@ public class FormPropertyOptions {
         merged.setValueElementClass(nvl(overrides.getValueElementClass(), valueElementClass));
         merged.setBackground(nvl(overrides.getBackground(), background));
         merged.setForeground(nvl(overrides.getForeground(), foreground));
-        merged.setImage(nvl(overrides.getImage(), image));
-        merged.setAppImage(nvl(overrides.getAppImage(), appImage));
+        boolean overridesImage = overrides.getImage() != null || overrides.getAppImage() != null; // one option, IMAGE or NOIMAGE
+        merged.setImage(overridesImage ? overrides.getImage() : image);
+        merged.setAppImage(overridesImage ? overrides.getAppImage() : appImage);
         merged.setHeader(nvl(overrides.getHeader(), header));
         merged.setFooter(nvl(overrides.getFooter(), footer));
         merged.setViewType(nvl(overrides.getViewType(), viewType));
@@ -572,12 +573,15 @@ public class FormPropertyOptions {
 
         merged.setQuickFilterPropertyDraw(nvl(overrides.getQuickFilterPropertyDraw(), quickFilterPropertyDraw));
 
-        merged.setCustom(nvl(overrides.getCustom(), custom));
+        // NOCUSTOM wins over CUSTOM given beside it (applyPropertyOptions), not over one that overrides it
+        boolean overridesCustom = overrides.getCustomRenderFunction() != null || overrides.getCustomEditorFunction() != null;
+        merged.setCustom(overridesCustom ? overrides.getCustom() : nvl(overrides.getCustom(), custom));
         merged.setAttr(nvl(overrides.getAttr(), attr));
         merged.setGroupName(nvl(overrides.getGroupName(), groupName));
         merged.setExtNull(nvl(overrides.getExtNull(), extNull));
 
-        merged.setFixedOrder(nvl(overrides.getFixedOrder(), fixedOrder));
+        // ORDER is overridden with its kind, the user one when neither USER nor FIXED is named
+        merged.setFixedOrder(overrides.getDescending() != null ? overrides.getFixedOrder() : fixedOrder);
         merged.setDescending(nvl(overrides.getDescending(), descending));
         merged.setFilter(nvl(overrides.getFilter(), filter));
 
