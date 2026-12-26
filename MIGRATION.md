@@ -474,6 +474,43 @@ gave that parameter two values. The fix is to list the parameter in `TO`, giving
 more argument, or to move it into a `GROUP` inside `WHERE`, so that it is not a parameter of the
 `NEW`. There is no setting to switch the check off.
 
+### A change of a value with a condition no longer changes the condition
+
+A change of `note(i) IF ready(i)` or of `ready(i) AND done(i)` used to give the new value to every
+operand, the conditions included. It now changes the first operand only, and only where the others
+hold:
+
+```lsf
+noteIfReady (Invoice i) = note(i) IF ready(i);
+
+clearNote (Invoice i) {
+    noteIfReady(i) <- NULL; // clears the note; used to clear ready(i) as well
+}
+setNote (Invoice i) {
+    noteIfReady(i) <- 'x';  // where ready(i) is NULL, now changes nothing; used to write the note, not shown there
+}
+```
+
+In `OVERRIDE note(i) IF ready(i), other(i)` the change of an `i` with no `ready(i)` now goes on to
+`other(i)`.
+
+What an upgrading application can notice:
+
+- `readyAndDone(i) <- TRUE`, where the property is `ready(i) AND done(i)`, does not set `done(i)`.
+  Assign `done(i)` itself.
+- `IMPORT` of a form with `FILTERS ready(i) AND done(i)` sets neither of them for the objects read.
+  Write two filters, `FILTERS ready(i), done(i)`.
+- In `number(i) OR ready(i)` and the other logical operators an operand that is not `BOOLEAN` is a
+  condition as well, `TRUE IF number(i)`: assigning `NULL` to the expression no longer clears `number(i)`.
+- An object added to a list with `FILTERS (ready(i) AND done(i)) OR urgent(i)` gets `urgent(i)`, not `ready(i)`
+  and `done(i)`, and where `urgent(i)` is computed, gets nothing and is not shown. Set the properties in the
+  action that adds the object.
+
+An object added to a list with a filter that is such an expression as a whole, and `RESOLVE LEFT` of a
+consequence, make it hold: every operand that is `NULL` gets its default value, and one that has a value
+keeps it. `RESOLVE LEFT` of `closed(i) => posted(i) AND paid(i)` could save `posted(i)` and not `paid(i)`,
+with no error. There is no setting to return to the previous behavior.
+
 ### The external API is disabled by default
 
 `enableAPI` now defaults to `0` (it was `1`). In 6.x every authenticated user could call any action

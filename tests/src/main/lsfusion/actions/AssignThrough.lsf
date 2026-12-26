@@ -4,8 +4,56 @@ REQUIRE TestUtils;
 
 CLASS AssignItem;
 
+assignNote = DATA LOCAL STRING (AssignItem);
 assignNumber = DATA LOCAL INTEGER (AssignItem);
 assignReady = DATA LOCAL BOOLEAN (AssignItem);
+
+assignCount = DATA LOCAL INTEGER (AssignItem);
+assignOther = DATA LOCAL STRING (AssignItem);
+assignNoteIfReady (AssignItem i) = assignNote(i) IF assignReady(i);
+assignNumberIfCount (AssignItem i) = assignNumber(i) IF assignCount(i);
+assignReadyNoteOrOther (AssignItem i) = OVERRIDE assignNote(i) IF assignReady(i), assignOther(i);
+
+testAssignCondition 'The value of an IF is changed where its condition is met, and the condition is not changed' () {
+    NEW i = AssignItem {
+        assignNoteIfReady(i) <- 'x';
+        assertNull(assignNote(i), 'the value, the condition not met');
+        assertNull(assignReady(i), 'the condition, not met');
+
+        // where the condition is not met, an OVERRIDE goes on to its next value
+        assignReadyNoteOrOther(i) <- 'other';
+        assertNull(assignNote(i), 'the first value of an OVERRIDE, its condition not met');
+        assertEquals(assignOther(i), 'other', 'the second value of an OVERRIDE: ' + assignOther(i));
+
+        assignReady(i) <- TRUE;
+        assignReadyNoteOrOther(i) <- 'note';
+        assertEquals(assignNote(i), 'note', 'the first value of an OVERRIDE: ' + assignNote(i));
+        assertEquals(assignOther(i), 'other', 'the second value of an OVERRIDE, the first one changed: ' + assignOther(i));
+
+        assignNoteIfReady(i) <- NULL;
+        assertNull(assignNote(i), 'NULL to the value');
+        assertTrue(assignReady(i), 'NULL to the value, the condition');
+
+        assignCount(i) <- 2;
+        assignNumberIfCount(i) <- 5;
+        assertEquals(assignNumber(i), 5, 'the value, a number: ' + assignNumber(i));
+        assertEquals(assignCount(i), 2, 'the condition, a number: ' + assignCount(i));
+    }
+}
+
+assignRowReady = DATA LOCAL BOOLEAN (AssignItem, INTEGER);
+assignRowOther = DATA LOCAL STRING (AssignItem, INTEGER);
+assignRowNote (AssignItem i, INTEGER row) = OVERRIDE assignNote(i) IF assignRowReady(i, row), assignRowOther(i, row);
+
+testAssignConditionByRow 'A row the condition is not met for goes on to the next value, the value having fewer parameters' () {
+    NEW i = AssignItem {
+        assignRowReady(i, 1) <- TRUE;
+        assignRowNote(i, INTEGER row) <- 'x' WHERE row = 1 OR row = 2;
+        assertEquals(assignNote(i), 'x', 'the first value: ' + assignNote(i));
+        assertNull(assignRowOther(i, 1), 'the second value, the row the condition is met for');
+        assertEquals(assignRowOther(i, 2), 'x', 'the second value, the other row: ' + assignRowOther(i, 2));
+    }
+}
 
 assignRowNumber = DATA LOCAL INTEGER (AssignItem, INTEGER);
 assignRowDone = DATA LOCAL BOOLEAN (AssignItem, INTEGER);
@@ -18,6 +66,26 @@ testAssignEqualityByRow 'A row an equality has no value for goes on to the next 
         assertEquals(assignNumber(i), 5, 'the equality: ' + assignNumber(i));
         assertNull(assignRowDone(i, 1), 'the second operand, the row of the equality');
         assertTrue(assignRowDone(i, 2), 'the second operand, the other row');
+    }
+}
+
+assignCaseFlag = DATA LOCAL BOOLEAN (AssignItem, INTEGER);
+assignCaseReady = DATA LOCAL BOOLEAN (AssignItem, INTEGER);
+assignCaseFirst = DATA LOCAL STRING (AssignItem, INTEGER);
+assignCaseSecond = DATA LOCAL STRING (AssignItem, INTEGER);
+assignCaseOther = DATA LOCAL STRING (AssignItem, INTEGER);
+assignCase (AssignItem i, INTEGER row) = OVERRIDE ((IF assignCaseFlag(i, row) THEN assignCaseFirst(i, row) ELSE assignCaseSecond(i, row)) IF assignCaseReady(i, row)), assignCaseOther(i, row);
+
+testAssignCaseByRow 'A row a selection is not asked to change goes on to the next value, whatever the conditions of the selection' () {
+    NEW i = AssignItem {
+        assignCaseFlag(i, 1) <- TRUE;
+        assignCaseReady(i, 1) <- TRUE;
+        assignCaseFlag(i, 2) <- TRUE;
+        assignCase(i, INTEGER row) <- 'x' WHERE row = 1 OR row = 2 OR row = 3;
+        assertEquals(assignCaseFirst(i, 1), 'x', 'the selection: ' + assignCaseFirst(i, 1));
+        assertNull(assignCaseOther(i, 1), 'the next value, the row of the selection');
+        assertEquals(assignCaseOther(i, 2), 'x', 'the next value, the row of THEN: ' + assignCaseOther(i, 2));
+        assertEquals(assignCaseOther(i, 3), 'x', 'the next value, the row of ELSE: ' + assignCaseOther(i, 3));
     }
 }
 
