@@ -3033,6 +3033,14 @@ exportActionDefinitionBody[List<TypedParameter> context, ActionStatementContext 
 
 // ORDER of EXPORT and JSON : an item can be the ID of a column. What the other operators with ORDER take has no IDs
 columnsOrder[List<TypedParameter> context, ActionStatementContext actions, List<String> columnIds, List<LPWithParams> columns] returns [List<LPWithParams> properties = new ArrayList<>(), List<Boolean> descendings = new ArrayList<>()]
+@init {
+	int contextSize = context.size();
+}
+@after {
+	if (inMainParseState()) {
+		self.getChecks().checkColumnsOrder($properties, contextSize, context);
+	}
+}
 	:	'ORDER' orderedProp=propertyExpressionWithOrder[context, actions, columnIds, columns] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); }
 		(',' orderedProp=propertyExpressionWithOrder[context, actions, columnIds, columns] { $properties.add($orderedProp.property); $descendings.add($orderedProp.descending); } )*
 	;

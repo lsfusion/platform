@@ -457,6 +457,11 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("parameter '%s' is not declared earlier, and a new parameter cannot be introduced here", paramName), paramName);
     }
 
+    // ORDER of EXPORT and JSON
+    public void emitColumnNotFoundError(ScriptParser parser, String name) throws SemanticErrorException {
+        emitSimpleError(parser, format("'%s' is neither a parameter nor an ID given to a column: order by an expression, as %s(...), or give a column this ID (%s = expr)", name, name, name));
+    }
+
     // the error stays at the position where it was made
     public void addStaticObjectHint(ScriptParser parser, SemanticErrorException error, String objectName, List<String> classNames) {
         StringJoiner objects = new StringJoiner(" or ");

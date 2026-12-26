@@ -1,0 +1,21 @@
+MODULE NoColumnInExportOrder;
+
+REQUIRE System;
+
+// a bare name in ORDER of EXPORT ... FROM and of JSON FROM that is neither a parameter nor an ID given to a column became a
+// parameter of its own with nothing to iterate over: the logic compiled, and the request failed whenever it ran
+
+nceNumber = DATA INTEGER (INTEGER);
+
+nceJson () = JSON FROM n = nceNumber(INTEGER i) WHERE nceNumber(i) ORDER n, nceJsonKey;
+
+// the name a column gets by default, here that of its property, is no ID given to it
+nceExport () { EXPORT JSON FROM nceNumber(INTEGER i) WHERE nceNumber(i) ORDER nceNumber DESC; }
+
+// the same name twice is no expression that uses it
+nceExportTwice () { EXPORT JSON FROM n = nceNumber(INTEGER i) WHERE nceNumber(i) ORDER nceTwiceKey, nceTwiceKey DESC, n; }
+
+// a column with an action that returns nothing is an error of its own, reported when there is none in ORDER
+nceNothing () { MESSAGE 'nothing'; }
+nceExportNothing () { EXPORT JSON FROM n = nceNothing() ORDER n, nceNothingKey; }
+nceExportNothingOrdered () { EXPORT JSON FROM n = nceNothing() ORDER n, nceNumber(k AS INTEGER); }

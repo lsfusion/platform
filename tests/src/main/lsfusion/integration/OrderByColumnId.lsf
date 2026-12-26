@@ -43,6 +43,15 @@ testObcExportOrderParameter 'An expression of ORDER still declares a parameter o
     assertEquals(obcExported(), '[\{"n": 1\}, \{"n": 1\}]', 'exported ' + obcExported());
 }
 
+testObcExportOrderParameterItem 'So does an item that is only a name, when its class or another expression gives it values' () {
+    EXPORT JSON FROM n = 1 ORDER ObcKind k;
+    assertEquals(obcExported(), '[\{"n": 1\}, \{"n": 1\}]', 'exported by the class ' + obcExported());
+    EXPORT JSON FROM n = 1 ORDER k, name(k AS ObcKind);
+    assertEquals(obcExported(), '[\{"n": 1\}, \{"n": 1\}]', 'exported by the expression after it ' + obcExported());
+    EXPORT JSON FROM n = 1 ORDER name(k AS ObcKind), k;
+    assertEquals(obcExported(), '[\{"n": 1\}, \{"n": 1\}]', 'exported by the expression before it ' + obcExported());
+}
+
 testObcJson 'JSON FROM orders by the column with the ID' () {
     LOCAL json = STRING ();
     json() <- STRING(JSON FROM a = INTEGER i, n = 5 - i WHERE iterate(i, 1, 3) ORDER n DESC TOP 2);

@@ -675,6 +675,18 @@ public class ScriptingLogicsModuleChecks {
         }
     }
 
+    // ORDER of EXPORT and JSON : a name that is no column is a new parameter (checkColumnInExpr). Its class or an expression with
+    // it, also one later in the list, can give it a source to iterate over ; with neither the query could only fail. An item is
+    // null when it is a column with an action that returns nothing : it is refused as the columns are checked, after ORDER
+    public void checkColumnsOrder(List<LPWithParams> orders, int oldContextSize, List<TypedParameter> newContext) throws ScriptingErrorLog.SemanticErrorException {
+        for (int i = oldContextSize; i < newContext.size(); i++) {
+            int param = i;
+            if (newContext.get(param).cls == null && orders.stream().noneMatch(order -> order != null && order.getLP() != null && order.usedParams.contains(param))) {
+                errLog.emitColumnNotFoundError(parser, newContext.get(param).paramName);
+            }
+        }
+    }
+
     public void checkAbstractTypes(boolean isCase, boolean implIsCase) throws ScriptingErrorLog.SemanticErrorException {
         if (isCase && !implIsCase) {
             errLog.emitAbstractCaseImplError(parser);

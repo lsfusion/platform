@@ -1,0 +1,5 @@
+NoColumnInExportOrder:10:77 'nceJsonKey' is neither a parameter nor an ID given to a column: order by an expression, as nceJsonKey(...), or give a column this ID (nceJsonKey = expr)
+NoColumnInExportOrder:13:89 'nceNumber' is neither a parameter nor an ID given to a column: order by an expression, as nceNumber(...), or give a column this ID (nceNumber = expr)
+NoColumnInExportOrder:16:119 'nceTwiceKey' is neither a parameter nor an ID given to a column: order by an expression, as nceTwiceKey(...), or give a column this ID (nceTwiceKey = expr)
+NoColumnInExportOrder:20:66 'nceNothingKey' is neither a parameter nor an ID given to a column: order by an expression, as nceNothingKey(...), or give a column this ID (nceNothingKey = expr)
+NoColumnInExportOrder:21:95 actions cannot be used in expressions

@@ -548,6 +548,20 @@ as `NULL` (`none () = NULL;`) is rejected in the same way. The code of a metacod
 call may give `NULL` for a parameter so that a comparison with it never holds. There is no setting to
 switch the check off.
 
+### A name in `ORDER` of `EXPORT ... FROM` and `JSON FROM` that is no column is now reported at startup
+
+`ORDER` of `EXPORT ... FROM` and `JSON FROM` used to take any name: one that was not a parameter yet became
+a new parameter. That parameter had no source to iterate over, so the action or the property failed whenever
+it ran, with `Set operation is incorrect`. Such a name is now the ID of a column, and when no column is given
+this ID, it is rejected when the logic loads: `'number' is neither a parameter nor an ID given to a column:
+order by an expression, as number(...), or give a column this ID (number = expr)`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup. The fix
+is the one the message names. A new parameter with a class (`ORDER Item i`) and one that another expression
+of the same `ORDER` uses (`ORDER i, name[Item](i)`) are still taken. There is one difference: when a column
+has the ID `i`, an `i` that stands before the expression with it is this column now, not the parameter.
+There is no setting to switch the check off.
+
 ### A property that depends on itself is now reported at startup
 
 The check that looks for recursive properties used to start only from abstract properties, and it
