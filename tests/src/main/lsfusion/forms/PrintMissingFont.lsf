@@ -53,3 +53,19 @@ testPmfPrinted 'a text in a font that is nowhere is printed to PDF whole, by the
     assertEquals(pmfList(), 'Накладная 12 Invoice : DejaVuSans | Итого : DejaVuSans-BoldOblique | Сумма : DejaVuSans, DejaVuSerif' +
         ' | Код EAN : DejaVuSans, Helvetica (not embedded)', 'the texts are printed as ' + pmfList());
 }
+
+// JasperReports measured such a text by the font Java takes for one it does not find, and the last lines of a text that
+// takes more of them in the font of the PDF were lost
+testPmfWrapped 'a text in a font that is nowhere keeps its lines in PDF' () {
+    LOCAL words = STRING ();
+    words() <- GROUP CONCAT 'till' + INTEGER number, ' ' IF iterate(number, 1, 100) ORDER number;
+
+    pmfPrint(r'fontName="Nowhere"', words());
+    assertEquals(pmfPrinted(), words(), 'by the platform\'s font the text is printed as ' + pmfPrinted());
+    // ... in a monospaced font these words are wider than in a proportional one, which Java's own usually is
+    pmfPrint(r'fontName="Nowhere" pdfFontName="DejaVu Sans Mono"', words());
+    assertEquals(pmfPrinted(), words(), 'by the font given for PDF the text is printed as ' + pmfPrinted());
+    // ... with a tab the text is broken into lines once more as it goes to PDF, and one too long was printed over the next
+    pmfPrint(r'fontName="Nowhere" pdfFontName="DejaVu Sans Mono"', '\t' + words());
+    assertEquals(pmfPrinted(), words(), 'with a tab the text is printed as ' + pmfPrinted());
+}

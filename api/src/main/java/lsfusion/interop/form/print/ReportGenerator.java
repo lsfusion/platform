@@ -15,6 +15,7 @@ import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
 import net.sf.jasperreports.engine.fill.JRSwapFileVirtualizer;
 import net.sf.jasperreports.engine.type.OrientationEnum;
 import net.sf.jasperreports.engine.util.JRSwapFile;
+import net.sf.jasperreports.engine.util.JRTextMeasurerUtil;
 import net.sf.jasperreports.engine.util.MarkupProcessorFactory;
 import net.sf.jasperreports.export.XlsReportConfiguration;
 import net.sf.jasperreports.export.pdf.FontRecipient;
@@ -62,6 +63,8 @@ public class ReportGenerator {
 
     public static final Map<String, Sides> SIDES_VALUES = new HashMap<>();
     public static final Map<String, MediaTray> TRAY_VALUES = new HashMap<>();
+
+    private static final JasperReportsContext pdfContext = new SimpleJasperReportsContext(); // the default one with a measurer of its own
     
     public final JRSwapFileVirtualizer virtualizer;  
     
@@ -82,6 +85,8 @@ public class ReportGenerator {
         JRPropertiesUtil properties = JRPropertiesUtil.getInstance(DefaultJasperReportsContext.getInstance());
         properties.setProperty(MarkupProcessorFactory.PROPERTY_MARKUP_PROCESSOR_FACTORY_PREFIX + JRCommonText.MARKUP_HTML, ReportHTMLMarkupProcessorFactory.class.getName());
         properties.setProperty(JRPdfExporter.PDF_PRODUCER_FACTORY_PROPERTY, ReportPdfProducerFactory.class.getName());
+
+        pdfContext.setProperty(JRTextMeasurerUtil.PROPERTY_TEXT_MEASURER_FACTORY + ".default", ReportTextMeasurerFactory.class.getName());
     }
 
     public ReportGenerator(ReportGenerationData generationData) {
@@ -131,7 +136,7 @@ public class ReportGenerator {
                 report.setProperty("net.sf.jasperreports.governor.timeout.enabled", "true");
             }
 
-            print = JasperFillManager.fillReport(report, childParams, source);
+            print = JasperFillManager.getInstance(printType == FormPrintType.PDF ? pdfContext : DefaultJasperReportsContext.getInstance()).fill(report, childParams, source);
         } finally {
             if (remoteLogics != null)
                 Thread.currentThread().setContextClassLoader(originalClassloader);
@@ -825,7 +830,7 @@ public class ReportGenerator {
 
         ReportGenerator report = new ReportGenerator(generationData);
 
-        JasperPrint print = report.createReport(type, remoteLogics);
+        JasperPrint print = report.createReport(type == FormPrintType.PRINT ? FormPrintType.PDF : type, remoteLogics); // the preview is exported to pdf
         print.setProperty(XlsReportConfiguration.PROPERTY_DETECT_CELL_TYPE, "true");
         if(type == FormPrintType.XLSX) {
             print.setProperty(XlsReportConfiguration.PROPERTY_MAXIMUM_ROWS_PER_SHEET, "1048576");
