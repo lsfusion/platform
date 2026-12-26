@@ -925,6 +925,10 @@ public class ScriptingErrorLog {
                 objectName != null ? "object '" + objectName + "'" : "the object", objectName != null ? "OBJECTS " + objectName : "DIALOG LIST/EDIT Class"));
     }
 
+    public void emitObjectInputNotInDialogError(ScriptParser parser) throws SemanticErrorException {
+        emitSimpleError(parser, "INPUT / CHANGE of an object can be specified only in DIALOG: SHOW, PRINT, EXPORT and JSON take only the value of the object (= expr [NULL])");
+    }
+
     public void emitInputNothingToChangeError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "INPUT has no property to change or to filter by: give CHANGE a property (CHANGE = f(...)), " +
                 "or, with no expression there, give the input an initial value that is a property (INPUT alias = f(...))");

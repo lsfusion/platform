@@ -4117,13 +4117,15 @@ formActionProps[String objectName, ValueClass objectClass, List<TypedParameter> 
                 ('NOCHANGE' { assign = false; assignDebugPoint = null; } )?
                 )
             )
+            { if(newContext == null && inMainParseState()) self.getErrLog().emitObjectInputNotInDialogError(self.getParser()); }
             { out = true; inNull = true; }
             varID=ID?
-            { if(newContext!=null && inMainParseState()) { outParamNum = self.getParamIndex(self.new TypedParameter(objectClass, $varID.text != null ? $varID.text : objectName), newContext, true, insideRecursion); } }
+            { if(inMainParseState()) { outParamNum = self.getParamIndex(self.new TypedParameter(objectClass, $varID.text != null ? $varID.text : objectName), newContext, true, insideRecursion); } }
             ('NULL' { outNull = true; })?
             ('TO' pUsage=propertyUsage { outProp = $pUsage.propUsage; } )?
             (('CONSTRAINTFILTER' { constraintFilter = true; } ) (EQ consExpr=propertyExpression[context, actions, dynamic] { changeProp = $consExpr.property; } )?)?
-            ('LIST' listExpr=propertyExpression[newContext, actions, dynamic] { listProp = $listExpr.property; } )?
+            // the passes before the main one get here with no newContext too (the check above is only in the main one), and GROUP copies the list
+            ('LIST' listExpr=propertyExpression[newContext != null ? newContext : new ArrayList<TypedParameter>(), actions, dynamic] { listProp = $listExpr.property; } )?
         )?
     ;
 

@@ -1,0 +1,5 @@
+ObjectInputNotInDialog:15:43 INPUT / CHANGE of an object can be specified only in DIALOG: SHOW, PRINT, EXPORT and JSON take only the value of the object (= expr [NULL])
+also at ObjectInputNotInDialog:16:61
+also at ObjectInputNotInDialog:17:65
+also at ObjectInputNotInDialog:18:42
+and 10 more

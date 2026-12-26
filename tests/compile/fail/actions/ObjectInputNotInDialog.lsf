@@ -1,0 +1,31 @@
+MODULE ObjectInputNotInDialog;
+
+REQUIRE System;
+
+// only DIALOG returns the value of an object, so only it takes INPUT and CHANGE : in the other operators they stopped the
+// start with an AssertionError, or, with GROUP in LIST, with a NullPointerException. The log names the first places and counts the rest
+CLASS ObjectInputA;
+objectInputFlag = DATA BOOLEAN (ObjectInputA);
+objectInputLocal = DATA LOCAL ObjectInputA ();
+
+FORM objectInput
+    OBJECTS a = ObjectInputA
+;
+
+showInput () { SHOW objectInput OBJECTS a INPUT; }
+showValue (ObjectInputA x) { SHOW objectInput OBJECTS a = x INPUT; }
+showChange () { SHOW objectInput OBJECTS a = objectInputLocal() CHANGE; }
+showList () { SHOW objectInput OBJECTS a INPUT LIST (GROUP MAX TRUE IF objectInputFlag(ObjectInputA p)); }
+showClass (ObjectInputA x) { SHOW EDIT ObjectInputA = x INPUT; }
+
+printInput (ObjectInputA x) { PRINT objectInput OBJECTS a = x INPUT; }
+printChange () { PRINT objectInput OBJECTS a CHANGE = objectInputLocal(); }
+printList () { PRINT objectInput OBJECTS a INPUT LIST (GROUP MAX TRUE IF objectInputFlag(ObjectInputA p)); }
+
+exportInput (ObjectInputA x) { EXPORT objectInput OBJECTS a = x INPUT JSON; }
+exportChange () { EXPORT objectInput OBJECTS a CHANGE = objectInputLocal() JSON; }
+exportList () { EXPORT objectInput OBJECTS a INPUT LIST (GROUP MAX TRUE IF objectInputFlag(ObjectInputA p)) JSON; }
+
+jsonInput (ObjectInputA x) = JSON(objectInput OBJECTS a = x INPUT);
+jsonChange () = JSON(objectInput OBJECTS a CHANGE = objectInputLocal());
+jsonList () = JSON(objectInput OBJECTS a INPUT LIST (GROUP MAX TRUE IF objectInputFlag(ObjectInputA p)));
