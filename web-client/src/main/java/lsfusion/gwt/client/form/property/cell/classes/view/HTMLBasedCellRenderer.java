@@ -29,16 +29,12 @@ public abstract class HTMLBasedCellRenderer extends CellRenderer {
 
     @Override
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext updateContext) {
-        GwtClientUtils.setDataHtmlOrText(element, getContentHTMLValue(value), true);
+        GwtClientUtils.setDataHtmlOrText(element, getHTMLValue(value), true);
         return true;
     }
 
     @Override
     public String format(PValue value, RendererType rendererType, String pattern) {
-        return getHTMLValue(value);
-    }
-
-    protected String getContentHTMLValue(PValue value) {
         return getHTMLValue(value);
     }
 
