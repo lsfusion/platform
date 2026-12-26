@@ -1497,11 +1497,11 @@ public class ClientFormController implements AsyncListener {
     }
 
     // synchronous call (with request indices, etc.)
-    private void getPessimisticValues(ClientPropertyDraw property, ClientGroupObjectValue columnKey, String value, String actionSID, AsyncCallback<ClientAsyncResult> callback) {
+    private void getPessimisticValues(ClientPropertyDraw property, byte[] fullCurrentKey, String value, String actionSID, int index, AsyncCallback<ClientAsyncResult> callback) {
         rmiQueue.asyncRequest(new RmiCheckNullFormRequest<ClientAsync[]>("getAsyncValues - " + property.getLogName()) {
             @Override
             protected ClientAsync[] doRequest(long requestIndex, long lastReceivedRequestIndex, RemoteFormInterface remoteForm) throws RemoteException {
-                return ClientFormController.this.getAsyncValues(requestIndex, lastReceivedRequestIndex, property.getID(), getFullCurrentKey(columnKey), actionSID, value, editAsyncIndex, remoteForm);
+                return ClientFormController.this.getAsyncValues(requestIndex, lastReceivedRequestIndex, property.getID(), fullCurrentKey, actionSID, value, index, remoteForm);
             }
 
             @Override
@@ -1530,7 +1530,9 @@ public class ClientFormController implements AsyncListener {
         }
     }
     public void getAsyncValues(ClientPropertyDraw property, ClientGroupObjectValue columnKey, String value, String actionSID, AsyncCallback<ClientAsyncResult> callback) {
-        AsyncCallback<ClientAsyncResult> fCallback = checkLast(editAsyncIndex++, callback);
+        int index = editAsyncIndex++;
+        byte[] fullCurrentKey = getFullCurrentKey(columnKey);
+        AsyncCallback<ClientAsyncResult> fCallback = checkLast(index, callback);
 
         new SwingWorker<ClientAsyncResult, Void>() {
             @Override
@@ -1539,7 +1541,7 @@ public class ClientFormController implements AsyncListener {
 
                 if (!editAsyncUsePessimistic) {
                     try {
-                        ClientAsync[] result = getAsyncValuesProvider.getAsyncValues(property.getID(), getFullCurrentKey(columnKey), actionSID, value, editAsyncIndex);
+                        ClientAsync[] result = getAsyncValuesProvider.getAsyncValues(property.getID(), fullCurrentKey, actionSID, value, index);
                         if (result == null) { // optimistic request failed, running pessimistic one, with request indices, etc.
                             editAsyncUsePessimistic = true;
                             runPessimistic = true;
@@ -1569,7 +1571,7 @@ public class ClientFormController implements AsyncListener {
 
                 fCallback.done(result);
                 if(result.moreRequests)
-                    getPessimisticValues(property, columnKey, value, actionSID, fCallback);
+                    getPessimisticValues(property, fullCurrentKey, value, actionSID, index, fCallback);
             }
         }.execute();
     }
