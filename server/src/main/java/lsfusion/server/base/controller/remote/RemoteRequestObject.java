@@ -408,11 +408,12 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
             synchronized (asyncLock) { // we check asyncLastIndex even for pessimistic requests since we don't want useless requests
                 if (asyncIndex >= asyncLastIndex) {
                     Thread interruptThread = asyncLastThread;
+                    asyncLastIndex = asyncIndex;
+                    asyncLastThread = null; // the overtaken lookup's, not to be interrupted again: it may serve another request by then
                     if (interruptThread != null && !Settings.get().isDisableAsyncValuesInterrupt()) {
                         asyncInterruptingThreads.add(interruptThread);
                         ThreadUtils.interruptThread(getContext(), interruptThread);
                     }
-                    asyncLastIndex = asyncIndex;
                 } else
                     actualValue.set(null); // canceling async values query, but we still need to register that request (in processRMIRequest)
             }

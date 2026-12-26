@@ -42,6 +42,12 @@ import java.rmi.RemoteException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -138,6 +144,66 @@ public class RemoteAsyncValuesTest {
         });
         assertFalse(Thread.currentThread().isInterrupted());
         assertArrayEquals(CANCELED, failed);
+    }
+
+    // a lookup that has replaced another interrupts its thread, once: a third one that came while the second had not come
+    // to read its list interrupted that thread again, whatever it was doing by then
+    @Test
+    public void anOvertakenLookupIsInterruptedOnce() throws Exception {
+        TestRemote remote = new TestRemote();
+        CountDownLatch firstReads = new CountDownLatch(1), firstOver = new CountDownLatch(1), secondWaits = new CountDownLatch(1), thirdOver = new CountDownLatch(1);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> first = threads.submit(() -> {
+                assertArrayEquals(CANCELED, remote.lookup("a", 0, (value, optimistic, optimisticRun) -> {
+                    assertTrue(optimisticRun.get());
+                    firstReads.countDown();
+                    return readUntil(new CountDownLatch(1));
+                }));
+                firstOver.countDown();
+                return thirdOver.await(30, TimeUnit.SECONDS) && !Thread.currentThread().isInterrupted(); // what the thread does next, broken off by an interrupt
+            });
+            assertTrue(firstReads.await(30, TimeUnit.SECONDS));
+
+            Future<byte[]> second = threads.submit(() -> asRmi(remote, () -> remote.lookup("ab", 1, (value, optimistic, optimisticRun) -> {
+                secondWaits.countDown();
+                readUntil(thirdOver);
+                assertFalse(optimisticRun.get());
+                return new Async[] {Async.CANCELED};
+            })));
+            assertTrue(secondWaits.await(30, TimeUnit.SECONDS));
+
+            assertTrue(firstOver.await(30, TimeUnit.SECONDS));
+            assertArrayEquals(CANCELED, asRmi(remote, () -> remote.lookup(null, 2, (value, optimistic, optimisticRun) -> new Async[0])));
+            thirdOver.countDown();
+
+            assertTrue(first.get(30, TimeUnit.SECONDS));
+            assertArrayEquals(CANCELED, second.get(30, TimeUnit.SECONDS));
+        } finally {
+            threads.shutdownNow();
+        }
+    }
+
+    // ... a list being read, till the latch is let go or, as a query is, broken off by an interrupt
+    private static Async[] readUntil(CountDownLatch over) {
+        try {
+            assertTrue(over.await(30, TimeUnit.SECONDS));
+            return new Async[0];
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+    }
+
+    // ... and a request made as rmi makes it: what interrupts another reads the settings
+    private static byte[] asRmi(TestRemote remote, Callable<byte[]> request) throws Exception {
+        ThreadInfo info = EventThreadInfo.RMI(remote);
+        ThreadLocalContext.AspectState prev = ThreadLocalContext.aspectBeforeRmi(remote, false, info);
+        try {
+            return request.call();
+        } finally {
+            ThreadLocalContext.aspectAfterRmi(prev, false, info);
+        }
     }
 
     @Test
