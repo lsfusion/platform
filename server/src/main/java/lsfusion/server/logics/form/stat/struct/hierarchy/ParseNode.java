@@ -64,7 +64,7 @@ public interface ParseNode {
         ImOrderSet<ChildParseNode> childNodes = childGroups.immutableOrder().mapOrderSetValues(value -> value.createNode(childGroupNodes, hierarchy, currentGroup == null || currentGroup.isIndex()));
         if(currentPropertyGroup == null) {
             if(currentGroup == null)
-                return new FormParseNode(childNodes);
+                return new FormParseNode(childNodes, hierarchy.getIntegrationSID());
             return new GroupObjectParseNode(childNodes, currentGroup);
         }
         return new PropertyGroupParseNode(childNodes, currentPropertyGroup);
@@ -84,6 +84,8 @@ public interface ParseNode {
         }        
         childGroups.exclAdd(node);
     }
+
+    String getKey();
 
     <T extends Node<T>> void importNode(T node, ImMap<ObjectEntity, Object> upValues, ImportData importData, ImportHierarchicalIterator iterator);
     

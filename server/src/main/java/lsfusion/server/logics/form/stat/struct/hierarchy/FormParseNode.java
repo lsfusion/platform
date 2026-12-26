@@ -11,9 +11,15 @@ import lsfusion.server.logics.property.implement.PropertyMapImplement;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 
 public class FormParseNode extends GroupParseNode {
+    private final String integrationSID;
 
-    public FormParseNode(ImOrderSet<ChildParseNode> children) {
+    public String getKey() {
+        return integrationSID;
+    }
+
+    public FormParseNode(ImOrderSet<ChildParseNode> children, String integrationSID) {
         super(children);
+        this.integrationSID = integrationSID;
     }
 
     @Override

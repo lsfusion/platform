@@ -37,7 +37,7 @@ public class ImportXMLAction extends ImportHierarchicalAction<XMLNode> {
                 synchronized (formParseNode) {
                     if(formParseNode.namespaceElement == null) // double check
                         // not from root: the node is shared by all the imports of the form, and root only says where to read this file from
-                        fillNamespaceElements(XMLNode.createRootElement(formEntity.getIntegrationSID(), true), formParseNode);
+                        fillNamespaceElements(XMLNode.createRootElement(formParseNode.getKey(), true), formParseNode);
                 }
             return new XMLNode(findRootNode(fileData, root, charset), formParseNode);
         } catch (JDOMException | IOException e) {

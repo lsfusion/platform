@@ -6,8 +6,6 @@ import lsfusion.server.logics.property.implement.PropertyMapImplement;
 
 public interface ChildParseNode extends ParseNode {
 
-    String getKey();
-
     default JSONField getField() {
         return new JSONField(getKey());
     }

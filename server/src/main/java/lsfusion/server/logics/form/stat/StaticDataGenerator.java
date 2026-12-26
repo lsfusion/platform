@@ -66,6 +66,7 @@ public abstract class StaticDataGenerator<SDP extends PropertyReaderEntity> {
         private final GroupObjectHierarchy groupHierarchy;
         private final ImMap<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>> properties;
         private final ImSet<GroupObjectEntity> valueGroups; // all groups that are not in groupHierarchy
+        private final String integrationSID; // of the form
 
         public StaticDataGenerator.ReportHierarchy getReportHierarchy() {
             return new StaticDataGenerator.ReportHierarchy(groupHierarchy.getReportHierarchy(group -> {
@@ -102,14 +103,19 @@ public abstract class StaticDataGenerator<SDP extends PropertyReaderEntity> {
             return SetFact.EMPTYORDER();
         }
 
-        public Hierarchy(GroupObjectHierarchy groupHierarchy, ImMap<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>> properties, ImSet<GroupObjectEntity> valueGroups) {
+        public Hierarchy(GroupObjectHierarchy groupHierarchy, ImMap<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>> properties, ImSet<GroupObjectEntity> valueGroups, String integrationSID) {
             this.groupHierarchy = groupHierarchy;
             this.properties = properties;
             this.valueGroups = valueGroups;
+            this.integrationSID = integrationSID;
         }
         
         public ImSet<GroupObjectEntity> getValueGroups() {
             return valueGroups;
+        }
+
+        public String getIntegrationSID() {
+            return integrationSID;
         }
     }
 

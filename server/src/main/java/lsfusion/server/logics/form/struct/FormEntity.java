@@ -1255,7 +1255,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         if(filter != null)
             filteredGroupProperties = filteredGroupProperties.mapValues(filter);
 
-        return new StaticDataGenerator.Hierarchy(getGroupHierarchy(supportGroupColumns, valueGroups), filteredGroupProperties, valueGroups);
+        return new StaticDataGenerator.Hierarchy(getGroupHierarchy(supportGroupColumns, valueGroups), filteredGroupProperties, valueGroups, getIntegrationSID());
     }
 
     @IdentityLazy

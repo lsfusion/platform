@@ -36,7 +36,7 @@ public class ImportXmlFormAtOnceAction extends AtOnceAction {
                     return hold.call(() -> "details");
                 }
             };
-            FormParseNode form = new FormParseNode(SetFact.singletonOrder(group));
+            FormParseNode form = new FormParseNode(SetFact.singletonOrder(group), "ieoNoNamespace");
 
             ImportXMLAction importXML = new ImportXMLAction(1, context.getBL().findForm("ImportExportOptions.ieoNoNamespace"), false, false, false);
             RawFileData file = new RawFileData("<doc/>".getBytes(StandardCharsets.UTF_8));
