@@ -11,6 +11,8 @@ public interface NFMap<K, V> extends NF {
     void add(K key, V value, Version version);
     void add(NFMap<K, V> map, Function<V, V> mapping, Version version);
 
+    void remove(K key, Version version);
+
     ImMap<K, V> getNFCopy(Version version);
     ImMap<K, V> getMap();
 

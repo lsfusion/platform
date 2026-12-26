@@ -7,6 +7,7 @@ import lsfusion.server.base.version.Version;
 import lsfusion.server.base.version.impl.changes.NFMapAdd;
 import lsfusion.server.base.version.impl.changes.NFMapChange;
 import lsfusion.server.base.version.impl.changes.NFMapCopy;
+import lsfusion.server.base.version.impl.changes.NFMapRemove;
 import lsfusion.server.base.version.interfaces.NFMap;
 
 import java.util.function.Function;
@@ -35,7 +36,7 @@ public class NFMapImpl<K, V> extends NFChangeImpl<NFMapChange<K, V>, ImMap<K, V>
         final MMap<K, V> mMap = MapFact.mMap(MapFact.override());
         proceedChanges((change, nextChange) -> change.proceedMap(mMap, version), version);
 
-        return mMap.immutable();
+        return mMap.immutable().removeNulls(); // the keys removed (NFMapRemove)
     }
 
     public ImMap<K, V> getMap() {
@@ -53,6 +54,11 @@ public class NFMapImpl<K, V> extends NFChangeImpl<NFMapChange<K, V>, ImMap<K, V>
     @Override
     public void add(NFMap<K, V> map, Function<V, V> mapping, Version version) {
         addChange(new NFMapCopy<>(map, mapping), version);
+    }
+
+    @Override
+    public void remove(K key, Version version) {
+        addChange(new NFMapRemove<>(key), version);
     }
 
     @Override

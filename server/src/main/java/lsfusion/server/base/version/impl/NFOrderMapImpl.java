@@ -8,6 +8,8 @@ import lsfusion.server.base.version.FindIndex;
 import lsfusion.server.base.version.Version;
 import lsfusion.server.base.version.impl.changes.NFMapAdd;
 import lsfusion.server.base.version.impl.changes.NFMapMove;
+import lsfusion.server.base.version.impl.changes.NFMapRemove;
+import lsfusion.server.base.version.impl.changes.NFMapPut;
 import lsfusion.server.base.version.impl.changes.NFOrderMapChange;
 import lsfusion.server.base.version.impl.changes.NFOrderMapCopy;
 import lsfusion.server.base.version.interfaces.NFOrderMap;
@@ -78,12 +80,22 @@ public class NFOrderMapImpl<K, V> extends NFChangeImpl<NFOrderMapChange<K, V>, I
     }
 
     @Override
+    public void put(K key, V value, Version version) {
+        addChange(new NFMapPut<>(key, value), version);
+    }
+
+    @Override
     public void add(NFOrderMap<K, V> map, Function<K, K> mapping, Version version) {
         addChange(new NFOrderMapCopy<>(map, mapping), version);
     }
 
     public void move(K key, V value, FindIndex<K> finder, Version version) {
         addChange(new NFMapMove<>(key, value, finder), version);
+    }
+
+    @Override
+    public void remove(K key, Version version) {
+        addChange(new NFMapRemove<>(key), version);
     }
 
     @Override
