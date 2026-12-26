@@ -2,9 +2,9 @@ package lsfusion.gwt.client.base.view;
 
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.Timer;
-import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.ClientMessages;
+import lsfusion.gwt.client.base.EscapeUtils;
 import lsfusion.gwt.client.base.FocusUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.view.MainFrame;
@@ -50,7 +50,7 @@ public class DialogBoxHelper {
     }
 
     public static void showMessageBox(String caption, String message, PopupOwner popupOwner, final CloseCallback closeCallback) {
-        showMessageBox(caption, new HTML(message), popupOwner, closeCallback);
+        showMessageBox(caption, EscapeUtils.toHTML(message), popupOwner, closeCallback);
     }
 
     public static void showMessageBox(String caption, Widget contents, PopupOwner popupOwner, final CloseCallback closeCallback) {
@@ -64,7 +64,7 @@ public class DialogBoxHelper {
     }
 
     public static MessageBox showConfirmBox(String caption, String message, PopupOwner popupOwner, final CloseCallback closeCallback) {
-        return showConfirmBox(caption, new HTML(message), popupOwner, closeCallback);
+        return showConfirmBox(caption, EscapeUtils.toHTML(message), popupOwner, closeCallback);
     }
 
     public static MessageBox showConfirmBox(String caption, Widget widget, PopupOwner popupOwner, final CloseCallback closeCallback) {

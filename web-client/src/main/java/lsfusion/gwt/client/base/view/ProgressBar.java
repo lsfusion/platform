@@ -280,7 +280,7 @@ public class ProgressBar extends Widget implements ResizableWidget {
         int percent = (int) (100 * getPercent());
         barElement.getStyle().setWidth(percent, Style.Unit.PCT);
         String text = generateText(curProgress);
-        textElement.setInnerHTML(text);
+        GwtClientUtils.setCaptionHtmlOrText(textElement, text);
         textElement.setTitle(text);
 
         // Set the style depending on the size of the bar

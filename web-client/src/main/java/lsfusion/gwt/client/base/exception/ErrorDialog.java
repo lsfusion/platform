@@ -2,10 +2,10 @@ package lsfusion.gwt.client.base.exception;
 
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.user.client.Window;
-import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.TextArea;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.ClientMessages;
+import lsfusion.gwt.client.base.EscapeUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.view.*;
 import lsfusion.gwt.client.form.design.view.flex.FlexTabbedPanel;
@@ -24,7 +24,7 @@ public class ErrorDialog extends DialogModalWindow {
 
         ResizableComplexPanel body = new ResizableComplexPanel();
 
-        Widget message = new HTML(messageHTML);
+        Widget message = EscapeUtils.toHTML(messageHTML);
         body.add(message);
 
         Style messageStyle = message.getElement().getStyle();

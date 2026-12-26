@@ -4,6 +4,7 @@ import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import lsfusion.gwt.client.ClientMessages;
+import lsfusion.gwt.client.base.EscapeUtils;
 import lsfusion.gwt.client.base.GProgressBar;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.StaticImage;
@@ -219,7 +220,7 @@ public class GBusyDialog extends DialogModalWindow {
             else
                 messageText += (messageText.isEmpty() ? "" : "<br/>") + stackLine.getKey();
         }
-        HTML stack = new HTML(messageText);
+        Widget stack = EscapeUtils.toHTML(messageText);
         GwtClientUtils.addClassName(stack, "dialog-busy-message-item");
         message.add(stack);
     }
@@ -235,7 +236,7 @@ public class GBusyDialog extends DialogModalWindow {
             }
         }), GFlexAlignment.STRETCH);
         if (line.params != null)
-            panel.add(new HTML(line.params), GFlexAlignment.STRETCH);
+            panel.add(EscapeUtils.toHTML(line.params), GFlexAlignment.STRETCH);
 
         message.add(panel);
     }

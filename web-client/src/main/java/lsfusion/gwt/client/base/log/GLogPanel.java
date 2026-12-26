@@ -2,9 +2,9 @@ package lsfusion.gwt.client.base.log;
 
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.i18n.client.DateTimeFormat;
-import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.Widget;
 import lsfusion.gwt.client.ClientMessages;
+import lsfusion.gwt.client.base.EscapeUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.StaticImage;
 import lsfusion.gwt.client.base.view.FlexPanel;
@@ -45,7 +45,7 @@ public class GLogPanel extends LogPanel {
     public void printMessage(Widget message, String caption, boolean failed) {
         String messageClass = failed ? "errorLogMessage" : "successLogMessage";
 
-        HTML messageDate = new HTML(DateTimeFormat.getFormat(DateTimeFormat.PredefinedFormat.DATE_TIME_MEDIUM).format(new Date(System.currentTimeMillis())) + " " + caption);
+        Widget messageDate = EscapeUtils.toHTML(DateTimeFormat.getFormat(DateTimeFormat.PredefinedFormat.DATE_TIME_MEDIUM).format(new Date(System.currentTimeMillis())) + " " + caption);
         GwtClientUtils.addClassName(message, messageClass);
         logPanel.add(message,  0, GFlexAlignment.STRETCH);
         GwtClientUtils.addClassName(messageDate, messageClass);

@@ -1,8 +1,8 @@
 package lsfusion.gwt.client.form.object.table.grid.user.toolbar.view;
 
 import com.google.gwt.i18n.client.NumberFormat;
-import com.google.gwt.user.client.ui.HTML;
 import lsfusion.gwt.client.ClientMessages;
+import lsfusion.gwt.client.base.EscapeUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.StaticImage;
 import lsfusion.gwt.client.form.property.GPropertyDraw;
@@ -27,7 +27,7 @@ public abstract class GCalculateSumButton extends GToolbarButton {
             text = text + formatNumber(result);
         }
 
-        GwtClientUtils.showTippyPopup(this, new HTML(text));
+        GwtClientUtils.showTippyPopup(this, EscapeUtils.toHTML(text));
     }
 
     static String formatNumber(Number number) {

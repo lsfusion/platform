@@ -5,8 +5,8 @@ import com.google.gwt.dom.client.TableElement;
 import com.google.gwt.dom.client.TableRowElement;
 import com.google.gwt.i18n.client.NumberFormat;
 import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.ui.HTML;
 import lsfusion.gwt.client.ClientMessages;
+import lsfusion.gwt.client.base.EscapeUtils;
 import lsfusion.gwt.client.base.GwtClientUtils;
 import lsfusion.gwt.client.base.StaticImage;
 import lsfusion.gwt.client.classes.GType;
@@ -75,7 +75,7 @@ public abstract class GCalculateStatisticsButton extends GToolbarButton {
             addRow(table, messages.formQueriesStatisticsNegative(), formatNumber(statistics.negative));
 
         FlowPanel panel = new FlowPanel();
-        panel.add(new HTML(messages.formQueriesCalculateStatistics() + " [" + property.getNotEmptyCaption() + "]"));
+        panel.add(EscapeUtils.toHTML(messages.formQueriesCalculateStatistics() + " [" + property.getNotEmptyCaption() + "]"));
         panel.getElement().appendChild(table);
         GwtClientUtils.showTippyPopup(this, panel);
     }
