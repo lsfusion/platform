@@ -1,0 +1,14 @@
+MODULE PartitionCustomParams;
+
+REQUIRE System;
+
+// PARTITION introduces no parameters : it computes a value for each of the ones it is given. PARTITION CUSTOM took a
+// parameter declared nowhere, as GROUP CUSTOM does, and the property got one more parameter than it declares
+CLASS Partitioned;
+partitionedCount = DATA INTEGER (Partitioned);
+
+ofExpression (Partitioned p) = PARTITION CUSTOM INTEGER 'sum' partitionedCount(inExpression) BY partitionedCount(p);
+
+ofOrder (Partitioned p) = PARTITION CUSTOM INTEGER 'sum' partitionedCount(p) ORDER partitionedCount(inOrder);
+
+ofOrderOnly (Partitioned p) = PARTITION CUSTOM LONG 'row_number' ORDER partitionedCount(inOrderOnly);

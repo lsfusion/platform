@@ -1,0 +1,11 @@
+MODULE PartitionCustomOwnParams;
+
+REQUIRE System;
+
+// a property declared without parameters takes them from its expression, PARTITION CUSTOM included
+CLASS OwnPartitioned;
+ownPartitionedCount = DATA INTEGER (OwnPartitioned);
+
+ownPartitionedSum = PARTITION CUSTOM INTEGER 'sum' ownPartitionedCount(p) ORDER p;
+ownPartitionedNumber = PARTITION CUSTOM LONG 'row_number' ORDER ownPartitionedCount(p), p;
+ownPartitionedUse (OwnPartitioned p) = ownPartitionedSum(p) + ownPartitionedNumber(p);

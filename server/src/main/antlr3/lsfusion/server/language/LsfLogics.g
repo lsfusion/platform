@@ -2421,13 +2421,13 @@ partitionPropertyDefinition[List<TypedParameter> context, ActionStatementContext
             |
             gct = aggrCustomType { type = PartitionType.CUSTOM($gct.func, $gct.cls, $gct.valueNull); }
             (
-                mainList=nonEmptyPropertyExpressionList[context, actions, true] { paramProps.addAll($mainList.props); exprCnt = $mainList.props.size(); }
+                mainList=nonEmptyPropertyExpressionList[context, actions, dynamic] { paramProps.addAll($mainList.props); exprCnt = $mainList.props.size(); }
                 (order = orderLiteral { descending = $order.descending; }
-                orderList=nonEmptyPropertyExpressionList[context, actions, true] { paramProps.addAll($orderList.props); })?
+                orderList=nonEmptyPropertyExpressionList[context, actions, dynamic] { paramProps.addAll($orderList.props); })?
                 |
                 { exprCnt = 0; }
                 order = orderLiteral { descending = $order.descending; }
-                orderList=nonEmptyPropertyExpressionList[context, actions, true] { paramProps.addAll($orderList.props); }
+                orderList=nonEmptyPropertyExpressionList[context, actions, dynamic] { paramProps.addAll($orderList.props); }
             )
         )
         (to = topOffset[context, actions, dynamic])?
