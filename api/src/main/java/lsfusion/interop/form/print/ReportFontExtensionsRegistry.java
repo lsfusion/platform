@@ -130,7 +130,7 @@ public class ReportFontExtensionsRegistry implements ExtensionsRegistry {
 
                 List<String> fontName = Arrays.asList(englishName.toLowerCase(Locale.ENGLISH).split(" "));
                 boolean bold = fontName.contains("bold");
-                boolean italic = fontName.contains("italic");
+                boolean italic = fontName.contains("italic") || fontName.contains("oblique");
                 if (bold && italic) {
                     ff.setBoldItalicFace(face);
                 } else if (bold) {
