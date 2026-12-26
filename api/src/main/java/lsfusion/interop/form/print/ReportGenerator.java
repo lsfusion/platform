@@ -464,37 +464,33 @@ public class ReportGenerator {
         }
         
         if (generationData.useShowIf) {
-            Collection<JRTextField> fieldsToHide = findTextFieldsToHide(design, subreportID);
+            Set<String> hidingFieldsNames = getHidingFieldsNames(design, subreportID);
+            Collection<JRElement> elements = getDesignElements(design);
+            Collection<JRTextField> fieldsToHide = findTextFieldsToHide(elements, hidingFieldsNames);
             if (!fieldsToHide.isEmpty()) {
-                int rightmostX = rightmostXCoord(design);
-                cutSegments(design, findCutSegments(fieldsToHide));
+                int rightmostX = rightmostXCoord(elements);
+                cutSegments(elements, findCutSegments(fieldsToHide));
                 if (!ignorePagination) {
-                    expandDesignElements(design, rightmostX);
+                    expandElements(elements, rightmostX);
                 }
             }
         }
     }
 
-    private int rightmostXCoord(JasperDesign design) {
+    private int rightmostXCoord(Collection<JRElement> elements) {
         int result = 0;
-        for (JRElement element : getDesignElements(design)) {
-            result = Math.max(result, element.getX() + element.getWidth());
+        for (JRElement element : elements) {
+            result = Math.max(result, getRightX(element));
         }
         return result;
     }
     
-    private void expandDesignElements(JasperDesign design, int width) {
-        Collection<JRElement> elements = getDesignElements(design);
-        int maxX = 0;
-        for (JRElement element : elements) {
-            maxX = Math.max(maxX, element.getX() + element.getWidth());
-        }
-        
-        double ratio = width / (double) maxX;
+    private void expandElements(Collection<JRElement> elements, int width) {
+        double ratio = width / (double) rightmostXCoord(elements);
         
         for (JRElement element : elements) {
             int leftX = (int) Math.round(ratio * element.getX());
-            int rightX = (int) Math.round(ratio * (element.getX() + element.getWidth()));
+            int rightX = (int) Math.round(ratio * getRightX(element));
             element.setX(leftX);
             element.setWidth(rightX - leftX);
         }
@@ -535,13 +531,9 @@ public class ReportGenerator {
         return segments;
     }
     
-    private Collection<JRTextField> findTextFieldsToHide(JasperDesign design, String subreportID) {
-        return findTextFieldsToHide(design, getHidingFieldsNames(design, subreportID));
-    }
-    
-    private List<JRTextField> findTextFieldsToHide(JasperDesign design, Set<String> hidingFieldsNames) {
+    private List<JRTextField> findTextFieldsToHide(Collection<JRElement> elements, Set<String> hidingFieldsNames) {
         List<JRTextField> textFieldsToHide = new ArrayList<>();
-        for (JRElement element : getDesignElements(design)) {
+        for (JRElement element : elements) {
             if (element instanceof JRTextField) {
                 JRTextField textElement = (JRTextField) element;
                 if (textElement.getExpression() != null) {
@@ -589,8 +581,7 @@ public class ReportGenerator {
         return elements;
     }
     
-    private void cutSegments(JasperDesign design, List<Segment> segments) {
-        Collection<JRElement> elements = getDesignElements(design);
+    private void cutSegments(Collection<JRElement> elements, List<Segment> segments) {
         int totalShift = 0;
         for (Segment segment : segments) {
             segment.shiftLeft(totalShift);
@@ -607,24 +598,15 @@ public class ReportGenerator {
             }
             totalShift += segment.width(); 
         }
-        removeZeroWidthElements(design);
+        removeZeroWidthElements(elements);
     }
 
-    private void removeZeroWidthElements(JasperDesign design) {
-        for (JRBand band : design.getAllBands()) {
-            if (band instanceof JRDesignBand) {
-                List<JRDesignElement> removedElements = new ArrayList<>();
-                for (JRElement element : band.getElements()) {
-                    if (element instanceof JRDesignElement) {
-                        JRDesignElement designElement = (JRDesignElement) element;
-                        if (designElement.getWidth() == 0) {
-                            removedElements.add(designElement);
-                        }
-                    }
-                }
-                for (JRDesignElement element : removedElements) {
-                    getElementGroup(element).removeElement(element);
-                }
+    private void removeZeroWidthElements(Collection<JRElement> elements) {
+        for (Iterator<JRElement> it = elements.iterator(); it.hasNext(); ) {
+            JRDesignElement element = (JRDesignElement) it.next();
+            if (element.getWidth() == 0) {
+                getElementGroup(element).removeElement(element);
+                it.remove();
             }
         }
     }
