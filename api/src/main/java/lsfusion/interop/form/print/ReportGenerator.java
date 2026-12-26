@@ -79,7 +79,9 @@ public class ReportGenerator {
         TRAY_VALUES.put("main", MediaTray.MAIN);
         TRAY_VALUES.put("side", MediaTray.SIDE);
 
-        JRPropertiesUtil.getInstance(DefaultJasperReportsContext.getInstance()).setProperty(MarkupProcessorFactory.PROPERTY_MARKUP_PROCESSOR_FACTORY_PREFIX + JRCommonText.MARKUP_HTML, ReportHTMLMarkupProcessorFactory.class.getName());
+        JRPropertiesUtil properties = JRPropertiesUtil.getInstance(DefaultJasperReportsContext.getInstance());
+        properties.setProperty(MarkupProcessorFactory.PROPERTY_MARKUP_PROCESSOR_FACTORY_PREFIX + JRCommonText.MARKUP_HTML, ReportHTMLMarkupProcessorFactory.class.getName());
+        properties.setProperty(JRPdfExporter.PDF_PRODUCER_FACTORY_PROPERTY, ReportPdfProducerFactory.class.getName());
     }
 
     public ReportGenerator(ReportGenerationData generationData) {

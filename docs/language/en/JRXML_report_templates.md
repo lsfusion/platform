@@ -81,6 +81,10 @@ The automatic design declares the `<field name>.showif` field for a property wit
 
 For the [visibility rule for removing text fields](../paradigm/Report_design.md#showif) to match a text field, write its text field expression as exactly `$F{<field name>}`.
 
+### Fonts {#fonts}
+
+In PDF, a font that is not in the platform, the project, or the operating system is replaced by the font specified in the `pdfFontName` attribute of the `style` or `font` element, by default `DejaVu Sans`. This attribute must name a font that is found there too, a standard PDF font such as `Helvetica`, or the path to a font file; otherwise, printing fails with an error.
+
 ### XLS and XLSX {#xls}
 
 When the document is exported to [XLS or XLSX](../paradigm/Report_design.md#xls), the elements of all bands are laid out on the cells of the sheet:

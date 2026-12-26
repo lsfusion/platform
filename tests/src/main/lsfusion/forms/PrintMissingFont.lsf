@@ -1,0 +1,55 @@
+MODULE PrintMissingFont;
+
+REQUIRE TestUtils, Utils;
+
+// a text in a font that is neither in the platform, nor in the project, nor in the system goes to PDF whole, bold and italic too, in the
+// font the template gives for PDF, DejaVu Sans by default. JasperReports did not look for that one among the platform's: in a
+// system without it the print failed, in one with it the text lost its bold and italic and the letters outside its encoding
+
+pmfText = DATA LOCAL TEXT ();
+pmfStyle = DATA LOCAL STRING ();
+
+// one text 130 wide, as high as its lines take, in the default style of the report: each page begins with a blank in it
+pmfTemplate () = TEXTFILE(
+    r'<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" name="pmfLetter" pageWidth="130" pageHeight="842"' +
+    r' columnWidth="130" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0"><style name="letter" isDefault="true" ' +
+    pmfStyle() + r'/><field name="text" class="java.lang.String"/><detail><band height="20"><textField textAdjust="StretchHeight">' +
+    r'<reportElement x="0" y="0" width="130" height="20"/><textFieldExpression><![CDATA[$F{text}]]></textFieldExpression>' +
+    r'</textField></band></detail></jasperReport>');
+
+FORM pmfLetter 'Letter'
+    PROPERTIES text = pmfText()
+    REPORT pmfTemplate()
+;
+
+pmfFile = DATA LOCAL PDFFILE ();
+pmfPrinted = DATA LOCAL TEXT ();
+pmfFonts = DATA LOCAL STRING ();
+pmfReadFonts INTERNAL 'lsfusion.tests.ReadPdfFontsAction' (PDFFILE);
+
+// prints a text by the options of its style and reads the text of the PDF, its lines joined, and its fonts
+pmfPrint (STRING style, TEXT text) {
+    pmfStyle() <- style;
+    pmfText() <- text;
+    PRINT pmfLetter PDF TO pmfFile;
+    pdfToString(pmfFile(), TRUE);
+    pmfPrinted() <- trim(regexpReplace(resultString(), r'\s+', r' ', r'g'));
+    pmfReadFonts(pmfFile());
+}
+
+pmfList = DATA LOCAL TEXT ();
+pmfAdd (STRING style, TEXT text) {
+    pmfPrint(style, text);
+    pmfList() <- CONCAT ' | ', pmfList(), pmfPrinted() + ' : ' + pmfFonts();
+}
+
+testPmfPrinted 'a text in a font that is nowhere is printed to PDF whole, by the platform\'s font' () {
+    pmfAdd(r'fontName="Nowhere"', 'Накладная 12 Invoice');
+    pmfAdd(r'fontName="Nowhere" isBold="true" isItalic="true"', 'Итого');
+    pmfAdd(r'fontName="DejaVu Serif" markup="html"', '<font face="Nowhere">Сумма</font>');
+    // a part of the text keeps the font the template gives it for PDF, one PDF itself has
+    pmfAdd(r'fontName="Nowhere" markup="styled"', 'Код <style pdfFontName="Helvetica">EAN</style>');
+
+    assertEquals(pmfList(), 'Накладная 12 Invoice : DejaVuSans | Итого : DejaVuSans-BoldOblique | Сумма : DejaVuSans, DejaVuSerif' +
+        ' | Код EAN : DejaVuSans, Helvetica (not embedded)', 'the texts are printed as ' + pmfList());
+}

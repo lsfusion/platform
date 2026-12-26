@@ -45,4 +45,4 @@ Which template (report file) is used for the form and for its individual reports
 
 The [`SUBREPORT` option of the object block](../language/Object_blocks.md#objects) starts a separate report at the specified object group.
 
-The [JRXML template reference](../language/JRXML_report_templates.md) defines the field classes, subreport parameters, column field references and keys, declarations for additional fields and `SHOWIF`, and the [layout and cell types in XLS and XLSX](../language/JRXML_report_templates.md#xls).
+The [JRXML template reference](../language/JRXML_report_templates.md) defines the field classes, subreport parameters, column field references and keys, declarations for additional fields and `SHOWIF`, [fonts](../language/JRXML_report_templates.md#fonts), and the [layout and cell types in XLS and XLSX](../language/JRXML_report_templates.md#xls).

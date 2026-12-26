@@ -45,4 +45,4 @@ title: 'Дизайн отчетов'
 
 [Опция `SUBREPORT` блока объектов](../language/Object_blocks.md#objects) выделяет указанную группу объектов в отдельный отчет.
 
-В статье о [шаблонах отчетов JRXML](../language/JRXML_report_templates.md) описаны классы полей, параметры подотчетов, ссылки на поля и ключи для колонок, объявления дополнительных полей и поля для `SHOWIF`, а также [расположение элементов и типы ячеек в XLS и XLSX](../language/JRXML_report_templates.md#xls).
+В статье о [шаблонах отчетов JRXML](../language/JRXML_report_templates.md) описаны классы полей, параметры подотчетов, ссылки на поля и ключи для колонок, объявления дополнительных полей и поля для `SHOWIF`, [шрифты](../language/JRXML_report_templates.md#fonts), а также [расположение элементов и типы ячеек в XLS и XLSX](../language/JRXML_report_templates.md#xls).

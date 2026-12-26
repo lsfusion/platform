@@ -5,7 +5,7 @@ title: 'How-to: Adding New Fonts'
 
 The lsFusion platform guarantees support for the following fonts in JasperReports: `DejaVu Sans`, `DejaVu SansMono`, `DejaVu Serif`, `Liberation Mono`, `Liberation Sans`, `Liberation Serif`, `Noto Sans`, `Noto Serif`. The default font is `DejaVu Sans`.
 
-You can also use other fonts, as long as they are available on the operating system. If they may not be present on the operating system, you should add them to the project to ensure proper functionality.
+You can also use other fonts, as long as they are available on the operating system. If they may not be present on the operating system, you should add them to the project to ensure proper functionality. In PDF, a missing font is [replaced by another one](../language/JRXML_report_templates.md#fonts).
 
 ### Steps to Add a New Font
 
