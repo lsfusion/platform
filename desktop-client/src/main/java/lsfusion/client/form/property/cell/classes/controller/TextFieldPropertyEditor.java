@@ -648,7 +648,7 @@ public abstract class TextFieldPropertyEditor extends JFormattedTextField implem
                         plainPaste = false;
                         e.consume();
                     } else {
-                        Integer inputActionIndex = property.getInputActionIndex(e);
+                        Integer inputActionIndex = property.getInputActionIndex(actions, e);
                         if(inputActionIndex != null) {
                             suggestButtonPressed(inputActionIndex);
                             e.consume();

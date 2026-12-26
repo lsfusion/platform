@@ -537,8 +537,7 @@ public class ClientPropertyDraw extends ClientComponent implements ClientPropert
         return null;
     }
 
-    public Integer getInputActionIndex(KeyEvent editEvent) {
-        ClientInputListAction[] inputListActions = getInputListActions();
+    public Integer getInputActionIndex(ClientInputListAction[] inputListActions, KeyEvent editEvent) {
         if (inputListActions != null) {
             KeyStroke eventKeyStroke = KeyStroke.getKeyStrokeForEvent(editEvent);
             for (int i = 0; i < inputListActions.length; i++) {
