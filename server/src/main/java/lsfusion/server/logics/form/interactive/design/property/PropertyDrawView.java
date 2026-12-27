@@ -418,7 +418,7 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
             field.addExtraType(reportType);
             field.setExtraTypeClass(reportType, getPropertyClass(entity.getPropertyExtra(type)));
         } else {
-            field.setExtraTypeClass(reportType, String.class);            
+            field.setExtraTypeClass(reportType, Object.class); // the property may be given this extra, of any class, after a design that refers to it is saved
         }
     }
     

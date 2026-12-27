@@ -1,11 +1,10 @@
 package lsfusion.server.logics.form.stat.print.design;
 
 import lsfusion.base.BaseUtils;
-import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
+import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
-import lsfusion.base.col.interfaces.mutable.MOrderSet;
 import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.interop.form.design.FontInfo;
 import lsfusion.interop.form.print.FormPrintType;
@@ -171,11 +170,13 @@ public class ReportDesignGenerator {
     }
 
     private static ImList<ReportDrawField> setupColumnGroups(ImList<ReportDrawField> fields) {
-        ImMap<String, ImList<ReportDrawField>> columnGroups = fields.groupList(field -> field.columnGroupName);
-        MOrderSet<ReportDrawField> mFields = SetFact.mOrderSet(); // the fields of a group stand together, at the place of the first of them, as in the form's table
-        for (ReportDrawField field : fields)
-            mFields.addAll(field.columnGroupName != null ? columnGroups.get(field.columnGroupName).toOrderSet() : SetFact.singletonOrder(field));
-        return mFields.immutableOrder();
+        // the fields of a group stand together, at the place of the first of them, as in the form's table
+        ImOrderMap<Object, ImOrderSet<ReportDrawField>> columnGroups = fields.toOrderSet().mapOrderValues((ReportDrawField field) -> BaseUtils.<Object>nvl(field.columnGroupName, field)).groupOrderValues();
+        for (ImOrderSet<ReportDrawField> columnGroup : columnGroups.valueIt()) {
+            if (columnGroup.size() == 1) // has none to alternate with
+                columnGroup.single().columnGroupName = null;
+        }
+        return columnGroups.keyOrderSet().groupMapOrder(columnGroups::get);
     }
 
     private int calculateGroupPreferredWidth(ImList<ReportDrawField> fields) {
@@ -298,7 +299,7 @@ public class ReportDesignGenerator {
 
     private void addSupplementalDesignFields(JasperDesign design, ReportDrawField field) throws JRException {
         for (ReportFieldExtraType type : ReportFieldExtraType.values()) {
-            if (field.hasExtraType(type)) {
+            if (field.hasExtraType(type) || type == ReportFieldExtraType.HEADER && field.columnGroupName != null) { // the caption refers to it, see addReportFieldToLayout
                 String fieldId = field.sID + type.getReportFieldNameSuffix();
                 Class cls = field.getExtraTypeClass(type);
                 addDesignField(design, fieldId, cls != null ? cls.getName() : null);
@@ -307,11 +308,14 @@ public class ReportDesignGenerator {
     }
     
     private void addReportFieldToLayout(ReportLayout layout, ReportDrawField reportField, JRDesignStyle captionStyle, JRDesignStyle style) {
+        String headerText = ReportUtils.createFieldString(reportField.sID + headerSuffix);
         String designCaptionText;
         if (reportField.hasExtraType(ReportFieldExtraType.HEADER)) {
-            designCaptionText = ReportUtils.createFieldString(reportField.sID + headerSuffix);
+            designCaptionText = headerText;
         } else {
             designCaptionText = '"' + ReportUtils.escapeLineBreak(reportField.caption) + '"';
+            if (reportField.columnGroupName != null) // stands over each of the alternating columns, as a header does: to be repeated for them it has to refer to a field with columns
+                designCaptionText = headerText + " == null ? " + designCaptionText + " : " + headerText;
         }
         JRDesignExpression captionExpr = ReportUtils.createExpression(designCaptionText, reportField.getExtraTypeClass(ReportFieldExtraType.HEADER));
         JRDesignTextField captionField = ReportUtils.createTextField(captionStyle, captionExpr, toStretch);
