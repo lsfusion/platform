@@ -24,6 +24,9 @@ public class StaticPropertyData<Prop extends PropertyReaderEntity> {
     public static Object getProperty(StaticPropertyData<PropertyReaderEntity> propData, PropertyReaderEntity entity, ImMap<ObjectEntity, Object> keys) {
         return propData.data.get(entity).get(keys.filterIncl(propData.objects.get(entity)));
     }
+    public static boolean hasProperty(StaticPropertyData<PropertyReaderEntity> propData, PropertyReaderEntity entity, ImMap<ObjectEntity, Object> keys) {
+        return propData.data.get(entity).containsKey(keys.filterIncl(propData.objects.get(entity)));
+    }
 
     public void add(ImSet<ObjectEntity> objects, ImMap<Prop, ImMap<ImMap<ObjectEntity, Object>, Object>> data, ImMap<Prop, Type> propTypes, ImSet<ObjectEntity> parentColumnObjects, ImSet<ObjectEntity> thisColumnObjects, final ImMap<ImMap<ObjectEntity, Object>, ImOrderSet<ImMap<ObjectEntity, Object>>> columnData) {
         this.objects.exclAddAll(data.keys().toMap(objects));

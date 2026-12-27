@@ -68,6 +68,11 @@ public class StaticExportData implements ExportData {
     }
 
     @Override
+    public boolean hasProperty(PropertyReaderEntity entity, ImMap<ObjectEntity, Object> keys) {
+        return StaticPropertyData.hasProperty(propData, entity, keys);
+    }
+
+    @Override
     public ImOrderSet<ImMap<ObjectEntity, Object>> getRows(GroupObjectEntity entity) {
         return keyData.get(entity).data;
     }

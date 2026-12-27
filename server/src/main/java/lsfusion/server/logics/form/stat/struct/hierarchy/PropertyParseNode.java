@@ -60,7 +60,7 @@ public class PropertyParseNode implements ChildParseNode {
     public <T extends Node<T>> boolean exportNode(T node, ImMap<ObjectEntity, Object> upValues, ExportData exportData) {
         Object value = exportData.getProperty(property, upValues);
         PropertyReaderEntity showIfProp = property.getShowIfProp();
-        if (showIfProp != null ? exportData.getProperty(showIfProp, upValues) != null : (value != null || property.isExtNull())) {
+        if (showIfProp != null ? exportData.getProperty(showIfProp, upValues) != null : (value != null || (property.isExtNull() && exportData.hasProperty(property, upValues)))) {
             node.addValue(node, getKey(), property.isAttr(), value, exportData.getType(property));
             return true;
         }

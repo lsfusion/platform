@@ -13,6 +13,8 @@ sflName 'Name' = DATA STRING[20] (SflOrder);
 sflOrder = DATA SflOrder (SflLine);
 sflItem 'Item' = DATA STRING[20] (SflLine);
 sflNote 'Note' = DATA LOCAL STRING[20] ();
+sflTitle 'Title' () = 'title';
+sflComment 'Comment' = DATA LOCAL STRING[20] (SflOrder);
 sflAllowed = DATA LOCAL BOOLEAN ();
 
 sflOrderByName (STRING[20] name) = GROUP MAX SflOrder o IF sflName(o) = name;
@@ -45,6 +47,16 @@ FORM sflNotedOrders 'A note and the orders'
     PROPERTIES() note = sflNote
     OBJECTS o = SflOrder
     PROPERTIES(o) name = sflName
+    ORDERS name
+;
+
+GROUP sflBox;
+
+FORM sflKeptNotes 'Notes written without a value too'
+    PROPERTIES() note = sflNote EXTNULL, title = sflTitle
+    PROPERTIES() boxed = sflNote EXTNULL IN sflBox
+    OBJECTS o = SflOrder
+    PROPERTIES(o) name = sflName, comment = sflComment EXTNULL
     ORDERS name
 ;
 
@@ -130,6 +142,23 @@ testSflWithoutParameters 'EXPORT and JSON apply a filter without parameters' () 
     sflAssertExported(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}', 'a form with a filter without parameters that is met');
     assertEquals(STRING(JSON(sflNotedOrders FILTERS sflAllowed())), STRING(JSON(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}')),
                  'JSON does not give a form with a filter without parameters that is met');
+}
+
+testSflExtNull 'EXPORT leaves out the properties of a root the filter hides, those with EXTNULL too' () {
+    sflSeed();
+    sflNote() <- NULL;
+
+    EXPORT sflKeptNotes FILTERS sflAllowed() JSON TO sflFile;
+    sflAssertExported(r'{"o":[]}', 'a form with EXTNULL and a filter without parameters that is not met');
+    EXPORT sflKeptNotes FILTERS sflAllowed() XML TO sflFile;
+    resultString() <- NULL;
+    fileToString(sflFile());
+    assertNotNull(resultString(), 'the export to XML of a form with EXTNULL and a filter without parameters that is not met gives no file');
+    assertFalse(resultString() LIKE '%<note%' OR resultString() LIKE '%<sflBox%', 'a form with EXTNULL and a filter without parameters that is not met is exported to XML as ' + resultString());
+
+    sflAllowed() <- TRUE;
+    EXPORT sflKeptNotes FILTERS sflAllowed() JSON TO sflFile;
+    sflAssertExported(r'{"note":null,"title":"title","sflBox":{"boxed":null},"o":[{"name":"first","comment":null},{"name":"second","comment":null}]}', 'a form with EXTNULL and a filter without parameters that is met');
 }
 
 // what a file of a flat format holds, read back: the number of its rows and their values, one file after another
