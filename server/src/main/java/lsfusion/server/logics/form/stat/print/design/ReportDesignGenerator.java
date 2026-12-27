@@ -175,6 +175,9 @@ public class ReportDesignGenerator {
         for (ImOrderSet<ReportDrawField> columnGroup : columnGroups.valueIt()) {
             if (columnGroup.size() == 1) // has none to alternate with
                 columnGroup.single().columnGroupName = null;
+            else if (columnGroup.containsFn(field -> field.hasExtraType(ReportFieldExtraType.FOOTER)))
+                for (ReportDrawField field : columnGroup) // the place that the footers of a group take is divided by the columns, so it has to be the place of the whole group
+                    field.addExtraType(ReportFieldExtraType.FOOTER);
         }
         return columnGroups.keyOrderSet().groupMapOrder(columnGroups::get);
     }

@@ -371,11 +371,11 @@ public class PropertyDrawView<P extends PropertyInterface, AddParent extends Ide
     private void setupFooter(ReportDrawField field, Type type) {
         PropertyObjectEntity<?> footer = entity.getPropertyExtra(FOOTER);
         Type footerType = footer != null ? footer.getType() : null;
+        field.differentFooter = footerType == null || isOfAnotherKind(footerType, type); // without a footer, one of any type may be given later, see setupExtra
         if (footerType != null) {
             ReportDrawField footerField = new ReportDrawField("", "", 0);
             footerType.fillReportDrawField(footerField);
             field.footerMarkupHtml = footerField.markupHtml;
-            field.differentFooter = isOfAnotherKind(footerType, type);
             field.footerPattern = footerField.pattern;
         }
     }

@@ -175,3 +175,21 @@ testPgReportCaptions 'Each of the alternating columns has its caption before its
     readExcel(pgFile());
     assertEquals(pgRow(0), '0 View | 1 front | 2 front total | 3 5 | 4 View | 5 side | 6 side total | 7 7', 'the views are exported as ' + pgRow(0));
 }
+
+// a footer stands under its column where another property of the alternating columns has none: the footers were laid out by
+// the place of the ones there are
+
+FORM pgFooters 'Items'
+    OBJECTS i = PgItem, v = PgView
+    PROPERTIES(i) pgName
+    PROPERTIES(i, v) COLUMNS 'view' (v) pgNote HEADER pgView(v), pgQuantity HEADER pgView(v) + ' quantity' FOOTER pgTotal(v)
+    FILTERS pgName(i), pgView(v)
+    ORDERS pgView(v)
+;
+
+testPgFooters 'A footer is under its column where another property of the alternating columns has none' () {
+    pgSeed();
+
+    PRINT pgFooters XLSX TO pgFile;
+    pgCheck('0 Item | 1 front | 2 front quantity | 3 side | 4 side quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7 / 2 5 | 4 7');
+}
