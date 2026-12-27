@@ -1,0 +1,23 @@
+MODULE JsonValue;
+
+REQUIRE TestUtils, Utils;
+
+// JSON is not only an object or an array but one value too: a string, a number, a logical
+
+jsvFile = DATA LOCAL FILE ();
+jsvJson = DATA LOCAL JSON ();
+
+// EXPORT took a value of a JSON class for JSON by the brackets around it, on one line, and wrote any other as a string
+// of its text, "\"Ann\"" for "Ann", where the JSON operator embeds each. A string property is still told by its brackets
+testJsvEmbedded 'EXPORT embeds a value of a JSON class whatever it holds' () {
+    EXPORT JSON FROM string = JSON('"Ann"'), number = JSON('5'), logical = JSONTEXT('true'), empty = JSON('null'), quoted = JSONTEXT(r'"[1,2]"'),
+                     lines = JSONTEXT('[1,\n2]'), 'escaped:escapeInnerJSON' = JSON('"Ann"'), text = '"Ann"', list = '[1,2]' TO jsvFile;
+    resultString() <- NULL;
+    fileToString(jsvFile());
+    assertEquals(resultString(), r'{"string":"Ann","number":5,"logical":true,"empty":null,"quoted":"[1,2]","lines":[1,2],"escaped":"\"Ann\"","text":"\"Ann\"","list":[1,2]}',
+                 'EXPORT embeds the values as ' + resultString());
+
+    // IMPORT takes a string for the text of JSON, which is what the postfix writes
+    IMPORT JSON FROM jsvFile() TO() jsvJson = escaped;
+    assertEquals(STRING(jsvJson()), '"Ann"', CONCAT ' ', 'IMPORT reads back what the postfix wrote as', STRING(jsvJson()));
+}

@@ -29,6 +29,20 @@ A `MATERIALIZED` property whose value the `JSON` operator builds from such a for
 stored before the upgrade until it is
 [recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
 
+### `EXPORT` to JSON embeds a single value of the `JSON` class
+
+A value of the `JSON` or `JSONTEXT` class that is one string, number, logical or `null` is written by
+`EXPORT` to JSON as it is: `{"name":"Ann","count":5}`, where it was
+`{"name":"\"Ann\"","count":"5"}`. An object or an array of the `JSONTEXT` class whose text takes
+several lines was a string too and is embedded now ([#2089](https://github.com/lsfusion/platform/issues/2089)).
+
+`IMPORT` takes a string of a document for the text of JSON, so it does not read every such value back
+into a property of these classes. The name of this example is not JSON, and the import fails with
+"invalid input syntax for type json". A string that is JSON itself is read, with no error, as that
+JSON: `"12"` as the number 12. A `null` is read as `NULL`. To write the text of the value as before,
+which `IMPORT` does read back, add the
+[`:escapeInnerJSON`](docs/paradigm/en/Structured_view.md#extid) postfix to the name of the column.
+
 ### Default users and self-registration on an existing database
 
 A database created by an earlier platform version keeps its users and roles as they are:

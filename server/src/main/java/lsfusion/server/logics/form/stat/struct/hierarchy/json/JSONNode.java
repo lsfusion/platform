@@ -7,6 +7,7 @@ import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.classes.data.DataClass;
 import lsfusion.server.logics.classes.data.ParseException;
+import lsfusion.server.logics.classes.data.file.AJSONClass;
 import lsfusion.server.logics.form.stat.struct.hierarchy.GroupObjectParseNode;
 import lsfusion.server.logics.form.stat.struct.hierarchy.Node;
 import lsfusion.server.logics.form.stat.struct.hierarchy.PropertyGroupParseNode;
@@ -125,16 +126,16 @@ public class JSONNode implements Node<JSONNode> {
     public void addValue(JSONNode node, String key, boolean attr, Object value, Type type) {
         try {
             boolean escapeInnerJSON = key.endsWith(escapeInnerJSONPostfix);
-            node.element.put(getPropertyName(key), value == null ? JSONObject.NULL : parseObject(type.formatJSON(value), escapeInnerJSON));
+            node.element.put(getPropertyName(key), value == null ? JSONObject.NULL : parseObject(type.formatJSON(value), type, escapeInnerJSON));
         } catch (JSONException e) {
             throw Throwables.propagate(e);
         }
     }
 
-    //check if it's json inside
-    private Object parseObject(Object obj, boolean escapeInnerJSON) {
+    //check if it's json inside (a value of a JSON class always is, even one string or number)
+    private Object parseObject(Object obj, Type type, boolean escapeInnerJSON) {
         try {
-            if (obj instanceof String && !escapeInnerJSON && ((String) obj).matches("\\s*?((\\[.*\\])|(\\{.*\\}))\\s*")) {
+            if (obj instanceof String && !escapeInnerJSON && (type instanceof AJSONClass || ((String) obj).matches("\\s*?((\\[.*\\])|(\\{.*\\}))\\s*"))) {
                 return JSONReader.readObject((String) obj);
             }
         } catch (Exception ignored) {
