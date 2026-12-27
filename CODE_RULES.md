@@ -4,6 +4,10 @@ The rules the platform's code is written and reviewed by: the checklist names th
 full. Keep to them while writing; review by the sections the diff touches. Examples come from the platform's history
 (`git show <hash>`); "a first version" is one a review sent back before the commit.
 
+By default a review looks, besides defects, for duplicates, a simpler way (X4), changes the diff can do without (K3) and
+the platform's own analogues (P1). A small tradeoff for a significantly simpler design is taken and named in the commit
+message, a significant one agreed with the maintainer first.
+
 Most rules apply one idea, **one of each**: one way to solve a problem (P), one place for a piece of logic (G), one
 copy of a piece of state (S), one path, with no unexplained exception (X), one shape and one name for a concept (C),
 one owner of an element (R). Two copies of anything drift apart, and a later change has to reach, and be reviewed in,
