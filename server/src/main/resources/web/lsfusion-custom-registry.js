@@ -161,12 +161,15 @@
         // action. The platform emits either an address or a ready element (a font icon has no address at all), and
         // the two are told apart by the leading '<', which an address never has - so one component draws both, and
         // no view has to inject platform markup itself.
+        var markupElement = function (props) {
+            return React.createElement('span', { className: props.className, style: props.style,
+                                                 dangerouslySetInnerHTML: { __html: props.value } });
+        };
         ns.Image = function (props) {
             var value = props.value;
             if (!value) return null;
             if (value.charAt(0) === '<')
-                return React.createElement('span', { className: props.className, style: props.style,
-                                                     dangerouslySetInnerHTML: { __html: value } });
+                return markupElement(props);
             return React.createElement('img', { src: value, className: props.className, style: props.style,
                                                 alt: props.alt || '' });
         };
@@ -179,8 +182,7 @@
             var value = props.value;
             if (!value) return null;
             if (window.containsHtmlTag(value))
-                return React.createElement('span', { className: props.className, style: props.style,
-                                                     dangerouslySetInnerHTML: { __html: value } });
+                return markupElement(props);
             return React.createElement('span', { className: props.className, style: props.style }, value);
         };
         // the crossing BACK to the platform. <Platform name/> marks where a DESIGN child with a view of its own goes -
