@@ -112,13 +112,11 @@ public class ForAction<I extends PropertyInterface> extends ExtendContextAction<
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-       MSet<Property> mUsed = SetFact.mSet();
+    protected void fillDependProps(MSet<Property> depends) {
        if(ifProp!=null)
-           ifProp.mapFillDepends(mUsed);
+           ifProp.mapFillDepends(depends);
        for(PropertyInterfaceImplement<I> order : orders.keyIt())
-           order.mapFillDepends(mUsed);
-       return mUsed.immutable().toMap(false).merge(super.calculateUsedExtProps(recursiveAbstracts), addValue);
+           order.mapFillDepends(depends);
     }
     
     private static class RowUpdateIterate<I extends PropertyInterface> implements Iterable<ImMap<I, DataObject>>, Iterator<ImMap<I, DataObject>>, UpdateCurrentClasses {

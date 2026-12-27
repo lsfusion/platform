@@ -199,9 +199,19 @@ public abstract class Action<P extends PropertyInterface> extends ActionOrProper
 
     protected ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
         MMap<Property, Boolean> result = MapFact.mMap(addValue);
+        result.addAll(getDependProps().toMap(false));
         for(Action<?> dependAction : getDependActions())
             result.addAll(dependAction.getUsedExtProps(recursiveAbstracts));
         return result.immutable();
+    }
+
+    // the properties the action uses itself, not through the actions it depends on
+    public ImSet<Property> getDependProps() {
+        MSet<Property> mDepends = SetFact.mSet();
+        fillDependProps(mDepends);
+        return mDepends.immutable();
+    }
+    protected void fillDependProps(MSet<Property> depends) {
     }
     
     public ImSet<Property> getUsedProps() {
@@ -223,17 +233,6 @@ public abstract class Action<P extends PropertyInterface> extends ActionOrProper
         for(Property element : props)
             result.addAll(element.getChangeProps().toMap(false));
         return result.immutable();
-    }
-    protected static <T extends PropertyInterface> ImMap<Property, Boolean> getUsedProps(PropertyInterfaceImplement<T>... props) {
-        return getUsedProps(SetFact.EMPTY(), props);
-    }
-    protected static <T extends PropertyInterface> ImMap<Property, Boolean> getUsedProps(ImCol<? extends PropertyInterfaceImplement<T>> col, PropertyInterfaceImplement<T>... props) {
-        MSet<Property> mResult = SetFact.mSet();
-        for(PropertyInterfaceImplement<T> element : col)
-            element.mapFillDepends(mResult);
-        for(PropertyInterfaceImplement<T> element : props)
-            element.mapFillDepends(mResult);
-        return mResult.immutable().toMap(false);
     }
 
     private FunctionSet<Property> usedProps;

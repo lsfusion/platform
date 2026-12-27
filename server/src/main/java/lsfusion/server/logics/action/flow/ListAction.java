@@ -1,7 +1,6 @@
 package lsfusion.server.logics.action.flow;
 
 import lsfusion.base.col.ListFact;
-import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
@@ -20,7 +19,6 @@ import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapEventExec;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapExec;
-import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.PropertyFact;
 import lsfusion.server.logics.property.data.SessionDataProperty;
 import lsfusion.server.logics.property.implement.PropertyInterfaceImplement;
@@ -199,13 +197,5 @@ public class ListAction extends ListCaseAction {
         return true;
     }
     
-    @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        if (isRecursive) {
-            if (recursiveAbstracts.contains(this)) return MapFact.EMPTY();
-            recursiveAbstracts = recursiveAbstracts.addExcl(this);
-        }
-        return super.calculateUsedExtProps(recursiveAbstracts);
-    }
     
 }

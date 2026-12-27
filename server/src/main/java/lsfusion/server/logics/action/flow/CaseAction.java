@@ -151,18 +151,9 @@ public class CaseAction extends ListCaseAction {
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        ImList<ActionCase<PropertyInterface>> cases = getCases();
-        MSet<Property> mWhereProps = SetFact.mSetMax(cases.size());
-        for(ActionCase<PropertyInterface> aCase : cases)
-            if(aCase.where instanceof PropertyMapImplement)
-                mWhereProps.add(((PropertyMapImplement) aCase.where).property);
-        
-        if (isRecursive) {
-            if (recursiveAbstracts.contains(this)) return mWhereProps.immutable().toMap(false);
-            recursiveAbstracts = recursiveAbstracts.addExcl(this);
-        }
-        return mWhereProps.immutable().toMap(false).merge(super.calculateUsedExtProps(recursiveAbstracts), addValue);
+    protected void fillDependProps(MSet<Property> depends) {
+        for(ActionCase<PropertyInterface> aCase : getCases())
+            aCase.where.mapFillDepends(depends);
     }
 
     @IdentityLazy

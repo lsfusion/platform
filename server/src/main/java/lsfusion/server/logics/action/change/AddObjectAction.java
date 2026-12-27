@@ -4,6 +4,7 @@ import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
 import lsfusion.base.col.interfaces.mutable.MExclMap;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.col.interfaces.mutable.mapvalue.ThrowingFunction;
 import lsfusion.server.data.expr.Expr;
 import lsfusion.server.data.expr.key.KeyExpr;
@@ -88,10 +89,9 @@ public class AddObjectAction<T extends PropertyInterface, I extends PropertyInte
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        if(where==null)
-            return MapFact.EMPTY();
-        return getUsedProps(where);
+    protected void fillDependProps(MSet<Property> depends) {
+        if(where!=null)
+            where.mapFillDepends(depends);
     }
 
     @Override

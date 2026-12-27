@@ -1,11 +1,11 @@
 package lsfusion.server.logics.form.interactive.action.change;
 
-import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.logics.action.Action;
@@ -40,8 +40,8 @@ public class CheckCanBeChangedAction extends KeepContextAction {
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        return MapFact.singleton(changeProp.property, false);
+    protected void fillDependProps(MSet<Property> depends) {
+        changeProp.mapFillDepends(depends);
     }
 
     @Override

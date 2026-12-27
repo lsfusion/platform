@@ -56,10 +56,8 @@ public class IfAction extends KeepContextAction {
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        MSet<Property> used = SetFact.mSet();
-        ifProp.mapFillDepends(used);
-        return used.immutable().toMap(false).merge(super.calculateUsedExtProps(recursiveAbstracts), addValue);
+    protected void fillDependProps(MSet<Property> depends) {
+        ifProp.mapFillDepends(depends);
     }
 
     @Override

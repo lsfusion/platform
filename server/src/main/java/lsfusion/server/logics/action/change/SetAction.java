@@ -6,6 +6,7 @@ import lsfusion.base.col.ListFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
 import lsfusion.base.col.interfaces.mutable.MList;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.base.caches.IdentityLazy;
 import lsfusion.server.data.expr.Expr;
@@ -82,10 +83,10 @@ public class SetAction<P extends PropertyInterface, W extends PropertyInterface,
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
+    protected void fillDependProps(MSet<Property> depends) {
+        writeFrom.mapFillDepends(depends);
         if(where!=null)
-            return getUsedProps(writeFrom, where);
-        return getUsedProps(writeFrom);
+            where.mapFillDepends(depends);
     }
 
     @Override

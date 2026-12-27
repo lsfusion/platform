@@ -176,6 +176,15 @@ public abstract class ListCaseAction extends KeepContextAction {
         }
         return super.getRecInnerDebugActions(recursiveAbstracts);
     }
+
+    @Override
+    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
+        if (isRecursive) {
+            if (recursiveAbstracts.contains(this)) return getDependProps().toMap(false);
+            recursiveAbstracts = recursiveAbstracts.addExcl(this);
+        }
+        return super.calculateUsedExtProps(recursiveAbstracts);
+    }
     
     @Override
     protected ImMap<Property, Boolean> aspectChangeExtProps(ImSet<Action<?>> recursiveAbstracts) {

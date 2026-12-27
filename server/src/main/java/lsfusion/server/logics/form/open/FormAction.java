@@ -2,15 +2,13 @@ package lsfusion.server.logics.form.open;
 
 import lsfusion.base.BaseUtils;
 import lsfusion.base.Pair;
-import lsfusion.base.col.MapFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
-import lsfusion.base.col.interfaces.mutable.MMap;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.base.caches.IdentityLazy;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.ObjectValue;
-import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.SystemExplicitAction;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.classes.ValueClass;
@@ -141,22 +139,20 @@ public abstract class FormAction<O extends ObjectSelector> extends SystemExplici
     }
 
     @Override
-    protected ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
+    protected void fillDependProps(MSet<Property> depends) {
 
-        MMap<Property, Boolean> mProps = MapFact.mMap(addValue);
 //       getForm().getPropertyDrawsList() // we can't use actions, since there might be recursions + some hasFlow rely on that + for clean solution we need to use getEventAction instead of action itself
         // so we'll just add extra checks ChangeFlowType.HASINTERACTIVEFORM
         if(this instanceof FormStaticAction) {
             for (PropertyDrawEntity<?, ?> propertyDraw : getForm().getStaticPropertyDrawsList()) {
                 for (PropertyReaderEntity reader : this instanceof ExportAction ? SetFact.singleton(propertyDraw) : propertyDraw.getQueryProps())
-                    mProps.add((Property) reader.getReaderProperty().property, false); // assert propertyDraw.isProperty
+                    depends.add((Property) reader.getReaderProperty().property); // assert propertyDraw.isProperty
             }
             for (FilterEntity<?> filterEntity : getForm().getFixedFilters())
-                mProps.add(filterEntity.getProperty().property, false);
+                depends.add(filterEntity.getProperty().property);
             for (OrderEntity<?, ?> orderEntity : getForm().getFixedOrdersList().keyIt())
                 if(orderEntity instanceof PropertyObjectEntity)
-                    mProps.add(((PropertyObjectEntity<?>) orderEntity).property, false);
+                    depends.add(((PropertyObjectEntity<?>) orderEntity).property);
         }
-        return mProps.immutable();
     }
 }

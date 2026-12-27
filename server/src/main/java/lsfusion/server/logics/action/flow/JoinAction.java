@@ -87,12 +87,9 @@ public class JoinAction<T extends PropertyInterface> extends KeepContextAction {
     }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        MSet<Property> used = SetFact.mSet();
+    protected void fillDependProps(MSet<Property> depends) {
         for(PropertyInterfaceImplement<PropertyInterface> value : action.mapping.valueIt())
-            value.mapFillDepends(used);
-        ImMap<Property, Boolean> result = used.immutable().toMap(false);
-        return result.merge(super.calculateUsedExtProps(recursiveAbstracts), addValue);
+            value.mapFillDepends(depends);
     }
 
     @IdentityInstanceLazy

@@ -464,14 +464,12 @@ public abstract class CallHTTPAction extends CallAction {
     }
 
     @Override
-    protected ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        MSet<Property> mUsedProps = SetFact.mSet();
+    protected void fillDependProps(MSet<Property> depends) {
         for(LP headerProperty : bodyParamHeadersPropertyList)
-            mUsedProps.add(headerProperty.property);
+            depends.add(headerProperty.property);
         if(headersProperty != null)
-            mUsedProps.add(headersProperty.property);
+            depends.add(headersProperty.property);
         if(cookiesProperty != null)
-            mUsedProps.add(cookiesProperty.property);
-        return super.calculateUsedExtProps(recursiveAbstracts).merge(mUsedProps.immutable().toMap(false), addValue);
+            depends.add(cookiesProperty.property);
     }
 }

@@ -88,10 +88,9 @@ public class ChangeClassAction<T extends PropertyInterface, I extends PropertyIn
      }
 
     @Override
-    public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        if(where==null)
-            return MapFact.EMPTY();
-        return getUsedProps(where);
+    protected void fillDependProps(MSet<Property> depends) {
+        if(where!=null)
+            where.mapFillDepends(depends);
     }
 
     public ImSet<Action> getDependActions() {
