@@ -15,6 +15,7 @@ import lsfusion.base.file.AppImage;
 import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.interop.form.property.Compare;
 import lsfusion.server.data.expr.formula.CustomFormulaSyntax;
+import lsfusion.server.data.expr.formula.FormulaJoinImpl;
 import lsfusion.server.data.expr.formula.FormulaUnionImpl;
 import lsfusion.server.data.expr.query.GroupType;
 import lsfusion.server.data.expr.query.PartitionType;
@@ -456,6 +457,10 @@ public class PropertyFact {
         JoinProperty<FormulaJoinProperty.Interface> joinProperty = new JoinProperty<>(caption,
                 revJoinMap.keys().toOrderSet(), new PropertyImplement<>(implement, joinImplement));
         return new PropertyMapImplement<>(joinProperty, revJoinMap);
+    }
+    public static <T extends PropertyInterface> PropertyMapImplement<?,T> createFormulaJoin(FormulaJoinImpl formula, ImList<? extends PropertyInterfaceImplement<T>> params) {
+        FormulaJoinProperty implement = new FormulaJoinProperty(LocalizedString.NONAME, params.size(), formula);
+        return createJoin(new PropertyImplement<>(implement, implement.getFriendlyOrderInterfaces().mapList(params)));
     }
     public static <T extends PropertyInterface> PropertyMapImplement<?,T> createFormulaUnion(FormulaUnionImpl formula, ImList<? extends PropertyInterfaceImplement<T>> params) {
         ImSet<T> usedInterfaces = getUsedInterfaces(params.getCol());

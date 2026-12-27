@@ -29,6 +29,28 @@ A `MATERIALIZED` property whose value the `JSON` operator builds from such a for
 stored before the upgrade until it is
 [recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
 
+### A value that the `JSON` operator gives without an object is JSON
+
+A record whose only property is named `value` is written to JSON as the value itself: `5` and
+`[5,6]`, not `{"value":5}` and `[{"value":5},{"value":6}]`. A single expression with no name of its
+own gets this one: `JSON FROM price(o) * 2`. The `JSON` and `JSONTEXT` operators gave such a value in
+the class of the property and not as JSON. Now they give it as JSON, the way they write it in an object
+([#2089](https://github.com/lsfusion/platform/issues/2089)).
+
+What an upgrading application can notice:
+
+- One value read as text, or written by `EXPORT` to a format other than JSON, has the form JSON gives
+  it: `TEXT(JSON FROM value = name())` is `"Ann"` in quotes, where it was `Ann`, a moment is
+  `"2026-12-25T10:20:30"`, a logical `true` and not `1`. To get the value itself, read its property
+  and not JSON of it.
+- An array of logicals is `[true,true]`, where it was `[1,1]`; an array of files holds their contents
+  in Base64, where it was the text in which the database shows bytes.
+- One value written to a property of the `JSON` or `JSONTEXT` class or returned by an action is no
+  longer `NULL`, and an array of them written to a `JSONTEXT` one no longer fails.
+
+A `MATERIALIZED` property built so keeps the values stored before the upgrade until it is
+[recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
+
 ### `EXPORT` to JSON embeds a single value of the `JSON` class
 
 A value of the `JSON` or `JSONTEXT` class that is one string, number, logical or `null` is written by

@@ -1,11 +1,12 @@
 MODULE JsonValue;
 
-REQUIRE TestUtils, Utils;
+REQUIRE TestUtils, Utils, SystemEvents;
 
 // JSON is not only an object or an array but one value too: a string, a number, a logical
 
 jsvFile = DATA LOCAL FILE ();
 jsvJson = DATA LOCAL JSON ();
+jsvJsonText = DATA LOCAL JSONTEXT ();
 
 // EXPORT took a value of a JSON class for JSON by the brackets around it, on one line, and wrote any other as a string
 // of its text, "\"Ann\"" for "Ann", where the JSON operator embeds each. A string property is still told by its brackets
@@ -20,4 +21,132 @@ testJsvEmbedded 'EXPORT embeds a value of a JSON class whatever it holds' () {
     // IMPORT takes a string for the text of JSON, which is what the postfix writes
     IMPORT JSON FROM jsvFile() TO() jsvJson = escaped;
     assertEquals(STRING(jsvJson()), '"Ann"', CONCAT ' ', 'IMPORT reads back what the postfix wrote as', STRING(jsvJson()));
+}
+
+// a record whose only property is named value is written to JSON as the value itself. The JSON operator gave it in the
+// class of the property and not as JSON: written to a property or returned by an action one such value was NULL, an array
+// of them failed for JSONTEXT, and a logical or a file was written as the database keeps it
+
+// EXPORT, JSON and JSONTEXT all give `expected`, the last two written to properties of their classes
+jsvAssertGiven (JSON expected, STRING what) {
+    resultString() <- NULL;
+    fileToString(jsvFile());
+    assertEquals(STRING(JSON(resultString())), STRING(expected), CONCAT ' ', 'EXPORT gives', what, 'as', resultString());
+    assertEquals(STRING(jsvJson()), STRING(expected), CONCAT ' ', 'JSON gives', what, 'as', STRING(jsvJson()));
+    assertEquals(STRING(JSON(TEXT(jsvJsonText()))), STRING(expected), CONCAT ' ', 'JSONTEXT gives', what, 'as', TEXT(jsvJsonText()));
+}
+
+// EXPORT of JSON and JSONTEXT of one value as columns embeds it
+jsvAssertEmbedded (JSON alone) {
+    resultString() <- NULL;
+    fileToString(jsvFile());
+    assertEquals(STRING(JSON(resultString())), STRING(JSON('\{"x":' + TEXT(alone) + ',"y":' + TEXT(alone) + '\}')), CONCAT ' ', 'EXPORT embeds one value as', resultString());
+}
+
+META jsvCheck(property)
+// the values of 1 and 2 as an array, then the first of them alone and in a document
+property##AssertGiven (JSON rows, JSON alone) {
+    EXPORT JSON FROM value = property(i) WHERE iterate(i, 1, 2) ORDER i TO jsvFile;
+    jsvJson() <- (JSON FROM value = property(i) WHERE iterate(i, 1, 2) ORDER i);
+    jsvJsonText() <- (JSONTEXT FROM value = property(i) WHERE iterate(i, 1, 2) ORDER i);
+    jsvAssertGiven(rows, 'an array');
+
+    EXPORT JSON FROM value = property(1) TO jsvFile;
+    jsvJson() <- (JSON FROM value = property(1));
+    jsvJsonText() <- (JSONTEXT FROM value = property(1));
+    jsvAssertGiven(alone, 'one value');
+
+    EXPORT JSON FROM x = (JSON FROM value = property(1)), y = (JSONTEXT FROM value = property(1)) TO jsvFile;
+    jsvAssertEmbedded(alone);
+}
+END
+
+jsvNumber (INTEGER i) = i + 4;
+@jsvCheck(jsvNumber);
+testJsvNumber 'numbers in the property named value' () { jsvNumberAssertGiven(JSON('[5,6]'), JSON('5')); }
+
+jsvString (INTEGER i) = 'item ' + i;
+@jsvCheck(jsvString);
+testJsvString 'strings in the property named value' () { jsvStringAssertGiven(JSON('["item 1","item 2"]'), JSON('"item 1"')); }
+
+jsvConstant (INTEGER i) = 'x';
+@jsvCheck(jsvConstant);
+testJsvConstant 'a constant in the property named value' () {
+    jsvConstantAssertGiven(JSON('["x","x"]'), JSON('"x"'));
+}
+
+jsvLiteral = FORMULA STRING '\'x\'';
+jsvNoType (INTEGER i) = jsvLiteral();
+@jsvCheck(jsvNoType);
+testJsvNoType 'a FORMULA whose SQL gives a literal of no type in the property named value' () {
+    jsvNoTypeAssertGiven(JSON('["x","x"]'), JSON('"x"'));
+}
+
+jsvLogical (INTEGER i) = TRUE IF i < 3;
+@jsvCheck(jsvLogical);
+jsvThreeState (INTEGER i) = CASE WHEN i = 1 THEN TFALSE ELSE TTRUE;
+@jsvCheck(jsvThreeState);
+testJsvLogical 'logicals in the property named value' () {
+    jsvLogicalAssertGiven(JSON('[true,true]'), JSON('true'));
+    jsvThreeStateAssertGiven(JSON('[false,true]'), JSON('false'));
+}
+
+jsvMoment (INTEGER i) = 2026_12_25_10:20:30 IF i < 3;
+@jsvCheck(jsvMoment);
+testJsvMoment 'moments in the property named value' () {
+    jsvMomentAssertGiven(JSON('["2026-12-25T10:20:30","2026-12-25T10:20:30"]'), JSON('"2026-12-25T10:20:30"'));
+}
+
+jsvContent (INTEGER i) = TEXTFILE('abc');
+@jsvCheck(jsvContent);
+testJsvFile 'files in the property named value' () { jsvContentAssertGiven(JSON('["YWJj","YWJj"]'), JSON('"YWJj"')); }
+
+jsvInner (INTEGER i) = JSON(r'{"a":null,"b":[1]}');
+@jsvCheck(jsvInner);
+testJsvJson 'JSON in the property named value' () {
+    jsvInnerAssertGiven(JSON(r'[{"a":null,"b":[1]},{"a":null,"b":[1]}]'), JSON(r'{"a":null,"b":[1]}'));
+}
+
+jsvTotal = DATA LOCAL INTEGER ();
+FORM jsvAlone 'A form of one property named value'
+    PROPERTIES() value = jsvTotal
+;
+testJsvForm 'a form of one property named value' () {
+    jsvTotal() <- 5;
+    EXPORT jsvAlone JSON TO jsvFile;
+    jsvJson() <- JSON(jsvAlone);
+    jsvJsonText() <- JSONTEXT(jsvAlone);
+    jsvAssertGiven(JSON('5'), 'a form');
+
+    // a single expression with no name gets this one
+    EXPORT JSON FROM jsvTotal() * 2 TO jsvFile;
+    jsvJson() <- (JSON FROM jsvTotal() * 2);
+    jsvJsonText() <- (JSONTEXT FROM jsvTotal() * 2);
+    jsvAssertGiven(JSON('10'), 'an expression with no name');
+}
+
+jsvReturn () { RETURN JSON FROM value = 5; }
+jsvReturnRows () { RETURN JSONTEXT FROM value = jsvNumber(i) WHERE iterate(i, 1, 2) ORDER i; }
+testJsvReturned 'a property named value in the result of an action' () {
+    assertEquals(STRING(jsvReturn()), '5', CONCAT ' ', 'the action returns one value as', STRING(jsvReturn()));
+    assertEquals(STRING(JSON(TEXT(jsvReturnRows()))), STRING(JSON('[5,6]')), CONCAT ' ', 'the action returns an array as', TEXT(jsvReturnRows()));
+}
+
+CLASS JsvItem;
+jsvQuantity = DATA INTEGER (JsvItem);
+jsvStored 'Stored' (JsvItem i) = JSON FROM value = jsvQuantity(i) MATERIALIZED;
+jsvAssertStored (JsvItem i, STRING expected) {
+    APPLY;
+    assertNull(applyMessage(), 'the changes are rejected: ' + applyMessage());
+    assertEquals((OVERRIDE STRING(jsvStored(i)), 'NULL'), expected, CONCAT ' ', 'the materialized value is', STRING(jsvStored(i)), 'and not', expected);
+}
+testJsvStored 'a property named value in a materialized property' () {
+    NEW i = JsvItem {
+        jsvQuantity(i) <- 5;
+        jsvAssertStored(i, '5');
+        jsvQuantity(i) <- 6;
+        jsvAssertStored(i, '6');
+        jsvQuantity(i) <- NULL;
+        jsvAssertStored(i, 'NULL');
+    }
 }

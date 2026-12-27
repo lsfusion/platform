@@ -11,6 +11,10 @@ public abstract class AJSONFormulaImpl implements FormulaImpl {
         this.returnString = returnString;
     }
 
+    protected String getSQLType() {
+        return returnString ? "json" : "jsonb";
+    }
+
     @Override
     public Type getType(ExprType source) {
         return AJSONClass.get(returnString);
