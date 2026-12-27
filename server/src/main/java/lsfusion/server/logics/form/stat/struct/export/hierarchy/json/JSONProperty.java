@@ -22,8 +22,7 @@ import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.classes.data.ParseException;
-import lsfusion.server.logics.classes.data.file.JSONClass;
-import lsfusion.server.logics.classes.data.file.JSONTextClass;
+import lsfusion.server.logics.classes.data.file.AJSONClass;
 import lsfusion.server.logics.form.interactive.action.async.AsyncEventExec;
 import lsfusion.server.logics.form.interactive.action.async.AsyncInput;
 import lsfusion.server.logics.form.interactive.action.async.map.AsyncMapEventExec;
@@ -107,7 +106,7 @@ public class JSONProperty<O extends ObjectSelector> extends LazyProperty {
     }
 
     protected ValueClass getLazyValueClass() {
-        return returnString ? JSONTextClass.instance : JSONClass.instance;
+        return AJSONClass.get(returnString);
     }
 
     @Override
@@ -207,7 +206,7 @@ public class JSONProperty<O extends ObjectSelector> extends LazyProperty {
             public final ImRevMap<PropertyInterface, C> map;
 
             public AsyncMapJSONChange(ImRevMap<PropertyInterface, C> map) {
-                super(returnString ? JSONTextClass.instance : JSONClass.instance);
+                super(AJSONClass.get(returnString));
 
                 this.map = map;
             }
@@ -290,7 +289,7 @@ public class JSONProperty<O extends ObjectSelector> extends LazyProperty {
         protected FlowResult aspectExecute(ExecutionContext<PropertyInterface> context) throws SQLException, SQLHandledException {
             // in theory all changeAction should be split to input and change, and wrapped into Request, just like in Property.getJoinDefaultEventAction
             // but it will require too much refactoring, so we'll just use the hack with no drop (since this ChangeAction is also a sort of hack)
-            InputResult pushedInput = context.getPushedInput(returnString ? JSONTextClass.instance : JSONClass.instance, false);
+            InputResult pushedInput = context.getPushedInput(AJSONClass.get(returnString), false);
             context.dropRequestCanceled(); // need this because in group change push request there is a request canceled check
             if(pushedInput != null) {
                 // later maybe it makes sense to use simple new JSONObject() (since toString is used in getAsyncValues)

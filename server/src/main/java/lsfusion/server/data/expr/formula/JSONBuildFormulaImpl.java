@@ -4,19 +4,17 @@ import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.server.data.type.Type;
-import lsfusion.server.logics.classes.data.file.JSONClass;
-import lsfusion.server.logics.classes.data.file.JSONTextClass;
 
 import static lsfusion.base.BaseUtils.nullEquals;
 
-public class JSONBuildFormulaImpl extends AbstractFormulaImpl implements FormulaUnionImpl {
+public class JSONBuildFormulaImpl extends AJSONFormulaImpl implements FormulaUnionImpl {
 
     private final ImList<JSONField> fields;
-    private final boolean returnString;
 
     public JSONBuildFormulaImpl(ImList<JSONField> fields, boolean returnString) {
+        super(returnString);
+
         this.fields = fields;
-        this.returnString = returnString;
     }
 
     @Override
@@ -88,10 +86,6 @@ public class JSONBuildFormulaImpl extends AbstractFormulaImpl implements Formula
     @Override
     public boolean equals(Object o) {
         return this == o || o instanceof JSONBuildFormulaImpl && fields.equals(((JSONBuildFormulaImpl) o).fields) && returnString == ((JSONBuildFormulaImpl) o).returnString;
-    }
-
-    public Type getType(ExprType source) {
-        return returnString ? JSONTextClass.instance : JSONClass.instance;
     }
 
     private class JSONEntry {

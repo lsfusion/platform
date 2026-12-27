@@ -14,6 +14,10 @@ public abstract class AJSONClass extends StringFileBasedClass {
         super(caption, "json");
     }
 
+    public static AJSONClass get(boolean text) {
+        return text ? JSONTextClass.instance : JSONClass.instance;
+    }
+
     @Override
     public void writeParam(PreparedStatement statement, int num, Object value, SQLSyntax syntax) throws SQLException {
         statement.setObject(num, value, Types.OTHER);
