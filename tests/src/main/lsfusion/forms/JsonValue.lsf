@@ -82,6 +82,17 @@ testJsvNoType 'a FORMULA whose SQL gives a literal of no type in the property na
     jsvNoTypeAssertGiven(JSON('["x","x"]'), JSON('"x"'));
 }
 
+// the SQL of a FORMULA can give another type than the class of the property: the value is written by the class
+jsvParsed (INTEGER i) = toDateTimeFormat('2026-12-25 10:20', 'YYYY-MM-DD HH24:MI') IF i < 3;
+@jsvCheck(jsvParsed);
+jsvDigits = FORMULA STRING[10] '5';
+jsvDigit (INTEGER i) = jsvDigits() IF i < 3;
+@jsvCheck(jsvDigit);
+testJsvFormula 'a FORMULA whose SQL gives another type in the property named value' () {
+    jsvParsedAssertGiven(JSON('["2026-12-25T10:20:00","2026-12-25T10:20:00"]'), JSON('"2026-12-25T10:20:00"'));
+    jsvDigitAssertGiven(JSON('["5","5"]'), JSON('"5"'));
+}
+
 jsvLogical (INTEGER i) = TRUE IF i < 3;
 @jsvCheck(jsvLogical);
 jsvThreeState (INTEGER i) = CASE WHEN i = 1 THEN TFALSE ELSE TTRUE;

@@ -96,6 +96,24 @@ What an upgrading application can notice:
 A `MATERIALIZED` property built so keeps the values stored before the upgrade until it is
 [recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
 
+### The `JSON` operator writes a `FORMULA` property by its class
+
+The SQL of a `FORMULA` can give another type than the class of the property. The `JSON` and `JSONTEXT`
+operators wrote such a value by the type of the SQL. Now they cast it to the class first, if this is a
+class of strings, dates and times, or `LONG`, as `EXPORT` reads it
+([#2089](https://github.com/lsfusion/platform/issues/2089)).
+
+What an upgrading application can notice:
+
+- `toDateTimeFormat(...)` is written with no time zone: `"2026-12-25T10:20:00"`, where it was
+  `"2026-12-25T10:20:00+00:00"`. A number that the SQL gives in a property of the `STRING` class is a
+  string, `"5"` and not `5`, and a string longer than its class is cut.
+- JSON that the SQL gives in a property of a string class, as `arrayElement` of the `Utils` module does,
+  is written as a string with its text and is not embedded. To embed it, declare the class of the
+  property as `JSON`.
+- A property of a number class whose whole SQL is `NULL` or a literal in quotes, `'5'`, fails with
+  "could not determine polymorphic type". Give the literal its type: `NULL::integer`.
+
 ### `EXPORT` to JSON embeds a single value of the `JSON` class
 
 A value of the `JSON` or `JSONTEXT` class that is one string, number, logical or `null` is written by
