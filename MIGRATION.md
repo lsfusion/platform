@@ -29,6 +29,51 @@ A `MATERIALIZED` property whose value the `JSON` operator builds from such a for
 stored before the upgrade until it is
 [recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
 
+### `SHOWIF` and `EXTNULL` of a form's properties are applied to JSON and XML
+
+In 6.x a hidden property was exported like any other: neither `EXPORT` to JSON and XML nor the `JSON`
+and `JSONTEXT` operators looked at `SHOWIF`. `EXTNULL` was applied by `EXPORT` only. Now a property
+with `SHOWIF` is written if the condition is met, even when the value of the property is `NULL`, and
+for the export `EXTNULL` is the same as `SHOWIF TRUE`, in the operators too
+([#1514](https://github.com/lsfusion/platform/issues/1514)).
+
+What an upgrading application can notice:
+
+- A property that its `SHOWIF` hides is no longer in the document, with `EXTNULL` too. A form that a
+  user opens and that is exported too is the likely case: to export everything, give the export a form
+  without the condition.
+- A property that is `NULL` is written, as `null` or as an empty tag or attribute, where there was none:
+  one whose `SHOWIF` is met and, in the JSON of the operators, one with `EXTNULL`. To leave it out,
+  add the value to the condition: `SHOWIF shown() AND price(i)`. In a form that users open this hides
+  the empty field from them too, so give the export a form of its own.
+- With a `NULL` written so, the value of the operators is not `NULL` when all the values of the form
+  are, and an object group gives a record for an object with no values as well. If the objects of a group
+  are of a built-in class and neither a filter nor the condition bounds them, there is no end to such
+  records, and the query fails with "Set operation is incorrect", as `EXPORT` of such a form always
+  did. Add the filter: `FILTERS name(i)`.
+
+A `MATERIALIZED` property built so keeps the values stored before the upgrade until it is
+[recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
+
+### The `JSON` operator keeps the keys with `null` inside a value of the `JSON` class
+
+Where the `JSON` and `JSONTEXT` operators embed a value of the `JSON` or `JSONTEXT` class in an object,
+they left out the keys with `null` inside it: `{"x":{}}` for the value `{"a":null}`. Now the value is
+embedded as it is, `{"x":{"a":null}}`, as `EXPORT` to JSON writes it, and a value that is `null` itself
+is written too: `{"x":null}` ([#2089](https://github.com/lsfusion/platform/issues/2089)).
+
+What an upgrading application can notice:
+
+- The receiver of the document gets a key with `null` where there was no key. To leave it out, take it
+  out where the value is built or read.
+- The text of `JSONTEXT` can differ, with the same meaning: there is a space after the comma between the
+  elements of an array, and the spaces inside a value of the `JSON` or `JSONTEXT` class stay. An object
+  depends on the version of PostgreSQL: `{"a" : 5, "b" : 6}` since 16, `{"a":5,"b":6}` before, where some
+  characters of a name are written by their codes too, `\u20ac` for `€`.
+
+A `MATERIALIZED` property built so keeps the values stored before the upgrade until it is
+[recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
+
 ### A value that the `JSON` operator gives without an object is JSON
 
 A record whose only property is named `value` is written to JSON as the value itself: `5` and

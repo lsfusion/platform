@@ -16,6 +16,7 @@ import lsfusion.server.physics.admin.Settings;
 import lsfusion.server.physics.admin.log.Log4jWriter;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import org.apache.commons.lang3.StringUtils;
+import org.json.JSONObject;
 import org.postgresql.jdbc.PgStatement;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.PSQLState;
@@ -149,6 +150,16 @@ public class PostgreSQLSyntax extends DefaultSQLSyntax {
 
     private static int getDbMajorVersion() {
         return ((PostgreDataAdapter) ThreadLocalContext.getDbManager().getAdapter()).getDbMajorVersion();
+    }
+
+    @Override
+    public String getJSONObject(ImList<String> names, ImList<String> values) {
+        if (getDbMajorVersion() >= 16)
+            return super.getJSONObject(names, values);
+
+        // the same made of text, array_to_string skips NULL : json_strip_nulls(json_build_object()) would leave out the null inside the values too
+        String entries = names.toString((i, name) -> getStringLiteral(JSONObject.quote(name) + ":") + " || (" + values.get(i) + ")::text", ",");
+        return "('{' || NULLIF(array_to_string(ARRAY[" + entries + "],','),'') || '}')";
     }
 
     @Override

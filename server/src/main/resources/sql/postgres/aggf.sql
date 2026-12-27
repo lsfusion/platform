@@ -193,11 +193,6 @@ $$
              FULL JOIN jsonb_each(b) e2(kb, vb) ON ka = kb
 $$ LANGUAGE 'sql' IMMUTABLE;
 
-CREATE OR REPLACE FUNCTION notEmpty(jsonb) RETURNS jsonb AS
-$$
-SELECT CASE WHEN $1 = jsonb_build_object() THEN NULL ELSE $1 END;
-$$ LANGUAGE 'sql' IMMUTABLE;
-
 CREATE OR REPLACE FUNCTION json_recursive_merge(a json, b json) RETURNS json AS
 $$
 SELECT json_object_agg(
@@ -209,11 +204,6 @@ SELECT json_object_agg(
 FROM json_each(a) e1(ka, va)
          FULL JOIN json_each(b) e2(kb, vb) ON ka = kb
     $$ LANGUAGE 'sql' IMMUTABLE;
-
-CREATE OR REPLACE FUNCTION notEmpty(json) RETURNS json AS
-$$
-SELECT CASE WHEN $1::text = json_build_object()::text THEN NULL ELSE $1 END;
-$$ LANGUAGE 'sql' IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION first_agg ( anyelement, anyelement )
 RETURNS anyelement LANGUAGE sql IMMUTABLE AS $$

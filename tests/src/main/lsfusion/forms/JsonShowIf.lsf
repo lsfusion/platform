@@ -1,0 +1,258 @@
+MODULE JsonShowIf;
+
+REQUIRE TestUtils, Utils;
+
+// A property of a form is written to JSON under its SHOWIF, one with EXTNULL always, one with neither if it is not NULL.
+// JSON of a form took the properties of a group and the conditions of their SHOWIF by position from one list, where equal
+// ones - one condition of two properties, one property drawn twice, a condition that is another property of the group -
+// were once, and the query failed; with assertions on, the last two stopped the start of the server. EXPORT of the same
+// form, which has no such list, worked
+
+jsiFirst = DATA LOCAL STRING[20] ();
+jsiSecond = DATA LOCAL STRING[20] ();
+jsiThird = DATA LOCAL STRING[20] ();
+jsiFourth = DATA LOCAL STRING[20] ();
+jsiShown = DATA LOCAL BOOLEAN ();
+jsiJson = DATA LOCAL JSON ();
+jsiJsonText = DATA LOCAL JSONTEXT ();
+
+jsiName = DATA LOCAL STRING[20] (INTEGER);
+jsiNote = DATA LOCAL STRING[20] (INTEGER);
+jsiPlace = DATA LOCAL STRING[20] (INTEGER);
+jsiKept = DATA LOCAL BOOLEAN (INTEGER);
+jsiInner = DATA LOCAL JSON (INTEGER);
+jsiPart = DATA LOCAL STRING[20] (INTEGER, INTEGER);
+jsiSize = DATA LOCAL INTEGER (INTEGER, INTEGER);
+
+FORM jsiOneCondition 'One condition of several properties'
+    PROPERTIES() a = jsiFirst SHOWIF jsiShown(), b = jsiSecond SHOWIF jsiShown(), c = jsiThird EXTNULL,
+                 d = jsiFourth SHOWIF jsiShown()
+;
+
+FORM jsiOneProperty 'One property twice'
+    PROPERTIES() a = jsiFirst, b = jsiFirst, c = jsiSecond SHOWIF jsiShown()
+;
+
+FORM jsiPropertyAsCondition 'A property that is the condition of another'
+    PROPERTIES() a = jsiFirst SHOWIF jsiSecond(), b = jsiSecond, c = jsiThird
+;
+
+GROUP jsiBox;
+
+FORM jsiGroups 'Groups with conditions of their own'
+    PROPERTIES() a = jsiFirst SHOWIF jsiShown() IN jsiBox, b = jsiSecond SHOWIF jsiShown() IN jsiBox
+    OBJECTS i = INTEGER
+    PROPERTIES(i) name = jsiName, note = jsiNote SHOWIF jsiKept(i), place = jsiPlace SHOWIF jsiKept(i)
+    FILTERS jsiName(i)
+    ORDERS i
+;
+
+FORM jsiAllConditions 'A condition of every property'
+    PROPERTIES() a = jsiFirst SHOWIF jsiShown(), b = jsiSecond SHOWIF jsiShown()
+;
+
+FORM jsiNeverShown 'A SHOWIF that is NULL'
+    PROPERTIES() a = jsiFirst, b = jsiSecond SHOWIF NULL, c = jsiThird EXTNULL, d = jsiFourth EXTNULL
+;
+
+FORM jsiOnlyValue 'A property named value alone'
+    PROPERTIES() value = jsiFirst SHOWIF jsiShown()
+;
+
+FORM jsiOnlyValues 'Rows of a property named value alone'
+    OBJECTS i = INTEGER
+    PROPERTIES(i) value = jsiNote SHOWIF jsiKept(i)
+    FILTERS jsiName(i)
+    ORDERS i
+;
+
+FORM jsiNullsInside 'What can be NULL inside groups'
+    PROPERTIES() a = jsiFirst, b = jsiSecond EXTNULL IN jsiBox
+    OBJECTS i = INTEGER
+    PROPERTIES(i) name = jsiName, note = jsiNote EXTNULL, place = jsiPlace SHOWIF jsiKept(i) IN jsiBox,
+                  both = jsiPlace SHOWIF jsiKept(i) EXTNULL
+    FILTERS jsiName(i)
+    ORDERS i
+    OBJECTS j = INTEGER
+    PROPERTIES part = jsiPart(i, j), size = jsiSize(i, j) EXTNULL
+    FILTERS jsiPart(i, j)
+    ORDERS j
+;
+
+FORM jsiJsonInside 'Values that are JSON'
+    PROPERTIES() a = jsiJson, b = jsiJsonText, c = jsiFirst, d = jsiJson IN jsiBox
+    OBJECTS i = INTEGER
+    PROPERTIES(i) name = jsiName, inner = jsiInner
+    FILTERS jsiName(i)
+    ORDERS i
+;
+
+FORM jsiOrder 'Properties under different conditions'
+    PROPERTIES() name = jsiFirst SHOWIF jsiShown(), id = jsiSecond, note = jsiThird EXTNULL, a = jsiFourth
+;
+
+FORM jsiMany 'More properties than a function of the database takes arguments in pairs'
+    PROPERTIES() p01 = jsiFirst, p02 = jsiFirst, p03 = jsiFirst, p04 = jsiFirst, p05 = jsiFirst, p06 = jsiFirst, p07 = jsiFirst, p08 = jsiFirst,
+                 p09 = jsiFirst, p10 = jsiFirst, p11 = jsiFirst, p12 = jsiFirst, p13 = jsiFirst, p14 = jsiFirst, p15 = jsiFirst, p16 = jsiFirst,
+                 p17 = jsiFirst, p18 = jsiFirst, p19 = jsiFirst, p20 = jsiFirst, p21 = jsiFirst, p22 = jsiFirst, p23 = jsiFirst, p24 = jsiFirst,
+                 p25 = jsiFirst, p26 = jsiFirst, p27 = jsiFirst, p28 = jsiFirst, p29 = jsiFirst, p30 = jsiFirst, p31 = jsiFirst, p32 = jsiFirst,
+                 p33 = jsiFirst, p34 = jsiFirst, p35 = jsiFirst, p36 = jsiFirst, p37 = jsiFirst, p38 = jsiFirst, p39 = jsiFirst, p40 = jsiFirst,
+                 p41 = jsiFirst, p42 = jsiFirst, p43 = jsiFirst, p44 = jsiFirst, p45 = jsiFirst, p46 = jsiFirst, p47 = jsiFirst, p48 = jsiFirst,
+                 p49 = jsiFirst, p50 = jsiFirst, p51 = jsiSecond
+;
+
+jsiSeed () {
+    jsiFirst() <- 'x';
+    jsiSecond() <- 'y';
+    jsiThird() <- 'z';
+    jsiFourth() <- 'w';
+    jsiShown() <- TRUE;
+}
+
+jsiFile = DATA LOCAL FILE ();
+
+// EXPORT, JSON and JSONTEXT of a form all give `expected`
+jsiAssertGiven (JSON json, JSONTEXT jsonText, JSON expected, STRING what) {
+    resultString() <- NULL;
+    fileToString(jsiFile());
+    assertEquals(STRING(JSON(resultString())), STRING(expected), CONCAT ' ', 'EXPORT gives', what, 'as', resultString());
+    assertEquals(STRING(json), STRING(expected), CONCAT ' ', 'JSON gives', what, 'as', STRING(json));
+    assertEquals(STRING(JSON(TEXT(jsonText))), STRING(expected), CONCAT ' ', 'JSONTEXT gives', what, 'as', TEXT(jsonText));
+    jsiFile() <- NULL;
+}
+
+testJsiOneCondition 'JSON of a form where several properties have one SHOWIF' () {
+    jsiSeed();
+    EXPORT jsiOneCondition JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOneCondition), JSONTEXT(jsiOneCondition), JSON(r'{"a":"x","b":"y","c":"z","d":"w"}'), 'the properties of a condition that is met');
+
+    jsiFirst() <- NULL;
+    jsiThird() <- NULL;
+    EXPORT jsiOneCondition JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOneCondition), JSONTEXT(jsiOneCondition), JSON(r'{"a":null,"b":"y","c":null,"d":"w"}'), 'a NULL that SHOWIF and EXTNULL keep');
+
+    jsiThird() <- 'z';
+    jsiShown() <- NULL;
+    EXPORT jsiOneCondition JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOneCondition), JSONTEXT(jsiOneCondition), JSON(r'{"c":"z"}'), 'the properties of a condition that is not met');
+}
+
+testJsiOneProperty 'JSON of a form that draws one property twice and has a SHOWIF' () {
+    jsiSeed();
+    EXPORT jsiOneProperty JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOneProperty), JSONTEXT(jsiOneProperty), JSON(r'{"a":"x","b":"x","c":"y"}'), 'a property drawn twice');
+
+    jsiShown() <- NULL;
+    EXPORT jsiOneProperty JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOneProperty), JSONTEXT(jsiOneProperty), JSON(r'{"a":"x","b":"x"}'), 'a property drawn twice beside a hidden one');
+}
+
+testJsiPropertyAsCondition 'JSON of a form where a SHOWIF is another property of the form' () {
+    jsiSeed();
+    EXPORT jsiPropertyAsCondition JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiPropertyAsCondition), JSONTEXT(jsiPropertyAsCondition), JSON(r'{"a":"x","b":"y","c":"z"}'), 'a property and its condition');
+
+    jsiSecond() <- NULL;
+    EXPORT jsiPropertyAsCondition JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiPropertyAsCondition), JSONTEXT(jsiPropertyAsCondition), JSON(r'{"c":"z"}'), 'a property and its condition that is NULL');
+}
+
+testJsiNeverShown 'JSON of a form where a SHOWIF is NULL' () {
+    jsiSeed();
+    jsiThird() <- NULL;
+    EXPORT jsiNeverShown JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiNeverShown), JSONTEXT(jsiNeverShown), JSON(r'{"a":"x","c":null,"d":"w"}'), 'the properties beside one that is never shown');
+}
+
+testJsiGroups 'JSON of a form with one SHOWIF of several properties in its groups' () {
+    jsiSeed();
+    jsiName(1) <- 'ink';
+    jsiNote(1) <- 'blue';
+    jsiPlace(1) <- 'left';
+    jsiKept(1) <- TRUE;
+    jsiName(2) <- 'pen';
+    jsiNote(2) <- 'red';
+    jsiPlace(2) <- 'right';
+    EXPORT jsiGroups JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiGroups), JSONTEXT(jsiGroups), JSON(r'{"jsiBox":{"a":"x","b":"y"},"i":[{"name":"ink","note":"blue","place":"left"},{"name":"pen"}]}'), 'the groups of a form');
+}
+
+testJsiHiddenValue 'JSON of a form gives nothing of what a SHOWIF hides' () {
+    jsiSeed();
+    EXPORT jsiOnlyValue JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOnlyValue), JSONTEXT(jsiOnlyValue), JSON('"x"'), 'the only value, shown');
+
+    // JSON of a form with everything hidden is NULL, for a condition on it too
+    jsiShown() <- NULL;
+    jsiThird() <- NULL;
+    assertNull(JSON(jsiOnlyValue), 'JSON gives the only value, hidden');
+    assertNull(JSONTEXT(jsiOnlyValue), 'JSONTEXT gives the only value, hidden');
+    assertNull(JSON(jsiGroups), 'JSON gives a group with all its properties hidden');
+    assertNull((TRUE IF JSON(jsiAllConditions)), 'JSON of a form with all its properties hidden is taken for a value');
+    assertNull((TRUE IF JSONTEXT(jsiAllConditions)), 'JSONTEXT of a form with all its properties hidden is taken for a value');
+    assertEquals(STRING((OVERRIDE JSON(jsiAllConditions), JSON('5'))), '5', 'JSON of a form with all its properties hidden gives no way to the next value of OVERRIDE');
+
+    // a property with EXTNULL is written alone too
+    EXPORT jsiOneCondition JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOneCondition), JSONTEXT(jsiOneCondition), JSON(r'{"c":null}'), 'the only property left is NULL and has EXTNULL');
+
+    jsiName(1) <- 'ink';
+    jsiNote(1) <- 'blue';
+    jsiKept(1) <- TRUE;
+    jsiName(2) <- 'pen';
+    jsiNote(2) <- 'red';
+    assertEquals(STRING(JSON(jsiOnlyValues)), STRING(JSON(r'{"i":["blue"]}')), CONCAT ' ', 'JSON gives the rows, one of them hidden, as', STRING(JSON(jsiOnlyValues)));
+    assertEquals(STRING(JSON(TEXT(JSONTEXT(jsiOnlyValues)))), STRING(JSON(r'{"i":["blue"]}')), CONCAT ' ', 'JSONTEXT gives the rows, one of them hidden, as', TEXT(JSONTEXT(jsiOnlyValues)));
+}
+
+testJsiNullsInside 'JSON of a form keeps the NULL that SHOWIF and EXTNULL write inside its groups' () {
+    jsiFirst() <- 'x';
+    jsiName(1) <- 'ink';
+    jsiKept(1) <- TRUE;
+    jsiPart(1, 1) <- 'cap';
+    jsiSize(1, 1) <- 5;
+    jsiPart(1, 2) <- 'jar';
+    jsiName(2) <- 'pen';
+    jsiPart(2, 1) <- 'lid';
+    EXPORT jsiNullsInside JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiNullsInside), JSONTEXT(jsiNullsInside), JSON(r'{"a":"x","jsiBox":{"b":null},"i":[{"name":"ink","note":null,"jsiBox":{"place":null},"both":null,"j":[{"part":"cap","size":5},{"part":"jar","size":null}]},{"name":"pen","note":null,"j":[{"part":"lid","size":null}]}]}'), 'the NULLs inside groups');
+
+    jsiNote(2) <- 'red';
+    jsiKept(2) <- TRUE;
+    EXPORT jsiOnlyValues JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOnlyValues), JSONTEXT(jsiOnlyValues), JSON(r'{"i":[null,"red"]}'), 'the rows of the only value, one of them NULL');
+
+    jsiFirst() <- NULL;
+    jsiShown() <- TRUE;
+    EXPORT jsiOnlyValue JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiOnlyValue), JSONTEXT(jsiOnlyValue), JSON('null'), 'the only value, NULL and shown');
+}
+
+testJsiJsonInside 'JSON of a form keeps the null that is inside a value of a JSON class' () {
+    jsiFirst() <- 'x';
+    jsiJson() <- JSON(r'{"k":null,"l":[null,{"m":null}]}');
+    jsiJsonText() <- JSONTEXT(r'{"k":null,"l":[null,{"m":null}]}');
+    jsiName(1) <- 'ink';
+    jsiInner(1) <- jsiJson();
+    EXPORT jsiJsonInside JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiJsonInside), JSONTEXT(jsiJsonInside), JSON(r'{"a":{"k":null,"l":[null,{"m":null}]},"b":{"k":null,"l":[null,{"m":null}]},"c":"x","jsiBox":{"d":{"k":null,"l":[null,{"m":null}]}},"i":[{"name":"ink","inner":{"k":null,"l":[null,{"m":null}]}}]}'), 'the values of the JSON classes');
+
+    // null of a JSON class is a value too, NULL is not
+    jsiJson() <- JSON('null');
+    jsiJsonText() <- NULL;
+    jsiInner(1) <- JSON('null');
+    EXPORT jsiJsonInside JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiJsonInside), JSONTEXT(jsiJsonInside), JSON(r'{"a":null,"c":"x","jsiBox":{"d":null},"i":[{"name":"ink","inner":null}]}'), 'the null of a JSON class');
+}
+
+testJsiOrder 'JSONTEXT of a form keeps the order of the properties, whatever conditions they have' () {
+    jsiSeed();
+    // the spaces depend on the version of the database
+    assertEquals(replace(TEXT(JSONTEXT(jsiOrder)), ' ', ''), TEXT(r'{"name":"x","id":"y","note":"z","a":"w"}'), CONCAT ' ', 'JSONTEXT gives', TEXT(JSONTEXT(jsiOrder)));
+}
+
+testJsiMany 'JSON of a form with more than 50 properties in one group' () {
+    jsiSecond() <- 'y';
+    EXPORT jsiMany JSON TO jsiFile;
+    jsiAssertGiven(JSON(jsiMany), JSONTEXT(jsiMany), JSON(r'{"p51":"y"}'), 'the last of 51 properties');
+}

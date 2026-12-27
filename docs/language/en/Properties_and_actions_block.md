@@ -168,6 +168,8 @@ In the current platform implementation, `=` is required before an expression or 
 
     Specifies a property that determines visibility of the property or action being added to the form. If the value of this property is `NULL`, then the property (action) being added will not be displayed. For a property (action) with the `COLUMNS` option the visibility is determined for each column separately: an expression over the column objects hides individual columns. The option can be combined with the `HEADER` option.
 
+    When the form is exported to JSON or XML, or converted to JSON by the `JSON` and `JSONTEXT` operators, the property is written if the value of `propertyExpression` is not `NULL`, even when the value of the property itself is `NULL`. A property with neither `SHOWIF` nor `EXTNULL` is written if its own value is not `NULL`.
+
     - `propertyExpression`
 
         [Expression](Expression.md).
@@ -493,6 +495,8 @@ In the current platform implementation, `=` is required before an expression or 
   Keyword. Used only in the [hierarchical](../paradigm/Structured_view.md#hierarchy) view. Indicates that when exporting to XML / JSON, NULL value will not be skipped, will be exported:
     - to JSON as 'null'.
     - to XML as empty value.
+
+  For the export, and for the `JSON` and `JSONTEXT` operators, it means the same as `SHOWIF TRUE`. If the property has the `SHOWIF` option, that option alone determines whether the property is written, and `EXTNULL` changes nothing.
 
 - `IN propertyGroup`
 

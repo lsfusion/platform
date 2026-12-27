@@ -196,6 +196,12 @@ public abstract class DefaultSQLSyntax implements SQLSyntax {
         return "json";
     }
 
+    @Override
+    public String getJSONObject(ImList<String> names, ImList<String> values) {
+        // RETURNING text : when it is jsonb, PostgreSQL leaves out the null of JSON too
+        return "NULLIF(json_object(" + names.toString((i, name) -> getStringLiteral(name) + " VALUE " + values.get(i), ",") + " ABSENT ON NULL RETURNING text),'{}')";
+    }
+
     public String getXML() {
         return "xml";
     }

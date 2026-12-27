@@ -4,10 +4,9 @@ import com.google.common.base.Throwables;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
-import lsfusion.server.data.expr.formula.FieldShowIf;
 import lsfusion.server.data.expr.formula.JSONBuildValueFormulaImpl;
-import lsfusion.server.data.expr.formula.JSONField;
 import lsfusion.server.logics.classes.data.ParseException;
+import lsfusion.server.logics.classes.data.file.AJSONClass;
 import lsfusion.server.logics.form.stat.struct.export.hierarchy.json.FormPropertyDataInterface;
 import lsfusion.server.logics.form.stat.struct.imports.hierarchy.ImportHierarchicalIterator;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
@@ -28,19 +27,6 @@ public class PropertyParseNode implements ChildParseNode {
 
     public String getKey() {
         return property.getIntegrationSID();
-    }
-
-    @Override
-    public JSONField getField() {
-        PropertyReaderEntity showIfProp = property.getShowIfProp();
-        FieldShowIf fieldShowIf = showIfProp != null ? FieldShowIf.SHOWIF : property.isExtNull() ? FieldShowIf.EXTNULL : null;
-        return new JSONField(getKey(), fieldShowIf);
-    }
-
-    @Override
-    public PropertyMapImplement getShowIfProperty(ImRevMap mapObjects) {
-        PropertyReaderEntity showIfProp = property.getShowIfProp();
-        return showIfProp != null ? showIfProp.getReaderProperty().getImplement(mapObjects) : null;
     }
 
     public boolean isAttr() {
@@ -70,6 +56,10 @@ public class PropertyParseNode implements ChildParseNode {
     @Override
     public <X extends PropertyInterface, P extends PropertyInterface> PropertyMapImplement<?, X> getJSONProperty(FormPropertyDataInterface<P> form, ImRevMap<P, X> mapValues, ImRevMap<ObjectEntity, X> mapObjects, boolean returnString) {
         PropertyMapImplement<?, X> value = property.getReaderProperty().getImplement(mapObjects);
-        return PropertyFact.createFormulaJoin(new JSONBuildValueFormulaImpl(returnString), ListFact.singleton(value));
+        PropertyMapImplement<?, X> json = PropertyFact.createFormulaJoin(new JSONBuildValueFormulaImpl(returnString), ListFact.singleton(value));
+        PropertyReaderEntity showIfProp = property.getShowIfProp();
+        if (showIfProp != null || property.isExtNull()) // NULL is written too
+            json = PropertyFact.createUnion(json.getInterfaces(), json, PropertyFact.createStatic("null", AJSONClass.get(returnString)));
+        return showIfProp != null ? PropertyFact.createAnd(json, showIfProp.getReaderProperty().getImplement(mapObjects)) : json;
     }
 }

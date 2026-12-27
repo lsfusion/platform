@@ -115,6 +115,9 @@ public interface SQLSyntax {
 
     String getJSONText();
 
+    // the text of a JSON object of the values that are not NULL, NULL if there are none; the values are JSON
+    String getJSONObject(ImList<String> names, ImList<String> values);
+
     String getXML();
 
     String getTSVector();

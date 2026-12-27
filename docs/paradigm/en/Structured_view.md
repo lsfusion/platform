@@ -164,7 +164,7 @@ An empty string in the file is imported into a string property as follows: JSON 
 
 When importing from JSON, a value of a number class can be given as its string — `"21"` is imported as `21` —, and a value of a logical class as `true` or `false`, as its string — `"true"` or `"false"`, in any case — or as a number, `0` being `false`. For both an empty string is imported as `NULL`. The strings `"NaN"`, `"Infinity"`, `"-NaN"` and `"-Infinity"` also give `NULL` for a number. Any other nonempty string that does not represent a value of the corresponding class causes an import error.
 
-Properties with `NULL` values, as well as property groups that do not have any tags inside as a result of export, are not exported (ignored).
+Properties with `NULL` values, as well as property groups that do not have any tags inside as a result of export, are not exported (ignored). If a property is given a condition of its own for being shown, that condition alone decides: when it is met, the property is exported even with a `NULL` value, otherwise it is not exported. A property without such a condition can be marked to be exported with a `NULL` value too.
 
 ### Object group key {#extkey}
 
