@@ -1,0 +1,110 @@
+MODULE PrintWideRows;
+
+REQUIRE TestUtils, Utils;
+
+// the properties that do not fit in the width of a page go over to its next row. Where a text of the first row took several
+// lines, the next row was not printed: the cells of the first one stretched to the height of both and pushed it out
+
+CLASS PwItem;
+CLASS PwView;
+pwNumber = DATA LOCAL INTEGER (PwItem);
+pwName 'Item' (PwItem i) = 'item' + pwNumber(i) CHARWIDTH 8;
+pwViewNumber = DATA LOCAL INTEGER (PwView);
+pwViewName (PwView v) = 'v' + pwViewNumber(v);
+// the first row: as many words as the item asks for, each on a line of its own
+pwWords = DATA LOCAL INTEGER (PwItem);
+pwNote 'Note' (PwItem i, PwView v) = STRING((GROUP CONCAT 'text', ' ' IF iterate(INTEGER n, 1, pwWords(i)) ORDER n)) IF pwViewNumber(v) CHARWIDTH 6;
+// the second one: a number that no other cell has
+pwCode 'Code' (PwItem i, PwView v) = STRING[5](10000 + pwNumber(i) * 100 + pwViewNumber(v)) CHARWIDTH 6;
+
+pwFile = DATA LOCAL PDFFILE ();
+
+pwSeed (INTEGER items) {
+    FOR iterate(INTEGER n, 1, items) DO
+        NEW i = PwItem { pwNumber(i) <- n; pwWords(i) <- 1; }
+    FOR iterate(INTEGER n, 1, 16) DO
+        NEW v = PwView { pwViewNumber(v) <- n; }
+}
+
+pwAssertPrinted (STRING lost) { assertNull(lost, 'not printed: ' + lost); }
+
+FORM pwItems 'Items'
+    OBJECTS i = PwItem, v = PwView
+    PROPERTIES(i) pwName
+    PROPERTIES(i, v) pwNote COLUMNS (v), pwCode COLUMNS (v)
+    FILTERS pwNumber(i), pwViewNumber(v)
+    ORDERS pwNumber(i), pwViewNumber(v)
+;
+
+pwLostCodes () = GROUP CONCAT pwCode(PwItem i, PwView v), ' ' IF NOT resultString() LIKE '%' + pwCode(i, v) + '%' ORDER pwCode(i, v);
+
+testPwNextPage 'A row that does not fit in the page any more is printed on the next one' () {
+    pwSeed(40);
+    pwWords(PwItem i) <- pwNumber(i) - pwNumber(i) / 7 * 7 + 1 WHERE pwNumber(i);
+
+    PRINT pwItems PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostCodes());
+}
+
+// the properties at the top of a report take several rows as well
+pwViewNote 'Note' (PwView v) = STRING('text text text') IF pwViewNumber(v) CHARWIDTH 6;
+pwViewCode 'Code' (PwView v) = STRING[5](20000 + pwViewNumber(v)) CHARWIDTH 6;
+
+FORM pwViews 'Views'
+    OBJECTS v = PwView, i = PwItem
+    PROPERTIES(v) pwViewNote COLUMNS (v), pwViewCode COLUMNS (v)
+    PROPERTIES(i) pwName
+    FILTERS pwNumber(i), pwViewNumber(v)
+    ORDERS pwViewNumber(v)
+;
+
+pwLostViewCodes () = GROUP CONCAT pwViewCode(PwView v), ' ' IF NOT resultString() LIKE '%' + pwViewCode(v) + '%' ORDER pwViewCode(v);
+
+testPwTop 'The next row at the top of a report is printed under a text of several lines' () {
+    pwSeed(1);
+
+    PRINT pwViews PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostViewCodes());
+}
+
+// the captions of the properties take several rows too, and a long one was printed over the ones under it
+pwViewCaption (PwView v) = STRING('head head head head head head finish') IF pwViewNumber(v);
+
+FORM pwCaptions 'Items'
+    OBJECTS i = PwItem, v = PwView
+    PROPERTIES(i) pwName
+    PROPERTIES(i, v) pwNote COLUMNS (v) HEADER pwViewCaption(v), pwCode COLUMNS (v) HEADER pwViewCode(v)
+    FILTERS pwNumber(i), pwViewNumber(v)
+    ORDERS pwNumber(i), pwViewNumber(v)
+;
+
+testPwCaptions 'The next row of captions is printed under a caption of several lines' () {
+    pwSeed(2);
+
+    PRINT pwCaptions PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    assertTrue(resultString() LIKE '%finish%' + (GROUP MIN pwViewCode(PwView v)) + '%', 'the captions are printed as ' + resultString());
+    pwAssertPrinted(pwLostViewCodes());
+}
+
+// the properties of a group above its details take several rows as well
+
+FORM pwGroups 'Groups'
+    OBJECTS i = PwItem, j = PwItem, v = PwView
+    PROPERTIES(i) pwName
+    PROPERTIES(i, v) pwNote COLUMNS (v), pwCode COLUMNS (v)
+    PROPERTIES(j) pwNumber
+    FILTERS pwNumber(i), i = j, pwViewNumber(v)
+    ORDERS pwNumber(i), pwNumber(j), pwViewNumber(v)
+;
+
+testPwGroups 'The next row of a group above its details is printed under a text of several lines' () {
+    pwSeed(2);
+    pwWords(PwItem i) <- 3 WHERE pwNumber(i);
+
+    PRINT pwGroups PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostCodes());
+}

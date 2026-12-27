@@ -1,7 +1,9 @@
 package lsfusion.server.logics.form.stat.print.design;
 
 import net.sf.jasperreports.engine.JRBand;
+import net.sf.jasperreports.engine.JRElement;
 import net.sf.jasperreports.engine.design.*;
+import net.sf.jasperreports.engine.type.PositionTypeEnum;
 import net.sf.jasperreports.engine.type.SplitTypeEnum;
 
 import java.util.ArrayList;
@@ -61,6 +63,37 @@ public abstract class ReportLayout {
         return rowCount;
     }
 
+    // each of several rows is a group of its own, so that its cells stretch to the tallest of them (see ReportUtils.createTextField):
+    // stretched to the height of the band, they pushed the next row out of it, where nothing is printed
+    protected void layoutRows(JRDesignBand band, int rowCount, int pageWidth) {
+        if (rowCount > 1) {
+            JRElement[] cells = band.getElements();
+            for (int row = 0; row < rowCount; row++) {
+                int y = row * rowHeight;
+                if (row > 0)
+                    band.addElement(createRowSeparator(y, pageWidth));
+
+                JRDesignElementGroup rowGroup = new JRDesignElementGroup();
+                for (JRElement cell : cells)
+                    if (cell.getY() == y)
+                        rowGroup.addElement(band.removeElement((JRDesignElement) cell));
+                band.addElementGroup(rowGroup);
+            }
+        }
+        band.setHeight(rowCount * rowHeight);
+    }
+
+    // never printed, moves the whole next row down at once: a stretched cell moves only what is right under it, and what is moved
+    // after its text is measured is lost at the end of a page. Not a line, which gets a height when a saved design is read
+    private static JRDesignElement createRowSeparator(int y, int pageWidth) {
+        JRDesignRectangle separator = new JRDesignRectangle();
+        separator.setY(y);
+        separator.setWidth(pageWidth);
+        separator.setPositionType(PositionTypeEnum.FLOAT);
+        separator.setPrintWhenExpression(ReportUtils.createExpression("false", Boolean.class));
+        return separator;
+    }
+
     public static abstract class BandSection {
         public abstract void setBand(JRBand band);
     }
@@ -112,9 +145,9 @@ class ReportDetailLayout extends ReportLayout {
     public int doLayout(int pageWidth) {
         int rowCount = super.doLayout(pageWidth);
 
-        pageHeadBand.setHeight(rowCount * rowHeight);
-        detailBand.setHeight(rowCount * rowHeight);
-        columnFooterBand.setHeight(hasFooter ? rowCount * rowHeight : 0);
+        layoutRows(pageHeadBand, rowCount, pageWidth);
+        layoutRows(detailBand, rowCount, pageWidth);
+        layoutRows(columnFooterBand, hasFooter ? rowCount : 0, pageWidth);
 
         return rowCount;
     }
@@ -201,7 +234,7 @@ class ReportGroupRowLayout extends ReportGroupLayout {
             designFields.get(reportField).designField.setHeight(rowHeight);
         }
 
-        groupBand.setHeight(rowCount * rowHeight);
+        layoutRows(groupBand, rowCount, pageWidth);
         return rowCount;
     }
 }
@@ -235,8 +268,8 @@ class ReportGroupColumnLayout extends ReportGroupLayout {
     public int doLayout(int pageWidth) {
         int rowCount = super.doLayout(pageWidth);
 
-        captionGroupBand.setHeight(rowCount * rowHeight);
-        textGroupBand.setHeight(rowCount * rowHeight);
+        layoutRows(captionGroupBand, rowCount, pageWidth);
+        layoutRows(textGroupBand, rowCount, pageWidth);
 
         return rowCount;
     }

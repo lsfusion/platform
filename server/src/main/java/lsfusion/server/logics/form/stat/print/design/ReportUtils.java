@@ -46,7 +46,7 @@ class ReportUtils {
         field.setExpression(expr);
         field.setStretchWithOverflow(toStretch);
         if (toStretch) {
-            field.setStretchType(StretchTypeEnum.RELATIVE_TO_BAND_HEIGHT);
+            field.setStretchType(StretchTypeEnum.ELEMENT_GROUP_HEIGHT);
         }
         return field;
     }

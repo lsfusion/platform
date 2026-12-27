@@ -324,6 +324,7 @@ public class ReportDesignGenerator {
         JRDesignTextField captionField = ReportUtils.createTextField(captionStyle, captionExpr, toStretch);
         captionField.setHorizontalTextAlign(HorizontalTextAlignEnum.CENTER);
         captionField.setBlankWhenNull(true);
+        captionField.setPositionType(PositionTypeEnum.FLOAT);
         captionField.setKey(reportField.columnGroupName);
 
         JRDesignExpression dataExpr = ReportUtils.createExpression(ReportUtils.createFieldString(reportField.sID), reportField.valueClass);
