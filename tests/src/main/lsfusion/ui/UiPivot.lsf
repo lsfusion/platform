@@ -260,6 +260,15 @@ FORM uiPivotDateTimes 'Date-times'
     ORDERS moment
 ;
 
+// a pivot with a number in its rows, NULL for the item of 100, 0 for that of 200 and 1 for that of 300
+uiPivotAbove 'Above' (UiPivotItem i) = IF uiPivotQuantity(i) >= 200 THEN (uiPivotQuantity(i) - 200) / 100;
+
+FORM uiPivotZero 'Zero in the rows'
+    OBJECTS i = UiPivotItem PIVOT
+    PROPERTIES(i) READONLY uiPivotAbove ROW, uiPivotQuantity MEASURE
+    FILTERS uiPivotShown(i)
+;
+
 onWebClientInit() + {
     onWebClientInit('UiPivot.js') <- 1;
 }
@@ -285,6 +294,7 @@ NAVIGATOR {
         NEW uiPivotGroupedLast;
         NEW uiPivotMeasuresInRows;
         NEW uiPivotDateTimes;
+        NEW uiPivotZero;
     }
 }
 

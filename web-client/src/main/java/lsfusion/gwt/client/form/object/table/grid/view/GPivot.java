@@ -1174,7 +1174,7 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
 
     public String formatValue(String columnName, JavaScriptObject value, boolean nullString) {
         Column column;
-        if (value == null) {
+        if (GwtClientUtils.isUndefinedOrNull(value)) { // 0 is a value
             return nullString ? "null" : null;
         } else if (columnName.equals(COLUMN) || (column = columnMap.get(columnName)) == null) { // a PIVOT LAST order has a system column of its own, with no property
             return value.toString();

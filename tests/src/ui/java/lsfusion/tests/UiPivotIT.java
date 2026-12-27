@@ -355,6 +355,15 @@ public class UiPivotIT extends UiTest {
         close(form);
     }
 
+    // the row of 0 is not that of no value
+    @Test
+    public void zeroInTheRowsIsNotTheRowOfNoValue() throws Exception {
+        seed();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotZero");
+        assertThat(form.locator(".subtotalouterdiv td")).hasText(new String[]{"600", "100", "200", "300"}); // the total first
+        close(form);
+    }
+
     // the labels at the pivot's rows
     private static Locator rows(Locator form) {
         return form.locator(".subtotalouterdiv th.pvtRowLabel");
