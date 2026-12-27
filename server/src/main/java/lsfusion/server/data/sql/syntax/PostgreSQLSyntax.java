@@ -144,8 +144,11 @@ public class PostgreSQLSyntax extends DefaultSQLSyntax {
 
     @Override
     public String getPrefixSearchQuery(boolean exact) {
-        int dbMajorVersion = ((PostgreDataAdapter) ThreadLocalContext.getDbManager().getAdapter()).getDbMajorVersion();
-        return dbMajorVersion >= 11 ? super.getPrefixSearchQuery(exact) : "prefixSearchOld";
+        return getDbMajorVersion() >= 11 ? super.getPrefixSearchQuery(exact) : "prefixSearchOld";
+    }
+
+    private static int getDbMajorVersion() {
+        return ((PostgreDataAdapter) ThreadLocalContext.getDbManager().getAdapter()).getDbMajorVersion();
     }
 
     @Override
