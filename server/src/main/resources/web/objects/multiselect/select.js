@@ -105,6 +105,7 @@ function selectInput() {
             // if attribute is present, it will be used, if the attribute is not present, then tabindex will be = 0 for all input elements inside selectize component
             selectizeElement.setAttribute('tabindex', controller.isTabFocusable() ? '0' : '-1');
 
+            let drawOption = (item, className) => _drawOption('div', item.text, html, className).outerHTML;
             element.selectizeInstance = $(selectizeElement).selectize({
                 dropdownParent: 'body',
 
@@ -180,12 +181,8 @@ function selectInput() {
                 },
                 plugins: ['remove_button', 'auto_position', 'lsf_events'],
                 render: {
-                    item: function (item, escape) {
-                        return "<div class = 'item'>" + (html ? item.text : escape(item.text)) + "</div>";
-                    },
-                    option: function (item, escape) {
-                        return '<div>' + (html ? item.text : escape(item.text)) + '</div>';
-                    }
+                    item: item => drawOption(item, 'item'),
+                    option: item => drawOption(item, '')
                 }
             });
 
@@ -574,8 +571,8 @@ function _selectPicker(selection) {
                 let element = state.element;
                 if (element != null) { // element may be null because select2 draws an empty option at the top of options.
                     let content = element.getAttribute('data-content');
-                    let $content = $(content);
-                    return $content.length > 0 ? $content : content; //$content.length > 0 is content validity check
+                    if (content)
+                        return _drawOption('span', content, true, '');
                 }
                 return '';
             }
@@ -736,6 +733,13 @@ function _setDropdownName(option, name, html, isBootstrap) {
 
 function _setSelectName(option, name, html) {
     setDataHtmlOrText(option, name, html);
+}
+
+function _drawOption(tag, name, html, className) {
+    let element = document.createElement(tag);
+    element.className = className;
+    setDataHtmlOrText(element, name, html);
+    return element;
 }
 
 function _dropDown(selectAttributes, render, multi, shouldBeSelected, html, isBootstrap, picker) {
