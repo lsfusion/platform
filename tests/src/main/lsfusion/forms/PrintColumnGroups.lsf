@@ -154,3 +154,24 @@ testPgSeparateCaptions 'A property whose columns stand side by side has one capt
     PRINT pgSeparate XLSX TO pgFile;
     pgCheck('0 Item | 1 Note | 3 Quantity / 0 ball | 1 ball front | 2 ball side | 3 5 | 4 7');
 }
+
+// at the top of a report each caption stands before its value, in one row: the captions of alternating columns were laid out
+// apart from the values, and the ones lay over the others
+
+pgTotal 'Total' (PgView v) = GROUP SUM pgQuantity(PgItem i, v);
+
+FORM pgViews 'Views'
+    OBJECTS v = PgView, i = PgItem
+    PROPERTIES(v) COLUMNS 'view' (v) pgView, pgTotal HEADER pgView(v) + ' total'
+    PROPERTIES(i) pgName
+    FILTERS pgName(i), pgView(v)
+    ORDERS pgView(v)
+;
+
+testPgReportCaptions 'Each of the alternating columns has its caption before its value at the top of a report' () {
+    pgSeed();
+
+    PRINT pgViews XLSX TO pgFile;
+    readExcel(pgFile());
+    assertEquals(pgRow(0), '0 View | 1 front | 2 front total | 3 5 | 4 View | 5 side | 6 side total | 7 7', 'the views are exported as ' + pgRow(0));
+}
