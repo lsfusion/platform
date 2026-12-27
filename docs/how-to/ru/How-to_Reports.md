@@ -960,3 +960,44 @@ EXTEND FORM books
 ```
 
 Каждый склад получает колонку такой же ширины, как все поле остатка, с полным наименованием в заголовке.
+
+## Пример 6
+
+### Условие
+
+Аналогично **Примеру 5**, только нужно выгрузить лишь те книги, у которых есть остаток хотя бы на одном складе, и лишь те склады, на которых есть остаток хотя бы одной книги.
+
+### Решение
+
+Книги и склады фильтруются отдельно.
+
+```lsf
+hasBalance (Book b) = GROUP MAX TRUE IF balance(b, Store s);
+hasBalance (Store s) = GROUP MAX TRUE IF balance(Book b, s);
+
+FORM booksInStores 'Книги на складах'
+    OBJECTS s = Store
+    OBJECTS b = Book
+    PROPERTIES(b) name
+    PROPERTIES balance = balance(b, s) COLUMNS (s) HEADER name(s)
+    // отдельно, а не balance(b, s): с таким фильтром 'Рудин' напечатался бы дважды, по разу для каждого своего склада, а если
+    // поставить книги перед складами, его остаток 5 оказался бы под заголовком 'Южный', единственного склада книги 'Обломов'
+    FILTERS hasBalance(b), hasBalance(s)
+    ORDERS name(s), name(b)
+;
+
+xlsxBooksInStores 'Книги на складах (XLSX)' ()  {
+    PRINT booksInStores XLSX;
+}
+
+EXTEND FORM books
+    PROPERTIES() DRAW b TOOLBAR xlsxBooksInStores
+;
+```
+
+У всех книг одни и те же [колонки](../paradigm/Report_design.md#columns), а ячейка склада, на котором нет остатка книги, пустая:
+
+| Наименование | Северный | Южный |
+|---|---|---|
+| Обломов | | 7 |
+| Рудин | 5 | 2 |

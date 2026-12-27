@@ -962,3 +962,44 @@ In the template, the balance has one text field 60 pixels wide in the header and
 ```
 
 Each store gets a column as wide as the whole balance field, with its whole name in the header.
+
+## Example 6
+
+### Task
+
+Similar to **Example 5**, but only the books that have a balance in at least one store and only the stores that have a balance of at least one book must be exported.
+
+### Solution
+
+The books and the stores are filtered separately.
+
+```lsf
+hasBalance (Book b) = GROUP MAX TRUE IF balance(b, Store s);
+hasBalance (Store s) = GROUP MAX TRUE IF balance(Book b, s);
+
+FORM booksInStores 'Books in stores'
+    OBJECTS s = Store
+    OBJECTS b = Book
+    PROPERTIES(b) name
+    PROPERTIES balance = balance(b, s) COLUMNS (s) HEADER name(s)
+    // separately, and not balance(b, s): that one would print 'Ulysses' twice, once for each of its stores, and with the books
+    // placed before the stores its balance 5 would be under 'South', the header of the only store of 'Emma'
+    FILTERS hasBalance(b), hasBalance(s)
+    ORDERS name(s), name(b)
+;
+
+xlsxBooksInStores 'Books in stores (XLSX)' ()  {
+    PRINT booksInStores XLSX;
+}
+
+EXTEND FORM books
+    PROPERTIES() DRAW b TOOLBAR xlsxBooksInStores
+;
+```
+
+All the books have the same [columns](../paradigm/Report_design.md#columns), and the cell of a store that has no balance of the book is empty:
+
+| Name | North | South |
+|---|---|---|
+| Emma | | 7 |
+| Ulysses | 5 | 2 |
