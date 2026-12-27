@@ -354,7 +354,7 @@ public class ReportDesignGenerator {
             String footerSID = reportField.sID + footerSuffix;
             Class footerClass = reportField.getExtraTypeClass(ReportFieldExtraType.FOOTER);
             JRDesignExpression footerExpr = ReportUtils.createExpression(ReportUtils.createFieldString(footerSID), footerClass);
-            footerField = ReportUtils.createTextField(style, footerExpr, toStretch);
+            footerField = ReportUtils.createTextField(style, footerExpr, false); // the band of the footers has a fixed height: a stretched one pushed the one under it out
             footerField.setHorizontalTextAlign(reportField.alignment);
             footerField.setBlankWhenNull(true);
             footerField.setPositionType(PositionTypeEnum.FLOAT);

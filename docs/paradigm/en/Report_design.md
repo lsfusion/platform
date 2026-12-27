@@ -31,7 +31,7 @@ For a property with a visibility condition (`SHOWIF`), the platform checks its v
 
 The platform creates a template for each report in the hierarchy and includes its properties and subreports. In a report without subreports, the last object group in the list supplies the detail rows. In a report with subreports, each subreport occupies a separate detail band. The platform creates a report group with its own header for each non-empty object group outside the detail rows and places that group’s properties in the header. If a property shown in [columns](#columns) has no column values when the document is built, the automatic design is created without it.
 
-The properties of a group that do not fit in the width of the page in one row are laid out in several rows, each an element group of the band. A cell with a text of several lines grows down, the other cells of its row grow with it, and the next rows move down.
+The properties of a group that do not fit in the width of the page in one row are laid out in several rows, each an element group of the band. A cell with a text of several lines grows down, the other cells of its row grow with it, and the next rows move down. The footers do not grow: a text that does not fit is cut.
 
 Each column of a property displayed in [columns](Form_structure.md#groupcolumns) has its own caption if the caption is defined [by another property](Interactive_view.md#property) or if the columns of the property alternate with the columns of other properties. Otherwise, the caption is printed once for all the columns of the property.
 

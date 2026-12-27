@@ -108,3 +108,21 @@ testPwGroups 'The next row of a group above its details is printed under a text 
     pdfToString(pwFile(), TRUE);
     pwAssertPrinted(pwLostCodes());
 }
+
+// the footers have no place to grow: a long one is cut, where it pushed the footer under it out
+
+FORM pwFooters 'Items'
+    OBJECTS i = PwItem, v = PwView
+    PROPERTIES(i) pwName
+    PROPERTIES(i, v) pwNote COLUMNS (v) FOOTER pwViewNote(v), pwCode COLUMNS (v) FOOTER pwViewCode(v)
+    FILTERS pwNumber(i), pwViewNumber(v)
+    ORDERS pwNumber(i), pwViewNumber(v)
+;
+
+testPwFooters 'A footer is printed under a long one' () {
+    pwSeed(2);
+
+    PRINT pwFooters PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    pwAssertPrinted(pwLostViewCodes());
+}
