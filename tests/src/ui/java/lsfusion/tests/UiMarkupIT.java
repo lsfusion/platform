@@ -24,7 +24,7 @@ import static org.junit.Assert.assertEquals;
 public class UiMarkupIT extends UiTest {
 
     private static final String IMAGE = "<img src=\"data:image/png,x\" onerror=\"window.uiMarkupRan=1\">";
-    private static final String VALUE = "<b>bold</b>" + IMAGE + "<img src=\"/uiMarkupImage.png\">";
+    private static final String VALUE = "<b>bold</b>" + IMAGE + "<img src=\"/uiMarkupImage.png\"><img src=\"//localhost./uiMarkupImage.png\">";
     private static final String NAME = "cherry <i>it</i> " + IMAGE + " tart";
 
     @Test

@@ -679,6 +679,6 @@ function sanitizeHtmlUrl(value, image) {
 
     let web = url.protocol === 'http:' || url.protocol === 'https:';
     if (image)
-        return (url.protocol === 'data:' && /^data:image\//i.test(url.href)) || (web && url.hostname !== location.hostname) ? value : null;
+        return (url.protocol === 'data:' && /^data:image\//i.test(url.href)) || (web && url.hostname.replace(/\.$/, '') !== location.hostname.replace(/\.$/, '')) ? value : null;
     return web || url.protocol === 'mailto:' || url.protocol === 'tel:' || url.protocol === 'sms:' ? value : null;
 }
