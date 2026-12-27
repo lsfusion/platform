@@ -668,6 +668,57 @@ public class McpToolsIT {
                 .put("moreFilters", new JSONArray().put(new JSONObject().put("modules", new JSONArray().put("McpFindElementsScope")).put("requiredModules", false).put("elementTypes", types))))));
     }
 
+    // the nearest to what `relatedElements` and `classes` give goes before the type and the name
+    @Test
+    public void theNearestGoesFirst() throws Exception {
+        // the last action calls the one between them, and that one calls the first
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearA[]",
+                "action McpFindElementsUses.mfuNearC[]",
+                "form McpFindElementsUses.mfuNearForm",
+                "action McpFindElementsUses.mfuNearB[]"), related("action:McpFindElementsUses.mfuNearA", "used"));
+        // the way back; what the action between them reads is no nearer than what it calls : the last one does not read it
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearB[]",
+                "action McpFindElementsUses.mfuNearC[]",
+                "property McpFindElementsUses.mfuNearRead[]",
+                "action McpFindElementsUses.mfuNearA[]"), related("action:McpFindElementsUses.mfuNearB", "uses", "property", "action"));
+
+        // what an action writes the value of another one to (TO), it changes itself, whatever that one changes too, the action
+        // calls itself, or the property is computed
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearTo[]",
+                "property McpFindElementsUses.mfuNearResult[]",
+                "action McpFindElementsUses.mfuNearValue[]"), related("action:McpFindElementsUses.mfuNearTo", "uses", "property", "action"));
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearToFirst[]",
+                "property McpFindElementsUses.mfuNearFirst[]",
+                "action McpFindElementsUses.mfuNearValue[]",
+                "property McpFindElementsUses.mfuNearOther[]",
+                "property McpFindElementsUses.mfuNearResult[]"), related("action:McpFindElementsUses.mfuNearToFirst", "uses", "property", "action"));
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearAgain[INTEGER]",
+                "property McpFindElementsUses.mfuNearOther[]",
+                "action McpFindElementsUses.mfuNearAgainValue[INTEGER]"), related("action:McpFindElementsUses.mfuNearAgain", "uses", "property", "action"));
+
+        // of the places several filters give an element, the first, with the steps of the same filter
+        JSONObject actions = new JSONObject().put("modules", new JSONArray().put("McpFindElementsUses")).put("elementTypes", new JSONArray().put("action"));
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearB[]",
+                "action McpFindElementsUses.mfuNearC[]",
+                "action McpFindElementsUses.mfuNearA[]"), names(find(actions.put("relatedElements", new JSONArray().put("action:mfuNearB")).put("relatedDirection", "uses")
+                .put("moreFilters", new JSONArray().put(new JSONObject().put("names", new JSONArray().put("^mfuNearA$")))))));
+
+        // the class itself, what takes it, then what takes the class it inherits
+        Assert.assertEquals(String.join("\n",
+                "class McpFindElementsUses.MfuNearChild",
+                "property McpFindElementsUses.mfuNearOwn[McpFindElementsUses.MfuNearChild]",
+                "form McpFindElementsUses.mfuNearChildren",
+                "class McpFindElementsUses.MfuNearParent",
+                "property McpFindElementsUses.mfuNearInherited[McpFindElementsUses.MfuNearParent]"), names(find(new JSONObject()
+                .put("classes", new JSONArray().put("McpFindElementsUses.MfuNearChild")).put("names", new JSONArray().put("mfuNear")))));
+    }
+
     // the statements that declare no element by a name - an event, a calculated event, a constraint, an index - are found
     // by their type, module and code, each with its text; no name is theirs
     @Test
@@ -701,43 +752,43 @@ public class McpToolsIT {
         JSONObject total = new JSONObject().put("relatedElements", new JSONArray().put("property:McpFindElements.mfeTotal")).put("names", new JSONArray().put("mfe"));
         // what the total is computed from, and the classes of them all
         Assert.assertEquals(String.join("\n",
-                "class McpFindElements.MfeLine",
+                "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
                 "class McpFindElements.MfeOrder",
-                "class McpFindElementsBase.MfeDocument",
                 "property McpFindElements.mfeOrder[McpFindElements.MfeLine]",
                 "property McpFindElements.mfeQuantity[McpFindElements.MfeLine]",
-                "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]"), names(find(total.put("relatedDirection", "uses"))));
+                "class McpFindElements.MfeLine",
+                "class McpFindElementsBase.MfeDocument"), names(find(total.put("relatedDirection", "uses"))));
         // what is computed from the total
-        Assert.assertEquals("property McpFindElements.mfeDescription[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+        Assert.assertEquals("property McpFindElements.mfeTotal[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
                 names(find(total.put("relatedDirection", "used"))));
 
         // what uses the number: the property computed from it, the action that changes it, the form that shows it, the
         // navigator's element of that form, the statements made of it
         JSONObject module = new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false);
         Assert.assertEquals(String.join("\n",
-                "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
                 "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
                 "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
                 "form McpFindElements.mfeOrders",
-                "navigatorElement McpFindElements.mfeOrders",
                 "event McpFindElements(51:1)",
                 "calculatedEvent McpFindElements(52:1)",
-                "index McpFindElements(55:1)"),
+                "index McpFindElements(55:1)",
+                "navigatorElement McpFindElements.mfeOrders"),
                 names(find(module.put("relatedElements", new JSONArray().put("property:McpFindElements.mfeNumber[McpFindElements.MfeOrder]")).put("relatedDirection", "used"))));
 
         // what the action uses: the property it changes and that property's group, the classes of them
         Assert.assertEquals(String.join("\n",
-                "class McpFindElements.MfeOrder",
-                "class McpFindElementsBase.MfeDocument",
-                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
                 "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
+                "class McpFindElements.MfeOrder",
+                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
+                "class McpFindElementsBase.MfeDocument",
                 "group McpFindElements.mfeGroup"),
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("action:McpFindElements.mfePost")).put("relatedDirection", "uses").put("names", new JSONArray().put("mfe")))));
 
         // both, unless told: the class's parent and its child; the properties of a constraint, given by where it is
-        Assert.assertEquals("class McpFindElements.MfeOrder\nclass McpFindElementsBase.MfeDocument",
+        Assert.assertEquals("class McpFindElementsBase.MfeDocument\nclass McpFindElements.MfeOrder",
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("class:McpFindElementsBase.MfeDocument")).put("elementTypes", new JSONArray().put("class")).put("names", new JSONArray().put("Mfe")))));
-        Assert.assertEquals("property McpFindElements.mfeOrder[McpFindElements.MfeLine]\nproperty McpFindElements.mfeQuantity[McpFindElements.MfeLine]\nproperty McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
+        Assert.assertEquals("property McpFindElements.mfeTotal[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeOrder[McpFindElements.MfeLine]\nproperty McpFindElements.mfeQuantity[McpFindElements.MfeLine]",
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("McpFindElements(53:1)")).put("relatedDirection", "uses").put("elementTypes", new JSONArray().put("property")))));
 
         // the properties the options of an element name are used by it as well: of a form's column and group of objects,
@@ -799,16 +850,16 @@ public class McpToolsIT {
     public void theElementsThatTakeAnObjectOfAClassAreFound() throws Exception {
         Assert.assertEquals(String.join("\n",
                 "class McpFindElements.MfeOrder",
-                "class McpFindElementsBase.MfeDocument",
                 "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
                 "property McpFindElements.mfeGenerated[McpFindElements.MfeOrder]",
                 "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]",
                 "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]",
-                "property McpFindElementsBase.mfeTitle[McpFindElementsBase.MfeDocument]",
                 "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
-                "action McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
                 "form McpFindElements.mfeOrders",
-                "table McpFindElements.mfeOrder"),
+                "table McpFindElements.mfeOrder",
+                "class McpFindElementsBase.MfeDocument",
+                "property McpFindElementsBase.mfeTitle[McpFindElementsBase.MfeDocument]",
+                "action McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]"),
                 names(find(new JSONObject().put("names", new JSONArray().put("mfe")).put("classes", new JSONArray().put("MfeOrder")))));
         // an object of the parent is none of its child's
         Assert.assertEquals("class McpFindElementsBase.MfeDocument\nproperty McpFindElementsBase.mfeTitle[McpFindElementsBase.MfeDocument]\naction McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
@@ -1233,8 +1284,8 @@ public class McpToolsIT {
     @Test
     public void aPropertyUsesTheActionsOfItsOwnEvents() throws Exception {
         String flag = "property McpFindElementsUses.mfuOwnFlag[McpFindElementsUses.MfuOrder]", own = "property McpFindElementsUses.mfuOwn[McpFindElementsUses.MfuOrder]";
-        Assert.assertEquals(own + "\n" + flag + "\nproperty McpFindElementsUses.mfuOwnNumber[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
-                        + "action McpFindElementsUses.mfuOwnEdit[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnGroup[McpFindElementsUses.MfuOrder]",
+        Assert.assertEquals(own + "\nproperty McpFindElementsUses.mfuOwnNumber[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnChange[McpFindElementsUses.MfuOrder]\n"
+                        + "action McpFindElementsUses.mfuOwnEdit[McpFindElementsUses.MfuOrder]\naction McpFindElementsUses.mfuOwnGroup[McpFindElementsUses.MfuOrder]\n" + flag,
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("property:mfuOwn")).put("relatedDirection", "uses").put("names", new JSONArray().put("mfuOwn")))));
         Assert.assertEquals(own, related("action:mfuOwnChange", "used", "property"));
         // and through the action what the action uses
@@ -1245,7 +1296,7 @@ public class McpToolsIT {
     // like -, the number of the rows of a group of its objects, the actions it runs when it is applied and closed
     @Test
     public void aFormDoesNotUseWhatEveryFormHas() throws Exception {
-        Assert.assertEquals("property McpFindElementsUses.mfuTitle[McpFindElementsUses.MfuOrder]\nform McpFindElementsUses.mfuOrders",
+        Assert.assertEquals("form McpFindElementsUses.mfuOrders\nproperty McpFindElementsUses.mfuTitle[McpFindElementsUses.MfuOrder]",
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("form:McpFindElementsUses.mfuOrders")).put("relatedDirection", "uses")
                         .put("elementTypes", new JSONArray().put("property").put("action").put("form")))));
         Assert.assertEquals("", related("action:System.formApply", "used", "form"));
@@ -1258,10 +1309,10 @@ public class McpToolsIT {
     // names no group. A parent and a group the code names are
     @Test
     public void whatAnElementHasByDefaultIsNotUsed() throws Exception {
-        Assert.assertEquals("class McpFindElementsUses.MfuOrder\nproperty McpFindElementsUses.mfuNumber[McpFindElementsUses.MfuOrder]", uses("property:McpFindElementsUses.mfuNumber"));
+        Assert.assertEquals("property McpFindElementsUses.mfuNumber[McpFindElementsUses.MfuOrder]\nclass McpFindElementsUses.MfuOrder", uses("property:McpFindElementsUses.mfuNumber"));
         Assert.assertEquals("class McpFindElementsUses.MfuState", uses("class:McpFindElementsUses.MfuState"));
         Assert.assertEquals("group McpFindElements.mfeGroup", uses("group:McpFindElements.mfeGroup"));
-        Assert.assertEquals("class McpFindElements.MfeOrder\nclass McpFindElementsBase.MfeDocument\nproperty McpFindElements.mfeNumber[McpFindElements.MfeOrder]\ngroup McpFindElements.mfeGroup",
+        Assert.assertEquals("property McpFindElements.mfeNumber[McpFindElements.MfeOrder]\nclass McpFindElements.MfeOrder\ngroup McpFindElements.mfeGroup\nclass McpFindElementsBase.MfeDocument",
                 uses("property:McpFindElements.mfeNumber"));
     }
 
@@ -1275,9 +1326,8 @@ public class McpToolsIT {
     // where an element that names no folder is put, is no use
     @Test
     public void aNavigatorElementUsesTheFolderItIsIn() throws Exception {
-        String folderAndForm = "navigatorElement McpFindElementsUses.mfuFolder\nnavigatorElement McpFindElementsUses.mfuOrders";
-        Assert.assertEquals(folderAndForm, related("navigatorElement:McpFindElementsUses.mfuOrders", "uses", "navigatorElement"));
-        Assert.assertEquals(folderAndForm, related("navigatorElement:McpFindElementsUses.mfuFolder", "used", "navigatorElement"));
+        Assert.assertEquals("navigatorElement McpFindElementsUses.mfuOrders\nnavigatorElement McpFindElementsUses.mfuFolder", related("navigatorElement:McpFindElementsUses.mfuOrders", "uses", "navigatorElement"));
+        Assert.assertEquals("navigatorElement McpFindElementsUses.mfuFolder\nnavigatorElement McpFindElementsUses.mfuOrders", related("navigatorElement:McpFindElementsUses.mfuFolder", "used", "navigatorElement"));
         Assert.assertEquals("navigatorElement McpFindElementsUses.mfuOrders", related("form:McpFindElementsUses.mfuOrders", "used", "navigatorElement"));
         // of the whole logic
         Assert.assertEquals("navigatorElement McpFindElementsUses.mfuFolder", names(find(new JSONObject().put("relatedElements", new JSONArray().put("navigatorElement:McpFindElementsUses.mfuFolder"))
@@ -1302,7 +1352,7 @@ public class McpToolsIT {
     // case, there and in `elementTypes`
     @Test
     public void anElementIsGivenByItsOwnNameAndByAPlaceInItsStatement() throws Exception {
-        String total = "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeTotal[McpFindElements.MfeOrder]";
+        String total = "property McpFindElements.mfeTotal[McpFindElements.MfeOrder]\nproperty McpFindElements.mfeDescription[McpFindElements.MfeOrder]";
         JSONObject used = new JSONObject().put("relatedDirection", "used").put("names", new JSONArray().put("mfe"));
         Assert.assertEquals(total, names(find(used.put("relatedElements", new JSONArray().put("property:mfeTotal")))));
         Assert.assertEquals(total, names(find(used.put("relatedElements", new JSONArray().put("Property:mfeTotal[McpFindElements.MfeOrder]")))));
@@ -1371,7 +1421,7 @@ public class McpToolsIT {
         Assert.assertEquals(round, related("action:McpFindElementsUses.mfuNewRound", "uses", "class"));
         Assert.assertEquals(round, related("action:McpFindElementsUses.mfuAddRound", "uses", "class"));
         // the round one of its parameter, the square one it makes of it
-        Assert.assertEquals("class McpFindElementsUses.MfuRound\nclass McpFindElementsUses.MfuShape\nclass McpFindElementsUses.MfuSquare", related("action:McpFindElementsUses.mfuSquare", "uses", "class"));
+        Assert.assertEquals("class McpFindElementsUses.MfuRound\nclass McpFindElementsUses.MfuSquare\nclass McpFindElementsUses.MfuShape", related("action:McpFindElementsUses.mfuSquare", "uses", "class"));
         Assert.assertEquals("property McpFindElementsUses.mfuIsRound[System.Object]\naction McpFindElementsUses.mfuAddRound[]\naction McpFindElementsUses.mfuNewRound[]\naction McpFindElementsUses.mfuSquare[McpFindElementsUses.MfuRound]",
                 related("class:McpFindElementsUses.MfuRound", "used", "property", "action"));
     }

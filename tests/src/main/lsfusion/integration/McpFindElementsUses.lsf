@@ -138,3 +138,29 @@ mfuTaskChecked = DATA INTEGER (MfuTaskOption);
 mfuTaskAfter = DATA INTEGER (MfuTaskOption);
 CONSTRAINT mfuTaskHours(MfuTask t) < 0 CHECKED BY mfuTaskChecked[MfuTaskOption] MESSAGE 'The hours of a task are negative';
 WHEN AFTER mfuTaskAfter[MfuTaskOption] SET(mfuTaskHours(MfuTask t)) DO mfuTaskDone(t) <- TRUE;
+
+// the nearest go first: an action, what calls it, what calls that; a class and the class it inherits
+mfuNearRead = DATA INTEGER ();
+mfuNearA () { }
+mfuNearC () { IF mfuNearRead() + 1 > 5 THEN mfuNearA(); }
+mfuNearB () { mfuNearC(); }
+FORM mfuNearForm 'Near'
+    PROPERTIES() mfuNearA
+;
+mfuNearResult = DATA LOCAL INTEGER ();
+mfuNearOther = DATA LOCAL INTEGER ();
+mfuNearFirst = OVERRIDE mfuNearResult(), mfuNearOther();
+mfuNearValue () { mfuNearResult() <- 0; RETURN 1; }
+mfuNearTo () { mfuNearValue() TO mfuNearResult; }
+mfuNearToFirst () { mfuNearValue() TO mfuNearFirst; }
+mfuNearAgain ABSTRACT LIST (INTEGER);
+mfuNearAgainValue (INTEGER n) { IF n > 0 THEN mfuNearAgain(n - 1); RETURN 1; }
+mfuNearAgain (INTEGER n) + { mfuNearAgainValue(n) TO mfuNearOther; }
+CLASS MfuNearParent 'Parent';
+CLASS MfuNearChild 'Child' : MfuNearParent;
+mfuNearInherited = DATA INTEGER (MfuNearParent);
+mfuNearOwn = DATA INTEGER (MfuNearChild);
+FORM mfuNearChildren 'Children'
+    OBJECTS c = MfuNearChild
+    PROPERTIES(c) mfuNearOwn
+;

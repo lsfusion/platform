@@ -62,7 +62,7 @@ public class NewThreadAction extends AroundAspectAction {
         this.resultTarget = resultTarget;
     }
 
-    ResultTarget getResultTarget() {
+    public ResultTarget getResultTarget() {
         return resultTarget;
     }
 

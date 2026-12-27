@@ -28,6 +28,8 @@ import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.change.AddObjectAction;
 import lsfusion.server.logics.action.change.ChangeClassAction;
 import lsfusion.server.logics.action.flow.ForAction;
+import lsfusion.server.logics.action.flow.JoinAction;
+import lsfusion.server.logics.action.flow.NewThreadAction;
 import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.action.session.changed.OldProperty;
 import lsfusion.server.logics.classes.ValueClass;
@@ -42,6 +44,7 @@ import lsfusion.server.logics.form.interactive.action.expand.ExpandCollapseGroup
 import lsfusion.server.logics.form.interactive.action.focus.ActivateAction;
 import lsfusion.server.logics.form.interactive.action.focus.FocusAction;
 import lsfusion.server.logics.form.interactive.action.focus.IsActiveFormAction;
+import lsfusion.server.logics.form.interactive.action.input.InputAction;
 import lsfusion.server.logics.form.interactive.action.lifecycle.CloseFormAction;
 import lsfusion.server.logics.form.interactive.action.seek.SeekGroupObjectAction;
 import lsfusion.server.logics.form.interactive.action.seek.SeekObjectAction;
@@ -71,6 +74,7 @@ import lsfusion.server.logics.navigator.window.AbstractWindow;
 import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.classes.IsClassProperty;
 import lsfusion.server.logics.property.classes.infer.ClassType;
+import lsfusion.server.logics.property.classes.user.ObjectClassProperty;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.logics.property.value.ValueProperty;
 import lsfusion.server.physics.dev.debug.DebugInfo;
@@ -232,8 +236,8 @@ abstract class MCPElement<T> {
         return mUses.immutable();
     }
 
-    // ... a property - what it is computed from; an action - what it reads, changes, calls and opens, itself and what it
-    // calls, which compiles it as its first run does
+    // ... a property - what it is computed from; an action - what it reads, changes, calls and opens itself : what the
+    // actions it calls use is reached through them
     static ImSet<Object> getUses(ActionOrProperty<?> actionOrProperty) {
         MSet<Object> mUses = SetFact.mSet();
         if (actionOrProperty instanceof Property) {
@@ -253,13 +257,18 @@ abstract class MCPElement<T> {
             mUses.addAll(action.getDependActions());
             for (ActionMapImplement<?, ?> aspect : BaseUtils.<ActionMapImplement<?, ?>>mergeIterables(action.getBeforeAspects(), action.getAfterAspects()))
                 mUses.add(aspect.action);
-            mUses.addAll(action.getUsedProps());
+            mUses.addAll(action.getDependProps());
             // an action that changes the class of objects - NEW, DELETE, CHANGECLASS - changes the properties that tell
             // their class, of every class an object of it can be of : the class it names is counted below, the others
             // are none of its code
-            for (Property<?> changed : action.getChangeProps())
-                if (!(changed instanceof IsClassProperty))
-                    mUses.add(changed);
+            // An action that has others in it changes what they change, and is asked only for the property it writes their
+            // value to; INPUT has those of its options, and does not count what they change
+            if (action.getDependActions().isEmpty() || action instanceof InputAction) {
+                for (Property<?> changed : action.getChangeProps())
+                    if (!(changed instanceof IsClassProperty || changed instanceof ObjectClassProperty))
+                        mUses.add(changed);
+            }
+            addUse(mUses, getResultProperty(action));
             // the form it opens, the one its code names; of a class - of its objects' dialog, of their editing - the one
             // the code sets for the class : the form of the class an object is of is found when the action runs
             if (action instanceof FormAction) {
@@ -285,6 +294,15 @@ abstract class MCPElement<T> {
                 mUses.add(((ChangeClassAction<?, ?>) action).valueClass);
         }
         return mUses.immutable();
+    }
+
+    // the property an action writes the value of the action it calls to (TO)
+    private static Property<?> getResultProperty(Action<?> action) {
+        if (action instanceof JoinAction && ((JoinAction<?>) action).result != null)
+            return ((JoinAction<?>) action).result.property;
+        if (action instanceof NewThreadAction && ((NewThreadAction) action).getResultTarget() != null)
+            return ((NewThreadAction) action).getResultTarget().toProp.property;
+        return null;
     }
 
     // the part of a form an action works with : the group of objects it seeks - or the one of the object it seeks -,

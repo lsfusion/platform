@@ -21,6 +21,7 @@ import lsfusion.server.logics.classes.user.ConcreteCustomClass;
 import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 import lsfusion.server.logics.classes.user.set.ResolveOrObjectClassSet;
+import lsfusion.server.logics.classes.user.set.ResolveUpClassSet;
 import lsfusion.server.physics.admin.files.ClasspathFileTools;
 import lsfusion.server.physics.admin.files.JsonToolArgs;
 import lsfusion.server.physics.dev.debug.DebugInfo;
@@ -240,6 +241,7 @@ class MCPFindElements {
         private final ImSet<String> givenModules;
         private final FunctionSet<String> modules; // of what the answer shows : these, and unless it says otherwise what they require; all, if none is given
         private final ImList<CustomClass> classes;
+        private final ImMap<CustomClass, Integer> classSteps; // they and the classes they inherit, with the steps up to each
         private final ImSet<Object> seeds; // what the elements `relatedElements` gives are for the logics; none - no such part
         private final Direction relatedDirection;
 
@@ -291,6 +293,7 @@ class MCPFindElements {
                             : "no class `" + className + "`"));
             }
             classes = mClasses.immutableList();
+            classSteps = elements.walk(classes, CustomClass::getParentsIt);
 
             MSet<Object> mSeeds = SetFact.mSet();
             for (String related : JsonToolArgs.getStrings(args, RELATED_ELEMENTS)) {
@@ -344,23 +347,20 @@ class MCPFindElements {
             };
         }
 
-        // the elements it holds for : those the other parts hold for, and of them - what `relatedElements` asks for
-        private ImList<MCPElement<?>> find(ImList<MCPElement<?>> elements) {
-            ImList<MCPElement<?>> found = elements.filterList(this::matches);
+        // the elements it holds for - those the other parts hold for, and of them what `relatedElements` asks for -, each
+        // with how far it is from what the filter gives : the steps to it from `relatedElements` and from `classes`
+        private ImMap<MCPElement<?>, Integer> find(ImList<MCPElement<?>> elements) {
+            ImSet<MCPElement<?>> found = elements.filterList(this::matches).getCol().toSet();
             if (seeds.isEmpty())
-                return found;
+                return found.mapValues((MCPElement<?> element) -> getClassSteps(element));
 
-            MSet<Object> mRelatedObjects = SetFact.mSet();
-            if (relatedDirection != Direction.USED)
-                mRelatedObjects.addAll(getAllUses(seeds));
-            if (relatedDirection != Direction.USES)
-                mRelatedObjects.addAll(getUsing(seeds));
-            ImSet<Object> relatedObjects = mRelatedObjects.immutable();
-            return found.filterList(element -> relatedObjects.contains(element.object));
+            ImMap<Object, Integer> related = relatedDirection == Direction.USES ? getAllUses(seeds) : relatedDirection == Direction.USED ? getUsing(seeds)
+                    : getAllUses(seeds).merge(getUsing(seeds), BaseUtils.addMinInt());
+            return found.filterFn(element -> related.containsKey(element.object)).mapValues((MCPElement<?> element) -> getClassSteps(element) + related.get(element.object));
         }
 
         private boolean matches(MCPElement<?> element) {
-            return types.contains(element.type) && isNamed(element) && isCaptioned(element) && takes(element) && isShown(element);
+            return types.contains(element.type) && isNamed(element) && isCaptioned(element) && getClassSteps(element) != null && isShown(element);
         }
 
         private boolean isNamed(MCPElement<?> element) {
@@ -408,28 +408,35 @@ class MCPFindElements {
             return contains.isEmpty() || code != null && contains.containsFn(filter -> filter.test(code));
         }
 
-        // whether an object of a class of `classes` is one of the element's
-        private boolean takes(MCPElement<?> element) {
+        // the steps up from a class of `classes` to the closest of the classes the element is declared for, an object of
+        // which it takes; null - it takes an object of none
+        private Integer getClassSteps(MCPElement<?> element) {
             if (classes.isEmpty())
-                return true;
+                return 0;
+            Integer steps = null;
             for (ResolveClassSet elementClass : element.getClasses())
-                if (elementClass != null)
-                    for (CustomClass cls : classes)
-                        if (MCPFindElements.takes(elementClass, cls))
-                            return true;
-            return false;
+                steps = min(steps, getClassSteps(elementClass));
+            return steps;
+        }
+
+        // by the hierarchy, as a signature is asked when a name is resolved - not by the objects there can be, or an
+        // abstract class with one child would be that child. A concrete class that a set lists is without its children
+        private Integer getClassSteps(ResolveClassSet elementClass) {
+            if (elementClass instanceof ResolveOrObjectClassSet) {
+                ResolveOrObjectClassSet orClass = (ResolveOrObjectClassSet) elementClass;
+                return classes.containsFn(cls -> cls instanceof ConcreteCustomClass && orClass.set.contains((ConcreteCustomClass) cls)) ? (Integer) 0 : getClassSteps(orClass.up);
+            }
+            Integer steps = null;
+            if (elementClass instanceof ResolveUpClassSet)
+                for (CustomClass cls : ((ResolveUpClassSet) elementClass).getCommonClasses())
+                    steps = min(steps, classSteps.get(cls));
+            return steps;
         }
     }
 
-    // by the hierarchy, as a signature is asked when a name is resolved - not by the objects there can be, or an abstract
-    // class with one child would be that child. A set that also lists concrete classes answers no containsAll : its
-    // parts are asked, as ResolveUpClassSet.containsAll asks them
-    private static boolean takes(ResolveClassSet elementClass, CustomClass cls) {
-        if (elementClass instanceof ResolveOrObjectClassSet) {
-            ResolveOrObjectClassSet orClass = (ResolveOrObjectClassSet) elementClass;
-            return orClass.up.has(cls) || cls instanceof ConcreteCustomClass && orClass.set.contains((ConcreteCustomClass) cls);
-        }
-        return elementClass.containsAll(cls.getResolveSet(), false);
+    // of the steps by two ways, null - there is no such way
+    private static Integer min(Integer steps1, Integer steps2) {
+        return steps1 == null ? steps2 : steps2 == null ? steps1 : (Integer) Math.min(steps1, steps2);
     }
 
     // the search is to be done by then : a regex that backtracks without end is stopped, as a search of the files is,
@@ -477,32 +484,42 @@ class MCPFindElements {
     private JSONObject find() {
         // a found element with the modules of what is shown of it : those of the filters that hold for it
         MAddMap<MCPElement<?>, FunctionSet<String>> shown = MapFact.mAddMap(MapFact.override());
-        MAddMap<MCPElement<?>, Integer> places = MapFact.mAddMap(BaseUtils.addMinInt());
-        for (Filter filter : filters)
-            for (MCPElement<?> element : filter.find(elements.list)) {
+        // ... and where it goes, by the filter that gives it the first place, then the fewest steps
+        MAddMap<MCPElement<?>, Integer> places = MapFact.mAddMap(MapFact.override());
+        MAddMap<MCPElement<?>, Integer> steps = MapFact.mAddMap(MapFact.override());
+        for (Filter filter : filters) {
+            ImMap<MCPElement<?>, Integer> found = filter.find(elements.list);
+            for (int i = 0, size = found.size(); i < size; i++) {
+                MCPElement<?> element = found.getKey(i);
                 FunctionSet<String> modules = shown.get(element);
                 shown.add(element, modules != null ? BaseUtils.merge(modules, filter.modules) : filter.modules);
-                places.add(element, filter.getPlace(element));
+                int place = filter.getPlace(element), elementSteps = found.getValue(i);
+                if (modules == null || place < places.get(element) || place == places.get(element) && elementSteps < steps.get(element)) {
+                    places.add(element, place);
+                    steps.add(element, elementSteps);
+                }
             }
+        }
 
-        // what the call names first; by type, then by name; the statements that declare none stay as the modules have them
+        // what the call names first, then the nearest to what it gives; by type, then by name; the statements that declare
+        // none stay as the modules have them
         return getAnswer(elements.list.filterList(shown::containsKey).getCol().sort(
-                Comparator.<MCPElement<?>>comparingInt(places::get).thenComparing(element -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
+                Comparator.<MCPElement<?>>comparingInt(places::get).thenComparing(steps::get).thenComparing(element -> element.type).thenComparing(MCPElement::getCanonicalName, Comparator.nullsFirst(Comparator.naturalOrder()))), shown);
     }
 
     // everything the objects use, themselves and through what they use; the objects are among it
-    private ImSet<Object> getAllUses(ImSet<Object> objects) {
-        return MCPElements.walk(objects, object -> {
+    private ImMap<Object, Integer> getAllUses(ImSet<Object> objects) {
+        return elements.walk(objects, object -> {
             ImSet<Object> uses = elements.getUses(object);
-            checkDeadline(); // after : what an action uses is read through its compile, which is not interrupted
+            checkDeadline(); // after : what an action changes is read through its compile, which is not interrupted
             return uses;
         });
     }
 
     // what uses one of the seeds, itself or through what it uses; the seeds are among it
-    private ImSet<Object> getUsing(ImSet<Object> seeds) {
+    private ImMap<Object, Integer> getUsing(ImSet<Object> seeds) {
         ImMap<Object, ImList<Object>> usedBy = elements.getUsedBy();
-        return MCPElements.walk(seeds, use -> {
+        return elements.walk(seeds, use -> {
             checkDeadline();
             ImList<Object> using = usedBy.get(use);
             return using != null ? using : ListFact.<Object>EMPTY();

@@ -9,7 +9,6 @@ import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MExclMap;
 import lsfusion.base.col.interfaces.mutable.MList;
-import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.base.col.interfaces.mutable.add.MAddMap;
 import lsfusion.server.base.caches.IdentityStrongLazy;
@@ -134,7 +133,7 @@ class MCPElements {
     @IdentityStrongLazy // a long computation over the whole logics : once, by one call at a time
     ImMap<Object, ImList<Object>> getUsedBy() {
         MExclMap<Object, MList<Object>> mUsedBy = MapFact.mExclMap();
-        walk(list.mapListValues((MCPElement<?> element) -> element.object), object -> {
+        this.<Object>walk(list.mapListValues((MCPElement<?> element) -> element.object), object -> {
             ImSet<Object> uses = getUses(object);
             for (Object use : uses) {
                 MList<Object> mUsing = mUsedBy.get(use);
@@ -149,18 +148,31 @@ class MCPElements {
         return mUsedBy.immutable().mapValues((MList<Object> mUsing) -> mUsing.immutableList());
     }
 
-    // the objects, and all that is reached from them by the links : each object is asked for its links once, so a
-    // cycle of them ends
-    static ImSet<Object> walk(Iterable<Object> objects, Function<Object, Iterable<Object>> links) {
-        MSet<Object> mWalked = SetFact.mSet();
-        Deque<Object> left = new ArrayDeque<>();
-        for (Object object : objects)
-            if (!mWalked.add(object))
+    // the objects, and all that is reached from them by the links, each with the least number of steps to it : a step is a
+    // link to an element, one to what stands between the elements is none. What is reached without a step goes before what
+    // waits, so an object is first met by its shortest way; each is asked for its links once, so a cycle of them ends
+    <T> ImMap<T, Integer> walk(Iterable<T> objects, Function<T, Iterable<T>> links) {
+        MExclMap<T, Integer> mSteps = MapFact.mExclMap();
+        Deque<T> left = new ArrayDeque<>();
+        for (T object : objects)
+            if (mSteps.get(object) == null) {
+                mSteps.exclAdd(object, 0);
                 left.add(object);
-        while (!left.isEmpty())
-            for (Object linked : links.apply(left.remove()))
-                if (!mWalked.add(linked))
-                    left.add(linked);
-        return mWalked.immutable();
+            }
+        while (!left.isEmpty()) {
+            T object = left.remove();
+            int steps = mSteps.get(object);
+            for (T linked : links.apply(object))
+                if (mSteps.get(linked) == null) {
+                    if (objectElements.containsKey(linked)) {
+                        mSteps.exclAdd(linked, steps + 1);
+                        left.addLast(linked);
+                    } else {
+                        mSteps.exclAdd(linked, steps);
+                        left.addFirst(linked);
+                    }
+                }
+        }
+        return mSteps.immutable();
     }
 }

@@ -34,7 +34,7 @@ public class JoinAction<T extends PropertyInterface> extends KeepContextAction {
 
     public final ActionImplement<T, PropertyInterfaceImplement<PropertyInterface>> action; // action + mapping на calculate
 
-    protected LP<?> result;
+    public final LP<?> result; // what the value the action returns is written to
 
     public <I extends PropertyInterface> JoinAction(LocalizedString caption, ImOrderSet<I> listInterfaces, ActionImplement<T, PropertyInterfaceImplement<I>> implement) {
         this(caption, listInterfaces, implement, null);
