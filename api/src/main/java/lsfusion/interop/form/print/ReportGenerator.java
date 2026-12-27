@@ -744,6 +744,8 @@ public class ReportGenerator {
             boolean first = true;
             int minX = 0, minY = 0 , maxX = 0, maxY = 0;
             for (JRDesignElement field : elementsInGroup.get(element.getKey())) {
+                if (field.getElementGroup() != element.getElementGroup()) // e.g. another row of the automatic design
+                    continue;
                 if (first) {
                     minX = field.getX(); minY = field.getY();
                     maxX = field.getX() + field.getWidth(); maxY = field.getY() + field.getHeight();

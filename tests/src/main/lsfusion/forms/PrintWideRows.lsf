@@ -126,3 +126,24 @@ testPwFooters 'A footer is printed under a long one' () {
     pdfToString(pwFile(), TRUE);
     pwAssertPrinted(pwLostViewCodes());
 }
+
+// alternating columns that take two rows are laid out in each by the place they have there: the ones of the first row were
+// laid over the name of the item
+
+FORM pwAlternating 'Items'
+    OBJECTS i = PwItem, v = PwView
+    PROPERTIES(i) pwName FOOTER 'total'
+    PROPERTIES(i, v) COLUMNS 'view' (v) pwNote FOOTER pwViewName(v), pwCode
+    FILTERS pwNumber(i), pwViewNumber(v)
+    ORDERS pwNumber(i), pwViewNumber(v)
+;
+
+testPwAlternating 'Alternating columns in two rows are printed beside the other properties of each' () {
+    pwSeed(2);
+
+    PRINT pwAlternating PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    assertTrue(resultString() LIKE '%item1 text text%' AND resultString() LIKE '%item2 text text%', 'the items are printed as ' + resultString());
+    assertTrue(resultString() LIKE '%total v1 v2%', 'the footers are printed as ' + resultString());
+    pwAssertPrinted(pwLostCodes());
+}
