@@ -565,7 +565,7 @@ through `/exec` and run any script through `/eval` and `/eval/action`; at `0` su
 with `Api is disabled. It can be enabled by using setting enableAPI > 0.` What stays allowed at `0`:
 
 - an action annotated `@@api` - for an authenticated user, as `1` used to allow it;
-- an action annotated `@@noauth`, and a request with a valid signature, as before;
+- an action annotated `@@noauth`, and a request with a valid signature;
 - any call of a user who can run code in the interpreter - has access to the `System.interpreter`
   navigator form, the `View` and `Change` statuses of its `executeScript` action and the UI
   (`enableUI` is not `0`) - since that user can already execute any code through the interpreter.
@@ -578,6 +578,20 @@ The quickest way back is `settings.enableAPI=1` globally (in `lsfusion.propertie
 `conf/settings.properties` or `-Dsettings.enableAPI=1`), which restores the 6.x behaviour - and with
 it the arbitrary code execution over HTTP for every authenticated user, see
 [Authentication](docs/paradigm/en/Access_from_an_external_system.md#authentication).
+
+### Signed addresses have to be made again
+
+The signature of an address made by `EXTERNAL LSF` with an empty connection string covers the text of the address.
+What an upgrading application can notice:
+
+- an address made in 6.x, a link of the "Share" button of a form included, is no longer let in by its signature: it is
+  a request like any other, for which `enableAPI` and the rights of its user decide. Make such addresses again;
+- a signed address is executed with the values of `PARAMS` only. Parameters added after the signature or sent in the
+  body are not passed to the action, and `System.params` and `System.fileParams` get only the values of `PARAMS`; an
+  application that adds parameters itself has to pass them in `PARAMS`. `System.query` and `System.body` still have
+  the whole query and body;
+- the parameters before `signature` have to stay as they were made: with one of them added, changed or moved, the
+  signature does not match.
 
 ### A multipart `/eval` request no longer binds its `script` part to a parameter
 

@@ -8,9 +8,13 @@ import lsfusion.interop.action.ControllerExceptionClientAction;
 import lsfusion.interop.action.ControllerResultClientAction;
 import lsfusion.interop.action.MessageClientAction;
 import lsfusion.interop.action.ServerResponse;
+import lsfusion.interop.base.exception.AuthenticationException;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
+import lsfusion.interop.connection.ComputerInfo;
+import lsfusion.interop.connection.ConnectionInfo;
+import lsfusion.interop.connection.UserInfo;
 import lsfusion.interop.connection.authentication.OAuth2Authentication;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
@@ -20,6 +24,8 @@ import lsfusion.interop.navigator.PushMessage;
 import lsfusion.interop.navigator.remote.ClientCallBackInterface;
 import lsfusion.interop.navigator.remote.RemoteNavigatorInterface;
 import lsfusion.interop.session.ExternalRequest;
+import lsfusion.interop.session.ExternalResponse;
+import lsfusion.interop.session.ResultExternalResponse;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Assert;
@@ -27,6 +33,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import javax.swing.JOptionPane;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -43,8 +50,8 @@ import java.util.concurrent.FutureTask;
  *  (enableAPI=0, the default): what is called before a login is opened by @@noauth, what a logged in user calls by
  *  @@api. A call the API refused would fail here, where the web client takes a refusal of some of them for an empty
  *  answer. Also the first login of an OAuth provider's user while registration is switched off, whom the
- *  navigator's settings give the web agent's token, how a navigator runs an action a client names, and the threads a
- *  client runs. */
+ *  navigator's settings give the web agent's token, how a navigator runs an action a client names, the threads a client
+ *  runs, and the addresses the platform signs, which are let in with no login. */
 public class ExternalApiDisabledIT {
 
     private static int httpPort, rmiPort;
@@ -427,6 +434,107 @@ public class ExternalApiDisabledIT {
     // the message a navigator refuses a call of an element, or of a notification, with
     private static String refusal(RemoteNavigatorInterface navigator, long requestIndex, String name, int type) {
         return Assert.assertThrows(RemoteInternalException.class, () -> navigator.executeNavigatorAction(requestIndex, -1, name, type, null)).getMessage();
+    }
+
+    // an address the platform signs, of an action or of a script, is let in with no login for the values it gives as p, and
+    // runs with them alone : what is put after the signature is ignored, and nothing can be put before it
+    @Test
+    public void aSignedAddressIsLetInForItsValues() throws Exception {
+        for (String link : new String[]{"hslLinkRun", "hslLinkScript", "hslLinkScriptAction"}) {
+            String address = noauth("HttpSignedLink." + link + "&p=1&p=2", "");
+            assertAnswer("1;2", address);
+            assertClosed(address.replace("p=2", "p=3"));
+            assertAnswer("1;2", address + "&second=3");
+            assertAnswer("1;2", address + "&p=3");
+            assertClosed(address.replace("&signature=", "&second=3&signature="));
+            assertClosed(address.replace("&signature=", "&p=3&signature="));
+        }
+    }
+
+    // a value is let in as it was given, whatever is encoded in it, and a body adds nothing to the values
+    @Test
+    public void aSignedAddressKeepsItsValuesAsGiven() throws Exception {
+        String address = noauth("HttpSignedLink.hslLinkRun&p=%D0%B0+%26signature%3D1&p=%2B%25", "");
+        assertAnswer("а &signature=1;+%", address);
+        HttpResponse<String> response = TestServer.post(httpPort, address, "body", "text/plain");
+        Assert.assertEquals(response.body(), 200, response.statusCode());
+        Assert.assertEquals("а &signature=1;+%", response.body());
+    }
+
+    // a client or a proxy may encode the values in another way : the address is still let in, for the same values
+    @Test
+    public void aSignedAddressIsLetInEncodedInAnotherWay() throws Exception {
+        String address = noauth("HttpSignedLink.hslLinkRun&p=a+%7E*&p=%241%2C%2F", "");
+        assertAnswer("a ~*;$1,/", address);
+        String[][] encodings = {{"+", "%20"}, {"%7E", "~"}, {"*", "%2A"}, {"%24", "$"}, {"%2C", ","}, {"%2F", "%2f"}};
+        for (String[] encoding : encodings) {
+            Assert.assertTrue(address, address.contains(encoding[0]));
+            address = address.replace(encoding[0], encoding[1]);
+            assertAnswer("a ~*;$1,/", address);
+        }
+        assertClosed(address.replace("$1", "$2"));
+        assertClosed(address.replace("$1,", "$1%252C"));
+    }
+
+    // a client of the server itself names the action or the script, and gives the parameters, apart from the address : the
+    // signature lets in those of the address only
+    @Test
+    public void aSignedAddressIsLetInForItsActionOnly() throws Exception {
+        String exec = noauth("HttpSignedLink.hslLinkRun&p=1&p=2", "");
+        ExternalRequest.Param[] other = {ExternalRequest.getSystemParam("3"), ExternalRequest.getSystemParam("4")};
+        Assert.assertEquals("1;2", exec("HttpSignedLink.hslRun", exec, other));
+        Assert.assertThrows(AuthenticationException.class, () -> exec("HttpSignedLink.hslOther", exec, other));
+
+        String eval = noauth("HttpSignedLink.hslLinkScriptAction&p=1&p=2", "");
+        String signed = eval.substring(eval.indexOf("script=") + "script=".length(), eval.indexOf("&p="));
+        Assert.assertEquals("1;2", eval(URLDecoder.decode(signed, StandardCharsets.UTF_8), eval, other));
+        String script = "RETURN 'other';";
+        Assert.assertThrows(AuthenticationException.class, () -> eval(script, eval, other));
+        Assert.assertThrows(AuthenticationException.class, () -> eval(script, exec, other));
+    }
+
+    private static Object exec(String action, String address, ExternalRequest.Param[] params) throws Exception {
+        return result(logics().exec(AuthenticationToken.ANONYMOUS, connection(), action, request(address, params)));
+    }
+
+    private static Object eval(String script, String address, ExternalRequest.Param[] params) throws Exception {
+        return result(logics().eval(AuthenticationToken.ANONYMOUS, connection(), true, ExternalRequest.getSystemParam(script), request(address, params)));
+    }
+
+    private static Object result(ExternalResponse response) {
+        return ((ResultExternalResponse) response).results[0].value;
+    }
+
+    private static ConnectionInfo connection() {
+        return new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL);
+    }
+
+    // a request of the address given, with the parameters given in place of its own
+    private static ExternalRequest request(String address, ExternalRequest.Param[] params) {
+        String path = address.substring(0, address.indexOf('?')), query = address.substring(path.length() + 1);
+        String signature = query.substring(query.indexOf("&signature=") + "&signature=".length());
+        String[] none = new String[0];
+        return new ExternalRequest(params, none, none, none, none, null, null, null, "http", "GET", "localhost", httpPort, "", path, "", query,
+                null, null, new byte[0], signature, null, false, false);
+    }
+
+    // where one value ends and the next one begins is signed too
+    @Test
+    public void aSignedAddressKeepsItsValuesApart() throws Exception {
+        String address = noauth("HttpSignedLink.hslLinkRun&p=1%2C2&p=3", "");
+        assertAnswer("1,2;3", address);
+        assertClosed(address.replace("p=1%2C2&p=3", "p=1&p=2%2C3"));
+    }
+
+    private static void assertAnswer(String answer, String address) throws Exception {
+        HttpResponse<String> response = TestServer.get(httpPort, address);
+        Assert.assertEquals(response.body(), 200, response.statusCode());
+        Assert.assertEquals(answer, response.body());
+    }
+
+    private static void assertClosed(String address) throws Exception {
+        HttpResponse<String> response = TestServer.get(httpPort, address);
+        Assert.assertEquals(response.body(), 401, response.statusCode());
     }
 
     private static RemoteLogicsInterface logics() throws Exception {

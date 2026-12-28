@@ -1,0 +1,28 @@
+MODULE HttpSignedLink;
+
+REQUIRE TestUtils;
+
+// the addresses the platform signs, for ExternalApiDisabledIT : a server that closes the API lets such an address in
+
+// answers with the values it is called with : the addresses give two, a third one is of the request
+hslRun (STRING first, STRING second, STRING third) { RETURN TEXT(CONCAT ';', first, second, third); }
+
+// no address is given out for this one
+hslOther () { RETURN TEXT('other'); }
+
+hslLink = DATA LOCAL TEXT ();
+
+hslLinkRun (STRING first, STRING second) {
+    EXTERNAL LSF '' EXEC 'HttpSignedLink.hslRun' PARAMS first, second TO hslLink;
+    RETURN hslLink();
+} @@noauth;
+
+hslLinkScript (STRING first, STRING second) {
+    EXTERNAL LSF '' EVAL 'run(STRING first, STRING second) \{ RETURN TEXT(first + \';\' + second); \}' PARAMS first, second TO hslLink;
+    RETURN hslLink();
+} @@noauth;
+
+hslLinkScriptAction (STRING first, STRING second) {
+    EXTERNAL LSF '' EVAL ACTION 'RETURN TEXT(STRING($1) + \';\' + STRING($2));' PARAMS first, second TO hslLink;
+    RETURN hslLink();
+} @@noauth;

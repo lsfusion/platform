@@ -94,13 +94,6 @@ public class ExternalUtils {
     public static final String NEED_NOTIFICATION_ID_HEADER = "Need-Notification-Id";
     public static final String CONTENT_DISPOSITION_HEADER = "Content-Disposition";
 
-    public static final String generate(Object actionParam, boolean script, Object[] params) {
-        String paramsString = "";
-        for(int i = 0; i < params.length; i++)
-            paramsString += "," + params[i];
-        return (script ? "1" : "0") + "," + actionParam + paramsString;
-    }
-
     public static final List<String> PARAMS = Arrays.asList(ACTION_CN_PARAM, SCRIPT_PARAM, PARAMS_PARAM, RETURNMULTITYPE_PARAM, SIGNATURE_PARAM);
 
     public static ExecInterface getExecInterface(RemoteLogicsInterface remoteLogics, Result<String> sessionID, Result<Boolean> closeSession, SessionContainer sessionContainer, AuthenticationToken token, ConnectionInfo connectionInfo) {

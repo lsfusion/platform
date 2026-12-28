@@ -52,6 +52,8 @@ import lsfusion.server.physics.admin.log.LogInfo;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.dev.integration.external.to.CallHTTPAction;
 import lsfusion.server.physics.exec.db.controller.manager.DBManager;
+import org.apache.hc.core5.http.NameValuePair;
+import org.apache.hc.core5.net.URLEncodedUtils;
 import org.apache.log4j.Logger;
 import org.postgresql.replication.LogSequenceNumber;
 
@@ -507,7 +509,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
                         actionPathInfo = actionName.substring(lastSlash + 1);
                     }
                     if (action != null) {
-                        return executeExternal(action, actionName, actionPathInfo, false, UnaryOperator.identity(), request);
+                        return executeExternal(action, checkSignature("/exec", actionName, request), actionPathInfo, false, UnaryOperator.identity(), request);
                     } else {
                         throw new LSFStatusException(String.format("Action %s was not found", actionName), 404);
                     }
@@ -523,9 +525,10 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
 
         return logFromExternalSystemRequest(() -> {
             if (script != null) {
+                boolean signed = checkSignature(action ? "/eval/action" : "/eval", script, request);
                 Pair<LA, UnaryOperator<ExecutionStack>> run = businessLogics.LM.evaluateRun(script, getCustomizeLM(), action);
                 if(run.first != null) {
-                    return executeExternal(run.first, paramScript.value, null, true, run.second, request);
+                    return executeExternal(run.first, signed, null, true, run.second, request);
                 } else {
                     throw new RuntimeException("Action with name 'run' was not found");
                 }
@@ -622,7 +625,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
     }
 
     // wrapStack : wraps the stack the action is run in - a script's code runs in a stack of its module over it
-    private ExternalResponse executeExternal(LA<?> property, Object actionParam, String actionPathInfo, boolean script, UnaryOperator<ExecutionStack> wrapStack, ExternalRequest request) {
+    private ExternalResponse executeExternal(LA<?> property, boolean signed, String actionPathInfo, boolean script, UnaryOperator<ExecutionStack> wrapStack, ExternalRequest request) {
         boolean isInteractive = !property.action.hasAnnotation("noui")
                 && (property.action.hasAnnotation("ui")
                 || request.isInteractiveClient && property.action.hasFlow(ChangeFlowType.INTERACTIVEAPI));
@@ -630,7 +633,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         if(isInteractive)
             RemoteNavigator.checkEnableUI(token);
 
-        checkEnableApi(property, actionParam, script, request, isInteractive);
+        checkEnableApi(property, signed, script, isInteractive);
 
         if(request.needNotificationId || isInteractive) {
             int notificationId = RemoteNavigator.pushGlobalNotification(new RemoteNavigator.Notification() {
@@ -731,12 +734,31 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         return out;
     }
 
-    private void checkEnableApi(LA<?> property, Object actionParam, boolean script, ExternalRequest request, boolean redirect) {
+    // the platform signs an address as it is, up to the signature (ExternalLSFAction) : a request with it is let in only for the action
+    // or the script of that address, and is run with its parameters only
+    private boolean checkSignature(String path, String actionParam, ExternalRequest request) {
+        int signatureStart = request.signature != null ? request.query.indexOf("&" + ExternalUtils.SIGNATURE_PARAM + "=") : -1;
+        if(signatureStart < 0)
+            return false;
+
+        // encoded again, since a client or a proxy may encode the same parameters in another way (~ for %7E)
+        List<NameValuePair> signedParams = URLEncodedUtils.parse(request.query.substring(0, signatureStart), ExternalUtils.defaultUrlCharset);
+        if(!securityManager.verifyData(path + "?" + URLEncodedUtils.format(signedParams, ExternalUtils.defaultUrlCharset), request.signature))
+            return false;
+
+        if(!signedParams.get(0).getValue().equals(actionParam)) // the action or the script goes first
+            return false;
+
+        request.params = signedParams.stream().skip(1).map(param -> ExternalRequest.getUrlParam(param.getValue(), ExternalUtils.defaultUrlCharset.toString(), param.getName())).toArray(ExternalRequest.Param[]::new);
+        return true;
+    }
+
+    private void checkEnableApi(LA<?> property, boolean signed, boolean script, boolean redirect) {
         // the annotations of a script's run are written by the caller, not by the developer
         if(!script && property.action.hasAnnotation("noauth"))
             return;
 
-        if(request.signature != null && securityManager.verifyData(ExternalUtils.generate(actionParam, script, request.getImplicitParamValues()), request.signature))
+        if(signed)
             return;
 
         if(authException != null)

@@ -7,7 +7,6 @@ import lsfusion.base.file.NamedFileData;
 import lsfusion.base.file.StringWithFiles;
 
 import java.io.Serializable;
-import java.util.Arrays;
 import java.util.function.Function;
 
 public class ExternalRequest implements Serializable {
@@ -117,13 +116,6 @@ public class ExternalRequest implements Serializable {
 
     public static Param getSystemParam(String value) {
         return new Param(value, false, ExternalUtils.javaCharset.name(), ExternalUtils.PARAMS_PARAM);
-    }
-
-    public Object[] getImplicitParamValues() {
-        return Arrays.stream(params)
-                .filter(Param::isImplicitParam)
-                .map(param -> param.value)
-                .toArray();
     }
 
     public static class Result implements Serializable {

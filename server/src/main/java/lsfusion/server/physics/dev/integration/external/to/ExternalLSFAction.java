@@ -1,6 +1,5 @@
 package lsfusion.server.physics.dev.integration.external.to;
 
-import lsfusion.base.Result;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.interop.session.ExternalHttpMethod;
@@ -28,21 +27,17 @@ public class ExternalLSFAction extends CallHTTPAction {
     protected UrlProcessor createUrlProcessor(String connectionString, boolean noExec) {
         StringBuilder query = new StringBuilder();
 
-        Result<Object> script = new Result<>();
-        Object[] params = new Object[paramInterfaces.size() - 1];
         return new UrlProcessor() {
             @Override
-            public boolean proceed(int number, Object value, String encodedValue) {
+            public boolean proceed(int number, String encodedValue) {
                 String paramName;
                 if (number == 0) {
                     paramName = eval ? ExternalUtils.SCRIPT_PARAM : ExternalUtils.ACTION_CN_PARAM;
-                    script.set(value);
                 } else {
                     if (!noExec)
                         return false;
 
                     paramName = ExternalUtils.PARAMS_PARAM;
-                    params[number - 1] = value;
                 }
                 if(query.length() != 0)
                     query.append("&");
@@ -53,8 +48,8 @@ public class ExternalLSFAction extends CallHTTPAction {
 
             @Override
             public String finish(ExecutionContext<PropertyInterface> context) {
-                return connectionString + "/" + (eval ? (action ? "eval/action" : "eval") : "exec") + "?" + query +
-                        (noExec ? "&" + ExternalUtils.SIGNATURE_PARAM + "=" + context.getSecurityManager().signData(ExternalUtils.generate(script.result, eval, params)) : "");
+                String address = "/" + (eval ? (action ? "eval/action" : "eval") : "exec") + "?" + query;
+                return connectionString + address + (noExec ? "&" + ExternalUtils.SIGNATURE_PARAM + "=" + context.getSecurityManager().signData(address) : "");
             }
         };
     }

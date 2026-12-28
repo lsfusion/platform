@@ -422,7 +422,7 @@ public abstract class CallHTTPAction extends CallAction {
 
     protected abstract UrlProcessor createUrlProcessor(String connectionString, boolean noExec);
     interface UrlProcessor {
-        boolean proceed(int number, Object value, String encodedValue);
+        boolean proceed(int number, String encodedValue);
 
         String finish(ExecutionContext<PropertyInterface> context);
     }
@@ -443,7 +443,7 @@ public abstract class CallHTTPAction extends CallAction {
             PropertyInterface paramInterface = orderInterfaces.get(i);
             ExternalRequest.Result value = formatHTTP(context, paramInterface, urlCharset, null);
 
-            if (!urlProcessor.proceed(i, value.value, ExternalUtils.encodeUrlParam(urlCharset, value))) {
+            if (!urlProcessor.proceed(i, ExternalUtils.encodeUrlParam(urlCharset, value))) {
                 if(mNotUsedParams != null)
                     mNotUsedParams.exclAdd(paramInterface);
             }
