@@ -98,8 +98,10 @@ public abstract class FormDataManager {
         List<List<String>> rows = new ArrayList<>();
         for(ImMap<ObjectEntity, Object> row : tableData.data) {
             List<String> dataRow = new ArrayList<>();
-            for(PropertyDrawEntity<?, ?> property : tableProperties)
-                dataRow.add(sources.properties.types.get(property).formatUI(StaticPropertyData.getProperty(sources.properties, property, row), formView.get(property).getPatternString()));
+            for(PropertyDrawEntity<?, ?> property : tableProperties) {
+                Object value = StaticPropertyData.getProperty(sources.properties, property, row);
+                dataRow.add(value != null ? sources.properties.types.get(property).formatUI(value, formView.get(property).getPatternString()) : "");
+            }
             rows.add(dataRow);
         }
 

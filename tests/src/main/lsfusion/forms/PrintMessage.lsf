@@ -1,0 +1,22 @@
+MODULE PrintMessage;
+
+REQUIRE TestUtils;
+
+pmTitle = DATA LOCAL STRING[20] ();
+pmPeriod = DATA LOCAL INTERVAL[DATE] ();
+pmLine = DATA LOCAL STRING[20] (INTEGER);
+pmSpan = DATA LOCAL INTERVAL[DATE] (INTEGER);
+
+FORM pmLines 'Lines'
+    PROPERTIES() title 'Title' = pmTitle, period 'Period' = pmPeriod
+    OBJECTS i = INTEGER
+    PROPERTIES(i) line = pmLine, span = pmSpan
+    FILTERS pmLine(i)
+;
+
+testPmNulls 'NULL is empty in the message of PRINT ... MESSAGE' () {
+    pmLine(1) <- 'ball';
+    APPLY { PRINT pmLines MESSAGE; } // applyMessage() keeps the messages of what it runs
+    assertTrue(applyMessage() LIKE '%Title : %' AND applyMessage() LIKE '%ball%', 'the message is ' + applyMessage());
+    assertFalse(applyMessage() LIKE '%null%', 'NULL is written as a word: ' + applyMessage());
+}
