@@ -21,6 +21,7 @@
         <commons.lang.version>3.20.0</commons.lang.version>
         <commons.collections.version>3.2.2</commons.collections.version>
         <commons.io.version>2.22.0</commons.io.version>
+        <commons.beanutils.version>1.11.0</commons.beanutils.version>
         <commons.codec.version>1.23.0</commons.codec.version>
         <commons.logging.version>1.2</commons.logging.version>
         <commons.daemon.version>1.0.5</commons.daemon.version>
@@ -231,6 +232,11 @@
                 <groupId>org.eclipse.jdt</groupId>
                 <artifactId>ecj</artifactId>
                 <version>${ecj.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>commons-beanutils</groupId>
+                <artifactId>commons-beanutils</artifactId>
+                <version>${commons.beanutils.version}</version>
             </dependency>
             <dependency>
                 <groupId>net.sf.jasperreports</groupId>
