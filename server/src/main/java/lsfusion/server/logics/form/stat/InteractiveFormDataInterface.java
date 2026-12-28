@@ -88,7 +88,7 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     }
 
     @Override
-    public BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getUserVisible() {
+    public BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() { // with user visible
         return (key, value) -> form.getVisibleProperties(getInstance(key, form), value, preferences);
     }
 
@@ -131,7 +131,7 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     }
 
     @Override
-    public StaticDataGenerator.Hierarchy getHierarchy(boolean isReport) {
+    public StaticDataGenerator.Hierarchy getHierarchy(boolean isReport) throws SQLException, SQLHandledException {
         GroupObjectHierarchy groupObjectHierarchy;
                 
         FormEntity formEntity = getFormEntity();
@@ -144,7 +144,7 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
             // tree export: keep only the tree's group objects in the hierarchy, all other (sibling) group objects become value groups, so they are not queried (same idea as the single groupId branch above, but for the set of the tree's groups)
             ImSet<GroupObjectEntity> treeGroups = treeGroup.getGroups().getSet();
             ImSet<GroupObjectEntity> valueGroups = formEntity.getGroupsList().getSet().filterFn(element -> !treeGroups.contains(element));
-            return formEntity.getStaticHierarchy(isReport, valueGroups, getUserVisible());
+            return formEntity.getStaticHierarchy(isReport, valueGroups, getPropertyFilter());
         }
         return super.getHierarchy(isReport);
     }

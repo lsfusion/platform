@@ -28,7 +28,7 @@ public interface FormDataInterface {
     DataSession getSession();
     Modifier getModifier();
 
-    StaticDataGenerator.Hierarchy getHierarchy(boolean isReport);
+    StaticDataGenerator.Hierarchy getHierarchy(boolean isReport) throws SQLException, SQLHandledException;
     Object read(PropertyObjectEntity property) throws SQLException, SQLHandledException;
     ImMap<ObjectEntity, ? extends ObjectValue> getObjectValues(ImSet<GroupObjectEntity> valueGroups);
     Where getWhere(GroupObjectEntity groupObject, ImSet<GroupObjectEntity> valueGroups, ImMap<ObjectEntity, Expr> mapExprs) throws SQLException, SQLHandledException;

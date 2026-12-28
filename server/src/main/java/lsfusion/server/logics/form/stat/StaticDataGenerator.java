@@ -46,7 +46,7 @@ public abstract class StaticDataGenerator<SDP extends PropertyReaderEntity> {
     
     private final boolean supportColumnGroups;
 
-    public StaticDataGenerator(FormDataInterface formInterface, boolean isReport) {
+    public StaticDataGenerator(FormDataInterface formInterface, boolean isReport) throws SQLException, SQLHandledException {
         this.formInterface = formInterface;
         this.hierarchy = formInterface.getHierarchy(isReport);
         this.supportColumnGroups = isReport;

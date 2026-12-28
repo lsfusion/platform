@@ -154,7 +154,7 @@ public abstract class FormReportManager extends FormDataManager {
         }
     }
 
-    protected StaticDataGenerator.ReportHierarchy getReportHierarchy(Result<String> reportPrefix) {
+    protected StaticDataGenerator.ReportHierarchy getReportHierarchy(Result<String> reportPrefix) throws SQLException, SQLHandledException {
         reportPrefix.set(reportInterface.getReportPrefix());
         return reportInterface.getHierarchy(true).getReportHierarchy();
     }

@@ -8,12 +8,14 @@ import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MExclMap;
 import lsfusion.interop.form.property.Compare;
 import lsfusion.server.data.expr.Expr;
+import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.data.where.Where;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 
+import java.sql.SQLException;
 import java.util.function.BiFunction;
 
 public abstract class AbstractFormDataInterface implements FormDataInterface {
@@ -53,14 +55,14 @@ public abstract class AbstractFormDataInterface implements FormDataInterface {
         }).keys();
     }
 
-    protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getUserVisible() { // with user visible
+    protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() throws SQLException, SQLHandledException {
         return null;
     }
 
     @Override
-    public StaticDataGenerator.Hierarchy getHierarchy(boolean isReport) {
+    public StaticDataGenerator.Hierarchy getHierarchy(boolean isReport) throws SQLException, SQLHandledException {
         // for reports its important to keep hierarchy the same (because there are templates for post processing)
         ImSet<GroupObjectEntity> valueGroups = isReport ? SetFact.EMPTY() : getValueGroupObjects();
-        return getFormEntity().getStaticHierarchy(isReport, valueGroups, getUserVisible());
+        return getFormEntity().getStaticHierarchy(isReport, valueGroups, getPropertyFilter());
     }
 }
