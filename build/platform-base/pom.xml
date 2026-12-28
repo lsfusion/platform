@@ -113,6 +113,7 @@
         <amqp.client.version>5.37.0</amqp.client.version>
         <web.push.version>5.1.1</web.push.version>
         <jose4j.version>0.9.7</jose4j.version>
+        <httpcomponents.httpasyncclient.version>4.1.5</httpcomponents.httpasyncclient.version>
         <bouncycastle.version>1.86</bouncycastle.version>
     </properties>
 
@@ -732,6 +733,12 @@
                 <groupId>org.bitbucket.b_c</groupId>
                 <artifactId>jose4j</artifactId>
                 <version>${jose4j.version}</version>
+            </dependency>
+            <!-- web-push sends with it; web-push itself asks for 4.1.4, which brings httpclient 4.5.6 -->
+            <dependency>
+                <groupId>org.apache.httpcomponents</groupId>
+                <artifactId>httpasyncclient</artifactId>
+                <version>${httpcomponents.httpasyncclient.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
