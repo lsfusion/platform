@@ -111,7 +111,7 @@ public class PrintAction<O extends ObjectSelector> extends FormStaticAction<O, F
         FormSelectTop<Integer> selectTop = selectTopInterfaces.mapGroups(form::getExEntity).mapValues(context);
         if (staticType == FormPrintType.MESSAGE) {
             // getting data
-            PrintMessageData reportData = new StaticFormDataManager(form, mapObjectValues, context, contextFilters).getPrintMessageData(selectTop, removeNullsAndDuplicates);
+            PrintMessageData reportData = new StaticFormDataManager(form, mapObjectValues, context, contextFilters, true).getPrintMessageData(selectTop, removeNullsAndDuplicates);
 
             MessageClientType type = messageType;
             if(context.getSession().isNoCancelInTransaction())

@@ -14,6 +14,8 @@ import lsfusion.server.data.where.Where;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
+import lsfusion.server.logics.form.struct.property.PropertyDrawExtraType;
+import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 
 import java.sql.SQLException;
 import java.util.function.BiFunction;
@@ -43,7 +45,17 @@ public abstract class AbstractFormDataInterface implements FormDataInterface {
     }
 
     protected abstract ImSet<ObjectEntity> getValueObjects();
-    
+
+    // SHOWIF is read once for the whole property. Where not all its objects have a value (those of the rows in PRINT) it hides nothing
+    private boolean isShown(PropertyDrawEntity<?, ?> property) throws SQLException, SQLHandledException {
+        PropertyObjectEntity<?> showIf = property.getPropertyExtra(PropertyDrawExtraType.SHOWIF);
+        return showIf == null || showIf.getObjectInstances().containsFn(object -> getValueObject(object) == null) || read(showIf) != null;
+    }
+
+    protected ImSet<PropertyDrawEntity> getShown(ImOrderSet<PropertyDrawEntity> properties) throws SQLException, SQLHandledException {
+        return properties.getSet().<SQLException, SQLHandledException>filterFnEx(this::isShown);
+    }
+
     // group objects, that will be removed from hierarchy
     private ImSet<GroupObjectEntity> getValueGroupObjects() {
         return getValueGroupObjects(getValueObjects());

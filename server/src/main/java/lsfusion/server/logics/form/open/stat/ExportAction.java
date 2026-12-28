@@ -49,7 +49,7 @@ public abstract class ExportAction<O extends ObjectSelector> extends FormStaticA
 
     @Override
     protected void executeInternal(FormEntity form, ImMap<ObjectEntity, ? extends ObjectValue> mapObjectValues, ExecutionContext<ClassPropertyInterface> context, ImRevMap<ObjectEntity, O> mapResolvedObjects, ImSet<ContextFilterInstance> contextFilters) throws SQLException, SQLHandledException {
-        StaticFormDataManager formDataManager = new StaticFormDataManager(form, mapObjectValues, context, contextFilters);
+        StaticFormDataManager formDataManager = new StaticFormDataManager(form, mapObjectValues, context, contextFilters, false);
         // the groups the action names are those of its form, and the form exported can be a copy of it (FormEntity.getForm)
         Function<GroupObjectEntity, GroupObjectEntity> mapGroups = form::getExEntity;
         FormDataManager.ExportResult exportData = formDataManager.getExportData(selectTopInterfaces.mapGroups(mapGroups).mapValues(context));

@@ -138,7 +138,10 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
         if(groupId != null) {
             GroupObjectEntity groupObject = formEntity.getGroupObject(groupId);
             groupObjectHierarchy = formEntity.getSingleGroupObjectHierarchy(groupObject);
-            return new StaticDataGenerator.Hierarchy(groupObjectHierarchy, MapFact.singleton(groupObject, form.getPropertyEntitiesShownInGroup(getInstance(groupObject, form))), formEntity.getGroupsList().getSet().filterFn(element -> groupObject.getID() != element.getID()), formEntity.getIntegrationSID());
+            ImOrderSet<PropertyDrawEntity> properties = form.getPropertyEntitiesShownInGroup(getInstance(groupObject, form));
+            if(!isReport) // a property in COLUMNS is exported for their current objects only, which can be hidden (a report checks each column itself)
+                properties = properties.filterOrder(getShown(properties));
+            return new StaticDataGenerator.Hierarchy(groupObjectHierarchy, MapFact.singleton(groupObject, properties), formEntity.getGroupsList().getSet().filterFn(element -> groupObject.getID() != element.getID()), formEntity.getIntegrationSID());
         }
         if(treeGroup != null) {
             // tree export: keep only the tree's group objects in the hierarchy, all other (sibling) group objects become value groups, so they are not queried (same idea as the single groupId branch above, but for the set of the tree's groups)

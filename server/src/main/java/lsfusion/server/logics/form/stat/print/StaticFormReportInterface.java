@@ -18,7 +18,7 @@ import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 public class StaticFormReportInterface extends StaticFormDataInterface implements FormReportInterface {
 
     public StaticFormReportInterface(FormEntity form, ImMap<ObjectEntity, ? extends ObjectValue> mapObjects, ExecutionContext<?> context, ImSet<ContextFilterInstance> contextFilters) {
-        super(form, mapObjects, context, contextFilters);
+        super(form, mapObjects, context, contextFilters, false);
     }
 
     @Override

@@ -1,0 +1,125 @@
+MODULE ExportShowIf;
+
+REQUIRE TestUtils;
+
+// What a form hides by SHOWIF stays out of what is made of it past the report templates: the CSV a big list is exported to
+// instead of Excel, PRINT ... MESSAGE
+
+CLASS EsiNode;
+esiName = DATA STRING[20] (EsiNode);
+CLASS EsiMonth;
+esiMonthName = DATA STRING[20] (EsiMonth);
+esiPlan = DATA LOCAL STRING[20] (EsiNode, EsiMonth);
+esiShown = DATA LOCAL BOOLEAN ();
+esiShownMonth = DATA LOCAL BOOLEAN (EsiMonth);
+
+esiFile = DATA LOCAL FILE ();
+
+esiSeed () {
+    NEW n = EsiNode { esiName(n) <- 'ball'; }
+}
+
+// the list of the group n exported as the button of its toolbar asks for it (RemoteForm.getGroupReportData), past minSizeForReportExportToCSV
+esiExportList INTERNAL <{
+    try {
+        lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
+        // a form of a test has no client, so its remote object is made here
+        lsfusion.server.logics.form.interactive.listener.RemoteFormListener listener = (lsfusion.server.logics.form.interactive.listener.RemoteFormListener) java.lang.reflect.Proxy.newProxyInstance(
+                lsfusion.server.logics.form.interactive.listener.RemoteFormListener.class.getClassLoader(), new Class[]{lsfusion.server.logics.form.interactive.listener.RemoteFormListener.class}, (proxy, method, args) -> null);
+        lsfusion.server.logics.form.interactive.controller.remote.RemoteForm remoteForm = new lsfusion.server.logics.form.interactive.controller.remote.RemoteForm(form, context.getRmiManager().getPort(), listener, context.stack);
+        // a request takes the settings of the role, not the ones pushed in this thread
+        lsfusion.server.physics.admin.Settings settings = lsfusion.server.base.controller.thread.ThreadLocalContext.getRoleSettings(lsfusion.server.base.controller.thread.ThreadLocalContext.getCurrentRole(), true);
+        int minSize = settings.getMinSizeForReportExportToCSV();
+        settings.setMinSizeForReportExportToCSV(0);
+        try {
+            findProperty("esiFile[]").change((lsfusion.base.file.FileData) remoteForm.getGroupReportData(0, -1, form.entity.getGroupObject("n").getID(), null), context);
+        } finally {
+            settings.setMinSizeForReportExportToCSV(minSize);
+            remoteForm.deactivate();
+        }
+    } catch (Exception failure) {
+        throw new AssertionError(failure);
+    }
+}>;
+
+// the export takes a property in COLUMNS for the current object of its columns alone
+FORM esiMonths 'Months'
+    OBJECTS m = EsiMonth, n = EsiNode
+    PROPERTIES(m) READONLY esiMonthName
+    PROPERTIES READONLY esiName(n), plan 'Plan' = esiPlan(n, m) COLUMNS (m) SHOWIF esiShownMonth(m) AND n IS EsiNode
+    ORDERS esiMonthName(m)
+;
+
+testEsiList 'A hidden column of a property in COLUMNS is not exported to CSV' () {
+    esiSeed();
+    NEW m = EsiMonth { esiMonthName(m) <- '1 january'; }
+    NEW m = EsiMonth { esiMonthName(m) <- '2 february'; }
+    esiPlan(EsiNode n, EsiMonth m) <- 'plan ' + esiMonthName(m) WHERE n IS EsiNode;
+    esiShownMonth(EsiMonth m) <- TRUE WHERE esiMonthName(m) = '2 february';
+
+    SHOW esiMonths NOWAIT { readShownColumns(); esiExportList(); };
+    assertTrue(TEXT(esiFile()) LIKE '%ball%', 'the list is exported as ' + TEXT(esiFile()));
+    assertFalse(TEXT(esiFile()) LIKE '%january%' OR TEXT(esiFile()) LIKE '%Plan%', 'the hidden column is exported: ' + TEXT(esiFile()));
+
+    esiShownMonth(EsiMonth m) <- TRUE WHERE m IS EsiMonth;
+    SHOW esiMonths NOWAIT { readShownColumns(); esiExportList(); };
+    assertTrue(TEXT(esiFile()) LIKE '%plan 1 january%', 'the list with the column shown is exported as ' + TEXT(esiFile()));
+}
+
+esiHead = DATA LOCAL STRING[20] ();
+esiCode = DATA LOCAL STRING[20] ();
+esiLine = DATA LOCAL STRING[20] (INTEGER);
+esiPrice = DATA LOCAL STRING[20] (INTEGER);
+esiNote = DATA LOCAL STRING[20] (INTEGER);
+
+FORM esiMessage 'Message'
+    PROPERTIES() head = esiHead, code 'code' = esiCode SHOWIF esiShown()
+    OBJECTS i = INTEGER
+    PROPERTIES(i) line = esiLine, price 'price' = esiPrice SHOWIF esiShown(), note = esiNote SHOWIF i = 2 // a condition on the row hides nothing
+    FILTERS esiLine(i)
+;
+
+esiPrintMessage (BOOLEAN shown) {
+    esiHead() <- 'plain';
+    esiCode() <- 'hush';
+    esiLine(1) <- 'ball';
+    esiPrice(1) <- 'secret';
+    esiLine(2) <- 'cube';
+    esiNote(1) <- 'noted';
+    esiShown() <- shown;
+    APPLY { PRINT esiMessage MESSAGE; } // applyMessage() keeps the messages of what it runs
+}
+
+testEsiMessage 'A property hidden by its SHOWIF is not in the message of PRINT ... MESSAGE' () {
+    esiPrintMessage(NULL);
+    assertTrue(applyMessage() LIKE '%plain%' AND applyMessage() LIKE '%ball%' AND applyMessage() LIKE '%noted%', 'the message is ' + applyMessage());
+    assertFalse(applyMessage() LIKE '%hush%' OR applyMessage() LIKE '%secret%' OR applyMessage() LIKE '%code%' OR applyMessage() LIKE '%price%', 'the message has the hidden: ' + applyMessage());
+
+    esiPrintMessage(TRUE);
+    assertTrue(applyMessage() LIKE '%hush%' AND applyMessage() LIKE '%secret%', 'the message with all shown is ' + applyMessage());
+}
+
+esiAllowed = DATA LOCAL BOOLEAN (INTEGER);
+
+FORM esiPassed 'Passed'
+    OBJECTS g = INTEGER
+    OBJECTS i = INTEGER
+    PROPERTIES(i) line = esiLine, price 'price' = esiPrice SHOWIF esiAllowed(g)
+    FILTERS esiLine(i)
+;
+
+esiPrintPassed (INTEGER g) {
+    esiLine(1) <- 'ball';
+    esiPrice(1) <- 'secret';
+    esiAllowed(2) <- TRUE;
+    APPLY { PRINT esiPassed OBJECTS g = g MESSAGE; }
+}
+
+testEsiMessagePassed 'SHOWIF in PRINT ... MESSAGE is read for the object passed to the form' () {
+    esiPrintPassed(1);
+    assertTrue(applyMessage() LIKE '%ball%', 'the message is ' + applyMessage());
+    assertFalse(applyMessage() LIKE '%secret%' OR applyMessage() LIKE '%price%', 'the message has the hidden: ' + applyMessage());
+
+    esiPrintPassed(2);
+    assertTrue(applyMessage() LIKE '%price%' AND applyMessage() LIKE '%secret%', 'the message with the price allowed is ' + applyMessage());
+}

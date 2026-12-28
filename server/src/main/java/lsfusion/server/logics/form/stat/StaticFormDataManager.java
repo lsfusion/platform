@@ -10,7 +10,7 @@ import lsfusion.server.logics.form.struct.object.ObjectEntity;
 
 public class StaticFormDataManager extends FormDataManager {
 
-    public StaticFormDataManager(FormEntity form, ImMap<ObjectEntity, ? extends ObjectValue> mapObjects, ExecutionContext<?> context, ImSet<ContextFilterInstance> contextFilters) {
-        super(new StaticFormDataInterface(form, mapObjects, context, contextFilters));
+    public StaticFormDataManager(FormEntity form, ImMap<ObjectEntity, ? extends ObjectValue> mapObjects, ExecutionContext<?> context, ImSet<ContextFilterInstance> contextFilters, boolean filterShowIf) {
+        super(new StaticFormDataInterface(form, mapObjects, context, contextFilters, filterShowIf));
     }
 }

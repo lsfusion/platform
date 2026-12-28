@@ -15,7 +15,7 @@ When an object group is displayed in a table, its rows (object collections) are 
 
 In the web client, Ctrl+Home and Ctrl+End make the first or last row of the entire list current, under the current filters and sortings. The server finds that row and reads a portion of the list starting at the beginning or ending at the end, replacing the rows previously loaded into the table. The [object search](Activation_ACTIVATE.md#search) operation with the first or last direction and no seek objects performs the same move.
 
-The button that exports a table to `XLSX` has a fallback for a result that would be too large. The [working parameter](Working_parameters.md) `minSizeForReportExportToCSV` turns it on: it is `-1` by default and there is no fallback, while at zero or above the platform compares the size of the collected data in bytes with it and, if the data is larger, returns the same data as a `CSV` file with `;` as the separator instead of `XLSX`.
+The button that exports a table to `XLSX` has a fallback for a result that would be too large. The [working parameter](Working_parameters.md) `minSizeForReportExportToCSV` turns it on: it is `-1` by default and there is no fallback, while at zero or above the platform compares the size of the collected data in bytes with it and, if the data is larger, returns the data as a `CSV` file with `;` as the separator instead of `XLSX`. In this file a property grouped in [columns](Form_structure.md#groupcolumns) takes one column, with its values for the current objects of the groups-in-columns, and none if its visibility condition is `NULL` for the current objects of the form.
 
 #### Copying and pasting {#clipboard}
 
