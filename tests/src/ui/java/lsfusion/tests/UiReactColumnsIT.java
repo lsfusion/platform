@@ -88,8 +88,7 @@ public class UiReactColumnsIT extends UiTest {
         assertThat(editor).hasText("122");
         idle();
         editor.focus();
-        editor.evaluate("e => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', '345');"
-                + " e.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true})); }");
+        pasteInto(editor, "345");
         assertThat(form.locator(".ui-rc-note .panel-renderer-value")).hasText(new String[] {"111", "112", "121", "999"});
         check("UiReactColumns.uiRcCheckNote", s + "-2", s + "-B", "999");
         check("UiReactColumns.uiRcCheckNote", s + "-1", s + "-B", "112");

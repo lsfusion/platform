@@ -749,6 +749,12 @@ public abstract class UiTest {
         editor.press("Enter");
     }
 
+    // an event of the test's own: the browser's paste takes the clipboard, which every page of the box shares
+    protected static void pasteInto(Locator element, String text) {
+        element.evaluate("(e, text) => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', text);"
+                + " e.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true})); }", text);
+    }
+
     // the server's rmi port, which the web client and the desktop client call the server at
     protected static int rmiPort() {
         return rmiPort;

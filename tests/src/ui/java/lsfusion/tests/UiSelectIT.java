@@ -226,8 +226,7 @@ public class UiSelectIT extends UiTest {
         click(cell(first, "number"));
         for (int i = 0; i < 4; i++)
             press("ArrowRight"); // the list's cell, the buttons', the button group's, the drop-down list's
-        page.evaluate("() => { const data = new DataTransfer(); data.setData('text/plain', 'Done');"
-                + " document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true})); }");
+        pasteInto(page.locator(":focus"), "Done");
         shown(cell(first, "list"), STATUS_VIEWS, "Done");
         save(form);
         check("UiSelect.uiSelectCheckTask", tasks[0], "New / Done / red");
@@ -244,8 +243,7 @@ public class UiSelectIT extends UiTest {
         Locator rows = form.locator(".ui-select-row");
         Locator editor = rows.nth(1).locator(".panel-renderer-value");
         idle();
-        editor.evaluate("e => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', 'Lost');"
-                + " e.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true})); }");
+        pasteInto(editor, "Lost");
         assertThat(rows.nth(1).getByLabel("Lost", new Locator.GetByLabelOptions().setExact(true))).isChecked();
         assertThat(rows.nth(0).getByLabel("New", new Locator.GetByLabelOptions().setExact(true))).isChecked();
         assertEquals(true, view.value("data.o.list[0].current"));
