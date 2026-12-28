@@ -811,7 +811,6 @@ public class ReportGenerator {
 
     public static File exportToFile(ReportGenerationData generationData, FormPrintType type, String sheetName, String password, boolean jasperReportsIgnorePageMargins, RemoteLogicsInterface remoteLogics) throws ClassNotFoundException, IOException, JRException {
         String extension = type.getExtension();
-        File tempFile = File.createTempFile("lsf", "." + extension);
 
         ReportGenerator report = new ReportGenerator(generationData);
 
@@ -827,10 +826,17 @@ public class ReportGenerator {
             exporter.setParameter(JRXlsExporterParameter.IS_ONE_PAGE_PER_SHEET, Boolean.TRUE);
         }
         exporter.setParameter(JRExporterParameter.JASPER_PRINT, print);
-        exporter.setParameter(JRExporterParameter.OUTPUT_FILE_NAME, tempFile.getAbsolutePath());
-        exporter.exportReport();
 
-        return processFile(tempFile, extension, sheetName, password);
+        File tempFile = File.createTempFile("lsf", "." + extension);
+        try {
+            exporter.setParameter(JRExporterParameter.OUTPUT_FILE_NAME, tempFile.getAbsolutePath());
+            exporter.exportReport();
+
+            return processFile(tempFile, extension, sheetName, password);
+        } catch (Throwable t) {
+            BaseUtils.safeDelete(tempFile);
+            throw t;
+        }
     }
 
     private static File processFile(File tempFile, String extension, String sheetName, String password) throws IOException {

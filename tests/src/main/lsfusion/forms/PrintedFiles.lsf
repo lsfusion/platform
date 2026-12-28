@@ -31,3 +31,24 @@ testPfImages 'The images of a report are in its HTML file' () {
     assertTrue(resultString() LIKE '%font-family: \'DejaVu Sans\'%', 'the font is not given by its name: ' + resultString());
     assertFalse(resultString() LIKE '%.html_files%', 'the file names a folder beside it: ' + resultString());
 }
+
+// how many RTF reports, which no other test prints, are in the server's temporary folder
+pfKept = DATA LOCAL INTEGER ();
+pfReadKept INTERNAL <{
+    String[] kept = new java.io.File(System.getProperty("java.io.tmpdir")).list((dir, name) -> name.startsWith("lsf") && name.endsWith(".rtf"));
+    findProperty("pfKept[]").change(kept.length, context);
+}>;
+
+testPfFailed 'A report that fails to print leaves no file on the server' () {
+    stringToFile('not an image', 'UTF-8', 'png');
+    NEW i = PfItem { pfName(i) <- 'a broken picture'; pfPhoto(i) <- IMAGEFILE(resultFile()); }
+    pfReadKept();
+    LOCAL kept = INTEGER ();
+    kept() <- pfKept();
+    LOCAL error = TEXT ();
+    TRY PRINT pfItems RTF TO pfFile; CATCH error() <- javaStackTraceCaughtException();
+    assertTrue(error() LIKE '%JRRtfExporter%', 'the report did not fail while it was written: ' + (OVERRIDE error(), 'it is printed'));
+
+    pfReadKept();
+    assertEquals(pfKept(), kept(), 'the files left on the server: ' + (pfKept() - kept()));
+}
