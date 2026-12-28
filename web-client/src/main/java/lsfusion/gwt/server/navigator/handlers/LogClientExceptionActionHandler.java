@@ -3,6 +3,7 @@ package lsfusion.gwt.server.navigator.handlers;
 import com.google.gwt.core.server.StackTraceDeobfuscator;
 import com.google.gwt.core.shared.SerializableThrowable;
 import com.google.gwt.user.client.rpc.RpcRequestBuilder;
+import lsfusion.base.BaseUtils;
 import lsfusion.base.ExceptionUtils;
 import lsfusion.base.col.MapFact;
 import lsfusion.base.col.heavy.concurrent.weak.ConcurrentIdentityWeakHashMap;
@@ -93,8 +94,9 @@ public class LogClientExceptionActionHandler extends NavigatorActionHandler<LogC
     public static Throwable fromWebServerToAppServer(Throwable throwable) {
         Throwable appThrowable;
         if (throwable instanceof RemoteInternalDispatchException) {
-            appThrowable = new RemoteInternalException(throwable.getMessage(), ((RemoteInternalDispatchException) throwable).lsfStack, ((RemoteInternalDispatchException) throwable).asyncStacks);
-            ((RemoteInternalException)appThrowable).javaStack = ((RemoteInternalDispatchException) throwable).javaStack;
+            // the client may have got the exception without the stacks (MainDispatchServlet.fromWebServerToWebClient)
+            appThrowable = new RemoteInternalException(throwable.getMessage(), BaseUtils.nvl(((RemoteInternalDispatchException) throwable).lsfStack, ""), BaseUtils.nvl(((RemoteInternalDispatchException) throwable).asyncStacks, ""));
+            ((RemoteInternalException)appThrowable).javaStack = BaseUtils.nvl(((RemoteInternalDispatchException) throwable).javaStack, "");
         } else if(throwable instanceof NonFatalHandledException) {
             appThrowable = new NonFatalRemoteClientException(throwable.getMessage(), ((NonFatalHandledException) throwable).count, ((NonFatalHandledException) throwable).reqId);
             throwable = ((NonFatalHandledException) throwable).thisStack;

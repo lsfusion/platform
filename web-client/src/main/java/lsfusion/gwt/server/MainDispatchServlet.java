@@ -12,6 +12,7 @@ import lsfusion.gwt.client.controller.remote.action.BaseAction;
 import lsfusion.gwt.server.form.handlers.*;
 import lsfusion.gwt.server.logics.handlers.GenerateIDHandler;
 import lsfusion.gwt.server.navigator.handlers.*;
+import lsfusion.http.authentication.LSFAuthenticationToken;
 import lsfusion.http.provider.SessionInvalidatedException;
 import lsfusion.http.provider.form.FormProvider;
 import lsfusion.http.provider.logics.LogicsProvider;
@@ -252,7 +253,7 @@ public class MainDispatchServlet extends net.customware.gwt.dispatch.server.stan
     }
 
     // result throwable class should exist on client
-    public static DispatchException fromWebServerToWebClient(Throwable e) {
+    public DispatchException fromWebServerToWebClient(Throwable e) {
         if(e instanceof DispatchException) // mainly AppServerNotAvailableDispatchException, but in theory can be some InvalidSessionException
             return (DispatchException) e;
         // we need to wrap next two exceptions, otherwise they will be treated like RemoteInternalDispatchException (unknown server exception)
@@ -264,13 +265,23 @@ public class MainDispatchServlet extends net.customware.gwt.dispatch.server.stan
         else if(e instanceof RemoteException && !(ExceptionUtils.getRootCause(e) instanceof ClassNotFoundException)) // when client action goes to web, because there is no classloader like in desktop, we'll get ClassNotFoundException, and we don't want to consider it connection problem
             clientException = new RemoteRetryException(e, e instanceof SessionInvalidatedException ? 3 : ExceptionUtils.getFatalRemoteExceptionCount(e));
         else {
-            RemoteInternalDispatchException clientInternalException = new RemoteInternalDispatchException(ExceptionUtils.copyMessage(e), RemoteInternalException.getLsfStack(e), RemoteInternalException.getAsyncStacks(e));
+            boolean giveStacks = isGiveStacks();
+            RemoteInternalDispatchException clientInternalException = new RemoteInternalDispatchException(ExceptionUtils.copyMessage(e), giveStacks ? RemoteInternalException.getLsfStack(e) : null, giveStacks ? RemoteInternalException.getAsyncStacks(e) : null);
             //we do it because of problem with deserialization of exception's stacktrace
-            clientInternalException.javaStack = RemoteInternalException.getJavaStack(e);
+            clientInternalException.javaStack = giveStacks ? RemoteInternalException.getJavaStack(e) : null;
             clientException = clientInternalException;
         }
         ExceptionUtils.copyStackTraces(e, clientException);
         return clientException;
+    }
+
+    // to a user with a login and in the development mode; the login of the web client's session is one the
+    // application server has checked
+    private boolean isGiveStacks() {
+        if(!LSFAuthenticationToken.getAppServerToken().isAnonymous())
+            return true;
+        ServerSettings serverSettings = logicsProvider.getServerSettings(getRequest(), false);
+        return serverSettings != null && serverSettings.inDevMode;
     }
 
     private void logException(Action<?> action, DispatchException e) {

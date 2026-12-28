@@ -642,6 +642,17 @@ messages stop coming in until it is registered again - for a Telegram or Viber a
 entering `webhookUrl[]`, shown on that form, in the settings of the Meta app. There is no setting to
 go back.
 
+### The web client shows the stack traces of an error only to a user who has logged in
+
+For an internal error of the server the error window of the web client has the `More` button with the
+Java, lsFusion and asynchronous stack traces only when the user has logged in or the server runs in development mode. With the
+anonymous access to the UI open (`enableUI = 2`), a user without a login sees the message alone.
+
+What an upgrading application can notice: such a user cannot copy the stack traces for the support,
+and the window has no `Copy to clipboard` button.
+The logs have them, as before, and for an error of the application server so does the exceptions
+form of the administrator.
+
 ### The web client answers an unhandled error without its stack traces
 
 A request to the web client that fails with an exception nothing in it handles - a wrong `locale` in
