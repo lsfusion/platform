@@ -130,6 +130,17 @@ FORM uiCustomViewCell 'Cell'
     CUSTOMS uiCustomViewDouble
 ;
 
+// a column a classic render function draws (UiCustomViewOptions), which asks for the options of its change: a row's only
+// one is the row itself
+FORM uiCustomViewCellOptions 'Cell options'
+    OBJECTS i = UiCustomViewItem
+    PROPERTIES(i) READONLY uiCustomViewName
+    PROPERTIES(i) uiCustomViewQuantity CUSTOM 'UiCustomViewOptions'
+        ON CHANGE { INPUT v = UiCustomViewItem LIST uiCustomViewName(v) WHERE v = i DO uiCustomViewQuantity(v) <- 10; }
+    FILTERS uiCustomViewShown(i)
+    ORDERS uiCustomViewName(i)
+;
+
 // properties whose CUSTOM is a React component (UiCustomViewReactCell), which the platform draws with it: the quantity
 // in the grid - read-only for the item of quantity 1 until the count is set, and hidden by the toggle -, the quantity
 // of the current item on the panel, and the count, a property of no group
@@ -470,6 +481,7 @@ NAVIGATOR {
         NEW uiCustomViewContainerDraft;
         NEW uiCustomViewTreeDraft;
         NEW uiCustomViewReactCells;
+        NEW uiCustomViewCellOptions;
         NEW uiCustomViewFromNavigator;
         NEW uiCustomViewResultsFromNavigator;
         NEW uiCustomViewFileFromNavigator;

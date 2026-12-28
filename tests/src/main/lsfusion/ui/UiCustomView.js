@@ -136,6 +136,19 @@ window.UiCustomViewCell = function () {
     };
 };
 
+// a classic render function that gives the test its cell's controller
+window.UiCustomViewOptions = function () {
+    return {
+        render: function (element) {
+            element.classList.add('ui-custom-view-options');
+        },
+        update: function (element, controller, value) {
+            element.textContent = value === null ? '' : value;
+            element.testController = controller;
+        }
+    };
+};
+
 // a context of the application's own, which a view provides to what it draws: what a component the platform draws
 // reads of it says whose tree it is drawn in - 'none' in a root of its own
 window.UiCustomViewTheme = React.createContext('none');

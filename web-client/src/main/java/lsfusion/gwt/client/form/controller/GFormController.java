@@ -2194,12 +2194,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         return PValue.convertFileValueBack(property.parsePaste(text, type != null ? type : property.getPasteType(), pattern));
     }
 
-    // The grid and the form panel edit the current object. A panel editor of a list property has its own row,
-    // so a column alone cannot address its cell for a lookup.
-    private static boolean isRowPanel(EditContext editContext) {
-        return editContext.isPanel() && editContext.getProperty().isList;
-    }
-
     public void pasteValue(ExecuteEditContext editContext, String sValue, boolean forceGroupChange) {
         GPropertyDraw property = editContext.getProperty();
         GType externalType = property.getPasteChangeType();
@@ -3895,8 +3889,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public void getAsyncValues(String value, EditContext editContext, String actionSID, AsyncCallback<GAsyncResult> callback, int increaseValuesNeededCount) {
-        GGroupObjectValue key = isRowPanel(editContext) ? editContext.getFullKey() : editContext.getColumnKey();
-        getAsyncValues(value, editContext.getProperty(), key, actionSID, callback, increaseValuesNeededCount);
+        getAsyncValues(value, editContext.getProperty(), editContext.getFullKey(), actionSID, callback, increaseValuesNeededCount);
     }
 
     public static class GAsyncResult {

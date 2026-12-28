@@ -439,6 +439,22 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // a custom cell renderer is given the options of its own row's change, in a row that is not the current one too: the
+    // request named the column alone, and the server took the current row's
+    @Test
+    public void aCustomCellRendererGetsTheOptionsOfItsRow() throws Exception {
+        String[] items = seed();
+        String id = items[0].substring(items[0].indexOf(' ') + 1); // both names have it
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewCellOptions");
+        Locator cells = form.locator("tr[lsfusion-row] .ui-custom-view-options");
+        assertThat(cells).hasText(new String[] {"1", "2"});
+        assertThat(row(form, "uiCustomViewName(i)", items[0])).hasClass(Pattern.compile("table-active"));
+        for (int i = 0; i < items.length; i++)
+            assertEquals(items[i], cells.nth(i).evaluate("(cell, text) => new Promise((resolve, reject) => cell.testController.getValues(text,"
+                    + " answer => { if (!answer.more) resolve(answer.data.map(option => option.rawString).join()); }, () => reject(new Error('no options'))))", id));
+        close(form);
+    }
+
     // a property's CUSTOM that is a React component: the platform draws each cell with it, and the component's
     // controller changes the cell it stands in - a row of the grid that is not the current one, the current item on
     // the panel, the one value of a property of no group -, while its host is out of the page too, and names no row.
