@@ -792,6 +792,10 @@ public class ImplementTable extends DBTable implements ScriptedElement { // по
             Long tableCount = tableStats.get(getName());
             ImOrderMap<KeyField, ValueClass> mapFields = getOrderMapFields();
 
+            // with several keys the table is empty when any one of its classes has no objects, so it says nothing about the others
+            if(mapFields.size() > 1 && tableCount != null && tableCount == 0)
+                return;
+
             int fillStat = 0; int keyStatsCount = 0; int tableKeyStats = 1;
             for(int i=0,size=mapFields.size();i<size;i++) {
                 Long keyCount = keyStats.get(getName() + "." + mapFields.getKey(i).getName());
