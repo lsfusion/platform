@@ -86,12 +86,12 @@ function chatMessageRender() {
                 }
 
                 element.replyAuthor.textContent = value.replyAuthor || '';
-                element.replyText.innerHTML = sanitizeHtml(value.replyText || '');
+                element.replyText.innerHTML = sanitizeRichText(value.replyText || '');
                 element.replyContent.onmousedown = function (event) {
                     controller.change({action: 'goToReply'});
                 }
 
-                element.text.innerHTML = sanitizeHtml(value.text || '');
+                element.text.innerHTML = sanitizeRichText(value.text || '');
                 element.time.textContent = value.time || '';
                 element.status.textContent = value.status || '';
 
@@ -170,7 +170,7 @@ function chatMessageInputRender() {
         },
         update: function (element, controller, value) {
             element.replyAuthor.textContent = value && value.replyAuthor || '';
-            element.replyText.innerHTML = sanitizeHtml(value && value.replyText || '');
+            element.replyText.innerHTML = sanitizeRichText(value && value.replyText || '');
 
             element.replyRemove.innerHTML = value && value.replyAuthor ? '❌' : '';
 

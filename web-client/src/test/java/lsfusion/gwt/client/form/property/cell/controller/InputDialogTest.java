@@ -739,7 +739,8 @@ public class InputDialogTest extends GWTTestCase {
 
     private static native void installRichAndAceStubs() /*-{
         $wnd.mergeObjects = function (a, b) { return a; };
-        $wnd.sanitizeHtml = function (v) { return v == null ? '' : v; };
+        $wnd.sanitizeRichText = function (v) { return v == null ? '' : v; };
+        $wnd.askQuillImageWithNoReferrer = function () {};
         $wnd.Quill = function (parent, config) {
             this.root = $doc.createElement('div');
             parent.appendChild(this.root);
@@ -769,7 +770,8 @@ public class InputDialogTest extends GWTTestCase {
 
     private static native void uninstallRichAndAceStubs() /*-{
         delete $wnd.mergeObjects;
-        delete $wnd.sanitizeHtml;
+        delete $wnd.sanitizeRichText;
+        delete $wnd.askQuillImageWithNoReferrer;
         delete $wnd.Quill;
         delete $wnd.ace;
     }-*/;

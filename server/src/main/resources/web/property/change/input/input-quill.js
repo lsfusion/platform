@@ -49,7 +49,7 @@ function inputQuill(json) {
             element.quill = quill;
         },
         update: function (element, controller, value) {
-            var html = sanitizeHtml(value);
+            var html = sanitizeRichText(value);
             if (html !== element.quill.root.innerHTML)
                 element.quill.root.innerHTML = html;
 

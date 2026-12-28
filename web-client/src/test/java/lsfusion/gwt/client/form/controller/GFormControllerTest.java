@@ -621,7 +621,7 @@ public class GFormControllerTest extends GWTTestCase {
             setReadonlyHeur: noop, setReadonlyType: noop, setDisabledNative: noop, setDisabledClass: noop,
             setDisabledType: noop, addShowCollapsedContainerEvent: noop, showFocusNotification: noop,
             containsHtmlTag: function () { return null; },
-            sanitizeHtml: function (s) { return s; },
+            sanitizeRichText: function (s) { return s; },
             hasLongStringWithoutSpacesAndHTMLTags: function () { return false; },
             createPlainObject: function () { return {}; },
             createFocusElement: function (tag) { return $doc.createElement(tag); },

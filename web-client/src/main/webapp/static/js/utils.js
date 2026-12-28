@@ -568,36 +568,36 @@ function deepEquals(obj1, obj2) {
     return true;
 }
 
-// markup that comes from data (a rich text, a chat message), as markup a page shows: only the elements and attributes
+// a rich text and a chat message, html that comes from data, as a page shows it: only the elements and attributes
 // of the rich text editor's (quill's) formats are kept - its format classes, colors of the text and of its background,
 // text alignment, links to web, mail and phone addresses (opened in a new tab), images of data or of another host (an
 // image loads by itself, so not one of the page's own host, and with no referrer) -, another element gives way to its
 // content, and an element whose content is no text (a script, a style, a frame, svg) goes with its content
-const sanitizedHtmlTags = new Map(Object.entries({
+const richTextTags = new Map(Object.entries({
     p: ['align'], div: ['data-language', 'spellcheck'], br: [], span: ['contenteditable'], b: [], strong: [], i: [], em: [], u: [], s: [],
     strike: [], sub: [], sup: [], code: [], pre: ['data-language', 'spellcheck'], blockquote: [], h1: [], h2: [], h3: [], h4: [], h5: [],
     h6: [], ol: [], ul: [], li: ['data-list'], a: ['href'], img: ['src', 'alt', 'width', 'height'],
     table: [], tbody: [], tr: [], td: ['data-row']
 }));
 const droppedHtmlTags = new Set(['script', 'style', 'template', 'noscript', 'iframe', 'frame', 'frameset', 'object', 'embed', 'textarea', 'title']);
-const sanitizedHtmlClass = /^ql-(align-(center|right|justify)|indent-[1-8]|direction-rtl|size-(small|large|huge)|font-(serif|monospace)|code-block|code-block-container|syntax|ui)$/;
-const sanitizedHtmlStyles = ['color', 'background-color', 'text-align'];
+const richTextClass = /^ql-(align-(center|right|justify)|indent-[1-8]|direction-rtl|size-(small|large|huge)|font-(serif|monospace)|code-block|code-block-container|syntax|ui)$/;
+const richTextStyles = ['color', 'background-color', 'text-align'];
 const xhtmlNamespace = 'http://www.w3.org/1999/xhtml';
-// what is kept of a markup: tags, classes, styles and values of the other attributes (null - not kept)
+// what is kept of a markup: tags, classes, styles and the other attributes
 const richTextFormat = {
-    keepsTag: (namespace, tag) => namespace === xhtmlNamespace && sanitizedHtmlTags.has(tag),
-    keepsClass: className => sanitizedHtmlClass.test(className),
-    keepsStyle: property => sanitizedHtmlStyles.includes(property),
-    getAttribute: (tag, name, value, node) => {
-        if (!sanitizedHtmlTags.get(tag).includes(name))
-            return null;
+    tags: { [xhtmlNamespace]: richTextTags },
+    keepsClass: className => richTextClass.test(className),
+    keepsStyle: property => richTextStyles.includes(property),
+    keepsAttribute: (tag, name, value, node) => {
+        if (!richTextTags.get(tag).includes(name))
+            return false;
         if (name === 'contenteditable') // quill's list marker
-            return value === 'false' && (htmlAttribute.call(node, 'class') || '').split(/[ \t\n\f\r]+/).includes('ql-ui') ? value : null;
+            return value === 'false' && (htmlAttribute.call(node, 'class') || '').split(/[ \t\n\f\r]+/).includes('ql-ui');
         if (name === 'spellcheck')
-            return value === 'false' ? value : null;
+            return value === 'false';
         if (name === 'align')
-            return ['left', 'center', 'right', 'justify'].includes(value) ? value : null;
-        return value;
+            return ['left', 'center', 'right', 'justify'].includes(value);
+        return true;
     }
 };
 const htmlChildNodes = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
@@ -608,7 +608,11 @@ const htmlNamespaceURI = Object.getOwnPropertyDescriptor(Element.prototype, 'nam
 const htmlAttributeNames = Element.prototype.getAttributeNames;
 const htmlAttribute = Element.prototype.getAttribute;
 
-function sanitizeHtml(html, format = richTextFormat) {
+function sanitizeRichText(html) {
+    return sanitizeByFormat(html, richTextFormat);
+}
+
+function sanitizeByFormat(html, format) {
     if (html == null || html === '')
         return html;
 
@@ -628,7 +632,7 @@ function sanitizeHtmlNodes(source, target, format) {
         else if (type === Node.ELEMENT_NODE) {
             let tag = htmlLocalName.call(node);
             let namespace = htmlNamespaceURI.call(node);
-            if (format.keepsTag(namespace, tag)) {
+            if (format.tags[namespace]?.has(tag)) {
                 let element = document.createElementNS(namespace, tag);
                 for (let name of htmlAttributeNames.call(node))
                     sanitizeHtmlAttribute(element, name, htmlAttribute.call(node, name), format, node);
@@ -663,8 +667,9 @@ function sanitizeHtmlAttribute(element, name, value, format, node) {
             style.setProperty(property, propertyValue);
         return;
     } else {
-        value = format.getAttribute(element.localName, name, value, node);
-        if (value != null && (name === 'href' || name === 'src'))
+        if (!format.keepsAttribute(element.localName, name, value, node))
+            return;
+        if (name === 'href' || name === 'src')
             value = sanitizeHtmlUrl(value, name === 'src');
     }
 

@@ -2673,7 +2673,7 @@ public class GwtClientUtils {
 
     // markup that comes from data, in the rich text editor's formats only (utils.js)
     public static native String sanitizeHtml(String html) /*-{
-        return $wnd.sanitizeHtml(html);
+        return $wnd.sanitizeRichText(html);
     }-*/;
 
     // the address to open by a value: in place of a script, an empty page
