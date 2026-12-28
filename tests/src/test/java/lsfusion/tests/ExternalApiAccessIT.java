@@ -77,6 +77,23 @@ public class ExternalApiAccessIT {
         Assert.assertTrue(response.body(), response.body().contains(name));
     }
 
+    // the stacks of an error are given only to a caller with a login : one without it, or with a token that is no user's, gets
+    // the message alone
+    @Test
+    public void anErrorsStacksAreGivenOnlyToACallerWithALogin() throws Exception {
+        String path = "/exec?action=eaaNoStackAction";
+        for (String authorization : new String[] {null, "Bearer eaaNoToken"}) {
+            HttpResponse<String> response = post(path, "", "text/plain", authorization);
+            Assert.assertEquals(response.body(), 404, response.statusCode());
+            Assert.assertTrue(response.body(), response.body().contains("eaaNoStackAction"));
+            Assert.assertFalse(response.body(), response.body().contains("\tat "));
+        }
+
+        HttpResponse<String> response = post(path, "", "text/plain", "Bearer " + userToken("eaaStacks", null));
+        Assert.assertEquals(response.body(), 404, response.statusCode());
+        Assert.assertTrue(response.body(), response.body().contains("eaaNoStackAction") && response.body().contains("\tat lsfusion."));
+    }
+
     // the annotations of a script's run are written by whoever sends the script, not by the developer
     @Test
     public void aScriptsOwnNoauthDoesNotLetItRunWithoutLogin() throws Exception {

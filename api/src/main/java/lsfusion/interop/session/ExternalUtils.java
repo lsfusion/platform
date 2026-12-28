@@ -264,15 +264,26 @@ public class ExternalUtils {
         return !new JSONObject(remoteLogics.oauth(token, OAuthOperations.VALIDATE_TOKEN, request.toString())).has("error");
     }
 
-    // the body of the answer to a request that failed : a platform message (for example, a script error of /eval) is given even when the internal error details are hidden
-    public static String getErrorMessage(Exception e, boolean hideStackTrace) {
+    // the body of the answer to a request that failed : a platform message (for example, a script error of /eval) is given even when the internal error details are hidden,
+    // the stacks of another error - only to a call with a login, and in the development mode
+    public static String getErrorMessage(Exception e, RemoteLogicsInterface remoteLogics, AuthenticationToken token, boolean inDevMode, boolean hideStackTrace) {
         if(e instanceof RemoteMessageException)
             return e.getMessage();
         if(hideStackTrace)
             return "";
+        if(!inDevMode && !hasLogin(remoteLogics, token))
+            return ExceptionUtils.copyMessage(e);
 
         Pair<String, RemoteInternalException.ExStacks> actualStacks = RemoteInternalException.toString(e);
         return actualStacks.first + '\n' + ExceptionUtils.getExStackTrace(actualStacks.second.javaStack, actualStacks.second.lsfStack) + '\n' + actualStacks.second.asyncStacks;
+    }
+
+    private static boolean hasLogin(RemoteLogicsInterface remoteLogics, AuthenticationToken token) {
+        try {
+            return !token.isAnonymous() && isValidToken(remoteLogics, token, true);
+        } catch (RemoteException e) {
+            return false;
+        }
     }
 
     public static String getBodyUrl(ExternalRequest.Result[] results, boolean returnBodyUrl, Charset bodyUrlCharset) {

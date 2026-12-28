@@ -3,6 +3,7 @@ package lsfusion.http.controller;
 import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
 import lsfusion.gwt.client.base.GwtSharedUtils;
+import lsfusion.http.authentication.LSFAuthenticationToken;
 import lsfusion.http.authentication.LSFCrossSiteRequestFilter;
 import lsfusion.http.authentication.LSFLoginUrlAuthenticationEntryPoint;
 import lsfusion.http.controller.oauth.OAuthRequestHandlerBase;
@@ -53,7 +54,7 @@ public abstract class ExternalRequestHandler extends LogicsRequestHandler implem
 
                 //we know that there will be a re-request, so we do not write in response - we can call getWriter() only once
                 if(!(e instanceof NoSuchObjectException) || retry) {
-                    writeResponse(response, getErrorMessage(e, request));
+                    writeResponse(response, getErrorMessage(e, sessionObject, request));
                 }
 
                 if (e instanceof RemoteException)  // rethrow RemoteException to invalidate LogicsSessionObject in LogicsProvider
@@ -85,9 +86,10 @@ public abstract class ExternalRequestHandler extends LogicsRequestHandler implem
         }
     }
 
-    private String getErrorMessage(Exception e, HttpServletRequest request) {
+    private String getErrorMessage(Exception e, LogicsSessionObject sessionObject, HttpServletRequest request) {
         ServerSettings serverSettings = logicsProvider.getServerSettings(request, false);
-        return ExternalUtils.getErrorMessage(e, serverSettings != null && serverSettings.hideAPIErrorStackTrace);
+        return ExternalUtils.getErrorMessage(e, sessionObject.remoteLogics, LSFAuthenticationToken.getAppServerToken(),
+                serverSettings != null && serverSettings.inDevMode, serverSettings != null && serverSettings.hideAPIErrorStackTrace);
     }
 
     @Override

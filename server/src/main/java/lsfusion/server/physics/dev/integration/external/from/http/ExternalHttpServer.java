@@ -25,6 +25,7 @@ import lsfusion.server.logics.LogicsInstance;
 import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.controller.remote.RemoteLogics;
 import lsfusion.server.physics.admin.Settings;
+import lsfusion.server.physics.admin.SystemProperties;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.admin.service.ServiceLogicsModule;
 import org.apache.commons.lang3.StringUtils;
@@ -222,6 +223,7 @@ public class ExternalHttpServer extends MonitorServer {
 
             // поток создается HttpServer'ом, поэтому ExecutorService'ом как остальные не делается
             ThreadLocalContext.aspectBeforeMonitorHTTP(ExternalHttpServer.this);
+            AuthenticationToken token = AuthenticationToken.ANONYMOUS;
             try {
                 Headers requestHeaders = request.getRequestHeaders();
                 int headerIndex = 0;
@@ -290,7 +292,8 @@ public class ExternalHttpServer extends MonitorServer {
                 Result<String> sessionID = paramSessionID != null ? new Result<>(paramSessionID) : null;
                 Result<Boolean> closeSession = new Result<>(false);
 
-                ExecInterface remoteExec = ExternalUtils.getExecInterface(remoteLogics, sessionID, closeSession, sessionContainer, getAuthToken(request), connectionInfo);
+                token = getAuthToken(request);
+                ExecInterface remoteExec = ExternalUtils.getExecInterface(remoteLogics, sessionID, closeSession, sessionContainer, token, connectionInfo);
 
                 try {
                     ExternalUtils.ExternalResponse response = ExternalUtils.processRequest(remoteExec,
@@ -316,7 +319,7 @@ public class ExternalHttpServer extends MonitorServer {
                         message = e.getMessage();
                     } else {
                         status = BaseUtils.nvl(e instanceof RemoteInternalException ? ((RemoteInternalException) e).status : null, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                        message = ExternalUtils.getErrorMessage(e, logicsInstance.getSettings().isHideAPIErrorStackTrace());
+                        message = ExternalUtils.getErrorMessage(e, remoteLogics, token, SystemProperties.inDevMode, logicsInstance.getSettings().isHideAPIErrorStackTrace());
                     }
                     sendErrorResponse(request, status, message);
                 } catch (Exception ignored) {

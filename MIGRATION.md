@@ -607,6 +607,17 @@ What an upgrading application can notice:
 - the parameters before `signature` have to stay as they were made: with one of them added, changed or moved, the
   signature does not match.
 
+### An API error gives its stack traces only to an authenticated request
+
+The answer to an API request that fails has the message of the error and, after it, the Java and
+lsFusion stack traces only when the request is authenticated or the server runs in development mode.
+A request without authentication - a call of an action annotated `@@noauth`, say - gets the message
+alone.
+
+What an upgrading application can notice: a client that calls without authentication and shows or
+logs the answer no longer has the stack traces there. The server log has them, as before. With
+`hideAPIErrorStackTrace` set the answer to an internal error is empty for every request, as before.
+
 ### A multipart `/eval` request no longer binds its `script` part to a parameter
 
 In 6.x a `multipart/form-data` request to `/eval` or `/eval/action` that sent the code as a part named
