@@ -642,6 +642,17 @@ messages stop coming in until it is registered again - for a Telegram or Viber a
 entering `webhookUrl[]`, shown on that form, in the settings of the Meta app. There is no setting to
 go back.
 
+### The web client answers an unhandled error without its stack traces
+
+A request to the web client that fails with an exception nothing in it handles - a wrong `locale` in
+the address, an application server that is not available - was answered with the error page of the
+servlet container. It is now answered, with the same status, as `text/plain` with the class and the
+message of the exception alone, whoever sends it.
+
+What an upgrading application can notice: a client that reads the stack traces, or the markup of the
+container's page, in such an answer. The log of the web client has the stack traces.
+There is no setting to go back.
+
 ### The execution order of global events follows from the logic
 
 The order in which global events run is built at startup from the dependencies between them, and

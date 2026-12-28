@@ -208,6 +208,20 @@
     </servlet-mapping>
 
 
+    <!-- a request that fails with an exception nothing handles -->
+    <servlet>
+        <servlet-name>errorServlet</servlet-name>
+        <servlet-class>lsfusion.http.controller.ErrorServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>errorServlet</servlet-name>
+        <url-pattern>/error</url-pattern>
+    </servlet-mapping>
+    <error-page>
+        <exception-type>java.lang.Throwable</exception-type>
+        <location>/error</location>
+    </error-page>
+
     <!-- LOG4J configuration -->
     <context-param>
         <param-name>log4jConfigLocation</param-name>
