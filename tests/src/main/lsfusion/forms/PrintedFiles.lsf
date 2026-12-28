@@ -1,0 +1,33 @@
+MODULE PrintedFiles;
+
+REQUIRE TestUtils, Utils;
+
+// a report printed to a file is that one file. The images and the fonts of an HTML one were in a folder beside the
+// server's temporary file, which the file named and the server kept: whoever got the file saw no image. An SVG - a bar
+// code of a template is one too - is an image like the others: in the page itself its scripts would run
+
+CLASS PfItem;
+pfName 'Name' = DATA LOCAL STRING[20] (PfItem);
+pfPhoto 'Photo' = DATA LOCAL IMAGEFILE (PfItem);
+
+FORM pfItems 'Items'
+    OBJECTS i = PfItem
+    PROPERTIES(i) READONLY pfName, pfPhoto
+    FILTERS pfName(i)
+;
+
+pfFile = DATA LOCAL FILE ();
+
+testPfImages 'The images of a report are in its HTML file' () {
+    readResource('images/edit.png');
+    NEW i = PfItem { pfName(i) <- 'a picture'; pfPhoto(i) <- IMAGEFILE(resource()); }
+    stringToFile('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle r="8"/></svg>', 'UTF-8', 'svg');
+    NEW i = PfItem { pfName(i) <- 'a drawing'; pfPhoto(i) <- IMAGEFILE(resultFile()); }
+    PRINT pfItems HTML TO pfFile;
+    fileToString(pfFile());
+
+    assertTrue(resultString() LIKE '%<img src="data:image/png;base64,iVBORw0KGgo%', 'the picture is not in the file: ' + resultString());
+    assertTrue(resultString() LIKE '%<img src="data:image/svg+xml;base64,PHN2Zy%', 'the drawing is not in the file: ' + resultString());
+    assertTrue(resultString() LIKE '%font-family: \'DejaVu Sans\'%', 'the font is not given by its name: ' + resultString());
+    assertFalse(resultString() LIKE '%.html_files%', 'the file names a folder beside it: ' + resultString());
+}

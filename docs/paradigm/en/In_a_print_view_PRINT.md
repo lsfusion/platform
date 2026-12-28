@@ -11,6 +11,8 @@ In this operator, you can specify the format that form data will be converted to
 
 By default, if the format is specified in the print view, when the client receives a file in a specified format, it attempts to open this file using standard OS means (that is, using the program associated with the specified format). If necessary, however, in addition to the format, you can specify a property that will contain a file with the generated report. In this case, no data will be sent to the client and all data processing will be done exclusively on the server.
 
+In the **HTML** format the images of the report are in the file itself, as `data:` URLs, so no other files are needed beside it. Not every mail client shows such images in the body of a [message](Send_mail_EMAIL.md). The fonts are given by name, and the text is shown in them only where they are installed.
+
 ### Interactive print view {#interactive}
 
 Apart from the export in a specified format, the print view allows to display information to the user in the following *interactive* modes:

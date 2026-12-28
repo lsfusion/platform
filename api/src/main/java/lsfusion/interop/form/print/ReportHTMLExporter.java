@@ -1,8 +1,14 @@
 package lsfusion.interop.form.print;
 
+import lsfusion.base.BaseUtils;
+import lsfusion.base.MIMETypeUtils;
 import net.sf.jasperreports.engine.export.HtmlExporter;
+import net.sf.jasperreports.engine.export.MapHtmlResourceHandler;
+import net.sf.jasperreports.engine.fonts.FontInfo;
 
 import java.io.IOException;
+import java.util.Base64;
+import java.util.Locale;
 
 public class ReportHTMLExporter extends HtmlExporter {
 //public class ReportHTMLExporter extends JRHtmlExporter {
@@ -18,6 +24,26 @@ public class ReportHTMLExporter extends HtmlExporter {
         finishStartCell();
         writer.write("&nbsp;");
         endCell(null);
+    }
+
+    // a report is one file, while the library keeps its images and fonts in a folder beside it: here an image is in the file,
+    // as the data of its link, and a font goes by its name.
+    // Not by HtmlReportConfiguration.PROPERTY_EMBED_IMAGE: that writes an SVG into the page itself, where its styles and ids
+    // are common to all the images and the report (of two logos with a class "st0" both get the color of the last), and its scripts run
+    public ReportHTMLExporter() {
+        setImageHandler(new MapHtmlResourceHandler() {
+            @Override
+            public String getResourcePath(String id) {
+                byte[] data = getResourcesMap().remove(id); // asked for once: the library itself keeps the link of an image it may need again
+                return "data:" + MIMETypeUtils.MIMETypeForFileExtension(BaseUtils.getFileExtension(id)) + ";base64," + Base64.getEncoder().encodeToString(data);
+            }
+        });
+    }
+
+    // not null: the library then writes the name with no quotes, and without them CSS takes no name with a number in it ("Code 128")
+    @Override
+    protected String handleFont(FontInfo fontInfo, Locale locale) {
+        return "'" + fontInfo.getFontFamily().getName() + "'";
     }
     
 //    protected void writeEmptyCell(JRExporterGridCell cell, int rowHeight) throws IOException
