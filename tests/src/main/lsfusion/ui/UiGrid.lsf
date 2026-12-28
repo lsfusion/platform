@@ -107,6 +107,23 @@ EXTEND FORM uiGridSelection
     PROPERTIES() selectedCount = uiGridSelected, nameSelected = uiGridNameSelected, qtySelected = uiGridQtySelected
 ;
 
+// the same lines, a change of whose name asks for no input: it marks the line it was run for. Beside them a group with no
+// rows a render function draws (uiGridNoRows), whose current object the client sends as an empty one
+uiGridLineChanged 'Changed' = DATA LOCAL STRING[50] ();
+
+FORM uiGridPaste 'Paste'
+    OBJECTS l = UiGridLine
+    PROPERTIES(l) READONLY number = uiGridLineNumber
+    PROPERTIES(l) name = uiGridLineName ON CHANGE { uiGridLineChanged() <- uiGridLineName(l); }
+    PROPERTIES() READONLY uiGridLineChanged
+    FILTERS uiGridLineShown(l)
+    ORDERS number
+
+    OBJECTS e = UiGridLine CUSTOM 'uiGridNoRows'
+    PROPERTIES(e) READONLY emptyNumber = uiGridLineNumber
+    FILTERS uiGridLineNumber(e) = 0
+;
+
 // columns with a BACKGROUND, one of them with a FOREGROUND too, in the grid and in the panel
 FORM uiGridColors 'Colors'
     OBJECTS i = UiGridItem
@@ -134,6 +151,7 @@ NAVIGATOR {
         NEW uiGridMessages;
         NEW uiGridSpans;
         NEW uiGridSelection;
+        NEW uiGridPaste;
         NEW uiGridPictures;
         NEW uiGridFooters;
         NEW uiGridPatterns;

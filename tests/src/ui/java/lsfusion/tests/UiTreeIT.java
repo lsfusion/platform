@@ -74,4 +74,33 @@ public class UiTreeIT extends UiTest {
         page.waitForFunction("() => !!document.activeElement && !!document.activeElement.closest(\"[lsfusion-container='PROPERTY(shownNote)']\")");
         close(form);
     }
+
+    // a text pasted into a cell of a tree runs the property's change for the cell's row, of the upper group and of the
+    // lower one, and into a panel's for the current row, where the change asks for no input too: the request named the
+    // column alone, and the server looked for the row as in a list, which a tree is not
+    @Test
+    public void aTextPastedIntoACellChangesItsRow() throws Exception {
+        long id = System.nanoTime();
+        String first = "Category 1 " + id, second = "Category 2 " + id, item = "Item 2 " + id;
+        exec("UiTree.uiTreeSeed", first, "Item 1 " + id);
+        exec("UiTree.uiTreeSeed", second, item);
+
+        Locator form = open("UiTree.uiTree", "UiTree.uiTreePaste");
+        String name = "[lsfusion-container='PROPERTY(uiTreeChanged())']";
+        Locator changed = form.locator(name + ".panel-renderer-value, " + name + " .panel-renderer-value");
+        for (String category : new String[] {first, second}) { // one of the two at least is not the tree's first row
+            click(cell(form, "category", category));
+            pasteInto(page.locator(":focus"), "pasted");
+            assertThat(changed).hasText(category);
+        }
+        form.locator("[lsfusion-container='PROPERTY(shownCategory)'] .panel-renderer-value").focus();
+        pasteInto(page.locator(":focus"), "pasted");
+        assertThat(changed).hasText("shown " + second);
+
+        row(form, "category", second).locator("[__tree_node]").dblclick();
+        click(cell(form, "item", item));
+        pasteInto(page.locator(":focus"), "pasted");
+        assertThat(changed).hasText(item);
+        close(form);
+    }
 }

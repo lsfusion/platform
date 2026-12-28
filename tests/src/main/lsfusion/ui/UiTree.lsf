@@ -57,11 +57,25 @@ uiTreeActivateNote 'Activate note' () {
 
 EXTEND FORM uiTreeNotes PROPERTIES() uiTreeActivateNote;
 
+// the same tree, a change of whose names, the current category's in the panel too, asks for no input: it marks the row
+// it was run for
+uiTreeChanged 'Changed' = DATA LOCAL STRING[60] ();
+
+FORM uiTreePaste 'Paste by category'
+    TREE categories c = UiTreeCategory, i = UiTreeItem
+    PROPERTIES(c) category = uiTreeCategoryName ON CHANGE { uiTreeChanged() <- uiTreeCategoryName(c); }
+    PROPERTIES(c) PANEL shownCategory = uiTreeCategoryName ON CHANGE { uiTreeChanged() <- 'shown ' + uiTreeCategoryName(c); }
+    PROPERTIES(i) item = uiTreeItemName ON CHANGE { uiTreeChanged() <- uiTreeItemName(i); }
+    PROPERTIES() READONLY uiTreeChanged
+    FILTERS uiTreeCategory(i) = c
+;
+
 NAVIGATOR {
     NEW FOLDER uiTree 'UI tree' WINDOW toolbar {
         NEW uiTreeItems;
         NEW uiTreeMessages;
         NEW uiTreeNotes;
+        NEW uiTreePaste;
     }
 }
 

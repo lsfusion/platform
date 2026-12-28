@@ -2195,7 +2195,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     // The grid and the form panel edit the current object. A panel editor of a list property has its own row,
-    // so a column alone cannot address its cell for a paste or a lookup.
+    // so a column alone cannot address its cell for a lookup.
     private static boolean isRowPanel(EditContext editContext) {
         return editContext.isPanel() && editContext.getProperty().isList;
     }
@@ -2206,7 +2206,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         String pattern = editContext.getUpdateContext().getPattern();
         if(externalType != null) {
             changeProperty(editContext, property.parsePaste(sValue, externalType, pattern), forceGroupChange, GEventSource.PASTE, null);
-        } else if (isRowPanel(editContext)) {
+        } else if (!forceGroupChange) {
             Serializable value = parsePasteCell(property, sValue, pattern); // before the key, which sends what waits
             syncResponseDispatch(new PasteValue(property.ID, getFullCurrentKey(property, editContext.getFullKey()), value, sValue));
         } else {

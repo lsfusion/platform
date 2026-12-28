@@ -1331,8 +1331,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return new Pair<>(values, rawValues);
     }
 
-    public void pasteMulticellValue(Map<PropertyDrawInstance, ImOrderMap<ImMap<ObjectInstance, DataObject>, Pair<Object, String>>> cellsValues, ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
-        for (Entry<PropertyDrawInstance, ImOrderMap<ImMap<ObjectInstance, DataObject>, Pair<Object, String>>> e : cellsValues.entrySet()) { // бежим по ячейкам
+    public void pasteMulticellValue(Map<PropertyDrawInstance, ImOrderMap<ImMap<ObjectInstance, ObjectValue>, Pair<Object, String>>> cellsValues, ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
+        for (Entry<PropertyDrawInstance, ImOrderMap<ImMap<ObjectInstance, ObjectValue>, Pair<Object, String>>> e : cellsValues.entrySet()) { // бежим по ячейкам
             PropertyDrawInstance property = e.getKey();
             executePasteAction(property, null, e.getValue(), false, stack, context);
         }
@@ -1342,14 +1342,14 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return InputResult.singleValue(value, concreteClass);
     }
 
-    private void executePasteAction(PropertyDrawInstance<?> property, ImMap<ObjectInstance, DataObject> columnKey, ImOrderMap<ImMap<ObjectInstance, DataObject>, Pair<Object, String>> pasteRows, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
+    private void executePasteAction(PropertyDrawInstance<?> property, ImMap<ObjectInstance, DataObject> columnKey, ImOrderMap<? extends ImMap<ObjectInstance, ? extends ObjectValue>, Pair<Object, String>> pasteRows, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
         if (!pasteRows.isEmpty()) {
             String actionSID = forceGroupChange ? GROUP_CHANGE : CHANGE;
             for (int i = 0, size = pasteRows.size(); i < size; i++) {
-                ImMap<ObjectInstance, DataObject> key = pasteRows.getKey(i);
+                ImMap<ObjectInstance, ? extends ObjectValue> key = pasteRows.getKey(i);
                 Pair<Object, String> value = pasteRows.getValue(i);
                 if (columnKey != null) {
-                    key = key.addExcl(columnKey);
+                    key = MapFact.addExcl(key, columnKey);
                 }
                 Type propType = property.isProperty(context) ? property.entity.getPasteType(context) : null;
                 executeEventAction(property, actionSID, key, EventSource.PASTE, asyncEventExec -> asyncEventExec instanceof AsyncInput ?

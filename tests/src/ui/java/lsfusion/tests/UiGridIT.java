@@ -164,6 +164,22 @@ public class UiGridIT extends UiTest {
     private static final String TEXT_COLOR = "td => { let e = td; for (const d of td.querySelectorAll('*'))"
             + " if ([...d.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) e = d; return getComputedStyle(e).color; }";
 
+    // a text pasted into a cell runs the property's change for the cell's row where the change asks for no input too,
+    // and where another group of the form has no current object
+    @Test
+    public void aTextPastedIntoACellChangesItsRow() throws Exception {
+        exec("UiGrid.uiGridSeedLines", "3");
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridPaste");
+        String name = "[lsfusion-container='PROPERTY(uiGridLineChanged())']";
+        Locator changed = form.locator(name + ".panel-renderer-value, " + name + " .panel-renderer-value");
+        for (String line : new String[] {"line 2", "line 3"}) {
+            click(cell(form, "name", line));
+            pasteInto(page.locator(":focus"), "pasted");
+            assertThat(changed).hasText(line);
+        }
+        close(form);
+    }
+
     // a range of rows runs on from the row it starts from and shrinks back, a range of columns runs on beside it, a move
     // without Shift starts both anew, and every row and column is selected (GGridSelection) - and stays shown so when
     // selected again: the server says nothing of the rows it has as selected already, which the table took for their

@@ -8,3 +8,14 @@ window.uiGridHtml = function () {
         }
     };
 };
+
+// ... and the one of a group with no rows
+window.uiGridNoRows = function () {
+    return {
+        render: function () {
+        },
+        update: function (element, controller, list) {
+            element.textContent = 'rows: ' + list.length;
+        }
+    };
+};

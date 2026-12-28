@@ -515,7 +515,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
     public ServerResponse pasteMulticellValue(long requestIndex, long lastReceivedRequestIndex, final Map<Integer, List<byte[]>> bkeys, final Map<Integer, byte[]> bvalues, Map<Integer, String> rawValues) throws RemoteException {
         return processPausableRMIContextRequest(requestIndex, lastReceivedRequestIndex, (stack, context) -> {
-            Map<PropertyDrawInstance, ImOrderMap<ImMap<ObjectInstance, DataObject>, Pair<Object, String>>> keysValues
+            Map<PropertyDrawInstance, ImOrderMap<ImMap<ObjectInstance, ObjectValue>, Pair<Object, String>>> keysValues
                     = new HashMap<>();
 
             if (logger.isDebugEnabled())
@@ -526,13 +526,14 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 PropertyDrawInstance propertyDraw = form.getPropertyDraw(propId);
                 Pair<Object, String> propValue = new Pair<>(deserializeObject(bvalues.get(propId)), rawValues.get(propId));
 
-                MOrderMap<ImMap<ObjectInstance, DataObject>, Pair<Object, String>> propKeys = MapFact.mOrderMap();
+                MOrderMap<ImMap<ObjectInstance, ObjectValue>, Pair<Object, String>> propKeys = MapFact.mOrderMap();
                 for (byte[] bkey : e.getValue()) {
                     
                     if(logger.isDebugEnabled())
                         logger.debug(String.format("propertyDraw: %s", propertyDraw.getSID()));
 
-                    propKeys.add(deserializeDataKeysValues(bkey), propValue);
+                    // with the current objects of the other groups (getFullCurrentKey on client), none in an empty one
+                    propKeys.add(deserializeKeysValues(bkey), propValue);
                 }
 
                 keysValues.put(propertyDraw, propKeys.immutableOrder());
