@@ -19,8 +19,9 @@ import static lsfusion.tests.TestServer.BASE;
 /** What a start of the server does to the database an earlier start left: the migration file, the token key. Each test
  *  starts the server several times on a database of its own, each time with one of the logics in tests/migration: v1
  *  before the renames, v2 after them, with the migration.script that names them; tokenkey for the token key;
- *  usermaterialized for a user materialization the start ignores. That takes a few minutes, so the tests run only with
- *  -Dlsf.migrationTests=true. An action is called through the external http /exec, as in the behaviour tests. */
+ *  usermaterialized for a user materialization the start ignores; emptyfulltable for the statistics of an empty
+ *  table. That takes a few minutes, so the tests run only with -Dlsf.migrationTests=true. An action is called through the
+ *  external http /exec, as in the behaviour tests. */
 public class LsfMigrationIT {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -66,6 +67,19 @@ public class LsfMigrationIT {
             run(database, "usermaterialized", "UserMaterializedWide", false, "umwSeed");
             run(database, "usermaterialized", "UserMaterializedWide", true, "umwIgnored");
             run(database, "usermaterialized", "UserMaterializedWide", false, "umwIgnored");
+        } finally {
+            TestServer.dropDatabase(database);
+        }
+    }
+
+    // #2091: recalculated statistics of an empty full table with several keys are zeros, and the
+    // next start divided by them when adjusting the class statistics
+    @Test
+    public void emptyFullTableStarts() throws Exception {
+        String database = "lsfusion_test_" + ProcessHandle.current().pid() + "_emptyfulltable";
+        try {
+            run(database, "emptyfulltable", "EmptyFullTable", false, "eftRecalculate");
+            run(database, "emptyfulltable", "EmptyFullTable", false, "eftUpdate");
         } finally {
             TestServer.dropDatabase(database);
         }

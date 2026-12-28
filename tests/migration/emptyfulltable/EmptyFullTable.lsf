@@ -1,0 +1,20 @@
+MODULE EmptyFullTable;
+
+REQUIRE Service;
+
+// #2091: eftItemStock is empty as there is no EftStock, so its recalculated statistics are zeros;
+// neither the next start nor updateStats, which adjust the class statistics by them, may fail on that
+
+CLASS EftItem;
+CLASS EftStock;
+TABLE eftItemStock (EftItem, EftStock) FULL;
+
+eftRecalculate () {
+    NEW i = EftItem {}
+    APPLY;
+    recalculateStatsAction();
+}
+
+eftUpdate () {
+    updateStats();
+}
