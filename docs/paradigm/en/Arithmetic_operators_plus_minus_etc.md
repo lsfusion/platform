@@ -12,7 +12,7 @@ title: 'Arithmetic operators (+, -, *, ...)'
 |`*`     |Multiplication|Accepts two input operands and returns their product|`3 * 5`|`15`|
 |`/`     |Ratio         |Takes two input operands and returns their ratio|`15 / 3`|`5`|
 
-All of these operators return `NULL` if one of the operands is `NULL`. Division by zero also returns `NULL`: a divisor whose absolute value is less than `0.000005` is treated as zero, whatever the classes of the operands, so the ratio of two values of that order of magnitude (`0.000006 / 0.000003`) is `NULL` as well, while the ratio of the same values multiplied by one and the same factor (`6 / 3`) is not. It is also possible to use a special form of summation and difference operators with brackets, in which case `NULL` will be equivalent to `0`. The reverse is also true for these type of operators: if the result of an operator in such form is `0`, then `NULL` is returned (e. g., `5 (-) 5 = NULL`):
+All of these operators return `NULL` if one of the operands is `NULL`. In particular, if an operand is a [selection](Selection_CASE_IF_MULTI_OVERRIDE_EXCLUSIVE.md#single) with no alternative result, then wherever its condition is not met both that operand and the result of the whole arithmetic operation are `NULL`. To add or subtract a value only when a condition is met and leave the other operand unchanged otherwise, specify `0` as the alternative result of the selection. Division by zero also returns `NULL`: a divisor whose absolute value is less than `0.000005` is treated as zero, whatever the classes of the operands, so the ratio of two values of that order of magnitude (`0.000006 / 0.000003`) is `NULL` as well, while the ratio of the same values multiplied by one and the same factor (`6 / 3`) is not. It is also possible to use a special form of summation and difference operators with brackets, in which case `NULL` will be equivalent to `0`. The reverse is also true for these type of operators: if the result of an operator in such form is `0`, then `NULL` is returned (e. g., `5 (-) 5 = NULL`):
 
 |Operator|Name|Description|Example|Result|
 |--------|----------|---|---|---|
@@ -61,4 +61,10 @@ Description [of arithmetic operators](../language/Arithmetic_operators.md).
 sum(a, b) = a + b;
 transform(a, b, c) = -a * (b (+) c);
 remainder(a, b) = mod(a, b); // remainder of division — a property of the Utils module
+
+base = DATA INTEGER (INTEGER);
+extra = DATA BOOLEAN (INTEGER);
+// the alternative result 0 preserves the sum when extra(a) is not met.
+// With base(a) + (1 IF extra(a)) the result there would be NULL
+shifted(INTEGER a) = base(a) + (IF extra(a) THEN 1 ELSE 0);
 ```

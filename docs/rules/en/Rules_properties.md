@@ -51,9 +51,9 @@ title: 'Rules: properties'
    condition. With `WHERE`, each matching row contributes its
    value, including `NULL`.
 
-   These exceptions still yield `NULL` when:
-   - every operand or aggregated value is `NULL` — except
-     `NOT`, which answers `TRUE` there;
+   These exceptions still yield `NULL` when (see also rule 21):
+   - the aggregated set is empty, or every operand or aggregated
+     value is `NULL` — except `NOT`, which answers `TRUE` there;
    - `(+)` / `(-)` or `GROUP SUM` produces `0`
      (zero is returned as `NULL`).
 
@@ -315,6 +315,34 @@ title: 'Rules: properties'
     property is already non-`NULL`, the assistant MUST create the
     missing objects with a separate action, see
     [aggregations](../paradigm/Aggregations.md).
+
+21. A numeric expression is `NULL` where the domain means `0`
+    either when no value is present yet (an unset property, `IF`
+    without `ELSE`, `GROUP` over an empty set) or when
+    `(+)` / `(-)` or `GROUP SUM` produces `0` (rule 3). The
+    assistant SHOULD NOT wrap the property itself or operands of
+    `(+)` / `(-)` and `GROUP SUM` in `OVERRIDE ..., 0` (rule 5),
+    and MUST test for zero or non-zero by rule 8 (`NOT expr` and
+    `expr`), not with `expr = 0` or `(OVERRIDE expr, 0) = 0`: on
+    an empty set `(GROUP SUM 1 IF in(Order o)) = 0` yields
+    `NULL`, whereas `IF NOT (GROUP SUM 1 IF in(Order o)) THEN ...`
+    holds.
+
+    The assistant MUST substitute `0` (`OVERRIDE expr, 0`,
+    `IF cond THEN val ELSE 0`) only on the specific operand where
+    such a `NULL` would otherwise skew the result (verifying both
+    boundary cases — no data yet and a result of `0`):
+    - in an inequality or a comparison with another value:
+      `shortage(OrderDetail d) = ordered(d) (-) shipped(d) IF ordered(d) > (OVERRIDE shipped(d), 0);`
+      (without `OVERRIDE`, the shortage is `NULL` when nothing has been shipped);
+    - in `MIN` / `MAX` and `GROUP MIN` / `GROUP MAX`:
+      `minBalance(Item i) = GROUP MIN (OVERRIDE balance(i, DATE dt), 0) IF hasDemand(i, dt);`
+      (without `OVERRIDE`, a zero balance is skipped by the minimum);
+    - in an operand of `+`, `-`, `*`, `/` where `NULL` would make
+      the whole result `NULL` (or when the number `0` itself is
+      returned as a value):
+      `total(Item x) = base(x) + (IF extra(x) THEN 7 ELSE 0);`
+      `number(Book b) <- (OVERRIDE (GROUP MAX number(Book bb)), 0) + (PARTITION SUM 1 IF imported(b) ORDER b) WHERE imported(b);`
 
 ### Abstract property rules (`+=`)
 
