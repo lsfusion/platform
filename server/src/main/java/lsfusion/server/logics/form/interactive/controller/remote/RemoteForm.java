@@ -117,6 +117,7 @@ import lsfusion.server.physics.dev.id.name.CompoundNameUtils;
 import lsfusion.server.data.type.TypeSerializer;
 import lsfusion.server.physics.admin.authentication.controller.remote.RemoteConnection;
 import lsfusion.server.physics.admin.authentication.security.policy.SecurityPolicy;
+import lsfusion.server.physics.dev.i18n.LocalizedString;
 
 import javax.swing.*;
 import java.io.*;
@@ -201,7 +202,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             if(minSizeForExportToCSV >= 0 && reportGenerationData.reportSourceData.length > minSizeForExportToCSV) {
                 FormDataManager.ExportResult exportData = formReportManager.getExportData();
                 FormIntegrationType type = FormIntegrationType.CSV;
-                RawFileData file = new ExportCSVAction(null, formReportManager.getFormEntity(), ListFact.EMPTY(), ListFact.EMPTY(), SetFact.EMPTYORDER(), SetFact.EMPTY(),
+                RawFileData file = new ExportCSVAction(LocalizedString.NONAME, formReportManager.getFormEntity(), ListFact.EMPTY(), ListFact.EMPTY(), SetFact.EMPTYORDER(), SetFact.EMPTY(),
                         type, null, FormSelectTop.NULL(), null, false, null, false, true).exportReport(new StaticExportData(exportData.keys, exportData.properties), exportData.hierarchy);
                 return new FileData(new RawFileData(ArrayUtils.addAll(new byte[]{(byte) 0xef, (byte) 0xbb, (byte) 0xbf}, file.getBytes())), type.getExtension()); //add bom bytes
 
