@@ -18,12 +18,14 @@ The result class of the distribution follows the class of the per-element shape 
 
 The general algorithm of the distribution operator, depending on the type of distribution, is as follows:
 
-1.  Limiting - distribution is done in the specified order, not exceeding the restriction, until the overall result equals the value of the distributable property. If the operator is working in strict mode and the overall result has not reached the value of the distributable property, the total difference is added to the resulting value of the first object collection.
-2.  Proportional - the total of the proportions for each group is calculated, after which a distribution coefficient is determined for each object collection, equal to the ratio of the proportion value for this set of objects to the total amount of the group to which it belongs. Finally, the distribution result is calculated as the product of this coefficient and the value of the distributed property. Since the final (and intermediate) results are rounded (and hence accuracy is lost), the sum of the result of this distribution may differ from the value of the distributed property. Therefore, if the operator is working in strict mode, the difference between these values is added to the resulting value of the first object collection.
+1.  Limiting - distribution is done in the specified order, not exceeding the restriction, until the overall result equals the value of the distributable property. If the operator is working in strict mode and the overall result has not reached the value of the distributable property, the total difference is added to the resulting value of the last object collection in this order.
+2.  Proportional - the total of the proportions for each group is calculated, after which a distribution coefficient is determined for each object collection, equal to the ratio of the proportion value for this set of objects to the total amount of the group to which it belongs. Finally, the distribution result is calculated as the product of this coefficient and the value of the distributed property. Since the final (and intermediate) results are rounded (and hence accuracy is lost), the sum of the result of this distribution may differ from the value of the distributed property. Therefore, if the operator is working in strict mode, the difference between these values is added to the resulting value of the first object collection in the specified order.
+
+An object collection for which the value of the limit / proportion is `NULL`, unlike one for which it is `0`, takes no part in the distribution: the result for it is `NULL`, and the object collection to which the difference is added in strict mode is chosen only among the participating ones.
 
 ### Extended form
 
-The mechanism described above allows distribution only in "one-to-many" mode. However, in some cases this is not enough, and distribution in "many-to-many" mode is necessary. For this, the platform has the so-called *extended* distribution operator form (consequently, the basic form will be called *simple*). 
+The mechanism described above allows distribution only in "one-to-many" mode. However, in some cases this is not enough, and distribution in "many-to-many" mode is necessary. The so-called *extended* form of the distribution operator is intended for this (consequently, the basic form will be called *simple*). At the moment, the extended form is not implemented.
 
 In the extended form of this operator, the conditions for the distribution result are changed as follows:
 
@@ -36,7 +38,7 @@ The algorithm of the operator’s work likewise changes accordingly.
 
 Since the simple form of the operator is semantically very similar to the operator [partition/sort](Partitioning_sorting_PARTITION_..._ORDER.md), to declare a property that implements a simple distribution the [`PARTITION` operator](../language/PARTITION_operator.md) is also used.
 
-For the extended form, use the [`UNGROUP` operator](../language/UNGROUP_operator.md).
+The [`UNGROUP` operator](../language/UNGROUP_operator.md), which is not implemented at the moment, is intended for the extended form.
 
 ### Examples
 

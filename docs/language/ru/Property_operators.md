@@ -34,7 +34,7 @@ title: 'Операторы-свойства'
 -   [Оператор `RECURSION`](RECURSION_operator.md)
 -   [Оператор `ROUND`](ROUND_operator.md)
 -   [Оператор `STRUCT`](STRUCT_operator.md)
--   [Оператор `UNGROUP`](UNGROUP_operator.md)
+-   [Оператор `UNGROUP`](UNGROUP_operator.md) (на данный момент не реализован)
 -   [Оператор преобразования типа](Type_conversion_operator.md)
 -   [Операторы `AND`, `OR`, `NOT`, `XOR`](AND_OR_NOT_XOR_operators.md)
 -   [Операторы `IS`, `AS`](IS_AS_operators.md)
