@@ -17,6 +17,7 @@ import lsfusion.interop.base.exception.RemoteMessageException;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ConnectionInfo;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
+import lsfusion.interop.oauth.OAuthOperations;
 import lsfusion.interop.session.remote.RemoteSessionInterface;
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.fileupload.FileUploadBase;
@@ -32,6 +33,7 @@ import org.apache.hc.core5.http.NameValuePair;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.net.URLEncodedUtils;
+import org.json.JSONObject;
 
 import javax.mail.BodyPart;
 import javax.mail.MessagingException;
@@ -254,6 +256,12 @@ public class ExternalUtils {
             return new RedirectExternalResponse(((lsfusion.interop.session.RedirectExternalResponse) execResult).url, ((lsfusion.interop.session.RedirectExternalResponse) execResult).notification, ((lsfusion.interop.session.RedirectExternalResponse) execResult).usedParams);
 
         return new ExternalUtils.ResultExternalResponse("Something went wrong", StandardCharsets.UTF_8, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    }
+
+    // the application server alone tells whether a token is valid
+    public static boolean isValidToken(RemoteLogicsInterface remoteLogics, AuthenticationToken token, boolean headerPresent) throws RemoteException {
+        JSONObject request = new JSONObject().put("header_present", headerPresent);
+        return !new JSONObject(remoteLogics.oauth(token, OAuthOperations.VALIDATE_TOKEN, request.toString())).has("error");
     }
 
     // the body of the answer to a request that failed : a platform message (for example, a script error of /eval) is given even when the internal error details are hidden

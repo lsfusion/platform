@@ -8,8 +8,8 @@ import lsfusion.http.provider.logics.LogicsProvider;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ConnectionInfo;
 import lsfusion.interop.logics.remote.MCPResult;
-import lsfusion.interop.oauth.OAuthOperations;
 import lsfusion.interop.session.ExternalRequest;
+import lsfusion.interop.session.ExternalUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.web.HttpRequestHandler;
@@ -91,7 +91,7 @@ public class MCPRequestHandler extends LogicsRequestHandler implements HttpReque
         // The "do we know who's calling?" decision (valid JWT signature; expiry; "Authorization:
         // Bearer anonymous" distinguished from missing header; missing-header challenged
         // unless enableAPI=2 explicitly allows anonymous) lives server-side in
-        // {@link OAuthOperations#VALIDATE_TOKEN} so the web tier doesn't need to read server
+        // {@link ExternalUtils#isValidToken} so the web tier doesn't need to read server
         // settings or the JWT secret. The per-tool, per-user "is this caller allowed to do
         // this thing?" decision is pushed further downstream to action-level checks inside
         // {@link lsfusion.server.physics.admin.mcp.MCPDispatcher} (for tools that touch app
@@ -105,11 +105,9 @@ public class MCPRequestHandler extends LogicsRequestHandler implements HttpReque
         AuthenticationToken token = LSFAuthenticationToken.getAppServerToken();
         boolean headerPresent = request.getHeader("Authorization") != null
                 && !request.getHeader("Authorization").isEmpty();
-        JSONObject validateRequest = new JSONObject().put("header_present", headerPresent);
-        String validateResp = runRequest(request, (sessionObject, retry) ->
-                sessionObject.remoteLogics.oauth(token, OAuthOperations.VALIDATE_TOKEN,
-                        validateRequest.toString()));
-        if (new JSONObject(validateResp).has("error")) {
+        boolean validToken = runRequest(request, (sessionObject, retry) ->
+                ExternalUtils.isValidToken(sessionObject.remoteLogics, token, headerPresent));
+        if (!validToken) {
             sendDiscoveryChallenge(request, response);
             return;
         }
