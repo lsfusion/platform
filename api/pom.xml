@@ -105,6 +105,24 @@
             <groupId>net.sf.jasperreports</groupId>
             <artifactId>jasperreports-html-component</artifactId>
         </dependency>
+        <!-- the whole jackson family, which jasperreports and the server's jjwt-jackson ask for in older versions: the ones managed in
+             platform-base do not reach the projects that depend on api and server -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-xml</artifactId>
+        </dependency>
         <!--need for JasperReports-->
         <dependency>
             <groupId>org.apache.xmlgraphics</groupId>

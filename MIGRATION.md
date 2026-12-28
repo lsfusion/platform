@@ -1042,6 +1042,21 @@ What an upgrading application can notice:
 - A library of the application that brings a guava of its own can now decide its version, which
   `mvn dependency:tree` shows. Declaring guava with a version settles it.
 
+### Jackson is 2.22, and a library of the application can split its versions
+
+An application now gets the whole Jackson family in the version the platform is built with, 2.22. It
+got `jackson-databind` 2.9 beside 2.15 of the rest before.
+
+What an upgrading application can notice:
+
+- A library of the application that brings a Jackson of its own, `jackson-datatype-jsr310` 2.18 for
+  one, can decide the version of some of the family's artifacts and leave the others at 2.22. Such a
+  mix can fail with a `NoSuchMethodError` or a `NoSuchFieldError` when JSON or XML is read;
+  `mvn dependency:tree -Dincludes=com.fasterxml.jackson*` shows it. Importing
+  `com.fasterxml.jackson:jackson-bom` 2.22.4 (`<type>pom</type>`, `<scope>import</scope>`) in the
+  `dependencyManagement` of the application's `pom.xml`, before any other import, settles it, once the
+  artifacts declared there have no older version of their own.
+
 ### `SELECT` drawn by `CUSTOM` gives the view all the options
 
 The value of a property with `SELECT` and no element type, drawn by a render function - `CUSTOM` of
