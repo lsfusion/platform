@@ -3,15 +3,12 @@ package lsfusion.server.physics.dev.integration.external.from.http;
 import com.sun.net.httpserver.*;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.DaemonThreadFactory;
-import lsfusion.base.ExceptionUtils;
-import lsfusion.base.Pair;
 import lsfusion.base.Result;
 import lsfusion.base.file.FileData;
 import lsfusion.interop.base.exception.AuthenticationException;
 import lsfusion.interop.base.exception.LockedException;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
-import lsfusion.interop.base.exception.RemoteMessageException;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ComputerInfo;
 import lsfusion.interop.connection.ConnectionInfo;
@@ -319,8 +316,7 @@ public class ExternalHttpServer extends MonitorServer {
                         message = e.getMessage();
                     } else {
                         status = BaseUtils.nvl(e instanceof RemoteInternalException ? ((RemoteInternalException) e).status : null, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                        // as in ExternalRequestHandler.getErrorMessage: a platform message (for example, a script error of /eval) is returned even when internal error details are hidden
-                        message = e instanceof RemoteMessageException || !logicsInstance.getSettings().isHideAPIErrorStackTrace() ? getErrorMessage(e) : "";
+                        message = ExternalUtils.getErrorMessage(e, logicsInstance.getSettings().isHideAPIErrorStackTrace());
                     }
                     sendErrorResponse(request, status, message);
                 } catch (Exception ignored) {
@@ -389,14 +385,6 @@ public class ExternalHttpServer extends MonitorServer {
             OutputStream os = request.getResponseBody();
             os.write(responseBytes);
             os.close();
-        }
-
-        private String getErrorMessage(Exception e) {
-            if (e instanceof RemoteMessageException)
-                return e.getMessage();
-
-            Pair<String, RemoteInternalException.ExStacks> actualStacks = RemoteInternalException.toString(e);
-            return actualStacks.first + '\n' + ExceptionUtils.getExStackTrace(actualStacks.second.javaStack, actualStacks.second.lsfStack) + '\n' + actualStacks.second.asyncStacks;
         }
 
         // copy of ExternalRequestHandler.sendResponse

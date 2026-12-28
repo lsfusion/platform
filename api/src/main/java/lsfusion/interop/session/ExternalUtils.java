@@ -2,6 +2,7 @@ package lsfusion.interop.session;
 
 import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
+import lsfusion.base.ExceptionUtils;
 import lsfusion.base.MIMETypeUtils;
 import lsfusion.base.Pair;
 import lsfusion.base.Result;
@@ -11,6 +12,8 @@ import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.file.FileData;
 import lsfusion.base.file.IOUtils;
 import lsfusion.base.file.RawFileData;
+import lsfusion.interop.base.exception.RemoteInternalException;
+import lsfusion.interop.base.exception.RemoteMessageException;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ConnectionInfo;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
@@ -251,6 +254,17 @@ public class ExternalUtils {
             return new RedirectExternalResponse(((lsfusion.interop.session.RedirectExternalResponse) execResult).url, ((lsfusion.interop.session.RedirectExternalResponse) execResult).notification, ((lsfusion.interop.session.RedirectExternalResponse) execResult).usedParams);
 
         return new ExternalUtils.ResultExternalResponse("Something went wrong", StandardCharsets.UTF_8, HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    }
+
+    // the body of the answer to a request that failed : a platform message (for example, a script error of /eval) is given even when the internal error details are hidden
+    public static String getErrorMessage(Exception e, boolean hideStackTrace) {
+        if(e instanceof RemoteMessageException)
+            return e.getMessage();
+        if(hideStackTrace)
+            return "";
+
+        Pair<String, RemoteInternalException.ExStacks> actualStacks = RemoteInternalException.toString(e);
+        return actualStacks.first + '\n' + ExceptionUtils.getExStackTrace(actualStacks.second.javaStack, actualStacks.second.lsfStack) + '\n' + actualStacks.second.asyncStacks;
     }
 
     public static String getBodyUrl(ExternalRequest.Result[] results, boolean returnBodyUrl, Charset bodyUrlCharset) {

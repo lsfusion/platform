@@ -2,8 +2,6 @@ package lsfusion.http.controller;
 
 import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
-import lsfusion.base.ExceptionUtils;
-import lsfusion.base.Pair;
 import lsfusion.gwt.client.base.GwtSharedUtils;
 import lsfusion.http.authentication.LSFCrossSiteRequestFilter;
 import lsfusion.http.authentication.LSFLoginUrlAuthenticationEntryPoint;
@@ -11,7 +9,6 @@ import lsfusion.http.controller.oauth.OAuthRequestHandlerBase;
 import lsfusion.http.provider.logics.LogicsProvider;
 import lsfusion.interop.base.exception.AuthenticationException;
 import lsfusion.interop.base.exception.RemoteInternalException;
-import lsfusion.interop.base.exception.RemoteMessageException;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.logics.ServerSettings;
 import lsfusion.interop.session.ExternalHttpUtils;
@@ -89,14 +86,8 @@ public abstract class ExternalRequestHandler extends LogicsRequestHandler implem
     }
 
     private String getErrorMessage(Exception e, HttpServletRequest request) {
-        if(e instanceof RemoteMessageException)
-            return e.getMessage();
-        
-        Pair<String, RemoteInternalException.ExStacks> actualStacks = RemoteInternalException.toString(e);
         ServerSettings serverSettings = logicsProvider.getServerSettings(request, false);
-
-        return serverSettings != null && serverSettings.hideAPIErrorStackTrace ? "" :
-                actualStacks.first+'\n'+ ExceptionUtils.getExStackTrace(actualStacks.second.javaStack, actualStacks.second.lsfStack)+'\n'+actualStacks.second.asyncStacks;
+        return ExternalUtils.getErrorMessage(e, serverSettings != null && serverSettings.hideAPIErrorStackTrace);
     }
 
     @Override
