@@ -22,6 +22,7 @@ import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.struct.order.CompareEntity;
 import lsfusion.server.logics.form.struct.order.OrderEntity;
+import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 
 import java.sql.SQLException;
 
@@ -84,6 +85,11 @@ public class StaticFormDataInterface extends AbstractFormDataInterface {
         if(contextGroupFilters == null)
             contextGroupFilters = SetFact.EMPTY();
         return groupObjectEntity.getWhere(mapExprs, context.getModifier(), SetFact.addExclSet(filters, contextGroupFilters));
+    }
+
+    @Override
+    public Object read(PropertyObjectEntity property) throws SQLException, SQLHandledException {
+        return property.read(context.getEnv(), mapObjects);
     }
 
     @Override

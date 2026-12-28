@@ -115,6 +115,12 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     }
 
     @Override
+    public Object read(PropertyObjectEntity property) throws SQLException, SQLHandledException {
+        PropertyObjectInstance propInstance = getInstance(property, form);
+        return propInstance.read(form);
+    }
+
+    @Override
     protected ObjectValue getValueObject(ObjectEntity object) {
         return getInstance(object, form).getObjectValue();
     }

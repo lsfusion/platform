@@ -5,7 +5,6 @@ import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.interop.form.design.FontInfo;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
-import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
@@ -15,9 +14,6 @@ import lsfusion.server.logics.form.struct.filter.ContextFilterInstance;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
-import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
-
-import java.sql.SQLException;
 
 public class StaticFormReportInterface extends StaticFormDataInterface implements FormReportInterface {
 
@@ -33,11 +29,6 @@ public class StaticFormReportInterface extends StaticFormDataInterface implement
     @Override
     public ImOrderSet<PropertyDrawEntity> getUserOrder(GroupObjectEntity entity, ImOrderSet<PropertyDrawEntity> properties) {
         return properties;
-    }
-
-    @Override
-    public Object read(PropertyObjectEntity reportPathProp) throws SQLException, SQLHandledException {
-        return reportPathProp.read(context.getEnv(), mapObjects);
     }
 
     @Override

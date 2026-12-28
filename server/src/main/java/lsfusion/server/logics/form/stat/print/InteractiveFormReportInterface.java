@@ -3,17 +3,12 @@ package lsfusion.server.logics.form.stat.print;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.interop.form.design.FontInfo;
 import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
-import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.form.interactive.instance.FormInstance;
-import lsfusion.server.logics.form.interactive.instance.property.PropertyObjectInstance;
 import lsfusion.server.logics.form.stat.InteractiveFormDataInterface;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.TreeGroupEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
-import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
-
-import java.sql.SQLException;
 
 public class InteractiveFormReportInterface extends InteractiveFormDataInterface implements FormReportInterface {
 
@@ -24,12 +19,6 @@ public class InteractiveFormReportInterface extends InteractiveFormDataInterface
     @Override
     public BusinessLogics getBL() {
         return form.BL;
-    }
-
-    @Override
-    public Object read(PropertyObjectEntity reportPathProp) throws SQLException, SQLHandledException {
-        PropertyObjectInstance propInstance = getInstance(reportPathProp, form);
-        return propInstance.read(form);
     }
 
     @Override
