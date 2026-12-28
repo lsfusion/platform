@@ -52,8 +52,9 @@ public abstract class AbstractFormDataInterface implements FormDataInterface {
         return showIf == null || showIf.getObjectInstances().containsFn(object -> getValueObject(object) == null) || read(showIf) != null;
     }
 
-    protected ImSet<PropertyDrawEntity> getShown(ImOrderSet<PropertyDrawEntity> properties) throws SQLException, SQLHandledException {
-        return properties.getSet().<SQLException, SQLHandledException>filterFnEx(this::isShown);
+    protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getShownFilter(ImOrderSet<PropertyDrawEntity> properties) throws SQLException, SQLHandledException {
+        ImSet<PropertyDrawEntity> shown = properties.getSet().<SQLException, SQLHandledException>filterFnEx(this::isShown);
+        return (group, groupProperties) -> groupProperties.filterOrder(shown);
     }
 
     // group objects, that will be removed from hierarchy

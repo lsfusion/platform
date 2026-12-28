@@ -101,11 +101,7 @@ public class StaticFormDataInterface extends AbstractFormDataInterface {
 
     @Override
     protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() throws SQLException, SQLHandledException {
-        if(!filterShowIf)
-            return super.getPropertyFilter();
-
-        ImSet<PropertyDrawEntity> shown = getShown(form.getStaticPropertyDrawsList());
-        return (group, properties) -> properties.filterOrder(shown);
+        return filterShowIf ? getShownFilter(form.getStaticPropertyDrawsList()) : super.getPropertyFilter();
     }
 
     @Override

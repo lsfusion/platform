@@ -140,7 +140,7 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
             groupObjectHierarchy = formEntity.getSingleGroupObjectHierarchy(groupObject);
             ImOrderSet<PropertyDrawEntity> properties = form.getPropertyEntitiesShownInGroup(getInstance(groupObject, form));
             if(!isReport) // a property in COLUMNS is exported for their current objects only, which can be hidden (a report checks each column itself)
-                properties = properties.filterOrder(getShown(properties));
+                properties = getShownFilter(properties).apply(groupObject, properties);
             return new StaticDataGenerator.Hierarchy(groupObjectHierarchy, MapFact.singleton(groupObject, properties), formEntity.getGroupsList().getSet().filterFn(element -> groupObject.getID() != element.getID()), formEntity.getIntegrationSID());
         }
         if(treeGroup != null) {
