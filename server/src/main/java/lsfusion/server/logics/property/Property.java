@@ -2013,7 +2013,7 @@ public abstract class Property<T extends PropertyInterface> extends ActionOrProp
         I objectInterface = (I) new PropertyInterface();
 
         // name = viewProperty(o)
-        PropertyMapImplement<?, I> name = viewListEntity.getProperty(mapPropertyInterfaces, objectInterface);
+        PropertyMapImplement<?, I> name = viewListEntity.getProperty(mapPropertyInterfaces, SetFact.singletonOrder(objectInterface));
         // selected = (o = this (x, y, z))
         PropertyMapImplement<PropertyInterface, I> selected = PropertyFact.<I>createCompare(value.map(mapPropertyInterfaces), drawnValue ? name : objectInterface, Compare.EQUALS);
 

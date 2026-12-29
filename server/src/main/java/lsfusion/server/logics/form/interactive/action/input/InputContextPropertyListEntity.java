@@ -6,6 +6,7 @@ import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
+import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MList;
@@ -129,20 +130,23 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
         ImList<InputContextPropertyListEntity<?, V>> propertyLists = mPropertyLists.immutableList();
 
         ImRevMap<V, PropertyInterface> mappedValues = mUsedValues.immutable().mapRevValues(() -> new PropertyInterface<>());
-        PropertyInterface singleInterface = new PropertyInterface();
+        ImOrderSet<PropertyInterface> listInterfaces = view.getInterfaces().mapOrderSetValues(listInterface -> new PropertyInterface<>());
+        ImSet<PropertyInterface> innerInterfaces = mappedValues.valuesSet().addExcl(listInterfaces.getSet());
 
         InputPropertyListEntity<?, V> mergedView = view;
         if(!sameViews) { // the view is the value itself (that's what the client shows and what a pushed value is resolved with), so it is combined the same way as the filters below
-            PropertyMapImplement<W, PropertyInterface> orView = (PropertyMapImplement<W, PropertyInterface>) PropertyFact.createUnion(mappedValues.valuesSet().addExcl(singleInterface), false,
+            PropertyMapImplement<W, PropertyInterface> orView = (PropertyMapImplement<W, PropertyInterface>) PropertyFact.createUnion(innerInterfaces, false,
                     propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues),
-                            list.view.getProperty(mappedValues, singleInterface))));
+                            list.view.getProperty(mappedValues, listInterfaces))));
             orView.property.disableInputList = disableInputList;
 
             mergedView = new InputPropertyListEntity<>(orView.property, orView.mapping.innerCrossValues(mappedValues), view.newSession);
         }
 
+        PropertyInterface singleInterface = listInterfaces.single();
+
         // a branch without a filter offers all the values of its view, that's exactly the filter the select rendering uses for it
-        PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(mappedValues.valuesSet().addExcl(singleInterface), false,
+        PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(innerInterfaces, false,
                 propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues),
                         list.getSelectFilterEntity().map(mappedValues).getWhereProperty(singleInterface))));
 

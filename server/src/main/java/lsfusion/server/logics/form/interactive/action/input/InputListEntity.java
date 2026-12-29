@@ -51,8 +51,8 @@ public abstract class InputListEntity<P extends PropertyInterface, V extends Pro
         return getInterfaces().single();
     }
 
-    public ImSet<P> getInterfaces() {
-        return property.interfaces.removeIncl(mapValues.keys());
+    public ImOrderSet<P> getInterfaces() {
+        return property.getFriendlyOrderInterfaces().removeOrderIncl(mapValues.keys());
     }
 
     public <C extends PropertyInterface> InputListEntity<P, C, ?> map(ImRevMap<V, C> map) {

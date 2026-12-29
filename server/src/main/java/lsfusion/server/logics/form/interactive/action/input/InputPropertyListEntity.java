@@ -43,8 +43,8 @@ public class InputPropertyListEntity<P extends PropertyInterface, V extends Prop
         super(property, mapValues, newSession);
     }
 
-    public <X extends PropertyInterface> PropertyMapImplement<P, X> getProperty(ImRevMap<V, X> map, X objectInterface) {
-        return new PropertyMapImplement<>(property, mapValues.join(map).addRevExcl(singleInterface(), objectInterface));
+    public <X extends PropertyInterface> PropertyMapImplement<P, X> getProperty(ImRevMap<V, X> map, ImOrderSet<X> listInterfaces) {
+        return new PropertyMapImplement<>(property, mapValues.join(map).addRevExcl(getInterfaces().mapSet(listInterfaces)));
     }
 
     public ActionMapImplement<?, V> getAsyncUpdateAction(BaseLogicsModule lm, PropertyMapImplement<?, V> targetProp) {
