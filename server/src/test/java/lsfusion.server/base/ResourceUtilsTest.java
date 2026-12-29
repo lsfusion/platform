@@ -4,10 +4,14 @@ import org.junit.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
@@ -30,6 +34,18 @@ public class ResourceUtilsTest {
         assertNull(ResourceUtils.findResourcePath("syst(em/Utils.lsf", true, true, null));
         assertNull(ResourceUtils.findResourcePath("sys.em/Utils.lsf", true, true, null));
         assertNull(ResourceUtils.findResourcePath("system/Utils.[lsf", true, true, null));
+    }
+
+    @Test
+    public void aMissingResourceIsNotKept() throws Exception {
+        String name = "added" + System.nanoTime() + ".txt";
+        assertNull(ResourceUtils.findResourceAsFileData("/" + name, true, true, null, null));
+        Path added = Files.write(Paths.get(ResourceUtilsTest.class.getResource("/").toURI()).resolve(name), new byte[]{1}); // to a folder of the classpath
+        try {
+            assertNotNull(ResourceUtils.findResourceAsFileData("/" + name, true, true, null, null));
+        } finally {
+            Files.delete(added);
+        }
     }
 
     @Test

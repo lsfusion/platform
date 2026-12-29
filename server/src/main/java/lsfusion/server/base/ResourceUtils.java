@@ -247,7 +247,8 @@ public class ResourceUtils {
             if(cachedResult == null) {
                 Result<String> cacheFullPath = new Result<>();
                 cachedResult = new Pair<>(calcFindResourceAs(resourcePath, result, nullIfNotExists, multipleUsages, cacheFullPath, optimisticFolder), cacheFullPath.result);
-                cacheMap.put(resourcePath, cachedResult);
+                if(cachedResult.first != null) // a missing one is not kept : a request may ask for any name
+                    cacheMap.put(resourcePath, cachedResult);
             }
             if(fullPath != null)
                 fullPath.set(cachedResult.second);
