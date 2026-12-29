@@ -76,16 +76,21 @@ public abstract class ReportLayout {
                     band.addElement(createRowSeparator(y, pageWidth));
 
                 JRDesignElementGroup rowGroup = new JRDesignElementGroup();
-                String rowName = reportFields.get(0).sID + ":" + row; // the same in all the bands of the layout, another one in the other layouts of the design
                 for (JRElement cell : cells)
-                    if (cell.getY() == y) {
-                        cell.getPropertiesMap().setProperty(rowPropertyName, rowName);
+                    if (cell.getY() == y)
                         rowGroup.addElement(band.removeElement((JRDesignElement) cell));
-                    }
+                setRowName(rowGroup, row);
                 band.addElementGroup(rowGroup);
             }
         }
         band.setHeight(rowCount * rowHeight);
+    }
+
+    // the same in all the bands of the layout, another one in the other layouts of the design
+    protected void setRowName(JRDesignElementGroup cells, int row) {
+        String rowName = reportFields.get(0).sID + ":" + row;
+        for (JRElement cell : cells.getElements())
+            cell.getPropertiesMap().setProperty(rowPropertyName, rowName);
     }
 
     // never printed, moves the whole next row down at once: a stretched cell moves only what is right under it, and what is moved
