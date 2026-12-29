@@ -1,0 +1,38 @@
+MODULE CopyRows;
+
+REQUIRE TestUtils;
+
+// the rows of a form a client copies
+
+CLASS CrItem 'Item';
+crPacks 'Packs' = DATA INTEGER (CrItem);
+crDivided = FORMULA INTEGER '12 / $1';
+crInPack 'In a pack' (CrItem i) = crDivided(crPacks(i));
+
+FORM crItems 'Items'
+    OBJECTS i = CrItem
+    PROPERTIES(i) crInPack
+;
+
+// a request of the client of the open form the action runs in, for a property of the form
+//   mark - of all the rows of its group
+//   copy - of its values in the rows marked. The answer is lost on its way, so the client sends the request once more: the
+//       second answer is crCopied, or the error the action fails with
+crRequest INTERNAL 'lsfusion.tests.CopyRowsAction' (STRING, STRING);
+crCopied = DATA LOCAL STRING ();
+
+testACopyThatFailsGivesItsError 'A copy that fails gives the client its own error, the client that asks for a lost answer again too' () {
+    NEW i = CrItem { crPacks(i) <- 3; }
+    SHOW crItems NOWAIT {
+        readShown();
+        crRequest('mark', 'crInPack(i)');
+        crRequest('copy', 'crInPack(i)');
+        assertEquals(crCopied(), '[[4]]', 'the values copied are ' + crCopied());
+
+        crPacks(CrItem i) <- 0 WHERE i IS CrItem; // the copy, the first to read the values after it, divides by zero
+        TRY { crRequest('copy', 'crInPack(i)'); } CATCH { }
+        assertTrue(messageCaughtException() LIKE '%RemoteInternalException%', 'the copy failed with ' + (OVERRIDE messageCaughtException(), 'nothing'));
+        messageCaughtException() <- NULL;
+        crPacks(CrItem i) <- 3 WHERE i IS CrItem;
+    };
+}
