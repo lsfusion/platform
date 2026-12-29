@@ -356,6 +356,11 @@
                     <groupId>com.formdev</groupId>
                     <artifactId>flatlaf</artifactId>
                 </exclusion>
+                <!-- nothing in the web client refers to it: only client actions, which the desktop client runs, call native libraries through it -->
+                <exclusion>
+                    <groupId>net.java.dev.jna</groupId>
+                    <artifactId>jna</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
 
