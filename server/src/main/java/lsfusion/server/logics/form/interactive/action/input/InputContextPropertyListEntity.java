@@ -131,17 +131,8 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
         ImRevMap<PropertyInterface, V> mappedValues = mUsedValues.immutable().mapRevKeys(() -> new PropertyInterface<>());
         PropertyInterface singleInterface = new PropertyInterface();
 
-        // a branch without a filter offers all the values of its view, that's exactly the filter the select rendering uses for it
-        PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(mappedValues.keys().addExcl(singleInterface), false,
-                propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues.reverse()),
-                        mapFilter(list.getSelectFilterEntity(), mappedValues, singleInterface))));
-
-        ImRevMap<F, PropertyInterface> filterMapping = orFilter.mapping.removeValuesRev(singleInterface);
-        if(!orFilter.property.isValueFull(filterMapping.keys())) // the value has to be bound by the filter, otherwise reading the values is an "incorrect operation" (as in Property.getSelectProperty)
-            return null;
-
         InputPropertyListEntity<?, V> mergedView = view;
-        if(!sameViews) { // the view is the value itself (that's what the client shows and what a pushed value is resolved with), so it is combined the same way
+        if(!sameViews) { // the view is the value itself (that's what the client shows and what a pushed value is resolved with), so it is combined the same way as the filters below
             PropertyMapImplement<W, PropertyInterface> orView = (PropertyMapImplement<W, PropertyInterface>) PropertyFact.createUnion(mappedValues.keys().addExcl(singleInterface), false,
                     propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues.reverse()),
                             mapView(list.view, mappedValues, singleInterface))));
@@ -150,6 +141,15 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
             ImRevMap<W, PropertyInterface> viewMapping = orView.mapping.removeValuesRev(singleInterface);
             mergedView = new InputPropertyListEntity<>(orView.property, viewMapping.join(mappedValues), view.newSession);
         }
+
+        // a branch without a filter offers all the values of its view, that's exactly the filter the select rendering uses for it
+        PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(mappedValues.keys().addExcl(singleInterface), false,
+                propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues.reverse()),
+                        mapFilter(list.getSelectFilterEntity(), mappedValues, singleInterface))));
+
+        ImRevMap<F, PropertyInterface> filterMapping = orFilter.mapping.removeValuesRev(singleInterface);
+        if(!orFilter.property.isValueFull(filterMapping.keys())) // the value has to be bound by the filter, otherwise reading the values is an "incorrect operation" (as in Property.getSelectProperty)
+            return null;
 
         return new InputContextPropertyListEntity<>(mergedView, new InputFilterEntity<>(orFilter.property, filterMapping.join(mappedValues)), orders);
     }
