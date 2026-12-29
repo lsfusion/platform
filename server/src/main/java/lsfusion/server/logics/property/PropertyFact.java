@@ -1309,7 +1309,7 @@ public class PropertyFact {
     }
 
     public static <X extends PropertyInterface> PropertyMapImplement<?, X> createNotNull(PropertyInterfaceImplement<X> value) {
-        if (value instanceof PropertyMapImplement && ((PropertyMapImplement<?, ?>) value).property.getType().equals(LogicalClass.instance)) // converting to logical if needed
+        if (value instanceof PropertyMapImplement && LogicalClass.instance.equals(((PropertyMapImplement<?, ?>) value).property.getType())) // converting to logical if needed
             return (PropertyMapImplement<?, X>) value;
 
         return createAnd(getUsedInterfaces(value), PropertyFact.createTrue(), value);
