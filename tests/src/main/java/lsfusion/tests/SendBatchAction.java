@@ -1,6 +1,5 @@
 package lsfusion.tests;
 
-import com.google.common.base.Throwables;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.ReflectionUtils;
 import lsfusion.base.col.MapFact;
@@ -15,12 +14,9 @@ import lsfusion.interop.form.property.EventSource;
 import lsfusion.interop.form.remote.BatchRequest;
 import lsfusion.server.base.controller.remote.RemoteRequestObject;
 import lsfusion.server.base.controller.thread.ExecutorFactory;
-import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.language.ScriptingLogicsModule;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
-import lsfusion.server.logics.action.controller.context.ExecutionEnvironment;
-import lsfusion.server.logics.action.controller.stack.ExecutionStack;
 import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.changed.FormChanges;
 import lsfusion.server.logics.form.interactive.controller.remote.RemoteForm;
@@ -29,28 +25,22 @@ import lsfusion.server.logics.form.interactive.instance.filter.RegularFilterGrou
 import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstance;
 import lsfusion.server.logics.form.interactive.instance.object.ObjectInstance;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
-import lsfusion.server.logics.form.interactive.listener.RemoteFormListener;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
-import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.rmi.RemoteException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-// requests of the client of the form the action runs in, sent as a client sends them - to a remote object of the form,
-// which the form of a test, having no client, is given here: the first list as one batch and, unless NULL, the second as
-// one that comes while the first is being made. A list is of requests divided by `;`, each a word and its arguments, by
-// their names in the form:
+// two lists of requests: the first is sent as one batch and, unless NULL, the second as one that comes while the first is
+// being made. A list is of requests divided by `;`, each a word and its arguments, by their names in the form:
 //   filterGroup <group> <number> - the filter of a filter group, from 1, 0 for none
 //   filter <property> <number>   - the user filters of the property's group: the property is greater than the number
 //   order <property>             - the user orders of the property's group: by the property, descending
@@ -62,45 +52,20 @@ import java.util.concurrent.TimeUnit;
 //   update <group>               - ... and updated so
 //   run <action>                 - an action, for the current rows
 //   runForAll <action> <number>  - ... for every row of its group, called at the row of that place
-public class SendBatchAction extends InternalAction {
-
-    private static final RemoteFormListener NO_LISTENER = new RemoteFormListener() {
-        public void formCreated(RemoteForm form) {
-        }
-
-        public void formClosed(RemoteForm form) {
-        }
-
-        public void executeNotificationAction(ExecutionEnvironment env, ExecutionStack stack, String notification) {
-        }
-
-        public Set<Thread> getAllContextThreads() {
-            return null;
-        }
-    };
+public class SendBatchAction extends RemoteFormAction {
 
     public SendBatchAction(ScriptingLogicsModule LM, ValueClass... classes) {
         super(LM, classes);
     }
 
     @Override
-    public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        FormInstance form = context.getFormInstance(false, true);
+    protected void request(RemoteForm<FormInstance> remoteForm, ExecutionContext<ClassPropertyInterface> context) throws Exception {
         String second = (String) getParam(1, context);
-        try {
-            RemoteForm<FormInstance> remoteForm = new RemoteForm<>(form, context.getRmiManager().getPort(), NO_LISTENER, context.stack);
-            try {
-                List<BatchRequest> requests = getRequests(form, (String) getParam(0, context));
-                if (second == null)
-                    send(remoteForm, 0, requests);
-                else
-                    sendTogether(remoteForm, requests, getRequests(form, second), context);
-            } finally {
-                remoteForm.deactivate();
-            }
-        } catch (Exception e) {
-            throw Throwables.propagate(e);
-        }
+        List<BatchRequest> requests = getRequests(remoteForm.form, (String) getParam(0, context));
+        if (second == null)
+            send(remoteForm, 0, requests);
+        else
+            sendTogether(remoteForm, requests, getRequests(remoteForm.form, second), context);
     }
 
     private static Void send(RemoteForm<FormInstance> remoteForm, long index, List<BatchRequest> requests) throws RemoteException {
