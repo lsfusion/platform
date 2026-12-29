@@ -280,7 +280,19 @@ public class UiMarkupIT extends UiTest {
         assertEquals("the files of the web client's host asked for", List.of(), requests);
     }
 
-    // a long markup of a caption is cut with the ellipsis of the caption
+    // a long markup picked in a dropdown is cut with the ellipsis of the field
+    @Test
+    public void aLongPickedOptionIsCutWithAnEllipsis() throws Exception {
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        exec("UiMarkup.uiMarkupSet", "<b>marked</b>" + " and a long value".repeat(18));
+        Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupSelections");
+        form.locator(".select2-selection").click();
+        page.locator(".select2-results [role='option']", new Page.LocatorOptions().setHasText("marked")).first().click();
+        assertThat(form.locator(".select2-selection__rendered b")).hasCount(1);
+        assertEllipsis(".select2-selection__rendered");
+    }
+
+    // ... and that of a caption, with the ellipsis of the caption
     @Test
     public void aLongCaptionIsCutWithAnEllipsis() throws Exception {
         exec("UiMarkup.uiMarkupSet", "<b>marked</b> and a long value");
@@ -310,6 +322,41 @@ public class UiMarkupIT extends UiTest {
         Locator value = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupLong").locator("[lsfusion-container='PROPERTY(spanned)'] span.html-or-text-is-html");
         assertThat(value).hasCSS("overflow", "auto");
         assertThat(value).hasCSS("display", "flex");
+    }
+
+    // a large option is drawn inside the list of a dropdown, which scrolls to its end, and, picked, inside its field
+    @Test
+    public void aLargeOptionIsDrawnInsideItsDropdown() throws Exception {
+        assertOptionInside(".select2", ".select2-dropdown");
+    }
+
+    // ... in the excel theme too, where a suggestion with markup of a text input takes its whole line
+    @Test
+    public void aLargeOptionIsDrawnInsideItsDropdownInExcel() throws Exception {
+        inExcel(() -> {
+            openInputs().locator("[lsfusion-container='PROPERTY(formatted)'] .panel-renderer-value").click();
+            Locator suggestion = page.locator(".lsf-dropdown:visible li.dropdown-item");
+            assertThat(suggestion.locator("i")).hasText("it");
+            assertThat(suggestion).hasCSS("display", "list-item");
+            page.reload();
+            page.locator("[lsfusion-container='System.root']").waitFor();
+            assertOptionInside(".ms-parent", ".ms-drop");
+        });
+    }
+
+    private void assertOptionInside(String field, String list) throws Exception {
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        exec("UiMarkup.uiMarkupSet", "<b>large</b><a href='https://example.org/' style='display:block;height:3000px;width:3000px'>over</a>" +
+                "<li><a href='https://example.org/' style='position:fixed;inset:100px 0 0;z-index:99999'>over</a></li>");
+        Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupSelections");
+        form.locator(field).click();
+        Locator option = page.locator(list + " b");
+        assertThat(option).isVisible();
+        assertEquals("the list scrolls to the end of the option", true, option.evaluate("option => option.closest('ul').scrollWidth >= 3000"));
+        assertInside(list);
+        option.click();
+        assertThat(form.locator(field + " b:visible").first()).hasText("large"); // not the b of the arrow, nor that of the closed list
+        assertInside(field);
     }
 
     // a wide message is seen whole by scrolling

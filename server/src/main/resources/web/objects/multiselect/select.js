@@ -560,6 +560,7 @@ function selectDropdown() {
     return selection.multi || selection.html ? _selectPicker(selection) : _selectDropdown(selection);
 }
 
+// the field and the list contain the markup of the options, so they are marked as html, and the options are not
 function _selectPicker(selection) {
     let multi = selection.multi, html = selection.html, shouldBeSelected = selection.notNull, changeValue = selection.changeValue;
     if (lsfUtils.useBootstrap()) { //check if bootstrap loaded
@@ -572,7 +573,7 @@ function _selectPicker(selection) {
                 if (element != null) { // element may be null because select2 draws an empty option at the top of options.
                     let content = element.getAttribute('data-content');
                     if (content)
-                        return _drawOption('span', content, true, '');
+                        return $('<span>').html(sanitizeHtml(content));
                 }
                 return '';
             }
@@ -598,7 +599,8 @@ function _selectPicker(selection) {
                     width: '100%',
                     templateResult: formatState, // html support
                     templateSelection: formatState,
-                    selectionCssClass: ':all:' // move css-classes into select2 :button"
+                    selectionCssClass: ':all:', // move css-classes into select2 :button"
+                    dropdownCssClass: html ? 'html-or-text-is-html' : ''
                 });
 
                 selectElement.on('select2:select', function (e) {
@@ -612,6 +614,8 @@ function _selectPicker(selection) {
                 let select2 = selectElement.data('select2');
 
                 let containerElement = select2.$container;
+                if (html)
+                    containerElement.addClass('html-or-text-is-html');
 
                 lsfUtils.setOnFocusOutWithDropDownPartner(element, select2.$results[0], function() {
                     selectElement.select2('close');
@@ -646,6 +650,7 @@ function _selectPicker(selection) {
                 let selectElement = $(select);
                 selectElement.multipleSelect({
                     container: 'body',
+                    classes: 'html-or-text-is-html', // it draws the names and the placeholder as markup
                     selectAll: false,
                     position: 'bottom', // todo. bottom is default, but at the bottom of the screen dropdown is hidden and need to be 'top'
                     // position: 'top',
@@ -659,7 +664,7 @@ function _selectPicker(selection) {
                     },
                     onOpen: function () {
                         // needed here because refresh recreates dropdown
-                        lsfUtils.addDropDownPartner(element, selectElement.multipleSelect('getDropdown')[0]);
+                        lsfUtils.addDropDownPartner(element, selectElement.multipleSelect('getDropdown').addClass('html-or-text-is-html')[0]);
                         element.silent = true; // Because "refresh" is called after every update, which removes the dropdown
                         _setIsEditing(element, select, true);
                     },
@@ -727,6 +732,8 @@ function _selectDropdown(selection) {
 function _setDropdownName(option, name, html, isBootstrap) {
     if(html && isBootstrap)
         option.setAttribute("data-content", name);
+    else if(html)
+        option.innerHTML = sanitizeHtml(name);
     else
         _setSelectName(option, name, html);
 }

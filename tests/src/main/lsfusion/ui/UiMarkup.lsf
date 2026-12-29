@@ -97,6 +97,12 @@ FORM uiMarkupSelections 'Selections'
     PROPERTIES() uiMarkupHtmlInput SELECT 'input', uiMarkupHtmlDropdown SELECT 'dropdown'
 ;
 
+DESIGN uiMarkupSelections {
+    OBJECTS { // as high as the form: a container clips what goes out of it
+        MOVE PROPERTY(uiMarkupHtmlDropdown()) { valueWidth = 300; } // in excel the field is as wide as the design says, not as its value
+    }
+}
+
 FORM uiMarkupLong 'Long'
     PROPERTIES() cut = uiMarkupSearch HEADER uiMarkupValue() NOIMAGE, whole = uiMarkupSearch HEADER uiMarkupValue(), button = uiMarkupTell HEADER uiMarkupValue()
     PROPERTIES() READONLY spanned = uiMarkupHtml

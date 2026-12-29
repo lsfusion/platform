@@ -423,6 +423,7 @@ markup, and so is an image from the application's own server that is not a file 
 What is drawn is clipped by its element, also where `valueOverflowHorz` or `valueOverflowVert` is
 `visible`, and an `absolute` or a `fixed` position in it counts from that element.
 A caption is clipped by its label or its button, with `captionEllipsis = FALSE` too.
+Markup picked in a dropdown list is clipped by the field, in height too.
 In a table an `HTMLTEXT` value drawn by a link takes the height of its property, four lines by
 default, as the others do; `valueHeight` changes it.
 Instead of a frame use a value of the `HTMLLINK` class - `HTMLLINK(url)` -, and for markup that runs
