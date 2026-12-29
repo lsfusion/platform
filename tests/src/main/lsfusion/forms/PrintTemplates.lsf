@@ -1,0 +1,32 @@
+MODULE PrintTemplates;
+
+REQUIRE TestUtils;
+
+// a template of one's own names the fields it prints in its expressions: the property in columns is printed in each of them, the rows are
+// repeated as many times as the field of REPORT_REPEAT_FIELD says, and a reference escaped by $$ is a text
+
+CLASS PtItem;
+CLASS PtView;
+ptName = DATA LOCAL STRING[20] (PtItem);
+ptCopies = DATA LOCAL INTEGER (PtItem);
+ptView = DATA LOCAL STRING[20] (PtView);
+
+ptFile = DATA LOCAL FILE ();
+
+FORM ptLabels 'Labels'
+    OBJECTS i = PtItem, v = PtView
+    PROPERTIES name = ptName(i), copies = ptCopies(i), view = ptName(i) + ' ' + ptView(v) COLUMNS (v)
+    FILTERS ptName(i), ptView(v)
+    ORDERS name, ptView(v)
+;
+
+testPtFields 'A template prints and repeats what its expressions refer to' () {
+    NEW i = PtItem { ptName(i) <- 'ball'; ptCopies(i) <- 2; }
+    NEW i = PtItem { ptName(i) <- 'cube'; }
+    NEW v = PtView { ptView(v) <- 'front'; }
+    NEW v = PtView { ptView(v) <- 'side'; }
+
+    PRINT ptLabels XLSX TO ptFile;
+    assertExcel(ptFile(), '0 ball | 1 ball front | 2 ball side | 3 $F\{view\} / 0 ball | 1 ball front | 2 ball side | 3 $F\{view\} / ' +
+                          '0 cube | 1 cube front | 2 cube side | 3 $F\{view\}');
+}

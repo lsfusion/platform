@@ -36,8 +36,8 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.List;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static lsfusion.interop.form.print.ReportConstants.*;
 
@@ -176,20 +176,8 @@ public class ReportGenerator {
     }
 
     private String getRepeatCountPropName(String reportID) {
-        String propName = null;
         JRParameter parameter = designs.get(reportID).getParametersMap().get(repeatPropertyFieldName);
-        if (parameter != null) {
-            propName = parameter.getDefaultValueExpression().getText();
-            if (propName != null) {
-                propName = propName.replaceAll("\\s", "");
-                if (propName.length() > 4) {
-                    propName = propName.substring(3, propName.length() - 1);
-                } else {
-                    propName = null;
-                }
-            }
-        }
-        return propName;
+        return parameter == null ? null : findFieldName(parameter.getDefaultValueExpression(), fieldName -> true);
     }
 
     public static Pair<String, Map<String, java.util.List<String>>> retrieveReportHierarchy(byte[] array) throws IOException, ClassNotFoundException {
@@ -241,8 +229,6 @@ public class ReportGenerator {
         return beginIndexMarker + i + endIndexMarker;
     }
     
-    private static final Pattern fieldPattern = Pattern.compile("\\$F\\{[\\w.\\[\\](),]+\\}");
-
     // "$F{fieldName}" -> "fieldName"
     private String getFieldName(String fieldString) {
         return fieldString.substring(3, fieldString.length() - 1);
@@ -271,19 +257,24 @@ public class ReportGenerator {
         return fieldName + index;
     }
     
-    private String findColumnFieldName(JRExpression expr, String subreportID) {
-        if (expr == null)
-            return null;
+    // what the expression refers to : fields, variables, parameters and resources
+    private static List<JRExpressionChunk> getReferences(JRExpression expr) {
+        JRExpressionChunk[] chunks = expr == null ? null : expr.getChunks(); // null for an empty expression
+        return chunks == null ? Collections.emptyList() : Arrays.stream(chunks).filter(chunk -> chunk.getType() != JRExpressionChunk.TYPE_TEXT).collect(Collectors.toList());
+    }
 
-        String exprText = expr.getText();
-        Matcher match = fieldPattern.matcher(exprText);
-        while (match.find()) {
-            String fieldName = getFieldName(match.group());
-            if (hasColumns(fieldName, subreportID)) {
-                return fieldName;
+    // the first of the fields the expression refers to that fits
+    private static String findFieldName(JRExpression expr, Predicate<String> fits) {
+        for (JRExpressionChunk reference : getReferences(expr)) {
+            if (reference.getType() == JRExpressionChunk.TYPE_FIELD && fits.test(reference.getText())) {
+                return reference.getText();
             }
         }
         return null;
+    }
+
+    private String findColumnFieldName(JRExpression expr, String subreportID) {
+        return findFieldName(expr, fieldName -> hasColumns(fieldName, subreportID));
     }
 
     private boolean hasColumns(String fieldName, String subreportID) { // optimization
@@ -321,24 +312,11 @@ public class ReportGenerator {
     }
     
     private void transformExpression(JRExpression expr, int index, String subreportID) {
-        if (expr == null)
-            return;
-
-        String exprText = expr.getText();
-        Set<String> columnFieldsStr = new HashSet<>();
-        Matcher match = fieldPattern.matcher(exprText);
-        while (match.find()) {  
-            String fieldStr = match.group();
-            if (hasColumns(getFieldName(fieldStr), subreportID)) {
-                columnFieldsStr.add(fieldStr);
+        for (JRExpressionChunk reference : getReferences(expr)) {
+            if (reference.getType() == JRExpressionChunk.TYPE_FIELD && hasColumns(reference.getText(), subreportID)) {
+                ((JRDesignExpressionChunk) reference).setText(reference.getText() + indexSuffix(index));
             }
         }
-        
-        for (String fieldStr : columnFieldsStr) {
-            String newFieldStr = fieldStr.substring(0, fieldStr.length() - 1) + indexSuffix(index) + "}";
-            exprText = exprText.replace(fieldStr, newFieldStr);
-        }
-        ((JRDesignExpression) expr).setText(exprText);
     }
     
     private void transformStyleExpressions(JRDesignStyle style, int index, String subreportID) {
