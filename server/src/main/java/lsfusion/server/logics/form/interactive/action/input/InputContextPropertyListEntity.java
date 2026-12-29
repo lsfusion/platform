@@ -164,9 +164,10 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
 
         PropertyInterface singleInterface = listInterfaces.single();
 
+        // as conditions: a WHERE may be of any class, and a union can't be of incompatible ones
         PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(innerInterfaces, false,
                 propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues),
-                        list.getSelectFilterEntity().map(mappedValues).getWhereProperty(singleInterface))));
+                        PropertyFact.createNotNull(list.getSelectFilterEntity().map(mappedValues).getWhereProperty(singleInterface)))));
 
         ImRevMap<F, V> filterMapping = orFilter.mapping.innerCrossValues(mappedValues);
         if(!orFilter.property.isValueFull(filterMapping.keys())) // the value has to be bound by the filter, otherwise reading the values is an "incorrect operation" (as in Property.getSelectProperty)

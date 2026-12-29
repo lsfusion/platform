@@ -3,8 +3,8 @@ MODULE UiAbstractInput;
 REQUIRE TestUtils;
 
 // the form UiAbstractInputIT works on in the browser - the picker of an ABSTRACT object property with two
-// implementations, drawn under a READONLYIF that does not depend on the grid's objects -, and the actions it seeds its
-// documents with and checks their ways by
+// implementations, drawn under a READONLYIF that does not depend on the grid's objects, and the selection of an object
+// input in the branches of an IF -, and the actions it seeds its documents and shelves with and checks the ways by
 
 CLASS UiAbstractInputWay 'Way';
 uiAbstractInputWayName 'Name' = DATA STRING[50] (UiAbstractInputWay);
@@ -73,9 +73,35 @@ FORM uiAbstractInputDocuments 'Documents'
     ORDERS uiAbstractInputNumber(d)
 ;
 
+CLASS UiAbstractInputShelf 'Shelf';
+uiAbstractInputShelfName = DATA STRING[50] (UiAbstractInputShelf);
+uiAbstractInputShelfFree = DATA BOOLEAN (UiAbstractInputShelf);
+uiAbstractInputMode = DATA STRING[5] ();
+uiAbstractInputPicked = DATA STRING[50] ();
+
+// an object picked by a WHERE of a string, of a boolean, and of a class that can't be told, as allowed is given from
+// outside: combined as they are, they fail an assertion when a selection is drawn, and the server does not start
+uiAbstractInputPickShelf (BOOLEAN allowed) {
+    IF uiAbstractInputMode() = 'named' THEN {
+        INPUT s = UiAbstractInputShelf LIST uiAbstractInputShelfName(s) WHERE uiAbstractInputShelfName(s) DO
+            uiAbstractInputPicked() <- uiAbstractInputShelfName(s);
+    } ELSE IF uiAbstractInputMode() = 'free' THEN {
+        INPUT s = UiAbstractInputShelf LIST uiAbstractInputShelfName(s) WHERE uiAbstractInputShelfFree(s) DO
+            uiAbstractInputPicked() <- uiAbstractInputShelfName(s);
+    } ELSE {
+        INPUT s = UiAbstractInputShelf LIST uiAbstractInputShelfName(s) WHERE (allowed IF uiAbstractInputShelfFree(s)) DO
+            uiAbstractInputPicked() <- uiAbstractInputShelfName(s);
+    }
+}
+
+FORM uiAbstractInputShelves 'Shelves'
+    PROPERTIES() shelf = uiAbstractInputPicked ON CHANGE { uiAbstractInputPickShelf(TRUE); }
+;
+
 NAVIGATOR {
     NEW FOLDER uiAbstractInput 'UI abstract input' WINDOW toolbar {
         NEW uiAbstractInputDocuments;
+        NEW uiAbstractInputShelves;
     }
 }
 
@@ -96,6 +122,18 @@ uiAbstractInputSeed (STRING[50] order, STRING[50] invoice, STRING[50] firstWay, 
     NEW c = UiAbstractInputPost { uiAbstractInputCarrierName(c) <- post; }
     NEW c = UiAbstractInputCourier { uiAbstractInputCarrierName(c) <- firstCourier; }
     NEW c = UiAbstractInputCourier { uiAbstractInputCarrierName(c) <- secondCourier; }
+    APPLY;
+}
+
+// a free shelf and another one, the only ones there are, and the branch that picks one of them
+uiAbstractInputSeedShelves (STRING[50] free, STRING[50] other, STRING[5] mode) {
+    DELETE UiAbstractInputShelf s WHERE s IS UiAbstractInputShelf;
+    NEW s = UiAbstractInputShelf {
+        uiAbstractInputShelfName(s) <- free;
+        uiAbstractInputShelfFree(s) <- TRUE;
+    }
+    NEW s = UiAbstractInputShelf { uiAbstractInputShelfName(s) <- other; }
+    uiAbstractInputMode() <- mode;
     APPLY;
 }
 

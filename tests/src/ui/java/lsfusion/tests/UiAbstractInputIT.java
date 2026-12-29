@@ -9,7 +9,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 // the picker of an ABSTRACT object property with two implementations - the name of the object it links a document to,
 // edited in a grid -, drawn under a READONLYIF that does not depend on the grid's objects, which leaves its editing to
 // the change of the branches merged: a dialog of the objects to pick from, as for a property of one implementation,
-// not an editor of the object's id
+// not an editor of the object's id; and what an object is picked from in the branches of an IF
 public class UiAbstractInputIT extends UiTest {
 
     // a double click on the cell of an abstract whose implementations are of one class opens the dialog of its
@@ -63,6 +63,24 @@ public class UiAbstractInputIT extends UiTest {
         form.locator("button[lsfusion-container='PROPERTY(formApply())']").click();
         check("UiAbstractInput.uiAbstractInputCheckWay", seed[0], seed[3]);
         close(form);
+    }
+
+    // an object picked by a WHERE of its own class in each branch - a string, a boolean, one that can't be told -: the
+    // selection drawn for it has the objects of the branch that is executed
+    @Test
+    public void aSelectionByConditionsOfDifferentClasses() throws Exception {
+        for (String mode : new String[]{"named", "free", "given"}) { // one for each branch
+            String free = "Free " + System.nanoTime(), other = "Other " + System.nanoTime();
+            exec("UiAbstractInput.uiAbstractInputSeedShelves", free, other, mode);
+            Locator form = open("UiAbstractInput.uiAbstractInput", "UiAbstractInput.uiAbstractInputShelves");
+            Locator shelf = form.locator("[lsfusion-container='PROPERTY(shelf)']");
+            assertThat(shelf).containsText(free);
+            if (mode.equals("named"))
+                assertThat(shelf).containsText(other);
+            else
+                assertThat(shelf).not().containsText(other);
+            close(form);
+        }
     }
 
     // an order and an invoice, two ways, a post and two couriers under names no other attempt has - what a failed
