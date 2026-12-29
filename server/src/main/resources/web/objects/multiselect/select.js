@@ -851,7 +851,7 @@ function _dropDown(selectAttributes, render, multi, shouldBeSelected, html, isBo
                 }
             });
 
-            let placeholder = extraValue != null ? extraValue.placeholder : null;
+            let placeholder = extraValue?.placeholder ?? '';
             if (!multi) {
                 let hasSelected = false;
                 for (let i = 0; i < list.length; i++) {
@@ -893,10 +893,10 @@ function _dropDown(selectAttributes, render, multi, shouldBeSelected, html, isBo
                         select.classList.remove("text-based-value-null")
                 }
 
-                _setDropdownName(select.options[0], placeholder != null ? placeholder : '', html, isBootstrap)
+                _setDropdownName(select.options[0], placeholder, html, isBootstrap)
             } else {
                 // assert picker;
-                select.setAttribute(isBootstrap ? "title" : "placeholder", placeholder != null ? placeholder : '');
+                select.setAttribute(isBootstrap ? "title" : "placeholder", isBootstrap ? placeholder : sanitizeHtml(placeholder)); // multipleSelect draws it as markup
             }
 
             if (isList) {

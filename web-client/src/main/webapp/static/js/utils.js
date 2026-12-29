@@ -298,7 +298,7 @@ function setHtmlOrText(element, value, html) {
         element.classList.remove("html-or-text-is-html");
 
     if(html)
-        element.innerHTML = value;
+        element.innerHTML = sanitizeHtml(value);
     else
         element.textContent = value; // will add linebreaks (maybe optimization of using textContent / nodeValue is possible)
 }
@@ -475,7 +475,6 @@ function requestPushNotificationPermissions() {
     }
 }
 
-
 function setAttributeOrStyle(element, attribute, value) {
     if (attribute in element.style)
         element.style.setProperty(attribute, value);
@@ -585,9 +584,10 @@ const richTextStyles = ['color', 'background-color', 'text-align'];
 const xhtmlNamespace = 'http://www.w3.org/1999/xhtml';
 // what is kept of a markup: tags, classes, styles and the other attributes
 const richTextFormat = {
+    linkTarget: '_blank',
     tags: { [xhtmlNamespace]: richTextTags },
     keepsClass: className => richTextClass.test(className),
-    keepsStyle: property => richTextStyles.includes(property),
+    keepsStyle: (property, value) => richTextStyles.includes(property) && value !== '',
     keepsAttribute: (tag, name, value, node) => {
         if (!richTextTags.get(tag).includes(name))
             return false;
@@ -600,6 +600,35 @@ const richTextFormat = {
         return true;
     }
 };
+// ... and of any other html, a value, a caption or a message: what only shows and formats. Not what runs, takes input or
+// loads by itself, save for an image: of data, of another host, or of the application's own files
+const htmlFormatTags = new Set([...richTextTags.keys(), ...('abbr article bdi bdo big caption center cite col colgroup dd del details dfn dl dt figcaption figure font footer header hr ins kbd main mark '
+    + 'nav q samp section small summary tfoot th thead time tt var wbr').split(' ')]);
+const svgNamespace = 'http://www.w3.org/2000/svg';
+const svgFormatTags = new Set('svg g path circle ellipse rect line polyline polygon text tspan'.split(' '));
+const htmlFormatAttributes = new Set(('href src role title dir lang align valign width height colspan rowspan span scope color size face bgcolor border cellpadding '
+    + 'cellspacing alt open start type value datetime viewBox preserveAspectRatio d fill fill-opacity stroke stroke-width stroke-opacity '
+    + 'stroke-linejoin stroke-linecap stroke-dasharray stroke-dashoffset fill-rule clip-rule text-anchor font-size '
+    + 'cx cy r rx ry x y x1 y1 x2 y2 points transform opacity').split(' '));
+const loadsFile = /(url|src|image|set|cross-fade)\(|\\/i; // a name written by escapes included
+const htmlFormat = {
+    ownFolders: ['static/', 'file/static/', 'file/dev/', 'file/temp/'],
+    tags: { [xhtmlNamespace]: htmlFormatTags, [svgNamespace]: svgFormatTags },
+    keepsClass: Boolean,
+    // the parts of a shorthand with var() have no values of their own
+    keepsStyle: (property, value, text) => !loadsFile.test(value || text),
+    keepsAttribute: (tag, name, value, node) => {
+        if (name === 'target')
+            return value.toLowerCase() === '_blank';
+        if (name === 'id') // of a collapsible text (collapsible-text.html), and what its header opens
+            return value === 'collapseTextId';
+        if (name.startsWith('data-bs-')) // bootstrap acts on a click by them
+            return name === 'data-bs-toggle' && value === 'collapse' && htmlAttribute.call(node, 'href') === '#collapseTextId';
+        if ((name === 'fill' || name === 'stroke') && loadsFile.test(value))
+            return false;
+        return htmlFormatAttributes.has(name) || /^(data|aria)-/.test(name);
+    }
+};
 const htmlChildNodes = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
 const htmlNodeType = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get;
 const htmlNodeValue = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeValue').get;
@@ -610,6 +639,10 @@ const htmlAttribute = Element.prototype.getAttribute;
 
 function sanitizeRichText(html) {
     return sanitizeByFormat(html, richTextFormat);
+}
+
+function sanitizeHtml(html) {
+    return sanitizeByFormat(html, htmlFormat);
 }
 
 function sanitizeByFormat(html, format) {
@@ -638,7 +671,8 @@ function sanitizeHtmlNodes(source, target, format) {
                     sanitizeHtmlAttribute(element, name, htmlAttribute.call(node, name), format, node);
                 if (tag === 'a' && element.hasAttribute('href')) { // the attributes of quill's links, in its order
                     element.setAttribute('rel', 'noopener noreferrer');
-                    element.setAttribute('target', '_blank');
+                    if (format.linkTarget)
+                        element.setAttribute('target', format.linkTarget);
                 } else if (tag === 'img') {
                     if (!element.hasAttribute('src'))
                         continue;
@@ -654,30 +688,30 @@ function sanitizeHtmlNodes(source, target, format) {
 
 function sanitizeHtmlAttribute(element, name, value, format, node) {
     if (name === 'class')
-        value = value.split(/[ \t\n\f\r]+/).filter(format.keepsClass).join(' ');
+        value = value.split(/[ \t\n\f\r]+/).filter(format.keepsClass).join(' ') || null;
     else if (name === 'style') {
         element.setAttribute('style', value);
         let style = element.style;
-        let kept = [];
-        for (let i = 0; i < style.length; i++)
-            if (format.keepsStyle(style[i], style.getPropertyValue(style[i])))
-                kept.push([style[i], style.getPropertyValue(style[i])]);
-        element.removeAttribute('style');
-        for (let [property, propertyValue] of kept)
-            style.setProperty(property, propertyValue);
+        let text = style.cssText;
+        for (let property of Array.from(style))
+            if (!format.keepsStyle(property, style.getPropertyValue(property), text))
+                style.removeProperty(property);
+        if (style.length === 0)
+            element.removeAttribute('style');
         return;
     } else {
         if (!format.keepsAttribute(element.localName, name, value, node))
             return;
         if (name === 'href' || name === 'src')
-            value = sanitizeHtmlUrl(value, name === 'src');
+            value = sanitizeHtmlUrl(value, name === 'src', format.ownFolders);
     }
 
-    if (value || (value === '' && (name === 'alt' || name === 'href')))
+    if (value != null)
         element.setAttribute(name, value);
 }
 
-function sanitizeHtmlUrl(value, image) {
+// ownFolders - of the page's own host, those an image may be from
+function sanitizeHtmlUrl(value, image, ownFolders = []) {
     let url;
     try {
         url = new URL(value, document.baseURI);
@@ -686,8 +720,13 @@ function sanitizeHtmlUrl(value, image) {
     }
 
     let web = url.protocol === 'http:' || url.protocol === 'https:';
-    if (image)
-        return (url.protocol === 'data:' && /^data:image\//i.test(url.href)) || (web && url.hostname.replace(/\.$/, '') !== location.hostname.replace(/\.$/, '')) ? value : null;
+    if (image) {
+        if ((url.protocol === 'data:' && /^data:image\//i.test(url.href)) || (web && url.hostname.replace(/\.$/, '') !== location.hostname.replace(/\.$/, '')))
+            return value;
+        // by the address as it is resolved, with nothing in its path left to resolve
+        let folder = new URL('.', document.baseURI).href;
+        return ownFolders.some(ownFolder => url.href.startsWith(folder + ownFolder)) && !/;|%2f|%5c|%2e/i.test(url.pathname) ? url.href : null;
+    }
     return web || url.protocol === 'mailto:' || url.protocol === 'tel:' || url.protocol === 'sms:' ? value : null;
 }
 

@@ -384,6 +384,20 @@ longer string parameter where the database takes no parameters - in PostgreSQL, 
 as `CREATE VIEW v AS SELECT $1` - now fails, there with `there is no parameter $1`. Set
 `maxInlineStringLength` to `2147483647` for the previous behaviour.
 
+### Markup of values, captions and messages is drawn without what runs in it
+
+The web client now takes from the [markup](docs/paradigm/en/Interactive_view.md#property) of values,
+captions, tooltips and messages only what shows and formats.
+
+What an upgrading application can notice: scripts, event attributes (`onclick`), frames, input
+fields and buttons, the `id` and `name` attributes and styles that load a file are gone from such
+markup, and so is an image from the application's own server that is not a file of the application
+(`static/...`, `file/static/...`).
+Instead of a frame use a value of the `HTMLLINK` class - `HTMLLINK(url)` -, and for markup that runs
+a `CUSTOM` view.
+
+Rich texts (`RICHTEXT`) and chat messages keep their own rule.
+
 ### Field names of one table that differ only in letter case are now reported at startup
 
 Two stored properties of one table whose field names differ only in letter case - `fooBar` and

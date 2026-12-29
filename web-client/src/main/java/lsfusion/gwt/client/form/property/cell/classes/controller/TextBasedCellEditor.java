@@ -472,14 +472,6 @@ public abstract class TextBasedCellEditor extends InputBasedCellEditor {
                                     suggestionList.add(new PopupMenuItemValue() {
                                         @Override
                                         public String getDisplayString() {
-                                            // a value with a tag is drawn as markup: of data, in the rich text
-                                            // editor's formats only - in a span, so that it is drawn as markup
-                                            // when none of its tags is kept
-                                            return containsHtmlTag(displayString) ? "<span>" + sanitizeHtml(displayString) + "</span>" : displayString;
-                                        }
-
-                                        @Override
-                                        public String getTooltipString() {
                                             return displayString;
                                         }
 

@@ -4,8 +4,9 @@ REQUIRE TestUtils, Chat;
 
 // one value the test sets, drawn as a rich text, as a chat message and the input of the next one; a rich text with a
 // link, edited; a name the test seeds, suggested by text inputs - of its string and of an html value - and offered
-// by a multi-select input; and an address the test sets, as a link, as the pages of an html and of a pdf link and as the
-// address an action opens
+// by a multi-select input; an address the test sets, as a link, as the pages of an html and of a pdf link and as the
+// address an action opens; and the value in the places that draw markup: html values, captions, comments, messages, the
+// texts of a map and of a calendar
 
 uiMarkupValue 'Value' = DATA TEXT ();
 uiMarkupRich 'Rich text' = DATA RICHTEXT ();
@@ -66,6 +67,47 @@ FORM uiMarkupClusters 'Clusters'
     PROPERTIES(o) READONLY latitude = uiMarkupLatitude, longitude = uiMarkupLongitude, color = uiMarkupColor
 ;
 
+uiMarkupHtml 'HTML' () = HTML(uiMarkupValue());
+uiMarkupHtmlText 'HTML text' () = HTMLTEXT(uiMarkupValue());
+uiMarkupTell 'Tell' () { MESSAGE uiMarkupValue() HEADER uiMarkupValue(); }
+uiMarkupAsk 'Ask' () { ASK uiMarkupValue() HEADER uiMarkupValue(); }
+uiMarkupFail 'Fail' () { throwException(uiMarkupValue()); }
+
+FORM uiMarkupPlaces 'Places'
+    PROPERTIES() READONLY uiMarkupHtml, uiMarkupHtmlText, captioned = uiMarkupSearch HEADER uiMarkupValue()
+    PROPERTIES() uiMarkupTell, uiMarkupAsk, uiMarkupFail
+;
+
+DESIGN uiMarkupPlaces {
+    OBJECTS {
+        NEW captionedBox { caption = uiMarkupValue(); MOVE PROPERTY(captioned) { comment = uiMarkupValue(); } }
+    }
+}
+
+uiMarkupOptionValue (UiMarkupOption o) = uiMarkupValue() IF o IS UiMarkupOption;
+uiMarkupDate (UiMarkupOption o) = currentDate() IF o IS UiMarkupOption;
+
+uiMarkupHtmlOption 'HTML' (UiMarkupOption o) = HTMLTEXT(uiMarkupOptionValue(o));
+uiMarkupPicked = DATA LOCAL UiMarkupOption ();
+uiMarkupHtmlDropdown 'HTML dropdown' () = uiMarkupHtmlOption(uiMarkupPicked());
+uiMarkupHtmlInput 'HTML input' () = GROUP CONCAT uiMarkupHtmlOption(UiMarkupOption o) IF uiMarkupSelected(o), ', ' ORDER uiMarkupOptionName(o), o;
+
+FORM uiMarkupSelections 'Selections'
+    PROPERTIES() uiMarkupHtmlInput SELECT 'input', uiMarkupHtmlDropdown SELECT 'dropdown'
+;
+FORM uiMarkupGrid 'Grid'
+    OBJECTS o = UiMarkupOption
+    PROPERTIES(o) READONLY html = uiMarkupHtmlOption HEADER uiMarkupValue()
+;
+FORM uiMarkupMap 'Map'
+    OBJECTS o = UiMarkupOption MAP
+    PROPERTIES(o) READONLY latitude = uiMarkupLatitude, longitude = uiMarkupLongitude, tooltip = uiMarkupOptionValue, caption = uiMarkupOptionValue
+;
+FORM uiMarkupCalendar 'Calendar'
+    OBJECTS o = UiMarkupOption CALENDAR
+    PROPERTIES(o) READONLY date = uiMarkupDate, caption = uiMarkupOptionValue
+;
+
 NAVIGATOR {
     NEW FOLDER uiMarkup 'UI markup' WINDOW toolbar {
         NEW uiMarkupForm;
@@ -73,6 +115,11 @@ NAVIGATOR {
         NEW uiMarkupInputs;
         NEW uiMarkupAddresses;
         NEW uiMarkupClusters;
+        NEW uiMarkupPlaces;
+        NEW uiMarkupSelections;
+        NEW uiMarkupGrid;
+        NEW uiMarkupMap;
+        NEW uiMarkupCalendar;
     }
 }
 

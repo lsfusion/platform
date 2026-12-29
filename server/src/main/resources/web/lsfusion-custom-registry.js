@@ -163,7 +163,7 @@
         // no view has to inject platform markup itself.
         var markupElement = function (props) {
             return React.createElement('span', { className: props.className, style: props.style,
-                                                 dangerouslySetInnerHTML: { __html: props.value } });
+                                                 dangerouslySetInnerHTML: { __html: window.sanitizeHtml(props.value) } });
         };
         ns.Image = function (props) {
             var value = props.value;

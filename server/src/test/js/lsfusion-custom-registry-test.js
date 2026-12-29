@@ -123,6 +123,7 @@ function load() {
     makeReact.__effects = [];
     vm.createContext(sandbox);
     vm.runInContext(containsHtmlTag, sandbox);
+    sandbox.sanitizeHtml = markup => 'sanitized ' + markup; // needs a DOM (UiMarkupIT)
     vm.runInContext(registrySrc, sandbox);
     sandbox.lsfusion.__installReactHooks();
     return sandbox;
@@ -144,7 +145,7 @@ console.log('Caption');
     const middle = Caption({ value: 'Order <b>#5</b>' });
     check('markup in the MIDDLE is injected', !!middle.props.dangerouslySetInnerHTML,
         JSON.stringify(middle.children));
-    check('...and carries the whole value', middle.props.dangerouslySetInnerHTML.__html === 'Order <b>#5</b>');
+    check('...and carries the whole value, sanitized', middle.props.dangerouslySetInnerHTML.__html === 'sanitized Order <b>#5</b>');
 
     check('a comparison is not markup', Caption({ value: 'a < b' }).children[0] === 'a < b');
     check('an entity is not markup', Caption({ value: '&lt;b&gt;' }).children[0] === '&lt;b&gt;');
@@ -163,7 +164,8 @@ console.log('Image');
     check('a missing alt is empty, not undefined', Image({ value: '/a.png' }).props.alt === '');
 
     const element = Image({ value: '<i class="fa fa-user"></i>' });
-    check('a ready element is injected', element.type === 'span' && !!element.props.dangerouslySetInnerHTML);
+    check('a ready element is injected, sanitized', element.type === 'span'
+        && element.props.dangerouslySetInnerHTML.__html === 'sanitized <i class="fa fa-user"></i>', JSON.stringify(element.props));
 
     check('an empty image draws nothing', Image({ value: '' }) === null);
     check('a null image draws nothing', Image({ value: null }) === null);

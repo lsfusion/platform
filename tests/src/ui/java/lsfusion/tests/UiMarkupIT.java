@@ -21,11 +21,15 @@ import static org.junit.Assert.assertEquals;
 // input of the next one -, and a plain field as text - a chat message's author, time and status. The value is bold
 // text, an image of data with an event attribute, and an image of the web client's own host: the bold text and the
 // image of data are drawn, the image with no event attribute, the image of the web client's host is not. A value of a
-// link type is an address: no markup, and no script
+// link type is an address: no markup, and no script. The markup of other values and of captions keeps more than the
+// editor's formats
 public class UiMarkupIT extends UiTest {
 
     private static final String IMAGE = "<img src=\"data:image/png,x\" onerror=\"window.uiMarkupRan=1\">";
     private static final String VALUE = "<b>bold</b>" + IMAGE + "<img src=\"/uiMarkupImage.png\"><img src=\"//localhost./uiMarkupImage.png\">";
+    private static final String MARKUP = "<u>marked</u>" + IMAGE + "<img src=\"/uiMarkupImage.png\"><img src=\"static/../uiMarkupImage.png\">" +
+            "<img src=\"static/images/loading.gif\"><b style=\"background-image:url(uiMarkupImage.png)\">b</b><script>window.uiMarkupRan=1</script>" +
+            "<a href=\"https://example.org/\" data-bs-dismiss=\"alert\" data-bs-target=\"body\">over</a>";
     private static final String NAME = "cherry <i>it</i> " + IMAGE + " tart";
 
     @Test
@@ -119,10 +123,10 @@ public class UiMarkupIT extends UiTest {
         return site;
     }
 
-    // a text input's suggestion of a value with markup is drawn in the rich text editor's formats only - with no search
-    // text and with one, its match in bold -, a suggestion of an html value too
+    // a text input's suggestion of a value with markup is drawn sanitized - with no search text and with one, its match in
+    // bold -, a suggestion of an html value too
     @Test
-    public void aSuggestionIsDrawnInTheEditorsFormatsOnly() throws Exception {
+    public void aSuggestionIsDrawnSanitized() throws Exception {
         Locator form = openInputs();
         Locator search = form.locator("[lsfusion-container='PROPERTY(plain)'] input");
         Locator suggestion = page.locator(".lsf-dropdown:visible li.dropdown-item");
@@ -212,6 +216,58 @@ public class UiMarkupIT extends UiTest {
         }
     }
 
+    // a value of an html class and a caption, a comment or a message with a tag in it are drawn as the markup that
+    // shows and formats: no event attribute, no file of the web client's host but the application's own
+    @Test
+    public void aValueAndACaptionAreDrawnSanitized() throws Exception {
+        List<String> requests = watchRequests();
+        exec("UiMarkup.uiMarkupSet", MARKUP);
+        Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupPlaces");
+        assertSanitized(form, 5);
+        for (String[] shown : new String[][] {{"uiMarkupTell", "Close", "2"}, {"uiMarkupAsk", "No", "2"}, {"uiMarkupFail", "Close", "1"}}) {
+            action(form, shown[0]).click();
+            assertSanitized(dialog("marked"), Integer.parseInt(shown[2]));
+            answerDialog("marked", shown[1]);
+        }
+        reported("marked");
+        assertEquals("the files of the web client's host asked for", List.of(), requests);
+    }
+
+    // ... in a table, on a map and in a calendar too
+    @Test
+    public void aTableAMapAndACalendarDrawMarkupSanitized() throws Exception {
+        page.route(Pattern.compile("^https?://(?!localhost)"), route -> route.abort()); // no map tiles from the internet
+        List<String> requests = watchRequests();
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        exec("UiMarkup.uiMarkupSet", MARKUP);
+        String mode = pinMode();
+        try {
+            pinMode(ALL_PINNED); // the folder stays out, so a second form opens beside the first
+            assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupGrid"), 2);
+            assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupMap"), 2);
+            assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupCalendar"), 1);
+        } finally {
+            pinMode(mode);
+        }
+        assertEquals("the files of the web client's host asked for", List.of(), requests);
+    }
+
+    // the options of a selection of html values: in the list and picked
+    @Test
+    public void theOptionsOfASelectionAreDrawnSanitized() throws Exception {
+        List<String> requests = watchRequests();
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        exec("UiMarkup.uiMarkupSet", MARKUP);
+        Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupSelections");
+        form.locator("[lsfusion-container='PROPERTY(uiMarkupHtmlInput())'] .selectize-input input").click();
+        assertSanitized(page.locator(".selectize-dropdown:visible"), 1);
+        page.locator(".selectize-dropdown:visible [data-selectable]").click(new Locator.ClickOptions().setPosition(3, 3));
+        assertSanitized(form.locator("[lsfusion-container='PROPERTY(uiMarkupHtmlInput())'] .item"), 1);
+        form.locator("[lsfusion-container='PROPERTY(uiMarkupHtmlDropdown())'] .select2-selection").click();
+        assertSanitized(page.locator(".select2-results"), 1);
+        assertEquals("the files of the web client's host asked for", List.of(), requests);
+    }
+
     private List<String> watchRequests() {
         List<String> requests = new ArrayList<>();
         page.onRequest(request -> {
@@ -219,5 +275,16 @@ public class UiMarkupIT extends UiTest {
                 requests.add(request.url());
         });
         return requests;
+    }
+
+    private void assertSanitized(Locator form, int places) {
+        assertThat(form.locator("u")).hasCount(places);
+        assertThat(form.locator("u ~ img[src]")).hasCount(2 * places); // of data and of the application's files
+        assertThat(form.locator("u ~ a[href^='https:']")).hasCount(places); // a picked item has a link of its own, which removes it
+        assertThat(form.locator("[data-bs-dismiss]")).hasCount(0);
+        // an image is done loading a moment after it is drawn
+        page.waitForFunction("() => [...document.querySelectorAll('u ~ img')].every(image => image.complete)");
+        page.waitForTimeout(200);
+        assertEquals("the markup's event attribute took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
     }
 }

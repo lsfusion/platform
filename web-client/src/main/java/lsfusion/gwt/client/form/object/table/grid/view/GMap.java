@@ -629,6 +629,11 @@ public class GMap extends GSimpleStateTableView<JavaScriptObject> implements Req
     }-*/;
 
     protected native void updateName(JavaScriptObject marker, String name)/*-{
+        if (name != null) {
+            var element = $doc.createElement('div');
+            $wnd.setCaptionHtmlOrText(element, name);
+            name = element;
+        }
         var tooltip = marker.getTooltip();
         if (tooltip == null && name != null)
             marker.bindTooltip(name, {
