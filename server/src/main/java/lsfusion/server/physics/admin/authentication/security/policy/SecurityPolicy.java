@@ -44,7 +44,12 @@ public class SecurityPolicy {
         NavigatorElement form = bl.findNavigatorElement("System.interpreter");
         LA<?> run = bl.findAction("System.executeScript[System.Script]");
         return Settings.get().getEnableUI() > 0 && form != null && run != null && checkNavigatorPermission(form)
-                && checkPropertyViewPermission(run.action) && checkPropertyChangePermission(run.action, run.action);
+                && checkCallPermission(run.action);
+    }
+
+    /** Whether the user may run the action as on a form that shows it: may see it and change it */
+    public boolean checkCallPermission(Action<?> action) {
+        return checkPropertyViewPermission(action) && checkPropertyChangePermission(action, action);
     }
 
     public boolean checkPropertyViewPermission(ActionOrProperty property) {
