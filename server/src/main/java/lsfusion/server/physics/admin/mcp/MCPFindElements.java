@@ -449,7 +449,7 @@ class MCPFindElements {
     }
 
     private static IllegalArgumentException getDeadlineException() {
-        return new IllegalArgumentException("the search was not done in " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds: a regex took long to match, or too many elements had their usages walked - narrow the search by its other filters");
+        return new IllegalArgumentException("the search was not done in " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds: if a regex takes long to match, simplify it or narrow the search by its other filters; if none does, repeat the search");
     }
 
     // of the logics, kept between the calls
@@ -510,9 +510,8 @@ class MCPFindElements {
     // everything the objects use, themselves and through what they use; the objects are among it
     private ImMap<Object, Integer> getAllUses(ImSet<Object> objects) {
         return elements.walk(objects, object -> {
-            ImSet<Object> uses = elements.getUses(object);
-            checkDeadline(); // after : what an action changes is read through its compile, which is not interrupted
-            return uses;
+            checkDeadline();
+            return elements.getUses(object);
         });
     }
 
