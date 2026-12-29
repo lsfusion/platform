@@ -376,7 +376,7 @@ public class PropertyDrawEntity<P extends PropertyInterface, AddParent extends I
         for (PropertyDrawExtraType type : propTypes) {
             PropertyObjectEntity<?> property = getPropertyExtra(type);
             if (property != null)
-                mResult.exclAdd(new PropertyDrawReader(type));
+                mResult.exclAdd(type == SHOWIF ? getShowIfProp() : new PropertyDrawReader(type));
         }
         return mResult.immutable();
     }

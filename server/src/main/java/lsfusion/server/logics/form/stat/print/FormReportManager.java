@@ -9,7 +9,6 @@ import lsfusion.base.classloader.ReadUsedClassLoader;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImSet;
-import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.base.col.interfaces.mutable.mapvalue.ImValueMap;
 import lsfusion.base.file.FileData;
 import lsfusion.base.file.RawFileData;
@@ -17,7 +16,6 @@ import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.print.ReportGenerationData;
 import lsfusion.server.data.sql.exception.SQLHandledException;
-import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.form.stat.*;
 import lsfusion.server.logics.form.stat.print.design.ReportDesignGenerator;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
@@ -95,8 +93,8 @@ public abstract class FormReportManager extends FormDataManager {
         return getCustomReportPathList(reportHierarchy, printType, reportPrefix.result); // обновляем пути
     }
 
-    public Map<GroupObjectHierarchy.ReportNode, JasperDesign> getAutoReportDesigns(FormPrintType printType, StaticDataGenerator.ReportHierarchy hierarchy, MAddExclMap<PropertyDrawEntity, ImMap<ImMap<ObjectEntity, Object>, ImOrderSet<ImMap<ObjectEntity, Object>>>> columnGroupObjects, MAddExclMap<PropertyReaderEntity, Type> types) throws JRException {
-        ReportDesignGenerator generator = new ReportDesignGenerator(getFormEntity().view, hierarchy, printType, columnGroupObjects, types, reportInterface);
+    public Map<GroupObjectHierarchy.ReportNode, JasperDesign> getAutoReportDesigns(FormPrintType printType, StaticDataGenerator.ReportHierarchy hierarchy, StaticPropertyData<PropertyReaderEntity> propData) throws JRException {
+        ReportDesignGenerator generator = new ReportDesignGenerator(getFormEntity().view, hierarchy, printType, propData, reportInterface);
         return generator.generate();
     }
 
@@ -116,7 +114,7 @@ public abstract class FormReportManager extends FormDataManager {
         StaticDataGenerator.ReportHierarchy hierarchy = getReportHierarchy(reportPrefix);
 
         // report design
-        Map<GroupObjectHierarchy.ReportNode, JasperDesign> designs = getReportDesigns(printType, reportPrefix.result, hierarchy, propData.columnData, propData.types);
+        Map<GroupObjectHierarchy.ReportNode, JasperDesign> designs = getReportDesigns(printType, reportPrefix.result, hierarchy, propData);
         Map<String, byte[]> usedClasses = getUsedClasses(designs.values());
 
         // serializing
@@ -194,14 +192,14 @@ public abstract class FormReportManager extends FormDataManager {
         return reportNode.getFileName(reportPrefix + getFormEntity().getSID().replace('.', '_'));
     }
 
-    private Map<GroupObjectHierarchy.ReportNode, JasperDesign> getReportDesigns(FormPrintType printType, String reportPrefix, StaticDataGenerator.ReportHierarchy hierarchy, MAddExclMap<PropertyDrawEntity, ImMap<ImMap<ObjectEntity, Object>, ImOrderSet<ImMap<ObjectEntity, Object>>>> columnGroupObjects, MAddExclMap<PropertyReaderEntity, Type> types) throws SQLException, SQLHandledException {
+    private Map<GroupObjectHierarchy.ReportNode, JasperDesign> getReportDesigns(FormPrintType printType, String reportPrefix, StaticDataGenerator.ReportHierarchy hierarchy, StaticPropertyData<PropertyReaderEntity> propData) throws SQLException, SQLHandledException {
         Map<GroupObjectHierarchy.ReportNode, JasperDesign> customDesigns = getCustomReportDesigns(hierarchy, printType, reportPrefix);
         if (customDesigns != null) {
             return customDesigns;
         }
 
         try {
-            return getAutoReportDesigns(printType, hierarchy, columnGroupObjects, types);
+            return getAutoReportDesigns(printType, hierarchy, propData);
         } catch (JRException e) {
             throw new RuntimeException(localize("{form.instance.error.creating.design}"), e);
         }
@@ -209,7 +207,7 @@ public abstract class FormReportManager extends FormDataManager {
 
     private Map<GroupObjectHierarchy.ReportNode, JasperDesign> getAndSaveAutoReportDesigns(boolean recreateCustom, FormPrintType printType, StaticDataGenerator.ReportHierarchy hierarchy, String reportPrefix) {
         try {
-            Map<GroupObjectHierarchy.ReportNode, JasperDesign> designs = getAutoReportDesigns(printType, hierarchy, null, null);
+            Map<GroupObjectHierarchy.ReportNode, JasperDesign> designs = getAutoReportDesigns(printType, hierarchy, null);
             saveAutoReportDesigns(designs, hierarchy, recreateCustom, printType, reportPrefix);
             return designs;
         } catch (JRException | IOException | SQLException | SQLHandledException e) {

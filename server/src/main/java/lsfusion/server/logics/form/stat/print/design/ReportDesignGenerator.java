@@ -5,18 +5,17 @@ import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
-import lsfusion.base.col.interfaces.mutable.add.MAddExclMap;
 import lsfusion.interop.form.design.FontInfo;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.print.ReportConstants;
 import lsfusion.interop.form.print.ReportFieldExtraType;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
 import lsfusion.server.data.sql.exception.SQLHandledException;
-import lsfusion.server.data.type.Type;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.action.session.DataSession;
 import lsfusion.server.logics.form.interactive.design.FormView;
 import lsfusion.server.logics.form.stat.StaticDataGenerator;
+import lsfusion.server.logics.form.stat.StaticPropertyData;
 import lsfusion.server.logics.form.stat.print.FormReportInterface;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
@@ -48,13 +47,13 @@ public class ReportDesignGenerator {
     private FormReportInterface formInterface;
     private FormView formView;
 
-    private MAddExclMap<PropertyDrawEntity, ImMap<ImMap<ObjectEntity, Object>, ImOrderSet<ImMap<ObjectEntity, Object>>>> columnGroupObjects;
+    private StaticPropertyData<PropertyReaderEntity> propData; // null for a design to be saved
     private int getPropGroupColumnsCount(PropertyDrawEntity property) {
-        if(columnGroupObjects == null)
+        if(propData == null)
             return 1;
 
         int maxColumns = 0;
-        for(ImOrderSet<ImMap<ObjectEntity, Object>> row : columnGroupObjects.get(property).valueIt())
+        for(ImOrderSet<ImMap<ObjectEntity, Object>> row : propData.columnData.get(property).valueIt())
             maxColumns = BaseUtils.max(maxColumns, row.size());
         return maxColumns;
     }    
@@ -81,17 +80,17 @@ public class ReportDesignGenerator {
     
     private Map<ReportNode, JasperDesign> designs = new HashMap<>();
 
-    public ReportDesignGenerator(FormView formView, StaticDataGenerator.ReportHierarchy hierarchy, FormPrintType printType, MAddExclMap<PropertyDrawEntity, ImMap<ImMap<ObjectEntity, Object>, ImOrderSet<ImMap<ObjectEntity, Object>>>> columnGroupObjects, MAddExclMap<PropertyReaderEntity, Type> types, FormReportInterface formInterface) {
+    public ReportDesignGenerator(FormView formView, StaticDataGenerator.ReportHierarchy hierarchy, FormPrintType printType, StaticPropertyData<PropertyReaderEntity> propData, FormReportInterface formInterface) {
         this.formView = formView;
         this.hierarchy = hierarchy;
         this.formInterface = formInterface;
         
-        this.columnGroupObjects = columnGroupObjects;
+        this.propData = propData;
 
         Map<GroupObjectEntity, ImList<ReportDrawField>> groupFields = new HashMap<>();
         for (ReportNode reportNode : hierarchy.reportHierarchy.getAllNodes())
             for (GroupObjectEntity group : reportNode.getGroupList())
-                groupFields.put(group, setupColumnGroups(getReportDrawFields(group, hierarchy.hierarchy, types)));
+                groupFields.put(group, setupColumnGroups(getReportDrawFields(group, hierarchy.hierarchy)));
         this.groupFields = groupFields;
 
         this.printType = printType;
@@ -153,9 +152,9 @@ public class ReportDesignGenerator {
         ((JRDesignSection)design.getDetailSection()).addBand(detail);
     }
 
-    private ImList<ReportDrawField> getReportDrawFields(GroupObjectEntity group, StaticDataGenerator.Hierarchy hierarchy, final MAddExclMap<PropertyReaderEntity, Type> types) {
+    private ImList<ReportDrawField> getReportDrawFields(GroupObjectEntity group, StaticDataGenerator.Hierarchy hierarchy) {
         return formInterface.getUserOrder(group, hierarchy.getProperties(group)).mapListValues((PropertyDrawEntity prop) -> {
-            ReportDrawField reportField = formView.get(prop).getReportDrawField(charWidth, getPropGroupColumnsCount(prop), types != null ? types.get(prop) : prop.getReaderType());
+            ReportDrawField reportField = formView.get(prop).getReportDrawField(charWidth, getPropGroupColumnsCount(prop), propData != null ? propData.types.get(prop) : prop.getReaderType());
 
             Integer widthUser = formInterface.getUserWidth(prop);
             if (widthUser != null)
