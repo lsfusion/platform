@@ -7,6 +7,12 @@
     height: 100vh;
 }
 
+/* .modal-form covers the page here, unlike in Bootstrap, so it has to let a click around the dialog of a window opened
+   without waiting through to the page itself */
+.modal-nowait {
+    pointer-events: none;
+}
+
 .modal {
     width: 100%;
     height: 100%;
@@ -49,6 +55,7 @@
     border-radius: var(--dialog-border-radius);
     background-color: var(--background-color);
     overflow: hidden;
+    pointer-events: auto; /* as in Bootstrap: takes the mouse back in a window opened without waiting */
 }
 
 .modal-dialog-scrollable {

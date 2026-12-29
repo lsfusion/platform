@@ -441,6 +441,27 @@ public class UiFormsWindowIT extends UiTest {
         close(target);
     }
 
+    // ... and in the excel theme, whose window styles are its own: the page around the window takes the mouse, and so
+    // does the window - its close button closes it. The window took no click, and neither did the page around it (#2095)
+    @Test
+    public void aFloatingFormNotWaitedForTakesTheMouseInExcel() throws Exception {
+        seed();
+        try {
+            exec("UiFormsWindow.uiFormsWindowExcel");
+            page.reload();
+            page.locator("[lsfusion-container='System.root']").waitFor();
+            Locator launcher = launcher(), one = window("one"), target = form("UiFormsWindow.uiFormsWindowCloseTarget");
+            action(launcher, "uiFormsWindowCloseTargetFloating").click();
+            assertThat(target).isVisible();
+            action(launcher, "uiFormsWindowFirstIntoOne").click();
+            assertThat(in(one, "uiFormsWindowFirst")).isVisible();
+            assertThat(target).isVisible();
+            close(target);
+        } finally {
+            exec("UiFormsWindow.uiFormsWindowDefaultTheme");
+        }
+    }
+
     // two floating forms not waited for, opened one after the other from the same form, the launcher under them: the
     // later one comes on top of the earlier one, the keyboard in it. A window the server waits for keeps under it the
     // windows its opener's later requests open - those requests run only once it is closed -; one not waited for holds

@@ -238,6 +238,10 @@ uiFormsWindowCloseSourceIntoForms () {
 uiFormsWindowCloseTargetFloating 'Close target, floating' () { SHOW uiFormsWindowCloseTarget FLOAT NOWAIT; }
 EXTEND FORM uiFormsWindowLauncher PROPERTIES() uiFormsWindowCloseTargetFloating;
 
+// the excel theme has window styles of its own in place of Bootstrap's; the page reads the theme as it loads
+uiFormsWindowExcel () { serverTheme() <- Theme.excel; APPLY; }
+uiFormsWindowDefaultTheme () { serverTheme() <- NULL; APPLY; }
+
 // three floating forms not waited for, each opened from the one under it, the middle one closed by the upper one: out
 // of the order they were opened in. The lower one closes the launcher under it as well. And the launcher's key, which
 // the keyboard reaches once it is back in the launcher, and its open of Second in System.forms
