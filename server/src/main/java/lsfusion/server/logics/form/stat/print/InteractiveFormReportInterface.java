@@ -12,8 +12,11 @@ import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 
 public class InteractiveFormReportInterface extends InteractiveFormDataInterface implements FormReportInterface {
 
+    private final FormUserPreferences preferences; // now it is not stored on the server, so we need to pass it from the client
+
     public InteractiveFormReportInterface(FormInstance form, Integer groupId, TreeGroupEntity treeGroup, FormUserPreferences preferences) {
-        super(form, groupId, treeGroup, preferences);
+        super(form, groupId, treeGroup);
+        this.preferences = preferences;
     }
 
     @Override

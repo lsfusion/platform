@@ -6,6 +6,7 @@ import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.base.col.interfaces.mutable.MExclMap;
+import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.interop.form.property.Compare;
 import lsfusion.server.data.expr.Expr;
 import lsfusion.server.data.sql.exception.SQLHandledException;
@@ -18,7 +19,6 @@ import lsfusion.server.logics.form.struct.property.PropertyDrawExtraType;
 import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 
 import java.sql.SQLException;
-import java.util.function.BiFunction;
 
 public abstract class AbstractFormDataInterface implements FormDataInterface {
 
@@ -52,9 +52,8 @@ public abstract class AbstractFormDataInterface implements FormDataInterface {
         return showIf == null || showIf.getObjectInstances().containsFn(object -> getValueObject(object) == null) || read(showIf) != null;
     }
 
-    protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getShownFilter(ImOrderSet<PropertyDrawEntity> properties) throws SQLException, SQLHandledException {
-        ImSet<PropertyDrawEntity> shown = properties.getSet().<SQLException, SQLHandledException>filterFnEx(this::isShown);
-        return (group, groupProperties) -> groupProperties.filterOrder(shown);
+    protected ImSet<PropertyDrawEntity> getShownFilter(ImOrderSet<PropertyDrawEntity> properties) throws SQLException, SQLHandledException {
+        return properties.getSet().<SQLException, SQLHandledException>filterFnEx(this::isShown);
     }
 
     // group objects, that will be removed from hierarchy
@@ -68,7 +67,7 @@ public abstract class AbstractFormDataInterface implements FormDataInterface {
         }).keys();
     }
 
-    protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() throws SQLException, SQLHandledException {
+    protected FunctionSet<PropertyDrawEntity> getPropertyFilter() throws SQLException, SQLHandledException {
         return null;
     }
 

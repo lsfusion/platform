@@ -1,11 +1,13 @@
 package lsfusion.server.logics.form.stat;
 
 import lsfusion.base.col.MapFact;
+import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImSet;
-import lsfusion.interop.form.object.table.grid.user.design.FormUserPreferences;
+import lsfusion.base.lambda.set.FunctionSet;
+import lsfusion.base.lambda.set.SFunctionSet;
 import lsfusion.server.data.QueryEnvironment;
 import lsfusion.server.data.expr.Expr;
 import lsfusion.server.data.sql.exception.SQLHandledException;
@@ -29,7 +31,6 @@ import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 
 import java.sql.SQLException;
-import java.util.function.BiFunction;
 
 public class InteractiveFormDataInterface extends AbstractFormDataInterface {
 
@@ -37,13 +38,10 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     protected final Integer groupId;
     protected final TreeGroupEntity treeGroup; // for tree export, to restrict the hierarchy to the tree's group objects only
 
-    protected final FormUserPreferences preferences; // now it is not stored on the server, so we need to pass it from the client 
-
-    public InteractiveFormDataInterface(FormInstance form, Integer groupId, TreeGroupEntity treeGroup, FormUserPreferences preferences) {
+    public InteractiveFormDataInterface(FormInstance form, Integer groupId, TreeGroupEntity treeGroup) {
         this.form = form;
         this.groupId = groupId;
         this.treeGroup = treeGroup;
-        this.preferences = preferences;
     }
 
     @Override
@@ -88,8 +86,8 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
     }
 
     @Override
-    public BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() { // to get WYSIWYG
-        return (group, properties) -> properties.filterOrder(form::isShown);
+    protected FunctionSet<PropertyDrawEntity> getPropertyFilter() { // to get WYSIWYG
+        return (SFunctionSet<PropertyDrawEntity>) form::isShown;
     }
 
     @Override
@@ -138,9 +136,9 @@ public class InteractiveFormDataInterface extends AbstractFormDataInterface {
         if(groupId != null) {
             GroupObjectEntity groupObject = formEntity.getGroupObject(groupId);
             groupObjectHierarchy = formEntity.getSingleGroupObjectHierarchy(groupObject);
-            ImOrderSet<PropertyDrawEntity> properties = form.getPropertyEntitiesShownInGroup(getInstance(groupObject, form));
+            ImOrderSet<PropertyDrawEntity> properties = form.getPropertyEntitiesShownInGroups(SetFact.singleton(getInstance(groupObject, form)));
             if(!isReport) // a property in COLUMNS is exported for their current objects only, which can be hidden (a report checks each column itself)
-                properties = getShownFilter(properties).apply(groupObject, properties);
+                properties = properties.filterOrder(getShownFilter(properties));
             return new StaticDataGenerator.Hierarchy(groupObjectHierarchy, MapFact.singleton(groupObject, properties), formEntity.getGroupsList().getSet().filterFn(element -> groupObject.getID() != element.getID()), formEntity.getIntegrationSID());
         }
         if(treeGroup != null) {

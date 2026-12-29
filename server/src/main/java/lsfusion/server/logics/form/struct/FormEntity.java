@@ -13,6 +13,7 @@ import lsfusion.base.comb.Subsets;
 import lsfusion.base.dnf.AddSet;
 import lsfusion.base.identity.DefaultIDGenerator;
 import lsfusion.base.identity.IDGenerator;
+import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.interop.action.MessageClientType;
 import lsfusion.interop.form.event.FormEvent;
 import lsfusion.server.base.AppServerImage;
@@ -107,7 +108,6 @@ import org.json.JSONObject;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -1257,12 +1257,12 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return view;
     }
 
-    private StaticDataGenerator.Hierarchy getHierarchy(boolean supportGroupColumns, ImSet<GroupObjectEntity> valueGroups, BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> filter) {
+    private StaticDataGenerator.Hierarchy getHierarchy(boolean supportGroupColumns, ImSet<GroupObjectEntity> valueGroups, FunctionSet<PropertyDrawEntity> filter) {
         ImMap<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>> groupProperties = getGroupProperties(valueGroups, supportGroupColumns);
 
         ImMap<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>> filteredGroupProperties = groupProperties;
         if(filter != null)
-            filteredGroupProperties = filteredGroupProperties.mapValues(filter);
+            filteredGroupProperties = filteredGroupProperties.mapValues(properties -> properties.filterOrder(filter));
 
         return new StaticDataGenerator.Hierarchy(getGroupHierarchy(supportGroupColumns, valueGroups), filteredGroupProperties, valueGroups, getIntegrationSID());
     }
@@ -1295,7 +1295,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         return getHierarchy(isReport, valueGroups, null);
     }
     
-    public StaticDataGenerator.Hierarchy getStaticHierarchy(boolean supportGroupColumns, ImSet<GroupObjectEntity> valueGroups, BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> filter) {
+    public StaticDataGenerator.Hierarchy getStaticHierarchy(boolean supportGroupColumns, ImSet<GroupObjectEntity> valueGroups, FunctionSet<PropertyDrawEntity> filter) {
         if(filter == null) // optimization
             return getCachedStaticHierarchy(supportGroupColumns, valueGroups);
         return getHierarchy(supportGroupColumns, valueGroups, filter);

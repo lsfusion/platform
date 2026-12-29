@@ -2402,9 +2402,6 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             fireEvent(new UserEventObject(columnSelection.property.getSID(), UserEventObject.Type.SELECTPROPERTY), stack);
     }
 
-    public ImOrderSet<PropertyDrawEntity> getPropertyEntitiesShownInGroup(final GroupObjectInstance group) {
-        return getPropertyEntitiesShownInGroups(SetFact.singleton(group));
-    }
     public ImOrderSet<PropertyDrawEntity> getPropertyEntitiesShownInGroups(ImSet<GroupObjectInstance> groups) {
         return properties.filterList(property -> {
             return isShown.contains(property) && property.isProperty(context) && property.isList() && groups.contains(property.toDraw); // toDraw and not getApplyObject to get WYSIWYG
@@ -2455,12 +2452,9 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     private GroupObjectUserPreferences getGroupPreferences(GroupObjectInstance group, FormUserPreferences preferences) {
-        if (group == null || preferences == null || group.getSID() == null) return null; // getSID() is null for GroupObjectEntity.NULL (properties not belonging to any group object, i.e. the tree export hierarchy)
+        if (group == null || preferences == null) return null;
 
-        GroupObjectUserPreferences groupPreferences = preferences.getUsedPreferences(group.getSID());
-        if (groupPreferences == null) 
-            return null;
-        return groupPreferences;
+        return preferences.getUsedPreferences(group.getSID());
     }
 
     public Integer getUserWidth(PropertyDrawInstance instance, FormUserPreferences preferences) {

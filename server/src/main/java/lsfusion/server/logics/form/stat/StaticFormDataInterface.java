@@ -7,6 +7,7 @@ import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.lambda.set.FunctionSet;
 import lsfusion.server.data.QueryEnvironment;
 import lsfusion.server.data.expr.Expr;
 import lsfusion.server.data.sql.exception.SQLHandledException;
@@ -27,7 +28,6 @@ import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 
 import java.sql.SQLException;
-import java.util.function.BiFunction;
 
 public class StaticFormDataInterface extends AbstractFormDataInterface {
 
@@ -100,7 +100,7 @@ public class StaticFormDataInterface extends AbstractFormDataInterface {
     }
 
     @Override
-    protected BiFunction<GroupObjectEntity, ImOrderSet<PropertyDrawEntity>, ImOrderSet<PropertyDrawEntity>> getPropertyFilter() throws SQLException, SQLHandledException {
+    protected FunctionSet<PropertyDrawEntity> getPropertyFilter() throws SQLException, SQLHandledException {
         return filterShowIf ? getShownFilter(form.getStaticPropertyDrawsList()) : super.getPropertyFilter();
     }
 
