@@ -544,6 +544,9 @@ public class ReportGenerator {
         if (isCorrespondingFieldName(fieldName, ReportFieldExtraType.SHOWIF)) {
             ClientKeyData clientKeyData = keyData.get(subreportID);
             if (!clientKeyData.keyRowsIsEmpty()) {
+                // the template declares it, but the form has no such SHOWIF: hidden is only what the report has no data of (an open form does not show it)
+                if (!propData.hasField(fieldName))
+                    return !propData.hasField(getBaseFieldName(fieldName));
                 for (Map<Integer, Object> keyRow : clientKeyData.getKeyRows())
                     if (propData.getColumnRow(keyRow, fieldName) != null) // the first row can have fewer columns than the others
                         return propData.getFieldValue(keyRow, fieldName) == null;

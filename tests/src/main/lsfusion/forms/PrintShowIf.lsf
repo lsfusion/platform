@@ -168,3 +168,25 @@ testPsiBreak 'A report with a hidden property is printed with its page breaks' (
     pdfToString(PDFFILE(psiFile()), TRUE);
     assertTrue(resultString() LIKE '%ball%cube%' AND NOT resultString() LIKE '%note%', 'the pages are printed as ' + resultString());
 }
+
+// printed by PrintShowIf_psiLabels.jrxml, which declares note.showif and view.showif, as one saved while they had a SHOWIF does, and has
+// a text of a property the report has no data of. The report took a condition the form does not have for one that is not met, and
+// never printed the two
+FORM psiLabels 'Labels'
+    OBJECTS i = PsiItem, v = PsiView
+    PROPERTIES name = psiName(i), note = psiName(i), view = psiName(i) + ' ' + psiView(v) COLUMNS (v)
+    FILTERS psiName(i), psiView(v)
+    ORDERS psiView(v)
+;
+
+psiSeed () {
+    NEW i = PsiItem { psiName(i) <- 'ball'; }
+    NEW v = PsiView { psiView(v) <- 'front'; }
+    NEW v = PsiView { psiView(v) <- 'side'; }
+}
+
+testPsiNoCondition 'A property without SHOWIF is exported by a template that declares its visibility field' () {
+    psiSeed();
+    PRINT psiLabels XLSX TO psiFile;
+    assertExcel(psiFile(), '0 ball | 1 ball | 2 ball front | 3 ball side');
+}

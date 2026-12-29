@@ -122,6 +122,10 @@ public class ClientPropertyData {
         return columnIndex < columns.size() ? columns.get(columnIndex) : null;
     }
 
+    public boolean hasField(String fieldName) {
+        return data.containsKey(removeIndexMarkerIfExists(fieldName));
+    }
+
     public Object getFieldValue(Map<Integer, Object> currentKeyRow, String fieldName) {
         Map<Integer, Object> columnRow = getColumnRow(currentKeyRow, fieldName);
         if(columnRow == null)

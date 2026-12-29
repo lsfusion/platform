@@ -102,6 +102,12 @@ What an upgrading application can notice:
 A `MATERIALIZED` property built so keeps the values stored before the upgrade until it is
 [recalculated](docs/paradigm/en/Materializations.md#recalculate). There is no setting to go back.
 
+### A report prints a property without `SHOWIF`, whatever its template declares
+
+A JRXML template can declare the visibility field of a property, `note.showif`, though the form has no
+`SHOWIF` for it: for example, a template saved from the automatic design before the `SHOWIF` was
+removed. The text field `$F{note}` was never printed then. Now it is.
+
 ### The `JSON` operator keeps the keys with `null` inside a value of the `JSON` class
 
 Where the `JSON` and `JSONTEXT` operators embed a value of the `JSON` or `JSONTEXT` class in an object,
