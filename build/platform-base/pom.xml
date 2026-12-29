@@ -39,7 +39,6 @@
         <opensagres.xdocreport.version>2.0.6</opensagres.xdocreport.version>
         <docking.frames.version>1.1.3p1</docking.frames.version>
         <batik.version>1.17</batik.version>
-        <xmlgraphics.commons.version>2.6</xmlgraphics.commons.version>
         <barcode4j.version>2.1</barcode4j.version>
         <swingx.version>1.6.1</swingx.version>
         <flatlaf.version>1.5</flatlaf.version>
@@ -279,11 +278,6 @@
                 <groupId>org.apache.xmlgraphics</groupId>
                 <artifactId>batik-bridge</artifactId>
                 <version>${batik.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.xmlgraphics</groupId>
-                <artifactId>xmlgraphics-commons</artifactId>
-                <version>${xmlgraphics.commons.version}</version>
             </dependency>
             <dependency>
                 <groupId>net.sf.barcode4j</groupId>
