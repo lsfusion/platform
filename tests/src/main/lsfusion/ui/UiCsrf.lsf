@@ -11,6 +11,18 @@ uiCsrfRecord (STRING[100] tag) {
     APPLY;
 }
 
+// the same action opened to the API
+uiCsrfRecordApi (STRING[100] tag) {
+    uiCsrfRecord(tag);
+} @@api;
+
+// the address the platform signs of a script that records the request
+uiCsrfLink = DATA LOCAL TEXT ();
+uiCsrfSigned (STRING[100] tag) {
+    EXTERNAL LSF '' EVAL 'run(STRING tag) \{ uiCsrfRecord(tag); \}' PARAMS tag TO uiCsrfLink;
+    RETURN uiCsrfLink();
+} @@api;
+
 // expected: the user the request ran as, or 'none' for a request that did not run
 uiCsrfCheck (STRING[100] tag, STRING[100] expected) {
     LOCAL user = STRING[100] ();

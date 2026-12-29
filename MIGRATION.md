@@ -595,16 +595,48 @@ with `Api is disabled. It can be enabled by using setting enableAPI > 0.` What s
 - an action annotated `@@noauth`, and a request with a valid signature;
 - any call of a user who can run code in the interpreter - has access to the `System.interpreter`
   navigator form, the `View` and `Change` statuses of its `executeScript` action and the UI
-  (`enableUI` is not `0`) - since that user can already execute any code through the interpreter.
+  (`enableUI` is not `0`) - since that user can already execute any code through the interpreter. A
+  call on the login of the web client's session is not among them (see below).
 
 What an upgrading application can notice: an external system that calls actions over HTTP gets the
 error above for every action without `@@api`. The fix is to annotate the actions the external
 systems are meant to call with `@@api`; or to give `enableAPI=1` to the role of the user they
 authenticate as, through the per-role settings (`Administration > System > Settings > Parameters`).
 The quickest way back is `settings.enableAPI=1` globally (in `lsfusion.properties`,
-`conf/settings.properties` or `-Dsettings.enableAPI=1`), which restores the 6.x behaviour - and with
-it the arbitrary code execution over HTTP for every authenticated user, see
+`conf/settings.properties` or `-Dsettings.enableAPI=1`), which restores the 6.x behaviour, but for
+the requests on the login of the web client's session (see below) - and with it the arbitrary code
+execution over HTTP for every authenticated user, see
 [Authentication](docs/paradigm/en/Access_from_an_external_system.md#authentication).
+
+### The login of the web client's session runs over HTTP only what is opened to the API
+
+A request to `/exec`, `/eval` or `/eval/action`, or a call of the tool `lsfusion_exec` or
+`lsfusion_eval` over `/mcp`, that runs with the login of the web client's session - a link, a form, an
+image, a `fetch` of a page's script - is let in only for an action annotated `@@api` or `@@noauth` and
+for an address the platform has signed. Any other one is answered `403`, `The login of the web client's
+session runs only a signed address or an action annotated @@api or @@noauth`, whatever `enableAPI` is
+and whoever the user is; a call over `/mcp` gives this message as the error of the tool.
+
+What an upgrading application can notice:
+
+- a link the application itself writes, `<a href="exec?action=showOrder&p=...">` say, or a `fetch` of
+  its script, to an action without an annotation. The fix is to annotate the action `@@api`. That also
+  lets any logged-in user call it at `enableAPI=0`, so the action has to check the user's rights itself
+  where they matter. A script of a custom view can call the action through its controller instead,
+  `controller.form.exec`, where the `CUSTOMS` block of the form opens it on that form alone;
+- a link or a `fetch` to `/eval`, at `enableAPI=1` or `2` as well. No annotation opens it: the
+  fix is an action annotated `@@api`;
+- a script of a page that calls the tool `lsfusion_eval`, or `lsfusion_exec` for an action without an
+  annotation, by its own `fetch` to `/mcp`. The WebMCP tools of the page are not affected;
+- a notification whose action is an address (`action[STRING]`): the browser requests it on the
+  session's login too. The fix is to annotate the action it is for, or to give the notification an id
+  (`action[INTEGER]`);
+- a program that sends its `Authorization` header with the first request only and goes on with the
+  session cookie. It has to send the header with each request.
+
+The controllers' own `exec` and `eval`, a request with a `Basic` or `Bearer` login of its own in the
+`Authorization` header, a request without a login and a request to the application server's own HTTP
+port run as before. There is no setting to go back.
 
 ### Signed addresses have to be made again
 

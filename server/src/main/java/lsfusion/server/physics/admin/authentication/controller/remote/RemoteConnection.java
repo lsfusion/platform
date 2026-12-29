@@ -52,6 +52,7 @@ import lsfusion.server.physics.admin.log.LogInfo;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import lsfusion.server.physics.dev.integration.external.to.CallHTTPAction;
 import lsfusion.server.physics.exec.db.controller.manager.DBManager;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.core5.http.NameValuePair;
 import org.apache.hc.core5.net.URLEncodedUtils;
 import org.apache.log4j.Logger;
@@ -633,7 +634,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         if(isInteractive)
             RemoteNavigator.checkEnableUI(token);
 
-        checkEnableApi(property, signed, script, isInteractive);
+        checkEnableApi(property, signed, script, request, isInteractive);
 
         if(request.needNotificationId || isInteractive) {
             int notificationId = RemoteNavigator.pushGlobalNotification(new RemoteNavigator.Notification() {
@@ -753,7 +754,18 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         return true;
     }
 
-    private void checkEnableApi(LA<?> property, boolean signed, boolean script, boolean redirect) {
+    // a request runs by the cookie of the web client's session, which the browser adds to any address, unless it has a login of its
+    // own, Basic or Bearer. Only a request of the web server has the id of the session, and where the request comes from is checked
+    // there (LSFCrossSiteRequestFilter) : what it runs is known here only
+    private boolean isSessionLogin(ExternalRequest request) {
+        if(request.sessionId == null || token.isAnonymous())
+            return false;
+
+        String authorization = ExternalUtils.getHeaderValue(request.headerNames, request.headerValues, "Authorization");
+        return !StringUtils.startsWithIgnoreCase(authorization, "Basic ") && !StringUtils.startsWithIgnoreCase(authorization, "Bearer ");
+    }
+
+    private void checkEnableApi(LA<?> property, boolean signed, boolean script, ExternalRequest request, boolean redirect) {
         // the annotations of a script's run are written by the caller, not by the developer
         if(!script && property.action.hasAnnotation("noauth"))
             return;
@@ -764,7 +776,12 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         if(authException != null)
             throw authException;
 
-        checkAPIAccess(!script && property.action.hasAnnotation("api"), redirect);
+        boolean api = !script && property.action.hasAnnotation("api");
+        // a page may show an address another user wrote, so the login of its session opens no more than the developer did
+        if(!api && isSessionLogin(request))
+            throw new LSFStatusException("The login of the web client's session runs only a signed address or an action annotated @@api or @@noauth", 403);
+
+        checkAPIAccess(api, redirect);
     }
 
     public void writeRequestInfo(ExecutionEnvironment env, Action<?> action, ExternalRequest request, String actionPathInfo) throws SQLException, SQLHandledException {

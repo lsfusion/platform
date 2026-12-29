@@ -7,6 +7,8 @@ import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.FormData;
 import com.microsoft.playwright.options.RequestOptions;
 import com.sun.net.httpserver.HttpServer;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -18,6 +20,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -84,12 +87,38 @@ public class UiCsrfIT extends UiTest {
         return "/exec?action=UiCsrf.uiCsrfRecord&p=" + tag;
     }
 
+    // the action annotated @@api, which runs on the session's login
+    private static String recordApi(String tag) {
+        return "/exec?action=UiCsrf.uiCsrfRecordApi&p=" + tag;
+    }
+
     private static String script(String tag) {
         return "run() { uiCsrfRecord('" + tag + "'); }";
     }
 
+    // the calls of the MCP tools : of the action annotated @@api, of the script
+    private static String mcpExec(String tag) {
+        return mcpCall("lsfusion_exec", new JSONObject().put("action", "UiCsrf.uiCsrfRecordApi").put("params", new JSONArray().put(tag)));
+    }
+
+    private static String mcpEval(String tag) {
+        return mcpCall("lsfusion_eval", new JSONObject().put("script", script(tag)));
+    }
+
+    private static String mcpCall(String tool, JSONObject arguments) {
+        return new JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "tools/call")
+                .put("params", new JSONObject().put("name", tool).put("arguments", arguments)).toString();
+    }
+
     private static String evalLink(String tag) {
         return "/eval?script=" + URLEncoder.encode(script(tag), StandardCharsets.UTF_8);
+    }
+
+    // the address of a script the platform has signed, which runs on the session's login: refused, it is so for where the
+    // request comes from. The browser context is logged in
+    private String signedLink(String tag) {
+        return page.context().request().get(webClient() + "/exec?action=UiCsrf.uiCsrfSigned&p=" + tag,
+                RequestOptions.create().setHeader("Referer", webClient() + "/main")).text();
     }
 
     // the Authorization header of admin's Basic login with the password
@@ -139,21 +168,55 @@ public class UiCsrfIT extends UiTest {
         check("UiCsrf.uiCsrfCheck", tag, user);
     }
 
-    // the requests a page of the web client sends - a custom view's, WebMCP's - run as the user
+    // the requests a script of a page of the web client sends run as the user
     @Test
     public void ownPageRunsAsUser() throws Exception {
         login();
         page.navigate(webClient() + "/main");
-        String exec = tag("exec"), eval = tag("eval"), mcp = tag("mcp");
-        page.evaluate("([exec, eval, mcp]) => Promise.all(["
-                + " fetch(exec, { method: 'POST' }),"
-                + " fetch('/eval', { method: 'POST', body: new URLSearchParams({ script: eval }) }),"
-                + " fetch('/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1,"
-                + "   method: 'tools/call', params: { name: 'lsfusion_eval', arguments: { script: mcp } } }) })])",
-                Arrays.asList(record(exec), script(eval), script(mcp)));
+        String exec = tag("exec"), mcp = tag("mcp"), mcpEval = tag("mcpEval");
+        Object answers = page.evaluate("([exec, mcp, mcpEval]) => Promise.all([ fetch(exec, { method: 'POST' }),"
+                + " ...[mcp, mcpEval].map(body => fetch('/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }))]"
+                + ".map(answer => answer.then(response => response.text())))",
+                Arrays.asList(recordApi(exec), mcpExec(mcp), mcpEval(mcpEval)));
         ranAs(exec, "admin");
-        ranAs(eval, "admin");
         ranAs(mcp, "admin");
+        ranAs(mcpEval, "none"); // the script of a tool, as the one of /eval
+        JSONObject refusal = new JSONObject((String) ((List<?>) answers).get(2)).getJSONObject("result");
+        assertTrue(refusal.toString(), refusal.getBoolean("isError") && refusal.toString().contains("runs only a signed address or an action annotated @@api"));
+    }
+
+    // a request to /exec or /eval on the session's login, whatever sends it - a link, an image, a script - and by whichever
+    // method, runs as the user an action annotated @@api and a signed address, and neither another action nor a script
+    @Test
+    public void sessionLoginRunsOnlyWhatIsOpenedToIt() throws Exception {
+        login();
+        String main = webClient() + "/main";
+        String api = tag("apiLink"), closed = tag("closedLink"), eval = tag("ownEvalLink");
+        follow(main, webClient() + recordApi(api));
+        ranAs(api, "admin");
+        assertRefused(closed, follow(main, webClient() + record(closed)));
+        assertRefused(eval, follow(main, webClient() + evalLink(eval)));
+
+        page.navigate(main);
+        String signed = tag("signedLink");
+        follow(main, webClient() + signedLink(signed));
+        ranAs(signed, "admin");
+
+        String apiImage = tag("apiImage"), closedImage = tag("closedImage");
+        page.evaluate("images => Promise.all(images.map(src => new Promise(done => { const img = new Image(); img.onload = img.onerror = done; img.src = src; })))",
+                Arrays.asList(recordApi(apiImage), record(closedImage)));
+        ranAs(apiImage, "admin");
+        ranAs(closedImage, "none");
+
+        String get = tag("scriptGet"), post = tag("scriptPost"), closedGet = tag("closedGet"), closedPost = tag("closedPost"), evalGet = tag("evalGet"), evalPost = tag("evalPost");
+        assertEquals(Arrays.asList(200, 200, 403, 403, 403, 403), page.evaluate("([api, apiPost, closed, closedPost, eval, evalPost]) => Promise.all(["
+                + " fetch(api), fetch(apiPost, { method: 'POST' }), fetch(closed), fetch(closedPost, { method: 'POST' }), fetch(eval),"
+                + " fetch('/eval', { method: 'POST', body: new URLSearchParams({ script: evalPost }) })].map(answer => answer.then(response => response.status)))",
+                Arrays.asList(recordApi(get), recordApi(post), record(closedGet), record(closedPost), evalLink(evalGet), script(evalPost))));
+        ranAs(get, "admin");
+        ranAs(post, "admin");
+        for (String refused : Arrays.asList(closedGet, closedPost, evalGet, evalPost))
+            ranAs(refused, "none");
     }
 
     // a page of another origin of the same site: neither its script's requests nor its image run as the user
@@ -163,11 +226,10 @@ public class UiCsrfIT extends UiTest {
         page.navigate(pages("localhost"));
         String eval = tag("eval"), mcp = tag("mcp"), image = tag("image");
         page.evaluate("([web, eval, mcp, image]) => Promise.all(["
-                + " fetch(web + '/eval', { method: 'POST', mode: 'no-cors', credentials: 'include', headers: { 'Content-Type': 'text/plain' }, body: eval }),"
-                + " fetch(web + '/mcp', { method: 'POST', mode: 'no-cors', credentials: 'include', headers: { 'Content-Type': 'text/plain' },"
-                + "   body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'lsfusion_eval', arguments: { script: mcp } } }) }),"
+                + " fetch(web + eval, { method: 'POST', mode: 'no-cors', credentials: 'include' }),"
+                + " fetch(web + '/mcp', { method: 'POST', mode: 'no-cors', credentials: 'include', headers: { 'Content-Type': 'text/plain' }, body: mcp }),"
                 + " new Promise(done => { const img = new Image(); img.onload = img.onerror = done; img.src = web + image; })])",
-                Arrays.asList(webClient(), script(eval), script(mcp), record(image)));
+                Arrays.asList(webClient(), signedLink(eval), mcpExec(mcp), recordApi(image)));
         ranAs(eval, "none");
         ranAs(mcp, "none");
         ranAs(image, "none");
@@ -178,9 +240,9 @@ public class UiCsrfIT extends UiTest {
     public void otherSiteLinkOpensNoAction() throws Exception {
         login();
         String action = tag("link"), eval = tag("evalLink"), execEval = tag("execEvalLink");
-        assertRefused(action, follow(webClient() + record(action)));
-        assertRefused(eval, follow(webClient() + evalLink(eval)));
-        assertRefused(execEval, follow(webClient() + "/exec" + evalLink(execEval)));
+        assertRefused(action, follow(webClient() + recordApi(action)));
+        assertRefused(eval, follow(webClient() + signedLink(eval)));
+        assertRefused(execEval, follow(webClient() + "/exec" + signedLink(execEval)));
     }
 
     // an address the user opens in the browser runs as the user neither an action nor a script: the browser tells it
@@ -189,8 +251,8 @@ public class UiCsrfIT extends UiTest {
     public void userOpenedLinkOpensNoAction() throws Exception {
         login();
         String action = tag("openedLink"), eval = tag("openedEvalLink");
-        assertEquals("none", assertRefused(action, open(webClient() + record(action))).request().allHeaders().get("sec-fetch-site"));
-        assertRefused(eval, open(webClient() + evalLink(eval)));
+        assertEquals("none", assertRefused(action, open(webClient() + recordApi(action))).request().allHeaders().get("sec-fetch-site"));
+        assertRefused(eval, open(webClient() + signedLink(eval)));
     }
 
     // over plain http to a host other than localhost - the machine's name - a browser describes a GET neither by
@@ -201,11 +263,13 @@ public class UiCsrfIT extends UiTest {
         String web = webClient().replace("localhost", InetAddress.getLocalHost().getHostName().toLowerCase(Locale.ROOT)); // as the browser has it
         login(web);
         String own = tag("plainHttpOwnLink"), other = tag("plainHttpLink"), opened = tag("plainHttpOpened");
-        Map<String, String> sent = follow(web + "/main", web + record(own)).request().allHeaders();
+        Map<String, String> sent = follow(web + "/main", web + recordApi(own)).request().allHeaders();
         ranAs(own, "admin");
         assertEquals(Arrays.asList(null, null, true), Arrays.asList(sent.get("sec-fetch-site"), sent.get("origin"), sent.get("referer").startsWith(web + "/")));
-        assertRefused(other, follow(web + record(other)));
-        assertRefused(opened, open(web + record(opened)));
+        String closed = tag("plainHttpClosedLink");
+        assertRefused(closed, follow(web + "/main", web + record(closed)));
+        assertRefused(other, follow(web + recordApi(other)));
+        assertRefused(opened, open(web + recordApi(opened)));
     }
 
     // a request no browser describes - no Sec-Fetch-Site, no Origin -, as a client other than a browser sends it: a GET
@@ -213,21 +277,22 @@ public class UiCsrfIT extends UiTest {
     @Test
     public void undescribedRequestRunsByReferer() throws Exception {
         login();
-        String action = tag("plainAction"), evalLink = tag("plainEvalLink"), refused = tag("plainRefused"), evalPost = tag("plainEvalPost");
-        RequestOptions own = RequestOptions.create().setHeader("Referer", webClient() + "/main");
-        page.context().request().get(webClient() + record(action), own);
-        page.context().request().get(webClient() + evalLink(evalLink), own);
-        int refusedStatus = page.context().request().get(webClient() + record(refused)).status();
-        page.context().request().post(webClient() + "/eval", RequestOptions.create().setForm(FormData.create().set("script", script(evalPost))));
+        String action = tag("plainAction"), refused = tag("plainRefused"), post = tag("plainPost"), evalPost = tag("plainEvalPost");
+        page.context().request().get(webClient() + recordApi(action), RequestOptions.create().setHeader("Referer", webClient() + "/main"));
+        int refusedStatus = page.context().request().get(webClient() + recordApi(refused)).status();
+        page.context().request().post(webClient() + recordApi(post));
+        int evalStatus = page.context().request().post(webClient() + "/eval", RequestOptions.create().setForm(FormData.create().set("script", script(evalPost)))).status();
         ranAs(action, "admin");
-        ranAs(evalLink, "admin");
         ranAs(refused, "none");
         assertEquals(403, refusedStatus);
-        ranAs(evalPost, "admin");
+        ranAs(post, "admin");
+        ranAs(evalPost, "none"); // of what is not opened to the session's login
+        assertEquals(403, evalStatus);
     }
 
     // a client with a token of its own that keeps the session cookie /exec and /eval answer with: its request is not
-    // checked and runs, a GET of a script with no Referer included
+    // checked and runs, a GET of a script with no Referer included. An API session (session=) it has made is no login for a
+    // later request without the token
     @Test
     public void tokenRequestRunsAsToken() throws Exception {
         login();
@@ -236,6 +301,12 @@ public class UiCsrfIT extends UiTest {
         String eval = tag("tokenEvalLink");
         page.context().request().get(webClient() + evalLink(eval), RequestOptions.create().setHeader("Authorization", "Bearer " + token));
         ranAs(eval, "admin");
+
+        String first = tag("firstOfSession"), next = tag("nextOfSession"), session = "&session=" + tag("name");
+        page.context().request().post(webClient() + record(first) + session, RequestOptions.create().setHeader("Authorization", "Bearer " + token));
+        assertEquals(403, page.context().request().post(webClient() + record(next) + session).status());
+        ranAs(first, "admin");
+        ranAs(next, "none");
     }
 
     // a client with a Basic login of its own that keeps the session cookie as well: its GET of a script with no Referer
@@ -301,7 +372,7 @@ public class UiCsrfIT extends UiTest {
     // the user the browser's session is logged in as
     private void sessionIs(String user) throws Exception {
         String session = tag("session");
-        page.context().request().post(webClient() + record(session));
+        page.context().request().post(webClient() + recordApi(session));
         ranAs(session, user);
     }
 

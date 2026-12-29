@@ -2,6 +2,7 @@ package lsfusion.tests;
 
 import lsfusion.base.remote.RMIUtils;
 import lsfusion.interop.base.exception.LoginException;
+import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ComputerInfo;
 import lsfusion.interop.connection.ConnectionInfo;
@@ -10,18 +11,25 @@ import lsfusion.interop.connection.authentication.PasswordAuthentication;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
 import lsfusion.interop.session.ExternalRequest;
+import lsfusion.interop.session.ExternalResponse;
+import lsfusion.interop.session.ResultExternalResponse;
+import lsfusion.interop.session.SessionInfo;
+import lsfusion.interop.session.remote.RemoteSessionInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -100,6 +108,60 @@ public class ExternalApiAccessIT {
     public void aScriptsOwnNoauthDoesNotLetItRunWithoutLogin() throws Exception {
         HttpResponse<String> response = post("/eval", "run() { EXPORT JSON FROM result = 1; } @@noauth;");
         Assert.assertEquals(response.body(), 401, response.statusCode());
+    }
+
+    // a request on the login of the web client's session - it has the id of the session and no login of its own - runs an action
+    // the application opens to the API and a signed address, and neither another action nor a script, whatever the user may run
+    // by a login of the request's own. The requests are passed as the web server passes them
+    @Test
+    public void theSessionsLoginRunsOnlyWhatIsOpenedToIt() throws Exception {
+        RemoteSessionInterface session = logics.createSession(new AuthenticationToken(userToken("eaaLink", null)),
+                new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL), ExternalRequest.EMPTY));
+        try {
+            String script = "run() { RETURN 'script'; } @@api;";
+            for (String[] ownLogin : new String[][] {{"session", "Bearer x"}, {"session", "basic x"}, {null}}) { // a request of the application server's port has no session
+                Assert.assertEquals("pong", exec(session, "HttpRoleSettings.hrsPing", "", ownLogin));
+                Assert.assertEquals("script", eval(session, script, ownLogin));
+            }
+
+            for (String opened : new String[] {"LockedUser.luLogin", "LockedUser.luLoginNoauth"})
+                Assert.assertEquals("eaaLink", exec(session, opened, "", "session"));
+            for (String[] sessionLogin : new String[][] {{"session"}, {"session", "Negotiate x"}}) { // the web server reads no such header
+                assertSessionLoginRefused(() -> exec(session, "HttpRoleSettings.hrsPing", "", sessionLogin));
+                assertSessionLoginRefused(() -> eval(session, script, sessionLogin));
+            }
+
+            String address = post("/exec?action=HttpSignedLink.hslLinkRun&p=1&p=2", "").body();
+            Assert.assertEquals("1;2", exec(session, "HttpSignedLink.hslRun", address.substring(address.indexOf('?') + 1), "session"));
+        } finally {
+            session.close();
+        }
+    }
+
+    // login : the id of the HTTP session, then the Authorization header the request has, if any
+    private static String exec(RemoteSessionInterface session, String action, String query, String... login) throws Exception {
+        return result(session.exec(action, sessionRequest(query, login)));
+    }
+
+    private static String eval(RemoteSessionInterface session, String script, String... login) throws Exception {
+        return result(session.eval(false, ExternalRequest.getUrlParam(script, "UTF-8", "script"), sessionRequest("", login)));
+    }
+
+    private static ExternalRequest sessionRequest(String query, String... login) {
+        String[] headerNames = login.length > 1 ? new String[] {"authorization"} : new String[0];
+        int signature = query.indexOf("signature=");
+        return new ExternalRequest(new ExternalRequest.Param[0], headerNames, Arrays.copyOfRange(login, 1, login.length), new String[0], new String[0], null, null, null,
+                "http", "GET", "localhost", 80, "", "/exec", "", query, null, login[0], null,
+                signature >= 0 ? URLDecoder.decode(query.substring(signature + "signature=".length()), StandardCharsets.UTF_8) : null, null, false, false);
+    }
+
+    private static String result(ExternalResponse response) {
+        return (String) ((ResultExternalResponse) response).results[0].value;
+    }
+
+    private static void assertSessionLoginRefused(ThrowingRunnable call) {
+        RemoteInternalException refusal = Assert.assertThrows(RemoteInternalException.class, call);
+        Assert.assertEquals(refusal.getMessage(), Integer.valueOf(403), refusal.status);
     }
 
     // a script's action runs in a stack of its module, as EVAL runs it : an EVAL inside the script sees what the script

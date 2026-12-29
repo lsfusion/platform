@@ -53,4 +53,4 @@ hsfSentAgo (STRING login, INTEGER seconds) {
 // who a call runs as
 hsfWho () {
     RETURN currentUserLogin();
-}
+} @@api;
