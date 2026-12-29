@@ -60,7 +60,7 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
 
     @Override
     public ImMap<V, ValueClass> getInterfaceClasses() {
-        return getFullFilter().getInterfaceClasses();
+        return filter != null ? getFullFilter().getInterfaceClasses() : view.getInterfaceClasses();
     }
 
     public InputContextPropertyListEntity(InputPropertyListEntity<P, V> view, InputFilterEntity<?, V> filter, ImOrderMap<InputOrderEntity<?, V>, Boolean> orders) {
@@ -239,11 +239,7 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
 
     @IdentityInstanceLazy
     private InputFilterEntity<?, V> getFullFilter() {
-        InputFilterEntity<P, V> viewFilter = new InputFilterEntity<>(view.property, view.mapValues);
-        if(filter == null)
-            return viewFilter;
-
-        return InputFilterEntity.and(viewFilter, filter);
+        return InputFilterEntity.and(new InputFilterEntity<>(view.property, view.mapValues), filter);
     }
 
     @IdentityInstanceLazy

@@ -42,6 +42,11 @@ FORM cvForm 'Change values'
                  }
 ;
 
+// a list of no parameters in a MULTI, which infers the classes of its branches: the server does not start when that fails
+cvPickName () {
+    MULTI { INPUT s = STRING LIST cvName() DO cvName() <- s; }
+}
+
 cvValues = DATA LOCAL STRING ();
 cvReadValues INTERNAL 'lsfusion.tests.ReadChangeValuesAction' (STRING, STRING, STRING);
 
