@@ -113,13 +113,11 @@ public class NativeHashMap<K, V> {
     }
 
     public void foreachKey(Function<K> f) {
-        if(hashCodeMap != null)
-            jsForeachKey(f);
+        foreachEntry((key, value) -> f.apply(key));
     }
 
     public void foreachValue(Function<V> f) {
-        if(hashCodeMap != null)
-            jsForeachValue(f);
+        foreachEntry((key, value) -> f.apply(value));
     }
 
     public void foreachEntry(Function2<K, V> f) {
@@ -140,10 +138,6 @@ public class NativeHashMap<K, V> {
      */
     private boolean equalsBridge(Object obj1, Object obj2) {
         return obj1 == obj2 || (obj1 != null && obj1.equals(obj2));
-    }
-
-    private void bridgeApply(Function f, Object obj) {
-        f.apply(obj);
     }
 
     private void bridgeApply2(Function2 f, Object obj1, Object obj2) {
@@ -216,24 +210,6 @@ public class NativeHashMap<K, V> {
 
     private native boolean jsIsEmpty() /*-{
         return this.@NativeHashMap::hashCodeMap.size === 0;
-    }-*/;
-
-    private native void jsForeachKey(Function f) /*-{
-        var thisObj = this;
-        thisObj.@NativeHashMap::hashCodeMap.forEach(function (array) {
-            for (var i = 0, c = array.length; i < c; ++i) {
-                thisObj.@NativeHashMap::bridgeApply(*)(f, array[i][0]);
-            }
-        });
-    }-*/;
-
-    private native void jsForeachValue(Function f) /*-{
-        var thisObj = this;
-        thisObj.@NativeHashMap::hashCodeMap.forEach(function (array) {
-            for (var i = 0, c = array.length; i < c; ++i) {
-                thisObj.@NativeHashMap::bridgeApply(*)(f, array[i][1]);
-            }
-        });
     }-*/;
 
     private native void jsForeachEntry(Function2 f) /*-{
