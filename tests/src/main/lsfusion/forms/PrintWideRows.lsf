@@ -89,6 +89,25 @@ testPwCaptions 'The next row of captions is printed under a caption of several l
     pwAssertPrinted(pwLostViewCodes());
 }
 
+// at the top of a report a caption stands beside its value. One longer than the page left no place for the value, and the
+// report failed
+pwTitle 'head head head head head head head head head head head head head head head head head head head head head finish' () = STRING[100]('beside');
+
+FORM pwTitled 'Items'
+    PROPERTIES() pwTitle
+    OBJECTS i = PwItem
+    PROPERTIES(i) pwName
+    FILTERS pwNumber(i)
+;
+
+testPwTitled 'A value is printed beside a caption longer than the page' () {
+    pwSeed(1);
+
+    PRINT pwTitled PDF TO pwFile;
+    pdfToString(pwFile(), TRUE);
+    assertTrue(resultString() LIKE '%finish%' AND resultString() LIKE '%beside%', 'the top of the report is printed as ' + resultString());
+}
+
 // the properties of a group above its details take several rows as well
 
 FORM pwGroups 'Groups'

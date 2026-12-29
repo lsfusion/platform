@@ -229,14 +229,17 @@ class ReportGroupRowLayout extends ReportGroupLayout {
 
         for (ReportDrawFieldWithCaption reportFieldWithCaption : fields) {
             ReportDrawField reportField = reportFieldWithCaption.field;
+            int captionWidth = reportField.getCaptionWidth();
+            if (reportFieldWithCaption.getMinimumWidth() > reportField.width) // a caption longer than the page has to leave a place for the value
+                captionWidth = Math.min(captionWidth, reportField.width - Math.min(reportField.getPreferredWidth(), reportField.width / 2));
             designFields.get(reportField).caption.setX(reportField.left);
             designFields.get(reportField).caption.setY(reportField.row * rowHeight);
-            designFields.get(reportField).caption.setWidth(reportField.getCaptionWidth());
+            designFields.get(reportField).caption.setWidth(captionWidth);
             designFields.get(reportField).caption.setHeight(rowHeight);
 
-            designFields.get(reportField).designField.setX(reportField.getCaptionWidth() + reportField.left);
+            designFields.get(reportField).designField.setX(captionWidth + reportField.left);
             designFields.get(reportField).designField.setY(reportField.row * rowHeight);
-            designFields.get(reportField).designField.setWidth(reportField.width - reportField.getCaptionWidth());
+            designFields.get(reportField).designField.setWidth(reportField.width - captionWidth);
             designFields.get(reportField).designField.setHeight(rowHeight);
         }
 
