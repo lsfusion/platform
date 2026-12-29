@@ -153,6 +153,7 @@ mfuNearFirst = OVERRIDE mfuNearResult(), mfuNearOther();
 mfuNearValue () { mfuNearResult() <- 0; RETURN 1; }
 mfuNearTo () { mfuNearValue() TO mfuNearResult; }
 mfuNearToFirst () { mfuNearValue() TO mfuNearFirst; }
+mfuNearSetFirst () { mfuNearFirst() <- mfuNearRead(); }
 mfuNearAgain ABSTRACT LIST (INTEGER);
 mfuNearAgainValue (INTEGER n) { IF n > 0 THEN mfuNearAgain(n - 1); RETURN 1; }
 mfuNearAgain (INTEGER n) + { mfuNearAgainValue(n) TO mfuNearOther; }
@@ -164,3 +165,13 @@ FORM mfuNearChildren 'Children'
     OBJECTS c = MfuNearChild
     PROPERTIES(c) mfuNearOwn
 ;
+mfuNearCell = DATA LOCAL STRING (INTEGER);
+mfuNearRow = DATA LOCAL INTEGER (INTEGER);
+FORM mfuNearSheet 'Sheet'
+    OBJECTS i = INTEGER
+    PROPERTIES(i) mfuNearCell
+    FILTERS mfuNearCell(i)
+    ORDERS mfuNearRow(i) FIXED
+;
+mfuNearPrint () { PRINT mfuNearSheet; }
+mfuNearImport (FILE f) { IMPORT mfuNearSheet JSON FROM f; }

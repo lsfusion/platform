@@ -27,6 +27,7 @@ import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.change.AddObjectAction;
 import lsfusion.server.logics.action.change.ChangeClassAction;
+import lsfusion.server.logics.action.change.SetAction;
 import lsfusion.server.logics.action.flow.ForAction;
 import lsfusion.server.logics.action.flow.JoinAction;
 import lsfusion.server.logics.action.flow.NewThreadAction;
@@ -57,6 +58,7 @@ import lsfusion.server.logics.form.interactive.action.userevent.UserEventAction;
 import lsfusion.server.logics.form.interactive.dialogedit.ClassFormSelector;
 import lsfusion.server.logics.form.open.FormAction;
 import lsfusion.server.logics.form.open.FormSelector;
+import lsfusion.server.logics.form.open.stat.ImportAction;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.action.ActionObjectEntity;
 import lsfusion.server.logics.form.struct.filter.FilterEntity;
@@ -66,6 +68,7 @@ import lsfusion.server.logics.form.struct.group.AbstractNode;
 import lsfusion.server.logics.form.struct.group.Group;
 import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
+import lsfusion.server.logics.form.struct.order.OrderEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.form.struct.property.PropertyObjectEntity;
 import lsfusion.server.logics.navigator.NavigatorAction;
@@ -257,23 +260,24 @@ abstract class MCPElement<T> {
             mUses.addAll(action.getDependActions());
             for (ActionMapImplement<?, ?> aspect : BaseUtils.<ActionMapImplement<?, ?>>mergeIterables(action.getBeforeAspects(), action.getAfterAspects()))
                 mUses.add(aspect.action);
-            mUses.addAll(action.getDependProps());
+            // what a form it prints, exports or imports to has is reached through the form
+            FormEntity form = getForm(action);
+            if (form != null)
+                mUses.add(form);
+            else
+                mUses.addAll(action.getDependProps());
             // an action that changes the class of objects - NEW, DELETE, CHANGECLASS - changes the properties that tell
             // their class, of every class an object of it can be of : the class it names is counted below, the others
             // are none of its code
             // An action that has others in it changes what they change, and is asked only for the property it writes their
             // value to; INPUT has those of its options, and does not count what they change
-            if (action.getDependActions().isEmpty() || action instanceof InputAction) {
+            Property<?> written = getWrittenProperty(action);
+            if (written != null)
+                mUses.add(written);
+            else if (action.getDependActions().isEmpty() && !(form != null && action instanceof ImportAction) || action instanceof InputAction) {
                 for (Property<?> changed : action.getChangeProps())
                     if (!(changed instanceof IsClassProperty || changed instanceof ObjectClassProperty))
                         mUses.add(changed);
-            }
-            addUse(mUses, getResultProperty(action));
-            // the form it opens, the one its code names; of a class - of its objects' dialog, of their editing - the one
-            // the code sets for the class : the form of the class an object is of is found when the action runs
-            if (action instanceof FormAction) {
-                FormSelector<?> form = ((FormAction<?>) action).form;
-                addUse(mUses, form instanceof ClassFormSelector ? ((ClassFormSelector) form).getDeclaredForm() : form.getNFStaticForm());
             }
             // the form it asks about or takes among the open ones - whether it is the active one, the one to activate,
             // those to close -, if its code names one
@@ -296,13 +300,30 @@ abstract class MCPElement<T> {
         return mUses.immutable();
     }
 
-    // the property an action writes the value of the action it calls to (TO)
-    private static Property<?> getResultProperty(Action<?> action) {
+    // the property an action writes to as its code gives it, also a computed one, the data of which is what changes : the one
+    // it assigns (<-), the one for the value of the action it calls (TO)
+    private static Property<?> getWrittenProperty(Action<?> action) {
+        if (action instanceof SetAction)
+            return ((SetAction<?, ?, ?>) action).writeTo.property;
         if (action instanceof JoinAction && ((JoinAction<?>) action).result != null)
             return ((JoinAction<?>) action).result.property;
         if (action instanceof NewThreadAction && ((NewThreadAction) action).getResultTarget() != null)
             return ((NewThreadAction) action).getResultTarget().toProp.property;
         return null;
+    }
+
+    // the form an action opens or imports to, the one its code names - what EXPORT FROM makes has no name -; of a class - of
+    // its objects' dialog, of their editing - the one the code sets for the class : the form of the class an object is of is
+    // found when the action runs
+    private static FormEntity getForm(Action<?> action) {
+        FormEntity form = null;
+        if (action instanceof ImportAction)
+            form = ((ImportAction) action).formEntity;
+        if (action instanceof FormAction) {
+            FormSelector<?> selector = ((FormAction<?>) action).form;
+            form = selector instanceof ClassFormSelector ? ((ClassFormSelector) selector).getDeclaredForm() : selector.getNFStaticForm();
+        }
+        return form != null && form.isNamed() ? form : null;
     }
 
     // the part of a form an action works with : the group of objects it seeks - or the one of the object it seeks -,
@@ -635,8 +656,8 @@ abstract class MCPElement<T> {
 
         // the classes of its objects, the properties and the actions it shows - each as the form has it and as it is
         // declared -, the properties their options and those of its groups of objects name (a header, a condition of
-        // showing, a background ...), the actions it sets for their events, the properties of its filters and the actions
-        // of its own events. Not what the other components of its design name, nor what every form has with no word of
+        // showing, a background ...), the actions it sets for their events, the properties of its filters and orders and the
+        // actions of its own events. Not what the other components of its design name, nor what every form has with no word of
         // its code : its own buttons - to apply, to close and the like -, the number of the rows of a group of its objects
         void addUses(MSet<Object> mUses) {
             for (ObjectEntity objectEntity : object.getObjects())
@@ -668,6 +689,9 @@ abstract class MCPElement<T> {
             for (RegularFilterGroupEntity filterGroup : object.getRegularFilterGroupsList())
                 for (RegularFilterEntity filter : filterGroup.getFiltersList())
                     addUse(mUses, filter.filter.getProperty().property);
+            for (OrderEntity order : object.getFixedOrdersList().keyIt())
+                if (order instanceof PropertyObjectEntity)
+                    addUse(mUses, ((PropertyObjectEntity<?>) order).property);
             // ... nor the actions of the platform it runs by itself when it is applied and closed (FormEntity.initDefaultEvents)
             BaseLogicsModule baseLM = ThreadLocalContext.getBaseLM();
             ImSet<ActionOrProperty<?>> ownEventActions = SetFact.toSet(baseLM.getFormApplied().getActionOrProperty(), baseLM.getFormOk().getActionOrProperty(), baseLM.getFormClose().getActionOrProperty());

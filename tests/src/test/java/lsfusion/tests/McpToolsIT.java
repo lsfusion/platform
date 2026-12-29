@@ -700,6 +700,21 @@ public class McpToolsIT {
                 "action McpFindElementsUses.mfuNearAgain[INTEGER]",
                 "property McpFindElementsUses.mfuNearOther[]",
                 "action McpFindElementsUses.mfuNearAgainValue[INTEGER]"), related("action:McpFindElementsUses.mfuNearAgain", "uses", "property", "action"));
+        // ... and so the computed property it assigns
+        Assert.assertEquals(String.join("\n",
+                "action McpFindElementsUses.mfuNearSetFirst[]",
+                "property McpFindElementsUses.mfuNearFirst[]",
+                "property McpFindElementsUses.mfuNearRead[]",
+                "property McpFindElementsUses.mfuNearOther[]",
+                "property McpFindElementsUses.mfuNearResult[]"), related("action:McpFindElementsUses.mfuNearSetFirst", "uses", "property", "action"));
+
+        // the form it prints or imports to, and through the form what it shows and sorts by
+        for (String action : new String[]{"mfuNearPrint[]", "mfuNearImport[FILE]"})
+            Assert.assertEquals(String.join("\n",
+                    "action McpFindElementsUses." + action,
+                    "form McpFindElementsUses.mfuNearSheet",
+                    "property McpFindElementsUses.mfuNearCell[INTEGER]",
+                    "property McpFindElementsUses.mfuNearRow[INTEGER]"), related("action:McpFindElementsUses." + action, "uses", "property", "action", "form"));
 
         // of the places several filters give an element, the first, with the steps of the same filter
         JSONObject actions = new JSONObject().put("modules", new JSONArray().put("McpFindElementsUses")).put("elementTypes", new JSONArray().put("action"));
@@ -1422,6 +1437,8 @@ public class McpToolsIT {
         Assert.assertEquals(round, related("action:McpFindElementsUses.mfuAddRound", "uses", "class"));
         // the round one of its parameter, the square one it makes of it
         Assert.assertEquals("class McpFindElementsUses.MfuRound\nclass McpFindElementsUses.MfuSquare\nclass McpFindElementsUses.MfuShape", related("action:McpFindElementsUses.mfuSquare", "uses", "class"));
+        // ... but not the property that tells the class of any object
+        Assert.assertEquals("", related("action:McpFindElementsUses.mfuSquare", "uses", "property"));
         Assert.assertEquals("property McpFindElementsUses.mfuIsRound[System.Object]\naction McpFindElementsUses.mfuAddRound[]\naction McpFindElementsUses.mfuNewRound[]\naction McpFindElementsUses.mfuSquare[McpFindElementsUses.MfuRound]",
                 related("class:McpFindElementsUses.MfuRound", "used", "property", "action"));
     }

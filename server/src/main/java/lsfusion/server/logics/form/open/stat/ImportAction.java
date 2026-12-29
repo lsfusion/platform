@@ -47,7 +47,7 @@ import java.sql.SQLException;
 import java.util.Map;
 
 public abstract class ImportAction extends SystemAction {
-    protected FormEntity formEntity;
+    public final FormEntity formEntity;
     private final String defaultCharset;
     private final PropertyInterface charsetInterface;
 

@@ -45,7 +45,7 @@ import java.sql.SQLException;
 public class SetAction<P extends PropertyInterface, W extends PropertyInterface, I extends PropertyInterface> extends ExtendContextAction<I> {
 
     private PropertyInterfaceImplement<I> writeFrom;
-    protected final PropertyMapImplement<P, I> writeTo; // assert что здесь + в mapInterfaces полный набор ключей
+    public final PropertyMapImplement<P, I> writeTo; // assert что здесь + в mapInterfaces полный набор ключей
     protected final PropertyMapImplement<?, I> where;
     
     public static boolean hasFlow(PropertyMapImplement<?,?> writeTo, ChangeFlowType type) {
