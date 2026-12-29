@@ -776,12 +776,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // the columns selected change, and the form follows any of it (updatePropertyActive)
     @Override
     public JavaScriptObject changeActiveProperty(GGroupObject group, GPropertyDraw property, ArrayList<GGridTable.ColumnSelection> selection) {
-        return requestPromise(call -> {
-            if (property != prevPropertyActive || !selection.isEmpty())
-                updatePropertyActive(property, GGroupObjectValue.EMPTY, true, selection.isEmpty() ? null : selection, call);
-            else
-                call.onCancel();
-        });
+        return requestPromise(call -> updatePropertyActive(property, GGroupObjectValue.EMPTY, true, selection, call));
     }
     // ... and a tree group member's expand / collapse / toggle, once it has read the node and decided
     // (TreeRowsPart): the platform's own request, which takes the state asked for - and the group's controller
@@ -2781,10 +2776,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             current.forColumnGroupRows(columnKey, (group, key) -> changeGroupObjectLater(group, key, null, null));
 
         boolean activeGone = gone != null && gone == prevPropertyActive;
-        if (activeGone || !changes.isEmpty())
-            updatePropertyActive(activeGone ? current : prevPropertyActive,
-                    activeGone ? columnKey : prevPropertyActiveColumnKey, activeGone || prevPropertyActiveFocused,
-                    changes.isEmpty() ? null : changes);
+        updatePropertyActive(activeGone ? current : prevPropertyActive,
+                activeGone ? columnKey : prevPropertyActiveColumnKey, activeGone || prevPropertyActiveFocused, changes);
     }
 
     public void updatePropertyActive(GPropertyDraw property, GGroupObjectValue columnKey, boolean focused,
@@ -2792,10 +2785,13 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         updatePropertyActive(property, columnKey, focused, changeSelectionColumns, requestIndex -> {});
     }
 
-    // ... its request told to who asks for it (changeActiveProperty) - none made where the form follows nothing of it
+    // ... its request told to who asks for it (changeActiveProperty) - none made where the form follows nothing of it, or
+    // what it follows stays: another column of the active property (COLUMNS) is the same property active
     private void updatePropertyActive(GPropertyDraw property, GGroupObjectValue columnKey, boolean focused,
                                       ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, ExecCallback onExec) {
-        if (prevPropertyActive != null && prevPropertyActive.hasActiveProperty || (property != null && property.hasActiveProperty) || changeSelectionColumns != null) {
+        boolean activeChanged = (property != prevPropertyActive || focused != prevPropertyActiveFocused) &&
+                (prevPropertyActive != null && prevPropertyActive.hasActiveProperty || property != null && property.hasActiveProperty);
+        if (activeChanged || changeSelectionColumns != null && !changeSelectionColumns.isEmpty()) {
             int[] changeSelectionProps = null;
             GGroupObjectValue[] changeSelectionColumnKeys = null;
             boolean[] changeSelectionValues = null;

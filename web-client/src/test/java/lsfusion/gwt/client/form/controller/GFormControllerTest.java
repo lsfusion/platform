@@ -8391,6 +8391,41 @@ public class GFormControllerTest extends GWTTestCase {
         };
         return controller;
     }
+    // a move from column to column asks nothing of the server where the form follows neither the active property nor the
+    // columns selected, and a move to a column it reads as selected (SELECT PROPERTY) does
+    public void testAMoveBetweenColumnsTheFormDoesNotFollowSendsNothing() {
+        ColumnsForm columns = new ColumnsForm("qty", "total", "followed");
+        columns.property("followed").hasSelectProperty = true;
+        server = columns.requests();
+        columns.choose("qty");
+        columns.choose("total");
+        assertEquals(0, server.actions.size());
+        columns.choose("followed");
+        assertEquals(1, server.actions.size());
+        assertEquals(columns.property("followed").ID, ((ChangePropertyActive) server.actions.get(0)).propertyId);
+    }
+    // ... nor does a move over the columns of one property in COLUMNS, its ACTIVE PROPERTY staying as it is; the focus
+    // lost and another property made active change it
+    public void testAMoveOverTheColumnsOfTheActivePropertySendsItOnce() {
+        GForm form = form("columnsActive");
+        form.sessionID = "columnsActive" + (++asksForms);
+        GGroupObject d = platformGrid(form, 60, "d"), i = platformGrid(form, 80, "i");
+        GPropertyDraw qty = column(form, 85, "qty", i), total = column(form, 86, "total", i);
+        qty.columnGroupObjects = new ArrayList<>(Collections.singletonList(d));
+        qty.hasActiveProperty = true;
+        GFormController controller = platformColumns(form, d, i, qty, total);
+        GGroupObjectValue d1 = new GGroupObjectValue(d.ID, 1), d2 = new GGroupObjectValue(d.ID, 2);
+        controller.updatePropertyActive(total, GGroupObjectValue.EMPTY, true, new ArrayList<>());
+        int from = server.actions.size();
+        controller.updatePropertyActive(qty, d1, true, new ArrayList<>());
+        assertEquals(from + 1, server.actions.size());
+        controller.updatePropertyActive(qty, d2, true, new ArrayList<>());
+        assertEquals(from + 1, server.actions.size());
+        controller.updatePropertyActive(qty, d2, false, null);
+        assertEquals(from + 2, server.actions.size());
+        controller.updatePropertyActive(total, GGroupObjectValue.EMPTY, true, new ArrayList<>());
+        assertEquals(from + 3, server.actions.size());
+    }
     // a row named beside a property grouped in COLUMNS - as the page's tool names one for getValues and changeProperty,
     // beside the column its options or the property's name name - is read as beside any property
     public void testARowBesideAPropertyInColumnsIsRead() {
