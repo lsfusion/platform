@@ -47,6 +47,18 @@ public class FileCacheHeadersTest {
         }
     }
 
+    // a folder of the application, or a file, may be named as one of the web client's own (file/<path>) : the rules are not for it
+    @Test
+    public void givesHeadersToTheWebClientsOwnFilesOnly() throws Exception {
+        for (String url : new String[]{"static/css/a.css?", "main/static/css/a.css?", "file/static/a.png?version=1"})
+            assertEquals(url, Collections.singletonList("public, max-age=86400"), headers(url).get("Cache-Control"));
+        assertEquals(Collections.singletonList("public, max-age=2592000"), headers("main/deferredjs/1A/2.cache.js?").get("Cache-Control"));
+        assertEquals(Collections.singletonList("no-store, no-cache, must-revalidate"), headers("file/temp/mcp/1A/a.png?").get("Cache-Control"));
+
+        for (String url : new String[]{"file/widget/static/a.png?", "file/widget/temp/a.png?", "file/widget/temp/mcp/a.png?", "file/a.cache.js?"})
+            assertEquals(url, Collections.emptyMap(), headers(url));
+    }
+
     // url as FileUtils returns it: file/<path>?<params>
     private static Map<String, List<String>> headers(String url) throws Exception {
         Conf conf;

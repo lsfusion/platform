@@ -10,7 +10,7 @@
     <rule match-type="regex">
         <!-- gwt .cache.js caching -->
         <!-- this filter is not applied in dev mode (port is 9876 instead of 8888)-->
-        <from>\.cache\.</from> <!-- from matcher uses find and not match-->
+        <from>^/main/.*\.cache\.</from> <!-- from matcher uses find and not match-->
         <set type="response-header" name="Cache-Control">public, max-age=2592000</set>
         <set type="expires">30 days</set>
     </rule>
@@ -22,13 +22,13 @@
          `last="true"` here (and `last` on a header-only <rule> isn't honoured by Tuckey 4.x
          anyway — it's a <to>-level attribute). -->
     <rule match-type="regex">
-        <from>.*\/temp\/mcp\/.*</from>
+        <from>^/file/temp/mcp/</from>
         <set type="response-header" name="Cache-Control">no-store, no-cache, must-revalidate</set>
         <set type="response-header" name="Pragma">no-cache</set>
     </rule>
     <!-- webapp, gwt/public, static file -->
     <rule match-type="regex">
-        <from>.*\/static\/.*</from>
+        <from>^/(main/|file/)?static/</from>
         <set type="response-header" name="Cache-Control">public, max-age=86400</set>
         <set type="expires">1 day</set>
     </rule>
@@ -37,7 +37,7 @@
     <!-- a file of one user: cached by that user's browser only, not by a cache shared with others (a proxy, a CDN) -->
     <!-- no Expires: a cache that reads Expires and not Cache-Control would keep the file for everyone -->
     <rule match-type="regex">
-        <from>.*\/temp\/(?!mcp\/).*</from>
+        <from>^/file/temp/(?!mcp/)</from>
         <set type="response-header" name="Cache-Control">private, max-age=3600</set>
     </rule>
 </urlrewrite>
