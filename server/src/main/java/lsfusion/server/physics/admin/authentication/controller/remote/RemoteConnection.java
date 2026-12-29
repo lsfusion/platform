@@ -271,7 +271,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         // whether the connection may evaluate a script, by the API gate as /eval
         public boolean canEvaluate() {
             RemoteConnection remoteConnection = weakThis.get();
-            if(remoteConnection == null)
+            if(remoteConnection == null || remoteConnection.securityPolicy == null) // the first session of a connection is made before its user is known
                 return false;
             try {
                 remoteConnection.checkAPIAccess(false, false);
@@ -604,7 +604,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
     public static void checkAPIAccess(SecurityPolicy securityPolicy, AuthenticationToken token, BusinessLogics businessLogics, boolean apiAnnotation, boolean redirect) {
         byte enableApi = Settings.get().getEnableAPI();
         if(enableApi == 0) {
-            if(apiAnnotation || (securityPolicy != null && securityPolicy.canDeriveAPIAccess(businessLogics)))
+            if(apiAnnotation || securityPolicy.canDeriveAPIAccess(businessLogics))
                 enableApi = 1;
             else
                 // closed for the user's role alone, where the server has it open
