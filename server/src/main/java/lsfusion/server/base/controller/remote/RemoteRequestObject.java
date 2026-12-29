@@ -483,8 +483,7 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
                 if(resolved.lap == null) // a name of a navigator element - a form's, taken for the action that opens it - is said to be one
                     throw new RuntimeException("Action was not found: " + action + (isNavigatorElement(action)
                             ? "; it names a navigator element, which the navigator's controller activates (activate)" : ""));
-                if(!resolved.formAuthorized) // an allow-listed form API entry skips the @api/enableAPI gate
-                    controllerGate(resolved.lap.getActionOrProperty().hasAnnotation("api"));
+                controllerGate(resolved);
                 terminal = runControllerAction((LA<?>) resolved.lap, params, options, stack);
             } catch (Exception e) { // business/property/parse/gate -> onException; non-Exception throwables propagate to the normal request-failure path
                 terminal = new ControllerExceptionClientAction(controllerMessage(e), false);
@@ -516,14 +515,18 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
                 ControllerResolved resolved = resolveController(property, false); // form API allow-list first (RemoteForm), then global
                 if(resolved.lap == null)
                     throw new RuntimeException("Property was not found: " + property);
-                if(!resolved.formAuthorized) // an allow-listed form API entry skips the @api/enableAPI gate
-                    controllerGate(resolved.lap.getActionOrProperty().hasAnnotation("api"));
+                controllerGate(resolved);
                 terminal = runControllerChange((LP<?>) resolved.lap, params, value, stack);
             } catch (Exception e) {
                 terminal = new ControllerExceptionClientAction(controllerMessage(e), false);
             }
             delayUserInteraction(terminal);
         });
+    }
+
+    private void controllerGate(ControllerResolved resolved) {
+        if(!resolved.formAuthorized) // an allow-listed form API entry skips the @api/enableAPI gate
+            controllerGate(resolved.lap.getActionOrProperty().hasAnnotation("api"));
     }
 
     // hooks: form -> persistent form.session + FormInstanceContext; navigator -> fresh createSession() + connection context
