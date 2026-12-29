@@ -333,6 +333,28 @@ FORM uiSelectOpenDropdown 'Open dropdown'
     FILTERS uiSelectTaskShown(t)
 ;
 
+// a selection whose options are strings, marks: a key of an option with any characters in it, and the field's class and
+// attributes - a select's own, so tagged is one
+uiSelectMark 'Mark' = DATA STRING[30] (STRING[30]);
+uiSelectTaskMarked = DATA BOOLEAN (UiSelectTask, STRING[30]);
+uiSelectTaskMarks 'Marks' (UiSelectTask t) = GROUP CONCAT uiSelectMark(STRING[30] m) IF uiSelectTaskMarked(t, m), ', ' ORDER m;
+
+FORM uiSelectMarks 'Marks'
+    OBJECTS t = UiSelectTask PANEL
+    PROPERTIES(t) marks = uiSelectTaskMarks SELECT 'dropdown', tagged 'Tagged' = uiSelectTaskMarks SELECT 'dropdown'
+    FILTERS uiSelectTaskShown(t)
+;
+
+DESIGN uiSelectMarks {
+    PROPERTY(tagged) { tag = 'select'; valueClass = 'marks"><u>x</u> title=5"><u>x</u>&copy; tabindex=0"><u>x</u> id=5"[ name=5"'; }
+}
+
+uiSelectSeedMark (STRING[30] mark) { uiSelectMark(mark) <- mark; APPLY; }
+uiSelectCheckMarks (STRING[50] number, STRING expected) {
+    assertEquals(uiSelectTaskMarks(uiSelectTask(number)), expected, CONCAT ' ', 'the marks of the task', number, 'are',
+                 (OVERRIDE uiSelectTaskMarks(uiSelectTask(number)), 'none'), 'not', expected);
+}
+
 // a form opened by a click on an action, whose close event opens, in place of the close itself, a form ahead of its
 // answer, a group of which a render function given in CUSTOM draws (uiSelectEditEvent): that form is opened by no event
 // of the user's
@@ -370,6 +392,7 @@ NAVIGATOR {
         NEW uiSelectFnKinds;
         NEW uiSelectRows;
         NEW uiSelectOpenDropdown;
+        NEW uiSelectMarks;
         NEW uiSelectEventLauncher;
     }
 }

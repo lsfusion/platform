@@ -3622,6 +3622,10 @@
     });
     return total;
   };
+  // !!! PATCHED. The key of an option and the attributes of the select, in the markup the list is made of
+  var escapeAttribute = function escapeAttribute(value) {
+    return "".concat(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  };
   var findByParam = function findByParam(data, param, value) {
     var _iterator = _createForOfIteratorHelper(data),
       _step;
@@ -3708,7 +3712,7 @@
       value: function initContainer() {
         var _this = this;
         var el = this.$el[0];
-        var name = el.getAttribute('name') || this.options.name || '';
+        var name = encodeURIComponent(el.getAttribute('name') || this.options.name || ''); // !!! PATCHED. encodeURIComponent
         if (this.options.classes) {
           this.$el.addClass(this.options.classes);
         }
@@ -3725,7 +3729,7 @@
         // label element
         this.$label = this.$el.closest('label');
         if (!this.$label.length && this.$el.attr('id')) {
-          this.$label = $$e("label[for=\"".concat(this.$el.attr('id'), "\"]"));
+          this.$label = $$e("label[for=\"".concat($$e.escapeSelector(this.$el.attr('id')), "\"]")); // !!! PATCHED. escapeSelector
         }
         if (this.$label.find('>input').length) {
           this.$label = null;
@@ -3737,14 +3741,15 @@
         }
 
         // restore class and title from select element
-        this.$parent = $$e("\n      <div class=\"ms-parent ".concat(el.getAttribute('class') || '', " ").concat(this.options.classes, "\"\n      title=\"").concat(el.getAttribute('title') || '', "\" />\n    "));
+        // !!! PATCHED. escapeAttribute
+        this.$parent = $$e("\n      <div class=\"ms-parent ".concat(escapeAttribute(el.getAttribute('class') || ''), " ").concat(this.options.classes, "\"\n      title=\"").concat(escapeAttribute(el.getAttribute('title') || ''), "\" />\n    "));
 
         // add placeholder to choice button
         this.options.placeholder = this.options.placeholder || el.getAttribute('placeholder') || '';
         this.tabIndex = el.getAttribute('tabindex');
         var tabIndex = '';
         if (this.tabIndex !== null) {
-          tabIndex = this.tabIndex && "tabindex=\"".concat(this.tabIndex, "\"");
+          tabIndex = this.tabIndex && "tabindex=\"".concat(escapeAttribute(this.tabIndex), "\""); // !!! PATCHED. escapeAttribute
         }
         this.$el.attr('tabindex', -1);
         this.$choice = $$e("\n      <button type=\"button\" class=\"ms-choice\"".concat(tabIndex, ">\n      <span class=\"placeholder\">").concat(this.options.placeholder, "</span>\n      ").concat(this.options.showClear ? '<div class="icon-close"></div>' : '', "\n      <div class=\"icon-caret\"></div>\n      </button>\n    "));
@@ -3765,7 +3770,7 @@
         this.selectGroupName = "data-name=\"selectGroup".concat(name, "\"");
         this.selectItemName = "data-name=\"selectItem".concat(name, "\"");
         if (!this.options.keepOpen) {
-          var clickEvent = getDocumentClickEvent(this.$el.attr('id'));
+          var clickEvent = this.clickEvent = this.clickEvent || getDocumentClickEvent(); // !!! PATCHED. Not by the id, which jQuery takes for a pattern
           $$e(document).off(clickEvent).on(clickEvent, function (e) {
             if ($$e(e.target)[0] === _this.$choice[0] || $$e(e.target).parents('.ms-choice')[0] === _this.$choice[0]) {
               return;
@@ -4064,7 +4069,8 @@
         if (row.divider) {
           return '<li class="option-divider"/>';
         }
-        return ["\n      <li class=\"".concat(multiple, " ").concat(classes, "\" ").concat(title, " ").concat(style, " tabindex=\"").concat(row.disabled ? -1 : 0, "\">\n      <label class=\"").concat(row.disabled ? 'disabled' : '', "\">\n      <input type=\"").concat(type, "\"\n        value=\"").concat(row.value, "\"\n        data-key=\"").concat(row._key, "\"\n        ").concat(this.selectItemName, "\n        ").concat(row.selected ? ' checked="checked"' : '', "\n        ").concat(row.disabled ? ' disabled="disabled"' : '', "\n        tabindex=\"-1\"\n      >\n      <span>").concat(row.text, "</span>\n      </label>\n      </li>\n    ")];
+        // !!! PATCHED. escapeAttribute
+        return ["\n      <li class=\"".concat(multiple, " ").concat(classes, "\" ").concat(title, " ").concat(style, " tabindex=\"").concat(row.disabled ? -1 : 0, "\">\n      <label class=\"").concat(row.disabled ? 'disabled' : '', "\">\n      <input type=\"").concat(type, "\"\n        value=\"").concat(escapeAttribute(row.value), "\"\n        data-key=\"").concat(row._key, "\"\n        ").concat(this.selectItemName, "\n        ").concat(row.selected ? ' checked="checked"' : '', "\n        ").concat(row.disabled ? ' disabled="disabled"' : '', "\n        tabindex=\"-1\"\n      >\n      <span>").concat(row.text, "</span>\n      </label>\n      </li>\n    ")];
       }
     }, {
       key: "events",

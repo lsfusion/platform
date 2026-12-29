@@ -836,6 +836,31 @@ public class UiSelectIT extends UiTest {
         });
     }
 
+    // options that are strings, with a quote, a > and an & in one: each drawn as its view alone and picked, in a field with
+    // such characters in its class and attributes too
+    @Test
+    public void optionsThatAreStringsInExcel() throws Exception {
+        String task = seedTask(), mark = "size 5\" > 4\" &copy;", both = "plain, " + mark;
+        exec("UiSelect.uiSelectSeedMark", "plain");
+        exec("UiSelect.uiSelectSeedMark", mark);
+        inExcel(() -> {
+            Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectMarks");
+            for (String name : new String[] {"marks", "tagged"}) {
+                Locator field = property(form, name).locator(".ms-choice");
+                field.click();
+                assertThat(excelOptions()).hasText(new String[] {"plain", mark});
+                excelOption(name.equals("marks") ? mark : "plain").click();
+                field.click();
+                excelPicked(form, new String[] {"marks", "tagged"}, name.equals("marks") ? mark : both);
+            }
+            assertThat(property(form, "tagged").locator("u")).hasCount(0);
+            assertThat(property(form, "tagged").locator(".ms-parent")).hasAttribute("title", "5\"><u>x</u>&copy;");
+            save(form);
+            check("UiSelect.uiSelectCheckMarks", task, both);
+            close(form);
+        });
+    }
+
     // excel's drop-down lists of multiple-select - of HTML views, of several values - read-only or disabled open no list
     // (a read-only one did, showing a pick the server did not take)
     @Test
