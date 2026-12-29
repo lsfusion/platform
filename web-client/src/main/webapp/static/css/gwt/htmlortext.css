@@ -46,3 +46,15 @@
 .force-break {
     word-break: break-all;
 }
+
+/* markup is drawn inside its element only, whatever the classes and the sizes in it are; that of a caption, inside the whole caption */
+.html-or-text-is-html,
+.wrap-div-horz,
+.wrap-div-vert {
+    contain: paint;
+}
+
+/* contain has no effect on an inline element; :where lets any other rule set the display */
+:where(.html-or-text-is-html, .wrap-div-horz, .wrap-div-vert):not(:where(div, li, td, th)) {
+    display: inline-block;
+}

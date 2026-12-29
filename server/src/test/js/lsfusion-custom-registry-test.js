@@ -146,6 +146,10 @@ console.log('Caption');
     check('markup in the MIDDLE is injected', !!middle.props.dangerouslySetInnerHTML,
         JSON.stringify(middle.children));
     check('...and carries the whole value, sanitized', middle.props.dangerouslySetInnerHTML.__html === 'sanitized Order <b>#5</b>');
+    check('...in an element of its own look and of markup', Caption({ value: '<b>5</b>', className: 'c' }).props.className === 'c html-or-text-is-html');
+    check('...no wider than its place', Caption({ value: '<b>5</b>', style: { color: 'red' } }).props.style.maxWidth === '100%'
+        && Caption({ value: '<b>5</b>', style: { color: 'red' } }).props.style.color === 'red');
+    check('...unless the view says so', Caption({ value: '<b>5</b>', style: { maxWidth: 'none' } }).props.style.maxWidth === 'none');
 
     check('a comparison is not markup', Caption({ value: 'a < b' }).children[0] === 'a < b');
     check('an entity is not markup', Caption({ value: '&lt;b&gt;' }).children[0] === '&lt;b&gt;');
@@ -165,7 +169,8 @@ console.log('Image');
 
     const element = Image({ value: '<i class="fa fa-user"></i>' });
     check('a ready element is injected, sanitized', element.type === 'span'
-        && element.props.dangerouslySetInnerHTML.__html === 'sanitized <i class="fa fa-user"></i>', JSON.stringify(element.props));
+        && element.props.dangerouslySetInnerHTML.__html === 'sanitized <i class="fa fa-user"></i>'
+        && element.props.className === 'html-or-text-is-html', JSON.stringify(element.props));
 
     check('an empty image draws nothing', Image({ value: '' }) === null);
     check('a null image draws nothing', Image({ value: null }) === null);

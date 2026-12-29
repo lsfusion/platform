@@ -414,12 +414,17 @@ setting to go back.
 ### Markup of values, captions and messages is drawn without what runs in it
 
 The web client now takes from the [markup](docs/paradigm/en/Interactive_view.md#property) of values,
-captions, tooltips and messages only what shows and formats.
+captions, tooltips and messages only what shows and formats, and draws it inside its element.
 
 What an upgrading application can notice: scripts, event attributes (`onclick`), frames, input
 fields and buttons, the `id` and `name` attributes and styles that load a file are gone from such
 markup, and so is an image from the application's own server that is not a file of the application
 (`static/...`, `file/static/...`).
+What is drawn is clipped by its element, also where `valueOverflowHorz` or `valueOverflowVert` is
+`visible`, and an `absolute` or a `fixed` position in it counts from that element.
+A caption is clipped by its label or its button, with `captionEllipsis = FALSE` too.
+In a table an `HTMLTEXT` value drawn by a link takes the height of its property, four lines by
+default, as the others do; `valueHeight` changes it.
 Instead of a frame use a value of the `HTMLLINK` class - `HTMLLINK(url)` -, and for markup that runs
 a `CUSTOM` view.
 

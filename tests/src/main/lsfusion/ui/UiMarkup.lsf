@@ -74,7 +74,7 @@ uiMarkupAsk 'Ask' () { ASK uiMarkupValue() HEADER uiMarkupValue(); }
 uiMarkupFail 'Fail' () { throwException(uiMarkupValue()); }
 
 FORM uiMarkupPlaces 'Places'
-    PROPERTIES() READONLY uiMarkupHtml, uiMarkupHtmlText, captioned = uiMarkupSearch HEADER uiMarkupValue()
+    PROPERTIES() READONLY uiMarkupHtml, uiMarkupHtmlText, inline = uiMarkupHtmlText, captioned = uiMarkupSearch HEADER uiMarkupValue()
     PROPERTIES() uiMarkupTell, uiMarkupAsk, uiMarkupFail
 ;
 
@@ -82,6 +82,7 @@ DESIGN uiMarkupPlaces {
     OBJECTS {
         NEW captionedBox { caption = uiMarkupValue(); MOVE PROPERTY(captioned) { comment = uiMarkupValue(); } }
     }
+    PROPERTY(inline) { tag = 'a'; panelCustom = TRUE; alignCaption = FALSE; }
 }
 
 uiMarkupOptionValue (UiMarkupOption o) = uiMarkupValue() IF o IS UiMarkupOption;
@@ -95,10 +96,28 @@ uiMarkupHtmlInput 'HTML input' () = GROUP CONCAT uiMarkupHtmlOption(UiMarkupOpti
 FORM uiMarkupSelections 'Selections'
     PROPERTIES() uiMarkupHtmlInput SELECT 'input', uiMarkupHtmlDropdown SELECT 'dropdown'
 ;
+
+FORM uiMarkupLong 'Long'
+    PROPERTIES() cut = uiMarkupSearch HEADER uiMarkupValue() NOIMAGE, whole = uiMarkupSearch HEADER uiMarkupValue(), button = uiMarkupTell HEADER uiMarkupValue()
+    PROPERTIES() READONLY spanned = uiMarkupHtml
+;
+
+DESIGN uiMarkupLong {
+    PROPERTY(cut) { alignCaption = FALSE; captionWidth = 100; }
+    PROPERTY(whole) { alignCaption = FALSE; captionWidth = 100; captionEllipsis = FALSE; }
+    PROPERTY(button) { valueSize = (100, 30); }
+    PROPERTY(spanned) { alignCaption = FALSE; tag = 'span'; valueOverflowHorz = 'auto'; valueOverflowVert = 'auto'; }
+}
+
 FORM uiMarkupGrid 'Grid'
     OBJECTS o = UiMarkupOption
-    PROPERTIES(o) READONLY html = uiMarkupHtmlOption HEADER uiMarkupValue()
+    PROPERTIES(o) READONLY html = uiMarkupHtmlOption HEADER uiMarkupValue(), inline = uiMarkupHtmlOption
 ;
+
+DESIGN uiMarkupGrid {
+    PROPERTY(inline) { tag = 'em'; }
+}
+
 FORM uiMarkupMap 'Map'
     OBJECTS o = UiMarkupOption MAP
     PROPERTIES(o) READONLY latitude = uiMarkupLatitude, longitude = uiMarkupLongitude, tooltip = uiMarkupOptionValue, caption = uiMarkupOptionValue
@@ -117,6 +136,7 @@ NAVIGATOR {
         NEW uiMarkupClusters;
         NEW uiMarkupPlaces;
         NEW uiMarkupSelections;
+        NEW uiMarkupLong;
         NEW uiMarkupGrid;
         NEW uiMarkupMap;
         NEW uiMarkupCalendar;

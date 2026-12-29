@@ -29,7 +29,7 @@ public class UiMarkupIT extends UiTest {
     private static final String VALUE = "<b>bold</b>" + IMAGE + "<img src=\"/uiMarkupImage.png\"><img src=\"//localhost./uiMarkupImage.png\">";
     private static final String MARKUP = "<u>marked</u>" + IMAGE + "<img src=\"/uiMarkupImage.png\"><img src=\"static/../uiMarkupImage.png\">" +
             "<img src=\"static/images/loading.gif\"><b style=\"background-image:url(uiMarkupImage.png)\">b</b><script>window.uiMarkupRan=1</script>" +
-            "<a href=\"https://example.org/\" data-bs-dismiss=\"alert\" data-bs-target=\"body\">over</a>";
+            "<a href=\"https://example.org/\" class=\"position-fixed pe-auto top-0 start-0 vw-100 vh-100\" style=\"position:fixed;inset:0;z-index:99999\" data-bs-dismiss=\"alert\" data-bs-target=\"body\">over</a>";
     private static final String NAME = "cherry <i>it</i> " + IMAGE + " tart";
 
     @Test
@@ -217,13 +217,14 @@ public class UiMarkupIT extends UiTest {
     }
 
     // a value of an html class and a caption, a comment or a message with a tag in it are drawn as the markup that
-    // shows and formats: no event attribute, no file of the web client's host but the application's own
+    // shows and formats, inside their place: no event attribute, no file of the web client's host but the application's
+    // own, no link over the page
     @Test
     public void aValueAndACaptionAreDrawnSanitized() throws Exception {
         List<String> requests = watchRequests();
         exec("UiMarkup.uiMarkupSet", MARKUP);
         Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupPlaces");
-        assertSanitized(form, 5);
+        assertSanitized(form, 6);
         for (String[] shown : new String[][] {{"uiMarkupTell", "Close", "2"}, {"uiMarkupAsk", "No", "2"}, {"uiMarkupFail", "Close", "1"}}) {
             action(form, shown[0]).click();
             assertSanitized(dialog("marked"), Integer.parseInt(shown[2]));
@@ -243,13 +244,24 @@ public class UiMarkupIT extends UiTest {
         String mode = pinMode();
         try {
             pinMode(ALL_PINNED); // the folder stays out, so a second form opens beside the first
-            assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupGrid"), 2);
+            assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupGrid"), 3);
             assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupMap"), 2);
             assertSanitized(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupCalendar"), 1);
         } finally {
             pinMode(mode);
         }
         assertEquals("the files of the web client's host asked for", List.of(), requests);
+    }
+
+    // an event of a calendar takes three lines at most, with markup in its caption too
+    @Test
+    public void aLongCaptionOfAnEventTakesThreeLines() throws Exception {
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        exec("UiMarkup.uiMarkupSet", "<b>marked</b> ".repeat(60));
+        open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupCalendar");
+        // the calendar draws an event more than once, so it is found anew each time
+        page.waitForFunction("() => { const caption = document.querySelector('.fc-event-main > *'), words = [...caption?.querySelectorAll('b') ?? []].map(b => b.getBoundingClientRect()); " +
+                "return words.length === 60 && new Set(words.map(word => Math.round((word.top + word.bottom) / 2)).filter(middle => middle < caption.getBoundingClientRect().bottom)).size === 3; }");
     }
 
     // the options of a selection of html values: in the list and picked
@@ -268,6 +280,48 @@ public class UiMarkupIT extends UiTest {
         assertEquals("the files of the web client's host asked for", List.of(), requests);
     }
 
+    // a long markup of a caption is cut with the ellipsis of the caption
+    @Test
+    public void aLongCaptionIsCutWithAnEllipsis() throws Exception {
+        exec("UiMarkup.uiMarkupSet", "<b>marked</b> and a long value");
+        open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupLong");
+        assertEllipsis("[lsfusion-container='PROPERTY(cut)'] label");
+    }
+
+    // the text goes out of the line, which has an ellipsis, and is no block of its own: that would hide the ellipsis
+    private void assertEllipsis(String line) {
+        page.waitForFunction("selector => { const line = document.querySelector(selector), text = line?.querySelector('b')?.parentElement; " +
+                "return !!text && line.clientWidth > 0 && line.scrollWidth > line.clientWidth " +
+                "&& getComputedStyle(line).textOverflow === 'ellipsis' && getComputedStyle(text).display === 'inline'; }", line);
+    }
+
+    // a large markup of a caption is drawn inside the caption, with an ellipsis and without it, and inside its button
+    @Test
+    public void aLargeCaptionIsDrawnInsideIt() throws Exception {
+        exec("UiMarkup.uiMarkupSet", "<b>large</b><a href='https://example.org/' style='display:block;height:3000px;width:3000px'>over</a>");
+        assertThat(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupLong").locator("label b:visible, button b:visible")).hasCount(3);
+        assertInside(CONTAINER);
+    }
+
+    // a value whose tag is a span scrolls where its property says so, and keeps its alignment
+    @Test
+    public void aValueWhoseTagIsASpanKeepsItsLayout() throws Exception {
+        exec("UiMarkup.uiMarkupSet", "<b>marked</b>");
+        Locator value = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupLong").locator("[lsfusion-container='PROPERTY(spanned)'] span.html-or-text-is-html");
+        assertThat(value).hasCSS("overflow", "auto");
+        assertThat(value).hasCSS("display", "flex");
+    }
+
+    // a wide message is seen whole by scrolling
+    @Test
+    public void aWideMessageIsScrolled() throws Exception {
+        exec("UiMarkup.uiMarkupSet", "<table style=\"width:4000px\"><tr><td>marked</td></tr></table>");
+        action(open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupPlaces"), "uiMarkupTell").click();
+        assertEquals("the message scrolls", true, dialog("marked").locator(".dialog-modal-body").evaluate("body => " +
+                "[body, ...body.querySelectorAll('*')].some(e => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX === 'auto')"));
+        answerDialog("marked", "Close");
+    }
+
     private List<String> watchRequests() {
         List<String> requests = new ArrayList<>();
         page.onRequest(request -> {
@@ -280,11 +334,31 @@ public class UiMarkupIT extends UiTest {
     private void assertSanitized(Locator form, int places) {
         assertThat(form.locator("u")).hasCount(places);
         assertThat(form.locator("u ~ img[src]")).hasCount(2 * places); // of data and of the application's files
-        assertThat(form.locator("u ~ a[href^='https:']")).hasCount(places); // a picked item has a link of its own, which removes it
+        assertThat(form.locator("u ~ a[href^='https:'][style*='fixed']")).hasCount(places); // a picked item has a link of its own, which removes it
         assertThat(form.locator("[data-bs-dismiss]")).hasCount(0);
         // an image is done loading a moment after it is drawn
         page.waitForFunction("() => [...document.querySelectorAll('u ~ img')].every(image => image.complete)");
         page.waitForTimeout(200);
         assertEquals("the markup's event attribute took effect", null, page.evaluate("() => window.uiMarkupRan ?? null"));
+        assertInside(CONTAINER);
+    }
+
+    // what holds the markup inside it: the element of a value, the field and the list of a selection, the whole of a caption
+    private static final String CONTAINER = ".html-or-text-is-html:not(.wrap-text-div), .wrap-div-horz, .wrap-div-vert";
+
+    // a link in markup takes no point of the page out of its place, the element around it the selector gives
+    private void assertInside(String place) {
+        idle(); // the glass of a request covers every point
+        assertEquals("the points a link takes out of its " + place, 0, page.evaluate("selector => {" +
+                "    let taken = 0;" +
+                "    for (let x = 5; x < innerWidth; x += 20)" +
+                "        for (let y = 5; y < innerHeight; y += 20) {" +
+                "            let link = document.elementFromPoint(x, y)?.closest(\"a[href='https://example.org/']\");" +
+                "            let place = link?.closest(selector).getBoundingClientRect();" +
+                "            if (place && (x < place.left - 5 || x > place.right + 5 || y < place.top - 5 || y > place.bottom + 5))" +
+                "                taken++;" +
+                "        }" +
+                "    return taken;" +
+                "}", place));
     }
 }

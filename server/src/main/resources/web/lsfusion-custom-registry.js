@@ -162,7 +162,8 @@
         // the two are told apart by the leading '<', which an address never has - so one component draws both, and
         // no view has to inject platform markup itself.
         var markupElement = function (props) {
-            return React.createElement('span', { className: props.className, style: props.style,
+            return React.createElement('span', { className: (props.className ? props.className + ' ' : '') + 'html-or-text-is-html',
+                                                 style: Object.assign({ maxWidth: '100%' }, props.style), // a large markup is no wider than the view's place for it
                                                  dangerouslySetInnerHTML: { __html: window.sanitizeHtml(props.value) } });
         };
         ns.Image = function (props) {
