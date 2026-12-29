@@ -1,6 +1,6 @@
 MODULE UiMobileNavigator;
 
-REQUIRE SystemEvents;
+REQUIRE System;
 
 // UiMobileNavigatorIT: the menu of the mobile layout - an element SHOWIF hides and a folder SHOWIF hides, switched by the
 // toggle beside them, with an element in the folder that SHOWIF shows only while the folder is hidden
@@ -40,7 +40,3 @@ NAVIGATOR {
         }
     }
 }
-
-// the excel theme draws the menu with mmenu; the page reads the theme as it loads
-uiMobileNavigatorExcel () { serverTheme() <- Theme.excel; APPLY; }
-uiMobileNavigatorDefaultTheme () { serverTheme() <- NULL; APPLY; }

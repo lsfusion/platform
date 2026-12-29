@@ -783,10 +783,7 @@ public class UiSelectIT extends UiTest {
     @Test
     public void dropdownsInExcel() throws Exception {
         String task = seedTask();
-        try {
-            exec("UiSelect.uiSelectExcel");
-            page.reload();
-            page.locator("[lsfusion-container='System.root']").waitFor();
+        inExcel(() -> {
             Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectDropdown");
             dropdownPicked(form, NATIVE, "New");
             excelPicked(form, PICKED, "New");
@@ -836,9 +833,7 @@ public class UiSelectIT extends UiTest {
             }
             cancel(form);
             close(form);
-        } finally {
-            exec("UiSelect.uiSelectDefaultTheme");
-        }
+        });
     }
 
     // excel's drop-down lists of multiple-select - of HTML views, of several values - read-only or disabled open no list
@@ -846,10 +841,7 @@ public class UiSelectIT extends UiTest {
     @Test
     public void readOnlyDropdownsInExcel() throws Exception {
         String task = seedTask();
-        try {
-            exec("UiSelect.uiSelectExcel");
-            page.reload();
-            page.locator("[lsfusion-container='System.root']").waitFor();
+        inExcel(() -> {
             Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectReadonly");
             for (String name : new String[] {"statusHtml", "tagsDropdown", "disabledTagsDropdown"})
                 opensNoList(property(form, name));
@@ -857,19 +849,14 @@ public class UiSelectIT extends UiTest {
             excelPicked(form, new String[] {"tagsDropdown", "disabledTagsDropdown"}, "red");
             unchangedTask(form, task);
             close(form);
-        } finally {
-            exec("UiSelect.uiSelectDefaultTheme");
-        }
+        });
     }
 
     // excel's lists, buttons and input: each element draws text and HTML, a pick of one value and a toggle of several
     // values - a looked-up option in the input - shown by the other elements and kept on the server
     @Test
     public void listsButtonsAndInputInExcel() throws Exception {
-        try {
-            exec("UiSelect.uiSelectExcel");
-            page.reload();
-            page.locator("[lsfusion-container='System.root']").waitFor();
+        inExcel(() -> {
             for (String element : new String[] {"List", "Button", "ButtonGroup", "Input"}) {
                 String task = seedTask();
                 Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelect" + element);
@@ -900,9 +887,7 @@ public class UiSelectIT extends UiTest {
                 }
                 close(form);
             }
-        } finally {
-            exec("UiSelect.uiSelectDefaultTheme");
-        }
+        });
     }
 
     // a server answer while excel's list stays open used to leave multiple-select's options and its picked views as
@@ -910,10 +895,7 @@ public class UiSelectIT extends UiTest {
     @Test
     public void excelCatchesUpWithAnUpdateWhileItsListWasOpen() throws Exception {
         String task = seedTask();
-        try {
-            exec("UiSelect.uiSelectExcel");
-            page.reload();
-            page.locator("[lsfusion-container='System.root']").waitFor();
+        inExcel(() -> {
             Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectOpenDropdown");
             excelPicked(form, new String[] {"tags"}, "red");
             Locator field = property(form, "tags").locator(".ms-choice");
@@ -936,9 +918,7 @@ public class UiSelectIT extends UiTest {
             cancel(form);
             close(form);
             check("UiSelect.uiSelectCheckTask", task, "New / New / red");
-        } finally {
-            exec("UiSelect.uiSelectDefaultTheme");
-        }
+        });
     }
 
     // each element in a column of a table, a cell in each row: the row's selection, which a pick in the cell changes -

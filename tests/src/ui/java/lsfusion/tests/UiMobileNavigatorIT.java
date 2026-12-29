@@ -34,8 +34,7 @@ public class UiMobileNavigatorIT extends UiTest {
     // under it, and a folder's arrow
     @Test
     public void theExcelMenuShowsNothingShowIfHides() throws Exception {
-        try {
-            exec("UiMobileNavigator.uiMobileNavigatorExcel");
+        inExcel(() -> {
             load(true);
             assertOn(true, false);
 
@@ -45,9 +44,7 @@ public class UiMobileNavigatorIT extends UiTest {
 
             toggle(true);
             assertOn(true, false);
-        } finally {
-            exec("UiMobileNavigator.uiMobileNavigatorDefaultTheme");
-        }
+        });
     }
 
     // the page loaded anew, off, as a narrow one, with the menu open as no form is, and the module's folder opened in it:

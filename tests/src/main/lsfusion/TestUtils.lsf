@@ -1,6 +1,6 @@
 MODULE TestUtils;
 
-REQUIRE System;
+REQUIRE SystemEvents;
 
 // the only way to make a test action fail : the message ends up in the http response the runner reports. NULL: a message
 // names the values an assertion compared, so it is NULL when one of them is, and an INTERNAL action skips a NULL argument
@@ -149,3 +149,7 @@ assertScript (STRING type, STRING name, TEXT script)
 // assertScript
 assertScripts (STRING type, STRING name, TEXT scripts)
     INTERNAL 'lsfusion.tests.ScriptsAction' (STRING, STRING, TEXT);
+
+// the theme of the web client, which a page reads as it loads
+excelTheme () { serverTheme() <- Theme.excel; APPLY; }
+defaultTheme () { serverTheme() <- NULL; APPLY; }

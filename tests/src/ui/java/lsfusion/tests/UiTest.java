@@ -15,6 +15,7 @@ import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.ReducedMotion;
 import com.microsoft.playwright.options.ServiceWorkerPolicy;
 import com.microsoft.playwright.options.WaitForSelectorState;
+import lsfusion.base.lambda.ERunnable;
 import org.junit.AssumptionViolatedException;
 import org.junit.BeforeClass;
 import org.junit.Rule;
@@ -432,6 +433,18 @@ public abstract class UiTest {
 
     private Locator pinButton() {
         return page.locator("[lsfusion-container='SystemEvents.toggleNavigatorPinMode']");
+    }
+
+    // a step in the excel theme, which the page reads as it loads
+    protected void inExcel(ERunnable step) throws Exception {
+        try {
+            exec("TestUtils.excelTheme");
+            page.reload();
+            page.locator("[lsfusion-container='System.root']").waitFor();
+            step.run();
+        } finally {
+            exec("TestUtils.defaultTheme");
+        }
     }
 
     // until a navigator window is drawn as it is when nothing happens to it: the classes a selection gives it for a

@@ -446,10 +446,7 @@ public class UiFormsWindowIT extends UiTest {
     @Test
     public void aFloatingFormNotWaitedForTakesTheMouseInExcel() throws Exception {
         seed();
-        try {
-            exec("UiFormsWindow.uiFormsWindowExcel");
-            page.reload();
-            page.locator("[lsfusion-container='System.root']").waitFor();
+        inExcel(() -> {
             Locator launcher = launcher(), one = window("one"), target = form("UiFormsWindow.uiFormsWindowCloseTarget");
             action(launcher, "uiFormsWindowCloseTargetFloating").click();
             assertThat(target).isVisible();
@@ -457,9 +454,7 @@ public class UiFormsWindowIT extends UiTest {
             assertThat(in(one, "uiFormsWindowFirst")).isVisible();
             assertThat(target).isVisible();
             close(target);
-        } finally {
-            exec("UiFormsWindow.uiFormsWindowDefaultTheme");
-        }
+        });
     }
 
     // two floating forms not waited for, opened one after the other from the same form, the launcher under them: the
