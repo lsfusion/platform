@@ -411,7 +411,8 @@ public class ExternalApiAccessIT {
 
     private static void assertDisabled(String token) throws Exception {
         for (HttpResponse<String> response : apiCalls(token))
-            Assert.assertTrue(response.uri() + " answered " + response.statusCode() + " " + response.body(), response.statusCode() == 500 && response.body().contains("Api is disabled"));
+            Assert.assertTrue(response.uri() + " answered " + response.statusCode() + " " + response.body(), response.statusCode() == 403 && response.body().contains("Api is disabled"));
+        assertForbidden(() -> logics.files(new AuthenticationToken(token), TestServer.connection(), ExternalRequest.EMPTY, "list", null));
         // ... the search before it looks up a name it is given: a module there is not is not told from one there is
         for (JSONObject tool : new JSONObject[]{mcpTool(token, "lsfusion_eval", MCP_EVAL), mcpTool(token, "lsfusion_find_elements", MCP_FIND), mcpTool(token, "lsfusion_find_elements", "{\"modules\":[\"HrsNoSuchModule\"]}")})
             Assert.assertTrue(tool.toString(), tool.optBoolean("isError") && tool.toString().contains("Api is disabled"));

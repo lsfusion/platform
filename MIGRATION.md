@@ -588,8 +588,8 @@ with no error. There is no setting to return to the previous behavior.
 ### The external API is disabled by default
 
 `enableAPI` now defaults to `0` (it was `1`). In 6.x every authenticated user could call any action
-through `/exec` and run any script through `/eval` and `/eval/action`; at `0` such a call fails
-with `Api is disabled. It can be enabled by using setting enableAPI > 0.` What stays allowed at `0`:
+through `/exec` and run any script through `/eval` and `/eval/action`; at `0` such a call is answered
+`403`, `Api is disabled. ...` What stays allowed at `0`:
 
 - an action annotated `@@api` - for an authenticated user, as `1` used to allow it;
 - an action annotated `@@noauth`, and a request with a valid signature;

@@ -120,7 +120,7 @@ public class ExternalApiDisabledIT {
             // /file/<name> outside the web server's own files is sent to
             for (String action : new String[]{"HttpRegistration.hrNotOpened", "Utils.getResource&p=HttpRegistration.lsf"}) {
                 HttpResponse<String> closed = post(action, "", "Authorization", "Bearer " + token);
-                Assert.assertTrue(action + ": " + closed.statusCode() + " " + closed.body(), closed.statusCode() != 200 && closed.body().contains("Api is disabled"));
+                Assert.assertTrue(action + ": " + closed.statusCode() + " " + closed.body(), closed.statusCode() == 403 && closed.body().contains("Api is disabled"));
             }
         } finally {
             noauth("HttpRegistration.hrDisable", "");

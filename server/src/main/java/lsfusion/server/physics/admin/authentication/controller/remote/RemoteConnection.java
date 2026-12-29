@@ -605,9 +605,9 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         checkAnonymous(redirect, token, enableApi); // first : whether the API is open to a call depends on its user
         if(enableApi == 0 && !apiAnnotation && !securityPolicy.canDeriveAPIAccess(businessLogics))
             // closed for the user's role alone, where the server has it open
-            throw new RuntimeException(ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
+            throw new LSFStatusException(ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
                     ? "Api is disabled for the role of this user. It can be enabled by the setting enableAPI > 0 of the role."
-                    : "Api is disabled. It can be enabled by using setting enableAPI > 0.");
+                    : "Api is disabled. It can be enabled by using setting enableAPI > 0.", 403);
     }
 
     /** Aspect-wrapped entry point for {@code RemoteLogics.access(...)}: the call triggers
