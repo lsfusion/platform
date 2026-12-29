@@ -6,6 +6,7 @@ import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.file.FileData;
 import lsfusion.base.file.RawFileData;
 import lsfusion.server.base.AppServerImage;
@@ -26,6 +27,7 @@ import lsfusion.server.logics.action.flow.FlowResult;
 import lsfusion.server.logics.action.session.change.modifier.Modifier;
 import lsfusion.server.logics.classes.data.file.StaticFormatFileClass;
 import lsfusion.server.logics.classes.data.time.DateTimeClass;
+import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.implement.PropertyInterfaceImplement;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.physics.admin.log.ServerLoggers;
@@ -290,6 +292,28 @@ public class SendEmailAction extends SystemAction {
     private void logErrorAndShowMessage(ExecutionContext context, String errorMessage) {
         ServerLoggers.mailLogger.error(errorMessage);
         context.messageError(errorMessage, localize("{mail.sending}"));
+    }
+
+    @Override
+    protected void fillDependProps(MSet<Property> depends) {
+        if (fromAddress != null)
+            fromAddress.mapFillDepends(depends);
+        if (subject != null)
+            subject.mapFillDepends(depends);
+        for (PropertyInterfaceImplement<PropertyInterface> recipient : recipients)
+            recipient.mapFillDepends(depends);
+        for (PropertyInterfaceImplement attachFileName : attachFileNames)
+            if (attachFileName != null)
+                attachFileName.mapFillDepends(depends);
+        for (PropertyInterfaceImplement attachFile : attachFiles)
+            attachFile.mapFillDepends(depends);
+        for (LP attachFileNameProp : attachFileNameProps)
+            if (attachFileNameProp != null)
+                depends.add(attachFileNameProp.property);
+        for (LP attachFileProp : attachFileProps)
+            depends.add(attachFileProp.property);
+        for (PropertyInterfaceImplement inlineFile : inlineFiles)
+            inlineFile.mapFillDepends(depends);
     }
 
     @Override

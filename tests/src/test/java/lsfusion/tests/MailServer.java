@@ -2,7 +2,9 @@ package lsfusion.tests;
 
 import org.junit.Assert;
 
+import javax.mail.MessagingException;
 import javax.mail.Multipart;
+import javax.mail.Part;
 import javax.mail.Session;
 import javax.mail.internet.MimeMessage;
 import java.io.BufferedReader;
@@ -24,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-// an smtp server that keeps the text of each message it is sent, by recipient
+// an smtp server that keeps the subject and the text of each message it is sent, the names of its files too, by recipient
 class MailServer implements AutoCloseable {
     // by freePorts : not a port a server of the other fork is about to take
     private final ServerSocket socket = new ServerSocket(TestServer.freePorts(1)[0]);
@@ -115,22 +117,26 @@ class MailServer implements AutoCloseable {
         out.flush();
     }
 
-    // the decoded text of all the parts of a message
+    // the subject on a line of its own, then the decoded text of all the parts of a message
     private static String text(String message) throws IOException {
         try {
-            return text(new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(message.getBytes(StandardCharsets.ISO_8859_1))).getContent());
-        } catch (javax.mail.MessagingException e) {
+            MimeMessage mail = new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(message.getBytes(StandardCharsets.ISO_8859_1)));
+            return mail.getSubject() + "\n" + text(mail);
+        } catch (MessagingException e) {
             throw new IOException(e);
         }
     }
 
-    private static String text(Object content) throws javax.mail.MessagingException, IOException {
+    private static String text(Part part) throws MessagingException, IOException {
+        if (part.getFileName() != null)
+            return "[" + part.getFileName() + " " + new String(part.getInputStream().readAllBytes(), StandardCharsets.UTF_8) + "]";
+        Object content = part.getContent();
         if (!(content instanceof Multipart))
             return String.valueOf(content);
         Multipart parts = (Multipart) content;
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < parts.getCount(); i++)
-            text.append(text(parts.getBodyPart(i).getContent()));
+            text.append(text(parts.getBodyPart(i)));
         return text.toString();
     }
 

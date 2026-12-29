@@ -168,3 +168,53 @@ testNewExecutorNestedPeriod 'A periodic thread of NEWEXECUTOR ... THREADS ... NO
     assertTrue(ntpStep('run again'), 'the periodic thread did not go on after it started another one');
     ntpAssertLetGo('executor-pool');
 }
+
+// NEWSESSION NESTED LOCAL gives its session only the locals its action uses, and the operators did not name those of
+// their own options : WAIT failed as with no timeout given, a number of threads or a delay was taken for none
+testNewExecutorTimeoutLocal 'WAIT of NEWEXECUTOR sees a local of the outer session' () {
+    LOCAL timeout = LONG ();
+    timeout() <- 60000L;
+    LOCAL result = INTEGER ();
+
+    NEWSESSION NESTED LOCAL {
+        NEWEXECUTOR {
+            NEWTHREAD { RETURN 42; } TO result;
+        } THREADS 1 WAIT timeout();
+    }
+    assertEquals(result(), 42, 'the value returned by the thread');
+}
+
+// a value that is refused shows that it is seen
+testNewExecutorThreadsLocal 'THREADS of NEWEXECUTOR sees a local of the outer session' () {
+    LOCAL threads = INTEGER ();
+    threads() <- -1;
+    LOCAL refused = BOOLEAN ();
+
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            NEWEXECUTOR { } THREADS threads() WAIT;
+        }
+    } CATCH refused() <- TRUE;
+    assertTrue(refused(), 'NEWEXECUTOR took a negative number of threads');
+}
+
+testNewThreadScheduleLocal 'SCHEDULE of NEWTHREAD sees a local of the outer session' () {
+    LOCAL time = LONG ();
+    time() <- -1L;
+    LOCAL error = TEXT ();
+
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            NEWTHREAD { } SCHEDULE DELAY time();
+        }
+    } CATCH error() <- javaStackTraceCaughtException();
+    assertTrue(error() LIKE '%SCHEDULE DELAY must be >= 0, got -1%', 'NEWTHREAD took a negative delay');
+
+    error() <- NULL;
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            NEWTHREAD { } SCHEDULE PERIOD time();
+        }
+    } CATCH error() <- javaStackTraceCaughtException();
+    assertTrue(error() LIKE '%SCHEDULE PERIOD must be > 0, got -1%', 'NEWTHREAD took a negative period');
+}

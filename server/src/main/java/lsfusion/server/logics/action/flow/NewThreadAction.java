@@ -8,6 +8,7 @@ import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderSet;
 import lsfusion.base.col.interfaces.immutable.ImRevMap;
 import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.controller.stack.*;
 import lsfusion.server.base.controller.thread.ExecutorFactory;
 import lsfusion.server.base.controller.thread.ThreadLocalContext;
@@ -22,6 +23,7 @@ import lsfusion.server.logics.action.implement.ActionMapImplement;
 import lsfusion.server.logics.classes.data.integral.IntegerClass;
 import lsfusion.server.logics.form.interactive.action.async.PushAsyncResult;
 import lsfusion.server.logics.navigator.controller.remote.RemoteNavigator;
+import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.PropertyFact;
 import lsfusion.server.logics.property.implement.PropertyInterfaceImplement;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
@@ -319,6 +321,14 @@ public class NewThreadAction extends AroundAspectAction {
 
     private static DataObject counterKey(int counter) {
         return new DataObject(counter, IntegerClass.instance);
+    }
+
+    @Override
+    protected void fillDependProps(MSet<Property> depends) {
+        if (periodProp != null)
+            periodProp.mapFillDepends(depends);
+        if (delayProp != null)
+            delayProp.mapFillDepends(depends);
     }
 
     @Override

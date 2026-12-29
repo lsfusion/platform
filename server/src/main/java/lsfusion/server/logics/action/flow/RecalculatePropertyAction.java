@@ -3,6 +3,7 @@ package lsfusion.server.logics.action.flow;
 import lsfusion.base.col.ListFact;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.data.expr.Expr;
 import lsfusion.server.data.expr.key.KeyExpr;
@@ -15,6 +16,7 @@ import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.action.session.change.PropertyChange;
 import lsfusion.server.logics.property.AggregateProperty;
+import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.PropertyFact;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
 import lsfusion.server.logics.property.data.AbstractDataProperty;
@@ -57,6 +59,12 @@ public class RecalculatePropertyAction<P extends PropertyInterface, I extends Pr
     @Override
     public ImSet<Action> getDependActions() {
         return SetFact.EMPTY();
+    }
+
+    @Override
+    protected void fillDependProps(MSet<Property> depends) {
+        if (where != null)
+            where.mapFillDepends(depends);
     }
 
     @Override

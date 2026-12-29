@@ -1,0 +1,60 @@
+MODULE HttpEmail;
+
+REQUIRE Email;
+
+// the mails of EmailIT, which are sent by an account of their own, not the default one : the actions of PasswordResetIT
+// set that. Open to its calls, which are anonymous on a server that lets the API in only for what an action opens
+emlMailBy (INTEGER port) {
+    NEW a = Account {
+        name(a) <- 'eml';
+        smtpHost(a) <- 'localhost';
+        smtpPort(a) <- STRING[10](port);
+        fromAddress(a) <- 'eml@example.com';
+    }
+    APPLY;
+} @@noauth;
+
+emlToOfRequest () {
+    EMAIL FROM 'eml@example.com' SUBJECT params('subject') TO params('to') BODY 'text';
+} @@noauth;
+
+emlLocals () {
+    LOCAL from = STRING[50] ();
+    LOCAL subject = STRING[50] ();
+    LOCAL to = STRING[50] ();
+    LOCAL body = STRING[50] ();
+    LOCAL file = FILE ();
+    LOCAL name = STRING[50] ();
+    LOCAL files = FILE (INTEGER);
+    LOCAL names = STRING[50] (INTEGER);
+    from() <- 'eml@example.com';
+    subject() <- 'local subject';
+    to() <- 'locals@example.com';
+    body() <- 'local body';
+    EXPORT JSON FROM content = 'local file' TO file;
+    name() <- 'localName';
+    EXPORT JSON FROM content = 'local list';
+    files(1) <- exportFile();
+    names(1) <- 'localListName';
+
+    NEWSESSION NESTED LOCAL {
+        EMAIL FROM from() SUBJECT subject() TO to() BODY body() ATTACH file() NAME name() ATTACH LIST files NAME names;
+    }
+} @@noauth;
+
+// the event that sends the mail goes before the one that writes the address it is sent to by all but what it reads : by
+// its name, which is what the events are sorted by first, and by its place
+CLASS EmlOrder;
+emlName = DATA STRING[50] (EmlOrder);
+emlAddress = DATA STRING[50] (EmlOrder);
+WHEN emlAMail = SET(emlName(EmlOrder o)) DO
+    EMAIL FROM 'eml@example.com' SUBJECT 'order' TO emlAddress(o) BODY 'text';
+WHEN SET(emlName(EmlOrder o)) DO
+    emlAddress(o) <- emlName(o) + '@example.com';
+
+emlOrder (STRING name) {
+    NEW o = EmlOrder {
+        emlName(o) <- name;
+    }
+    APPLY;
+} @@noauth;

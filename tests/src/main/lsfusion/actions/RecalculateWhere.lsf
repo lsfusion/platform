@@ -1,0 +1,37 @@
+MODULE RecalculateWhere;
+
+REQUIRE TestUtils, SystemEvents;
+
+// a stored value that is not the one its property counts : the database function the property uses changes after it is saved
+rwSetRate (INTEGER rate) {
+    INTERNAL DB 'CREATE OR REPLACE FUNCTION rw_rated(i integer) RETURNS integer AS \'SELECT i * ' + rate + '\' LANGUAGE sql IMMUTABLE';
+}
+onStarted() + { rwSetRate(1); }
+
+CLASS RwOrder;
+rwSum = DATA INTEGER (RwOrder);
+rwRated = FORMULA NULL INTEGER PG 'rw_rated($1)';
+rwTotal (RwOrder o) = rwRated(rwSum(o)) MATERIALIZED;
+
+// NEWSESSION NESTED LOCAL gives its session only the locals its action uses, and RECALCULATE did not name those of its
+// WHERE : nothing was recalculated
+testRecalculateWhereLocal 'WHERE of RECALCULATE sees a local of the outer session' () {
+    NEW chosen = RwOrder {
+        NEW other = RwOrder {
+            rwSum(chosen) <- 1;
+            rwSum(other) <- 1;
+            APPLY;
+
+            LOCAL recalculated = BOOLEAN (RwOrder);
+            recalculated(chosen) <- TRUE;
+            rwSetRate(10);
+            NEWSESSION NESTED LOCAL {
+                RECALCULATE rwTotal(RwOrder o) WHERE recalculated(o);
+            }
+            rwSetRate(1);
+
+            assertEquals(rwTotal(chosen), 10, 'the total of the chosen order');
+            assertEquals(rwTotal(other), 1, 'the total of the other order');
+        }
+    }
+}

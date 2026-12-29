@@ -3,6 +3,7 @@ package lsfusion.server.logics.action.flow;
 import com.google.common.base.Throwables;
 import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.*;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.controller.stack.NestedThreadException;
 import lsfusion.server.base.controller.thread.ExecutorFactory;
 import lsfusion.server.base.task.TaskRunner;
@@ -83,7 +84,18 @@ public class NewExecutorAction extends AroundAspectAction {
 
     @Override
     public ImMap<Property, Boolean> calculateUsedExtProps(ImSet<Action<?>> recursiveAbstracts) {
-        return super.calculateUsedExtProps(recursiveAbstracts).replaceValues(true);
+        // what the body uses is read in another thread, what the operator itself does - in this session
+        return super.calculateUsedExtProps(recursiveAbstracts).replaceValues(true).merge(getDependProps().toMap(false), addValue);
+    }
+
+    @Override
+    protected void fillDependProps(MSet<Property> depends) {
+        if (threadsProp != null)
+            threadsProp.mapFillDepends(depends);
+        if (connectionProp != null)
+            connectionProp.mapFillDepends(depends);
+        if (timeoutProp != null)
+            timeoutProp.mapFillDepends(depends);
     }
 
     @Override

@@ -92,6 +92,7 @@
                         <exclude>**/ExternalApiDisabledIT.java</exclude>
                         <exclude>**/NavigatorAsyncValuesIT.java</exclude>
                         <exclude>**/PasswordResetIT.java</exclude>
+                        <exclude>**/EmailIT.java</exclude>
                     </excludes>
                 </configuration>
                 <executions>
@@ -187,6 +188,7 @@
                                 <exclude>**/ExternalApiDisabledIT.java</exclude>
                                 <exclude>**/NavigatorAsyncValuesIT.java</exclude>
                                 <exclude>**/PasswordResetIT.java</exclude>
+                                <exclude>**/EmailIT.java</exclude>
                             </excludes>
                             <systemPropertyVariables>
                                 <!-- the war of the checkout under test, built by web-client beside it -->
