@@ -1232,7 +1232,7 @@
         unused = $("<td>").addClass('pvtAxisContainer pvtUnused pvtUiCell');
         // wrapper to be able to use 'position: absolute' in pvtUnusedCellDiv. Added to fix scrolling issue in Firefox, to limit container size
         unusedDivWrapper = $("<div>").addClass('pvtUnusedCellDivWrapper').appendTo(unused);
-        unusedDiv = $("<div>").addClass('pvtUiCellVDiv pvtUnusedCellDiv').appendTo(unusedDivWrapper);
+        unusedDiv = $("<div>").appendTo(unusedDivWrapper);
         shownAttributes = (function() {
           var results;
           results = [];
@@ -1265,20 +1265,6 @@
           }
           return results;
         })();
-        resizeObserverUnused = new ResizeObserver(function() {
-          var childRect, minWidth;
-          childRect = unusedDiv[0].getBoundingClientRect();
-          if (childRect.width > 0) {
-            unusedDivWrapper.css({
-              width: `${childRect.width}px`
-            });
-            minWidth = unusedDiv.css("min-width");
-            if (minWidth === "" || minWidth === "0px") {
-              return unusedDiv.css("min-width", `${childRect.width}px`);
-            }
-          }
-        });
-        resizeObserverUnused.observe(unusedDiv[0]);
         unusedAttrsVerticalAutoOverride = false;
         if (opts.unusedAttrsVertical === "auto") {
           unusedAttrsVerticalAutoCutoff = 120; // legacy support
@@ -1295,8 +1281,26 @@
         }
         if (opts.unusedAttrsVertical === true || unusedAttrsVerticalAutoOverride) {
           unused.addClass('pvtVertList');
+          unusedDiv.addClass('pvtUiCellVDiv pvtUnusedCellDiv');
+          // only here, in the resizable left part: in the row above, which spans the rest of the table, a fixed width
+          // would keep the table from getting narrower with its container
+          resizeObserverUnused = new ResizeObserver(function() {
+            var childRect, minWidth;
+            childRect = unusedDiv[0].getBoundingClientRect();
+            if (childRect.width > 0) {
+              unusedDivWrapper.css({
+                width: `${childRect.width}px`
+              });
+              minWidth = unusedDiv.css("min-width");
+              if (minWidth === "" || minWidth === "0px") {
+                return unusedDiv.css("min-width", `${childRect.width}px`);
+              }
+            }
+          });
+          resizeObserverUnused.observe(unusedDiv[0]);
         } else {
           unused.addClass('pvtHorizList');
+          unusedDiv.addClass('pvtUiCellHDiv');
         }
         for (i in shownInDragDrop) {
           if (!hasProp.call(shownInDragDrop, i)) continue;

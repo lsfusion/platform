@@ -48,7 +48,11 @@
 }
 
 .pvtUiCellHDiv {
-    width: 100%;
+    /* the width of the cell, which itself asks only for the width of about one field: with width: 100% the cell, and the
+       table with it, is not narrower than the content, which is then never scrolled; with width: 0 nothing is left of the
+       cell, and of the data under it, in a narrow place */
+    width: 100px;
+    min-width: 100%;
     /*overflow: auto hidden; Multiple keyword syntax is not supported in Safari */
     overflow-x: auto;
     overflow-y: hidden;

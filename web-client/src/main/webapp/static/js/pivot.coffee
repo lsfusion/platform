@@ -752,21 +752,10 @@ callWithJQuery ($) ->
             unused = $("<td>").addClass('pvtAxisContainer pvtUnused pvtUiCell')
             # wrapper to be able to use 'position: absolute' in pvtUnusedCellDiv. Added to fix scrolling issue in Firefox, to limit container size
             unusedDivWrapper = $("<div>").addClass('pvtUnusedCellDivWrapper').appendTo(unused)
-            unusedDiv = $("<div>").addClass('pvtUiCellVDiv pvtUnusedCellDiv').appendTo(unusedDivWrapper)
+            unusedDiv = $("<div>").appendTo(unusedDivWrapper)
             shownAttributes = (a for a of attrValues when a not in opts.hiddenAttributes)
             shownInAggregators = (c for c in shownAttributes when c not in opts.hiddenFromAggregators)
             shownInDragDrop = (c for c in shownAttributes when c not in opts.hiddenFromDragDrop)
-
-            resizeObserverUnused = new ResizeObserver ->
-                childRect = unusedDiv[0].getBoundingClientRect()
-                if childRect.width > 0
-                    unusedDivWrapper.css width: "#{childRect.width}px"
-
-                    minWidth = unusedDiv.css("min-width")
-                    if minWidth == "" or minWidth == "0px"
-                        unusedDiv.css "min-width", "#{childRect.width}px"
-
-            resizeObserverUnused.observe unusedDiv[0]
 
             unusedAttrsVerticalAutoOverride = false
             if opts.unusedAttrsVertical == "auto"
@@ -781,8 +770,23 @@ callWithJQuery ($) ->
 
             if opts.unusedAttrsVertical == true or unusedAttrsVerticalAutoOverride
                 unused.addClass('pvtVertList')
+                unusedDiv.addClass('pvtUiCellVDiv pvtUnusedCellDiv')
+
+                # only here, in the resizable left part: in the row above, which spans the rest of the table, a fixed width
+                # would keep the table from getting narrower with its container
+                resizeObserverUnused = new ResizeObserver ->
+                    childRect = unusedDiv[0].getBoundingClientRect()
+                    if childRect.width > 0
+                        unusedDivWrapper.css width: "#{childRect.width}px"
+
+                        minWidth = unusedDiv.css("min-width")
+                        if minWidth == "" or minWidth == "0px"
+                            unusedDiv.css "min-width", "#{childRect.width}px"
+
+                resizeObserverUnused.observe unusedDiv[0]
             else
                 unused.addClass('pvtHorizList')
+                unusedDiv.addClass('pvtUiCellHDiv')
 
             for own i, attr of shownInDragDrop
                 do (attr) ->

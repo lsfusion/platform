@@ -23,8 +23,8 @@ import static org.junit.Assert.assertTrue;
 // a group's pivot in the web client: what a group in manual update holds back once it is back from its pivot, the pivot
 // of a group whose design hides the XLS export button, a pivot switched on before a row change is answered, PIVOT LAST
 // quantities, quantities with the same caption, a measure with no rows or columns, columns renamed in a layout of the
-// pivot's own, the columns and the PIVOT LAST quantity of a pivot whose rows the server groups, and the order of the
-// measures and the date-times in the rows, and of the months of a PIVOT ORDER
+// pivot's own, the columns and the PIVOT LAST quantity of a pivot whose rows the server groups, the order of the
+// measures and the date-times in the rows, and of the months of a PIVOT ORDER, and the width of a pivot with its settings
 public class UiPivotIT extends UiTest {
 
     private static final String RENDER_ERROR = "An error occurred rendering the PivotTable results.";
@@ -476,6 +476,43 @@ public class UiPivotIT extends UiTest {
                 + ".filter((state, i, states) => i === 0 || state !== states[i - 1]).join()");
         assertTrue("the states of the export button: " + states, states.matches("enabled(,disabled,enabled)+"));
         close(form);
+    }
+
+    // a pivot shown with its settings, the unused columns in the row above it, is as wide as its place, also once the window
+    // gets narrower: the width that row had when first drawn stayed set on it in pixels, the pivot could not get narrower
+    // than that, and its right edge was cut off under a horizontal scrollbar (#2094). The unused columns that no longer fit
+    // the row are scrolled to in it. In a place too narrow for the settings and the data the columns, and the data under
+    // them, keep the width of a field, and the pivot is scrolled
+    @Test
+    public void aPivotWithItsSettingsIsNoWiderThanItsPlace() throws Exception {
+        seed();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotSameCaption");
+        assertThat(cellOf(form.locator(".subtotalouterdiv"), "3")).hasCount(1);
+        Locator unused = form.locator(".pvtUnused.pvtHorizList");
+        assertThat(unused).isVisible();
+        assertFitsWidth(form);
+        page.setViewportSize(700, 800);
+        assertFitsWidth(form);
+
+        String lastShown = "unused => [...unused.querySelectorAll('li')].pop().getBoundingClientRect().right <= unused.getBoundingClientRect().right";
+        assertEquals("the last unused column fits the row", false, unused.evaluate(lastShown));
+        unused.hover();
+        page.mouse().wheel(1000, 0);
+        page.waitForFunction(lastShown, unused.elementHandle(), new Page.WaitForFunctionOptions().setTimeout(10_000));
+
+        page.setViewportSize(280, 800);
+        page.waitForFunction("place => place.clientWidth < place.querySelector('.pvtUi').offsetWidth"
+                        + " && place.querySelector('.pvtCols').clientWidth >= 100",
+                form.locator(".pvtUiWrapperDiv").elementHandle(), new Page.WaitForFunctionOptions().setTimeout(10_000));
+        page.setViewportSize(1280, 800);
+        close(form);
+    }
+
+    // retried, since the pivot follows a new size of the window a moment later
+    private void assertFitsWidth(Locator form) {
+        page.waitForFunction("place => place.clientWidth > 0 && place.clientWidth <= window.innerWidth"
+                        + " && place.querySelector('.pvtUi').offsetWidth === place.clientWidth",
+                form.locator(".pvtUiWrapperDiv").elementHandle(), new Page.WaitForFunctionOptions().setTimeout(10_000));
     }
 
     // a pivot switched on while the row change a click made is unanswered gets that answer before its own, and must
