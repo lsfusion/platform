@@ -685,20 +685,18 @@ public class ReportGenerator {
 
         if (fieldName != null) {
             toDelete.add(element);
-            if (hasColumns(fieldName, subreportID)) {
-                int newFieldsCount = getColumnsCount(fieldName, subreportID);
-                if(newFieldsCount > 0) { // optimization + otherwise where will be division by zero in makeElementPartition
-                    List<JRDesignElement> subFields = makeElementPartition(element, newFieldsCount, elementsInGroup);
-                    String oldStyleName = element.getStyle() == null ? null : element.getStyle().getName();
+            int newFieldsCount = getColumnsCount(fieldName, subreportID);
+            if(newFieldsCount > 0) { // optimization + otherwise where will be division by zero in makeElementPartition
+                List<JRDesignElement> subFields = makeElementPartition(element, newFieldsCount, elementsInGroup);
+                String oldStyleName = element.getStyle() == null ? null : element.getStyle().getName();
 
-                    for (int i = 0; i < newFieldsCount; i++) {
-                        transformElementExpressions(subFields.get(i), i, subreportID);
-                        if (oldStyleName != null && transformedStyleNames.contains(oldStyleName)) {
-                            subFields.get(i).setStyle(design.getStylesMap().get(oldStyleName + indexSuffix(i)));
-                        }
+                for (int i = 0; i < newFieldsCount; i++) {
+                    transformElementExpressions(subFields.get(i), i, subreportID);
+                    if (oldStyleName != null && transformedStyleNames.contains(oldStyleName)) {
+                        subFields.get(i).setStyle(design.getStylesMap().get(oldStyleName + indexSuffix(i)));
                     }
-                    toAdd.addAll(subFields);
                 }
+                toAdd.addAll(subFields);
             }
         }
 
