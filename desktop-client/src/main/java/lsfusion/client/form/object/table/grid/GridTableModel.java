@@ -2,11 +2,10 @@ package lsfusion.client.form.object.table.grid;
 
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
-import lsfusion.base.file.AppFileDataImage;
+import lsfusion.client.base.view.ClientImages;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.property.ClientPropertyDraw;
-import lsfusion.client.form.property.cell.classes.view.ImagePropertyRenderer;
 
 import javax.swing.table.AbstractTableModel;
 import java.awt.*;
@@ -71,7 +70,7 @@ public class GridTableModel extends AbstractTableModel {
                 foregroundColor[i][j] = foreground != null ? foreground : (Color) rowForeground;
 
                 if(imageValues != null)
-                    images[i][j] = ImagePropertyRenderer.convertValue((AppFileDataImage) imageValues.get(cellKey));
+                    images[i][j] = ClientImages.getComputedImage(imageValues.get(cellKey));
             }
         }
     }

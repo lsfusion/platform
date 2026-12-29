@@ -1,11 +1,14 @@
 package lsfusion.client.base.view;
 
+import lsfusion.base.file.AppFileDataImage;
 import lsfusion.base.file.RawFileData;
 import lsfusion.base.file.AppImage;
 import lsfusion.client.controller.MainController;
+import lsfusion.client.form.property.cell.classes.view.ImagePropertyRenderer;
 import lsfusion.interop.base.view.ColorTheme;
 
 import javax.swing.*;
+import java.awt.*;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
@@ -57,6 +60,15 @@ public class ClientImages {
             desktopClientImages.put(colorTheme, themeImageIcon);
         }
         return themeImageIcon;
+    }
+
+    // an image computed by a property: the server sends a file as AppFileDataImage, a string - as AppImage (see FormChanges.convertFileValue)
+    public static Image getComputedImage(Object value) {
+        if (value instanceof AppFileDataImage)
+            return ImagePropertyRenderer.convertValue((AppFileDataImage) value);
+
+        ImageIcon icon = getImage((AppImage) value);
+        return icon != null ? icon.getImage() : null;
     }
 
     private static ImageIcon UNKNOWN;

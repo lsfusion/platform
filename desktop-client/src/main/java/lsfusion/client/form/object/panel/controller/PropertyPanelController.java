@@ -1,8 +1,8 @@
 package lsfusion.client.form.object.panel.controller;
 
 import lsfusion.base.Pair;
-import lsfusion.base.file.AppFileDataImage;
 import lsfusion.client.base.focus.FocusComponentProvider;
+import lsfusion.client.base.view.ClientImages;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.design.view.ClientFormLayout;
 import lsfusion.client.form.design.view.FlexPanel;
@@ -10,7 +10,6 @@ import lsfusion.client.form.design.view.flex.CaptionContainerHolder;
 import lsfusion.client.form.design.view.flex.LinearCaptionContainer;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.property.ClientPropertyDraw;
-import lsfusion.client.form.property.cell.classes.view.ImagePropertyRenderer;
 import lsfusion.client.form.property.panel.view.PanelView;
 import lsfusion.interop.base.view.FlexAlignment;
 
@@ -253,9 +252,9 @@ public class PropertyPanelController {
         view.setForegroundColor(foreground == null ? property.foreground : foreground);
 
         if(imageValues != null) {
-            AppFileDataImage image = (AppFileDataImage) imageValues.get(columnKey);
+            Image image = ClientImages.getComputedImage(imageValues.get(columnKey));
             if(image != null)
-                view.setImage(ImagePropertyRenderer.convertValue(image));
+                view.setImage(image);
         }
 
         if (captions != null) {

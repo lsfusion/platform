@@ -3,6 +3,7 @@ package lsfusion.client.form.object.table.tree;
 import lsfusion.base.BaseUtils;
 import lsfusion.base.col.heavy.OrderedMap;
 import lsfusion.client.ClientResourceBundle;
+import lsfusion.client.base.view.ClientImages;
 import lsfusion.client.form.controller.ClientFormController;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientGroupObjectValue;
@@ -32,7 +33,7 @@ public class GroupTreeTableModel extends DefaultTreeTableModel {
     private Map<ClientGroupObjectValue, Object> rowForeground = new HashMap<>();
     private Map<ClientPropertyDraw, Map<ClientGroupObjectValue, Object>> cellBackgroundValues = new HashMap<>();
     private Map<ClientPropertyDraw, Map<ClientGroupObjectValue, Object>> cellForegroundValues = new HashMap<>();
-    private Map<ClientPropertyDraw, Map<ClientGroupObjectValue, Object>> imageValues = new HashMap<>();
+    private Map<ClientPropertyDraw, Map<ClientGroupObjectValue, Image>> images = new HashMap<>();
 
     private final boolean plainTreeMode;
     private final String hierarchicalCaption;
@@ -124,13 +125,8 @@ public class GroupTreeTableModel extends DefaultTreeTableModel {
         if (column > 0 && node instanceof TreeGroupNode) {
             ClientPropertyDraw property = getProperty(node, column);
             if (property != null) {
-                ClientGroupObjectValue key = ((TreeGroupNode) node).key;
-                Image image = null;
-                Map<ClientGroupObjectValue, Object> imageValues = this.imageValues.get(property);
-                if (imageValues != null) {
-                    image = (Image) imageValues.get(key);
-                }
-                return image;
+                Map<ClientGroupObjectValue, Image> propertyImages = images.get(property);
+                return propertyImages != null ? propertyImages.get(((TreeGroupNode) node).key) : null;
             }
         }
         return null;
@@ -344,7 +340,10 @@ public class GroupTreeTableModel extends DefaultTreeTableModel {
     }
 
     public void updateImageValues(ClientPropertyDraw property, Map<ClientGroupObjectValue, Object> imageValues) {
-        BaseUtils.putUpdate(this.imageValues, property, imageValues, false);
+        Map<ClientGroupObjectValue, Image> propertyImages = new HashMap<>(); // read here and not in getImage, which is called for every paint
+        for (Map.Entry<ClientGroupObjectValue, Object> imageValue : imageValues.entrySet())
+            propertyImages.put(imageValue.getKey(), ClientImages.getComputedImage(imageValue.getValue()));
+        images.put(property, propertyImages);
     }
 
     public void updateRowBackgroundValues(Map<ClientGroupObjectValue, Object> rowBackground) {

@@ -3,11 +3,13 @@ package lsfusion.client.form.object.table.tree;
 import lsfusion.client.form.object.ClientGroupObject;
 import lsfusion.client.form.object.ClientGroupObjectValue;
 import lsfusion.client.form.object.ClientObject;
+import lsfusion.client.form.property.ClientPropertyDraw;
 import org.jdesktop.swingx.treetable.MutableTreeTableNode;
 import org.junit.Test;
 
 import java.util.*;
 
+import static lsfusion.client.base.view.ClientImagesTest.*;
 import static org.junit.Assert.assertEquals;
 
 // The desktop's tree model, as far as its nodes go: the server sends a tree level's rows only when they change, so a node
@@ -86,5 +88,19 @@ public class GroupTreeTableModelTest {
         keys(cat, Arrays.asList(c1, c2, c3, c4), Arrays.asList(top, top, c2, c3)); // 3 moves under 2
         assertEquals(Arrays.asList(c3, i27), children(node(cat, c2)));
         assertEquals(Arrays.asList(c4, i38), children(node(cat, c3)));
+    }
+
+    // the image computed for a cell of a node, of either kind the server sends it as (as GridTableModelTest)
+    @Test
+    public void aCellOfANodeDrawsAnImageOfEitherKind() {
+        ClientPropertyDraw property = new ClientPropertyDraw();
+        model.groupPropsMap.put(cat, Collections.singletonList(property));
+        keys(cat, c1, c2);
+        Map<ClientGroupObjectValue, Object> images = new HashMap<>();
+        images.put(c1, file(3));
+        images.put(c2, image(5));
+        model.updateImageValues(property, images);
+        assertEquals(3, model.getImage(node(cat, c1), 1).getWidth(null));
+        assertEquals(5, model.getImage(node(cat, c2), 1).getWidth(null));
     }
 }
