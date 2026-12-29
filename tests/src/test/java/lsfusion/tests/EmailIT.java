@@ -61,6 +61,14 @@ public class EmailIT {
         Assert.assertTrue(mail, mail.contains("[attachment3.json {\"content\":\"third list\"}]"));
     }
 
+    // the connection to the mail server stayed open after each mail
+    @Test
+    public void theConnectionIsClosedAfterAMail() throws Exception {
+        call("emlToOfRequest&to=closed@example.com&subject=closed");
+        mails.take("closed@example.com");
+        mails.awaitQuit("closed@example.com");
+    }
+
     private static void call(String action) throws Exception {
         HttpResponse<String> response = TestServer.post(DefaultApiIT.httpPort, "/exec?action=HttpEmail." + action, "", "text/plain");
         Assert.assertEquals(action + ": " + response.body(), 200, response.statusCode());

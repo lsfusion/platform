@@ -31,6 +31,8 @@ class MailServer implements AutoCloseable {
     // by freePorts : not a port a server of the other fork is about to take
     private final ServerSocket socket = new ServerSocket(TestServer.freePorts(1)[0]);
     private final Map<String, BlockingQueue<String>> mails = new ConcurrentHashMap<>();
+    // the recipients of the mails whose connection the sender has ended
+    private final BlockingQueue<String> quits = new LinkedBlockingQueue<>();
 
     MailServer() throws IOException {
         Thread thread = new Thread(this::serve, "test mail server");
@@ -52,11 +54,20 @@ class MailServer implements AutoCloseable {
         return queue(recipient).poll(millis, TimeUnit.MILLISECONDS);
     }
 
+    // for the tests that send a mail each and wait for it, so what was ended before it is of no more interest
+    void awaitQuit(String recipient) throws InterruptedException {
+        String quit;
+        do {
+            quit = quits.poll(10, TimeUnit.SECONDS);
+            Assert.assertNotNull("the connection of the mail to " + recipient + " was not ended", quit);
+        } while (!quit.equalsIgnoreCase(recipient));
+    }
+
     private BlockingQueue<String> queue(String recipient) {
         return mails.computeIfAbsent(recipient.toLowerCase(Locale.ROOT), r -> new LinkedBlockingQueue<>());
     }
 
-    // a connection each in a thread of its own : the server's mail sender leaves its connection open after a mail
+    // a connection each in a thread of its own : a mail sent while another is on its way does not wait for it
     private void serve() {
         while (!socket.isClosed()) {
             try {
@@ -83,6 +94,7 @@ class MailServer implements AutoCloseable {
         Writer out = new OutputStreamWriter(client.getOutputStream(), StandardCharsets.ISO_8859_1);
         reply(out, "220 test");
         List<String> recipients = new ArrayList<>();
+        List<String> mailed = new ArrayList<>();
         String line;
         while ((line = in.readLine()) != null) {
             String command = line.toUpperCase(Locale.ROOT);
@@ -102,10 +114,12 @@ class MailServer implements AutoCloseable {
                 }
                 for (String recipient : recipients)
                     queue(recipient).add(text);
+                mailed.addAll(recipients);
                 recipients.clear();
                 reply(out, "250 ok");
             } else if (command.equals("QUIT")) {
                 reply(out, "221 bye");
+                quits.addAll(mailed);
                 return;
             } else
                 reply(out, "250 ok");

@@ -156,11 +156,19 @@ public class EmailSender {
                                     String user, String password) throws MessagingException {
         Integer port = parsePort(smtpPort);
         Transport transport = message.getSession().getTransport(protocol);
-        if(port == null)
-            transport.connect(smtpHost, user, password);
-        else
-            transport.connect(smtpHost, port, user, password);
-        transport.sendMessage(message, message.getAllRecipients());
+        try {
+            if(port == null)
+                transport.connect(smtpHost, user, password);
+            else
+                transport.connect(smtpHost, port, user, password);
+            transport.sendMessage(message, message.getAllRecipients());
+        } finally {
+            try {
+                transport.close();
+            } catch (MessagingException e) { // the message is sent (or has failed with its own error) by now : thrown, this one would send it again
+                logger.info("Failed to close the connection to the mail server : " + e.getMessage());
+            }
+        }
     }
 
     private static void checkNoAddressTo(Address[] addressesTo, String messageInfo) {
