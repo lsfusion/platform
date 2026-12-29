@@ -188,6 +188,14 @@ public class ExternalApiAccessIT {
         Assert.assertEquals("7", response.body());
     }
 
+    // the JNLP file holds the address it is asked by : generateJnlp called by another action, a script here, sees it too
+    @Test
+    public void aGenerateJnlpInsideAScriptSeesTheRequest() throws Exception {
+        HttpResponse<String> jnlp = postAsAdmin("/eval/action?eaaAsked=byScript", "generateJnlp('700m', NULL);");
+        Assert.assertEquals(jnlp.body(), 200, jnlp.statusCode());
+        Assert.assertTrue(jnlp.body(), jnlp.body().contains("href=\"action?eaaAsked=byScript\""));
+    }
+
     // a code of every kind is saved only by a call that may evaluate a script : an authenticated one, not one with no login
     @Test
     public void writingCustomizationCodeRequiresTheRightToEvaluate() throws Exception {
