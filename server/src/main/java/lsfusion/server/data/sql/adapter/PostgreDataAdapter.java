@@ -343,7 +343,10 @@ public class PostgreDataAdapter extends DataAdapter {
         commandLine.addArgument(dbName);
         Executor executor = new DefaultExecutor();
         try {
-            executor.execute(commandLine);
+            Map<String, String> env = new HashMap<>(System.getenv());
+            env.put("PGPASSWORD", password);
+
+            executor.execute(commandLine, env);
         } catch (IOException e) {
             logger.error("Error while creating temp database : " + commandLine);
             throw e;
