@@ -242,7 +242,9 @@ public class SendEmailAction extends SystemAction {
         }
 
         for (int i = 0; i < attachFileProps.size(); i++) {
-            attachments.addAll(getAttachFiles(context, attachFileProps.get(i), attachFileNameProps.get(i), attachmentCount));
+            List<EmailSender.AttachmentFile> listAttachments = getAttachFiles(context, attachFileProps.get(i), attachFileNameProps.get(i), attachmentCount);
+            attachmentCount += listAttachments.size();
+            attachments.addAll(listAttachments);
         }
 
         for (PropertyInterfaceImplement inlineFile : this.inlineFiles) {
@@ -269,7 +271,7 @@ public class SendEmailAction extends SystemAction {
             attachmentCount++;
             ObjectValue fileObject = result.getValue(i).get("file");
             if (fileObject instanceof DataObject) {
-                String name = nvl((String) result.getValue(i).get("fileName").getValue(), "attachment" + attachmentCount);
+                String name = nvl(attachFileNameLP != null ? (String) result.getValue(i).get("fileName").getValue() : null, "attachment" + attachmentCount);
                 attachments.add(getAttachFile(fileObject, name));
             }
         }

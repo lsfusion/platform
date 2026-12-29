@@ -51,6 +51,16 @@ public class EmailIT {
         mails.take("ordered@example.com");
     }
 
+    // a list of files with no NAME was not attached, and the names of the next one were taken for its own
+    @Test
+    public void aListOfFilesIsAttachedWithoutNames() throws Exception {
+        call("emlLists");
+        String mail = mails.take("lists@example.com");
+        Assert.assertTrue(mail, mail.contains("[attachment1.json {\"content\":\"first list\"}]"));
+        Assert.assertTrue(mail, mail.contains("[secondName.json {\"content\":\"second list\"}]"));
+        Assert.assertTrue(mail, mail.contains("[attachment3.json {\"content\":\"third list\"}]"));
+    }
+
     private static void call(String action) throws Exception {
         HttpResponse<String> response = TestServer.post(DefaultApiIT.httpPort, "/exec?action=HttpEmail." + action, "", "text/plain");
         Assert.assertEquals(action + ": " + response.body(), 200, response.statusCode());

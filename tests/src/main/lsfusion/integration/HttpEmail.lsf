@@ -42,6 +42,22 @@ emlLocals () {
     }
 } @@noauth;
 
+emlLists () {
+    LOCAL first = FILE (INTEGER);
+    LOCAL second = FILE (INTEGER);
+    LOCAL third = FILE (INTEGER);
+    LOCAL names = STRING[50] (INTEGER);
+    EXPORT JSON FROM content = 'first list';
+    first(1) <- exportFile();
+    EXPORT JSON FROM content = 'second list';
+    second(1) <- exportFile();
+    names(1) <- 'secondName';
+    EXPORT JSON FROM content = 'third list';
+    third(1) <- exportFile();
+
+    EMAIL FROM 'eml@example.com' SUBJECT 'lists' TO 'lists@example.com' ATTACH LIST first ATTACH LIST second NAME names ATTACH LIST third;
+} @@noauth;
+
 // the event that sends the mail goes before the one that writes the address it is sent to by all but what it reads : by
 // its name, which is what the events are sorted by first, and by its place
 CLASS EmlOrder;

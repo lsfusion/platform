@@ -4346,7 +4346,8 @@ emailActionDefinitionBody[List<TypedParameter> context, ActionStatementContext a
                 ('LIST'
                 attachFileProp = propertyUsage { attachFileProps.add($attachFileProp.propUsage); }
                 { NamedPropertyUsage attachFileNamesProp = null; }
-                ('NAME' attachFileNameProp = propertyUsage { attachFileNameProps.add($attachFileNameProp.propUsage); })?)
+                ('NAME' attachFileNameProp = propertyUsage { attachFileNamesProp = $attachFileNameProp.propUsage; })?
+                { attachFileNameProps.add(attachFileNamesProp); })
             )
 		)*
 		(sync = syncTypeLiteral{ syncType = $sync.val; })?
