@@ -507,8 +507,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     public Map<FormEvent, AsyncEventExec> getAsyncExecMap(FormInstanceContext context) {
         Map<FormEvent, AsyncEventExec> asyncExecMap = new HashMap<>();
 
-        for(EventAction eventAction : eventActions.getListIt()) {
-            FormServerEvent formEvent = eventAction.event;
+        for(FormServerEvent formEvent : getGroupEventActionsList().keyIt()) {
             FormEvent formClientEvent = FormServerEvent.getEventObject(formEvent);
             if(formClientEvent != null) {
                 AsyncEventExec asyncEventExec = getAsyncEventExec(formEvent, context);
