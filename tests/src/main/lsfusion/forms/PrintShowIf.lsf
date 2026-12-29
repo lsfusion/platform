@@ -11,6 +11,7 @@ psiName = DATA LOCAL STRING[20] (PsiItem);
 psiView = DATA LOCAL STRING[20] (PsiView);
 psiViewItem = DATA LOCAL PsiItem (PsiView);
 psiHidden = DATA LOCAL BOOLEAN ();
+psiHiddenView = DATA LOCAL BOOLEAN (PsiView);
 
 psiFile = DATA LOCAL FILE ();
 
@@ -32,7 +33,7 @@ psiSeedViews () {
 // for was hidden for all of them
 FORM psiOwnViews 'Own views'
     OBJECTS i = PsiItem, v = PsiView
-    PROPERTIES name 'Name' = psiName(i), note = psiName(i) + ' ' + psiView(v) COLUMNS (v) SHOWIF NOT psiHidden(), last 'Last' = psiName(i)
+    PROPERTIES name 'Name' = psiName(i), note = psiName(i) + ' ' + psiView(v) COLUMNS (v) SHOWIF NOT psiHiddenView(v), last 'Last' = psiName(i)
     FILTERS psiName(i), psiViewItem(v) = i
     ORDERS name
 ;
@@ -43,7 +44,12 @@ testPsiOwnColumns 'A column the first row does not have is exported by its own S
     readExcel(psiFile());
     assertEquals(psiRow(2), '0 cube | 1 cube front | 2 cube side | 3 cube', 'the second item is exported as ' + psiRow(2));
 
-    psiHidden() <- TRUE;
+    psiHiddenView(PsiView v) <- TRUE WHERE psiView(v) = 'side';
+    PRINT psiOwnViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertEquals(psiRow(2), '0 cube | 1 cube front | 2 cube', 'the second item is exported with one column shown as ' + psiRow(2));
+
+    psiHiddenView(PsiView v) <- TRUE WHERE psiView(v);
     PRINT psiOwnViews XLSX TO psiFile;
     readExcel(psiFile());
     assertEquals(psiRow(2), '0 cube | 1 cube', 'the second item is exported with nothing shown in columns as ' + psiRow(2));
