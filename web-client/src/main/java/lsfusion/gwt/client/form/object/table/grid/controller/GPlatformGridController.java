@@ -331,11 +331,12 @@ public final class GPlatformGridController extends GPlatformTableController<GGri
         general.add(getGeneralGridPreferences());
     }
 
+    // the moves waiting stay waiting: the pivot sends its groups each time it has drawn new data too (GPivot.onRefresh)
     public void changeGroups(List<GPropertyDraw> properties, List<GGroupObjectValue> columnKeys, int aggrProps, boolean restoreUpdateMode, GPropertyGroupType aggrType) {
-        formController.changeMode(groupObject, true, properties, columnKeys, aggrProps, aggrType, null, false, restoreUpdateMode ? (formController.isManualUpdate(groupObject) ? GUpdateMode.MANUAL : GUpdateMode.AUTO) : null, GListViewType.PIVOT);
+        formController.changeMode(groupObject, true, properties, columnKeys, aggrProps, aggrType, null, false, restoreUpdateMode ? (formController.isManualUpdate(groupObject) ? GUpdateMode.MANUAL : GUpdateMode.AUTO) : null, GListViewType.PIVOT, false);
     }
     public void changePageSize(int pageSize) {
-        formController.changeMode(groupObject, false, null, null, 0, null, pageSize, false, null, null);
+        formController.changeMode(groupObject, false, null, null, 0, null, pageSize, false, null, null, true);
     }
 
     public void changeSettings() {

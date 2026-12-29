@@ -145,6 +145,7 @@ import lsfusion.gwt.client.form.filter.user.view.GFilterOptionSelector;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
 import lsfusion.gwt.client.form.object.GGroupObjectValueBuilder;
+import lsfusion.gwt.client.form.object.table.grid.controller.GPlatformGridController;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.GObject;
@@ -6325,7 +6326,8 @@ public class GFormControllerTest extends GWTTestCase {
             chooseColumn(grid(), grid().getGridColumnIndex(property(name), GGroupObjectValue.EMPTY), FocusUtils.Reason.MOUSENAVIGATE,
                     Document.get().createClickEvent(0, 0, 0, 0, 0, false, false, true, false));
         }
-        // columns hidden by their SHOWIFs, in one answer of the server's
+        // columns hidden by their SHOWIFs, in one answer of the server's - to none of the form's own requests, those of
+        // the moves before it still to be answered
         void hide(String... names) {
             showIf(null, names);
         }
@@ -6350,7 +6352,7 @@ public class GFormControllerTest extends GWTTestCase {
                 showIf.put(GGroupObjectValue.EMPTY, PValue.getPValue(shown));
                 changes.properties.put(property(name).showIfReader, showIf);
             }
-            controller.applyRemoteChanges(changes, 2);
+            controller.applyRemoteChanges(changes, -1);
         }
         // its requests, taken by a server of its own - those answered (selectedOnServer)
         int answered;
@@ -8484,11 +8486,16 @@ public class GFormControllerTest extends GWTTestCase {
     // given, on the first, the first grid's column selected - not on the page, its requests sent through a dispatch of
     // its own
     private static GFormController platformGrids(int rows, int... ids) {
+        return platformGrids(form -> { }, rows, ids);
+    }
+    // ... with the rest of its design
+    private static GFormController platformGrids(Consumer<GForm> design, int rows, int... ids) {
         GForm form = form("platformGrids");
         for (int id : ids) {
             GPropertyDraw name = column(form, id + 5, "name" + id, platformGrid(form, id, "g" + id));
             name.cellType = name.valueType; // its cells are drawn
         }
+        design.accept(form);
         form.firstActions = GFormChangesTest.firstActions(GFormChangesTest.noChanges());
         GFormController controller = controllerApart(form);
         GFormChanges shown = new GFormChanges(); // the rows of each, the first current
@@ -8819,7 +8826,7 @@ public class GFormControllerTest extends GWTTestCase {
     }
 
     // an action of a property of one grid while a move in another grid still waits: the move goes first - the action's
-    // key takes that grid's current object, and so does what the server does on it (GFormController.getFullCurrentKey)
+    // key takes that grid's current object, and so does what the server does on it (GFormController.asyncDispatch)
     public void testAnActionSendsTheMovesOfOtherGroupsFirst() {
         GFormController controller = platformGrids(2, 60, 70);
         GGroupObject a = controller.getForm().groupObjects.get(0);
@@ -8834,7 +8841,7 @@ public class GFormControllerTest extends GWTTestCase {
     }
 
     // a scroll to the last row (Ctrl+End) while a move still waits: the move goes first, so the scroll goes from its row
-    // (GFormController.scrollToEnd)
+    // (GFormController.syncDispatch)
     public void testAScrollToTheEndSendsTheMoveWaitingFirst() {
         GFormController controller = platformGrids(3, 90);
         GGroupObject group = controller.getForm().groupObjects.get(0);
@@ -8846,6 +8853,112 @@ public class GFormControllerTest extends GWTTestCase {
         } finally {
             dispatcher(controller).getBusyDialogDisplayer().stop(true); // the scroll's blocking panel, no answer coming
             DeferredRunner.get().commitDelayedGroupObjectChange(group);
+        }
+    }
+
+    // a request of any kind sends every group's move still waiting first, of the group it is about and of another
+    // (GFormController.asyncDispatch), in the order they were made: the copy of the cells selected, a count, the focus
+    // of the active column lost, a node opened, a paste over the cells. What the client sends by itself - the changes the
+    // server has asked for, a page size, a pivot's groups - leaves them waiting
+    public void testEveryRequestSendsTheMovesWaitingFirst() {
+        GFormController controller = platformGrids(7, 60, 70);
+        GGroupObject a = controller.getForm().groupObjects.get(0), b = controller.getForm().groupObjects.get(1);
+        GPropertyDraw nameB = controller.getForm().propertyDraws.get(1);
+        nameB.hasActiveProperty = true;
+        ArrayList<GPropertyDraw> columns = new ArrayList<>(Arrays.asList(nameB));
+        ArrayList<GGroupObjectValue> keys = new ArrayList<>(Arrays.asList(GGroupObjectValue.EMPTY));
+        Runnable[] requests = {
+                () -> controller.copyExternalTable(columns, keys, table -> { }, error -> { }),
+                () -> controller.getStatistics("test", b, GStatisticsType.COUNT, null, null, null),
+                () -> controller.updatePropertyActive(nameB, GGroupObjectValue.EMPTY, false, null),
+                () -> controller.expandGroupObject(b, new GGroupObjectValue(70, 1), true),
+                () -> controller.pasteExternalTable(columns, keys, Arrays.asList(Arrays.asList("1")), Arrays.asList(Arrays.asList((String) null)), false)
+        };
+        try {
+            for (int i = 0; i < requests.length; i++) {
+                moveTo(platformGridView(controller, b), i + 1, FocusUtils.Reason.KEYMOVENAVIGATE, null); // down in both
+                moveTo(platformGridView(controller, a), i + 1, FocusUtils.Reason.KEYMOVENAVIGATE, null);
+                long next = nextRequestIndex(controller);
+                requests[i].run();
+                assertEquals("request " + i, next, (long) sentAt(controller, b));
+                assertEquals("request " + i, next + 1, (long) sentAt(controller, a));
+                assertEquals("request " + i, next + 3, nextRequestIndex(controller)); // ... and itself, the last
+            }
+            moveTo(platformGridView(controller, a), requests.length + 1, FocusUtils.Reason.KEYMOVENAVIGATE, null);
+            long next = nextRequestIndex(controller);
+            controller.getRemoteChanges(false);
+            controller.getRemoteChanges(true);
+            changePageSize(controller, b, 10);
+            ((GPlatformGridController) tableController(controller, b.grid)).changeGroups(new ArrayList<>(), new ArrayList<>(), 0, false, null);
+            assertEquals(next + 4, nextRequestIndex(controller)); // all sent, and nothing with them
+            assertEquals(Long.MAX_VALUE, (long) sentAt(controller, a));
+        } finally {
+            dispatcher(controller).getBusyDialogDisplayer().stop(true); // the paste's blocking panel, no answer coming
+            DeferredRunner.get().commitDelayedGroupObjectChange(a);
+            DeferredRunner.get().commitDelayedGroupObjectChange(b);
+        }
+    }
+
+    private static native void changePageSize(GFormController controller, GGroupObject group, int pageSize) /*-{
+        controller.@GFormController::changePageSize(*)(group, pageSize);
+    }-*/;
+    // ... as does what it tells of the active tab and the active column an answer hides, the tab and the column active in
+    // their place: a move waiting is answered after it, and the tab that answer activates (ACTIVATE TAB) stays
+    public void testATabTheNextMoveActivatesStaysWhereTheAnswerBeforeHidTheActiveOne() {
+        GFormController controller = platformGrids(f -> {
+            GContainer tabbed = container(10, "tabs", f.mainContainer);
+            tabbed.tabbed = true;
+            for (int i = 1; i <= 3; i++) // a grid in each tab
+                container(10 + i, "tab" + i, tabbed).add(f.groupObjects.get(i).grid);
+            f.propertyDraws.get(0).hasActiveProperty = true;
+        }, 3, 60, 70, 80, 90);
+        GForm form = controller.getForm();
+        GGroupObject rows = form.groupObjects.get(0);
+        List<GComponent> tabs = ((GContainer) form.mainContainer.children.get(1)).children;
+        controller.updatePropertyActive(form.propertyDraws.get(0), GGroupObjectValue.EMPTY, true, null);
+        GFormChanges hidden = new GFormChanges(); // the active column, and the only one in the first tab
+        hidden.dropProperties.addAll(form.propertyDraws.subList(0, 2));
+        GFormChanges activated = new GFormChanges();
+        activated.activateTabs.add(tabs.get(2));
+        try {
+            moveTo(platformGridView(controller, rows), 1, FocusUtils.Reason.KEYMOVENAVIGATE, null);
+            long next = nextRequestIndex(controller);
+            controller.applyRemoteChanges(hidden, -1);
+            assertEquals(next + 2, nextRequestIndex(controller)); // the column and the tab, and nothing with them
+            assertEquals(tabs.get(1), controller.getTabbedView(tabs.get(1)).getSelectedTab());
+            assertEquals(Long.MAX_VALUE, (long) sentAt(controller, rows));
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(rows);
+        }
+        controller.applyRemoteChanges(activated, (int) (long) sentAt(controller, rows)); // the answer to the move
+        assertEquals(tabs.get(2), controller.getTabbedView(tabs.get(2)).getSelectedTab());
+    }
+    // a click on a cell of another row and another column tells the server the row, then the active property
+    public void testAClickOnACellSendsItsRowBeforeItsColumn() {
+        ColumnsForm columns = new ColumnsForm("qty", "total");
+        columns.property("total").hasActiveProperty = true;
+        columns.choose("qty");
+        server = columns.requests();
+        columns.grid().changeSelectedCell(1, columns.grid().getGridColumnIndex(columns.property("total"), GGroupObjectValue.EMPTY), FocusUtils.Reason.MOUSENAVIGATE, null);
+        assertEquals(2, server.actions.size());
+        assertTrue(server.actions.get(0) instanceof ChangeGroupObject);
+        assertTrue(server.actions.get(1) instanceof ChangePropertyActive);
+    }
+    // a move in another selection mode sends the move before it with those waiting of other groups, in their order
+    public void testAMoveInAnotherSelectionModeSendsTheMovesWaitingInTheirOrder() {
+        GFormController controller = platformGrids(3, 60, 70);
+        GGroupObject a = controller.getForm().groupObjects.get(0), b = controller.getForm().groupObjects.get(1);
+        try {
+            moveTo(platformGridView(controller, a), 1, FocusUtils.Reason.KEYMOVENAVIGATE, null);
+            moveTo(platformGridView(controller, b), 1, FocusUtils.Reason.KEYMOVENAVIGATE, null);
+            long next = nextRequestIndex(controller);
+            moveTo(platformGridView(controller, b), 2, FocusUtils.Reason.KEYMOVENAVIGATE, Document.get().createKeyDownEvent(false, false, true, false, 40)); // shift+down
+            assertEquals(next, (long) sentAt(controller, a));
+            assertEquals(next + 2, nextRequestIndex(controller));
+            assertEquals(Long.MAX_VALUE, (long) sentAt(controller, b)); // ... itself waiting
+        } finally {
+            DeferredRunner.get().commitDelayedGroupObjectChange(a);
+            DeferredRunner.get().commitDelayedGroupObjectChange(b);
         }
     }
 

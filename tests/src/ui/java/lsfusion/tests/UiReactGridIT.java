@@ -234,4 +234,37 @@ public class UiReactGridIT extends UiTest {
                 + " rows now that the user can move to - one grouped in columns named by {property, column}, with a column drawn now",
                 table.syncRefusal("form.changeColumn('i', 'nope')"));
     }
+
+    // a paste made at once after a move of the platform's table, which is sent 50 ms later, goes into the row moved to:
+    // the paste sends the move first - without it the server pasted into the row it still had as current. Both are made
+    // in one task of the page, so that the move's timer cannot fire between them
+    @Test
+    public void aPasteAtOnceAfterAMoveGoesIntoTheRowMovedTo() throws Exception {
+        exec("UiReactGrid.uiRgSeed", "3");
+        Locator form = open(FOLDER, "UiReactGrid.uiRgTable");
+        View table = view("window.uiRgTableView", "const form = controller && controller.form;");
+        table.waitFor("data.selectedCount.value === 1");
+        click(cell(form, "number", "1")); // the current row already: the keyboard goes into the table, no move is made
+        table.answer("form.changeColumn('i', 'qty')");
+        table.answer("(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+                + " {key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, which: 40, bubbles: true, cancelable: true}));"
+                + " return form.paste('i', '70'); })()");
+        assertThat(row(form, "number", "2")).hasClass(Pattern.compile("table-active"));
+        assertThat(form.locator(cellSelector("qty"))).hasText(new String[] {"1", "70", "3"});
+    }
+
+    // ... and a copy made at once after a range of rows is run on copies the range as it is now, the row it has just
+    // taken in too: without the move sent first the server copied the rows it still had as selected, none here
+    @Test
+    public void aCopyAtOnceAfterASelectionCopiesIt() throws Exception {
+        exec("UiReactGrid.uiRgSeed", "3");
+        Locator form = open(FOLDER, "UiReactGrid.uiRgTable");
+        View table = view("window.uiRgTableView", "const form = controller && controller.form;");
+        table.waitFor("data.selectedCount.value === 1");
+        click(cell(form, "number", "1"));
+        table.answer("form.changeColumn('i', 'qty')");
+        assertEquals("1\n2", table.answer("(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+                + " {key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, which: 40, shiftKey: true, bubbles: true, cancelable: true}));"
+                + " return form.copy('i'); })()"));
+    }
 }

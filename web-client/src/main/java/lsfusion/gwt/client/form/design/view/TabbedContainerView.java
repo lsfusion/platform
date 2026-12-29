@@ -32,7 +32,7 @@ public class TabbedContainerView extends GAbstractContainerView {
 
         panel = new FlexTabbedPanel(null, vertical, false);
 
-        panel.setSelectionHandler(index -> onTabSelected(index, true));
+        panel.setSelectionHandler(index -> onTabSelected(index, true, true));
     }
 
     @Override
@@ -79,7 +79,7 @@ public class TabbedContainerView extends GAbstractContainerView {
             if (index >= 0)
                 panel.selectTab(index);
             else
-                onTabSelected(panel.getSelectedTab(), false);
+                onTabSelected(panel.getSelectedTab(), false, false);
         }
     }
 
@@ -88,17 +88,26 @@ public class TabbedContainerView extends GAbstractContainerView {
     public void activateLastTab() {
         int index = visibleChildren.size() - 1;
         if(index >= 0)
-            panel.selectTab(index);
+            selectOwnTab(index);
+    }
+
+    // a tab the client selects by itself, on an answer that hides the one selected or closes its form: sent before the
+    // moves waiting, which may have another tab activated, and so before the panel selects it - its own selection then
+    // sends nothing, and the layout goes after it
+    private void selectOwnTab(int index) {
+        onTabSelected(index, true, false);
+        panel.selectTab(index);
     }
 
     // the tab selected, the server's from now on, sent unless it is the server's already: with its TAB event, but where
-    // the client keeps it shown in place of the server's tab (activateServerTab)
-    protected void onTabSelected(int selectedIndex, boolean event) {
+    // the client keeps it shown in place of the server's tab (activateServerTab), and after the moves waiting
+    // (GFormController.asyncDispatch), but where the client itself selects it
+    protected void onTabSelected(int selectedIndex, boolean event, boolean commitDelayed) {
         if (selectedIndex >= 0) {
             GComponent selectedChild = visibleChildren.get(selectedIndex);
             if (currentChild != selectedChild && !(selectedChild instanceof GFormComponent)) {
                 currentChild = selectedChild;
-                formController.setTabActive(container, selectedChild, event);
+                formController.setTabActive(container, selectedChild, event, commitDelayed);
             }
         }
     }
@@ -158,7 +167,7 @@ public class TabbedContainerView extends GAbstractContainerView {
     private void ensureTabSelection() {
         if (panel.getSelectedTab() == -1 && panel.getTabCount() != 0) {
             int index = visibleChildren.indexOf(currentChild);
-            panel.selectTab(index >= 0 ? index : 0);
+            selectOwnTab(index >= 0 ? index : 0);
         }
     }
 

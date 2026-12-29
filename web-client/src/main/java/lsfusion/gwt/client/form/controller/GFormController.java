@@ -697,7 +697,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             run.run();
             return batchPromise.promise;
         }
-        // a selection the platform's grid still holds back goes first, in a request of its own, as every edit sends it
+        // a selection the platform's grid still holds back goes first, in a request of its own, as every request sends it
         // first - a part of the batch that fails does not take it along
         commitDelayedGroupObjectChanges();
         long requestIndex = dispatcher.startBatch();
@@ -776,7 +776,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // the columns selected change, and the form follows any of it (updatePropertyActive)
     @Override
     public JavaScriptObject changeActiveProperty(GGroupObject group, GPropertyDraw property, ArrayList<GGridTable.ColumnSelection> selection) {
-        return requestPromise(call -> updatePropertyActive(property, GGroupObjectValue.EMPTY, true, selection, call));
+        return requestPromise(call -> updatePropertyActive(property, GGroupObjectValue.EMPTY, true, selection, call, true));
     }
     // ... and a tree group member's expand / collapse / toggle, once it has read the node and decided
     // (TreeRowsPart): the platform's own request, which takes the state asked for - and the group's controller
@@ -1415,8 +1415,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         getRemoteChanges(false);
     }
 
+    // the moves waiting stay waiting, to be merged: the server has it asked in its answers - of a LOCALASYNC form, those
+    // to the moves that change its data among them -, for the changes made already
     public void getRemoteChanges(boolean forceLocalEvents) {
-        asyncResponseDispatch(new GetRemoteChanges(forceLocalEvents));
+        asyncResponseDispatch(new GetRemoteChanges(forceLocalEvents), false);
     }
 
     private boolean formActive = true;
@@ -2070,11 +2072,12 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     private final NativeLinkedSIDMap<GGroupObject, GChangeSelection> delayedChangeSelections = new NativeLinkedSIDMap<>();
 
     // a current object chosen - a move in the platform's grid or tree, a column of a property in columns -, sent 50 ms
-    // later, the last of a group's moves made by then (a move in another selection mode sends the one before it at once)
+    // later, the last of a group's moves made by then (a move in another selection mode sends the one before it at once,
+    // and what waits with it)
     public void changeGroupObjectLater(final GGroupObject group, final GGroupObjectValue key, GChangeSelection changeSelection, NativeHashMap<GGroupObjectValue, PValue> changeSelectionRows) {
         GChangeSelection delayedChangeSelection = delayedChangeSelections.get(group);
         if (delayedChangeSelections.containsKey(group) && delayedChangeSelection != changeSelection) {
-            DeferredRunner.get().commitDelayedGroupObjectChange(group);
+            commitDelayedGroupObjectChanges();
         }
 
         // we need to pend at once until we'll get the real request index
@@ -2092,7 +2095,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             @Override
             public void execute() {
                 delayedChangeSelections.remove(group);
-                long requestIndex = asyncResponseDispatch(new ChangeGroupObject(group.ID, key, changeSelection));
+                // the other groups' moves wait on, or are sent after it, in their order
+                long requestIndex = asyncResponseDispatch(new ChangeGroupObject(group.ID, key, changeSelection), false);
                 pendingChangeGroupObject(group, delayedChangeSelectionRows.remove(group), requestIndex);
             }
         });
@@ -2196,7 +2200,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         if(externalType != null) {
             changeProperty(editContext, property.parsePaste(sValue, externalType, pattern), forceGroupChange, GEventSource.PASTE, null);
         } else if (!forceGroupChange) {
-            Serializable value = parsePasteCell(property, sValue, pattern); // before the key, which sends what waits
+            Serializable value = parsePasteCell(property, sValue, pattern);
             syncResponseDispatch(new PasteValue(property.ID, getFullCurrentKey(property, editContext.getFullKey()), value, sValue));
         } else {
             ArrayList<GPropertyDraw> propertyList = new ArrayList<>();
@@ -2240,13 +2244,11 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private void changePageSize(GGroupObject groupObject, int pageSize) {
-        asyncResponseDispatch(new ChangePageSize(groupObject.ID, pageSize));
+        asyncResponseDispatch(new ChangePageSize(groupObject.ID, pageSize), false);
     }
 
-    // a group scrolled to its first or last row (Ctrl+Home / Ctrl+End), its move still waiting sent first: the scroll
-    // goes from the row that move is to
+    // a group scrolled to its first or last row (Ctrl+Home / Ctrl+End)
     public long scrollToEnd(GGroupObject group, boolean toEnd, GChangeSelection changeSelection) {
-        DeferredRunner.get().commitDelayedGroupObjectChange(group);
         return syncResponseDispatch(new ScrollToEnd(group.ID, toEnd, changeSelection));
     }
 
@@ -2261,8 +2263,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             changeSelectionColumnKeys[i] = selection.columnKey;
             changeSelectionValues[i] = selection.set;
         }
-
-        DeferredRunner.get().commitDelayedGroupObjectChange(group);
 
         long requestIndex = syncResponseDispatch(new SelectAll(group.ID, changeSelectionProps, changeSelectionColumnKeys, changeSelectionValues));
         pendingChangeSelectionRows(group, changeSelectionRows, requestIndex); // the rows only: the current one is not moved
@@ -2469,7 +2469,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public long asyncResponseDispatch(final FormRequestCountingAction<ServerResponseResult> action) {
-        return asyncDispatch(action, new ServerResponseCallback());
+        return asyncResponseDispatch(action, true);
+    }
+    private long asyncResponseDispatch(final FormRequestCountingAction<ServerResponseResult> action, boolean commitDelayed) {
+        return asyncDispatch(action, new ServerResponseCallback(), commitDelayed);
     }
     public long syncResponseDispatch(final FormRequestCountingAction<ServerResponseResult> action) {
         return syncDispatch(action, new ServerResponseCallback());
@@ -2575,7 +2578,17 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         syncDispatch(new ThrowInInvocation(requestIndex, throwable, continueIndex), callback, true);
     }
 
+    // a request of the form: every group's move still waiting is sent first (commitDelayed) - what the server does on the
+    // request may take the current objects and the rows selected of any group. One the client sends by itself, on an
+    // answer or a layout, may go without them: it tells what has come of the moves already sent - after the next one it
+    // would undo what that one does (a tab made active, ACTIVATE TAB), and sent on every answer while a key is held down,
+    // it would send each next move before its time
     public <T extends Result> long asyncDispatch(final FormRequestCountingAction<T> action, RequestCountingAsyncCallback<T> callback) {
+        return asyncDispatch(action, callback, true);
+    }
+    private <T extends Result> long asyncDispatch(final FormRequestCountingAction<T> action, RequestCountingAsyncCallback<T> callback, boolean commitDelayed) {
+        if (commitDelayed)
+            commitDelayedGroupObjectChanges();
         return dispatcher.asyncExecute(action, callback);
     }
 
@@ -2584,14 +2597,13 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public <T extends Result> long syncDispatch(final FormRequestAction<T> action, RequestAsyncCallback<T> callback, boolean continueInvocation) {
+        if (!continueInvocation)
+            commitDelayedGroupObjectChanges();
         return dispatcher.syncExecute(action, callback, continueInvocation);
     }
 
-    // the current objects of every group, the property's key over them; every group's move still waiting sent first -
-    // the key takes their current objects, and so does what the server does on the request
+    // the current objects of every group, the property's key over them
     public GGroupObjectValue getFullCurrentKey(GPropertyDraw property, GGroupObjectValue fullKey) {
-        commitDelayedGroupObjectChanges();
-
         GGroupObjectValueBuilder fullCurrentKey = new GGroupObjectValueBuilder();
 
         // there was a check that if groupObject is list, then currentKey should not be empty, but I'm not sure what for this check was needed
@@ -2713,8 +2725,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 }
             });
         } else {
-            DeferredRunner.get().commitDelayedGroupObjectChange(object.groupObject);
-
             // the optimistic removal must drop the row the action RUNS ON, not whichever row happens to be selected: a
             // custom view can exec the delete on any row (controller.changeProperty('DELETE', row)), and the server does
             // delete that row — predicting the selected one instead made the wrong row vanish until the server corrected
@@ -2741,21 +2751,19 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     public long expandGroupObjectRecursive(GGroupObject group, boolean current, boolean open) {
-        DeferredRunner.get().commitDelayedGroupObjectChange(group);
         long requestIndex = asyncResponseDispatch(open ? new ExpandGroupObjectRecursive(group.ID, current) : new CollapseGroupObjectRecursive(group.ID, current));
         pendingExpandRequests.put(group, requestIndex);
         return requestIndex;
     }
 
     public long expandGroupObject(GGroupObject group, GGroupObjectValue value, boolean open) {
-        DeferredRunner.get().commitDelayedGroupObjectChange(group);
         long requestIndex = asyncResponseDispatch(open ? new ExpandGroupObject(group.ID, value) : new CollapseGroupObject(group.ID, value));
         pendingExpandRequests.put(group, requestIndex);
         return requestIndex;
     }
 
-    public void setTabActive(GContainer tabbedPane, GComponent visibleComponent, boolean event) {
-        long requestIndex = asyncResponseDispatch(new SetTabActive(visibleComponent.ID, event));
+    public void setTabActive(GContainer tabbedPane, GComponent visibleComponent, boolean event, boolean commitDelayed) {
+        long requestIndex = asyncResponseDispatch(new SetTabActive(visibleComponent.ID, event), commitDelayed);
         pendingChangeTabRequests.put(tabbedPane, requestIndex);
 
         formLayout.updatePanels(); // maybe it's not needed, but we want to make it symmetrical to the container collapsed call
@@ -2777,18 +2785,19 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
         boolean activeGone = gone != null && gone == prevPropertyActive;
         updatePropertyActive(activeGone ? current : prevPropertyActive,
-                activeGone ? columnKey : prevPropertyActiveColumnKey, activeGone || prevPropertyActiveFocused, changes);
+                activeGone ? columnKey : prevPropertyActiveColumnKey, activeGone || prevPropertyActiveFocused, changes,
+                requestIndex -> {}, false);
     }
 
     public void updatePropertyActive(GPropertyDraw property, GGroupObjectValue columnKey, boolean focused,
                                      ArrayList<GGridTable.ColumnSelection> changeSelectionColumns) {
-        updatePropertyActive(property, columnKey, focused, changeSelectionColumns, requestIndex -> {});
+        updatePropertyActive(property, columnKey, focused, changeSelectionColumns, requestIndex -> {}, true);
     }
 
     // ... its request told to who asks for it (changeActiveProperty) - none made where the form follows nothing of it, or
     // what it follows stays: another column of the active property (COLUMNS) is the same property active
     private void updatePropertyActive(GPropertyDraw property, GGroupObjectValue columnKey, boolean focused,
-                                      ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, ExecCallback onExec) {
+                                      ArrayList<GGridTable.ColumnSelection> changeSelectionColumns, ExecCallback onExec, boolean commitDelayed) {
         boolean activeChanged = (property != prevPropertyActive || focused != prevPropertyActiveFocused) &&
                 (prevPropertyActive != null && prevPropertyActive.hasActiveProperty || property != null && property.hasActiveProperty);
         if (activeChanged || changeSelectionColumns != null && !changeSelectionColumns.isEmpty()) {
@@ -2809,7 +2818,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
             }
 
             onExec.onSuccess(asyncResponseDispatch(new ChangePropertyActive(property != null ? property.ID : -1, columnKey, focused,
-                    changeSelectionProps, changeSelectionColumnKeys, changeSelectionValues)));
+                    changeSelectionProps, changeSelectionColumnKeys, changeSelectionValues), commitDelayed));
         } else
             onExec.onCancel();
         prevPropertyActive = property;
@@ -3061,7 +3070,6 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private void getStatistics(final GGroupObject groupObject, GStatisticsType type, final GPropertyDraw property, GGroupObjectValue columnKey, Consumer<GColumnStatistics> answer, Consumer<Throwable> failed) {
-        DeferredRunner.get().commitDelayedGroupObjectChange(groupObject); // flush the pending selection so the server aggregates the marked rows
         asyncDispatch(new GetStatistics(groupObject.ID, type, property != null ? property.ID : null, columnKey), new SimpleRequestCallback<GColumnStatistics>() {
             @Override
             public void onSuccess(GColumnStatistics result) {
@@ -3118,7 +3126,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 manualUpdates.put(groupObject, manual);
                 gridToolbarControllers.get(groupObject).showUpdateMode(manual);
             }
-            call.onSuccess(changeMode(groupObject, false, null, null, 0, null, null, false, updateMode, null));
+            call.onSuccess(changeMode(groupObject, false, null, null, 0, null, null, false, updateMode, null, true));
         });
     }
 
@@ -3130,9 +3138,9 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     // change group mode with force refresh
     public long changeListViewType(final GGroupObject groupObject, int pageSize, GListViewType viewType, GUpdateMode updateMode) {
         boolean enableGroup = viewType == GListViewType.PIVOT;
-        return changeMode(groupObject, true, enableGroup ? new ArrayList<>() : null, enableGroup ? new ArrayList<>() : null, 0, null, pageSize, true, updateMode, viewType);
+        return changeMode(groupObject, true, enableGroup ? new ArrayList<>() : null, enableGroup ? new ArrayList<>() : null, 0, null, pageSize, true, updateMode, viewType, true);
     }
-    public long changeMode(final GGroupObject groupObject, boolean setGroup, List<GPropertyDraw> properties, List<GGroupObjectValue> columnKeysList, int aggrProps, GPropertyGroupType aggrType, Integer pageSize, boolean forceRefresh, GUpdateMode updateMode, GListViewType viewType) {
+    public long changeMode(final GGroupObject groupObject, boolean setGroup, List<GPropertyDraw> properties, List<GGroupObjectValue> columnKeysList, int aggrProps, GPropertyGroupType aggrType, Integer pageSize, boolean forceRefresh, GUpdateMode updateMode, GListViewType viewType, boolean commitDelayed) {
         int[] propertyIDs = null;
         GGroupObjectValue[] columnKeys = null;
         if(properties != null) {
@@ -3143,7 +3151,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 columnKeys[i] = columnKeysList.get(i);
             }
         }
-        return asyncResponseDispatch(new ChangeMode(groupObject.ID, setGroup, propertyIDs, columnKeys, aggrProps, aggrType, pageSize, forceRefresh, updateMode, viewType));
+        return asyncResponseDispatch(new ChangeMode(groupObject.ID, setGroup, propertyIDs, columnKeys, aggrProps, aggrType, pageSize, forceRefresh, updateMode, viewType), commitDelayed);
     }
 
     public GFormUserPreferences getUserPreferences() {
