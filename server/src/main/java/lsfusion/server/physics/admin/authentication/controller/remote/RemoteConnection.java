@@ -556,16 +556,15 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
     protected AuthenticationException authException;
 
     public static void checkAnonymous(boolean redirect, AuthenticationToken token, byte enableApi) {
-        if(token.isAnonymous() && enableApi == 1)
+        if(token.isAnonymous() && enableApi != 2)
             throw new AuthenticationException(getString("exceptions.user.must.be.authenticated"), redirect);
     }
 
     /**
-     * Shared core of the API access gate. Reads {@link Settings#getEnableAPI}; at
-     * {@code enableAPI=0} upgrades to {@code 1} when either {@code apiAnnotation} is true
-     * or the user can already execute arbitrary lsf via the interpreter UI
-     * ({@link SecurityPolicy#canDeriveAPIAccess}). Otherwise throws. Then defers to
-     * {@link #checkAnonymous} for the anonymous-token rejection at {@code enableAPI=1}.
+     * Shared core of the API access gate. Reads {@link Settings#getEnableAPI}; defers to
+     * {@link #checkAnonymous} for the anonymous-token rejection unless {@code enableAPI=2}. Then
+     * throws at {@code enableAPI=0}, unless {@code apiAnnotation} is true or the user can already
+     * execute arbitrary lsf via the interpreter UI ({@link SecurityPolicy#canDeriveAPIAccess}).
      *
      * <p>Callers still own everything that comes <em>before</em> this gate:
      * {@code @noauth} bypass, signed-payload bypass, postponed {@code authException}, etc.
@@ -603,16 +602,12 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
     // and token. Logic identical to the original instance method.
     public static void checkAPIAccess(SecurityPolicy securityPolicy, AuthenticationToken token, BusinessLogics businessLogics, boolean apiAnnotation, boolean redirect) {
         byte enableApi = Settings.get().getEnableAPI();
-        if(enableApi == 0) {
-            if(apiAnnotation || securityPolicy.canDeriveAPIAccess(businessLogics))
-                enableApi = 1;
-            else
-                // closed for the user's role alone, where the server has it open
-                throw new RuntimeException(ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
-                        ? "Api is disabled for the role of this user. It can be enabled by the setting enableAPI > 0 of the role."
-                        : "Api is disabled. It can be enabled by using setting enableAPI > 0.");
-        }
-        checkAnonymous(redirect, token, enableApi);
+        checkAnonymous(redirect, token, enableApi); // first : whether the API is open to a call depends on its user
+        if(enableApi == 0 && !apiAnnotation && !securityPolicy.canDeriveAPIAccess(businessLogics))
+            // closed for the user's role alone, where the server has it open
+            throw new RuntimeException(ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
+                    ? "Api is disabled for the role of this user. It can be enabled by the setting enableAPI > 0 of the role."
+                    : "Api is disabled. It can be enabled by using setting enableAPI > 0.");
     }
 
     /** Aspect-wrapped entry point for {@code RemoteLogics.access(...)}: the call triggers

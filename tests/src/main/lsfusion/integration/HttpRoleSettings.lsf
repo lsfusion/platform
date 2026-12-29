@@ -48,6 +48,14 @@ hrsInterpreterUser (STRING login, STRING kind) {
     RETURN resultAuthToken();
 } @@noauth;
 
+// the role of a user made by hrsInterpreterUser is given to the anonymous user too - or taken back from it, if given is NULL
+hrsAnonymousRole (STRING login, STRING given) {
+    NEWSESSION {
+        in(customUserLogin('anonymous'), userRoleSID(login)) <- TRUE IF given;
+        APPLY;
+    }
+} @@noauth;
+
 // a user of two roles of its own, and a token given to the user. The first role is disabled, with the given enableAPI
 // (first); it is made first, so it is the one whose settings the user would get if it were not disabled. The second
 // has the given enableAPI (second, NULL - the server's) and cannot open the interpreter, which opens the API to its

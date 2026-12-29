@@ -388,6 +388,22 @@ public class ExternalApiDisabledIT {
                 ((MessageClientAction) action).textMessage.contains("eadNoSuchElement")).count();
     }
 
+    // a call without a login is asked for one whatever it calls, also if the roles of the anonymous user do not let it run code
+    // in the interpreter, which opens the API to a user : it is not told that the API is closed
+    @Test
+    public void aCallWithoutALoginIsAskedForOneFirst() throws Exception {
+        noauth("HttpRoleSettings.hrsInterpreterUser&p=eadAnonymous&p=noview", "");
+        try {
+            noauth("HttpRoleSettings.hrsAnonymousRole&p=eadAnonymous&p=1", "");
+            for (String action : new String[]{"HttpRoleSettings.hrsPing", "Authentication.getCurrentUserLocale"}) {
+                HttpResponse<String> response = post(action, "");
+                Assert.assertEquals(action + " " + response.body(), 401, response.statusCode());
+            }
+        } finally {
+            noauth("HttpRoleSettings.hrsAnonymousRole&p=eadAnonymous", "");
+        }
+    }
+
     // the UI's guest - a client with no login, once the UI is open to anonymous access - starts as a logged-in user does : its
     // navigator runs the clients' own calls, of the API, and refuses another action, while a call with no login over HTTP
     // is still refused them
