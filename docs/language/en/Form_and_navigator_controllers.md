@@ -163,7 +163,7 @@ Now `controller.form.exec("round", 3.14159)`, `controller.form.exec("format", 19
 
 The clause changes which calls are allowed, not how parameters are bound, and does not restrict the argument values a caller passes, so list only entries safe for any argument. `eval`/`evalAction` run arbitrary script and remain subject to the access checks.
 
-`CUSTOMS` scopes access to this form, while `@@api` also exposes the action or property over the external HTTP API.
+`CUSTOMS` scopes access to this form, while `@@api` opens the action or property to every controller, and the action to the external HTTP API as well.
 
 #### A closed form {#closed-form}
 

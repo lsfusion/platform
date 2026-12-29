@@ -12,7 +12,7 @@ This parameter controls access to the program interface through which the MCP cl
 
 | Value | Behavior |
 |---|---|
-| `0` | API is fully disabled (**default**) |
+| `0` | API is disabled, except for the calls [allowed at this value](Working_parameters.md) (**default**) |
 | `1` | Only authenticated access is allowed |
 | `2` | Anonymous access is allowed — acceptable only on dev / sandbox installations |
 
@@ -20,7 +20,7 @@ The value `2` must not be used for the production application: it opens the API 
 
 #### Recommended approach: enable per role
 
-The recommended way to configure `enableAPI` in production is to keep it `0` globally and set it to `1` only for the roles that actually need to work through the MCP client (typically `Administrator`, or a dedicated role created specifically for AI access). Then only users assigned to those roles can use the MCP server.
+The recommended way to configure `enableAPI` in production is to keep it `0` globally and set it to `1` only for the roles that actually need to work through the MCP client (typically `Administrator`, or a dedicated role created specifically for AI access). Then, apart from the calls allowed at `0`, only users assigned to those roles can use the MCP server.
 
 This is done at runtime through the form `Administration > System > Settings > Parameters` — the `enableAPI` parameter with the value `1` is bound to the required role (the per-role settings mechanism is described in [Working parameters](Working_parameters.md)).
 
@@ -59,7 +59,7 @@ https://erp.example.com/mcp
 
 ### Authorization discovery on a non-root deployment {#well-known}
 
-When the API requires authentication (`enableAPI=1`), `/mcp` starts OAuth discovery by returning `401` with a `WWW-Authenticate: Bearer` challenge. The challenge includes `resource_metadata`, pointing to the protected-resource metadata document:
+When the API requires authentication (`enableAPI` is not `2`), `/mcp` starts OAuth discovery by returning `401` with a `WWW-Authenticate: Bearer` challenge. The challenge includes `resource_metadata`, pointing to the protected-resource metadata document:
 
 ```
 https://host/<context>/.well-known/oauth-protected-resource

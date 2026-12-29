@@ -340,7 +340,7 @@ title: 'Rules: custom views'
 2. For calls a custom view needs, the assistant MUST prefer
    [`CUSTOMS`](../language/Form_and_navigator_controllers.md#access),
    which grants access only through this form, and reserve `@@api` for
-   actions and properties to expose through the external HTTP API as well.
+   actions to expose through the external HTTP API as well.
    `CUSTOMS` does not restrict argument values, so every listed entry
    MUST be safe for arbitrary ids and values. `eval` and `evalAction`
    run arbitrary scripts and remain subject to API access checks.
