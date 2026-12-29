@@ -61,11 +61,12 @@ onStoppingApply() {
 }
 
 // the clients run it as they start, by its name through the navigator's controller, which lets in an action of the API
-// for a logged-in user whatever enableAPI is, and for the UI's guest (anonymous at enableUI = 2)
+// for a logged-in user whatever enableAPI is, and for the UI's guest (anonymous at enableUI = 2). The user's roles are not
+// asked (@@nopolicy) : a client could not start for a role that forbids every change
 onClientStartedApply() {
     onClientStarted();
     APPLY;
-} @@api;
+} @@api @@nopolicy;
 
 platformVersion = DATA TEXT();
 platformBuildNumber = DATA INTEGER();
@@ -217,7 +218,7 @@ toggleLogsPinMode '{system.events.logs.pin.toggle}' () {
     designEnvLogsPinMode(currentDesignEnv()) <- NOT logsPinMode();
     useClientLogsPinMode(currentDesignEnv()) <- TRUE;
     apply();
-} @@api;
+} @@api @@nopolicy;
 
 needReload = DATA LOCAL BOOLEAN();
 WHEN LOCAL CHANGED (captionTheme(DesignEnv de)) OR CHANGED (captionNavbar(de)) OR CHANGED (mobileMode(de))

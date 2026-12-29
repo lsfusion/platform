@@ -591,7 +591,7 @@ with no error. There is no setting to return to the previous behavior.
 through `/exec` and run any script through `/eval` and `/eval/action`; at `0` such a call is answered
 `403`, `Api is disabled. ...` What stays allowed at `0`:
 
-- an action annotated `@@api` - for an authenticated user, as `1` used to allow it;
+- an action annotated `@@api` - for an authenticated user whose roles do not forbid it (see below);
 - an action annotated `@@noauth`, and a request with a valid signature;
 - any call of a user who can run code in the interpreter - has access to the `System.interpreter`
   navigator form, the `View` and `Change` statuses of its `executeScript` action and the UI
@@ -612,18 +612,19 @@ execution over HTTP for every authenticated user, see
 
 A request to `/exec`, `/eval` or `/eval/action`, or a call of the tool `lsfusion_exec` or
 `lsfusion_eval` over `/mcp`, that runs with the login of the web client's session - a link, a form, an
-image, a `fetch` of a page's script - is let in only for an action annotated `@@api` or `@@noauth` and
-for an address the platform has signed. Any other one is answered `403`, `The login of the web client's
-session runs only a signed address or an action annotated @@api or @@noauth`, whatever `enableAPI` is
-and whoever the user is; a call over `/mcp` gives this message as the error of the tool.
+image, a `fetch` of a page's script - is let in only for an action annotated `@@api` that the user's
+roles do not forbid (see below), for one annotated `@@noauth` and for an address the platform has signed.
+Any other one is answered `403`, `The login of the web client's session runs only a signed address or an
+action annotated @@api, unless the user's roles forbid it, or @@noauth`, whatever `enableAPI` is and
+whoever the user is; a call over `/mcp` gives this message as the error of the tool.
 
 What an upgrading application can notice:
 
 - a link the application itself writes, `<a href="exec?action=showOrder&p=...">` say, or a `fetch` of
   its script, to an action without an annotation. The fix is to annotate the action `@@api`. That also
-  lets any logged-in user call it at `enableAPI=0`, so the action has to check the user's rights itself
-  where they matter. A script of a custom view can call the action through its controller instead,
-  `controller.form.exec`, where the `CUSTOMS` block of the form opens it on that form alone;
+  lets any user whose roles do not forbid it call it at `enableAPI=0`, so the action has to check finer
+  rights itself where they matter. A script of a custom view can call the action through its controller
+  instead, `controller.form.exec`, where the `CUSTOMS` block of the form opens it on that form alone;
 - a link or a `fetch` to `/eval`, at `enableAPI=1` or `2` as well. No annotation opens it: the
   fix is an action annotated `@@api`;
 - a script of a page that calls the tool `lsfusion_eval`, or `lsfusion_exec` for an action without an
@@ -636,7 +637,21 @@ What an upgrading application can notice:
 
 The controllers' own `exec` and `eval`, a request with a `Basic` or `Bearer` login of its own in the
 `Authorization` header, a request without a login and a request to the application server's own HTTP
-port run as before. There is no setting to go back.
+port are not under this rule. There is no setting to go back.
+
+### The user's roles can forbid an action annotated `@@api`
+
+At `enableAPI=0` an action annotated `@@api` was open to every authenticated user, whatever the security
+policy said of it. Now the `View` and `Change` statuses the user's roles have for the action apply to
+such a call as they do on a form: by default `Change` does not apply to an action that changes nothing.
+A forbidden call is answered as one of an action with no annotation is, `403`, `Api is disabled. ...` A
+role that sets no statuses forbids nothing.
+
+What an upgrading application can notice: an external system gets this answer if the user it logs in as
+has a restricting role - `readonly`, say, or one that forbids `View` or `Change` for a whole group of
+properties and actions. The fix is to set `Permit` in both statuses of the actions the system calls, in a
+role of this user (`Administration > System > Security > Security policy`). To open an action to every
+authenticated user, as before, annotate it `@@api @@nopolicy`.
 
 ### Signed addresses have to be made again
 

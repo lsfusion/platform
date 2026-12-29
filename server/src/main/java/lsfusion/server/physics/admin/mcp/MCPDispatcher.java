@@ -736,7 +736,7 @@ public class MCPDispatcher {
         return descriptor
                 .put("name", TOOL_EXEC)
                 .put("description",
-                        "Run an action of the application's logic by its name, under the caller's auth context, as `/exec` does — `" + TOOL_EVAL + "` for an action that is already there, with its `params` bound to the action's parameters. An action marked `@@api` is open to an authenticated caller where `enableAPI` closes the rest of the API; a script is not.\n\n" +
+                        "Run an action of the application's logic by its name, under the caller's auth context, as `/exec` does — `" + TOOL_EVAL + "` for an action that is already there, with its `params` bound to the action's parameters. An action marked `@@api` is open to an authenticated caller whose roles do not forbid it where `enableAPI` closes the rest of the API; a script is not.\n\n" +
                         "In a form — with `form`, on the application's page — the name is looked up first among what the form exposes to its page (the form's `CUSTOMS`), by the name it is exposed under, and such an action is run whatever `enableAPI` is, as the form's own page runs it; then in the logic.\n\n" +
                         "Where the action runs, what becomes of its changes, the answer `{results, status, messages?, note?}`, what the action reads of the call's request over `/mcp` and the error path are as `" + TOOL_EVAL + "`'s description says.");
     }

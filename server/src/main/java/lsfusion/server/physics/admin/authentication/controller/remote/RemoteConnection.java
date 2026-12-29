@@ -569,7 +569,8 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
      * <p>Callers still own everything that comes <em>before</em> this gate:
      * {@code @noauth} bypass, signed-payload bypass, postponed {@code authException}, etc.
      *
-     * @param apiAnnotation whether the calling action carries {@code @api}.
+     * @param apiAnnotation whether {@code @@api} opens the called action or property to the user
+     *                      ({@link SecurityPolicy#checkAPIAnnotationPermission}).
      * @param redirect      whether to embed a login redirect on the resulting
      *                      {@link AuthenticationException}.
      */
@@ -605,9 +606,10 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         checkAnonymous(redirect, token, enableApi); // first : whether the API is open to a call depends on its user
         if(enableApi == 0 && !apiAnnotation && !securityPolicy.canDeriveAPIAccess(businessLogics))
             // closed for the user's role alone, where the server has it open
-            throw new LSFStatusException(ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
+            throw new LSFStatusException((ThreadLocalContext.getLogicsInstance().getSettings().getEnableAPI() > 0
                     ? "Api is disabled for the role of this user. It can be enabled by the setting enableAPI > 0 of the role."
-                    : "Api is disabled. It can be enabled by using setting enableAPI > 0.", 403);
+                    : "Api is disabled. It can be enabled by using setting enableAPI > 0.")
+                    + " An action annotated @@api is open at 0 as well, unless the user's roles forbid it.", 403);
     }
 
     /** Aspect-wrapped entry point for {@code RemoteLogics.access(...)}: the call triggers
@@ -771,10 +773,10 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         if(authException != null)
             throw authException;
 
-        boolean api = !script && property.action.hasAnnotation("api");
+        boolean api = !script && securityPolicy.checkAPIAnnotationPermission(property.action);
         // a page may show an address another user wrote, so the login of its session opens no more than the developer did
         if(!api && isSessionLogin(request))
-            throw new LSFStatusException("The login of the web client's session runs only a signed address or an action annotated @@api or @@noauth", 403);
+            throw new LSFStatusException("The login of the web client's session runs only a signed address or an action annotated @@api, unless the user's roles forbid it, or @@noauth", 403);
 
         checkAPIAccess(api, redirect);
     }

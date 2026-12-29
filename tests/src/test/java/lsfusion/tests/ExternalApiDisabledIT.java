@@ -6,6 +6,7 @@ import lsfusion.interop.action.ConfirmClientAction;
 import lsfusion.interop.action.ControllerCallbackClientAction;
 import lsfusion.interop.action.ControllerExceptionClientAction;
 import lsfusion.interop.action.ControllerResultClientAction;
+import lsfusion.interop.action.FormClientAction;
 import lsfusion.interop.action.MessageClientAction;
 import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.base.exception.AuthenticationException;
@@ -14,6 +15,7 @@ import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.base.remote.RemoteRequestInterface;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.authentication.OAuth2Authentication;
+import lsfusion.interop.form.remote.RemoteFormInterface;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
@@ -116,9 +118,9 @@ public class ExternalApiDisabledIT {
 
             HttpResponse<String> anonymous = post("Authentication.getAuthToken", "");
             Assert.assertEquals(anonymous.body(), 401, anonymous.statusCode());
-            // actions that are not opened to the API, for the same user : one of the test logics, and the one a link
-            // /file/<name> outside the web server's own files is sent to
-            for (String action : new String[]{"HttpRegistration.hrNotOpened", "Utils.getResource&p=HttpRegistration.lsf"}) {
+            // actions that are not opened to the API, for the same user : one of the test logics, one with @@nopolicy, which
+            // opens nothing alone, and the one a link /file/<name> outside the web server's own files is sent to
+            for (String action : new String[]{"HttpRegistration.hrNotOpened", "HttpRoleSettings.hrsNoPolicy", "Utils.getResource&p=HttpRegistration.lsf"}) {
                 HttpResponse<String> closed = post(action, "", "Authorization", "Bearer " + token);
                 Assert.assertTrue(action + ": " + closed.statusCode() + " " + closed.body(), closed.statusCode() == 403 && closed.body().contains("Api is disabled"));
             }
@@ -318,6 +320,70 @@ public class ExternalApiDisabledIT {
         }
     }
 
+    private static final String API_CHANGE = "HttpNavigatorAction.hnaApiRun[]", API_READ = "HttpRoleSettings.hrsApiRead[]",
+            API_PROPERTY = "HttpRoleSettings.hrsApiProperty[]", API_LOCAL = "HttpRoleSettings.hrsApiLocal[]";
+
+    // @@api opens an action to a logged-in user, and the user's role may forbid it : over HTTP and by the controller of a
+    // navigator and of a form, an action and a property. An action that changes nothing and a local property are no change to
+    // a role, as on a form. A form shown READONLY forbids the changes itself, to all but whom a role permits them - the
+    // interpreter's run, which is a change, among them
+    @Test
+    public void aRoleForbidsAnActionOfTheApi() throws Exception {
+        List<String> all = List.of(API_CHANGE, API_READ, API_PROPERTY, API_LOCAL), nothing = List.of();
+        List<String> changes = List.of(API_CHANGE, API_PROPERTY), noChanges = List.of(API_READ, API_LOCAL);
+        assertRole("noview", all, noChanges, true);
+        assertRole("readonly", noChanges, noChanges, true);
+        assertRole("forbidden", nothing, nothing, false);
+        assertRole("permitted", changes, changes, false);
+        assertRole("hidden", nothing, nothing, true);
+        assertRole("interpreter", all, nothing, true);
+    }
+
+    // opened : what the kind of a role lets in, readonly - by the controller of a form shown READONLY, syncUsers - whether
+    // it lets in the desktop client's call of this name. The clients' other calls run whatever the role forbids
+    private static void assertRole(String kind, List<String> opened, List<String> readonly, boolean syncUsers) throws Exception {
+        String token = noauth("HttpRoleSettings.hrsInterpreterUser&p=eadApi" + kind + "&p=" + kind, "");
+        String login = "Bearer " + token;
+        int runs = runs();
+
+        for (String action : new String[]{API_CHANGE, API_READ})
+            assertLetIn(kind, opened.contains(action), post(action, "", "Authorization", login));
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(token));
+        try {
+            Assert.assertNull(kind, exec(navigator, 0, "SystemEvents.onClientStartedApply[]"));
+            Assert.assertNull(kind, exec(navigator, 1, "SystemEvents.toggleLogsPinMode[]"));
+            assertController(kind, opened, show(navigator, 2, "HttpRoleSettings.hrsShow[]"), 0);
+            assertController(kind + ", READONLY", readonly, show(navigator, 3, "HttpRoleSettings.hrsShowReadonly[]"), 0);
+            assertController(kind, opened, navigator, 4);
+        } finally {
+            navigator.close();
+        }
+        Assert.assertEquals(kind, runs + (opened.contains(API_CHANGE) ? 3 : 0) + (readonly.contains(API_CHANGE) ? 1 : 0), runs());
+
+        for (String clientCall : new String[]{"Authentication.getAuthToken", "Authentication.getCurrentUserLocale"})
+            call(clientCall, "", "Authorization", login);
+        assertLetIn(kind, syncUsers, post("Authentication.syncUsers&p=eadComputer", savedLogins("admin"), "Authorization", login));
+    }
+
+    private static void assertLetIn(String kind, boolean letIn, HttpResponse<String> response) {
+        Assert.assertEquals(kind + " " + response.body(), letIn ? 200 : 403, response.statusCode());
+        assertLetIn(kind, letIn, letIn ? null : response.body());
+    }
+
+    // what a controller, whose requests are numbered from the given one, lets in. The property with @@nopolicy too is changed
+    // whatever the role, and the form, forbids
+    private static void assertController(String kind, List<String> opened, RemoteRequestInterface controller, long requestIndex) throws Exception {
+        for (String action : new String[]{API_CHANGE, API_READ})
+            assertLetIn(kind + " " + action, opened.contains(action), exec(controller, requestIndex++, action));
+        for (String property : new String[]{API_PROPERTY, API_LOCAL})
+            assertLetIn(kind + " " + property, opened.contains(property), change(controller, requestIndex++, property));
+        Assert.assertNull(kind, change(controller, requestIndex, "HttpRoleSettings.hrsApiNoPolicyProperty[]"));
+    }
+
+    private static void assertLetIn(String kind, boolean letIn, String error) {
+        Assert.assertTrue(kind + " " + error, letIn ? error == null : error != null && error.contains("Api is disabled") && error.contains("unless the user's roles forbid"));
+    }
+
     // a thread of NEWEXECUTOR ... CLIENT ... WAIT starts one of its own : the operator, waiting for the first one by then,
     // failed with a ConcurrentModificationException. The test runs the threads as the client does, as its server sends them
     @Test
@@ -425,8 +491,43 @@ public class ExternalApiDisabledIT {
             }
             HttpResponse<String> anonymous = post("SystemEvents.onClientStartedApply[]", "");
             Assert.assertEquals(anonymous.body(), 401, anonymous.statusCode());
+
+            for (String kind : new String[]{"noview", "forbidden"})
+                noauth("HttpRoleSettings.hrsInterpreterUser&p=eadGuest" + kind + "&p=" + kind, "");
+            assertGuest("noview", true);
+            assertGuest("forbidden", false);
+            noauth("HttpRoleSettings.hrsServer&p=1", "");
+            try { // and once the API is open to a logged-in user
+                assertGuest("forbidden", false);
+            } finally {
+                noauth("HttpRoleSettings.hrsServer", "");
+            }
         } finally {
             noauth("HttpClientSettings.hcsEnableUI", "");
+        }
+    }
+
+    // the guest with a role of the kind : an action of the API runs as the role lets it, else it is refused as another action
+    // is, the client's own call runs always, and over HTTP a login is asked for whatever the role forbids
+    private static void assertGuest(String kind, boolean letIn) throws Exception {
+        String role = "HttpRoleSettings.hrsAnonymousRole&p=eadGuest" + kind;
+        int runs = runs();
+        noauth(role + "&p=1", "");
+        try {
+            RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, AuthenticationToken.ANONYMOUS);
+            try {
+                Assert.assertNull(kind, exec(navigator, 0, "SystemEvents.onClientStartedApply[]"));
+                String refusal = exec(navigator, 1, "HttpNavigatorAction.hnaRun[]");
+                Assert.assertNotNull(kind, refusal);
+                Assert.assertEquals(kind, letIn ? null : refusal, exec(navigator, 2, API_CHANGE));
+            } finally {
+                navigator.close();
+            }
+            HttpResponse<String> anonymous = post(API_CHANGE, "");
+            Assert.assertEquals(anonymous.body(), 401, anonymous.statusCode());
+            Assert.assertEquals(kind, runs + (letIn ? 1 : 0), runs());
+        } finally {
+            noauth(role, "");
         }
     }
 
@@ -439,6 +540,21 @@ public class ExternalApiDisabledIT {
     // refused with, null if the action ran
     private static String exec(RemoteRequestInterface controller, long requestIndex, String name) throws Exception {
         return controllerError(controller.exec(requestIndex, -1, name, new Object[0], null));
+    }
+
+    // the same for a change of a property
+    private static String change(RemoteRequestInterface controller, long requestIndex, String name) throws Exception {
+        return controllerError(controller.change(requestIndex, -1, name, new Object[0], "1"));
+    }
+
+    // the form an action run through a navigator's controller shows
+    private static RemoteFormInterface show(RemoteNavigatorInterface navigator, long requestIndex, String name) throws Exception {
+        ServerResponse response = navigator.exec(requestIndex, -1, name, new Object[0], null);
+        Assert.assertNull(controllerError(response));
+        for (ClientAction action : response.actions)
+            if (action instanceof FormClientAction)
+                return ((FormClientAction) action).remoteForm;
+        throw new AssertionError(name + " shows no form");
     }
 
     // the message a controller's call is refused with, null for one that is run

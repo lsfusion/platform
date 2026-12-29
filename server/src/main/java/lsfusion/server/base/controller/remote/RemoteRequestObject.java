@@ -526,7 +526,7 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
 
     private void controllerGate(ControllerResolved resolved) {
         if(!resolved.formAuthorized) // an allow-listed form API entry skips the @api/enableAPI gate
-            controllerGate(resolved.lap.getActionOrProperty().hasAnnotation("api"));
+            controllerGate(getSecurityPolicy().checkAPIAnnotationPermission(resolved.lap.getActionOrProperty()));
     }
 
     // hooks: form -> persistent form.session + FormInstanceContext; navigator -> fresh createSession() + connection context

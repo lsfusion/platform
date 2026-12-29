@@ -124,7 +124,7 @@ currentAuthToken = NATIVE TEXT();
 secret = DATA TEXT();
 getAuthToken() {
     exportText() <- currentAuthToken();
-} @@api;
+} @@api @@nopolicy;
 
 resultAuthToken = DATA LOCAL TEXT();
 generateAuthToken(user, tokenExpiration) INTERNAL 'lsfusion.server.physics.admin.authentication.action.GenerateAuthTokenAction' (STRING, INTEGER) NULL; // tokenExpiration in minutes
@@ -584,7 +584,7 @@ twoDigitYearStart '{authentication.two.digit.year.start.user}' (CustomUser user)
 getCurrentUserLocale() {
     FOR CustomUser user AS CustomUser = currentUser() DO
         EXPORT JSON FROM language(user), country(user); 
-} @@api;
+} @@api @@nopolicy;
 
 
 // GUI settings -- should be moved to Service (but needs migration)

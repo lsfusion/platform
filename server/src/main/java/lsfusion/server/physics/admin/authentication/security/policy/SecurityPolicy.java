@@ -46,6 +46,12 @@ public class SecurityPolicy {
                 && checkCallPermission(run.action);
     }
 
+    /** Whether {@code @@api} opens the action or property to the user: the user's roles may forbid it, unless it is
+     *  {@code @@nopolicy}, as the calls are without which a client would not start */
+    public boolean checkAPIAnnotationPermission(ActionOrProperty property) {
+        return property.hasAnnotation("api") && (property.hasAnnotation("nopolicy") || checkCallPermission(property));
+    }
+
     /** Whether the user may run the action, or change the property, by the statuses a form asks: may see it and change it */
     private boolean checkCallPermission(ActionOrProperty property) {
         return checkPropertyViewPermission(property) && checkPropertyChangePermission(property, property);

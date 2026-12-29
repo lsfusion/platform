@@ -147,7 +147,7 @@ In a form the calls run in the form's session, so a change is visible to the fol
 
 #### Access checks {#access}
 
-The [external HTTP API](../paradigm/Access_from_an_external_system.md) access checks apply to server calls. With the default `enableAPI = 0`, a call requires [`@@api`](Action_options.md) on the target action or property or permission to run code in the interpreter. A user who can open the form may also call the actions and properties listed in its [`CUSTOMS` block](FORM_statement.md#customs) through that form's controller.
+The [external HTTP API](../paradigm/Access_from_an_external_system.md) access checks apply to server calls. With the default `enableAPI = 0`, a call requires [`@@api`](Action_options.md) on the target action or property, which the user's roles must not forbid, or permission to run code in the interpreter. On a form opened in the [read-only](../paradigm/In_an_interactive_view_SHOW_DIALOG.md#extra) mode changes are forbidden, unless a role of the user explicitly permits them: the permission to run code in the interpreter does not count, and `@@api` opens neither an action that changes data nor a property that is not local, unless it is annotated `@@nopolicy` too. A user who can open the form may also call the actions and properties listed in its [`CUSTOMS` block](FORM_statement.md#customs) through that form's controller.
 
 ```lsf
 FORM order 'Order'
@@ -521,7 +521,7 @@ A single key the view needs regardless of the editing state — a shortcut of it
 
 An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action placed in [`NAVIGATOR`](NAVIGATOR_statement.md) receives a controller as well, but a navigator one: there is no form, so it has none of the form methods above.
 
-The four server calls are `exec`, `eval`, `evalAction` and `change`, with [`mcp`](#mcp-calls) variants of the first three (`controller.mcp.eval(script, ...params)`). Each returns a `Promise` and runs in a [navigator session](#sessions). The calls are let in as the [external API](../paradigm/Access_from_an_external_system.md) lets them, and an action or property marked `@@api` also for the UI's guest (anonymous access at [`enableUI`](../paradigm/Working_parameters.md) = 2). And it has `activate` and `state`:
+The four server calls are `exec`, `eval`, `evalAction` and `change`, with [`mcp`](#mcp-calls) variants of the first three (`controller.mcp.eval(script, ...params)`). Each returns a `Promise` and runs in a [navigator session](#sessions). The calls are let in as the [external API](../paradigm/Access_from_an_external_system.md) lets them, and an action or property marked `@@api` also for the UI's guest (anonymous access at [`enableUI`](../paradigm/Working_parameters.md) = 2), with the same check of the guest's roles. And it has `activate` and `state`:
 
 - `activate(canonicalName[, event])` — does what clicking that navigator element does: selects the folder, or runs the action, opening its form the same optimistic way. `canonicalName` is the element's [canonical name](IDs.md). `event` is the event of the click, React's own or the browser's, and can be omitted when activating from code that has none.
 - `state()` — what the navigator has open and shows, as plain data, as [a form's state](#state) is:

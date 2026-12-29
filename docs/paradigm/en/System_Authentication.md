@@ -127,7 +127,7 @@ With it on, a user with an email whose password the platform checks logs in with
 
 ### API actions
 
-These actions are HTTP endpoints (marked with `@@api` or `@@noauth`). The ones marked `@@noauth` are reachable without prior authentication. They read their input from a `JSONFILE` and write the outcome through `EXPORT FROM`.
+These actions are HTTP endpoints (marked with `@@api` or `@@noauth`). The ones marked `@@noauth` are reachable without prior authentication. They read their input from a `JSONFILE` and write the outcome through `EXPORT FROM`. `getCurrentUserLocale[]` and `getAuthToken[]` are open to every authenticated user, whatever the user's roles forbid (`@@nopolicy`).
 
 | Action                            | What it does                                                                  |
 |-----------------------------------|-------------------------------------------------------------------------------|

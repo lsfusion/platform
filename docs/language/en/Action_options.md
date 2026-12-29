@@ -127,7 +127,11 @@ Action annotation. Begins with `@@`. The following annotations are supported:
 
     - `@@api`
 
-        When the API is disabled by `enableAPI=0`, allows authenticated external requests for this action. Authenticated users who can run code in the [interpreter](../paradigm/Interpreter.md) can also use the external API at `enableAPI=0`, even without this annotation. The requests that run on the login of the web client's session need this annotation, `@@noauth` or a signed address at any `enableAPI` (see [Authentication](../paradigm/Access_from_an_external_system.md#authentication)).
+        When the API is disabled by `enableAPI=0`, allows authenticated external requests for this action, unless the user's roles forbid it by the `View` or `Change` [status](../paradigm/Security_policy.md). Authenticated users who can run code in the [interpreter](../paradigm/Interpreter.md) can also use the external API at `enableAPI=0`, even without this annotation. The requests that run on the login of the web client's session need this annotation, `@@noauth` or a signed address at any `enableAPI` (see [Authentication](../paradigm/Access_from_an_external_system.md#authentication)).
+
+    - `@@nopolicy`
+
+        Together with `@@api`, opens the action whatever the user's roles forbid. It opens nothing without `@@api`, and to the action shown on a form the statuses apply as usual.
 
     - `@@ui`
 

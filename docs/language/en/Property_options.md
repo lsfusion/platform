@@ -195,7 +195,11 @@ annotationSetting
 
     - `@@api`
 
-        When `enableAPI=0`, allows an authenticated user to [change the property through the controller](Form_and_navigator_controllers.md#calling-the-server) of a form or of the navigator. A user who can run code in the [interpreter](../paradigm/Interpreter.md) needs no annotation.
+        When `enableAPI=0`, allows an authenticated user to [change the property through the controller](Form_and_navigator_controllers.md#calling-the-server) of a form or of the navigator, unless the user's roles forbid it by the `View` or `Change` [status](../paradigm/Security_policy.md). A user who can run code in the [interpreter](../paradigm/Interpreter.md) needs no annotation.
+
+    - `@@nopolicy`
+
+        Together with `@@api`, opens the change whatever the user's roles forbid. It opens nothing without `@@api`, and to the property shown on a form the statuses apply as usual.
 
     - `@@deprecated`
     - `@@deprecated(since)`

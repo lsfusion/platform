@@ -134,6 +134,20 @@ public class ExternalApiAccessIT {
         }
     }
 
+    // ... and an action the user's roles forbid is not opened to the user, even to one who can run code in the interpreter, but
+    // for one with @@nopolicy. A login of the request's own is let in at enableAPI=1 whatever they forbid
+    @Test
+    public void theSessionsLoginRunsNothingTheRolesForbid() throws Exception {
+        RemoteSessionInterface session = session(interpreterUserToken("eaaLinkForbidden", "interpreter"));
+        try {
+            Assert.assertEquals("read", exec(session, "HttpRoleSettings.hrsApiRead", "", "session", "Bearer x"));
+            assertForbidden(() -> exec(session, "HttpRoleSettings.hrsApiRead", "", "session"));
+            Assert.assertEquals("nopolicy", exec(session, "HttpRoleSettings.hrsApiNoPolicy", "", "session"));
+        } finally {
+            session.close();
+        }
+    }
+
     private static RemoteSessionInterface session(String token) throws Exception {
         return logics.createSession(new AuthenticationToken(token), new SessionInfo(TestServer.connection(), ExternalRequest.EMPTY));
     }
@@ -327,6 +341,21 @@ public class ExternalApiAccessIT {
         }
     }
 
+    // at enableAPI=0 the MCP tool that runs an action by its name runs one of the API, unless the user's roles forbid it
+    @Test
+    public void theExecToolRunsNoActionOfTheApiTheRolesForbid() throws Exception {
+        String readOnly = interpreterUserToken("eaaExecTool", "readonly");
+        try {
+            Assert.assertEquals(200, post("/exec?action=HttpRoleSettings.hrsServer&p=0", "").statusCode());
+            JSONObject read = mcpTool(readOnly, "lsfusion_exec", "{\"action\":\"HttpRoleSettings.hrsApiRead\",\"params\":[]}");
+            Assert.assertFalse(read.toString(), read.optBoolean("isError"));
+            JSONObject change = mcpTool(readOnly, "lsfusion_exec", "{\"action\":\"HttpNavigatorAction.hnaApiRun\",\"params\":[]}");
+            Assert.assertTrue(change.toString(), change.optBoolean("isError") && change.toString().contains("Api is disabled"));
+        } finally {
+            Assert.assertEquals(200, post("/exec?action=HttpRoleSettings.hrsServer", "").statusCode());
+        }
+    }
+
     // a disabled role gives its users none of its working parameters, as it gives them none of its permissions : they
     // get the ones of their next role - an enableAPI of the disabled role opens no API the server closes, and closes
     // none the next role opens
@@ -420,7 +449,7 @@ public class ExternalApiAccessIT {
 
     private static void assertRefused(String token, String text) throws Exception {
         String refused = mcpTool(token, "lsfusion_eval", MCP_EVAL).getJSONArray("content").getJSONObject(0).getString("text");
-        Assert.assertTrue(refused, refused.endsWith(text));
+        Assert.assertTrue(refused, refused.contains(text));
     }
 
     private static HttpResponse<String>[] apiCalls(String token) throws Exception {

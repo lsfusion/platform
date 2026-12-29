@@ -26,7 +26,9 @@ hrsUser (STRING login, STRING enableAPI) {
 
 // a user of a role of its own that may open the interpreter from the navigator, and a token given to the user. kind :
 // 'readonly' - the role may change nothing, the interpreter's run among it, 'noview' - the role may not see the run,
-// 'noui' - the role's enableUI is 0, NULL - none of them, the user can run code in the interpreter
+// 'noui' - the role's enableUI is 0, 'forbidden' - the role may neither see nor change anything, 'permitted' - nothing but
+// HttpNavigatorAction.hnaApiRun and hrsApiProperty, 'interpreter' - the role may not see what is opened to the API here,
+// 'hidden' - nor the interpreter's run, NULL - none of them. By 'interpreter' and NULL the user can run code in the interpreter
 hrsInterpreterUser (STRING login, STRING kind) {
     NEWSESSION {
         NEW r = UserRole {
@@ -37,8 +39,24 @@ hrsInterpreterUser (STRING login, STRING kind) {
             }
             IF kind = 'readonly' THEN
                 dataPermissionChange(r, propertyGroup('System_root')) <- Permission.forbid;
-            IF kind = 'noview' THEN
+            IF kind = 'noview' OR kind = 'hidden' THEN
                 dataPermissionView(r, actionCanonicalName('System.executeScript[System.Script]')) <- Permission.forbid;
+            IF kind = 'hidden' OR kind = 'interpreter' THEN {
+                dataPermissionView(r, actionCanonicalName('HttpNavigatorAction.hnaApiRun[]')) <- Permission.forbid;
+                dataPermissionView(r, actionCanonicalName('HttpRoleSettings.hrsApiRead[]')) <- Permission.forbid;
+                dataPermissionView(r, propertyCanonicalName('HttpRoleSettings.hrsApiProperty[]')) <- Permission.forbid;
+                dataPermissionView(r, propertyCanonicalName('HttpRoleSettings.hrsApiLocal[]')) <- Permission.forbid;
+            }
+            IF kind = 'forbidden' OR kind = 'permitted' THEN {
+                dataPermissionView(r, propertyGroup('System_root')) <- Permission.forbid;
+                dataPermissionChange(r, propertyGroup('System_root')) <- Permission.forbid;
+            }
+            IF kind = 'permitted' THEN {
+                dataPermissionView(r, actionCanonicalName('HttpNavigatorAction.hnaApiRun[]')) <- Permission.permit;
+                dataPermissionChange(r, actionCanonicalName('HttpNavigatorAction.hnaApiRun[]')) <- Permission.permit;
+                dataPermissionView(r, propertyCanonicalName('HttpRoleSettings.hrsApiProperty[]')) <- Permission.permit;
+                dataPermissionChange(r, propertyCanonicalName('HttpRoleSettings.hrsApiProperty[]')) <- Permission.permit;
+            }
             IF kind = 'noui' THEN
                 baseValue(setting('enableUI'), r) <- '0';
         }
@@ -112,3 +130,29 @@ hrsPing () {
 hrsCanEvaluate () {
     RETURN IF canEvaluate() THEN 'yes' ELSE 'no';
 } @@noauth;
+
+// an action that changes nothing, a property and a local one, opened to the API : for every logged-in user whose role does
+// not forbid them. The action that changes something is HttpNavigatorAction.hnaApiRun
+hrsApiRead () {
+    RETURN 'read';
+} @@api;
+hrsApiProperty = DATA INTEGER () @@api;
+hrsApiLocal = DATA LOCAL INTEGER () @@api;
+
+// ... whatever the role forbids, and an action @@nopolicy alone does not open
+hrsApiNoPolicy () {
+    RETURN 'nopolicy';
+} @@api @@nopolicy;
+hrsApiNoPolicyProperty = DATA INTEGER () @@api @@nopolicy;
+hrsNoPolicy () {
+    RETURN 'nopolicy';
+} @@nopolicy;
+
+// a form whose controller is called, shown to every logged-in user, as it is and READONLY
+FORM hrsForm;
+hrsShow () {
+    SHOW hrsForm NOWAIT;
+} @@api @@nopolicy;
+hrsShowReadonly () {
+    SHOW hrsForm READONLY NOWAIT;
+} @@api @@nopolicy;
