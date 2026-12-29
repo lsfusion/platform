@@ -4,9 +4,6 @@ import lsfusion.base.remote.RMIUtils;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
-import lsfusion.interop.connection.ComputerInfo;
-import lsfusion.interop.connection.ConnectionInfo;
-import lsfusion.interop.connection.UserInfo;
 import lsfusion.interop.connection.authentication.PasswordAuthentication;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
 import lsfusion.interop.logics.remote.RemoteLogicsLoaderInterface;
@@ -115,8 +112,7 @@ public class ExternalApiAccessIT {
     // by a login of the request's own. The requests are passed as the web server passes them
     @Test
     public void theSessionsLoginRunsOnlyWhatIsOpenedToIt() throws Exception {
-        RemoteSessionInterface session = logics.createSession(new AuthenticationToken(userToken("eaaLink", null)),
-                new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL), ExternalRequest.EMPTY));
+        RemoteSessionInterface session = session(userToken("eaaLink", null));
         try {
             String script = "run() { RETURN 'script'; } @@api;";
             for (String[] ownLogin : new String[][] {{"session", "Bearer x"}, {"session", "basic x"}, {null}}) { // a request of the application server's port has no session
@@ -127,8 +123,8 @@ public class ExternalApiAccessIT {
             for (String opened : new String[] {"LockedUser.luLogin", "LockedUser.luLoginNoauth"})
                 Assert.assertEquals("eaaLink", exec(session, opened, "", "session"));
             for (String[] sessionLogin : new String[][] {{"session"}, {"session", "Negotiate x"}}) { // the web server reads no such header
-                assertSessionLoginRefused(() -> exec(session, "HttpRoleSettings.hrsPing", "", sessionLogin));
-                assertSessionLoginRefused(() -> eval(session, script, sessionLogin));
+                assertForbidden(() -> exec(session, "HttpRoleSettings.hrsPing", "", sessionLogin));
+                assertForbidden(() -> eval(session, script, sessionLogin));
             }
 
             String address = post("/exec?action=HttpSignedLink.hslLinkRun&p=1&p=2", "").body();
@@ -136,6 +132,10 @@ public class ExternalApiAccessIT {
         } finally {
             session.close();
         }
+    }
+
+    private static RemoteSessionInterface session(String token) throws Exception {
+        return logics.createSession(new AuthenticationToken(token), new SessionInfo(TestServer.connection(), ExternalRequest.EMPTY));
     }
 
     // login : the id of the HTTP session, then the Authorization header the request has, if any
@@ -159,7 +159,7 @@ public class ExternalApiAccessIT {
         return (String) ((ResultExternalResponse) response).results[0].value;
     }
 
-    private static void assertSessionLoginRefused(ThrowingRunnable call) {
+    private static void assertForbidden(ThrowingRunnable call) {
         RemoteInternalException refusal = Assert.assertThrows(RemoteInternalException.class, call);
         Assert.assertEquals(refusal.getMessage(), Integer.valueOf(403), refusal.status);
     }
@@ -437,7 +437,7 @@ public class ExternalApiAccessIT {
 
     private static JSONObject mcpTool(String token, String name, String arguments) throws Exception {
         String request = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + name + "\",\"arguments\":" + arguments + "}}";
-        JSONObject response = new JSONObject(logics.mcp(new AuthenticationToken(token), new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
+        JSONObject response = new JSONObject(logics.mcp(new AuthenticationToken(token), TestServer.connection(),
                 new ExternalRequest(new ExternalRequest.Param[0], null, null, null, null, null, null, null, null, null, null, null, null, null, null), request).json);
         Assert.assertTrue(response.toString(), response.has("result"));
         return response.getJSONObject("result");

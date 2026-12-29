@@ -130,9 +130,14 @@ class TestServer {
                 HttpResponse.BodyHandlers.ofString());
     }
 
+    // where a client of a test connects from
+    static ConnectionInfo connection() {
+        return new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL);
+    }
+
     // a navigator of its own, as a client makes one after the login
     static RemoteNavigatorInterface navigator(int rmiPort, AuthenticationToken token) throws Exception {
-        NavigatorInfo info = new NavigatorInfo(new SessionInfo(new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL),
+        NavigatorInfo info = new NavigatorInfo(new SessionInfo(connection(),
                 ExternalRequest.EMPTY), null, null, null, null, null, null, null, null, null,
                 BaseUtils.getPlatformVersion(), BaseUtils.getApiVersion());
         return RMIUtils.<RemoteLogicsLoaderInterface>rmiLookup("localhost", rmiPort, "default", "RemoteLogicsLoader")

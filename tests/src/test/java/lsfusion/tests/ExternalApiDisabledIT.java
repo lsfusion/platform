@@ -11,10 +11,8 @@ import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.base.exception.AuthenticationException;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
+import lsfusion.interop.base.remote.RemoteRequestInterface;
 import lsfusion.interop.connection.AuthenticationToken;
-import lsfusion.interop.connection.ComputerInfo;
-import lsfusion.interop.connection.ConnectionInfo;
-import lsfusion.interop.connection.UserInfo;
 import lsfusion.interop.connection.authentication.OAuth2Authentication;
 import lsfusion.interop.logics.LogicsSessionObject;
 import lsfusion.interop.logics.remote.RemoteLogicsInterface;
@@ -309,12 +307,12 @@ public class ExternalApiDisabledIT {
             for (String clientCall : new String[]{"SystemEvents.onClientStartedApply[]", "SystemEvents.toggleLogsPinMode[]"})
                 call(clientCall, "", "Authorization", "Bearer " + token);
 
-            String runs = noauth("HttpNavigatorAction.hnaReadRuns", "");
+            int runs = runs();
             Assert.assertTrue(exec(navigator, 2, "HttpNavigatorAction.hnaRun[]").contains("enableAPI"));
             String notFound = refusal(navigator, 3, "HttpNavigatorAction.hnaNoElement", 1);
             Assert.assertEquals(notFound, refusal(navigator, 4, "HttpNavigatorAction.hnaRun[]", 0));
             Assert.assertEquals(notFound, refusal(navigator, 5, "HttpNavigatorAction.hnaApiRun[]", 0));
-            Assert.assertEquals(runs, noauth("HttpNavigatorAction.hnaReadRuns", ""));
+            Assert.assertEquals(runs, runs());
         } finally {
             navigator.close();
         }
@@ -362,7 +360,7 @@ public class ExternalApiDisabledIT {
     public void aBrokenCustomizationLeavesTheQuestionLast() throws Exception {
         String token = noauth("HttpRoleSettings.hrsInterpreterUser&p=eadCustomize", "");
         String code = "NAVIGATOR { eadNoSuchElement 'Renamed'; }";
-        int runs = Integer.parseInt(noauth("HttpNavigatorAction.hnaReadRuns", ""));
+        int runs = runs();
         call("HttpExtendCode.hecSetBroken&p=" + URLEncoder.encode(code, StandardCharsets.UTF_8), "", "Authorization", "Bearer " + token);
         try {
             RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(token));
@@ -374,7 +372,7 @@ public class ExternalApiDisabledIT {
 
                 ServerResponse answer = navigator.continueServerInvocation(question.requestIndex, -1, 0, JOptionPane.YES_OPTION);
                 Assert.assertFalse(answer.resumeInvocation);
-                Assert.assertEquals(String.valueOf(runs + 1), noauth("HttpNavigatorAction.hnaReadRuns", ""));
+                Assert.assertEquals(runs + 1, runs());
                 Assert.assertEquals(1, customizationErrors(answer));
                 Assert.assertEquals(0, customizationErrors(navigator.voidNavigatorAction(1, -1, -1)));
             } finally {
@@ -403,9 +401,9 @@ public class ExternalApiDisabledIT {
                 Assert.assertNull(exec(navigator, 1, "SystemEvents.toggleLogsPinMode[]"));
                 Assert.assertNull(exec(navigator, 2, "SystemEvents.toggleLogsPinMode[]"));
 
-                String runs = noauth("HttpNavigatorAction.hnaReadRuns", "");
+                int runs = runs();
                 Assert.assertNotNull(exec(navigator, 3, "HttpNavigatorAction.hnaRun[]"));
-                Assert.assertEquals(runs, noauth("HttpNavigatorAction.hnaReadRuns", ""));
+                Assert.assertEquals(runs, runs());
             } finally {
                 navigator.close();
             }
@@ -416,11 +414,21 @@ public class ExternalApiDisabledIT {
         }
     }
 
-    // a call of an action by its name through a navigator's controller, as the clients make their own : the message it is
+    // how many times the actions of HttpNavigatorAction have run
+    private static int runs() throws Exception {
+        return Integer.parseInt(noauth("HttpNavigatorAction.hnaReadRuns", ""));
+    }
+
+    // a call of an action by its name through a controller, a navigator's as the clients make their own : the message it is
     // refused with, null if the action ran
-    private static String exec(RemoteNavigatorInterface navigator, long requestIndex, String name) throws Exception {
+    private static String exec(RemoteRequestInterface controller, long requestIndex, String name) throws Exception {
+        return controllerError(controller.exec(requestIndex, -1, name, new Object[0], null));
+    }
+
+    // the message a controller's call is refused with, null for one that is run
+    private static String controllerError(ServerResponse response) {
         ControllerCallbackClientAction answer = null;
-        for (ClientAction action : navigator.exec(requestIndex, -1, name, new Object[0], null).actions)
+        for (ClientAction action : response.actions)
             if (action instanceof ControllerCallbackClientAction) {
                 Assert.assertNull(answer);
                 answer = (ControllerCallbackClientAction) action;
@@ -494,19 +502,15 @@ public class ExternalApiDisabledIT {
     }
 
     private static Object exec(String action, String address, ExternalRequest.Param[] params) throws Exception {
-        return result(logics().exec(AuthenticationToken.ANONYMOUS, connection(), action, request(address, params)));
+        return result(logics().exec(AuthenticationToken.ANONYMOUS, TestServer.connection(), action, request(address, params)));
     }
 
     private static Object eval(String script, String address, ExternalRequest.Param[] params) throws Exception {
-        return result(logics().eval(AuthenticationToken.ANONYMOUS, connection(), true, ExternalRequest.getSystemParam(script), request(address, params)));
+        return result(logics().eval(AuthenticationToken.ANONYMOUS, TestServer.connection(), true, ExternalRequest.getSystemParam(script), request(address, params)));
     }
 
     private static Object result(ExternalResponse response) {
         return ((ResultExternalResponse) response).results[0].value;
-    }
-
-    private static ConnectionInfo connection() {
-        return new ConnectionInfo(new ComputerInfo("localhost", "127.0.0.1"), UserInfo.NULL);
     }
 
     // a request of the address given, with the parameters given in place of its own
