@@ -15,10 +15,6 @@ psiHiddenView = DATA LOCAL BOOLEAN (PsiView);
 
 psiFile = DATA LOCAL FILE ();
 
-// a row of the sheet readExcel read last, each cell by its column : a column left with nothing in it is seen as well
-psiRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + (OVERRIDE excelText(row, column), '[image]' IF excelImage(row, column)),
-                                    ' | ' ORDER column;
-
 // the first item has no views, the second one has two
 psiSeedViews () {
     NEW i = PsiItem { psiName(i) <- 'ball'; }
@@ -53,14 +49,14 @@ testPsiHeadedRows 'What is hidden in the rows of a report is not cut out of the 
     psiHiddenRows(PsiItem i) <- TRUE WHERE psiName(i) = 'ball';
     PRINT psiHeadedViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertEquals(psiRow(0), '0 Item | 1 ball', 'the first item is exported with nothing shown in the rows as ' + psiRow(0));
+    assertEquals(excelRow(0), '0 Item | 1 ball', 'the first item is exported with nothing shown in the rows as ' + excelRow(0));
 
     psiHiddenRows(PsiItem i) <- NULL;
     psiHiddenHead(PsiItem i) <- TRUE WHERE psiName(i) = 'ball';
     PRINT psiHeadedViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertFalse(psiRow(1) LIKE '%ball%', 'the first item is exported with nothing shown in the group as ' + psiRow(1));
-    assertEquals(psiRow(2), '0 side | 2 ball side', 'the first view is exported with nothing shown in the group as ' + psiRow(2));
+    assertFalse(excelRow(1) LIKE '%ball%', 'the first item is exported with nothing shown in the group as ' + excelRow(1));
+    assertEquals(excelRow(2), '0 side | 2 ball side', 'the first view is exported with nothing shown in the group as ' + excelRow(2));
 }
 
 // each item has columns of its own. SHOWIF of a column was read in the first row alone, so what the first item has no column
@@ -76,17 +72,17 @@ testPsiOwnColumns 'A column the first row does not have is exported by its own S
     psiSeedViews();
     PRINT psiOwnViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertEquals(psiRow(2), '0 cube | 1 cube front | 2 cube side | 3 cube', 'the second item is exported as ' + psiRow(2));
+    assertEquals(excelRow(2), '0 cube | 1 cube front | 2 cube side | 3 cube', 'the second item is exported as ' + excelRow(2));
 
     psiHiddenView(PsiView v) <- TRUE WHERE psiView(v) = 'side';
     PRINT psiOwnViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertEquals(psiRow(2), '0 cube | 1 cube front | 2 cube', 'the second item is exported with one column shown as ' + psiRow(2));
+    assertEquals(excelRow(2), '0 cube | 1 cube front | 2 cube', 'the second item is exported with one column shown as ' + excelRow(2));
 
     psiHiddenView(PsiView v) <- TRUE WHERE psiView(v);
     PRINT psiOwnViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertEquals(psiRow(2), '0 cube | 1 cube', 'the second item is exported with nothing shown in columns as ' + psiRow(2));
+    assertEquals(excelRow(2), '0 cube | 1 cube', 'the second item is exported with nothing shown in columns as ' + excelRow(2));
 }
 
 // the views under their items with two properties more, and with none of them
@@ -124,16 +120,16 @@ testPsiLeftOut 'A report is laid out as if the form had no property hidden in al
     psiHiddenHead(PsiItem i) <- TRUE WHERE psiName(i);
     PRINT psiHeadedViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertEquals(psiRow(1), '0 side | 1 ball side', 'the first view is exported with nothing shown over it as ' + psiRow(1));
-    assertEquals(psiRow(2), '0 front | 1 cube front', 'the second view is exported with nothing shown over it as ' + psiRow(2));
+    assertEquals(excelRow(1), '0 side | 1 ball side', 'the first view is exported with nothing shown over it as ' + excelRow(1));
+    assertEquals(excelRow(2), '0 front | 1 cube front', 'the second view is exported with nothing shown over it as ' + excelRow(2));
 
     // ... nor does a row
     psiHiddenHead(PsiItem i) <- NULL;
     psiHiddenRows(PsiItem i) <- TRUE WHERE psiName(i);
     PRINT psiHeadedViews XLSX TO psiFile;
     readExcel(psiFile());
-    assertEquals(psiRow(0), '0 Item | 1 ball', 'the first item is exported with nothing shown under it as ' + psiRow(0));
-    assertEquals(psiRow(1), '0 Item | 1 cube', 'the second item is exported with nothing shown under it as ' + psiRow(1));
+    assertEquals(excelRow(0), '0 Item | 1 ball', 'the first item is exported with nothing shown under it as ' + excelRow(0));
+    assertEquals(excelRow(1), '0 Item | 1 cube', 'the second item is exported with nothing shown under it as ' + excelRow(1));
 }
 
 // printed by PrintShowIf_psiItemViews.jrxml, where the views are in a subreport of the item. The report lost its subreports as soon as
@@ -147,16 +143,11 @@ FORM psiItemViews 'Views of items'
     ORDERS name, view
 ;
 
-psiColumn (INTEGER column) = GROUP CONCAT excelText(INTEGER row, column), ' | ' ORDER row;
-
 testPsiSubreport 'A template with a hidden property is exported with its subreport' () {
     psiSeedViews();
     psiHidden() <- TRUE;
     PRINT psiItemViews XLSX TO psiFile;
-    readExcel(psiFile());
-
-    assertEquals(psiColumn(0), 'ball | cube | front | side', 'the first column is exported as ' + psiColumn(0));
-    assertNull(psiColumn(1), 'the hidden note is exported');
+    assertExcel(psiFile(), '0 ball / 0 cube / 0 front / 0 side');
 }
 
 // printed by PrintShowIf_psiPages.jrxml, each item on a page of its own. A page break is as wide as the page whatever width it is

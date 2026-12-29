@@ -13,32 +13,22 @@ esiPlan = DATA LOCAL STRING[20] (EsiNode, EsiMonth);
 esiShown = DATA LOCAL BOOLEAN ();
 esiShownMonth = DATA LOCAL BOOLEAN (EsiMonth);
 
-esiFile = DATA LOCAL FILE ();
-
 esiSeed () {
     NEW n = EsiNode { esiName(n) <- 'ball'; }
 }
 
-// the list of the group n exported as the button of its toolbar asks for it (RemoteForm.getGroupReportData), past minSizeForReportExportToCSV
+// the list of the group n exported past minSizeForReportExportToCSV
 esiExportList INTERNAL <{
+    // a request takes the settings of the role, not the ones pushed in this thread
+    lsfusion.server.physics.admin.Settings settings = lsfusion.server.base.controller.thread.ThreadLocalContext.getRoleSettings(lsfusion.server.base.controller.thread.ThreadLocalContext.getCurrentRole(), true);
+    int minSize = settings.getMinSizeForReportExportToCSV();
+    settings.setMinSizeForReportExportToCSV(0);
     try {
-        lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
-        // a form of a test has no client, so its remote object is made here
-        lsfusion.server.logics.form.interactive.listener.RemoteFormListener listener = (lsfusion.server.logics.form.interactive.listener.RemoteFormListener) java.lang.reflect.Proxy.newProxyInstance(
-                lsfusion.server.logics.form.interactive.listener.RemoteFormListener.class.getClassLoader(), new Class[]{lsfusion.server.logics.form.interactive.listener.RemoteFormListener.class}, (proxy, method, args) -> null);
-        lsfusion.server.logics.form.interactive.controller.remote.RemoteForm remoteForm = new lsfusion.server.logics.form.interactive.controller.remote.RemoteForm(form, context.getRmiManager().getPort(), listener, context.stack);
-        // a request takes the settings of the role, not the ones pushed in this thread
-        lsfusion.server.physics.admin.Settings settings = lsfusion.server.base.controller.thread.ThreadLocalContext.getRoleSettings(lsfusion.server.base.controller.thread.ThreadLocalContext.getCurrentRole(), true);
-        int minSize = settings.getMinSizeForReportExportToCSV();
-        settings.setMinSizeForReportExportToCSV(0);
-        try {
-            findProperty("esiFile[]").change((lsfusion.base.file.FileData) remoteForm.getGroupReportData(0, -1, form.entity.getGroupObject("n").getID(), null), context);
-        } finally {
-            settings.setMinSizeForReportExportToCSV(minSize);
-            remoteForm.deactivate();
-        }
+        findAction("exportList[STRING]").execute(context, new lsfusion.server.data.value.DataObject("n"));
     } catch (Exception failure) {
         throw new AssertionError(failure);
+    } finally {
+        settings.setMinSizeForReportExportToCSV(minSize);
     }
 }>;
 
@@ -57,13 +47,13 @@ testEsiList 'A hidden column of a property in COLUMNS is not exported to CSV' ()
     esiPlan(EsiNode n, EsiMonth m) <- 'plan ' + esiMonthName(m) WHERE n IS EsiNode;
     esiShownMonth(EsiMonth m) <- TRUE WHERE esiMonthName(m) = '2 february';
 
-    SHOW esiMonths NOWAIT { readShownColumns(); esiExportList(); };
-    assertTrue(TEXT(esiFile()) LIKE '%ball%', 'the list is exported as ' + TEXT(esiFile()));
-    assertFalse(TEXT(esiFile()) LIKE '%january%' OR TEXT(esiFile()) LIKE '%Plan%', 'the hidden column is exported: ' + TEXT(esiFile()));
+    SHOW esiMonths NOWAIT { esiExportList(); };
+    assertTrue(TEXT(exportedList()) LIKE '%ball%', 'the list is exported as ' + TEXT(exportedList()));
+    assertFalse(TEXT(exportedList()) LIKE '%january%' OR TEXT(exportedList()) LIKE '%Plan%', 'the hidden column is exported: ' + TEXT(exportedList()));
 
     esiShownMonth(EsiMonth m) <- TRUE WHERE m IS EsiMonth;
-    SHOW esiMonths NOWAIT { readShownColumns(); esiExportList(); };
-    assertTrue(TEXT(esiFile()) LIKE '%plan 1 january%', 'the list with the column shown is exported as ' + TEXT(esiFile()));
+    SHOW esiMonths NOWAIT { esiExportList(); };
+    assertTrue(TEXT(exportedList()) LIKE '%plan 1 january%', 'the list with the column shown is exported as ' + TEXT(exportedList()));
 }
 
 esiHead = DATA LOCAL STRING[20] ();

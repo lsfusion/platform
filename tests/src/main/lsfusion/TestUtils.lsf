@@ -1,6 +1,6 @@
 MODULE TestUtils;
 
-REQUIRE SystemEvents;
+REQUIRE System, SystemEvents, Utils;
 
 // the only way to make a test action fail : the message ends up in the http response the runner reports. NULL: a message
 // names the values an assertion compared, so it is NULL when one of them is, and an INTERNAL action skips a NULL argument
@@ -117,6 +117,14 @@ changeListView INTERNAL 'lsfusion.tests.ChangeListViewAction' (STRING, STRING);
 // on
 changePivotGroups INTERNAL 'lsfusion.tests.ChangePivotGroupsAction' (STRING, STRING, STRING) NULL;
 
+// the images of the platform, by their names, as of readPlatformImage() of each
+platformImage = DATA LOCAL IMAGEFILE (STRING[20]);
+platformImageName (IMAGEFILE image) = OVERRIDE (GROUP MAX STRING[20] name IF platformImage(name) = image), 'unknown' IF image;
+readPlatformImage (STRING[20] name) {
+    readResource('images/' + name + '.png');
+    platformImage(name) <- IMAGEFILE(resource());
+}
+
 // what the cells of the first sheet of an Excel file show, by their row and column (both from 0), as of the last
 // readExcel(): each value, a formula's computed, formatted by its cell's format, as Excel formats it, in the US locale; a
 // cell that shows nothing has none
@@ -129,6 +137,20 @@ readExcel (FILE file) {
     excelImage(INTEGER row, INTEGER column) <- NULL;
     readExcelCells(file);
 }
+// ... and the sheet as one text, row by row: each cell as its column, its text and its image, by its name in brackets - so a
+// column left with nothing in it is seen as well -, failing unless it is `sheet`
+excelRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + (CONCAT ' ', excelText(row, column), '[' + platformImageName(excelImage(row, column)) + ']'),
+                                      ' | ' ORDER column;
+excelSheet () = GROUP CONCAT excelRow(INTEGER row), ' / ' ORDER row;
+assertExcel (FILE file, STRING sheet) {
+    readExcel(file);
+    assertEquals(excelSheet(), sheet, 'the sheet is ' + excelSheet());
+}
+
+// the file the button of its toolbar exports a list group or a tree of the open form the action runs in to, as of the last
+// exportList() of it, the group by its name
+exportedList = DATA LOCAL FILE ();
+exportList INTERNAL 'lsfusion.tests.ExportListAction' (STRING);
 
 // where the logics keeps an element as declared - the point of its statement as the platform writes it,
 // Module(line:column), with ↕ after the column where a metacode generates the statement and the file does not have it,

@@ -13,9 +13,6 @@ pgNote 'Note' (PgItem i, PgView v) = pgName(i) + ' ' + pgView(v);
 pgQuantity 'Quantity' = DATA LOCAL INTEGER (PgItem, PgView);
 
 pgFile = DATA LOCAL FILE ();
-// the sheet readExcel read last, row by row: each cell as its column and its text
-pgRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + excelText(row, column), ' | ' ORDER column;
-pgSheet () = GROUP CONCAT pgRow(INTEGER row), ' / ' ORDER row;
 
 pgSeedItem () {
     NEW i = PgItem { pgName(i) <- 'ball'; }
@@ -27,10 +24,6 @@ pgSeed () {
     pgSeedItem();
     pgSeedView('front', 5);
     pgSeedView('side', 7);
-}
-pgCheck (STRING sheet) {
-    readExcel(pgFile());
-    assertEquals(pgSheet(), sheet, 'the sheet is ' + pgSheet());
 }
 
 // these properties stand together, at the place of the first of them: one that was between them was lost under their
@@ -58,14 +51,14 @@ testPgTogether 'The properties whose columns alternate stand together' () {
     pgSeed();
 
     PRINT pgApart XLSX TO pgFile;
-    pgCheck('0 front | 1 front quantity | 2 side | 3 side quantity | 4 Item / 0 ball front | 1 5 | 2 ball side | 3 7 | 4 ball');
+    assertExcel(pgFile(), '0 front | 1 front quantity | 2 side | 3 side quantity | 4 Item / 0 ball front | 1 5 | 2 ball side | 3 7 | 4 ball');
 }
 
 testPgOtherObjects 'The columns of the properties with other objects in COLUMNS do not alternate' () {
     pgSeed();
 
     PRINT pgOtherObjects XLSX TO pgFile;
-    pgCheck('0 Item | 1 front | 2 side | 3 front quantity | 4 side quantity / 0 ball | 1 ball front | 2 ball side | 3 5 | 4 7');
+    assertExcel(pgFile(), '0 Item | 1 front | 2 side | 3 front quantity | 4 side quantity / 0 ball | 1 ball front | 2 ball side | 3 5 | 4 7');
 }
 
 // a caption stands over each of these columns: without HEADER it is the caption of the property. That one was printed once,
@@ -98,21 +91,21 @@ FORM pgNoHeader 'Items'
 testPgCaptions 'A property without HEADER has its caption over each of its columns' () {
     pgSeedItem();
     PRINT pgFirstHeader XLSX TO pgFile;
-    pgCheck('0 Item / 0 ball');
+    assertExcel(pgFile(), '0 Item / 0 ball');
 
     pgSeedView('front', 5);
     PRINT pgFirstHeader XLSX TO pgFile;
-    pgCheck('0 Item | 1 front | 2 Quantity / 0 ball | 1 ball front | 2 5');
+    assertExcel(pgFile(), '0 Item | 1 front | 2 Quantity / 0 ball | 1 ball front | 2 5');
 
     pgSeedView('side', 7);
     PRINT pgFirstHeader XLSX TO pgFile;
-    pgCheck('0 Item | 1 front | 2 Quantity | 3 side | 4 Quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7');
+    assertExcel(pgFile(), '0 Item | 1 front | 2 Quantity | 3 side | 4 Quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7');
 
     PRINT pgLastHeader XLSX TO pgFile;
-    pgCheck('0 Item | 1 Quantity | 2 front | 3 Quantity | 4 side / 0 ball | 1 5 | 2 ball front | 3 7 | 4 ball side');
+    assertExcel(pgFile(), '0 Item | 1 Quantity | 2 front | 3 Quantity | 4 side / 0 ball | 1 5 | 2 ball front | 3 7 | 4 ball side');
 
     PRINT pgNoHeader XLSX TO pgFile;
-    pgCheck('0 Item | 1 Note | 2 Quantity | 3 Note | 4 Quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7');
+    assertExcel(pgFile(), '0 Item | 1 Note | 2 Quantity | 3 Note | 4 Quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7');
 }
 
 // the columns of the kinds, above the items of each
@@ -136,7 +129,7 @@ testPgGroupCaptions 'A property without HEADER has its caption over each of its 
     NEW k = PgKind { pgKindName(k) <- 'toys'; pgKind(PgItem i) <- k WHERE pgName(i); }
 
     PRINT pgKinds XLSX TO pgFile;
-    pgCheck('0 Item / 0 Kind | 1 front | 2 Total | 3 side | 4 Total / 0 toys | 1 toys front | 2 5 | 3 toys side | 4 7 / 0 ball');
+    assertExcel(pgFile(), '0 Item / 0 Kind | 1 front | 2 Total | 3 side | 4 Total / 0 toys | 1 toys front | 2 5 | 3 toys side | 4 7 / 0 ball');
 }
 
 // a property that is alone with its name, and one without a name: the columns of each stand side by side
@@ -152,7 +145,7 @@ testPgSeparateCaptions 'A property whose columns stand side by side has one capt
     pgSeed();
 
     PRINT pgSeparate XLSX TO pgFile;
-    pgCheck('0 Item | 1 Note | 3 Quantity / 0 ball | 1 ball front | 2 ball side | 3 5 | 4 7');
+    assertExcel(pgFile(), '0 Item | 1 Note | 3 Quantity / 0 ball | 1 ball front | 2 ball side | 3 5 | 4 7');
 }
 
 // at the top of a report each caption stands before its value, in one row: the captions of alternating columns were laid out
@@ -173,7 +166,7 @@ testPgReportCaptions 'Each of the alternating columns has its caption before its
 
     PRINT pgViews XLSX TO pgFile;
     readExcel(pgFile());
-    assertEquals(pgRow(0), '0 View | 1 front | 2 front total | 3 5 | 4 View | 5 side | 6 side total | 7 7', 'the views are exported as ' + pgRow(0));
+    assertEquals(excelRow(0), '0 View | 1 front | 2 front total | 3 5 | 4 View | 5 side | 6 side total | 7 7', 'the views are exported as ' + excelRow(0));
 }
 
 // a footer stands under its column where another property of the alternating columns has none: the footers were laid out by
@@ -191,7 +184,7 @@ testPgFooters 'A footer is under its column where another property of the altern
     pgSeed();
 
     PRINT pgFooters XLSX TO pgFile;
-    pgCheck('0 Item | 1 front | 2 front quantity | 3 side | 4 side quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7 / 2 5 | 4 7');
+    assertExcel(pgFile(), '0 Item | 1 front | 2 front quantity | 3 side | 4 side quantity / 0 ball | 1 ball front | 2 5 | 3 ball side | 4 7 / 2 5 | 4 7');
 }
 
 // a property whose columns do not fit in the width of a page takes a row of its own: with no place found for it, none of the

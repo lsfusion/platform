@@ -104,8 +104,6 @@ FORM pcPlainKindItems 'Kinds'
 ;
 
 pcFile = DATA LOCAL FILE ();
-// the texts of the sheet readExcel read last
-pcSheet () = GROUP CONCAT excelText(INTEGER row, INTEGER column), ' | ' ORDER row, column;
 
 // a form printed to HTML is all of its look : the texts, the widths, the heights of the rows. The links to its fonts are
 // left out, as their files get other names each time
@@ -135,8 +133,7 @@ testPcNoColumns 'A form with a property in columns is printed without any column
     pcSeedItem();
 
     PRINT pcNotes XLSX TO pcFile;
-    readExcel(pcFile());
-    assertEquals(pcSheet(), 'Item | ball', 'the notes are exported as ' + pcSheet());
+    assertExcel(pcFile(), '0 Item / 0 ball');
 
     PRINT pcNotes PDF TO pcFile; // in pages, unlike the other two
 
@@ -160,15 +157,14 @@ testPcNoImageRows 'A form with an image in columns is printed without any row' (
 
     PRINT pcPhotos XLSX TO pcFile;
     readExcel(pcFile());
-    assertNull(pcSheet(), 'the photos of no items are exported as ' + pcSheet());
+    assertNull(excelSheet(), 'the photos of no items are exported as ' + excelSheet());
 }
 
 testPcNoColumnCaption 'A property in columns has no caption where it has no column' () {
     pcSeedItem();
 
     PRINT pcDates XLSX TO pcFile;
-    readExcel(pcFile());
-    assertEquals(pcSheet(), 'Date | 2026.12.25', 'the dates are exported as ' + pcSheet());
+    assertExcel(pcFile(), '0 Date / 0 2026.12.25');
 
     PRINT pcPlainDates HTML TO pcFile;
     pcReadPlain();
@@ -181,7 +177,7 @@ testPcNothingToPrint 'A form of nothing but a property in columns is printed wit
 
     PRINT pcNotesOnly XLSX TO pcFile;
     readExcel(pcFile());
-    assertNull(pcSheet(), 'the notes alone are exported as ' + pcSheet());
+    assertNull(excelSheet(), 'the notes alone are exported as ' + excelSheet());
 
     PRINT pcNotesOnly HTML TO pcFile;
     PRINT pcNotesOnly PDF TO pcFile;
@@ -215,16 +211,12 @@ testPcColumns 'A property in columns is printed in each of them' () {
 
     pcSeedView('front');
     PRINT pcNotes XLSX TO pcFile;
-    readExcel(pcFile());
-    assertEquals(pcSheet(), 'Item | Note | ball | ball front', 'one column is exported as ' + pcSheet());
+    assertExcel(pcFile(), '0 Item | 1 Note / 0 ball | 1 ball front');
 
     pcSeedView('side');
     PRINT pcNotes XLSX TO pcFile;
-    readExcel(pcFile());
-    assertEquals(pcSheet(), 'Item | Note | ball | ball front | ball side', 'two columns are exported as ' + pcSheet());
+    assertExcel(pcFile(), '0 Item | 1 Note / 0 ball | 1 ball front | 2 ball side');
 
     PRINT pcDates XLSX TO pcFile;
-    readExcel(pcFile());
-    assertEquals(pcSheet(), 'Date | front | side | Quantity | 2026.12.25 | ball front | ball side | 5 | 5 | 5 | 5',
-                 'the dates are exported as ' + pcSheet());
+    assertExcel(pcFile(), '0 Date | 1 front | 2 side | 3 Quantity / 0 2026.12.25 | 1 ball front | 2 ball side | 3 5 | 4 5 / 3 5 | 4 5');
 }

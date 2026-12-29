@@ -19,8 +19,8 @@ FORM pfItems 'Items'
 pfFile = DATA LOCAL FILE ();
 
 testPfImages 'The images of a report are in its HTML file' () {
-    readResource('images/edit.png');
-    NEW i = PfItem { pfName(i) <- 'a picture'; pfPhoto(i) <- IMAGEFILE(resource()); }
+    readPlatformImage('edit');
+    NEW i = PfItem { pfName(i) <- 'a picture'; pfPhoto(i) <- platformImage('edit'); }
     stringToFile('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle r="8"/></svg>', 'UTF-8', 'svg');
     NEW i = PfItem { pfName(i) <- 'a drawing'; pfPhoto(i) <- IMAGEFILE(resultFile()); }
     PRINT pfItems HTML TO pfFile;

@@ -21,18 +21,14 @@ FORM piItems 'Items'
 piFile = DATA LOCAL FILE ();
 
 piSeed () {
-    readResource('images/edit.png');
-    NEW i = PiItem { piShown(i) <- TRUE; piPhoto(i) <- IMAGEFILE(resource()); }
+    readPlatformImage('edit');
+    NEW i = PiItem { piShown(i) <- TRUE; piPhoto(i) <- platformImage('edit'); }
 }
 
 testPiExported 'A markup with an image is exported to Excel as its text' () {
     piSeed();
     PRINT piItems XLSX TO piFile;
-    readExcel(piFile());
-
-    LOCAL texts = STRING ();
-    texts() <- GROUP CONCAT excelText(INTEGER row, INTEGER column), ' | ' ORDER row, column;
-    assertEquals(texts(), 'Status | Photo | To pay | A photo', 'the list is exported as ' + texts());
+    assertExcel(piFile(), '0 Status | 1 Photo / 0 To pay | 1 A photo');
 }
 
 testPiPrinted 'A markup with an image is printed as its text' () {
@@ -52,10 +48,9 @@ testPiPrinted 'A markup with an image is printed as its text' () {
 CLASS PiView;
 piName 'Item' = DATA LOCAL STRING[20] (PiItem);
 piView = DATA LOCAL STRING[20] (PiView);
-// the images by their names, and the name of an item's image in a view
-piImage = DATA LOCAL IMAGEFILE (STRING[20]);
+// the name of an item's image in a view
 piViewImage = DATA LOCAL STRING[20] (PiItem, PiView);
-piViewPhoto (PiItem i, PiView v) = piImage(piViewImage(i, v));
+piViewPhoto (PiItem i, PiView v) = platformImage(piViewImage(i, v));
 
 FORM piViews 'Views'
     OBJECTS i = PiItem, v = PiView
@@ -65,20 +60,9 @@ FORM piViews 'Views'
     ORDERS piView(v)
 ;
 
-piReadImage (STRING[20] name) {
-    readResource('images/' + name + '.png');
-    piImage(name) <- IMAGEFILE(resource());
-}
-
-// the sheet readExcel read last, row by row: each cell as its column, its text and its image, by its name in brackets
-piImageName (IMAGEFILE image) = OVERRIDE (GROUP MAX STRING[20] name IF piImage(name) = image), 'unknown' IF image;
-piRow (INTEGER row) = GROUP CONCAT STRING(INTEGER column) + ' ' + (CONCAT ' ', excelText(row, column), '[' + piImageName(excelImage(row, column)) + ']'),
-                                   ' | ' ORDER column;
-piSheet () = GROUP CONCAT piRow(INTEGER row), ' / ' ORDER row;
-
 testPiColumnsExported 'An image in columns is exported to Excel in each of them' () {
-    piReadImage('edit');
-    piReadImage('delete');
+    readPlatformImage('edit');
+    readPlatformImage('delete');
     NEW i = PiItem {
         piName(i) <- 'ball';
         NEW v = PiView { piView(v) <- 'front'; piViewImage(i, v) <- 'edit'; }
@@ -86,18 +70,14 @@ testPiColumnsExported 'An image in columns is exported to Excel in each of them'
         NEW v = PiView { piView(v) <- 'top'; piViewImage(i, v) <- 'delete'; }
     }
     PRINT piViews XLSX TO piFile;
-    readExcel(piFile());
-
-    assertEquals(piSheet(), '0 Item | 1 front | 2 front image | 3 side | 4 side image | 5 top | 6 top image' +
-                            ' / 0 ball | 1 [edit] | 2 edit | 4 none | 5 [delete] | 6 delete', 'the columns are exported as ' + piSheet());
+    assertExcel(piFile(), '0 Item | 1 front | 2 front image | 3 side | 4 side image | 5 top | 6 top image' +
+                          ' / 0 ball | 1 [edit] | 2 edit | 4 none | 5 [delete] | 6 delete');
 }
 
 testPiNoColumnsExported 'A form with an image in columns is exported to Excel without any column' () {
     NEW i = PiItem { piName(i) <- 'ball'; }
     PRINT piViews XLSX TO piFile;
-    readExcel(piFile());
-
-    assertEquals(piSheet(), '0 Item / 0 ball', 'the item is exported as ' + piSheet());
+    assertExcel(piFile(), '0 Item / 0 ball');
 }
 
 // an image in a single column is not split: the texts split in columns of the same name are not laid over it
@@ -114,7 +94,7 @@ FORM piSizes 'Sizes'
 ;
 
 testPiSingleColumnExported 'An image in a single column is exported to Excel beside the texts in columns' () {
-    piReadImage('edit');
+    readPlatformImage('edit');
     NEW i = PiItem {
         piName(i) <- 'ball';
         NEW v = PiView { piView(v) <- 'front'; piViewImage(i, v) <- 'edit'; }
@@ -124,5 +104,5 @@ testPiSingleColumnExported 'An image in a single column is exported to Excel bes
     PRINT piSizes XLSX TO piFile;
     readExcel(piFile());
 
-    assertTrue(piRow(1) LIKE '0 ball | 1 [edit] | _ ball large | _ ball small', 'the item is exported as ' + piRow(1));
+    assertTrue(excelRow(1) LIKE '0 ball | 1 [edit] | _ ball large | _ ball small', 'the item is exported as ' + excelRow(1));
 }

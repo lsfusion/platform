@@ -20,25 +20,11 @@ FORM teTree
     PROPERTIES() teNote
 ;
 
-// A PRINT of the form would not read the hierarchy of the open form's tree as RemoteForm.getTreeGroupReportData does.
-teWorkbook = DATA LOCAL FILE ();
-teExport INTERNAL <{
-    try {
-        lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
-        lsfusion.server.logics.form.struct.object.TreeGroupEntity tree = form.entity.getGroupObject("n").treeGroup;
-        lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager report = new lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager(form, null, tree, null);
-        lsfusion.base.file.RawFileData file = lsfusion.server.logics.form.stat.print.tree.TreeReportGenerator.generate(tree, report.getExportData(), form);
-        findProperty("teWorkbook[]").change(new lsfusion.base.file.FileData(file, "xlsx"), context);
-    } catch (Exception failure) {
-        throw new AssertionError(failure);
-    }
-}>;
-
 testTreeExportWithAPanelProperty 'A tree exports on a form with a property of no group' () {
     NEW n = TeNode { teName(n) <- 'Root'; }
     teNote() <- 'Note';
-    SHOW teTree NOWAIT { readShown(); teExport(); };
-    readExcel(teWorkbook());
+    SHOW teTree NOWAIT { exportList('n'); };
+    readExcel(exportedList());
     assertEquals(excelText(1, 0), 'Root', 'The tree export lost the name of the root');
     assertNull(excelText(0, 1), 'The tree export has a column the form does not show');
 }
@@ -50,12 +36,12 @@ testTreeExportWithAHiddenColumn 'A tree exports of a property in columns the col
             teShown(s) <- TRUE;
             teMark(TeNode n, s) <- 'shown' WHERE n IS TeNode;
             teMark(TeNode n, h) <- 'hidden' WHERE n IS TeNode;
-            SHOW teTree OBJECTS k = s NOWAIT { readShown(); teExport(); };
-            readExcel(teWorkbook());
+            SHOW teTree OBJECTS k = s NOWAIT { exportList('n'); };
+            readExcel(exportedList());
             assertEquals(excelText(1, 1), 'shown', 'The tree export lost the column the form shows');
             assertNull(excelText(0, 2), 'The tree export has a property of the panel');
-            SHOW teTree OBJECTS k = h NOWAIT { readShown(); teExport(); };
-            readExcel(teWorkbook());
+            SHOW teTree OBJECTS k = h NOWAIT { exportList('n'); };
+            readExcel(exportedList());
             assertNull(excelText(0, 1), 'The tree export has the column the form does not show');
         }
     }
@@ -74,13 +60,13 @@ testTreeExportGoesByTheCurrentNode 'A tree exports a property whose SHOWIF is ov
         NEW c = TeNode {
             teName(c) <- 'Child';
             teParent(c) <- n;
-            SHOW teLevels OBJECTS n = n, c = c NOWAIT { EXPAND DOWN teLevels.n; readShown(); teExport(); };
-            readExcel(teWorkbook());
+            SHOW teLevels OBJECTS n = n, c = c NOWAIT { EXPAND DOWN teLevels.n; exportList('n'); };
+            readExcel(exportedList());
             assertEquals(excelText(2, 2), 'Child', 'The tree export lost a property the form shows for the current child');
             assertEquals(excelText(2, 3), 'Child', 'The tree export lost a property the form shows for the current node');
         }
-        SHOW teLevels OBJECTS n = n NOWAIT { readShown(); teExport(); };
-        readExcel(teWorkbook());
+        SHOW teLevels OBJECTS n = n NOWAIT { exportList('n'); };
+        readExcel(exportedList());
         assertEquals(excelText(2, 1), 'Child', 'The tree export lost the child');
         assertEquals(excelText(0, 2), 'Of node', 'The tree export lost a property the form shows for the current node');
         assertEquals(excelText(2, 2), 'Child', 'The tree export lost a value of a property the form shows for the current node');
