@@ -128,30 +128,29 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
         }
         ImList<InputContextPropertyListEntity<?, V>> propertyLists = mPropertyLists.immutableList();
 
-        ImRevMap<PropertyInterface, V> mappedValues = mUsedValues.immutable().mapRevKeys(() -> new PropertyInterface<>());
+        ImRevMap<V, PropertyInterface> mappedValues = mUsedValues.immutable().mapRevValues(() -> new PropertyInterface<>());
         PropertyInterface singleInterface = new PropertyInterface();
 
         InputPropertyListEntity<?, V> mergedView = view;
         if(!sameViews) { // the view is the value itself (that's what the client shows and what a pushed value is resolved with), so it is combined the same way as the filters below
-            PropertyMapImplement<W, PropertyInterface> orView = (PropertyMapImplement<W, PropertyInterface>) PropertyFact.createUnion(mappedValues.keys().addExcl(singleInterface), false,
-                    propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues.reverse()),
-                            mapView(list.view, mappedValues, singleInterface))));
+            PropertyMapImplement<W, PropertyInterface> orView = (PropertyMapImplement<W, PropertyInterface>) PropertyFact.createUnion(mappedValues.valuesSet().addExcl(singleInterface), false,
+                    propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues),
+                            list.view.getProperty(mappedValues, singleInterface))));
             orView.property.disableInputList = disableInputList;
 
-            ImRevMap<W, PropertyInterface> viewMapping = orView.mapping.removeValuesRev(singleInterface);
-            mergedView = new InputPropertyListEntity<>(orView.property, viewMapping.join(mappedValues), view.newSession);
+            mergedView = new InputPropertyListEntity<>(orView.property, orView.mapping.innerCrossValues(mappedValues), view.newSession);
         }
 
         // a branch without a filter offers all the values of its view, that's exactly the filter the select rendering uses for it
-        PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(mappedValues.keys().addExcl(singleInterface), false,
-                propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues.reverse()),
-                        mapFilter(list.getSelectFilterEntity(), mappedValues, singleInterface))));
+        PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(mappedValues.valuesSet().addExcl(singleInterface), false,
+                propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues),
+                        list.getSelectFilterEntity().map(mappedValues).getWhereProperty(singleInterface))));
 
-        ImRevMap<F, PropertyInterface> filterMapping = orFilter.mapping.removeValuesRev(singleInterface);
+        ImRevMap<F, V> filterMapping = orFilter.mapping.innerCrossValues(mappedValues);
         if(!orFilter.property.isValueFull(filterMapping.keys())) // the value has to be bound by the filter, otherwise reading the values is an "incorrect operation" (as in Property.getSelectProperty)
             return null;
 
-        return new InputContextPropertyListEntity<>(mergedView, new InputFilterEntity<>(orFilter.property, filterMapping.join(mappedValues)), orders);
+        return new InputContextPropertyListEntity<>(mergedView, new InputFilterEntity<>(orFilter.property, filterMapping), orders);
     }
 
     private static <V extends PropertyInterface> boolean equalsOrders(ImOrderMap<InputOrderEntity<?, V>, Boolean> orders1, ImOrderMap<InputOrderEntity<?, V>, Boolean> orders2) {
@@ -208,18 +207,6 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
         }
     }
 
-    private static <X extends PropertyInterface, V extends PropertyInterface, O extends PropertyInterface> PropertyMapImplement<O, X> mapOrder(InputOrderEntity<O, V> order, ImRevMap<X, V> mapValues, X singleInterface) {
-        return new PropertyMapImplement<>(order.property, MapFact.addRevExcl(order.mapValues.innerCrossValues(mapValues), order.singleInterface(), singleInterface));
-    }
-
-    private static <P extends PropertyInterface, V extends PropertyInterface, X extends PropertyInterface> PropertyMapImplement<X, P> mapView(InputPropertyListEntity<X, V> view, ImRevMap<P, V> mapValues, P singleInterface) {
-        return new PropertyMapImplement<>(view.property, MapFact.addRevExcl(view.mapValues.innerCrossValues(mapValues), view.singleInterface(), singleInterface));
-    }
-
-    private static <P extends PropertyInterface, V extends PropertyInterface, X extends PropertyInterface> PropertyMapImplement<X, P> mapFilter(InputFilterEntity<X, V> filter, ImRevMap<P, V> mapValues, P singleInterface) {
-        return new PropertyMapImplement<>(filter.property, MapFact.addRevExcl(filter.mapValues.innerCrossValues(mapValues), filter.singleInterface(), singleInterface));
-    }
-
     @IdentityInstanceLazy
     private InputFilterEntity<?, V> getFullFilter() {
         InputFilterEntity<P, V> viewFilter = new InputFilterEntity<>(view.property, view.mapValues);
@@ -232,12 +219,12 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
     @IdentityInstanceLazy
     private <C extends PropertyInterface> Compiled<C, V> compile() {
         ImSet<V> usedValues = getValues();
-        ImRevMap<C, V> mappedValues = usedValues.mapRevKeys(() -> (C) new PropertyInterface<>());
+        ImRevMap<V, C> mappedValues = usedValues.mapRevValues(() -> (C) new PropertyInterface<>());
         C singleInterface = (C) new PropertyInterface();
 
-        return new Compiled<>(mappedValues, singleInterface,
-                mapFilter(getFullFilter(), mappedValues, singleInterface),
-                orders.mapOrderKeys(order -> mapOrder(order, mappedValues, singleInterface)));
+        return new Compiled<>(mappedValues.reverse(), singleInterface,
+                getFullFilter().map(mappedValues).getWhereProperty(singleInterface),
+                orders.mapOrderKeys(order -> order.map(mappedValues).getOrderProperty(singleInterface)));
     }
 
     public InputPropertyValueList<?> map(ImMap<V, ? extends ObjectValue> map, ImMap<V, PropertyObjectInterfaceInstance> mapObjects) {
