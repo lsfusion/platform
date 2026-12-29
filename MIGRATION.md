@@ -106,7 +106,27 @@ A `MATERIALIZED` property built so keeps the values stored before the upgrade un
 
 A JRXML template can declare the visibility field of a property, `note.showif`, though the form has no
 `SHOWIF` for it: for example, a template saved from the automatic design before the `SHOWIF` was
-removed. The text field `$F{note}` was never printed then. Now it is.
+removed. The text field `$F{note}` was never printed then. Now it is. If it is not wanted, remove it
+from the template.
+
+### `SHOWIF` hides the images, the dates and the computed texts of a report too
+
+In a report, a `SHOWIF` that is not met hid a text field only if its value was the property itself. An
+image, a date and a time were printed, and in a JRXML template so was a text computed from the
+property, such as `"Note: " + $F{note}`.
+
+Now a text field or an image is [removed](docs/paradigm/en/Report_design.md#showif), with its place on
+the page, if its expression refers to values of hidden properties and to nothing else.
+
+A template of the application's own hides a property only if it declares its visibility field,
+`note.showif`, as those saved from the automatic design do. What is removed there can take a wide place,
+as a title over the whole page does: the elements above and below it are then cut too, up to an empty
+report, and the report fails if a `frame` gets too narrow for what is in it. Give the removed element an
+[`lsfusion.row`](docs/language/en/JRXML_report_templates.md#showif) of its own, and nothing else is cut,
+or keep it by referring to the visibility field in its expression too.
+
+The [working parameter](docs/paradigm/en/Working_parameters.md) `useShowIfInReports` turns the hiding
+off in all the reports.
 
 ### The `JSON` operator keeps the keys with `null` inside a value of the `JSON` class
 

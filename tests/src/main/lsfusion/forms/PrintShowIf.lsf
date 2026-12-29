@@ -12,6 +12,7 @@ psiView = DATA LOCAL STRING[20] (PsiView);
 psiViewItem = DATA LOCAL PsiItem (PsiView);
 psiHidden = DATA LOCAL BOOLEAN ();
 psiHiddenView = DATA LOCAL BOOLEAN (PsiView);
+psiMoment = DATA LOCAL DATETIME (PsiItem);
 
 psiFile = DATA LOCAL FILE ();
 
@@ -180,7 +181,9 @@ FORM psiLabels 'Labels'
 ;
 
 psiSeed () {
-    NEW i = PsiItem { psiName(i) <- 'ball'; }
+    readPlatformImage('delete');
+    readPlatformImage('edit');
+    NEW i = PsiItem { psiName(i) <- 'ball'; psiMoment(i) <- 2026_12_25_11:12:13; }
     NEW v = PsiView { psiView(v) <- 'front'; }
     NEW v = PsiView { psiView(v) <- 'side'; }
 }
@@ -189,4 +192,68 @@ testPsiNoCondition 'A property without SHOWIF is exported by a template that dec
     psiSeed();
     PRINT psiLabels XLSX TO psiFile;
     assertExcel(psiFile(), '0 ball | 1 ball | 2 ball front | 3 ball side');
+}
+
+// an image, a text, and dates and times, which the automatic design converts for JasperReports, hidden by the first item, and an image
+// in columns, one of them hidden: what is hidden in all of the report is not in its design. Of these only the text left the report, as
+// its text field is the field of the property itself
+psiPhoto (PsiItem i) = platformImage('delete') IF psiName(i);
+
+FORM psiItems 'Items'
+    OBJECTS i = PsiItem, v = PsiView
+    PROPERTIES name 'Name' = psiName(i)
+    PROPERTIES SHOWIF NOT psiHiddenRows(i) photo 'Photo' = psiPhoto(i), note 'Note' = psiName(i),
+               day 'Day' = DATE(psiMoment(i)), time 'Time' = TIME(psiMoment(i)),
+               moment 'Moment' = psiMoment(i), zonedMoment 'Zoned moment' = ZDATETIME(psiMoment(i))
+    PROPERTIES viewPhoto = (IF psiView(v) = 'side' THEN platformImage('edit') ELSE psiPhoto(i)) COLUMNS (v) HEADER psiView(v)
+                           SHOWIF NOT psiHiddenView(v),
+               last 'Last' = psiName(i)
+    FILTERS psiName(i), psiView(v)
+    ORDERS name, psiView(v)
+;
+
+// ... hides in the first item, not in the second one
+psiHide () {
+    NEW i = PsiItem { psiName(i) <- 'cube'; psiMoment(i) <- 2026_12_26_11:12:13; }
+    psiHiddenRows(PsiItem i) <- TRUE WHERE psiName(i) = 'ball';
+    psiHiddenView(PsiView v) <- TRUE WHERE psiView(v) = 'front';
+}
+psiHiddenSheet () = '0 Name | 1 side | 2 Last / 0 ball | 1 [edit] | 2 ball / 0 cube | 1 [edit] | 2 cube';
+
+testPsiHidden 'Whatever shows a property is exported by its SHOWIF' () {
+    psiSeed();
+    PRINT psiItems XLSX TO psiFile;
+    readExcel(psiFile());
+    assertTrue(excelSheet() LIKE '0 Name | 1 Photo | 2 Note | 3 Day | 4 Time | 5 Moment | 6 Zoned moment | 7 front | 8 side | 9 Last / ' +
+                                 '0 ball | 1 [delete] | 2 ball | 3 _% | 4 _% | 5 _% | 6 _% | 7 [delete] | 8 [edit] | 9 ball', 'the sheet is ' + excelSheet());
+
+    psiHide();
+    PRINT psiItems XLSX TO psiFile;
+    assertExcel(psiFile(), psiHiddenSheet());
+}
+
+testPsiListHidden 'The list of an open form is exported without what the form hides' () {
+    psiSeed();
+    psiHide();
+    SHOW psiItems NOWAIT { exportList('i'); };
+    assertExcel(exportedList(), psiHiddenSheet());
+}
+
+// printed by PrintShowIf_psiCards.jrxml: the name, the image got from its file, a text computed from the photo and the note, one from
+// the note and the name, one from the number of the row and the note, an image of no property, a text that asks the visibility field
+// itself, and one that is no reference to the note
+FORM psiCards 'Cards'
+    OBJECTS i = PsiItem
+    PROPERTIES name = psiName(i), photo = psiPhoto(i) SHOWIF NOT psiHidden(), note = psiName(i) SHOWIF NOT psiHidden()
+    FILTERS psiName(i)
+;
+
+testPsiTemplate 'A template hides what it makes of hidden properties only, an image as well as a text' () {
+    psiSeed();
+    PRINT psiCards XLSX TO psiFile;
+    assertExcel(psiFile(), '0 ball | 1 [delete] | 2 photo of ball | 3 ball, ball | 4 1. ball | 5 [edit] | 6 ball | 7 $F\{note\}');
+
+    psiHidden() <- TRUE;
+    PRINT psiCards XLSX TO psiFile;
+    assertExcel(psiFile(), '0 ball | 1 ball, ball | 2 1. ball | 3 [edit] | 4 hidden | 5 $F\{note\}');
 }

@@ -170,7 +170,7 @@ public class ReportDesignGenerator {
         }).filterList(reportField -> reportField.scale > 0); // a property in COLUMNS with no column in the data : ReportGenerator would remove the texts of its fields only, not its constant caption or its band
     }
 
-    // not hidden by SHOWIF in all the rows and columns : ReportGenerator hides after the layout, and the texts of the fields only
+    // not hidden by SHOWIF in all the rows and columns : ReportGenerator hides after the layout
     private boolean isShown(PropertyDrawEntity property) {
         PropertyReaderEntity showIf = property.getShowIfProp();
         if(showIf == null || propData == null || !Settings.get().isUseShowIfInReports())

@@ -229,11 +229,6 @@ public class ReportGenerator {
         return beginIndexMarker + i + endIndexMarker;
     }
     
-    // "$F{fieldName}" -> "fieldName"
-    private String getFieldName(String fieldString) {
-        return fieldString.substring(3, fieldString.length() - 1);
-    }
-    
     // "fieldName.header" -> "fieldName"
     public static String getBaseFieldName(String fullFieldName) {
         String fieldName = removeIndexMarkerIfExists(fullFieldName);
@@ -515,18 +510,18 @@ public class ReportGenerator {
     private List<JRElement> findElementsToHide(Collection<JRElement> elements, Set<String> hidingFieldsNames) {
         List<JRElement> elementsToHide = new ArrayList<>();
         for (JRElement element : elements) {
-            JRExpression expr = element instanceof JRTextField ? ((JRTextField) element).getExpression() : null;
-            if (expr != null) {
-                String exprText = expr.getText();
-                if (exprText.startsWith("$F{")) {
-                    String fieldName = getFieldName(exprText);
-                    if (hidingFieldsNames.contains(fieldName)) { 
-                        elementsToHide.add(element);
-                    }
-                }
+            if (isHidden(getExpression(element), hidingFieldsNames)) {
+                elementsToHide.add(element);
             }
         }
         return elementsToHide;
+    }
+
+    // it refers to values of hidden properties and to nothing else
+    private boolean isHidden(JRExpression expr, Set<String> hidingFieldsNames) {
+        List<JRExpressionChunk> references = getReferences(expr);
+        return !references.isEmpty() && references.stream().allMatch(reference ->
+                reference.getType() == JRExpressionChunk.TYPE_FIELD && hidingFieldsNames.contains(reference.getText()));
     }
     
     private Set<String> getHidingFieldsNames(JasperDesign design, String subreportID) {

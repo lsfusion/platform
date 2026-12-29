@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="PrintShowIf_psiCards" pageWidth="800" pageHeight="600" columnWidth="800" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+	<field name="name" class="java.lang.String"/>
+	<field name="photo" class="lsfusion.base.file.RawFileData"/>
+	<field name="photo.showif" class="java.lang.Boolean"/>
+	<field name="note" class="java.lang.String"/>
+	<field name="note.showif" class="java.lang.Boolean"/>
+	<detail>
+		<band height="50">
+			<textField>
+				<reportElement x="0" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{name}]]></textFieldExpression>
+			</textField>
+			<image>
+				<reportElement x="100" y="0" width="100" height="50"/>
+				<imageExpression><![CDATA[$F{photo} == null ? null : $F{photo}.getInputStream()]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="200" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[($F{photo} == null ? "" : "photo of ") + $F{note}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="300" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{note} + ", " + $F{name}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="400" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$V{REPORT_COUNT} + ". " + $F{note}]]></textFieldExpression>
+			</textField>
+			<image>
+				<reportElement x="500" y="0" width="100" height="50"/>
+				<imageExpression><![CDATA["images/edit.png"]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="600" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{note.showif} == null ? "hidden" : $F{note}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="700" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA["$$F{note}"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>
