@@ -331,7 +331,7 @@ public class UiCsrfIT extends UiTest {
         page.navigate(pages("127.0.0.1")); // no page of the web client is left open without its session
         page.context().clearCookies();
 
-        follow(address);
+        follow(address).frame().page().waitForURL(webClient() + "/login"); // the cookie of its new session must not come after the next login
         sessionIs("anonymous");
         open(address).frame().page().close(); // no tab is left on /main as the next login gives the session a new id (see login)
         sessionIs(user);
