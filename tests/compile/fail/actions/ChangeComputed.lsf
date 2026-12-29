@@ -1,0 +1,46 @@
+MODULE ChangeComputed;
+
+REQUIRE System;
+
+// CHANGE of an INPUT and of a DIALOG writes the value entered as an assignment does: to a computed property that has no
+// DATA property to pass the value to it wrote nothing, with no error. The error says what to give instead
+CLASS ChangedInvoice;
+CLASS ChangedCustomer;
+CLASS ChangedStatus {
+    draft 'Draft',
+    ready 'Ready'
+}
+
+changedReady = DATA BOOLEAN (ChangedInvoice);
+changedQuantity = DATA INTEGER (ChangedInvoice);
+changedCustomer = DATA ChangedCustomer (ChangedInvoice);
+changedName = DATA STRING (ChangedCustomer);
+changedCell = DATA INTEGER (INTEGER, INTEGER);
+
+changedStatus (ChangedInvoice i) = IF changedReady(i) THEN ChangedStatus.ready ELSE ChangedStatus.draft;
+changedCustomerName (ChangedInvoice i) = changedName(changedCustomer(i));
+changedDouble (ChangedInvoice i) = changedQuantity(i) * 2;
+changedTotal (ChangedCustomer c, INTEGER n) = GROUP SUM 1 IF changedReady(ChangedInvoice i) BY changedCustomer(i), changedQuantity(i);
+
+FORM changedStatuses
+    OBJECTS s = ChangedStatus
+;
+FORM changedCustomers
+    OBJECTS c = ChangedCustomer
+;
+
+changedInputName (ChangedInvoice i) { INPUT s = changedName(changedCustomer(i)) CHANGE; }
+changedInputTotal (INTEGER n, ChangedCustomer c) { INPUT s = changedTotal(c, n) CHANGE; }
+changedInputCell () { INPUT s = changedCell(1, 1) CHANGE; }
+changedInputDouble (ChangedInvoice i) { INPUT s = changedDouble(i) CHANGE; }
+changedDialogStatus (ChangedInvoice i) { DIALOG changedStatuses OBJECTS s = changedStatus(i) CHANGE; }
+
+// a name for a customer: CHANGE = changedCustomer(i) alone would load, and clear the customer without opening the dialog
+changedDialogName (ChangedInvoice i) { DIALOG changedCustomers OBJECTS c = changedCustomerName(i) CHANGE; }
+
+// the form of a class
+changedDialogList (ChangedInvoice i) { DIALOG LIST ChangedStatus = changedStatus(i) CHANGE; }
+
+// CHANGE with an expression of its own
+changedInputTo (ChangedInvoice i) { INPUT s = changedQuantity(i) CHANGE = changedDouble(i); }
+changedDialogTo (ChangedInvoice i) { DIALOG changedCustomers OBJECTS c = changedCustomer(i) CHANGE = changedCustomerName(i); }

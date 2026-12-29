@@ -758,10 +758,32 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("parameter '%s' of class '%s' has actual class '%s'", paramName, paramClass, actualParamClass));
     }
     
-    // the name is null for an expression: name(customer(i)) and f(1) of CHANGE in INPUT and DIALOG, f(b, a)
+    // the name is null for an expression: f(b, a)
     public void emitComputedPropertyChangeError(ScriptParser parser, String propertyName) throws SemanticErrorException {
-        emitSimpleError(parser, format("%s can't be changed, its value is computed: change what it is computed from",
-                propertyName != null ? "property '" + propertyName + "'" : "the expression"));
+        emitSimpleError(parser, format("%s can't be changed, its value is computed: change what it is computed from", getChangedName(propertyName)));
+    }
+
+    // the same of CHANGE in INPUT and DIALOG, where the name is null for name(customer(i)) and f(1) too. target is what has to be given instead.
+    // CHANGE = f(...) is not advised where CHANGE has no expression: with the initial value left as it is, of another class
+    // (OBJECTS c = name(customer(i)) CHANGE = customer(i)), the dialog doesn't open, and NULL is written to f
+    public void emitComputedInputChangeError(ScriptParser parser, String propertyName, String target) throws SemanticErrorException {
+        emitSimpleError(parser, format("CHANGE can't write to %s, its value is computed: give %s, or add NOCHANGE and write the result in DO", getChangedName(propertyName), target));
+    }
+
+    public static final String CHANGE_EXPR_TARGET = "CHANGE a property that can be changed (= f(...))";
+    public static final String INPUT_VALUE_TARGET = "the input an initial value that can be changed (INPUT alias = f(...))";
+
+    public static String getDialogValueTarget(String objectName) {
+        return format("the object an initial value that can be changed (%s = f(...))", getDialogObject(objectName));
+    }
+
+    // objectName is null for the form of a class, which has no OBJECTS
+    private static String getDialogObject(String objectName) {
+        return objectName != null ? "OBJECTS " + objectName : "DIALOG LIST/EDIT Class";
+    }
+
+    private static String getChangedName(String propertyName) {
+        return propertyName != null ? "property '" + propertyName + "'" : "the expression";
     }
 
     public void emitOnlyDataPropertyIsAllowedError(ScriptParser parser, String propertyName) throws SemanticErrorException {
@@ -924,7 +946,7 @@ public class ScriptingErrorLog {
     public void emitDialogObjectNothingToChangeError(ScriptParser parser, String objectName) throws SemanticErrorException {
         emitSimpleError(parser, format("%s of DIALOG has no property to change or to filter by: give CHANGE or CONSTRAINTFILTER " +
                 "a property (= f(...)), or, with no expression there, give the object an initial value that is a property (%s = f(...))",
-                objectName != null ? "object '" + objectName + "'" : "the object", objectName != null ? "OBJECTS " + objectName : "DIALOG LIST/EDIT Class"));
+                objectName != null ? "object '" + objectName + "'" : "the object", getDialogObject(objectName)));
     }
 
     public void emitObjectInputNotInDialogError(ScriptParser parser) throws SemanticErrorException {

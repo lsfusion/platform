@@ -1,0 +1,17 @@
+MODULE ChangeComputedNoChange;
+
+REQUIRE System;
+
+// a computed property as the initial value: CHANGE is refused there (fail/actions/ChangeComputed) unless NOCHANGE leaves
+// the writing to DO, or CHANGE names another property
+CLASS NoChangeStatus {
+    draft 'Draft',
+    ready 'Ready'
+}
+noChangeReady = DATA BOOLEAN ();
+noChangeQuantity = DATA INTEGER ();
+noChangeStatus () = IF noChangeReady() THEN NoChangeStatus.ready ELSE NoChangeStatus.draft;
+
+noChangeDialog () { DIALOG LIST NoChangeStatus = noChangeStatus() CHANGE NOCHANGE DO { noChangeReady() <- TRUE IF object = NoChangeStatus.ready; } }
+noChangeInput () { INPUT q = noChangeQuantity() * 2 CHANGE NOCHANGE DO { noChangeQuantity() <- q; } }
+noChangeOther () { INPUT q = noChangeQuantity() * 2 CHANGE = noChangeQuantity(); }

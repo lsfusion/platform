@@ -1,13 +1,9 @@
-AssignComputed:35:77 property 'computedStatus' can't be changed, its value is computed: change what it is computed from
-also at AssignComputed:53:104
+AssignComputed:31:77 property 'computedStatus' can't be changed, its value is computed: change what it is computed from
 property 'computedNested' can't be changed, its value is computed: change what it is computed from
 property 'computedCustomerName' can't be changed, its value is computed: change what it is computed from
 property 'computedSum' can't be changed, its value is computed: change what it is computed from
 property 'computedNotReady' can't be changed, its value is computed: change what it is computed from
 property 'computedMax' can't be changed, its value is computed: change what it is computed from
 property 'computedTotal' can't be changed, its value is computed: change what it is computed from
-AssignComputed:44:82 the expression can't be changed, its value is computed: change what it is computed from
-also at AssignComputed:50:91
-also at AssignComputed:51:90
-also at AssignComputed:52:59
+AssignComputed:40:82 the expression can't be changed, its value is computed: change what it is computed from
 property 'computedSquare' can't be changed, its value is computed: change what it is computed from

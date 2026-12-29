@@ -2595,11 +2595,16 @@ public class ScriptingLogicsModule extends LogicsModule {
 //        assert targetProp == null;
         LP<?> tprop = getInputProp(targetProp, requestValueClass, null, multipleInput ? ListFact.singleton(IntegerClass.instance) : ListFact.EMPTY());
 
-        if (changeProp == null)
+        String changeTarget = ScriptingErrorLog.CHANGE_EXPR_TARGET;
+        if (changeProp == null) {
             changeProp = oldValue;
+            changeTarget = ScriptingErrorLog.INPUT_VALUE_TARGET;
+        }
         // a parameter (INPUT s = (x)) has no property either; the filter is applied only to an object input
         if ((changeProp == null || changeProp.getLP() == null) && (assign || (constraintFilter && requestValueClass instanceof CustomClass)))
             errLog.emitInputNothingToChangeError(parser);
+        if (assign)
+            checks.checkInputChangeProperty(changeProp, changeTarget);
 
         if(assign && doAction == null) // we will need to add change props, temporary will make this action empty to avoid extra null checks 
             doAction = new LAWithParams(baseLM.getEmpty(), new ArrayList<Integer>());
@@ -4398,18 +4403,23 @@ public class ScriptingLogicsModule extends LogicsModule {
                     list = remap(objectProp.listProp, objectProp.outParamNum, oldContext.size() + contextObjects.indexOf(object));
                 }                    
 
+                String objectName = object instanceof ObjectEntity ? ((ObjectEntity) object).getSID() : null;
                 LPWithParams changeProp = objectProp.changeProp;
-                if(changeProp == null)
+                String changeTarget = ScriptingErrorLog.CHANGE_EXPR_TARGET;
+                if(changeProp == null) {
                     changeProp = objectProp.in;
+                    changeTarget = ScriptingErrorLog.getDialogValueTarget(objectName);
+                }
                 // a parameter (OBJECTS s = x) has no property either
                 if((changeProp == null || changeProp.getLP() == null) && (objectProp.constraintFilter || objectProp.assign))
-                    errLog.emitDialogObjectNothingToChangeError(parser, object instanceof ObjectEntity ? ((ObjectEntity) object).getSID() : null);
+                    errLog.emitDialogObjectNothingToChangeError(parser, objectName);
 
                 if(objectProp.constraintFilter)
                     mConstraintContextFilters.add(new CCCF<O>(changeProp, object, oldContext.size() + contextObjects.indexOf(object)));
 
                 Pair<LPWithParams, DebugInfo.DebugPoint> assignProp = null;
                 if(objectProp.assign) {
+                    checks.checkInputChangeProperty(changeProp, changeTarget);
                     assignProp = new Pair<>(changeProp, objectProp.assignDebugPoint);
                     if(doAction == null) // we will need to add change props, temporary will make this action empty to avoid extra null checks 
                         doAction = new LAWithParams(baseLM.getEmpty(), new ArrayList<Integer>());

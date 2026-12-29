@@ -492,8 +492,7 @@ setReady (Invoice i) {
 
 It is now rejected when the logic loads: `property 'status' can't be changed, its value is computed:
 change what it is computed from`, or the same of `the expression`, where it is not a property by
-itself, such as `name(customer(i))` given to `CHANGE`. So is a script run by `EVAL` or through the external API, when
-it runs. What passes the value on is listed in
+itself. So is a script run by `EVAL` or through the external API, when it runs. What passes the value on is listed in
 [Property change](docs/paradigm/en/Property_change_CHANGE.md#changeable); an assignment to an
 `ABSTRACT` property is not rejected when the logic loads, whatever its implementations are, or with
 none: they are not known yet. A script run later knows them.
@@ -501,8 +500,25 @@ none: they are not known yet. A script run later knows them.
 What an upgrading application can notice: logic that used to start can now be rejected at startup.
 The line did nothing, so dropping it keeps the behavior as it was; to do what it was written for,
 assign the properties the value is computed from (`ready(i) <- TRUE`, `name(customer(i)) <- 'Smith'`).
-In `INPUT` and `DIALOG`, `CHANGE = propertyId(...)` names another property to write to, and `NOCHANGE`
-writes nothing. There is no setting to switch the check off.
+There is no setting to switch the check off.
+
+The error of `CHANGE` in `DIALOG` and `INPUT` says what to write instead: `CHANGE can't write to property
+'nameCustomer', its value is computed: give the object an initial value that can be changed
+(OBJECTS c = f(...)), or add NOCHANGE and write the result in DO`:
+
+```lsf
+// before: the customer picked was lost; where the invoice had one, the dialog did not even open,
+// as a name was given to it for a customer
+changeCustomer (Invoice i) { DIALOG customers OBJECTS c = nameCustomer(i) CHANGE; }
+
+// after: the customer itself is given to the dialog and changed
+changeCustomer (Invoice i) { DIALOG customers OBJECTS c = customer(i) CHANGE; }
+```
+
+The initial value has to be of the class of the form's object, `Customer` here. Adding
+`CHANGE = customer(i)` and leaving `c = nameCustomer(i)` is not enough: the dialog still does not open
+where the invoice has a customer, and `customer(i)` is cleared. Where the initial value is of the right
+class and the value picked is used in `DO` only, add `NOCHANGE`: `CHANGE NOCHANGE DO { ... }`.
 
 ### A change of a value with a condition no longer changes the condition
 

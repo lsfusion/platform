@@ -753,6 +753,14 @@ public class ScriptingLogicsModuleChecks {
         }
     }
 
+    // checkAssignProperty of CHANGE in INPUT and DIALOG, which can say what to write instead
+    public void checkInputChangeProperty(LPWithParams changeProp, String target) throws ScriptingErrorLog.SemanticErrorException {
+        Property<?> property = changeProp.getLP().property;
+        if (!property.canBeHeurChanged(false)) {
+            errLog.emitComputedInputChangeError(parser, property.getName(), target);
+        }
+    }
+
     public void checkImportFromFileExpression(LPWithParams params) throws ScriptingErrorLog.SemanticErrorException {
         if (params.getLP() != null) {
             Type type = params.getLP().property.getType();

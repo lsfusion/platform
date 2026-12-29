@@ -1,0 +1,9 @@
+ChangeComputed:32:87 CHANGE can't write to the expression, its value is computed: give the input an initial value that can be changed (INPUT alias = f(...)), or add NOCHANGE and write the result in DO
+also at ChangeComputed:33:87
+also at ChangeComputed:34:57
+CHANGE can't write to property 'changedDouble', its value is computed: give the input an initial value that can be changed (INPUT alias = f(...)), or add NOCHANGE and write the result in DO
+CHANGE can't write to property 'changedStatus', its value is computed: give the object an initial value that can be changed (OBJECTS s = f(...)), or add NOCHANGE and write the result in DO
+CHANGE can't write to property 'changedCustomerName', its value is computed: give the object an initial value that can be changed (OBJECTS c = f(...)), or add NOCHANGE and write the result in DO
+CHANGE can't write to property 'changedStatus', its value is computed: give the object an initial value that can be changed (DIALOG LIST/EDIT Class = f(...)), or add NOCHANGE and write the result in DO
+ChangeComputed:45:91 CHANGE can't write to property 'changedDouble', its value is computed: give CHANGE a property that can be changed (= f(...)), or add NOCHANGE and write the result in DO
+ChangeComputed:46:124 CHANGE can't write to property 'changedCustomerName', its value is computed: give CHANGE a property that can be changed (= f(...)), or add NOCHANGE and write the result in DO

@@ -28,10 +28,6 @@ computedMax (ComputedInvoice i) = MAX computedQuantity(i), computedPrice(i);
 computedTotal (ComputedCustomer c, INTEGER n) = GROUP SUM computedQuantity(ComputedInvoice i) BY computedCustomer(i), computedNumber(i);
 computedSquare (INTEGER n) = computedCell(n, n);
 
-FORM computedStatuses
-    OBJECTS s = ComputedStatus
-;
-
 computedSetStatus (ComputedInvoice i) { computedStatus(i) <- ComputedStatus.ready; }
 computedSetNested (ComputedInvoice i) { computedNested(i) <- ComputedStatus.ready; }
 computedSetCustomerName (ComputedInvoice i) { computedCustomerName(i) <- 'x'; }
@@ -45,9 +41,3 @@ computedSetTotalSwapped (INTEGER n, ComputedCustomer c) { computedTotal(c, n) <-
 
 // an argument given twice
 computedSetSquare (INTEGER n) { computedSquare(n) <- 5; }
-
-// CHANGE of an INPUT and of a DIALOG writes the value entered the same way
-computedInputName (ComputedInvoice i) { INPUT s = computedName(computedCustomer(i)) CHANGE; }
-computedInputTotal (INTEGER n, ComputedCustomer c) { INPUT s = computedTotal(c, n) CHANGE; }
-computedInputCell () { INPUT s = computedCell(1, 1) CHANGE; }
-computedDialogStatus (ComputedInvoice i) { DIALOG computedStatuses OBJECTS s = computedStatus(i) CHANGE; }
