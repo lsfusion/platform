@@ -2535,7 +2535,7 @@ public class ScriptingLogicsModule extends LogicsModule {
     }
 
     private InputListEntity<?, PropertyInterface, ?> getInputListEntity(int contextSize, LAPWithParams list, ImRevMap<Integer, PropertyInterface> usedInterfaces) {
-        return splitAPParams(list, contextSize, usedInterfaces, value -> 0, (property, mapValues, mapExternal) -> InputListEntity.create(property, mapValues));
+        return splitAPParams(list, contextSize, usedInterfaces, value -> value, (property, mapValues, mapExternal) -> InputListEntity.create(property, mapValues));
     }
 
     private <O extends ObjectSelector> ContextFilterEntity<PropertyInterface, PropertyInterface, O> getContextFilterEntity(int contextSize, ImOrderSet<O> objectsContext, LPWithParams contextFilter, ImRevMap<Integer, PropertyInterface> usedInterfaces) {

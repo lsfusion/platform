@@ -115,6 +115,12 @@ testObjectsOfFormProperty () {
     };
 }
 
+// a list of two parameters: the server does not start when they are not told apart
+cvPlace = DATA STRING (CvLot, INTEGER);
+cvPickPlace () {
+    INPUT s = STRING LIST cvPlace(CvLot l, INTEGER n) DO cvName() <- s;
+}
+
 cvColumnName = DATA STRING (INTEGER);
 FORM cvColumns
     OBJECTS c = INTEGER
