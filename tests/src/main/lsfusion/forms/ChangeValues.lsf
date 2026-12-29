@@ -175,3 +175,59 @@ testChangeValuesOfObjectInputWithNumbers () {
         assertTrue(cvValues() LIKE '%20%', 'the values for a change by an input of an object with a list of numbers were ' + cvValues());
     };
 }
+
+// one of two others by the mode, each changed by an input of its own: over no parameters, over two, and over a number of
+// another class; and a lot's own name with one for all as its default: over one parameter or over none
+cvTest = DATA BOOLEAN ();
+cvTestName = DATA STRING ();
+cvLiveName = DATA STRING ();
+cvModeName () = IF cvTest() THEN cvTestName() ELSE cvLiveName();
+cvTestPlace = DATA STRING (CvLot, INTEGER);
+cvLivePlace = DATA STRING (CvLot, INTEGER);
+cvModePlace (CvLot l, INTEGER n) = IF cvTest() THEN cvTestPlace(l, n) ELSE cvLivePlace(l, n);
+cvTestNote = DATA STRING (INTEGER);
+cvLiveNote = DATA STRING (LONG);
+cvModeNote (INTEGER n) = IF cvTest() THEN cvTestNote(n) ELSE cvLiveNote(n);
+cvLotName = DATA STRING (CvLot);
+cvLotOrLiveName (CvLot l) = OVERRIDE cvLotName(l), cvLiveName();
+// the numbers of the second branch are not bound by anything, so its list cannot be read, alone or as a part of a common one
+cvPickNoteOrNumber () {
+    IF cvTest() THEN {
+        INPUT s = STRING LIST cvTestNote(INTEGER n) DO cvName() <- s;
+    } ELSE {
+        INPUT s = STRING LIST STRING(INTEGER n) WHERE n > 0 DO cvName() <- s;
+    }
+}
+
+FORM cvBranches
+    OBJECTS l = CvLot PANEL, n = INTEGER PANEL
+    PROPERTIES name = cvModeName(), place = cvModePlace(l, n), note = cvModeNote(n), lotName = cvLotOrLiveName(l),
+        noteOrNumber = cvName() ON CHANGE { cvPickNoteOrNumber(); }
+;
+
+// The branches have one list, however many parameters it is read over, and it offers the values of the branch that would be
+// executed. When the parameters don't match, or the list of one of the branches cannot be read, there is no such list.
+testChangeValuesOfBranches () {
+    cvTest() <- TRUE;
+    cvTestName() <- 'test name';
+    cvLiveName() <- 'live name';
+    NEW l = CvLot {
+        cvTestPlace(l, 1) <- 'test place';
+        cvLivePlace(l, 1) <- 'live place';
+    }
+    cvTestNote(1) <- 'test note';
+    cvLiveNote(1) <- 'live note';
+    APPLY; // the values come from the database
+    SHOW cvBranches NOWAIT {
+        cvReadValues('name', '', 'change');
+        assertEquals(cvValues(), 'test name', 'the values for a change of one of two properties without parameters were ' + cvValues());
+        cvReadValues('place', '', 'change');
+        assertEquals(cvValues(), 'test place', 'the values for a change of one of two properties of two parameters were ' + cvValues());
+        cvReadValues('note', '', 'change');
+        assertEquals(cvValues(), 'test note', 'the values for a change of one of two properties of a number were ' + cvValues());
+        cvReadValues('lotName', '', 'change');
+        assertEquals(cvValues(), 'CANCELED', 'the values for a change of a property of a lot or of none were ' + cvValues());
+        cvReadValues('noteOrNumber', '', 'change');
+        assertEquals(cvValues(), 'CANCELED', 'the values for a change by the lists of the notes and of all the numbers were ' + cvValues());
+    };
+}

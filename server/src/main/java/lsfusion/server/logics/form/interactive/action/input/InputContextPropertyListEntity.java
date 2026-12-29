@@ -13,6 +13,7 @@ import lsfusion.base.col.interfaces.mutable.MList;
 import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.base.caches.IdentityInstanceLazy;
 import lsfusion.server.data.sql.exception.SQLHandledException;
+import lsfusion.server.data.type.Type;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
 import lsfusion.server.logics.classes.ValueClass;
@@ -100,6 +101,7 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
 
         MList<InputContextPropertyListEntity<?, V>> mPropertyLists = ListFact.mList(lists.size());
         InputPropertyListEntity<?, V> view = null;
+        ImList<Type> types = null;
         boolean sameViews = true;
         boolean disableInputList = false;
         // the orders of the branches can't be combined (they are lists of properties to sort by), and they are not that important, so they are kept only when they all match
@@ -110,15 +112,27 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
                 return null;
             InputContextPropertyListEntity<?, V> list = (InputContextPropertyListEntity<?, V>) lists.get(i);
 
+            ImList<Type> listTypes = list.getTypes();
+            if(listTypes.containsNull()) // the union of the lists would tell the type, together with the condition of the branch, and it may turn out to be incompatible with the others there
+                return null;
+
             if(view == null) {
                 view = list.view;
+                types = listTypes;
                 orders = list.getSelectOrderEntities();
             } else {
                 if(view.newSession != list.view.newSession) // the session scope of the dialog is chosen before the executed branch is known
                     return null;
 
+                // a union can't be of incompatible types: of the values, or of the parameters they are read over, which are matched by their order (each branch reads its own values, so only the types matter)
+                if(types.size() != listTypes.size())
+                    return null;
+                types = types.mapListValues((j, type) -> type.getCompatible(listTypes.get(j)));
+                if(types.containsNull())
+                    return null;
+
                 sameViews = sameViews && view.equalsList(list.view);
-                if(!equalsOrders(orders, list.getSelectOrderEntities()))
+                if(orders != null && !equalsOrders(orders, list.getSelectOrderEntities()))
                     orders = MapFact.EMPTYORDER();
             }
             disableInputList = disableInputList || list.isDisableInputList(); // the picker wins over the inline list, it works for any branch
@@ -130,6 +144,8 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
         ImList<InputContextPropertyListEntity<?, V>> propertyLists = mPropertyLists.immutableList();
 
         ImRevMap<V, PropertyInterface> mappedValues = mUsedValues.immutable().mapRevValues(() -> new PropertyInterface<>());
+        // what the list is read over: the object of an object input, but the list of a data input may have any number of parameters, none included
+        // (the ones of LIST and its WHERE, or of the changed property when there is no LIST)
         ImOrderSet<PropertyInterface> listInterfaces = view.getInterfaces().mapOrderSetValues(listInterface -> new PropertyInterface<>());
         ImSet<PropertyInterface> innerInterfaces = mappedValues.valuesSet().addExcl(listInterfaces.getSet());
 
@@ -143,9 +159,11 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
             mergedView = new InputPropertyListEntity<>(orView.property, orView.mapping.innerCrossValues(mappedValues), view.newSession);
         }
 
+        if(propertyLists.get(0).filter == null) // the inputs of a data class have no filters, their conditions are a part of the views, so the combined view is the whole list, and it has to bind the values itself
+            return mergedView.isValueFull() ? new InputContextPropertyListEntity<>(mergedView) : null;
+
         PropertyInterface singleInterface = listInterfaces.single();
 
-        // a branch without a filter offers all the values of its view, that's exactly the filter the select rendering uses for it
         PropertyMapImplement<F, PropertyInterface> orFilter = (PropertyMapImplement<F, PropertyInterface>) PropertyFact.createUnion(innerInterfaces, false,
                 propertyLists.mapListValues((i, list) -> new CalcCase<>(wheres.get(i).map(mappedValues),
                         list.getSelectFilterEntity().map(mappedValues).getWhereProperty(singleInterface))));
@@ -155,6 +173,14 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
             return null;
 
         return new InputContextPropertyListEntity<>(mergedView, new InputFilterEntity<>(orFilter.property, filterMapping), orders);
+    }
+
+    // of the parameters the list is read over and of the values, null when the list itself doesn't tell the type
+    private ImList<Type> getTypes() {
+        if(filter != null) // of an object input: its only parameter is its object, and its values are compared by the types of the inputs, see AsyncMapInput.mergeInputs
+            return ListFact.EMPTY();
+
+        return view.getInterfaces().mapListValues(view.property::getWhereInterfaceType).addList(view.property.getType());
     }
 
     private static <V extends PropertyInterface> boolean equalsOrders(ImOrderMap<InputOrderEntity<?, V>, Boolean> orders1, ImOrderMap<InputOrderEntity<?, V>, Boolean> orders2) {
@@ -251,10 +277,10 @@ public class InputContextPropertyListEntity<P extends PropertyInterface, V exten
         return view;
     }
     public InputFilterEntity<?, V> getSelectFilterEntity() {
-        return filter != null ? filter : new InputFilterEntity<>(view.property, view.mapValues); // maybe full filter should be here
+        return filter; // maybe full filter should be here
     }
     public ImOrderMap<InputOrderEntity<?, V>, Boolean> getSelectOrderEntities() {
-        return orders != null ? orders : MapFact.EMPTYORDER();
+        return orders;
     }
 
     public InputContextListEntity<P, V> newSession() {

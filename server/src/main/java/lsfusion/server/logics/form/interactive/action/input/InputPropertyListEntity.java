@@ -93,6 +93,10 @@ public class InputPropertyListEntity<P extends PropertyInterface, V extends Prop
         return (DataClass) property.getType();
     }
 
+    public boolean isValueFull() {
+        return property.isValueFull(mapValues.keys());
+    }
+
     public ImSet<V> getUsedInterfaces() {
         return mapValues.valuesSet();
     }

@@ -2,8 +2,9 @@ MODULE UiInputBranches;
 
 REQUIRE TestUtils;
 
-// the forms UiInputBranchesIT works on in the browser - inputs of a string whose list of values has a condition, alone
-// and in the branches of an IF -, and the action it seeds their values with
+// the forms UiInputBranchesIT works on in the browser - inputs of a string whose list of values is read over no
+// parameters or over two, or has a condition, alone and in the branches of an IF or an OVERRIDE, and of an object with a
+// list of its own in each branch -, the action it seeds their values with and the one it checks a change by
 
 uiInputBranchesTest = DATA BOOLEAN ();
 
@@ -27,36 +28,179 @@ FORM uiInputBranchesConditions 'Conditions'
     }
 ;
 
-// a list over two parameters with a WHERE by one of them
+// a list over two parameters with a WHERE by one of them, and such lists in the branches
 FORM uiInputBranchesAliases 'Aliases'
     PROPERTIES() alias = uiInputBranchesPicked ON CHANGE {
         INPUT s = STRING[50] LIST uiInputBranchesAlias(UiInputBranchesServer v, INTEGER n) WHERE uiInputBranchesIsTest(v) DO
             uiInputBranchesPicked() <- s;
+    }, either = uiInputBranchesPicked ON CHANGE {
+        IF uiInputBranchesTest() THEN {
+            INPUT s = STRING[50] LIST uiInputBranchesAlias(UiInputBranchesServer v, INTEGER n) WHERE n = 1 DO
+                uiInputBranchesPicked() <- s;
+        } ELSE {
+            INPUT s = STRING[50] LIST (uiInputBranchesName(UiInputBranchesServer v) IF uiInputBranchesAlias(v, INTEGER n) AND n = 2) DO
+                uiInputBranchesPicked() <- s;
+        }
     }
+;
+
+// an object picked by a number that is a formula of it, or by its code: the class such a formula is given for can't be told
+uiInputBranchesCode = DATA LONG (UiInputBranchesServer);
+uiInputBranchesPickedCode = DATA LONG ();
+uiInputBranchesPickCode () {
+    IF uiInputBranchesTest() THEN {
+        INPUT v = UiInputBranchesServer LIST LONG(v) DO
+            uiInputBranchesPickedCode() <- LONG(v);
+    } ELSE {
+        INPUT v = UiInputBranchesServer LIST uiInputBranchesCode(v) DO
+            uiInputBranchesPickedCode() <- uiInputBranchesCode(v);
+    }
+}
+
+// an object picked from a list that is empty unless allowed: when it never is, the list does not tell the class of its
+// names, and the server does not start when the selection is drawn by that branch alone
+uiInputBranchesPickAllowed (BOOLEAN allowed) {
+    INPUT v = UiInputBranchesServer LIST (uiInputBranchesName(v) IF allowed) DO
+        uiInputBranchesPicked() <- uiInputBranchesName(v);
+}
+
+FORM uiInputBranchesPicking 'Picking'
+    PROPERTIES() code = uiInputBranchesPickedCode ON CHANGE { uiInputBranchesPickCode(); },
+        allowed = uiInputBranchesPicked ON CHANGE {
+            IF uiInputBranchesTest() THEN
+                uiInputBranchesPickAllowed(NULL);
+            ELSE
+                uiInputBranchesPickAllowed(TRUE);
+        }
+;
+
+// a setting of one of two values by the mode, changed by the default change: each branch lists the values of its own
+// property, which has no parameters
+uiInputBranchesTestHost = DATA STRING[50] ();
+uiInputBranchesLiveHost = DATA STRING[50] ();
+uiInputBranchesHost 'Host' () =
+    IF uiInputBranchesTest() THEN uiInputBranchesTestHost() ELSE uiInputBranchesLiveHost();
+
+FORM uiInputBranchesSetting 'Setting'
+    PROPERTIES() host = uiInputBranchesHost
+;
+
+// a host with one for all as its default: a value of one parameter, or of none
+uiInputBranchesOwnHost = DATA STRING[50] (UiInputBranchesServer);
+uiInputBranchesServerHost 'Server host' (UiInputBranchesServer a) = OVERRIDE uiInputBranchesOwnHost(a), uiInputBranchesLiveHost();
+
+// values of two parameters, in the same order in both branches and in different ones
+uiInputBranchesTestLink = DATA STRING[50] (UiInputBranchesServer, INTEGER);
+uiInputBranchesLiveLink = DATA STRING[50] (UiInputBranchesServer, INTEGER);
+uiInputBranchesTurnedLink = DATA STRING[50] (INTEGER, UiInputBranchesServer);
+uiInputBranchesLink 'Link' (UiInputBranchesServer a, INTEGER n) =
+    IF uiInputBranchesTest() THEN uiInputBranchesTestLink(a, n) ELSE uiInputBranchesLiveLink(a, n);
+uiInputBranchesMixedLink 'Mixed link' (UiInputBranchesServer a, INTEGER n) =
+    IF uiInputBranchesTest() THEN uiInputBranchesTestLink(a, n) ELSE uiInputBranchesTurnedLink(n, a);
+
+// lists by parameters of different classes: the server does not start when they are combined
+uiInputBranchesNumbered = DATA STRING[50] (INTEGER);
+uiInputBranchesPickMixed () {
+    IF uiInputBranchesTest() THEN {
+        INPUT s = STRING[50] LIST uiInputBranchesNumbered(INTEGER n) DO
+            uiInputBranchesPicked() <- s;
+    } ELSE {
+        INPUT s = STRING[50] LIST uiInputBranchesName(UiInputBranchesServer v) DO
+            uiInputBranchesPicked() <- s;
+    }
+}
+
+// lists of numbers and of strings: such values have no common class, and nothing is offered when they are combined
+uiInputBranchesQuantity = DATA LONG (INTEGER);
+uiInputBranchesPickQuantity () {
+    IF uiInputBranchesTest() THEN {
+        INPUT s = STRING[50] LIST uiInputBranchesQuantity(INTEGER n) DO
+            uiInputBranchesPicked() <- s;
+    } ELSE {
+        INPUT s = STRING[50] LIST uiInputBranchesNumbered(INTEGER n) DO
+            uiInputBranchesPicked() <- s;
+    }
+}
+
+// the same with a list between them that is always empty, so it tells no classes: the server does not start when it is
+// combined with the next one
+uiInputBranchesPickEmpty () {
+    IF uiInputBranchesTest() THEN {
+        INPUT s = STRING[50] LIST uiInputBranchesQuantity(INTEGER n) DO
+            uiInputBranchesPicked() <- s;
+    } ELSE IF uiInputBranchesPicked() THEN {
+        INPUT s = STRING[50] LIST (uiInputBranchesQuantity(INTEGER n) IF NULL) DO
+            uiInputBranchesPicked() <- s;
+    } ELSE {
+        INPUT s = STRING[50] LIST uiInputBranchesNumbered(INTEGER n) DO
+            uiInputBranchesPicked() <- s;
+    }
+}
+
+// lists of a number given from outside and of the names of the servers: the class of what the first is read over is told
+// only together with the condition of its branch, and the server does not start when the two are combined
+uiInputBranchesPickGiven (LONG x) {
+    IF uiInputBranchesTest() AND x > 0 THEN {
+        INPUT s = STRING[50] LIST STRING[50](LONG y) WHERE y = x DO
+            uiInputBranchesPicked() <- s;
+    } ELSE {
+        INPUT s = STRING[50] LIST uiInputBranchesName(UiInputBranchesServer v) DO
+            uiInputBranchesPicked() <- s;
+    }
+}
+
+FORM uiInputBranchesServers 'Servers'
+    OBJECTS a = UiInputBranchesServer PANEL, n = INTEGER PANEL
+    PROPERTIES serverHost = uiInputBranchesServerHost(a), link = uiInputBranchesLink(a, n),
+        mixedLink = uiInputBranchesMixedLink(a, n),
+        mixed = uiInputBranchesPicked() ON CHANGE { uiInputBranchesPickMixed(); },
+        quantity = uiInputBranchesPicked() ON CHANGE { uiInputBranchesPickQuantity(); },
+        empty = uiInputBranchesPicked() ON CHANGE { uiInputBranchesPickEmpty(); },
+        given = uiInputBranchesPicked() ON CHANGE { uiInputBranchesPickGiven(uiInputBranchesQuantity(1)); }
 ;
 
 NAVIGATOR {
     NEW FOLDER uiInputBranches 'UI input branches' WINDOW toolbar {
         NEW uiInputBranchesConditions;
         NEW uiInputBranchesAliases;
+        NEW uiInputBranchesPicking;
+        NEW uiInputBranchesSetting;
+        NEW uiInputBranchesServers;
     }
 }
 
-// one server of the test mode and one out of it, every value ending with the name given; the mode is on when mode is
-// 'test'
+// one server of the test mode and one out of it, every value ending with the name given, which is a number; the mode is
+// on when mode is 'test'
 uiInputBranchesSeed (STRING[30] name, STRING[5] mode) {
     DELETE UiInputBranchesServer s WHERE s IS UiInputBranchesServer;
     NEW s = UiInputBranchesServer {
         uiInputBranchesName(s) <- 'first ' + name;
         uiInputBranchesIsTest(s) <- TRUE;
+        uiInputBranchesCode(s) <- 7001;
         uiInputBranchesAlias(s, 1) <- 'first alias 1 ' + name;
         uiInputBranchesAlias(s, 2) <- 'first alias 2 ' + name;
     }
     NEW s = UiInputBranchesServer {
         uiInputBranchesName(s) <- 'second ' + name;
+        uiInputBranchesCode(s) <- 7002;
         uiInputBranchesAlias(s, 1) <- 'second alias 1 ' + name;
     }
     uiInputBranchesTest() <- TRUE IF mode = 'test';
     uiInputBranchesPicked() <- NULL;
+    uiInputBranchesTestHost() <- 'test host ' + name;
+    uiInputBranchesLiveHost() <- 'live host ' + name;
+    uiInputBranchesNumbered(1) <- 'number ' + name;
+    uiInputBranchesQuantity(1) <- LONG(name);
+    uiInputBranchesOwnHost(UiInputBranchesServer a) <- 'own host ' + name WHERE a IS UiInputBranchesServer AND mode = 'test';
+    uiInputBranchesTestLink(UiInputBranchesServer a, INTEGER n) <- 'test link ' + name WHERE a IS UiInputBranchesServer AND n = 1;
+    uiInputBranchesLiveLink(UiInputBranchesServer a, INTEGER n) <- 'live link ' + name WHERE a IS UiInputBranchesServer AND n = 1;
+    uiInputBranchesTurnedLink(INTEGER n, UiInputBranchesServer a) <- 'turned link ' + name WHERE a IS UiInputBranchesServer AND n = 1;
     APPLY;
+}
+
+uiInputBranchesCheckHosts (STRING[50] test, STRING[50] live) {
+    assertEquals(uiInputBranchesTestHost(), test,
+                 CONCAT ' ', 'the test host is', (OVERRIDE uiInputBranchesTestHost(), 'none'), 'not', test);
+    assertEquals(uiInputBranchesLiveHost(), live,
+                 CONCAT ' ', 'the live host is', (OVERRIDE uiInputBranchesLiveHost(), 'none'), 'not', live);
 }
