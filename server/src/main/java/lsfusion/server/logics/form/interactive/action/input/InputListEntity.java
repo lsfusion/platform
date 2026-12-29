@@ -8,8 +8,10 @@ import lsfusion.server.language.action.LA;
 import lsfusion.server.language.property.LP;
 import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.action.Action;
+import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.action.async.QuickAccess;
 import lsfusion.server.logics.property.Property;
+import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 
@@ -53,6 +55,10 @@ public abstract class InputListEntity<P extends PropertyInterface, V extends Pro
 
     public ImOrderSet<P> getInterfaces() {
         return property.getFriendlyOrderInterfaces().removeOrderIncl(mapValues.keys());
+    }
+
+    public ImMap<V, ValueClass> getInterfaceClasses() {
+        return mapValues.innerCrossJoin(property.getInterfaceClasses(ClassType.wherePolicy));
     }
 
     public <C extends PropertyInterface> InputListEntity<P, C, ?> map(ImRevMap<V, C> map) {

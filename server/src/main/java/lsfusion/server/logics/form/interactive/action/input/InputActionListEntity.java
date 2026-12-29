@@ -8,10 +8,8 @@ import lsfusion.base.col.interfaces.immutable.ImSet;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.implement.ActionImplement;
-import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyObjectInterfaceInstance;
 import lsfusion.server.logics.property.PropertyFact;
-import lsfusion.server.logics.property.classes.infer.ClassType;
 import lsfusion.server.logics.property.implement.PropertyInterfaceImplement;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 
@@ -59,9 +57,5 @@ public class InputActionListEntity<P extends PropertyInterface, V extends Proper
     @Override
     public <C extends PropertyInterface> InputActionListEntity<P, C> map(ImRevMap<V, C> map) {
         return (InputActionListEntity<P, C>) super.map(map);
-    }
-
-    public ImMap<V, ValueClass> getInterfaceClasses() {
-        return mapValues.innerCrossJoin(property.getInterfaceClasses(ClassType.wherePolicy));
     }
 }
