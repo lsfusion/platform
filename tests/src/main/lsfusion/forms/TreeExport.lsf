@@ -2,8 +2,7 @@ MODULE TreeExport;
 
 REQUIRE TestUtils;
 
-// A property of no group is in the hierarchy the user's tree export reads. Looking for its group's preferences
-// used to fail before the export reached the tree's own columns.
+// `teNote` is a property of no group: it is not in the export of the tree and must not fail it
 CLASS TeNode;
 teName 'Name' = DATA STRING[50] (TeNode);
 teParent = DATA TeNode (TeNode);
@@ -83,7 +82,28 @@ testTreeExportGoesByTheCurrentNode 'A tree exports a property whose SHOWIF is ov
         SHOW teLevels OBJECTS n = n NOWAIT { readShown(); teExport(); };
         readExcel(teWorkbook());
         assertEquals(excelText(2, 1), 'Child', 'The tree export lost the child');
-        assertEquals(excelText(2, 2), 'Child', 'The tree export lost a property the form shows for the current node');
+        assertEquals(excelText(0, 2), 'Of node', 'The tree export lost a property the form shows for the current node');
+        assertEquals(excelText(2, 2), 'Child', 'The tree export lost a value of a property the form shows for the current node');
         assertNull(excelText(0, 3), 'The tree export has a property the form does not show for a node with no current child');
     }
+}
+
+// the properties in the export of the whole open form, which no client asks for
+teFormHas = DATA LOCAL BOOLEAN (STRING);
+teReadForm INTERNAL <{
+    try {
+        lsfusion.server.logics.form.interactive.instance.FormInstance form = context.getFormInstance(false, true);
+        for (lsfusion.base.col.interfaces.immutable.ImOrderSet<lsfusion.server.logics.form.struct.property.PropertyDrawEntity> properties : new lsfusion.server.logics.form.interactive.instance.InteractiveFormReportManager(form, null, null).getExportData().hierarchy.getAllProperties())
+            for (lsfusion.server.logics.form.struct.property.PropertyDrawEntity property : properties)
+                findProperty("teFormHas[STRING]").change(true, context, new lsfusion.server.data.value.DataObject(property.getSID()));
+    } catch (Exception failure) {
+        throw new AssertionError(failure);
+    }
+}>;
+
+testAWholeFormExportsWhatItShows 'The export of a whole open form has the properties the form shows, those of the panel too' () {
+    NEW n = TeNode { teName(n) <- 'Root'; }
+    SHOW teTree NOWAIT { readShown(); teReadForm(); };
+    assertTrue(teFormHas('inPanel'), 'The export of the form lost a property of the panel');
+    assertNull(teFormHas('hidden'), 'The export of the form has a property its SHOWIF hides');
 }
