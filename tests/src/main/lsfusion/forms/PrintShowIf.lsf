@@ -48,6 +48,21 @@ psiSeedHeadedViews () {
     psiViewItem(PsiView v) <- (GROUP MAX PsiItem i IF psiName(i) = 'ball') WHERE psiView(v) = 'side';
 }
 
+testPsiHeadedRows 'What is hidden in the rows of a report is not cut out of the group above them, and the other way round' () {
+    psiSeedHeadedViews();
+    psiHiddenRows(PsiItem i) <- TRUE WHERE psiName(i) = 'ball';
+    PRINT psiHeadedViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertEquals(psiRow(0), '0 Item | 1 ball', 'the first item is exported with nothing shown in the rows as ' + psiRow(0));
+
+    psiHiddenRows(PsiItem i) <- NULL;
+    psiHiddenHead(PsiItem i) <- TRUE WHERE psiName(i) = 'ball';
+    PRINT psiHeadedViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertFalse(psiRow(1) LIKE '%ball%', 'the first item is exported with nothing shown in the group as ' + psiRow(1));
+    assertEquals(psiRow(2), '0 side | 2 ball side', 'the first view is exported with nothing shown in the group as ' + psiRow(2));
+}
+
 // each item has columns of its own. SHOWIF of a column was read in the first row alone, so what the first item has no column
 // for was hidden for all of them
 FORM psiOwnViews 'Own views'

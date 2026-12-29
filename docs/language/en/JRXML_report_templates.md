@@ -81,7 +81,7 @@ The automatic design declares the `<field name>.showif` field for a property wit
 
 For the [visibility rule for removing text fields](../paradigm/Report_design.md#showif) to match a text field, write its text field expression as exactly `$F{<field name>}`.
 
-The `lsfusion.row` property, a `property` in the `reportElement` of an element, limits this rule: it applies separately to the elements with each value of the property, in all the bands, and to all the elements without it. In a saved automatic design, for the object groups whose properties take several rows, the captions, values and footers of a row have the name of the row in it, and the row separators have `separator`.
+The `lsfusion.row` property, a `property` in the `reportElement` of an element, limits this rule: it applies separately to the elements with each value of the property, in all the bands, and to all the elements without it. In a saved automatic design, the captions, values and footers of a row have the name of the row in it, and the row separators have `separator`. If the properties of the object group that supplies the detail rows take one row, their elements do not have `lsfusion.row`.
 
 ### Fonts {#fonts}
 

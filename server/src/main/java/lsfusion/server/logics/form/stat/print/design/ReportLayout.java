@@ -168,6 +168,16 @@ abstract class ReportGroupLayout extends ReportLayout {
     public ReportGroupLayout(int rowHeight) {
         super(rowHeight);
     }
+
+    // a group is cut apart from the rows under it (see ReportGenerator.transformDesign) even if it takes one row. The details in one
+    // row have no name: what is added by hand to a saved design, such as the total of a column, is cut together with them
+    @Override
+    protected void layoutRows(JRDesignBand band, int rowCount, int pageWidth) {
+        super.layoutRows(band, rowCount, pageWidth);
+
+        if (rowCount == 1) // each of several rows has its name already
+            setRowName(band, 0);
+    }
 }
 
 class ReportGroupRowLayout extends ReportGroupLayout {
