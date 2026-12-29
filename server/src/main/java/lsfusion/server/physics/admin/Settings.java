@@ -3563,7 +3563,7 @@ public class Settings implements Cloneable {
         this.useClusterizeInPivot = useClusterizeInPivot;
     }
 
-    private String universalPassword = "";
+    private String universalPassword = ""; // the hash of the password, as a user's sha256Password
 
     public String getUniversalPassword() {
         return universalPassword;

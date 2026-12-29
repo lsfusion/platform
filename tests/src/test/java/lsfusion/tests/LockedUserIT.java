@@ -26,7 +26,8 @@ import java.util.Map;
  *  created locked, while a call without a login still runs as it, until an administrator unlocks it. */
 public class LockedUserIT {
 
-    static final String UNIVERSAL_PASSWORD = "luUniversal1"; // the server's, see DefaultApiIT
+    private static final String UNIVERSAL_PASSWORD = "luUniversal1";
+    static final String UNIVERSAL_PASSWORD_HASH = "18mJOb9DJDuOMOwH9xo3Q0YJy+oPweaqqdAtpc9I4yE="; // the server's, see DefaultApiIT
     private static final String EMAIL = "lu@example.com";
     private static final String REDIRECT_URI = "https://localhost/lu";
     private static final String CODE_VERIFIER = "lu-code-verifier-0123456789-0123456789-0123456789";
@@ -65,6 +66,13 @@ public class LockedUserIT {
             Assert.assertEquals(login + " " + response.body(), 401, response.statusCode());
         }
         Assert.assertEquals("anonymous", call("luLoginNoauth"));
+    }
+
+    // the setting holds the hash of the universal password, which itself logs nobody in
+    @Test
+    public void theHashOfTheUniversalPasswordIsNoPassword() throws Exception {
+        HttpResponse<String> response = post("luLogin", "Authorization", basic("admin", UNIVERSAL_PASSWORD_HASH));
+        Assert.assertEquals(response.body(), 401, response.statusCode());
     }
 
     // an OAuth provider's user that finds a locked user, by its e-mail or by its login, is refused, with nothing of the user

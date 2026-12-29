@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
-import static lsfusion.base.BaseUtils.isEmpty;
 import static lsfusion.base.BaseUtils.nullTrim;
 
 public class AuthenticationLogicsModule extends ScriptingLogicsModule{
@@ -305,12 +304,11 @@ public class AuthenticationLogicsModule extends ScriptingLogicsModule{
     }
 
     public boolean checkPassword(DataSession session, DataObject userObject, String password) throws SQLException, SQLHandledException {
-        String universalPassword = Settings.get().getUniversalPassword();
-        if (!isEmpty(universalPassword) && universalPassword.equals(password)) {
+        String newHashInput = BaseUtils.calculateBase64Hash("SHA-256", nullTrim(password), UserInfo.salt);
+        if (newHashInput.equals(nullTrim(Settings.get().getUniversalPassword()))) {
             return true;
         }
         String hashPassword = (String) sha256PasswordCustomUser.read(session, userObject);
-        String newHashInput = BaseUtils.calculateBase64Hash("SHA-256", nullTrim(password), UserInfo.salt);
         return hashPassword != null && hashPassword.trim().equals(newHashInput);
     }
 }

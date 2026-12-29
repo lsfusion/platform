@@ -384,6 +384,19 @@ longer string parameter where the database takes no parameters - in PostgreSQL, 
 as `CREATE VIEW v AS SELECT $1` - now fails, there with `there is no parameter $1`. Set
 `maxInlineStringLength` to `2147483647` for the previous behaviour.
 
+### `universalPassword` holds the hash of the password
+
+The setting `universalPassword` (`settings.universalPassword`) holds the hash of the universal password,
+not the password itself.
+
+What an upgrading application can notice: a password the setting holds is no longer accepted as the
+universal one. Put its hash there instead; the command that prints the hash is in
+[Passwords and tokens](docs/paradigm/en/System_Authentication.md#passwords). Given in a file, an
+environment variable or a startup parameter, the hash takes effect after a restart of the server, which
+also replaces the copy of the password in the database. A value set in the settings form, for a role
+too, stays there until it is changed or cleared in the form, and that takes effect at once. There is no
+setting to go back.
+
 ### Markup of values, captions and messages is drawn without what runs in it
 
 The web client now takes from the [markup](docs/paradigm/en/Interactive_view.md#property) of values,

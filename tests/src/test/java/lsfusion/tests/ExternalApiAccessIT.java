@@ -1,6 +1,7 @@
 package lsfusion.tests;
 
 import lsfusion.base.remote.RMIUtils;
+import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.connection.AuthenticationToken;
 import lsfusion.interop.connection.ComputerInfo;
 import lsfusion.interop.connection.ConnectionInfo;
@@ -398,6 +399,14 @@ public class ExternalApiAccessIT {
         } finally {
             post("/exec?action=HttpWebClientLogin.hwlReset", "");
         }
+    }
+
+    // with no universal password set, as here, only the user's own password logs in
+    @Test
+    public void noUniversalPasswordLogsNobodyIn() throws Exception {
+        logics.authenticateUser(new PasswordAuthentication("admin", ADMIN_PASSWORD));
+        for (String password : new String[] {"", "eaaOther1"})
+            Assert.assertThrows(LoginException.class, () -> logics.authenticateUser(new PasswordAuthentication("admin", password)));
     }
 
     // a user who logs in with the password and a code from the mail: the password alone, in the API's Basic login, runs

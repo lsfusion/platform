@@ -56,7 +56,7 @@ public class DefaultApiIT {
                 // which a change does not drop itself : run as the server starts, then an hour later
                 "settings.flushAsyncValuesCaches=3600",
                 // LockedUserIT : which lets an administrator in whatever password they have
-                "settings.universalPassword=" + LockedUserIT.UNIVERSAL_PASSWORD,
+                "settings.universalPassword=" + LockedUserIT.UNIVERSAL_PASSWORD_HASH,
                 "lsfusion.server.devmode=false"); // which would set enableAPI to 2 whatever is given
         try {
             TestServer.waitStarted(server, log);
