@@ -406,8 +406,8 @@ public class ClasspathFileTools {
                 total += n;
             }
 
-            // Lowercase the extension so `.JSON` / `.XML` / `.LSF` resolve to the same MIME
-            // catalog entry as their lowercase form — the catalog itself is keyed lowercase.
+            // Lowercase the extension so `.JSON` / `.XML` / `.LSF` are known as text the same as
+            // their lowercase form — the list of the text extensions is keyed lowercase.
             String extension = pathExtension(path);
             String extKey = extension == null ? null : extension.toLowerCase(Locale.ROOT);
             boolean isKnownText = FileContentUtils.isKnownTextExtension(extKey);

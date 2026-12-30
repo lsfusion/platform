@@ -6,7 +6,6 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.Locale;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -33,8 +32,7 @@ public final class MCPFile {
                              IntConsumer omitText, Supplier<String> url) {
         byte[] bytes = file.getRawFile().getBytes();
         String extension = file.getExtension();
-        String extKey = extension.toLowerCase(Locale.ROOT);
-        String mimeType = MIMETypeUtils.isFileExtensionMIMEType(extKey) ? MIMETypeUtils.MIMETypeForFileExtension(extKey) : "application/octet-stream";
+        String mimeType = MIMETypeUtils.isFileExtensionMIMEType(extension) ? MIMETypeUtils.MIMETypeForFileExtension(extension) : "application/octet-stream";
         boolean text = FileContentUtils.isLikelyText(extension, bytes, 0, bytes.length);
         // Even txt has no catalog entry: text/plain is what a plain string goes over HTTP as.
         if (text && mimeType.equals("application/octet-stream"))

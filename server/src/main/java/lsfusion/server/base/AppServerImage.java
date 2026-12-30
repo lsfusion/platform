@@ -396,7 +396,7 @@ public class AppServerImage {
 
     // an image's name can come with data (a property drawn as an image), so an image is read only from an image file
     private static boolean isImageFile(String imagePath) {
-        return MIMETypeUtils.MIMETypeForFileExtension(BaseUtils.getFileExtension(imagePath).toLowerCase(Locale.ROOT)).startsWith("image/");
+        return MIMETypeUtils.MIMETypeForFileExtension(BaseUtils.getFileExtension(imagePath)).startsWith("image/");
     }
 
     @ManualLazy

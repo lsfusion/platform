@@ -65,7 +65,7 @@ public class MIMETypeUtils {
         if (mimeTypeToExtensionMap != null) return;
 
         mimeTypeToExtensionMap = new HashMap<>();
-        extensionToMIMETypeMap = new HashMap<>();
+        extensionToMIMETypeMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER); // a file's extension comes as its user wrote it: IMG_1.JPG
 
         try (InputStream is = MIMETypeUtils.class.getClassLoader().getResourceAsStream("MIMETypes.properties")) {
             if(is != null) {
