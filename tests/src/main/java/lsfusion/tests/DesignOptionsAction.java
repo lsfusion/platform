@@ -102,6 +102,8 @@ public class DesignOptionsAction extends InternalAction {
             case "image":
                 AppServerImage image = container.getImage(form.view, context.getRemoteContext());
                 return option(image != null ? image.imagePath : null, container.getPropertyImage());
+            case "collapsed":
+                return String.valueOf(container.isCollapsible() && container.isCollapsed());
         }
         throw new UnsupportedOperationException(option);
     }

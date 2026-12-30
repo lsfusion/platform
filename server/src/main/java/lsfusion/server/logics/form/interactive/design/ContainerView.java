@@ -548,7 +548,6 @@ public class ContainerView<AddParent extends IdentityView<AddParent, ?>> extends
     }
     public void setPopup(boolean value, Version version) {
         popup.set(value, version);
-        setCollapsed(value, version);
     }
 
     public boolean isBorder() {
@@ -559,7 +558,7 @@ public class ContainerView<AddParent extends IdentityView<AddParent, ?>> extends
     }
 
     public boolean isCollapsed() {
-        return nvl(collapsed.get(), false);
+        return isPopup() || nvl(collapsed.get(), false);
     }
     public void setCollapsed(boolean value, Version version) {
         if(isNFCollapsible(version))

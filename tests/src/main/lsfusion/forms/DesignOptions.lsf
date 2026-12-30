@@ -93,6 +93,22 @@ testDesignContainerStringsOverNull 'A string the design gives an option of a con
     dopAssertContainer('DesignOptions.dopItems', 'noneBox');
 }
 
+// popup = FALSE expanded a container given as collapsed
+FORM dopCollapsed 'Items';
+
+DESIGN dopCollapsed {
+    NEW collapsedBox { caption = 'Box'; collapsed = TRUE; }
+    NEW noPopup { caption = 'Box'; collapsed = TRUE; popup = FALSE; }
+    NEW popupBox { popup = TRUE; }
+    NEW popupFirst { caption = 'Box'; popup = TRUE; collapsed = FALSE; }
+}
+
+testDesignPopupOff 'popup = FALSE leaves a container collapsed, and a popup container starts collapsed' () {
+    dopAssertOptions('DesignOptions.dopCollapsed', 'noPopup', 'collapsedBox', 'collapsed');
+    dopAssertOptions('DesignOptions.dopCollapsed', 'popupBox', 'collapsedBox', 'collapsed');
+    dopAssertOptions('DesignOptions.dopCollapsed', 'popupFirst', 'collapsedBox', 'collapsed');
+}
+
 testDesignGridStrings 'A string the design gives an option of a grid replaces the property computing it, and NULL' () {
     dopAssertOptions('DesignOptions.dopItems', 'GRID(i)', 'GRID(k)', 'valueClass, class');
     dopAssertOptions('DesignOptions.dopItems', 'GRID(j)', 'GRID(k)', 'valueClass, class');
