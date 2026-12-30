@@ -1,0 +1,137 @@
+MODULE DefaultFormEvents;
+
+REQUIRE TestUtils, CustomizedForms;
+
+// the platform's own handlers of a form's events - System.formApplied, formOk, formClose - run in a form that extends
+// another one (EXTEND FORMS, FORMS, the copy a customized form is) as in any form : once, and not at all where one of the
+// two forms replaces them
+
+dfeNote = DATA LOCAL STRING[20] ();
+dfeStay () { dfeNote() <- 'stay'; }
+dfeOther () { dfeNote() <- 'other'; }
+
+dfeHandlers = DATA LOCAL TEXT ();
+// how the client closes the form by itself as it asks the server to
+dfeAsyncClose = DATA LOCAL TEXT ();
+// set by the code a form is customized by, so the form that has run is the copy
+dfeCustomized = DATA LOCAL BOOLEAN ();
+dfeRead INTERNAL <{
+    lsfusion.server.logics.form.struct.FormEntity form = context.getFormInstance(true, true).entity;
+    java.util.StringJoiner handlers = new java.util.StringJoiner("; ");
+    for (lsfusion.server.logics.form.interactive.FormEventType event : new lsfusion.server.logics.form.interactive.FormEventType[] {lsfusion.server.logics.form.interactive.FormEventType.AFTERAPPLY, lsfusion.server.logics.form.interactive.FormEventType.QUERYOK, lsfusion.server.logics.form.interactive.FormEventType.QUERYCLOSE})
+        handlers.add(form.getGroupEventActionsList().get(event).toString(action -> action.property.getName(), ", "));
+    findProperty("dfeHandlers[]").change(handlers.toString(), context);
+    Object close = form.getAsyncExecMap(form.getGlobalContext()).get(lsfusion.interop.form.event.FormEventClose.CLOSE);
+    findProperty("dfeAsyncClose[]").change(close != null ? close.getClass().getSimpleName() : null, context);
+}>;
+
+// after the form is applied; asked to close by OK; asked to close
+dfeAssert (STRING form, TEXT handlers) {
+    assertEquals(dfeHandlers(), handlers, form + ': ' + dfeHandlers());
+}
+
+FORM dfePlain
+    PROPERTIES() dfeNote
+;
+
+FORM dfeStays
+    PROPERTIES() dfeNote
+    EVENTS ON QUERYCLOSE dfeStay(), ON QUERYOK dfeStay(), ON APPLY AFTER REPLACE dfeStay()
+;
+
+FORM dfeBeside
+    PROPERTIES() dfeNote
+    EVENTS ON QUERYCLOSE NOREPLACE dfeStay(), ON APPLY AFTER dfeStay()
+;
+
+testDefaultFormEvents 'A form runs the default handlers of its events until it replaces them' () {
+    SHOW dfePlain NOWAIT { dfeRead(); };
+    dfeAssert('dfePlain', 'formApplied; formOk; formClose');
+    assertEquals(dfeAsyncClose(), 'AsyncCloseForm', 'dfePlain closes at once : ' + dfeAsyncClose());
+    SHOW dfeStays NOWAIT { dfeRead(); };
+    dfeAssert('dfeStays', 'dfeStay; dfeStay; dfeStay');
+    SHOW dfeBeside NOWAIT { dfeRead(); };
+    dfeAssert('dfeBeside', 'formApplied, dfeStay; formOk; formClose, dfeStay');
+}
+
+FORM dfeOfPlain
+    EXTEND FORMS dfePlain
+;
+FORM dfeOfStays
+    EXTEND FORMS dfeStays
+;
+FORM dfeOfBeside
+    EXTEND FORMS dfeBeside
+;
+FORM dfeStaysOfPlain
+    EXTEND FORMS dfePlain
+    EVENTS ON QUERYCLOSE dfeOther()
+;
+FORM dfeStaysOfStays
+    EXTEND FORMS dfeStays
+    EVENTS ON QUERYCLOSE dfeOther()
+;
+FORM dfeWithStays
+    FORMS dfeStays
+;
+
+FORM dfeExtended
+    PROPERTIES() dfeNote
+    EVENTS ON QUERYCLOSE dfeOther()
+;
+EXTEND FORM dfeExtended
+    EXTEND FORMS dfePlain
+;
+
+FORM dfeExtendedLater
+    PROPERTIES() dfeNote
+;
+FORM dfeOfExtendedLater
+    EXTEND FORMS dfeExtendedLater
+;
+EXTEND FORM dfeExtendedLater
+    EVENTS ON QUERYCLOSE dfeStay()
+;
+
+testDefaultFormEventsOfForms 'A form that extends another one runs the default handlers once, and not where one of the two replaces them' () {
+    SHOW dfeOfPlain NOWAIT { dfeRead(); };
+    dfeAssert('dfeOfPlain', 'formApplied; formOk; formClose');
+    SHOW dfeOfStays NOWAIT { dfeRead(); };
+    dfeAssert('dfeOfStays', 'dfeStay; dfeStay; dfeStay');
+    SHOW dfeOfBeside NOWAIT { dfeRead(); };
+    dfeAssert('dfeOfBeside', 'formApplied, dfeStay; formOk; formClose, dfeStay');
+    SHOW dfeStaysOfPlain NOWAIT { dfeRead(); };
+    dfeAssert('dfeStaysOfPlain', 'formApplied; formOk; dfeOther');
+    SHOW dfeStaysOfStays NOWAIT { dfeRead(); };
+    dfeAssert('dfeStaysOfStays', 'dfeStay; dfeStay; dfeOther');
+    SHOW dfeWithStays NOWAIT { dfeRead(); };
+    dfeAssert('dfeWithStays', 'dfeStay; dfeStay; dfeStay');
+    SHOW dfeExtended NOWAIT { dfeRead(); };
+    dfeAssert('dfeExtended', 'formApplied; formOk; dfeOther');
+    assertFalse(dfeAsyncClose() == 'AsyncCloseForm', 'dfeExtended closes at once');
+    SHOW dfeOfExtendedLater NOWAIT { dfeRead(); };
+    dfeAssert('dfeOfExtendedLater', 'formApplied; formOk; dfeStay');
+}
+
+dfeSetCustomized () { dfeCustomized() <- TRUE; }
+
+testDefaultEventsOfACustomizedForm 'A form customized by a code runs its own ON QUERYCLOSE without the default handler beside it' () {
+    cfCustomize('DefaultFormEvents.dfeStays', 'EXTEND FORM dfeStays EVENTS ON INIT dfeSetCustomized()');
+    TRY {
+        dfeCustomized() <- NULL;
+        SHOW dfeStays NOWAIT { dfeRead(); };
+        assertTrue(dfeCustomized(), 'dfeStays was not customized');
+        dfeAssert('dfeStays customized', 'dfeStay; dfeStay; dfeStay');
+    } FINALLY {
+        cfCustomize('DefaultFormEvents.dfeStays', NULL);
+    }
+    cfCustomize('DefaultFormEvents.dfePlain', 'EXTEND FORM dfePlain EVENTS ON INIT dfeSetCustomized()');
+    TRY {
+        dfeCustomized() <- NULL;
+        SHOW dfePlain NOWAIT { dfeRead(); };
+        assertTrue(dfeCustomized(), 'dfePlain was not customized');
+        dfeAssert('dfePlain customized', 'formApplied; formOk; formClose');
+    } FINALLY {
+        cfCustomize('DefaultFormEvents.dfePlain', NULL);
+    }
+}

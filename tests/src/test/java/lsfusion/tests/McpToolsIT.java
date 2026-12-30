@@ -1315,7 +1315,7 @@ public class McpToolsIT {
                 names(find(new JSONObject().put("relatedElements", new JSONArray().put("form:McpFindElementsUses.mfuOrders")).put("relatedDirection", "uses")
                         .put("elementTypes", new JSONArray().put("property").put("action").put("form")))));
         Assert.assertEquals("", related("action:System.formApply", "used", "form"));
-        Assert.assertEquals("", related("action:System.formClose", "used", "form"));
+        Assert.assertEquals("form McpFindElementsUses.mfuExplicitClose", related("action:System.formClose", "used", "form")); // its code runs it
         Assert.assertEquals("", related("property:System.count", "used", "form"));
     }
 

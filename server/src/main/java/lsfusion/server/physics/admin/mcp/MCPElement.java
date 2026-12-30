@@ -21,7 +21,6 @@ import lsfusion.server.language.action.LA;
 import lsfusion.server.language.metacode.MetaCodeCall;
 import lsfusion.server.language.metacode.MetaCodeFragment;
 import lsfusion.server.language.property.oraction.LAP;
-import lsfusion.server.logics.BaseLogicsModule;
 import lsfusion.server.logics.BusinessLogics;
 import lsfusion.server.logics.LogicsModule;
 import lsfusion.server.logics.action.Action;
@@ -692,12 +691,9 @@ abstract class MCPElement<T> {
             for (OrderEntity order : object.getFixedOrdersList().keyIt())
                 if (order instanceof PropertyObjectEntity)
                     addUse(mUses, ((PropertyObjectEntity<?>) order).property);
-            // ... nor the actions of the platform it runs by itself when it is applied and closed (FormEntity.initDefaultEvents)
-            BaseLogicsModule baseLM = ThreadLocalContext.getBaseLM();
-            ImSet<ActionOrProperty<?>> ownEventActions = SetFact.toSet(baseLM.getFormApplied().getActionOrProperty(), baseLM.getFormOk().getActionOrProperty(), baseLM.getFormClose().getActionOrProperty());
-            for (FormEntity.EventAction eventAction : object.getEventActionsIt())
-                if (!ownEventActions.contains(eventAction.action.property))
-                    addUse(mUses, eventAction.action.property);
+            // ... nor the default handlers of its events
+            for (FormEntity.EventAction eventAction : object.getExplicitEventActions())
+                addUse(mUses, eventAction.action.property);
         }
 
         // the property an option names, if the option is given

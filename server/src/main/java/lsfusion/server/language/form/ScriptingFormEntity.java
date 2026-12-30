@@ -880,10 +880,7 @@ public class ScriptingFormEntity {
                 Boolean replace = replaces.get(i);
                 if(replace == null)
                     replace = eventType == FormEventType.QUERYCLOSE || eventType == FormEventType.QUERYOK;
-                if(replace)
-                    form.removeActionsOnEvent(eventType, version);
-
-                form.addActionsOnEvent(eventType, version, actions.get(i));
+                form.addActionsOnEvent(eventType, replace, version, actions.get(i));
             }
         }
     }

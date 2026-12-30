@@ -185,15 +185,18 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     public static class EventAction implements MappingInterface<EventAction> {
         public final FormServerEvent event;
         public final ActionObjectEntity action;
+        public final boolean replace; // REPLACE : goes instead of the handlers before it, the default one among them
 
-        public EventAction(FormServerEvent event, ActionObjectEntity<?> action) {
+        public EventAction(FormServerEvent event, ActionObjectEntity<?> action, boolean replace) {
             this.event = event;
             this.action = action;
+            this.replace = replace;
         }
 
         private EventAction(EventAction src, ObjectMapping mapping) {
             this.event = mapping.get(src.event);
             this.action = mapping.get(src.action);
+            this.replace = src.replace;
         }
 
         @Override
@@ -202,8 +205,20 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         }
     }
     public NFList<EventAction> eventActions = NFFact.list();
-    public Iterable<EventAction> getEventActionsIt() {
-        return eventActions.getIt();
+    public ImList<EventAction> getExplicitEventActions() {
+        return eventActions.getList();
+    }
+
+    // what every form does on some events, unless a handler given replaces that. Not kept with the ones given : a form that
+    // extends another one (EXTEND FORMS, a customized form) would take them for given by it
+    private ImList<EventAction> getDefaultEventActions() {
+        if(view == null) // not interactive
+            return ListFact.EMPTY();
+
+        BaseLogicsModule baseLM = ThreadLocalContext.getBaseLM();
+        return ListFact.toList(new EventAction(FormEventType.AFTERAPPLY, new ActionObjectEntity<>(baseLM.getFormApplied()), false),
+                new EventAction(FormEventType.QUERYOK, new ActionObjectEntity<>(baseLM.getFormOk()), false),
+                new EventAction(FormEventType.QUERYCLOSE, new ActionObjectEntity<>(baseLM.getFormClose()), false));
     }
 
     public Iterable<ActionObjectEntity<?>> getEventActionsListIt(FormServerEvent eventObject) {
@@ -211,7 +226,9 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     }
     @IdentityLazy
     public ImMap<FormServerEvent, ImList<ActionObjectEntity<?>>> getGroupEventActionsList() {
-        return checkInternalClientAction(eventActions.getList().groupList(key -> key.event).mapValues(key -> key.mapListValues(event -> event.action)));
+        ImList<EventAction> explicitActions = getExplicitEventActions();
+        ImList<EventAction> defaultActions = getDefaultEventActions().filterList(defaultAction -> !explicitActions.containsFn(action -> action.replace && action.event.equals(defaultAction.event)));
+        return checkInternalClientAction(defaultActions.addList(explicitActions).groupList(key -> key.event).mapValues(key -> key.mapListValues(event -> event.action)));
     }
 
     // form controller API allow-list (issue #1650): actions/properties callable via the form controller exec/change,
@@ -459,8 +476,6 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
             initDefaultProps(version);
 
             ((DefaultFormView) view).initDefaultProps(version);
-
-            initDefaultEvents(version);
         }
     }
 
@@ -493,15 +508,6 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
         logMessagePropertyDraw = addPropertyDraw(baseLM.getLogMessage(), version);
         logMessagePropertyDraw.setPropertyExtra(addPropertyObject(externalShowIf), PropertyDrawExtraType.SHOWIF, version);
         logMessagePropertyDraw.setAddParent(this, (Function<FormEntity, PropertyDrawEntity>) formEntity -> formEntity.logMessagePropertyDraw);
-    }
-
-    private void initDefaultEvents(Version version) {
-        //        ??? here we can also ActionObjectEntity in eventActions eliminate ???
-        BaseLogicsModule baseLM = ThreadLocalContext.getBaseLM();
-
-        addActionsOnEvent(FormEventType.AFTERAPPLY, version, new ActionObjectEntity<>(baseLM.getFormApplied()));
-        addActionsOnEvent(FormEventType.QUERYOK, version, new ActionObjectEntity<>(baseLM.getFormOk()));
-        addActionsOnEvent(FormEventType.QUERYCLOSE, version, new ActionObjectEntity<>(baseLM.getFormClose()));
     }
 
     public Map<FormEvent, AsyncEventExec> getAsyncExecMap(FormInstanceContext context) {
@@ -1311,11 +1317,12 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
     }
 
     public void addActionsOnEvent(FormServerEvent eventObject, Version version, ActionObjectEntity<?> action) {
-        eventActions.add(new EventAction(eventObject, action), version);
+        addActionsOnEvent(eventObject, false, version, action);
     }
-
-    public void removeActionsOnEvent(FormServerEvent eventObject, Version version) {
-        eventActions.removeAll(eventAction -> eventAction.event.equals(eventObject), version);
+    public void addActionsOnEvent(FormServerEvent eventObject, boolean replace, Version version, ActionObjectEntity<?> action) {
+        if(replace)
+            eventActions.removeAll(eventAction -> eventAction.event.equals(eventObject), version);
+        eventActions.add(new EventAction(eventObject, action, replace), version);
     }
 
     public ComponentView getDrawComponent(PropertyDrawEntity<?, ?> property) {
@@ -1935,7 +1942,7 @@ public class FormEntity extends IdentityEntity<FormEntity, FormEntity> implement
                     consumer.accept(editAction, propertyDraw);
             }
         }
-        for(EventAction eventAction : getEventActionsIt()) {
+        for(EventAction eventAction : getExplicitEventActions()) {
             consumer.accept(eventAction.action, null);
         }
     }

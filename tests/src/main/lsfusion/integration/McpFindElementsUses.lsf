@@ -175,3 +175,8 @@ FORM mfuNearSheet 'Sheet'
 ;
 mfuNearPrint () { PRINT mfuNearSheet; }
 mfuNearImport (FILE f) { IMPORT mfuNearSheet JSON FROM f; }
+
+// a form uses the action every form closes by where its code runs that action itself
+FORM mfuExplicitClose
+    EVENTS ON QUERYCLOSE System.formClose()
+;
