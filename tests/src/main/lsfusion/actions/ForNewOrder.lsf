@@ -1,0 +1,32 @@
+MODULE ForNewOrder;
+
+REQUIRE TestUtils;
+
+CLASS FnoPerson;
+fnoName = DATA STRING[20] (FnoPerson);
+CLASS FnoTicket;
+fnoPerson = DATA FnoPerson (FnoTicket);
+
+// FOR ... NEW is compiled to an action that adds all the objects at once, and it did not name the properties of ORDER
+// among the ones it uses. NEWSESSION NESTED LOCAL gives its session only the locals its action uses, so the objects were
+// added in the order of the persons themselves
+testForNewOrderLocal 'ORDER of FOR ... NEW sees a local of the outer session' () {
+    NEW first = FnoPerson { fnoName(first) <- 'first'; }
+    NEW second = FnoPerson { fnoName(second) <- 'second'; }
+    NEW third = FnoPerson { fnoName(third) <- 'third'; }
+    APPLY;
+
+    LOCAL rank = INTEGER (FnoPerson);
+    rank(FnoPerson p) <- 3 WHERE fnoName(p) = 'first';
+    rank(FnoPerson p) <- 1 WHERE fnoName(p) = 'second';
+    rank(FnoPerson p) <- 2 WHERE fnoName(p) = 'third';
+    NEWSESSION NESTED LOCAL {
+        FOR FnoPerson p IS FnoPerson ORDER rank(p) NEW t = FnoTicket DO
+            fnoPerson(t) <- p;
+        APPLY;
+    }
+
+    LOCAL added = STRING ();
+    added() <- GROUP CONCAT fnoName(fnoPerson(FnoTicket t)), ',' ORDER t;
+    assertEquals(added(), 'second,third,first', 'the tickets are added for ' + (OVERRIDE added(), 'nobody'));
+}

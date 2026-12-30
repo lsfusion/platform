@@ -92,6 +92,8 @@ public class AddObjectAction<T extends PropertyInterface, I extends PropertyInte
     protected void fillDependProps(MSet<Property> depends) {
         if(where!=null)
             where.mapFillDepends(depends);
+        for(PropertyInterfaceImplement<I> order : orders.keyIt())
+            order.mapFillDepends(depends);
     }
 
     @Override
