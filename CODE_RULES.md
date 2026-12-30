@@ -39,7 +39,7 @@ All code:
 - **X1** No magic: a special case shows why it is there, or goes.
 - **X2** No code for what cannot happen: no guards, no shims for unreleased changes, no dead code; assertions are not
   caught.
-- **X3** Refuse rather than half-support; what somebody can want is not refused.
+- **X3** Refuse rather than half-support or ignore; what somebody can want is not refused.
 - **X4** The smallest solution: no optimization without a shown need; a minor feature yields to the structure.
 - **X5** The main case keeps its shape: a rare case is added to it.
 - **C1** Abstract bases for families of kinds; what siblings share lives once.
@@ -348,7 +348,7 @@ of a format a change writes (S4): it comes in the writer's commit, even before a
 *Example:* `9b91a9a370` — a batch a closed form refuses before any call is made answers with that refusal; a first
 version also collected each call's Promise to report one that rejects on its own, which no call a batch carries does.
 
-### X3. Refuse rather than half-support
+### X3. Refuse rather than half-support or ignore
 
 A call, option or combination a mechanism does not carry is not held, queued or half-handled to make it partly work. It
 fails with an error that names it, where it is used — at parse or build time when it is known then —, unless the
@@ -359,9 +359,12 @@ order) has been applied. Where support is cheap, support it; otherwise a refusal
 later in a change of its own.
 
 What the language allows is refused only where it is wrong whatever its author meant: it has no meaning at all (a
-comparison with the `NULL` literal, which never holds), or fails or gives a wrong result in every case. Code that somebody
-can want is not refused, however unusual it is and however often it is written by mistake: a likely mistake is met by the
-documentation, or by a message where the code fails.
+comparison with the `NULL` literal, which never holds), it can have no effect (a sort of the rows by a value that is the
+same for all of them), or it fails or gives a wrong result in every case. Then it is refused, not skipped without a word
+and not left to a warning in the log: whoever wrote it meant something else. What has a clear meaning and is lost by the
+platform is not such code: that is a defect to fix, not a reason to refuse it. Code that somebody can want is not
+refused, however unusual it is and however often it is written by mistake: a likely mistake is met by the documentation,
+or by a message where the code fails.
 
 *Why:* a refusal keeps the contract narrow and the code simple; a half-support is a behaviour nobody specified. A refusal
 of code with a meaning takes that meaning away from those who want it, and makes a rule of the language depend on a guess.
