@@ -37,6 +37,17 @@ public class ResourceUtilsTest {
     }
 
     @Test
+    public void aFolderIsNoResource() {
+        for (String folder : new String[]{"/system", "/org/junit"}) { // on a disk, in a jar
+            assertNotNull(folder, ResourceUtils.getResource(folder));
+            assertNull(folder, ResourceUtils.findResourcePath(folder, true, true, null));
+            assertNull(folder, ResourceUtils.findResourcePath(folder + "/", true, true, null));
+        }
+        for (String file : new String[]{"/system/Utils.lsf", "/org/junit/Test.class"})
+            assertEquals(file, ResourceUtils.findResourcePath(file, true, true, null));
+    }
+
+    @Test
     public void aMissingResourceIsNotKept() throws Exception {
         String name = "added" + System.nanoTime() + ".txt";
         assertNull(ResourceUtils.findResourceAsFileData("/" + name, true, true, null, null));

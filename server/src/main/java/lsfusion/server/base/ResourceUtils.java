@@ -10,13 +10,16 @@ import lsfusion.base.file.IOUtils;
 import lsfusion.base.file.RawFileData;
 import lsfusion.base.lambda.EFunction;
 import lsfusion.interop.session.ExternalUtils;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.JarURLConnection;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -286,10 +289,24 @@ public class ResourceUtils {
         return ResourceUtils.class.getResourceAsStream(path);
     }
 
+    // a folder is found by its path as well : it would be read as the list of its files, and from a jar as an empty file
+    private static boolean isFolder(URL resource) {
+        try {
+            URLConnection connection = resource.openConnection();
+            if(connection instanceof JarURLConnection)
+                return ((JarURLConnection) connection).getJarEntry().isDirectory();
+        } catch (IOException e) {
+            throw Throwables.propagate(e);
+        }
+        File file = FileUtils.toFile(resource);
+        return file != null && file.isDirectory();
+    }
+
     public static String findResourcePath(String fileName, boolean nullIfNotExists, boolean multipleUsages, String optimisticFolder) {
         if(fileName.startsWith("/")) {
             //absolute path
-            if(ResourceUtils.getResource(fileName) != null)
+            URL resource = ResourceUtils.getResource(fileName);
+            if(resource != null && !isFolder(resource))
                 return fileName;
         } else {
             // we can't use optimistic folder, since it will break the classpath precedence
