@@ -25,6 +25,7 @@ import lsfusion.server.logics.event.Event;
 import lsfusion.server.logics.form.stat.SelectTop;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.group.Group;
+import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.navigator.NavigatorEntity;
 import lsfusion.server.logics.property.LazyProperty;
@@ -450,6 +451,15 @@ public class EvalScriptingLogicsModule extends ScriptingLogicsModule implements 
         if (!isNewForm(findForm(formName)))
             emitEvalError("DESIGN of a form from another module");
         return super.getFormDesign(formName, caption, custom);
+    }
+
+    // it filters another's too, whose property's group is read as the final form has it, not by the version
+    @Override
+    public void checkUserFilter(FormEntity form, PropertyDrawEntity<?, ?> property) throws ScriptingErrorLog.SemanticErrorException {
+        if (isNewForm(form))
+            super.checkUserFilter(form, property);
+        else if (property.getToDraw(form) == null)
+            errLog.emitUserFilterWithoutGroupError(parser, property.getSID());
     }
 
     private boolean isNewForm(FormEntity form) {

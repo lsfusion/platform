@@ -44,3 +44,17 @@ testEvalErrorStackNamesTheLineOfTheError 'The stack of an error of an EVAL scrip
     assertTrue(messageCaughtException() LIKE '%NSNAME:2:%eetMissingOnLine2%', 'the script failed with ' + messageCaughtException());
     assertTrue(lsfStackTraceCaughtException() LIKE '%Error during parsing at UNIQUE%NSNAME:2:%', 'the stack of the error names another line: ' + lsfStackTraceCaughtException());
 }
+
+// the group a property is drawn in is asked of a final form, as every form of the logics is for a script; the properties
+// that have a group are in EvalFormRefs
+FORM eetForm
+    PROPERTIES() total = messageCaughtException
+;
+
+testEvalUserFilterWithoutGroup 'A user filter of a property drawn in no object group is refused in an EVAL script' () {
+    eetEval('run() \{ FILTER PROPERTY EvalErrorText.eetForm.total; \}');
+    assertTrue(messageCaughtException() LIKE '%total%drawn in no object group%', 'FILTER PROPERTY failed with ' + messageCaughtException());
+    messageCaughtException() <- NULL;
+    eetEval('run() \{ FILTERS PROPERTY EvalErrorText.eetForm.total; \}');
+    assertTrue(messageCaughtException() LIKE '%total%drawn in no object group%', 'FILTERS PROPERTY failed with ' + messageCaughtException());
+}
