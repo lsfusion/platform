@@ -17,6 +17,7 @@ import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.InputElement;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.Node;
+import com.google.gwt.dom.client.NodeList;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.junit.client.GWTTestCase;
 import com.google.gwt.user.client.rpc.AsyncCallback;
@@ -2843,6 +2844,28 @@ public class GFormControllerTest extends GWTTestCase {
     // the key of a group of two objects
     private static GGroupObjectValue twoObjects(GGroupObject group, int first, int second) {
         return new GGroupObjectValueBuilder().put(group.objects.get(0).ID, first).put(group.objects.get(1).ID, second).toGroupObjectValue();
+    }
+    // a panel property in COLUMNS stands in the order of its columns where the keys of the first two have one hash: the
+    // third came before the second
+    public void testAPanelPropertysColumnsOfOneHashStandInTheirOrder() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.inColumns(false);
+        GGroupObject kinds = filters.columnKinds;
+        kinds.objects.add(new GObject(kinds, "lot", 70, "lot", GIntegerType.instance));
+        GFormController controller = filters.controller();
+        GGroupObjectValue first = twoObjects(kinds, 1, 32), second = twoObjects(kinds, 2, 1), third = twoObjects(kinds, 3, 3);
+        assertEquals(first.hashCode(), second.hashCode());
+        GFormChanges changes = new GFormChanges();
+        changes.gridObjects.put(kinds, new ArrayList<>(Arrays.asList(first, second, third)));
+        changes.objects.put(kinds, first);
+        changes.properties.put(filters.limit, new NativeHashMap<>());
+        controller.applyRemoteChanges(changes, 1);
+        ArrayList<String> columns = new ArrayList<>(); // as they stand
+        NodeList<Element> elements = controller.getFormLayout().getElement().getElementsByTagName("*");
+        for (int i = 0; i < elements.getLength(); i++)
+            if ("items.limit".equals(elements.getItem(i).getAttribute("lsfusion-property")))
+                columns.add(elements.getItem(i).getAttribute("lsfusion-column"));
+        assertEquals(Arrays.asList("1|32", "2|1", "3|3"), columns);
     }
     // the rows of a group that say they are selected, by their keys, as the view of its grid that draws them is given
     // them now

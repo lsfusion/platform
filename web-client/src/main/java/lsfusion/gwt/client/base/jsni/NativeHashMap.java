@@ -8,12 +8,14 @@ import lsfusion.gwt.client.base.Result;
 public class NativeHashMap<K, V> {
 
     private JavaScriptObject hashCodeMap;
+    private int size; // of the entries: hashCodeMap's own one is of the hashes
 
     public NativeHashMap() {
     }
 
     public void clear() {
         hashCodeMap = null;
+        size = 0;
     }
 
     public V firstValue() {
@@ -86,7 +88,7 @@ public class NativeHashMap<K, V> {
 
         V removed = jsRemove(key, key.hashCode());
 
-        if(jsIsEmpty())
+        if(size == 0)
             hashCodeMap = null;
         return removed;
     }
@@ -96,7 +98,7 @@ public class NativeHashMap<K, V> {
     }
 
     public boolean isEmpty() {
-        return hashCodeMap == null;
+        return size == 0;
     }
 
     public String toString() {
@@ -126,10 +128,7 @@ public class NativeHashMap<K, V> {
     }
 
     public int size() {
-        if(hashCodeMap != null)
-            return jsSize();
-        
-        return 0;
+        return size;
     }
 
     /**
@@ -174,6 +173,7 @@ public class NativeHashMap<K, V> {
         }
 
         array.push([key, value]);
+        this.@NativeHashMap::size++;
         return null;
     }-*/;
 
@@ -184,6 +184,7 @@ public class NativeHashMap<K, V> {
             for (var i = 0, c = array.length; i < c; ++i) {
                 var entry = array[i];
                 if (this.@NativeHashMap::equalsBridge(*)(key, entry[0])) {
+                    this.@NativeHashMap::size--;
                     entry.removed = true; // for a traversal this is called from
                     if (array.length == 1) {
                         // remove the whole array
@@ -209,10 +210,6 @@ public class NativeHashMap<K, V> {
         return false;
     }-*/;
 
-    private native boolean jsIsEmpty() /*-{
-        return this.@NativeHashMap::hashCodeMap.size === 0;
-    }-*/;
-
     // f may remove entries, by remove: one removed is not gone over; whether one put meanwhile is, is not defined
     private native void jsForeachEntry(Function2 f) /*-{
         var thisObj = this;
@@ -225,9 +222,5 @@ public class NativeHashMap<K, V> {
                     thisObj.@NativeHashMap::bridgeApply2(*)(f, entry[0], entry[1]);
             }
         });
-    }-*/;
-
-    private native int jsSize() /*-{
-        return this.@NativeHashMap::hashCodeMap.size;
     }-*/;
 }

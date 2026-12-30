@@ -7,7 +7,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 // a NativeHashMap whose keys have one hash: gone over, a key removed meanwhile - the one given
-// too - leaves the rest of them to go, and is not gone over itself
+// too - leaves the rest of them to go, and is not gone over itself; its size is the number of its keys
 public class NativeHashMapTest extends GWTTestCase {
     @Override public String getModuleName() { return "lsfusion.gwt.main"; }
 
@@ -89,5 +89,32 @@ public class NativeHashMapTest extends GWTTestCase {
         });
         assertEquals(1, gone.size());
         assertTrue(map.isEmpty());
+    }
+
+    public void testTheSizeIsTheNumberOfKeys() {
+        NativeHashMap<Key, String> map = new NativeHashMap<>();
+        assertEquals(0, map.size());
+        map.put(a, null);
+        map.put(b, "b");
+        map.put(other, "other");
+        assertEquals(3, map.size());
+        map.put(a, "a"); // there already, with no value
+        assertEquals(3, map.size());
+        map.remove(c); // not there
+        assertEquals(3, map.size());
+        map.put(c, null);
+        map.remove(c); // there, with no value
+        assertEquals(3, map.size());
+        map.remove(a);
+        assertEquals(2, map.size());
+        map.remove(b);
+        map.remove(other);
+        assertEquals(0, map.size());
+        assertTrue(map.isEmpty());
+        map.put(a, "a");
+        map.clear();
+        assertEquals(0, map.size());
+        map.put(b, "b");
+        assertEquals(1, map.size());
     }
 }
