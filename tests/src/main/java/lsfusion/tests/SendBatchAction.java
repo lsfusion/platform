@@ -133,7 +133,7 @@ public class SendBatchAction extends RemoteFormAction {
         }
     }
 
-    // as a client sends a condition (UserFilterInstance.deserialize)
+    // as a client sends a condition (RemoteForm.deserializeUserFilters)
     private static byte[][] getFilters(FormInstance form, String property, int value) throws IOException {
         ByteArrayOutputStream filter = new ByteArrayOutputStream();
         DataOutputStream filterStream = new DataOutputStream(filter);

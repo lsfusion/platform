@@ -25,6 +25,7 @@ import lsfusion.interop.form.object.table.grid.user.toolbar.FormGrouping;
 import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
 import lsfusion.interop.form.print.FormPrintType;
 import lsfusion.interop.form.print.ReportGenerationData;
+import lsfusion.interop.form.property.Compare;
 import lsfusion.interop.form.property.EventSource;
 import lsfusion.interop.form.remote.BatchRequest;
 import lsfusion.interop.form.remote.RemoteFormInterface;
@@ -285,10 +286,13 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     }
 
     private ImMap<ObjectInstance, DataObject> deserializeDataKeysValues(byte[] keysArray) throws IOException {
-        return DataObject.assertDataObjects(deserializeKeysValues(keysArray));
+        return deserializeDataKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)));
     }
     private ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(byte[] keysArray) throws IOException {
-        return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)), form);
+        return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)));
+    }
+    private ImMap<ObjectInstance, DataObject> deserializeDataKeysValues(DataInputStream inStream) throws IOException {
+        return DataObject.assertDataObjects(deserializeKeysValues(inStream));
     }
     // ... the key of a ROW a call names - the current object it changes, the row of a property's change, of a lookup -:
     // where it gives a row's objects by their values alone (88, GUnreadObject) - a row the client has not read
@@ -327,8 +331,32 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             return null;
         }
     }
+    private PropertyColumn deserializeColumn(int propertyID, byte[] columnKey) throws IOException {
+        return deserializeColumn(propertyID, new DataInputStream(new ByteArrayInputStream(columnKey)));
+    }
+    // a column of a list a client sends whole - of a group's sortings, its conditions, the columns its pivot is grouped by -,
+    // of the current objects with no key to read (inStream); null - of a property the security policy hides, not on the form
+    private PropertyColumn deserializeColumn(int propertyID, DataInputStream inStream) throws IOException {
+        PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(propertyID);
+        ImMap<ObjectInstance, DataObject> keys = inStream != null ? deserializeDataKeysValues(inStream) : MapFact.EMPTY();
+        return propertyDraw == null ? null : new PropertyColumn(propertyDraw, keys);
+    }
+    // the conditions of a group as a client sends them (ClientPropertyFilter.serialize)
+    private ImList<UserFilterInstance> deserializeUserFilters(byte[][] states) throws IOException, SQLException, SQLHandledException {
+        MList<UserFilterInstance> mFilters = ListFact.mList(states.length);
+        for (byte[] state : states) {
+            DataInputStream inStream = new DataInputStream(new ByteArrayInputStream(state));
+            PropertyColumn column = deserializeColumn(inStream.readInt(), inStream.readBoolean() ? inStream : null);
+            boolean negation = inStream.readBoolean();
+            Compare compare = Compare.deserialize(inStream);
+            Object value = BaseUtils.deserializeObject(inStream);
+            boolean junction = inStream.readBoolean();
+            mFilters.add(new UserFilterInstance(column, negation, compare, form.session.getObjectValue(column.property.getFilterProperty().getFilterValueClass(compare), value), junction));
+        }
+        return mFilters.immutableList();
+    }
     // actually in most cases there can be only DataObjects, however when getting full keys (getFullKey on client - current objects of all groups), there might be some nulls, so it's better to check this case too
-    public static ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(DataInputStream inStream, FormInstance form) throws IOException {
+    private ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(DataInputStream inStream) throws IOException {
         MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
         int cnt = inStream.readInt();
         for (int i = 0 ; i < cnt; ++i) {
@@ -465,8 +493,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 MExclSet<PropertyColumn> mGroupProps = SetFact.mExclSet(request.propertyIDs.length);
                 MExclSet<PropertyColumn> mAggrProps = SetFact.mExclSet(request.propertyIDs.length);
                 for (int i = 0; i < request.propertyIDs.length; i++) {
-                    PropertyDrawInstance property = form.getPropertyDraw(request.propertyIDs[i]);
-                    PropertyColumn column = new PropertyColumn(property, deserializeDataKeysValues(request.columnKeys[i]));
+                    PropertyColumn column = deserializeColumn(request.propertyIDs[i], request.columnKeys[i]);
                     if (i >= request.aggrProps)
                         mAggrProps.exclAdd(column);
                     else
@@ -580,9 +607,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
 
             MOrderExclMap<PropertyColumn, Boolean> mOrders = MapFact.mOrderExclMap();
             for (BatchRequest.SetPropertyOrders.PropertyOrder order : groupOrders.getValue()) {
-                PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(order.propertyID);
-                if(propertyDraw != null) // a property the security policy hides is not on the form
-                    mOrders.exclAdd(new PropertyColumn(propertyDraw, deserializeDataKeysValues(order.columnKey)), !order.ascending);
+                PropertyColumn column = deserializeColumn(order.propertyID, order.columnKey);
+                if (column != null)
+                    mOrders.exclAdd(column, !order.ascending);
             }
             // a user event is for what the user changes: a group whose orders stay as they are - a tree sends all its
             // groups - fires none
@@ -686,10 +713,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         for (Integer gid : request.filters.keySet()) {
             GroupObjectInstance goi = form.getGroupObjectInstance(gid);
 
-            MList<UserFilterInstance> mUserFilters = ListFact.mList();
-            for (byte[] state : request.filters.get(gid))
-                mUserFilters.add(UserFilterInstance.deserialize(new DataInputStream(new ByteArrayInputStream(state)), form));
-            ImList<UserFilterInstance> userFilters = mUserFilters.immutableList();
+            ImList<UserFilterInstance> userFilters = deserializeUserFilters(request.filters.get(gid));
 
             // a user event is for what the user changes: a group whose filters stay as they are - a tree sends all its
             // groups - fires none
@@ -759,8 +783,8 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     public void setViewFilters(ExecutionStack stack, BatchRequest.SetViewFilters request) throws IOException, SQLException, SQLHandledException {
         Set<FilterInstance> filtersInstances = new HashSet<>();
         GroupObjectInstance applyObject = form.getGroupObjectInstance(request.groupObjectID);
-        for (byte[] state : request.filters)
-            filtersInstances.add(UserFilterInstance.deserialize(new DataInputStream(new ByteArrayInputStream(state)), form).filter);
+        for (UserFilterInstance filter : deserializeUserFilters(request.filters))
+            filtersInstances.add(filter.filter);
         form.setViewFilters(applyObject, filtersInstances);
         if (request.pageSize != null)
             applyObject.setPageSize(request.pageSize);

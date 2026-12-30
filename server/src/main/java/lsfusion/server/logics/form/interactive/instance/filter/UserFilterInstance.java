@@ -1,28 +1,18 @@
 package lsfusion.server.logics.form.interactive.instance.filter;
 
-import lsfusion.base.BaseUtils;
-import lsfusion.base.col.MapFact;
-import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.mutability.TwinImmutableObject;
 import lsfusion.interop.form.property.Compare;
-import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.data.value.NullValue;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.classes.data.StringClass;
-import lsfusion.server.logics.form.interactive.controller.remote.RemoteForm;
-import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.instance.object.PropertyColumn;
 import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstance;
-import lsfusion.server.logics.form.interactive.instance.object.ObjectInstance;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyObjectInstance;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.physics.admin.Settings;
 
-import java.io.DataInputStream;
-import java.io.IOException;
-import java.sql.SQLException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,20 +37,6 @@ public class UserFilterInstance extends TwinImmutableObject {
 
         filter = createFilter(column.property);
         filter.junction = junction;
-    }
-
-    // as a client sends it (ClientPropertyFilter.serialize)
-    public static UserFilterInstance deserialize(DataInputStream inStream, FormInstance form) throws IOException, SQLException, SQLHandledException {
-        PropertyDrawInstance<?> property = form.getPropertyDraw(inStream.readInt());
-        // no column keys: the column of the current objects of the column groups
-        ImMap<ObjectInstance, DataObject> columnKeys = MapFact.EMPTY();
-        if(inStream.readBoolean())
-            columnKeys = DataObject.assertDataObjects(RemoteForm.deserializeKeysValues(inStream, form));
-        boolean negation = inStream.readBoolean();
-        Compare compare = Compare.deserialize(inStream);
-        ObjectValue value = form.session.getObjectValue(property.getFilterProperty().getFilterValueClass(compare), BaseUtils.deserializeObject(inStream));
-        boolean junction = inStream.readBoolean();
-        return new UserFilterInstance(new PropertyColumn(property, columnKeys), negation, compare, value, junction);
     }
 
     private <P extends PropertyInterface> FilterInstance createFilter(PropertyDrawInstance<P> propertyDraw) {
