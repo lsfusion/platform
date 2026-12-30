@@ -3844,8 +3844,10 @@ dialogActionDefinitionBody[List<TypedParameter> context, ActionStatementContext 
 }
 	:	'DIALOG' mf=mappedForm[context, newContext, actions, false]
 	    {
-            if(inMainParseState())
+            if(inMainParseState()) {
+                self.getChecks().checkDialogList($mf.mapped, $mf.props);
         	    objectsContext = self.getTypedObjectsNames($mf.mapped);
+            }
         }
 		(   cf = contextFiltersClause[context, actions, objectsContext] { contextFilters.addAll($cf.contextFilters); }
 		|   window = windowTypeLiteral { windowType = $window.val; }
@@ -4125,7 +4127,7 @@ formActionProps[String objectName, ValueClass objectClass, List<TypedParameter> 
             ('TO' pUsage=propertyUsage { outProp = $pUsage.propUsage; } )?
             (('CONSTRAINTFILTER' { constraintFilter = true; } ) (EQ consExpr=propertyExpression[context, actions, dynamic] { changeProp = $consExpr.property; } )?)?
             // the passes before the main one get here with no newContext too (the check above is only in the main one), and GROUP copies the list
-            ('LIST' listExpr=propertyExpression[newContext != null ? newContext : new ArrayList<TypedParameter>(), actions, dynamic] { listProp = $listExpr.property; } )?
+            ('LIST' listExpr=propertyExpression[newContext != null ? newContext : new ArrayList<TypedParameter>(), actions, dynamic] { listProp = $listExpr.property; if(inMainParseState()) self.getChecks().checkObjectList(listProp, newContext, outParamNum); } )?
         )?
         { if(newContext == null && in == null && inMainParseState()) self.getErrLog().emitObjectWithoutValueError(self.getParser()); }
     ;
@@ -4672,7 +4674,8 @@ inputActionDefinitionBody[List<TypedParameter> context, ActionStatementContext a
 	        (
 	            listExpr=propertyExpression[newListContext, actions, listDynamic] {
                     listProp = $listExpr.property;
-                    if(!listDynamic && listProp != null) {
+                    if(!listDynamic && inMainParseState()) {
+                        self.getChecks().checkObjectList($listExpr.property, newListContext, newListContext.size() - 1);
                         newActionsContext.set(newActionsContext.size() - 1, self.new TypedParameter((DataClass)$listExpr.property.getLP().property.getType(), newActionsContext.get(newContext.size() - 1).paramName));
                     }
                 }

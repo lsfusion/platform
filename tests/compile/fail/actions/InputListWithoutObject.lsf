@@ -1,0 +1,25 @@
+MODULE InputListWithoutObject;
+
+REQUIRE System;
+
+// LIST of an input of a custom class is the value shown for each object offered. One that does not use the object is the
+// same for all of them, and an object is no value to show: each of these crashed the compiler instead of an error, but
+// DIALOG with a property of a custom class, which failed when it was executed
+CLASS InputListItem;
+CLASS InputListOwner;
+inputListName = DATA STRING (InputListItem);
+inputListOwner = DATA InputListOwner (InputListItem);
+inputListCount = GROUP SUM 1 IF i IS InputListItem;
+
+FORM inputListItems OBJECTS i = InputListItem PROPERTIES(i) inputListName;
+
+inputListConstant() { INPUT v1 = InputListItem LIST inputListCount() DO MESSAGE inputListName(v1); }
+inputListParameter(BOOLEAN allowed) { INPUT v2 = InputListItem LIST allowed DO MESSAGE inputListName(v2); }
+inputListItself() { INPUT v3 = InputListItem LIST v3 DO MESSAGE inputListName(v3); }
+inputListConditional(BOOLEAN allowed) { INPUT v5 = InputListItem LIST v5 IF allowed DO MESSAGE inputListName(v5); }
+inputListOfOwners() { INPUT v4 = InputListItem LIST inputListOwner(v4) DO MESSAGE inputListName(v4); }
+
+dialogListConstant() { DIALOG inputListItems OBJECTS i INPUT d1 LIST inputListCount() DO MESSAGE inputListName(d1); }
+dialogListParameter(BOOLEAN allowed) { DIALOG LIST InputListItem INPUT d2 LIST allowed DO MESSAGE inputListName(d2); }
+dialogListItself() { DIALOG inputListItems OBJECTS i INPUT d3 LIST d3 DO MESSAGE inputListName(d3); }
+dialogListOfOwners() { DIALOG inputListItems OBJECTS i INPUT d4 LIST inputListOwner(d4) DO MESSAGE inputListName(d4); }

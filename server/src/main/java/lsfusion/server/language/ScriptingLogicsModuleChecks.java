@@ -15,6 +15,7 @@ import lsfusion.server.data.expr.formula.SQLSyntaxType;
 import lsfusion.server.data.expr.query.PartitionType;
 import lsfusion.server.data.type.ConcatenateType;
 import lsfusion.server.data.type.Type;
+import lsfusion.server.language.ScriptingLogicsModule.FormActionProps;
 import lsfusion.server.language.ScriptingLogicsModule.GroupingType;
 import lsfusion.server.language.ScriptingLogicsModule.LPWithParams;
 import lsfusion.server.language.ScriptingLogicsModule.TypedParameter;
@@ -38,6 +39,8 @@ import lsfusion.server.logics.classes.user.CustomClass;
 import lsfusion.server.logics.classes.user.set.ResolveClassSet;
 import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
+import lsfusion.server.logics.form.open.MappedForm;
+import lsfusion.server.logics.form.open.ObjectSelector;
 import lsfusion.server.logics.form.stat.SelectTop;
 import lsfusion.server.logics.form.struct.FormEntity;
 import lsfusion.server.logics.form.struct.group.Group;
@@ -125,6 +128,31 @@ public class ScriptingLogicsModuleChecks {
         if (!(window instanceof FormsWindow)) {
             errLog.emitNotFormsWindowError(parser, name, what);
         }
+    }
+
+    // LIST of an object INPUT or DIALOG asks for : the value shown for each object offered, so it has to use the object
+    public void checkObjectList(LPWithParams list, List<TypedParameter> context, int objectParam) throws ScriptingErrorLog.SemanticErrorException {
+        TypedParameter object = context.get(objectParam);
+        if (object.cls instanceof DataClass) // DIALOG alone gets here with it, and checkDialogList refuses any LIST of such an object
+            return;
+        if (!list.usedParams.contains(objectParam))
+            errLog.emitListWithoutObjectError(parser, object.paramName);
+        Type type = LM.getTypeByParamProperty(list, context);
+        if (type != null && !(type instanceof DataClass))
+            errLog.emitListOfObjectsError(parser, object.paramName);
+    }
+
+    // only one object of a custom class, alone in its group, can be typed in without opening the form (LogicsModule.addDialogInputAProp)
+    public <O extends ObjectSelector> void checkDialogList(MappedForm<O> mapped, List<FormActionProps> props) throws ScriptingErrorLog.SemanticErrorException {
+        boolean hasList = false;
+        List<O> inputObjects = new ArrayList<>();
+        for (int i = 0; i < props.size(); i++) {
+            if (props.get(i).out)
+                inputObjects.add(mapped.objects.get(i));
+            hasList |= props.get(i).listProp != null;
+        }
+        if (hasList && !(inputObjects.size() == 1 && mapped.form.isSingleCustomObject(inputObjects.get(0))))
+            errLog.emitDialogListError(parser);
     }
 
     // SHOW ... ACTIVATE shows the form that is already open, exactly as it is, so everything the open carries for a

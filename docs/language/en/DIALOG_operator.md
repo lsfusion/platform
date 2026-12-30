@@ -151,7 +151,7 @@ The operator runs synchronously (waits for the form to close) whenever the input
 
 - `listExpr`
 
-    Expression that produces a property restricting the rows the user can pick: only rows for which the property's value is not `NULL` are selectable. Evaluated in the extended input context, so it can reference the input aliases introduced by `INPUT` / `CHANGE` on this and earlier objects. The `LIST` option may be specified for at most one object across the whole call.
+    Expression whose value is shown for each object offered when the user types the object in without opening the form (for example, `name(s)`); objects for which it is `NULL` are not offered. It has to use the object being input, by the alias introduced by `INPUT` / `CHANGE`, and return a value of a built-in class. It does not restrict the rows of the form itself: that is done by `FILTERS`. The `LIST` option may be specified only when a single object is input, of a custom class and alone in its object group.
 
 ### Options
 

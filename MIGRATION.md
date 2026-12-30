@@ -923,6 +923,17 @@ What an upgrading application can notice: logic that used to start can now be re
 remove the sort, which had no effect, or to sort by a property of the group's objects. There is no setting to
 switch the check off.
 
+### `LIST` that cannot be applied is now reported at startup
+
+`LIST` of `DIALOG` is the value shown for each object offered when an object is typed in without opening the form.
+It was silently ignored when the dialog asked for several objects, or for one of a built-in class or not alone
+in its object group; it is now rejected there. `LIST` of `INPUT` and `DIALOG` that does not use the object being
+input, or returns an object, is now an error too: in most cases it stopped the start with an exception before.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup. The fix is to
+remove the `LIST`, which had no effect, or to write what was meant: `LIST name(s)`, or a condition in `WHERE` of
+`INPUT` and in `FILTERS` of `DIALOG`. There is no setting to switch the check off.
+
 ### A property that depends on itself is now reported at startup
 
 The check that looks for recursive properties used to start only from abstract properties, and it

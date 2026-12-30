@@ -1,0 +1,27 @@
+MODULE DialogListNotSingle;
+
+REQUIRE System;
+
+// LIST lets an object be typed in without opening the form, which works for one object of a custom class only: for an
+// object of a built-in class, for several objects and for one that shares its group LIST was dropped without a word
+CLASS DialogListItem;
+CLASS DialogListGroup;
+dialogListName = DATA STRING (DialogListItem);
+dialogListText = DATA LOCAL STRING (INTEGER);
+
+FORM dialogListItems
+    OBJECTS i = DialogListItem, g = DialogListGroup
+    PROPERTIES(i) dialogListName
+;
+FORM dialogListNumbers
+    OBJECTS n = INTEGER
+    PROPERTIES(n) dialogListText
+;
+FORM dialogListPairs
+    OBJECTS p = (i = DialogListItem, g = DialogListGroup)
+    PROPERTIES(i) dialogListName
+;
+
+dialogListSeveral() { DIALOG dialogListItems OBJECTS i INPUT LIST dialogListName(i), g INPUT DO MESSAGE dialogListName(i); }
+dialogListBuiltIn() { DIALOG dialogListNumbers OBJECTS n INPUT LIST n DO MESSAGE dialogListText(n); }
+dialogListPair() { DIALOG dialogListPairs OBJECTS i INPUT LIST dialogListName(i) DO MESSAGE dialogListName(i); }

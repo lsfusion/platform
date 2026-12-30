@@ -962,6 +962,19 @@ public class ScriptingErrorLog {
                 "or, with no expression there, give the input an initial value that is a property (INPUT alias = f(...))");
     }
 
+    public void emitListWithoutObjectError(ScriptParser parser, String objectName) throws SemanticErrorException {
+        emitSimpleError(parser, format("LIST does not use '%s', the object being chosen: LIST is the value shown for each object offered, as name(%s), and one that is the same for all of them" +
+                " tells none from another; a condition on the objects offered is given in WHERE of INPUT or in FILTERS of DIALOG", objectName, objectName));
+    }
+
+    public void emitDialogListError(ScriptParser parser) throws SemanticErrorException {
+        emitSimpleError(parser, "LIST can be given only in a DIALOG that asks for one object, of a custom class and alone in its object group: only such an object can be typed in without opening the form");
+    }
+
+    public void emitListOfObjectsError(ScriptParser parser, String objectName) throws SemanticErrorException {
+        emitSimpleError(parser, format("the value of LIST must be of a built-in class: LIST is the value shown for each object offered, as name(%s), not an object", objectName));
+    }
+
     public void emitNotPrimitiveTypeInListError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "The action in LIST can only be used for built-in types");
     }
