@@ -140,10 +140,46 @@ testDesignFormCaption 'The caption DESIGN gives the form replaces the property c
     dopAssertOptions('DesignOptions.dopItems', 'BOX', 'stringBox', 'caption');
 }
 
+testDesignGridIntoItself 'A form is refused where its design moves a grid into itself' () {
+    messageCaughtException() <- NULL;
+    TRY {
+        EVAL 'FORM dopInItself OBJECTS i = DesignOptions.DopItem PROPERTIES DesignOptions.dopName(i); DESIGN dopInItself \{ GRID(i) \{ MOVE GRID(i); \} \} run() \{ SHOW dopInItself NOWAIT; \}';
+    } CATCH {
+    }
+    assertTrue(messageCaughtException() LIKE '%s subcomponent%', 'The form failed with ' + messageCaughtException());
+    messageCaughtException() <- NULL;
+    TRY {
+        EVAL 'FORM dopInItself OBJECTS i = DesignOptions.DopItem PROPERTIES DesignOptions.dopName(i); DESIGN dopInItself \{ GRID(i) \{ NEW inRecord \{ MOVE BOX(i); \} \} \} run() \{ SHOW dopInItself NOWAIT; \}';
+    } CATCH {
+    }
+    assertTrue(messageCaughtException() LIKE '%s subcomponent%', 'The form failed with ' + messageCaughtException());
+}
+
 testDesignGridInItsFilters 'A grid can be moved into the container of its filters, which it is not inside of' () {
     messageCaughtException() <- NULL;
     TRY {
         EVAL 'FORM dopInFilters OBJECTS i = DesignOptions.DopItem PROPERTIES DesignOptions.dopName(i); DESIGN dopInFilters \{ FILTERS(i) \{ MOVE GRID(i); \} \} run() \{ SHOW dopInFilters NOWAIT; \}';
+    } CATCH {
+    }
+    assertNull(messageCaughtException(), 'The form failed with ' + messageCaughtException());
+}
+
+testDesignContainersInsideEachOther 'A form is refused where it and a form it extends move two containers into each other' () {
+    messageCaughtException() <- NULL;
+    TRY {
+        EVAL 'FORM dopOuter OBJECTS i = DesignOptions.DopItem, j = DesignOptions.DopItem PROPERTIES DesignOptions.dopName(i), nameJ = DesignOptions.dopName(j);' +
+             'FORM dopInner EXTEND FORMS dopOuter; DESIGN dopInner \{ BOX(j) \{ MOVE BOX(i); \} \} DESIGN dopOuter \{ BOX(i) \{ MOVE BOX(j); \} \} run() \{ SHOW dopInner NOWAIT; \}';
+    } CATCH {
+    }
+    assertTrue(messageCaughtException() LIKE '%is inside itself%', 'The form failed with ' + messageCaughtException());
+}
+
+testDesignContainersTakenApart 'A form is built where a design takes apart two containers moved into each other' () {
+    messageCaughtException() <- NULL;
+    TRY {
+        EVAL 'FORM dopOuter OBJECTS i = DesignOptions.DopItem, j = DesignOptions.DopItem PROPERTIES DesignOptions.dopName(i), nameJ = DesignOptions.dopName(j);' +
+             'FORM dopInner EXTEND FORMS dopOuter; DESIGN dopInner \{ BOX(j) \{ MOVE BOX(i); \} \} DESIGN dopOuter \{ BOX(i) \{ MOVE BOX(j); \} \}' +
+             'DESIGN dopInner \{ BOX(j) \{ NEW inside; \} MOVE BOX(i); \} run() \{ SHOW dopInner NOWAIT; \}';
     } CATCH {
     }
     assertNull(messageCaughtException(), 'The form failed with ' + messageCaughtException());

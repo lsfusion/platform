@@ -766,6 +766,8 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
     }
 
     public void finalizeAroundInit() {
+        checkContainers(); // first : the finalization goes down the containers
+
         treeGroups.finalizeChanges();
         groupObjects.finalizeChanges();
         
@@ -805,6 +807,19 @@ public class FormView<This extends FormView<This>> extends IdentityView<This, Fo
         checkCustomReactComponents();
 
         checkReactProjectionNames();
+    }
+
+    // a MOVE is refused where it puts a container into itself, but it does not see what a module that does not know of it moves,
+    // nor what the design of a form this one extends moves after it
+    private void checkContainers() {
+        Set<ComponentView> checked = new HashSet<>();
+        for (ComponentView component : getComponents()) {
+            Set<ComponentView> path = new HashSet<>();
+            for (ComponentView inside = component; inside != null && !checked.contains(inside); inside = inside.getHiddenContainer())
+                if (!path.add(inside))
+                    throw new IllegalStateException(formErrorPrefix() + "'" + component.getSID() + "' is inside itself");
+            checked.addAll(path);
+        }
     }
 
     // the same three vocabularies a window's CUSTOM is read by, plus the container's own '': a component name, markup,

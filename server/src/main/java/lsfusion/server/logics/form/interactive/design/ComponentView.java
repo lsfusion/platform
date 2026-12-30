@@ -25,6 +25,8 @@ import java.awt.*;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import static java.lang.Math.max;
@@ -321,6 +323,9 @@ public abstract class ComponentView<This extends ComponentView<This, AddParent>,
     public ComponentView getHiddenContainer() { // when used for hidden optimization
         return getContainer();
     }
+    public ComponentView getNFHiddenContainer(Version version) {
+        return getNFContainer(version);
+    }
     public ContainerView getLayoutParamContainer() { // for using in default layouting parameters
         return getContainer();
     }
@@ -480,7 +485,11 @@ public abstract class ComponentView<This extends ComponentView<This, AddParent>,
     }
 
     public boolean isNFAncestorOf(ComponentView container, Version version) {
-        return equals(container);
+        Set<ComponentView> path = new HashSet<>(); // two designs merged can make a circle, which a MOVE after them can break
+        for(ComponentView inside = container; inside != null && path.add(inside); inside = inside.getNFHiddenContainer(version))
+            if(equals(inside))
+                return true;
+        return false;
     }
 
     void setContainer(ContainerView container, Version version) {

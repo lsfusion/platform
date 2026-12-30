@@ -177,6 +177,10 @@ public class ContainerView<AddParent extends IdentityView<AddParent, ?>> extends
         }
         return container;
     }
+    @Override
+    public ComponentView getNFHiddenContainer(Version version) {
+        return recordContainer != null ? recordContainer : super.getNFHiddenContainer(version);
+    }
 
     public PropertyObjectEntity<?> getExtra(ContainerViewExtraType type) {
         switch (type) {
@@ -376,10 +380,6 @@ public class ContainerView<AddParent extends IdentityView<AddParent, ?>> extends
 
     public boolean isAncestorOf(ComponentView container) {
         return container != null && (super.isAncestorOf(container) || isAncestorOf(container.getHiddenContainer()));
-    }
-
-    public boolean isNFAncestorOf(ComponentView container, Version version) {
-        return container != null && (super.isNFAncestorOf(container, version) || isNFAncestorOf(container.getNFContainer(version), version));
     }
 
     ImList<ComponentView> lazyChildren;

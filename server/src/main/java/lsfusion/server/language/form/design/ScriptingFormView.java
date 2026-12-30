@@ -90,6 +90,9 @@ public class ScriptingFormView {
         if(location == null)
             location = ComplexLocation.DEFAULT();
 
+        if (component.isNFAncestorOf(parentComponent, version)) // before the grid gives way to its record, which has no name
+            errLog.emitIllegalMoveComponentToSubcomponentError(parser, component.getSID(), parentComponent.getSID());
+
         if(parentComponent instanceof GridView) {
             parentComponent = ((GridView) parentComponent).getNFRecord(version);
         }
@@ -104,13 +107,6 @@ public class ScriptingFormView {
         // layout widget.
         if (component instanceof PropertyDrawView && ((PropertyDrawView) component).entity.isNFList(view.entity, version)) {
             errLog.emitIllegalGridPropertyMoveError(parser, component.getSID());
-        }
-
-        if (component instanceof ContainerView) {
-            ContainerView container = (ContainerView) component;
-            if (container.isNFAncestorOf(parentComponent, version)) {
-                errLog.emitIllegalMoveComponentToSubcomponentError(parser, container.getSID(), parentComponent.getSID());
-            }
         }
 
         ComponentView incorrectNeighbour = ((ContainerView<?>) parentComponent).addOrMoveChecked(component, location, version);
