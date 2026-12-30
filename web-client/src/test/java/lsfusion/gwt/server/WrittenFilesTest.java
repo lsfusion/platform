@@ -53,6 +53,13 @@ public class WrittenFilesTest {
     }
 
     @Test
+    public void servesAnActionsFileUnderTheNameGivenToIt() throws IOException { // WRITE CLIENT ... TO 'report.XLSX'
+        String url = FileUtils.saveActionFile(new RawFileData("a".getBytes(StandardCharsets.UTF_8)), "XLSX", "report");
+        assertTrue(url, url.contains("/report.XLSX?"));
+        assertEquals("a", download(url).body());
+    }
+
+    @Test
     public void doesNotServeAFilePutIntoTheFolder() throws IOException {
         for (String path : new String[]{"page.txt", "static/page.txt"}) { // the folder of a static file without and with a folder per store
             File planted = new File(tempDir, path);

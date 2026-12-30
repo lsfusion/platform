@@ -548,16 +548,12 @@ public class FileUtils {
     }
 
     public static String saveActionFile(RawFileData fileData, String extension, String displayName) { // with single usage (action scoped), so will be deleted just right after downloaded
-        return saveDataFile(false, false, null, new FileData(fileData, extension), displayName);
+        return saveActionFile(fileData::write, extension, displayName);
     }
 
     // the same, but the file is written by the writer (streamed, since it can be bigger than the memory)
     public static String saveActionFile(EConsumer<OutputStream, IOException> writer, String extension, String displayName) {
         return saveDownloadFile(true, false, false, DownloadStoreType.TEMP, "", getDataFileName(BaseUtils.randomString(15), displayName, extension), null, null, writer, null);
-    }
-
-    private static String saveStaticDataFile(FileData fileData, String displayName, boolean noAuth, Map<String, Pair<String, Runnable>> cacheMap) {
-        return saveDataFile(true, noAuth, cacheMap, fileData, displayName);
     }
 
     public static String saveFormFile(FileData fileData, String displayName, Map<String, Pair<String, Runnable>> cacheMap) { // multiple usages (form scoped), so should be deleted just right after form is closed
@@ -580,14 +576,12 @@ public class FileUtils {
         return fileID + "/" + getFileNameInFolder(BaseUtils.addExtension(BaseUtils.getFileNameAndExtension(displayName), extension));
     }
 
-    private static String saveDataFile(boolean isStatic, boolean noAuth, Map<String, Pair<String, Runnable>> cacheMap, FileData fileData, String displayName) {
-        // we don't want to override file, since it's name is based on base64Hash or random
-        assert !(noAuth && !isStatic); // noAuth => isStatic
-
+    private static String saveStaticDataFile(FileData fileData, String displayName, boolean noAuth, Map<String, Pair<String, Runnable>> cacheMap) {
+        // we don't want to override file, since it's name is based on base64Hash
         RawFileData rawFile = fileData.getRawFile();
-        String fileName = getDataFileName(isStatic ? rawFile.getID() : BaseUtils.randomString(15), displayName, fileData.getExtension());
+        String fileName = getDataFileName(rawFile.getID(), displayName, fileData.getExtension());
 
-        Function<Result<Runnable>, String> saveData = (rCloser) ->  saveDownloadFile(true, isStatic ? DownloadStoreType.STATIC : DownloadStoreType.TEMP, noAuth ? NOAUTH_FOLDER_PREFIX : "", fileName, rCloser, rawFile, null);
+        Function<Result<Runnable>, String> saveData = (rCloser) ->  saveDownloadFile(true, DownloadStoreType.STATIC, noAuth ? NOAUTH_FOLDER_PREFIX : "", fileName, rCloser, rawFile, null);
 
         if(cacheMap != null) {
             Pair<String, Runnable> savedFile = cacheMap.get(fileName);
