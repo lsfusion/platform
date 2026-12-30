@@ -180,7 +180,7 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public boolean isNoColumns() {
-        return getFirstColumnProperty() < 0;
+        return columnKeys.stream().allMatch(List::isEmpty);
     }
 
     @Override
@@ -222,21 +222,19 @@ public abstract class GStateTableView extends GPagedListView {
 
     @Override
     public GPropertyDraw getCurrentProperty() {
-        int property = getFirstColumnProperty();
-        return property >= 0 ? properties.get(property) : null;
+        Column column = getFirstColumn();
+        return column != null ? column.property : null;
     }
 
     @Override
     public GGroupObjectValue getCurrentColumnKey() {
-        int property = getFirstColumnProperty();
-        return property >= 0 ? columnKeys.get(property).get(0) : null;
+        Column column = getFirstColumn();
+        return column != null ? column.columnKey : null;
     }
-    // the first property with a column - one grouped in COLUMNS has none while a column group has no rows -, -1: none
-    private int getFirstColumnProperty() {
-        for (int i = 0; i < properties.size(); i++)
-            if (!columnKeys.get(i).isEmpty())
-                return i;
-        return -1;
+    // the first column shown - a property grouped in COLUMNS has none while a column group has no rows -, null: none
+    private Column getFirstColumn() {
+        List<Pair<Column, String>> columns = getOrderColumns();
+        return columns.isEmpty() ? null : columns.get(0).first;
     }
 
     @Override
