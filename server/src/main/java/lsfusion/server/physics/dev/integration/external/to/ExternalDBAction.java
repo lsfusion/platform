@@ -2,12 +2,14 @@ package lsfusion.server.physics.dev.integration.external.to;
 
 import com.google.common.base.Throwables;
 import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.server.data.OperationOwner;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.sql.syntax.DefaultSQLSyntax;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.language.property.LP;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
+import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 import lsfusion.server.physics.exec.db.controller.manager.DBManager;
 
@@ -31,5 +33,10 @@ public class ExternalDBAction extends CallDBAction {
         } catch (IOException | ExecutionException e) {
             throw Throwables.propagate(e);
         }
+    }
+
+    @Override
+    protected void fillDependProps(MSet<Property> depends) {
+        depends.add(getBaseLM().timeoutSql.property);
     }
 }

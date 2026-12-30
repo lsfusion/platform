@@ -1,0 +1,84 @@
+MODULE ExternalLocals;
+
+REQUIRE TestUtils;
+
+// NEWSESSION NESTED LOCAL gives its session only the locals its action uses and gives back the ones it uses or changes,
+// and EXTERNAL did not name the locals of System it reads and writes itself
+
+elPort = DATA LOCAL INTEGER ();
+elConnection = DATA LOCAL STRING ();
+elError = DATA LOCAL TEXT ();
+
+// a server that answers whatever it is sent, by `late` milliseconds later : over tcp, or over https by a certificate no
+// one trusts. Its port goes into elPort, and it answers one connection
+elServe INTERNAL 'lsfusion.tests.ServeOnceAction' (BOOLEAN, INTEGER) NULL;
+
+testExternalTcpTimeout 'EXTERNAL TCP sees timeoutTcp of the outer session' () {
+    elServe(NULL, 5000);
+    timeoutTcp() <- 200;
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            EXTERNAL TCP 'localhost:' + elPort() PARAMS RAWFILE('asked');
+        }
+    } CATCH elError() <- messageCaughtException();
+    assertTrue(elError() LIKE '%timed out%', 'the call took the whole time of the answer: ' + (OVERRIDE elError(), 'no error'));
+}
+
+testExternalTcpResponse 'The answer to EXTERNAL TCP gets out to the outer session' () {
+    elServe(NULL, 0);
+    NEWSESSION NESTED LOCAL {
+        EXTERNAL TCP 'localhost:' + elPort() PARAMS RAWFILE('asked');
+    }
+    assertNotNull(responseTcp(), 'there is no answer');
+}
+
+testExternalHttpTimeout 'EXTERNAL HTTP sees timeoutHttp of the outer session' () {
+    elServe(NULL, 5000);
+    timeoutHttp() <- 500L;
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            EXTERNAL HTTP GET 'http://localhost:' + elPort() + '/';
+        }
+    } CATCH elError() <- messageCaughtException();
+    assertTrue(elError() LIKE '%Timeout%', 'the call took the whole time of the answer: ' + (OVERRIDE elError(), 'no error'));
+}
+
+testExternalHttpInsecure 'EXTERNAL HTTP sees insecureSSL of the outer session' () {
+    elServe(TRUE, 0);
+    insecureSSL() <- TRUE;
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            EXTERNAL HTTP GET 'https://localhost:' + elPort() + '/';
+        }
+    } CATCH elError() <- messageCaughtException();
+    assertNull(elError(), 'the certificate is refused: ' + elError());
+}
+
+elAnswer () { RETURN 'answer'; }
+testExternalHttpStatus 'The status of EXTERNAL HTTP gets out to the outer session' () {
+    NEWSESSION NESTED LOCAL {
+        EXTERNAL HTTP GET origin() + '/exec?action=ExternalLocals.elAnswer';
+    }
+    assertEquals(statusHttp(), 200, 'the status is ' + (OVERRIDE STRING(statusHttp()), 'not known'));
+}
+
+// the server's own database, as one of another system
+elReadConnection INTERNAL <{
+    lsfusion.server.data.sql.adapter.DataAdapter adapter = context.getDbManager().getAdapter();
+    try {
+        findProperty("elConnection[]").change("jdbc:postgresql://" + adapter.getMaster().host + "/" + adapter.dataBase + "?user=" + adapter.user + "&password=" + adapter.password, context);
+    } catch (Exception failure) {
+        throw new AssertionError(failure);
+    }
+}>;
+testExternalSqlTimeout 'EXTERNAL SQL sees timeoutSql of the outer session' () {
+    elReadConnection();
+    EXTERNAL SQL elConnection() EXEC 'SELECT 1'; // the database is there, so what is refused then is the long query
+    timeoutSql() <- 1000;
+    TRY {
+        NEWSESSION NESTED LOCAL {
+            EXTERNAL SQL elConnection() EXEC 'SELECT pg_sleep(5)';
+        }
+    } CATCH elError() <- messageCaughtException();
+    assertTrue(elError() LIKE '%PSQLException%', 'the query took all its time: ' + (OVERRIDE elError(), 'no error'));
+}

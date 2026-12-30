@@ -460,6 +460,7 @@ public abstract class CallHTTPAction extends CallAction {
             mProps.add(headersToProperty.property);
         if(cookiesToProperty != null)
             mProps.add(cookiesToProperty.property);
+        mProps.add(getBaseLM().statusHttp.property);
         return super.aspectChangeExtProps(recursiveAbstracts).merge(getChangeProps(mProps.immutable()), addValue);
     }
 
@@ -471,5 +472,7 @@ public abstract class CallHTTPAction extends CallAction {
             depends.add(headersProperty.property);
         if(cookiesProperty != null)
             depends.add(cookiesProperty.property);
+        depends.add(getBaseLM().timeoutHttp.property);
+        depends.add(getBaseLM().insecureSSL.property);
     }
 }

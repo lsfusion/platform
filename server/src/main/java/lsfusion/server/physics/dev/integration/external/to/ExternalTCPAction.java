@@ -1,13 +1,18 @@
 package lsfusion.server.physics.dev.integration.external.to;
 
 import lsfusion.base.col.interfaces.immutable.ImList;
+import lsfusion.base.col.interfaces.immutable.ImMap;
+import lsfusion.base.col.interfaces.immutable.ImSet;
+import lsfusion.base.col.interfaces.mutable.MSet;
 import lsfusion.base.file.RawFileData;
 import lsfusion.interop.session.ExternalUtils;
 import lsfusion.base.net.TcpClientAction;
 import lsfusion.server.data.sql.exception.SQLHandledException;
 import lsfusion.server.data.type.Type;
+import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.action.controller.context.ConnectionService;
 import lsfusion.server.logics.action.controller.context.ExecutionContext;
+import lsfusion.server.logics.property.Property;
 import lsfusion.server.logics.property.oraction.PropertyInterface;
 
 import java.io.IOException;
@@ -50,5 +55,15 @@ public class ExternalTCPAction extends ExternalSocketAction {
             }
         }
         context.getBL().LM.responseTcp.change(new RawFileData(response), context);
+    }
+
+    @Override
+    protected ImMap<Property, Boolean> aspectChangeExtProps(ImSet<Action<?>> recursiveAbstracts) {
+        return getChangeProps(getBaseLM().responseTcp.property);
+    }
+
+    @Override
+    protected void fillDependProps(MSet<Property> depends) {
+        depends.add(getBaseLM().timeoutTcp.property);
     }
 }
