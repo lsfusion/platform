@@ -169,6 +169,10 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         return result;
     }
 
+    public boolean isDefinitelyShown() { // no SHOWIF can hide it
+        return propertyShowIf == null || propertyShowIf.property.isExplicitNotNull();
+    }
+
     public boolean isProperty(FormInstanceContext context) {
         return entity.isProperty(context);
     }

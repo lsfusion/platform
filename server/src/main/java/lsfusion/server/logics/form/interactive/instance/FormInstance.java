@@ -2805,7 +2805,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 boolean hidden = isUserHidden(drawProperty);
                 ComponentView userHidableContainer = drawComponent.getUserHidableContainer(); // у tab container'а по сравнению с containerShowIfs есть разница, так как они оптимизированы на изменение видимости без перезапроса данных
 
-                boolean isDefinitelyShown = drawProperty.propertyShowIf == null || drawProperty.propertyShowIf.property.isExplicitNotNull();
+                boolean isDefinitelyShown = drawProperty.isDefinitelyShown();
                 if (!isDefinitelyShown) {
                     ImSet<GroupObjectInstance> propRowColumnGrids = drawProperty.getColumnGroupObjectsInGrid();
                     PropertyDrawInstance.ShowIfReaderInstance showIfReader = drawProperty.showIfReader;
