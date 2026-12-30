@@ -897,7 +897,7 @@ public class McpToolsIT {
     // statement - here the expression of a property - is cut to its start, then the rest of the code is
     @Test
     public void anAnswerOverTheCapIsCut() throws Exception {
-        JSONObject description = new JSONObject().put("names", new JSONArray().put("mfeDescription"));
+        JSONObject description = named("mfeDescription");
         JSONObject whole = find(description);
         String code = whole.getJSONArray("items").getJSONObject(0).getString("code");
         Assert.assertTrue(code, code.startsWith("mfeDescription 'Description' (MfeOrder o) = 'Заказ '") && code.endsWith("keeps';") && code.length() > 400);
@@ -1039,12 +1039,13 @@ public class McpToolsIT {
         assertShortCode(of("navigator", "McpFindElementsCode"), "NAVIGATOR {\n    NEW FOLDER mfcFolder 'Code' /*…*/ {\n        NEW mfcOrders;\n    }\n}");
     }
 
+    // the calls whose answers are measured : with no neighbors, of which a short answer has as many as it has room for
     private static JSONObject named(String name) {
-        return new JSONObject().put("names", new JSONArray().put(name));
+        return new JSONObject().put("names", new JSONArray().put(name)).put("minSymbols", 0);
     }
 
     private static JSONObject of(String type, String module) {
-        return new JSONObject().put("elementTypes", new JSONArray().put(type)).put("modules", new JSONArray().put(module)).put("requiredModules", false);
+        return new JSONObject().put("minSymbols", 0).put("elementTypes", new JSONArray().put(type)).put("modules", new JSONArray().put(module)).put("requiredModules", false);
     }
 
     // of the one element the call finds: an answer under a cap that holds no more has these codes of it, its own and those
@@ -1059,6 +1060,84 @@ public class McpToolsIT {
         JSONObject found = find(new JSONObject(call.toMap()).put("maxSymbols", expected.toString().length()));
         Assert.assertTrue(expected + "\n" + found, found.similar(expected));
         return expected;
+    }
+
+    // a short answer says too what stands around the found in the code of their modules, apart from the found : the nearest
+    // first, whatever the filters, each by the least of it, up to the first that minSymbols does not hold
+    @Test
+    public void aShortAnswerSaysWhatStandsAroundTheFound() throws Exception {
+        JSONObject total = named("mfeTotal").put("elementTypes", new JSONArray().put("property")).put("modules", new JSONArray().put(MFE));
+        JSONObject alone = find(total);
+        Assert.assertFalse(alone.toString(), alone.has("neighbors"));
+        // the elements of the module and no others, however much room there is : of two as near, the one before in the code
+        JSONObject all = find(total.put("minSymbols", 200000).put("maxSymbols", 200000));
+        String around = neighbors(all);
+        Assert.assertTrue(around, around.startsWith(String.join("\n",
+                "property McpFindElements.mfeQuantity[McpFindElements.MfeLine]", "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeOrder[McpFindElements.MfeLine]", "action McpFindElements.mfePost[McpFindElements.MfeOrder]",
+                "property McpFindElements.mfeNumber[McpFindElements.MfeOrder]", "action McpFindElements.mfePrint[McpFindElementsBase.MfeDocument]",
+                "table McpFindElements.mfeOrder", "form McpFindElements.mfeOrders", "group McpFindElements.mfeGroup")));
+        List<String> module = new ArrayList<>(Arrays.asList(names(find(new JSONObject().put("modules", new JSONArray().put(MFE)).put("requiredModules", false))).split("\n")));
+        Assert.assertTrue(module.remove("property McpFindElements.mfeTotal[McpFindElements.MfeOrder]"));
+        Collections.sort(module);
+        List<String> sorted = Arrays.asList(around.split("\n"));
+        Collections.sort(sorted);
+        Assert.assertEquals(module, sorted);
+        // what is found is as it is without them, and what is not is shortened
+        JSONArray allNeighbors = (JSONArray) all.remove("neighbors");
+        Assert.assertTrue(alone + "\n" + all, all.similar(alone));
+        Assert.assertEquals("mfeDescription 'Description' (MfeOrder o) = /*…*/;", allNeighbors.getJSONObject(1).getString("code"));
+
+        // as many as there is room for, minSymbols and maxSymbols alike : a symbol under what an answer takes, without the last
+        JSONObject some = find(total.put("minSymbols", 900));
+        int symbols = some.toString().length(), count = some.getJSONArray("neighbors").length();
+        Assert.assertTrue(some.toString(), symbols <= 900 && count > 1 && around.startsWith(neighbors(some)));
+        for (String cap : new String[] {"minSymbols", "maxSymbols"}) {
+            JSONObject capped = new JSONObject(total.toMap());
+            JSONObject held = find(capped.put(cap, symbols));
+            Assert.assertTrue(some + "\n" + held, held.similar(some));
+            JSONObject fewer = find(capped.put(cap, symbols - 1));
+            Assert.assertTrue(fewer.toString(), fewer.getJSONArray("neighbors").length() == count - 1 && !fewer.has("truncated") && around.startsWith(neighbors(fewer)));
+        }
+        // ... the first there is no room for ends them, though the next one would fit
+        int room = new JSONObject(alone.toMap()).put("neighbors", new JSONArray()).toString().length(), longer = 0;
+        for (; allNeighbors.getJSONObject(longer).toString().length() <= allNeighbors.getJSONObject(longer + 1).toString().length() + 1; longer++)
+            room += allNeighbors.getJSONObject(longer).toString().length() + 1;
+        JSONObject ended = find(total.put("minSymbols", room + allNeighbors.getJSONObject(longer).toString().length() - 1));
+        Assert.assertEquals(ended.toString(), longer, ended.optJSONArray("neighbors", new JSONArray()).length());
+        // ... a thousand symbols of them unless the call says otherwise
+        total.remove("minSymbols");
+        Assert.assertTrue(find(total).similar(find(new JSONObject(total.toMap()).put("minSymbols", 1000))));
+
+        // of several, the nearest to any of them, and none of them; those that extend one are told by their number
+        JSONObject two = named("McpFindElementsExtend.mfxLog").put("minSymbols", 3000);
+        two.getJSONArray("names").put("McpFindElementsExtend.mfxNumber");
+        JSONObject extended = find(two);
+        Assert.assertTrue(extended.toString(), neighbors(extended).startsWith(String.join("\n",
+                "class McpFindElementsExtend.MfxState", "property McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]", "action McpFindElementsExtend.mfxPost[McpFindElementsExtend.MfxOrder]", "form McpFindElementsExtend.mfxOrders")));
+        JSONObject form = extended.getJSONArray("neighbors").getJSONObject(3);
+        Assert.assertTrue(form.toString(), form.getInt("extendsTotal") == 3 && !form.has("extends"));
+
+        // ... of two modules, the nearest in each
+        two.getJSONArray("names").put(0, "mfeTotal");
+        String ofTwo = neighbors(find(two.put("elementTypes", new JSONArray().put("property"))));
+        Assert.assertTrue(ofTwo, ofTwo.startsWith(String.join("\n",
+                "property McpFindElements.mfeQuantity[McpFindElements.MfeLine]", "property McpFindElements.mfeDescription[McpFindElements.MfeOrder]",
+                "class McpFindElementsExtend.MfxState", "property McpFindElementsExtend.mfxTotal[McpFindElementsExtend.MfxOrder]")));
+
+        // none in an answer that is cut, though there is room for the nearest one
+        JSONObject cut = find(new JSONObject().put("names", new JSONArray().put("mfuLong").put("mfeGroup")).put("maxSymbols", 350));
+        JSONObject nearest = find(new JSONObject().put("names", new JSONArray().put("mfeGroup"))).getJSONArray("neighbors").getJSONObject(0);
+        Assert.assertTrue(cut + "\n" + nearest, cut.getBoolean("truncated") && !cut.has("neighbors") && new JSONObject(cut.toMap()).put("neighbors", new JSONArray().put(nearest)).toString().length() <= 350);
+        // ... nor where nothing is found, nor around an element whose own statement is not shown : a form that the module given
+        // only extends
+        Assert.assertFalse(find(new JSONObject().put("names", new JSONArray().put("mfeNoSuch"))).has("neighbors"));
+        JSONObject scoped = find(new JSONObject().put("names", new JSONArray().put("McpFindElementsExtend.mfxOrders")).put("modules", new JSONArray().put("McpFindElementsScope")).put("requiredModules", false));
+        Assert.assertTrue(scoped.toString(), scoped.getInt("total") == 1 && !scoped.has("neighbors"));
+    }
+
+    private static String neighbors(JSONObject found) {
+        return names(new JSONObject().put("items", found.getJSONArray("neighbors")));
     }
 
     // where an answer does not hold every element with the statements that extend them, it has the first of those
@@ -1108,7 +1187,8 @@ public class McpToolsIT {
         Assert.assertTrue(findError(new JSONObject().put("names", new JSONArray().put("mfe("))).contains("Invalid regex"));
         Assert.assertTrue(findError(new JSONObject().put("names", "mfe")).contains("`names` must be an array of strings"));
         // the cap is the call's, not a filter's
-        Assert.assertTrue(findError(new JSONObject().put("moreFilters", new JSONArray().put(new JSONObject().put("maxSymbols", 100)))).contains("no argument `maxSymbols`"));
+        for (String cap : new String[] {"minSymbols", "maxSymbols"})
+            Assert.assertTrue(findError(new JSONObject().put("moreFilters", new JSONArray().put(new JSONObject().put(cap, 100)))).contains("no argument `" + cap + "`"));
     }
 
     // a statement that extends an element another statement declares - an implementation of an abstract property or

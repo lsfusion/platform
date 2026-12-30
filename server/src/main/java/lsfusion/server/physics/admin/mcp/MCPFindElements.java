@@ -45,15 +45,16 @@ import java.util.regex.Pattern;
  */
 class MCPFindElements {
 
+    static final int DEFAULT_MIN_SYMBOLS = 1_000;
     static final int DEFAULT_MAX_SYMBOLS = 20_000;
     static final int MAX_MAX_SYMBOLS = 200_000;
     private static final int MAX_LEFT_OUT = 100; // the elements a cut answer has no room for, before it ends
 
     private static final String NAMES = "names", CAPTIONS = "captions", CONTAINS = "contains", ELEMENT_TYPES = "elementTypes", MODULES = "modules", REQUIRED_MODULES = "requiredModules",
-            CLASSES = "classes", RELATED_ELEMENTS = "relatedElements", RELATED_DIRECTION = "relatedDirection", MORE_FILTERS = "moreFilters", MAX_SYMBOLS = "maxSymbols";
+            CLASSES = "classes", RELATED_ELEMENTS = "relatedElements", RELATED_DIRECTION = "relatedDirection", MORE_FILTERS = "moreFilters", MIN_SYMBOLS = "minSymbols", MAX_SYMBOLS = "maxSymbols";
     // of a filter - the call is one, each of its `moreFilters` is one -, and of the call
     private static final ImSet<String> FILTER_ARGUMENTS = SetFact.toSet(NAMES, CAPTIONS, CONTAINS, ELEMENT_TYPES, MODULES, REQUIRED_MODULES, CLASSES, RELATED_ELEMENTS, RELATED_DIRECTION);
-    private static final ImSet<String> ARGUMENTS = FILTER_ARGUMENTS.merge(SetFact.toSet(MORE_FILTERS, MAX_SYMBOLS));
+    private static final ImSet<String> ARGUMENTS = FILTER_ARGUMENTS.merge(SetFact.toSet(MORE_FILTERS, MIN_SYMBOLS, MAX_SYMBOLS));
 
     // an argument the tool does not take is refused, not left out of the search : a search the plugin's tool would
     // narrow by it is not to come back wider
@@ -457,6 +458,7 @@ class MCPFindElements {
     // an element one of them holds for is found
     private final ImList<Filter> filters;
     private final int maxSymbols;
+    private final int minSymbols;
 
     private MCPFindElements(MCPElements elements, JSONObject args) {
         this.elements = elements;
@@ -467,6 +469,7 @@ class MCPFindElements {
             return new Filter(BL, filter);
         }));
         maxSymbols = Math.max(1, Math.min(JsonToolArgs.getInt(args, MAX_SYMBOLS, DEFAULT_MAX_SYMBOLS), MAX_MAX_SYMBOLS));
+        minSymbols = Math.min(JsonToolArgs.getInt(args, MIN_SYMBOLS, DEFAULT_MIN_SYMBOLS), maxSymbols);
 
         // what uses what is kept between the calls too, and the first call that asks for it - a call the filters of
         // which are all read, so that one that names what there is not is refused before - has it made, and before the
@@ -546,7 +549,37 @@ class MCPFindElements {
                     over = size;
             }
         }
-        return answer.put("items", new JSONArray(items.toJavaList()));
+        answer.put("items", new JSONArray(items.toJavaList()));
+
+        // a short answer says too what stands around the found, the least of each, up to the first that makes it longer
+        // than minSymbols
+        if (!answer.has("truncated")) {
+            JSONArray neighbors = new JSONArray();
+            int symbols = answer.put("neighbors", neighbors).toString().length();
+            if (symbols < minSymbols)
+                for (MCPElement<?> neighbor : getNeighbors(found, shown)) {
+                    JSONObject item = neighbor.toJSON(0, FullFunctionSet.instance());
+                    symbols += item.toString().length() + (neighbors.isEmpty() ? 0 : 1);
+                    if (symbols > minSymbols)
+                        break;
+                    neighbors.put(item);
+                }
+            answer.put("neighbors", neighbors.isEmpty() ? null : neighbors);
+        }
+        return answer;
+    }
+
+    // the other elements of the code the found stand in, the nearest to one of them first; of a found one whose own
+    // statement is not shown, none
+    private ImList<MCPElement<?>> getNeighbors(ImList<MCPElement<?>> found, MAddMap<MCPElement<?>, FunctionSet<String>> shown) {
+        ImList<MCPElement<?>> own = found.filterList(element -> element.getDebugPoint() != null && element.isIn(shown.get(element)));
+        ImList<MCPElement<?>> code = elements.getCode(own.getCol().mapMergeSetValues((MCPElement<?> element) -> element.module));
+        MAddMap<MCPElement<?>, Integer> distances = MapFact.mAddMap(BaseUtils.addMinInt());
+        for (MCPElement<?> element : own)
+            for (int i = 0, place = code.indexOf(element); i < code.size(); i++)
+                if (code.get(i).module.equals(element.module))
+                    distances.add(code.get(i), Math.abs(i - place));
+        return code.filterList(element -> !shown.containsKey(element)).getCol().sort(Comparator.comparingInt(distances::get));
     }
 
     // the items of the elements, in their order, that the answer holds. With the least of each of them, those

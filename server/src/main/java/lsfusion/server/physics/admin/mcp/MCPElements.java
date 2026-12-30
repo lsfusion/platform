@@ -30,6 +30,7 @@ import lsfusion.server.physics.exec.db.table.ImplementTable;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.function.Function;
 
@@ -102,6 +103,12 @@ class MCPElements {
                 }
 
         list = mElements.immutableList();
+    }
+
+    // the elements of the modules that have a statement, in the order of the code
+    ImList<MCPElement<?>> getCode(ImSet<String> modules) {
+        return list.filterList(element -> element.getDebugPoint() != null && modules.contains(element.module)).getCol().sort(Comparator.<MCPElement<?>, String>comparing(element -> element.module)
+                .thenComparingInt(element -> element.getDebugPoint().globalLine).thenComparingInt(element -> element.getDebugPoint().offset));
     }
 
     // what an object uses : an element - as it tells; a property or an action that is none - one of no name, or one the
