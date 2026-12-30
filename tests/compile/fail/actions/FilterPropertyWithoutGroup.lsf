@@ -1,0 +1,18 @@
+MODULE FilterPropertyWithoutGroup;
+
+REQUIRE System;
+
+// a property drawn in no object group has no user filter to set or to read: both compiled and failed with
+// a NullPointerException when they were executed on the open form
+CLASS FilterPropertyItem;
+filterPropertyName = DATA STRING (FilterPropertyItem);
+filterPropertyCount = GROUP SUM 1 IF i IS FilterPropertyItem;
+
+FORM filterPropertyItems
+    OBJECTS i = FilterPropertyItem
+    PROPERTIES(i) filterPropertyName
+    PROPERTIES() count = filterPropertyCount, total = filterPropertyCount
+;
+
+filterPropertySet() { FILTER PROPERTY filterPropertyItems.count FROM '5'; }
+filterPropertyRead() { FILTERS PROPERTY filterPropertyItems.total; }

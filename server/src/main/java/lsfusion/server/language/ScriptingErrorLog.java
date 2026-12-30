@@ -1011,6 +1011,11 @@ public class ScriptingErrorLog {
                 ", or check the condition with IF where the form is used");
     }
 
+    public void emitUserFilterWithoutGroupError(ScriptParser parser, String property) throws SemanticErrorException {
+        emitSimpleError(parser, format("property '%s' cannot have a user filter: it is drawn in no object group of the form, and a user filter selects rows of the group its property is drawn in;" +
+                " use a property of the group's objects, or draw this one in the group with DRAW", property));
+    }
+
     public void emitActionNotOnFormError(ScriptParser parser, String action) throws SemanticErrorException {
         emitSimpleError(parser, format("action '%s' is not on the form: an action cannot be used in an expression, it can only be the name of an action on the form", action));
     }

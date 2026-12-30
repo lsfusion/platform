@@ -41,7 +41,7 @@ A user filter for a property being added to the form can also be defined with th
 
     Keywords defining the filter type:
     `FIXED` is a fixed filter (default);
-    `USER` is a [user filter](../paradigm/Interactive_view.md#userfilters): the condition row of the property is shown as soon as the form opens if its `FILTER` component and every container holding it remain in the form design. The expression must be the [name of a property on the form](Properties_and_actions_block.md#name), so the property must be added to the form in advance.
+    `USER` is a [user filter](../paradigm/Interactive_view.md#userfilters): the condition row of the property is shown as soon as the form opens if its `FILTER` component and every container holding it remain in the form design. The expression must be the [name of a property on the form](Properties_and_actions_block.md#name), so the property must be added to the form in advance, and it must be drawn in an object group: that is the group whose rows the filter selects.
 
 ### Examples
 

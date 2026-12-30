@@ -719,8 +719,10 @@ public class ScriptingFormEntity {
             property.setPropertyExtra(propertyCustomOptions, PropertyDrawExtraType.PROPERTY_CUSTOM_OPTIONS, version);
 
         Boolean filter = options.getFilter();
-        if(filter != null && filter)
+        if(filter != null && filter) {
+            checkUserFilter(property, version);
             form.addUserFilter(property, version);
+        }
 
         ComplexLocation<PropertyDrawEntity> location = options.getLocation();
     }
@@ -786,7 +788,18 @@ public class ScriptingFormEntity {
                 LM.getErrLog().emitObjectFilterError(LM.getParser(), property.mapping.single());
             if (property.propertyDraw != null ? property.propertyDraw.getStaticActionOrProperty().mapping.isEmpty() : property.mapping.isEmpty())
                 LM.getErrLog().emitFixedFilterWithoutObjectsError(LM.getParser(), null);
-        }
+        } else if (property.propertyDraw != null)
+            checkUserFilter(property.propertyDraw, LM.getVersion());
+    }
+
+    private void checkUserFilter(PropertyDrawEntity<?, ?> property, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        checkUserFilter(LM, form, property, version);
+    }
+
+    // the user filters are kept by object groups, and one by a property belongs to the group the property is drawn in
+    public static void checkUserFilter(ScriptingLogicsModule LM, FormEntity form, PropertyDrawEntity<?, ?> property, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        if (property.getNFToDraw(form, version) == null)
+            LM.getErrLog().emitUserFilterWithoutGroupError(LM.getParser(), property.getSID());
     }
 
     public void checkScriptedOrder(ScriptingLogicsModule.PropertyDrawOrPropertyExpr property) throws ScriptingErrorLog.SemanticErrorException {
@@ -912,8 +925,9 @@ public class ScriptingFormEntity {
     }
 
     @Deprecated //deprecated since 7.0, use addScriptedFilters (FILTERS USER)
-    public void addScriptedUserFilters(List<PropertyDrawEntity> properties, Version version) {
-        for (PropertyDrawEntity property : properties) {
+    public void addScriptedUserFilters(List<PropertyDrawEntity> properties, Version version) throws ScriptingErrorLog.SemanticErrorException {
+        for (PropertyDrawEntity<?, ?> property : properties) {
+            checkUserFilter(property, version);
             form.addUserFilter(property, version);
         }
     }

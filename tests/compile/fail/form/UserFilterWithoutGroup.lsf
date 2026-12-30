@@ -1,0 +1,29 @@
+MODULE UserFilterWithoutGroup;
+
+REQUIRE System;
+
+// a property drawn in no object group has no user filter: the filters are kept by object groups. Each of the three ways
+// to give it one crashed the compiler with a NullPointerException '"group" is null' instead of an error
+CLASS UserFilterItem;
+userFilterName = DATA STRING (UserFilterItem);
+userFilterCount = GROUP SUM 1 IF i IS UserFilterItem;
+
+FORM userFilterBlock
+    OBJECTS i = UserFilterItem
+    PROPERTIES(i) userFilterName
+    PROPERTIES() userFilterCount
+    FILTERS userFilterCount() USER, userFilterName(i)
+;
+
+FORM userFilterOption
+    OBJECTS i = UserFilterItem
+    PROPERTIES(i) userFilterName
+    PROPERTIES() count = userFilterCount FILTER
+;
+
+FORM userFilterDeprecated
+    OBJECTS i = UserFilterItem
+    PROPERTIES(i) userFilterName
+    PROPERTIES() total = userFilterCount
+    USERFILTERS total
+;

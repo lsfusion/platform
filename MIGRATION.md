@@ -948,6 +948,18 @@ What an upgrading application can notice: logic that used to start can now be re
 remove the `LIST`, which had no effect, or to write what was meant: `LIST name(s)`, or a condition in `WHERE` of
 `INPUT` and in `FILTERS` of `DIALOG`. There is no setting to switch the check off.
 
+### `FILTER PROPERTY` of a property drawn in no object group is now reported at startup
+
+`FILTER PROPERTY` and `FILTERS PROPERTY` used to take any property of a form. User filters belong to object
+groups, so for a property drawn in none of them - one without parameters, `PROPERTIES() total`, say - the
+action failed with a `NullPointerException` whenever it ran on the open form. Such a property is now rejected
+when the logic loads: `property 'total' cannot have a user filter: it is drawn in no object group of the form`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup. The fix
+is to remove the action or to name a property of the group; a property drawn in the group with `DRAW` is
+taken, if it is drawn there before the action: above it in its module or in a module it requires. There is no
+setting to switch the check off.
+
 ### A property that depends on itself is now reported at startup
 
 The check that looks for recursive properties used to start only from abstract properties, and it

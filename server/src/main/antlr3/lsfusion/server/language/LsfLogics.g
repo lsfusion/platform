@@ -4553,7 +4553,7 @@ readFilterGroupsActionDefinitionBody[List<TypedParameter> context, ActionStateme
  }
 
      :   'FILTER' 'PROPERTY'
-         fp=formPropertyID { propertyDraw = $fp.propertyDraw; }
+         fp=formPropertyID { propertyDraw = $fp.propertyDraw; if (inMainParseState()) self.checkUserFilter($fp.form, propertyDraw); }
          ('FROM' expr=propertyExpression[context, actions, dynamic])?
      ;
 
@@ -4567,7 +4567,7 @@ readFiltersPropertyActionDefinitionBody[List<TypedParameter> context, ActionStat
 	}
 }
     :   'FILTERS' 'PROPERTY'
-        fp=formPropertyID { propertyDraw = $fp.propertyDraw; }
+        fp=formPropertyID { propertyDraw = $fp.propertyDraw; if (inMainParseState()) self.checkUserFilter($fp.form, propertyDraw); }
         ('TO' pu=propertyUsage)?
     ;
 
@@ -6349,21 +6349,18 @@ formComponentID returns [ComponentView component]
         cs = formComponentIDSelector[form] { $component = $cs.component; }
     ;
 
-formPropertyID returns [PropertyDrawEntity propertyDraw]
-@init {
-	FormEntity form = null;
-}
+formPropertyID returns [FormEntity form, PropertyDrawEntity propertyDraw]
     :
         (namespace=ID '.')? formSName=ID '.'
         {
             if(inMainParseState()) {
-                form = self.findForm(($namespace == null ? "" : $namespace.text + ".") + $formSName.text);
+                $form = self.findForm(($namespace == null ? "" : $namespace.text + ".") + $formSName.text);
             }
         }
         prop=formPropertyDrawSelector
         {
             if(inMainParseState()) {
-                $propertyDraw = self.findPropertyDrawEntity(form, $prop.sid, $prop.name);
+                $propertyDraw = self.findPropertyDrawEntity($form, $prop.sid, $prop.name);
             }
         }
     ;

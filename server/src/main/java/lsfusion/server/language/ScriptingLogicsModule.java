@@ -4860,6 +4860,11 @@ public class ScriptingLogicsModule extends LogicsModule {
         return ScriptingFormEntity.getPropertyDraw(this, form, sid, name, getVersion(), true); // external usages
     }
 
+    // the property of a form FILTER PROPERTY and FILTERS PROPERTY name
+    public void checkUserFilter(FormEntity form, PropertyDrawEntity<?, ?> property) throws ScriptingErrorLog.SemanticErrorException {
+        ScriptingFormEntity.checkUserFilter(this, form, property, getVersion());
+    }
+
     public ComponentView findComponentBySID(FormEntity form, String sid) throws ScriptingErrorLog.SemanticErrorException {
         ComponentView component = form.view.getComponentBySID(sid, getVersion(), true); // external usages
         if (component == null) {

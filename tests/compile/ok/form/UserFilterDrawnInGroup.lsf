@@ -1,0 +1,23 @@
+MODULE UserFilterDrawnInGroup;
+
+REQUIRE System;
+
+// a property without parameters that is drawn in an object group - by DRAW or by an object its SHOWIF uses - has a user
+// filter there, as any property of the group
+CLASS UserFilterDrawnItem;
+userFilterDrawnName = DATA STRING (UserFilterDrawnItem);
+userFilterDrawnCount = GROUP SUM 1 IF i IS UserFilterDrawnItem;
+
+FORM userFilterDrawnInGroup
+    OBJECTS i = UserFilterDrawnItem
+    PROPERTIES(i) userFilterDrawnName
+    PROPERTIES() option = userFilterDrawnCount DRAW i FILTER,
+                 block = userFilterDrawnCount DRAW i,
+                 shown = userFilterDrawnCount SHOWIF userFilterDrawnName(i)
+    FILTERS block USER, shown USER
+;
+
+userFilterDrawnActions() {
+    FILTER PROPERTY userFilterDrawnInGroup.block FROM '5';
+    FILTERS PROPERTY userFilterDrawnInGroup.shown;
+}
