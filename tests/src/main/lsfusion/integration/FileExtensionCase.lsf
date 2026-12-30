@@ -1,0 +1,30 @@
+MODULE FileExtensionCase;
+
+REQUIRE TestUtils, Utils;
+
+// a file made with an extension in upper case (DATA.JSON) has it in lower case, so what the platform does with the file
+// by its extension does not depend on the case its user wrote it in
+
+fecFile (STRING content, STRING extension) = file(RAWFILE(TEXTFILE(content)), extension);
+
+testFecExtension 'A file has its extension in lower case and its name as it is written' () {
+    assertEquals(extension(fecFile('a', 'JPG')), 'jpg', 'a FILE: ' + extension(fecFile('a', 'JPG')));
+    LOCAL named = NAMEDFILE ();
+    named() <- namedFile(RAWFILE(TEXTFILE('a')), 'IMG_1', 'JPG');
+    assertEquals(extension(named()), 'jpg', 'a NAMEDFILE: ' + extension(named()));
+    assertEquals(name(named()), 'IMG_1', 'the name of a NAMEDFILE: ' + name(named()));
+}
+
+fecName = DATA LOCAL STRING (INTEGER);
+
+testFecImport 'IMPORT without a format finds the format by the extension in upper case' () {
+    IMPORT FROM fecFile('[\{"name":"a"\}]', 'JSON') TO fecName = name;
+    assertEquals((GROUP MAX fecName(INTEGER r)), 'a', 'imported from a JSON file: ' + (OVERRIDE (GROUP MAX fecName(INTEGER r)), 'nothing'));
+}
+
+fecTyped (STRING hex, STRING extension) = extension(file(decode(hex, 'hex'), extension));
+
+testFecContent 'The extension of a file whose content is of another type is corrected in upper case too' () {
+    assertEquals(fecTyped('504b030400', 'XLS'), 'xlsx', 'a new Excel file named XLS: ' + fecTyped('504b030400', 'XLS'));
+    assertEquals(fecTyped('89504e4700', 'JPG'), 'png', 'a PNG image named JPG: ' + fecTyped('89504e4700', 'JPG'));
+}

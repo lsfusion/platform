@@ -214,8 +214,7 @@ public abstract class FileClass<T> extends FileBasedClass<T> {
      * surrounding whitespace and any leading dots, then rejects path separators (a slash in
      * the extension is almost certainly a misuse: descriptor wanted just the suffix). An
      * empty result collapses to {@code null} so the fileName-derived fallback can take
-     * over. Case is preserved on purpose — downstream {@code FileData.extension} feeds
-     * lsFusion FORMAT lookups that may be case-sensitive in user code.
+     * over.
      */
     private static String normalizeExtension(String raw, String origin) {
         if (raw == null) return null;

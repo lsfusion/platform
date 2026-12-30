@@ -90,7 +90,7 @@ public class UiGridIT extends UiTest {
     }
 
     // a file as an image is drawn by what it is: a page in a frame, a picture as an image. A picture that came after a page
-    // was put into the page's frame
+    // was put into the page's frame, and a page whose extension was written in upper case was a broken image
     @Test
     public void aFileImageIsDrawnByItsExtension() {
         Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridFileImage");
@@ -98,6 +98,8 @@ public class UiGridIT extends UiTest {
         action(form, "uiGridFileToPicture").click();
         assertThat(form.locator("img.wrap-text-img")).hasCount(1);
         assertThat(form.locator("iframe.wrap-text-img")).hasCount(0);
+        action(form, "uiGridFileToIcon").click();
+        assertThat(form.locator("i.bi-plus.wrap-text-img")).hasCount(1);
         close(form);
     }
 

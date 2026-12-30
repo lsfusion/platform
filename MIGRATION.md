@@ -2,6 +2,20 @@
 
 ## 7.0
 
+### The extension of a `FILE` or `NAMEDFILE` is in lower case
+
+A file kept its extension as it was written, while the platform looks for it in lower case, so
+`IMPORT` without a format read nothing from `DATA.CSV`, and `WRITE ... APPEND` refused it. Now the
+extension is converted to lower case when a file is created: uploaded, read, received, or made by
+`file(...)` or `namedFile(...)`. The name of a `NAMEDFILE` stays as it is written.
+
+What an upgrading application can notice: `extension(f)` gives `jpg` for a file uploaded as
+`IMG_1.JPG`, so a comparison with `'JPG'` no longer holds, while one with `'jpg'` now does; and the
+file is given back - downloaded, written into a directory, sent by mail - with the extension `jpg`:
+a `NAMEDFILE` as `IMG_1.jpg`. Where another system needs the extension in upper case, write the file
+under an exact name: `WRITE RAWFILE(f) TO 'IMG_1.JPG'`. A file saved before the upgrade keeps its
+extension as it was written.
+
 ### A filter without parameters or only on passed objects is applied by `EXPORT`, `JSON` and `PRINT`
 
 `EXPORT` and the `JSON` and `JSONTEXT` operators skipped a filter that takes no object of the groups

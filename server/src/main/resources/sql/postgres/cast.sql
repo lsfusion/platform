@@ -1,7 +1,7 @@
 CREATE OR REPLACE FUNCTION cast_static_file_to_dynamic_file(file bytea, ext VARCHAR) RETURNS bytea AS
 $$
 BEGIN
-    ext = COALESCE(NULLIF(ext, ''), 'dat');
+    ext = lower(COALESCE(NULLIF(ext, ''), 'dat') COLLATE "C"); -- as in FileData (of the Latin letters); "C": in a Turkish database GIF would get a dotless i
 	if ((ext = 'doc' or ext = 'xls') and (length(file) > 3) and (get_byte(file, 0) = 80) and (get_byte(file, 1) = 75) and (get_byte(file, 2) = 3) and (get_byte(file, 3) = 4)) then
 		ext = ext || 'x';
 	end if;
@@ -144,7 +144,7 @@ CREATE OR REPLACE FUNCTION cast_static_file_to_named_file(file bytea, name varch
 $$
 BEGIN
 name = COALESCE(name, 'file');
-ext = COALESCE(NULLIF(ext, ''), 'dat'); -- as in cast_static_file_to_dynamic_file : chr(0) for an empty extension is not allowed in PostgreSQL
+ext = lower(COALESCE(NULLIF(ext, ''), 'dat') COLLATE "C"); -- as in cast_static_file_to_dynamic_file : chr(0) for an empty extension is not allowed in PostgreSQL
 RETURN chr(length(name::bytea))::bytea || name::bytea || chr(length(ext::bytea))::bytea || ext::bytea || file;
 END;
 $$ LANGUAGE 'plpgsql' IMMUTABLE;

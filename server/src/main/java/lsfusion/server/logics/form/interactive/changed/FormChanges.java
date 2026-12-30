@@ -335,7 +335,7 @@ public class FormChanges {
         serializeObject(outStream, convertFileValue(convertData, value, context));
     }
     public static Object convertFileValue(ConvertData convertData, Object value, ConnectionContext context) throws IOException {
-        if(value instanceof FileData && convertData != null && ((FileData)value).getExtension().equals("resourceImage"))
+        if(value instanceof FileData && convertData != null && ((FileData)value).getExtension().equalsIgnoreCase("resourceImage"))
             value = ((FileData) value).getRawFile().convertString();
 
         if(value instanceof NamedFileData || value instanceof FileData || value instanceof RawFileData) {

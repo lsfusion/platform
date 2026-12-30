@@ -33,8 +33,8 @@ title: 'Built-in classes'
 |`HTML`               |HTML markup stored as a string||
 |`TSVECTOR`           |Full-text search vector       ||
 |`TSQUERY`            |Full-text search query        ||
-|`FILE`               |File of dynamic type (file content together with extension)||
-|`NAMEDFILE`          |File of dynamic type (file content together with name and extension)||
+|`FILE`               |File of dynamic type (file content together with extension, which is converted to lower case when the file is created)||
+|`NAMEDFILE`          |File of dynamic type (file content together with name and extension; the extension is converted to lower case when the file is created)||
 |`RAWFILE`, `WORDFILE`, `IMAGEFILE`, `PDFFILE`, `VIDEOFILE`, `DBFFILE`, `EXCELFILE`, `CSVFILE`, `TEXTFILE`, `HTMLFILE`, `JSONFILE`, `XMLFILE`, `TABLEFILE`|Files of specific type (`RAWFILE`: file with no extension or with unknown extension)||
 |`LINK`               |Link to a file (URI)          ||
 |`RAWLINK`, `WORDLINK`, `IMAGELINK`, `PDFLINK`, `VIDEOLINK`, `DBFLINK`, `EXCELLINK`, `CSVLINK`, `TEXTLINK`, `HTMLLINK`, `JSONLINK`, `XMLLINK`, `TABLELINK`|Link to a file of a specific type (`RAWLINK`: link to a file with no extension or an unknown extension)||

@@ -40,10 +40,11 @@ FORM uiGridPictures 'Pictures'
 uiGridFile 'File' = DATA LOCAL FILE ();
 uiGridFileNote 'Note' = DATA LOCAL STRING[20] ();
 uiGridFileToPicture 'To a picture' () { uiGridFile() <- file(RAWFILE(TEXTFILE('<svg xmlns="http://www.w3.org/2000/svg"/>')), 'svg'); }
+uiGridFileToIcon 'To an icon' () { uiGridFile() <- resourceImage('bi bi-plus'); }
 
 FORM uiGridFileImage 'File image'
-    PROPERTIES() uiGridFileNote IMAGE uiGridFile(), uiGridFileToPicture
-    EVENTS ON INIT { uiGridFile() <- file(RAWFILE(TEXTFILE('<p>a page</p>')), 'html'); }
+    PROPERTIES() uiGridFileNote IMAGE uiGridFile(), uiGridFileToPicture, uiGridFileToIcon
+    EVENTS ON INIT { uiGridFile() <- file(RAWFILE(TEXTFILE('<p>a page</p>')), 'HTML'); }
 ;
 
 // a column of images whose footers are of other types - a text file, a string, a link to an image, a logical -, and a

@@ -5,6 +5,7 @@ import lsfusion.base.mutability.TwinImmutableObject;
 import lsfusion.interop.session.ExternalUtils;
 
 import java.io.Serializable;
+import java.util.Locale;
 
 public class FileData extends TwinImmutableObject<FileData> implements Serializable {
 
@@ -20,7 +21,7 @@ public class FileData extends TwinImmutableObject<FileData> implements Serializa
     public FileData(RawFileData fileData, String extension) {
         assert fileData != null;
         this.fileData = fileData;
-        this.extension = extension;
+        this.extension = extension.toLowerCase(Locale.ROOT); // as in cast.sql
     }
 
     public static byte[] getNameBytes(String name) {
