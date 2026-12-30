@@ -95,7 +95,9 @@ public abstract class ReadUtils {
         Pair<String, String> fileAndNameExtension = null;
         if (contentDispositionHeader != null) {
             try {
-                fileAndNameExtension = getFileNameAndExtension(ExternalUtils.getContentDispositionFileName(contentDispositionHeader).second);
+                String fileName = ExternalUtils.getContentDispositionFileName(contentDispositionHeader).second;
+                if (!BaseUtils.isRedundantString(fileName)) // inline, say, names no file
+                    fileAndNameExtension = getFileNameAndExtension(fileName);
             } catch (ParseException e) {
                 //do nothing
             }
