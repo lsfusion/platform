@@ -153,6 +153,8 @@ public abstract class FormAction<O extends ObjectSelector> extends SystemExplici
             for (OrderEntity<?, ?> orderEntity : getForm().getFixedOrdersList().keyIt())
                 if(orderEntity instanceof PropertyObjectEntity)
                     depends.add(((PropertyObjectEntity<?>) orderEntity).property);
+            for (ContextFilterEntity<?, ClassPropertyInterface, O> contextFilter : getContextFilterEntities())
+                depends.add(contextFilter.getProperty());
         }
     }
 }

@@ -57,6 +57,10 @@ public class ContextFilterEntity<P extends PropertyInterface, V extends Property
         return new PropertyMapImplement<>(property, mapValues.join(values).addRevExcl(mapObjects.join(objects)));
     }
 
+    public Property<P> getProperty() {
+        return property;
+    }
+
     public ImSet<O> getObjects() {
         return mapObjects.valuesSet();
     }

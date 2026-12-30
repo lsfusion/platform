@@ -310,3 +310,34 @@ testSflOpenForm 'an open form is exported with its rows' () {
     SHOW sflOrderLines OBJECTS o = sflOrderByName('first') NOWAIT { sflReadFormRows(); };
     assertEquals(sflFormRows(), '2 and 3', 'the export of the open form reads ' + sflFormRows());
 }
+
+// NEWSESSION NESTED LOCAL gives its session only the locals its action uses, and the operators did not name those of the
+// filters given to them : the filter was not met, and there was no data
+testSflExportLocal 'FILTERS of EXPORT see a local of the outer session' () {
+    sflNote() <- 'a note';
+    sflAllowed() <- TRUE;
+
+    NEWSESSION NESTED LOCAL {
+        EXPORT sflNotedOrders FILTERS sflAllowed() JSON TO sflFile;
+    }
+    sflAssertExported(r'{"note":"a note","o":[]}', 'a form with a filter by a local that is met');
+}
+
+// a report without rows is empty with the filter met as well
+FORM sflNotedNumber 'A note and a number'
+    PROPERTIES() note = sflNote
+    OBJECTS i = INTEGER
+    PROPERTIES(i) VALUE
+    FILTERS iterate(i, 1, 1)
+;
+
+testSflPrintLocal 'FILTERS of PRINT see a local of the outer session' () {
+    sflNote() <- 'a note';
+    sflAllowed() <- TRUE;
+
+    NEWSESSION NESTED LOCAL {
+        PRINT sflNotedNumber FILTERS sflAllowed() XLSX TO sflFile;
+    }
+    sflReadPrinted('the report in Excel with a filter by a local that is met');
+    assertNotNull(sflPrinted('a note'), 'not printed to Excel with a filter by a local that is met');
+}
