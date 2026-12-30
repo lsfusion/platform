@@ -32,13 +32,10 @@ public class PropertyFormEntity extends AutoFinalFormEntity {
             return new ObjectEntity(genID, value, true); // because heuristics can be incorrect, but we don't need classes (to be more specific, when there is DROPPED operator)
         });
 
-        ImOrderSet<ObjectEntity> objects;
-        if(mapObjects.isEmpty()) // not to create GroupObjectEntity with no objects
-            objects = SetFact.EMPTYORDER();
-        else {
-            GroupObjectEntity groupObject = addGroupObjectEntity(mapObjects.valuesSet().toOrderSet());
-
-            objects = groupObject.getOrderObjects();
+        ImOrderSet<ObjectEntity> objects = mapObjects.valuesSet().toOrderSet();
+        if(!objects.isEmpty()) { // no objects - no rows to choose, so no group and no filter : read again after the check, the condition could only hide the message
+            addGroupObjectEntity(objects);
+            addFixedFilter(new FilterEntity<>(new PropertyObjectEntity<>(property, mapObjects)));
         }
 
         if(properties.isEmpty()) {
@@ -50,9 +47,6 @@ public class PropertyFormEntity extends AutoFinalFormEntity {
                 addPropertyDraw(prop.property, prop.mapping.join(mapObjects));
             }
         }
-
-        if(!objects.isEmpty()) // no rows to choose - no filter : read again after the check, the condition could only hide the message
-            addFixedFilter(new FilterEntity<>(new PropertyObjectEntity<>(property, mapObjects)));
 
         finalizeInit();
     }
