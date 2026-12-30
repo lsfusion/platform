@@ -369,6 +369,7 @@ FORM uiCustomViewCellDraft 'Cell, draft'
     OBJECTS i = UiCustomViewItem
     PROPERTIES(i) READONLY uiCustomViewName
     PROPERTIES(i) uiCustomViewDraft CUSTOM 'UiCustomViewCellDraft'
+    PROPERTIES(i) READONLY draftEcho = uiCustomViewDraft
     PROPERTIES(i) PANEL panelDraft = uiCustomViewDraft CUSTOM 'UiCustomViewCellDraft', uiCustomViewTake
     PROPERTIES() READONLY uiCustomViewTaken
     FILTERS uiCustomViewShown(i)

@@ -1076,6 +1076,26 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // ... and the wheel, which scrolls the table away from the row the edit is in and makes a row in sight the current
+    // one, leaves what is typed to the row it was typed in
+    @Test
+    public void theWheelLeavesWhatIsTypedInACustomCellToItsRow() throws Exception {
+        String prefix = "Card " + System.nanoTime(), text = "typed before the wheel";
+        exec("UiCustomView.uiCustomViewSeedCards", prefix, "100");
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewCellDraft");
+        Locator typed = row(form, "uiCustomViewName(i)", prefix + " 1");
+        Locator field = typed.locator(".ui-custom-draft-field");
+        field.click();
+        field.fill(text);
+        assertThat(field).isFocused();
+        field.hover();
+        page.mouse().wheel(0, 1000);
+        assertThat(typed).not().hasClass(Pattern.compile("\\btable-active\\b"));
+        assertThat(typed.locator(cellSelector("draftEcho"))).hasText(text);
+        assertThat(form.locator(cellSelector("draftEcho")).filter(new Locator.FilterOptions().setHasText(text))).hasCount(1);
+        close(form);
+    }
+
     // ... and in a group's CUSTOM, wherever the focus came to the field from: the table the toolbar switched to the
     // CUSTOM, a property the platform draws in the CUSTOM, which itself keeps the focus through a key
     @Test
