@@ -143,6 +143,7 @@ import lsfusion.gwt.client.form.filter.user.view.GFilterCompareSelector;
 import lsfusion.gwt.client.form.filter.user.view.GFilterOptionSelector;
 import lsfusion.gwt.client.form.object.GGroupObject;
 import lsfusion.gwt.client.form.object.GGroupObjectValue;
+import lsfusion.gwt.client.form.object.GGroupObjectValueBuilder;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GColumnStatistics;
 import lsfusion.gwt.client.form.object.table.grid.user.toolbar.GStatisticsType;
 import lsfusion.gwt.client.form.object.GObject;
@@ -2799,6 +2800,49 @@ public class GFormControllerTest extends GWTTestCase {
         assertEquals(two, controller.getGroupController(group).getSelectedKey());
         assertEquals("1,2", rowsSelected(controller, group));
         requests.answer(0, false);
+    }
+    // ... and rows of one hash - of two objects, (1, 32) and (2, 1): a key's hash is of 31 times the first and the second -
+    // selected by one request are all let go by its answer, which is applied: going over them failed, and neither the
+    // rows nor the values of the answer came
+    public void testTheAnswerToASelectionOfRowsOfOneHashIsApplied() {
+        FiltersForm filters = new FiltersForm(false);
+        filters.deliver(false);
+        filters.form.sessionID = "hash" + (++asksForms);
+        GGroupObject group = filters.group;
+        group.objects.add(new GObject(group, "lot", 50, "lot", GIntegerType.instance));
+        group.rowSelectReader = new GRowSelectReader(group.ID); // the rows selected, as every group of a form reads them
+        GFormController controller = filters.controller();
+        Server requests = new Server(controller) {
+            @Override
+            boolean takes(Action<?> action) {
+                return action instanceof SelectAll && controller.getForm().sessionID.equals(((FormAction<?>) action).formSessionID);
+            }
+        };
+        server = requests;
+        GGroupObjectValue one = twoObjects(group, 1, 32), two = twoObjects(group, 2, 1);
+        assertEquals(one.hashCode(), two.hashCode());
+        GFormChanges rows = new GFormChanges();
+        rows.gridObjects.put(group, new ArrayList<>(Arrays.asList(one, two)));
+        rows.objects.put(group, one);
+        controller.applyRemoteChanges(rows, 1);
+        call(controller.controller, "selectAll", "items");
+        int requestIndex = (int) ((FormRequestAction<?>) requests.actions.get(0)).requestIndex;
+        GFormChanges earlier = new GFormChanges(); // the server had no row selected
+        earlier.properties.put(group.rowSelectReader, new NativeHashMap<>());
+        controller.applyRemoteChanges(earlier, requestIndex - 1);
+        assertEquals("1|32,2|1", rowsSelected(controller, group)); // held
+
+        GFormChanges answer = new GFormChanges(); // ... and has none after it, the current row moved
+        answer.properties.put(group.rowSelectReader, new NativeHashMap<>());
+        answer.objects.put(group, two);
+        controller.applyRemoteChanges(answer, requestIndex);
+        assertEquals("", rowsSelected(controller, group)); // neither is held any more
+        assertEquals(two, controller.getGroupController(group).getSelectedKey());
+        requests.answer(0, false);
+    }
+    // the key of a group of two objects
+    private static GGroupObjectValue twoObjects(GGroupObject group, int first, int second) {
+        return new GGroupObjectValueBuilder().put(group.objects.get(0).ID, first).put(group.objects.get(1).ID, second).toGroupObjectValue();
     }
     // the rows of a group that say they are selected, by their keys, as the view of its grid that draws them is given
     // them now

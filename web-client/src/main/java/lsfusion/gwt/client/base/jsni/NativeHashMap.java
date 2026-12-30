@@ -184,6 +184,7 @@ public class NativeHashMap<K, V> {
             for (var i = 0, c = array.length; i < c; ++i) {
                 var entry = array[i];
                 if (this.@NativeHashMap::equalsBridge(*)(key, entry[0])) {
+                    entry.removed = true; // for a traversal this is called from
                     if (array.length == 1) {
                         // remove the whole array
                         $wnd.jsMapDelete(hashCodeMap, hashCode);
@@ -212,11 +213,16 @@ public class NativeHashMap<K, V> {
         return this.@NativeHashMap::hashCodeMap.size === 0;
     }-*/;
 
+    // f may remove entries, by remove: one removed is not gone over; whether one put meanwhile is, is not defined
     private native void jsForeachEntry(Function2 f) /*-{
         var thisObj = this;
         thisObj.@NativeHashMap::hashCodeMap.forEach(function (array) {
+            if (array.length > 1)
+                array = array.slice(); // jsRemove shortens the array itself
             for (var i = 0, c = array.length; i < c; ++i) {
-                thisObj.@NativeHashMap::bridgeApply2(*)(f, array[i][0], array[i][1]);
+                var entry = array[i];
+                if (!entry.removed)
+                    thisObj.@NativeHashMap::bridgeApply2(*)(f, entry[0], entry[1]);
             }
         });
     }-*/;

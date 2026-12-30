@@ -72,6 +72,7 @@
                         <exclude>lsfusion/gwt/client/base/view/ReactRootTest.java</exclude>
                         <exclude>lsfusion/gwt/client/navigator/controller/dispatch/GNavigatorActionDispatcherTest.java</exclude>
                         <exclude>lsfusion/gwt/client/form/controller/GFormControllerTest.java</exclude>
+                        <exclude>lsfusion/gwt/client/base/jsni/NativeHashMapTest.java</exclude>
                         <exclude>lsfusion/gwt/client/base/jsni/NativeLinkedSIDMapTest.java</exclude>
                         <exclude>lsfusion/gwt/client/navigator/window/view/ReactWindowLayoutTest.java</exclude>
                         <exclude>lsfusion/gwt/client/form/view/ReactFormsViewTest.java</exclude>

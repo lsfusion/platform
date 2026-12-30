@@ -3,6 +3,7 @@ package lsfusion.gwt.client;
 import com.google.gwt.junit.tools.GWTTestSuite;
 import junit.framework.Test;
 import lsfusion.gwt.client.base.GwtClientUtilsTest;
+import lsfusion.gwt.client.base.jsni.NativeHashMapTest;
 import lsfusion.gwt.client.base.jsni.NativeLinkedSIDMapTest;
 import lsfusion.gwt.client.base.view.DialogModalWindowTest;
 import lsfusion.gwt.client.base.view.ReactRootTest;
@@ -36,6 +37,7 @@ public class GClientTestSuite {
         suite.addTestSuite(ReactRootTest.class);
         suite.addTestSuite(GNavigatorActionDispatcherTest.class);
         suite.addTestSuite(GFormControllerTest.class);
+        suite.addTestSuite(NativeHashMapTest.class);
         suite.addTestSuite(NativeLinkedSIDMapTest.class);
         suite.addTestSuite(ReactWindowLayoutTest.class);
         suite.addTestSuite(ReactFormsViewTest.class);
