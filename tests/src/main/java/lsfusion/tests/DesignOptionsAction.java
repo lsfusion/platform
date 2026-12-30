@@ -11,6 +11,7 @@ import lsfusion.server.logics.classes.ValueClass;
 import lsfusion.server.logics.form.interactive.design.ComponentView;
 import lsfusion.server.logics.form.interactive.design.ContainerView;
 import lsfusion.server.logics.form.interactive.design.object.GridPropertyView;
+import lsfusion.server.logics.form.interactive.design.object.GridView;
 import lsfusion.server.logics.form.interactive.design.object.TreeGroupView;
 import lsfusion.server.logics.form.interactive.design.property.PropertyDrawView;
 import lsfusion.server.logics.form.struct.FormEntity;
@@ -53,6 +54,8 @@ public class DesignOptionsAction extends InternalAction {
             return option((PropertyDrawView<?, ?>) component, option, form);
         if (component instanceof ContainerView)
             return option((ContainerView<?>) component, option, form, context);
+        if (option.equals("pageSize"))
+            return String.valueOf(((GridView) component).groupObject.entity.getPageSize());
         if (option.equals("hierarchicalCaption"))
             return option(((TreeGroupView) component).getHierarchicalCaption(), ((TreeGroupView) component).getPropertyHierarchicalCaption());
         if (option.equals("valueClass"))

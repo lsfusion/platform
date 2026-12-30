@@ -98,6 +98,24 @@ testDesignGridStrings 'A string the design gives an option of a grid replaces th
     dopAssertOptions('DesignOptions.dopItems', 'GRID(j)', 'GRID(k)', 'valueClass, class');
 }
 
+// quickSearch = FALSE took off the size of the page
+FORM dopPaged 'Items'
+    OBJECTS i = DopItem PAGESIZE 5, j = DopItem PAGESIZE 5, k = DopItem PAGESIZE 5, l = DopItem PAGESIZE 5, m = DopItem PAGESIZE 0
+    PROPERTIES name = dopName(i), other = dopName(j), third = dopName(k), fourth = dopName(l), fifth = dopName(m)
+;
+
+DESIGN dopPaged {
+    GRID(i) { quickSearch = FALSE; }
+    GRID(k) { quickSearch = TRUE; quickSearch = FALSE; }
+    GRID(l) { quickSearch = TRUE; }
+}
+
+testDesignQuickSearchOff 'quickSearch = FALSE leaves the size of the page' () {
+    dopAssertOptions('DesignOptions.dopPaged', 'GRID(i)', 'GRID(j)', 'pageSize');
+    dopAssertOptions('DesignOptions.dopPaged', 'GRID(k)', 'GRID(j)', 'pageSize');
+    dopAssertOptions('DesignOptions.dopPaged', 'GRID(l)', 'GRID(m)', 'pageSize');
+}
+
 testDesignTreeStrings 'A string the design gives an option of a tree replaces the property computing it' () {
     dopAssertOptions('DesignOptions.dopItems', 'GRID(TREE computeds)', 'GRID(TREE strings)', 'hierarchicalCaption, valueClass, class');
 }

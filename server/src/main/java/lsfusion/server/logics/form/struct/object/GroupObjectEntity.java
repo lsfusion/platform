@@ -373,6 +373,9 @@ public class GroupObjectEntity extends IdentityEntity<GroupObjectEntity, ObjectE
     }
 
     public Integer getPageSize() {
+        if(view != null && view.grid != null && view.grid.isQuickSearch()) // it searches the rows the client has
+            return 0;
+
         return pageSize.get();
     }
 
