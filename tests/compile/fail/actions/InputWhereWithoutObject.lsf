@@ -1,0 +1,25 @@
+MODULE InputWhereWithoutObject;
+
+REQUIRE System;
+
+// WHERE of an input chooses among what is offered, so it has to use the object being chosen or, for a built-in class, a
+// parameter of the expression in LIST, and not by itself. One that is the same for all of them was ignored
+// for an object ; without an expression in LIST there is nothing to choose among, and it was ignored for a built-in class
+CLASS InputWhereItem;
+inputWhereName = DATA STRING (InputWhereItem);
+inputWhereActive = DATA BOOLEAN (InputWhereItem);
+inputWhereTest = DATA BOOLEAN ();
+
+inputWhereObject() { INPUT v1 = InputWhereItem LIST inputWhereName(v1) WHERE inputWhereTest(); }
+inputWhereObjectNoList(InputWhereItem p) { INPUT v2 = InputWhereItem WHERE inputWhereActive(p); }
+inputWhereItself() { INPUT v3 = InputWhereItem LIST inputWhereName(v3) WHERE v3; }
+inputWhereParameter(BOOLEAN allowed) { INPUT v4 = InputWhereItem LIST inputWhereName(v4) WHERE allowed; }
+
+inputWhereValue() { INPUT s = STRING LIST inputWhereName(InputWhereItem v) WHERE inputWhereTest(); }
+inputWhereOther() { INPUT s = STRING LIST inputWhereName(InputWhereItem v) WHERE inputWhereActive(InputWhereItem w); }
+inputWhereOneValue(InputWhereItem p) { INPUT s = STRING LIST inputWhereName(p) WHERE inputWhereActive(p); }
+inputWhereListItself() { INPUT s = STRING LIST inputWhereName(InputWhereItem v) WHERE v; }
+
+inputWhereAction() { INPUT s = STRING LIST { RETURN; } WHERE inputWhereTest(); }
+inputWhereNoList() { INPUT s = STRING WHERE inputWhereTest(); }
+inputWhereInitial(InputWhereItem p) { INPUT s = inputWhereName(p) WHERE inputWhereActive(p); }

@@ -33,6 +33,25 @@ condition is not met. A parameter of the action hides the object of the form wit
 and an export where the filter is not met has no data, or write `IF posted(i) THEN`, and there is no export. A new parameter in `FILTERS` of an operator, `FILTERS active(Item x)`, is
 rejected too: it has no value, and could be taken for the object of the form. There is no setting to switch the check off.
 
+### A `WHERE` of `INPUT` that chooses nothing is now reported at startup
+
+`WHERE` of `INPUT` chooses among what is offered: the objects of a custom class, or the values of
+the expression in `LIST` for a built-in one. A condition that is the same for all of them was
+accepted and did not do that: `INPUT o = Order LIST number(o) WHERE allowed()` offered all the
+orders. So was a `WHERE` of a built-in class with no expression in `LIST`: `INPUT s = STRING WHERE
+allowed()`, or one with an action in `LIST`. With an expression in `LIST` of a built-in class,
+`INPUT s = STRING LIST name(Customer c) WHERE allowed()`, the list was empty whether the condition
+was met or not. Now each is rejected when the logic loads: `WHERE is no condition on 'o', the object
+being chosen`, `WHERE is no condition on a parameter of the expression in LIST` or `WHERE chooses
+among the values of the expression in LIST, and this INPUT has no such expression`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup.
+Removing the condition keeps what an input of an object, or one without an expression in `LIST`,
+gave. To offer nothing unless the condition is met, add the object, `WHERE allowed() AND o IS
+Order`, or write the condition in the list of a built-in class, `LIST name(Customer c) IF
+allowed()`; not to ask for the value at all, write `IF allowed() THEN` before `INPUT`. There is no
+setting to switch the check off.
+
 ### A filter only on passed objects is applied by `EXPORT`, `JSON` and `PRINT ... MESSAGE`
 
 `EXPORT`, the `JSON` and `JSONTEXT` operators and `PRINT ... MESSAGE` skipped a filter only on objects

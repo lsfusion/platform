@@ -4695,7 +4695,11 @@ inputActionDefinitionBody[List<TypedParameter> context, ActionStatementContext a
                 }
             )
         )?
-        ('WHERE' whereExpr=propertyExpression[newListContext, actions, listDynamic] { whereProp = $whereExpr.property; })?
+        ('WHERE' whereExpr=propertyExpression[newListContext, actions, listDynamic] {
+            whereProp = $whereExpr.property;
+            if(inMainParseState())
+                self.getChecks().checkInputWhere(whereProp, listProp, newListContext, context.size(), listDynamic);
+        })?
         (acts = contextActions[newActionsContext] { actionImages = $acts.actionImages; keyPresses = $acts.keyPresses; quickAccesses = $acts.quickAccesses; contextActions = $acts.actions; })?
         fs=formSessionScopeClause?
 		('TO' pUsage=propertyUsage { outProp = $pUsage.propUsage; } )?

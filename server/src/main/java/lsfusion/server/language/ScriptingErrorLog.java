@@ -967,6 +967,19 @@ public class ScriptingErrorLog {
                 " tells none from another; a condition on the objects offered is given in WHERE of INPUT or in FILTERS of DIALOG", objectName, objectName));
     }
 
+    public void emitInputWhereWithoutListError(ScriptParser parser) throws SemanticErrorException {
+        emitSimpleError(parser, "WHERE chooses among the values of the expression in LIST, and this INPUT has no such expression: add one, as in LIST name(Class o) WHERE condition(o);" +
+                " if LIST is an action, check the condition in the action");
+    }
+
+    // objectName - the object being chosen, null for a value of a built-in class
+    public void emitInputWhereWithoutObjectError(ScriptParser parser, String objectName) throws SemanticErrorException {
+        emitSimpleError(parser, objectName != null ?
+                format("WHERE is no condition on '%s', the object being chosen, so it is the same for all the objects offered: use the object, not by itself but as in 'condition(%s)' or 'condition AND %s IS Class', or check the condition with IF before INPUT", objectName, objectName, objectName) :
+                "WHERE is no condition on a parameter of the expression in LIST, so it is the same for all the values offered: use a parameter, not by itself but as in LIST name(Class o) WHERE condition(o)," +
+                        " or, to offer the values only if the condition is met, write it in LIST, as in LIST name(Class o) IF condition");
+    }
+
     public void emitDialogListError(ScriptParser parser) throws SemanticErrorException {
         emitSimpleError(parser, "LIST can be given only in a DIALOG that asks for one object, of a custom class and alone in its object group: only such an object can be typed in without opening the form");
     }

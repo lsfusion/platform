@@ -17,6 +17,7 @@ import lsfusion.server.data.type.ConcatenateType;
 import lsfusion.server.data.type.Type;
 import lsfusion.server.language.ScriptingLogicsModule.FormActionProps;
 import lsfusion.server.language.ScriptingLogicsModule.GroupingType;
+import lsfusion.server.language.ScriptingLogicsModule.LAPWithParams;
 import lsfusion.server.language.ScriptingLogicsModule.LPWithParams;
 import lsfusion.server.language.ScriptingLogicsModule.TypedParameter;
 import lsfusion.server.language.action.LA;
@@ -140,6 +141,16 @@ public class ScriptingLogicsModuleChecks {
         Type type = LM.getTypeByParamProperty(list, context);
         if (type != null && !(type instanceof DataClass))
             errLog.emitListOfObjectsError(parser, object.paramName);
+    }
+
+    // WHERE of INPUT chooses among what is offered : the objects of the custom class, or the values of the LIST expression over
+    // its own parameters. So it has to use the object, or one of those parameters, and not by itself : a parameter alone has a
+    // value for all that is offered
+    public void checkInputWhere(LPWithParams where, LAPWithParams list, List<TypedParameter> listContext, int contextSize, boolean builtInClass) throws ScriptingErrorLog.SemanticErrorException {
+        if (builtInClass && !(list instanceof LPWithParams))
+            errLog.emitInputWhereWithoutListError(parser);
+        if (where.getLP() == null || where.usedParams.stream().noneMatch(param -> param >= contextSize && (!builtInClass || list.usedParams.contains(param))))
+            errLog.emitInputWhereWithoutObjectError(parser, builtInClass ? null : listContext.get(contextSize).paramName);
     }
 
     // only one object of a custom class, alone in its group, can be typed in without opening the form (LogicsModule.addDialogInputAProp)

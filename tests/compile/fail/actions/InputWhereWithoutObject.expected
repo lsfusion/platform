@@ -1,0 +1,17 @@
+InputWhereWithoutObject:13:
+InputWhereWithoutObject:14:
+InputWhereWithoutObject:15:
+InputWhereWithoutObject:16:
+InputWhereWithoutObject:18:
+InputWhereWithoutObject:19:
+InputWhereWithoutObject:20:
+InputWhereWithoutObject:21:
+InputWhereWithoutObject:23:
+InputWhereWithoutObject:24:
+InputWhereWithoutObject:25:
+WHERE is no condition on 'v1', the object being chosen
+WHERE is no condition on 'v2', the object being chosen
+WHERE is no condition on 'v3', the object being chosen
+WHERE is no condition on 'v4', the object being chosen
+WHERE is no condition on a parameter of the expression in LIST
+WHERE chooses among the values of the expression in LIST, and this INPUT has no such expression

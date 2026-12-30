@@ -1,0 +1,21 @@
+MODULE InputWhere;
+
+REQUIRE System;
+
+// a WHERE of an input that uses the object being chosen or a parameter of the expression in LIST, whatever else is in it ;
+// and a condition that is the same for all the values, written in the list
+CLASS InputWhereItem;
+inputWhereName = DATA STRING (InputWhereItem);
+inputWhereActive = DATA BOOLEAN (InputWhereItem);
+inputWhereTest = DATA BOOLEAN ();
+
+inputWhereObjects(InputWhereItem p) {
+    INPUT v1 = InputWhereItem LIST inputWhereName(v1) WHERE inputWhereActive(v1) AND inputWhereTest();
+    INPUT v2 = InputWhereItem WHERE v2 != p;
+    INPUT v3 = InputWhereItem WHERE inputWhereTest() AND v3 IS InputWhereItem;
+}
+
+inputWhereValues() {
+    INPUT s1 = STRING LIST inputWhereName(InputWhereItem v) WHERE inputWhereActive(v);
+    INPUT s2 = STRING LIST inputWhereName(InputWhereItem v) IF inputWhereTest();
+}
