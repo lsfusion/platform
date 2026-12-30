@@ -3,7 +3,6 @@ package lsfusion.server.physics.admin.authentication.security.policy;
 import lsfusion.base.BaseUtils;
 import lsfusion.server.language.action.LA;
 import lsfusion.server.logics.BusinessLogics;
-import lsfusion.server.logics.action.Action;
 import lsfusion.server.logics.navigator.NavigatorElement;
 import lsfusion.server.logics.property.oraction.ActionOrProperty;
 import lsfusion.server.physics.admin.Settings;
@@ -47,16 +46,16 @@ public class SecurityPolicy {
                 && checkCallPermission(run.action);
     }
 
-    /** Whether the user may run the action as on a form that shows it: may see it and change it */
-    public boolean checkCallPermission(Action<?> action) {
-        return checkPropertyViewPermission(action) && checkPropertyChangePermission(action, action);
+    /** Whether the user may run the action, or change the property, by the statuses a form asks: may see it and change it */
+    private boolean checkCallPermission(ActionOrProperty property) {
+        return checkPropertyViewPermission(property) && checkPropertyChangePermission(property, property);
     }
 
     public boolean checkPropertyViewPermission(ActionOrProperty property) {
         return checkPermission(policy -> policy.checkPropertyViewPermission(property));
     }
 
-    public boolean checkPropertyChangePermission(ActionOrProperty property, Action eventAction) {
+    public boolean checkPropertyChangePermission(ActionOrProperty property, ActionOrProperty eventAction) {
         return checkPermission(policy -> policy.checkPropertyChangePermission(property, eventAction));
     }
 

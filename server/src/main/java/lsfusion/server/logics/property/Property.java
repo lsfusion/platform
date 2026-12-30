@@ -1858,6 +1858,10 @@ public abstract class Property<T extends PropertyInterface> extends ActionOrProp
     public boolean canBeGlobalChanged() { // есть не Local'ы changed
         return canBeChanged(true);
     }
+    @Override
+    public boolean ignoreReadOnlyPolicy() { // as the action that changes it (SetAction.hasFlow)
+        return !canBeGlobalChanged();
+    }
     public boolean canBeHeurChanged(boolean global) {
         return false;
     }

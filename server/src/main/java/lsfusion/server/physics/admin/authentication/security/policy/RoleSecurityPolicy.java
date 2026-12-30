@@ -31,7 +31,7 @@ public class RoleSecurityPolicy {
         return this.propertyView.checkPermission(property);
     }
 
-    public Boolean checkPropertyChangePermission(ActionOrProperty property, Action changeAction) {
+    public Boolean checkPropertyChangePermission(ActionOrProperty property, ActionOrProperty changeAction) {
         if(((isReadOnlyPolicy || !Settings.get().isDisableDefaultChangeOnReadOnlyChange()) && changeAction.ignoreReadOnlyPolicy()) || changeAction.ignoreChangeSecurityPolicy) // if event handler doesn't change anything (for example SELECTOR), consider this event to be binding (not edit)
             return null;
         return this.propertyChange.checkPermission(property);

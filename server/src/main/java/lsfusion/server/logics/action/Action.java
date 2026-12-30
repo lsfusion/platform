@@ -826,11 +826,11 @@ public abstract class Action<P extends PropertyInterface> extends ActionOrProper
         return getUsedProps().sort(BusinessLogics.propComparator());
     }
 
+    @Override
     public boolean ignoreReadOnlyPolicy() {
         return !hasFlow(ChangeFlowType.READONLYCHANGE);
     }
 
-    public boolean ignoreChangeSecurityPolicy;
     public boolean isNewEdit;
 
     @Override

@@ -300,6 +300,10 @@ public abstract class ActionOrProperty<T extends PropertyInterface> extends Abst
     }
 
     public abstract boolean isDrawNotNull();
+
+    /** Whether running the action, or changing the property, changes nothing but what is local */
+    public abstract boolean ignoreReadOnlyPolicy();
+    public boolean ignoreChangeSecurityPolicy;
     
     public String getName() {
         if (isNamed()) {
