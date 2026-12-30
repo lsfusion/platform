@@ -8,6 +8,22 @@ still apply.
 
 The application's page registers the tools of `/mcp` (`physics/admin/mcp`) as its own: what their descriptions say and what their answers carry - the contract in the description, the data and the marks of a call in its answer, a `note` only for what neither says, a refusal naming the way out - follows `../web-client/AGENTS.md`, "What a description says, what an answer, what a refusal".
 
+## Reading a form that code compiled at run time names
+
+A form keeps its parts in versioned collections (`NF...`). While it is being built they are read by the version (`getNF...(version)`), once it is
+final only the final value is left, and a read by the version fails with `NF COLLECTION RESTARTED`. Code compiled while the server runs (`EVAL`, the
+code of a customized form) sees forms of both kinds: those it declares are still being built, all the others are final. So where such code can name a
+form, as in `FILTER PROPERTY f.p`:
+
+- **A part looked up by its name, one read:** pass `allowRead = true` where the reference is resolved, as `ScriptingLogicsModule.findPropertyDrawEntity`
+  and the other `find...` methods there do.
+- **A value computed from several parts**, as the object group a property is drawn in: do not add `allowRead` to every method on the way. The final
+  form has the same calculation without versions (`getToDraw(form)` for `getNFToDraw(form, version)`). Override the method that asks in
+  `EvalScriptingLogicsModule` and choose there by `isNewForm(form)`, which tells the forms the code declares from the others, as `checkUserFilter` does.
+  Never call the final getter on a form that is still being built: it makes the collections it reads final, and a later statement on them fails.
+
+A statement on the form itself (`FORM`, `DESIGN`) stays strict: it reads by the version only.
+
 ## Running the server in development mode
 
 When starting BLB for local development or debugging, pass `-Dlsfusion.server.devmode=true`
