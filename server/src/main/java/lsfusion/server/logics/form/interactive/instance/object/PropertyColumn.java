@@ -7,6 +7,7 @@ import lsfusion.interop.form.property.PropertyGroupType;
 import lsfusion.server.data.value.DataObject;
 import lsfusion.server.data.value.ObjectValue;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
+import lsfusion.server.logics.form.interactive.instance.property.PropertyObjectInstance;
 
 public class PropertyColumn extends TwinImmutableObject {
 
@@ -16,6 +17,10 @@ public class PropertyColumn extends TwinImmutableObject {
     public PropertyColumn(PropertyDrawInstance property, ImMap<ObjectInstance, DataObject> columnKeys) {
         this.property = property;
         this.columnKeys = columnKeys;
+    }
+
+    public PropertyObjectInstance<?> getGroupProperty() {
+        return property.getGroupProperty().getRemappedPropertyObject(columnKeys, false);
     }
 
     protected boolean calcTwins(TwinImmutableObject o) {
