@@ -961,17 +961,25 @@ public class UiFormsWindowIT extends UiTest {
     // which cannot take the keyboard: the form takes it as it arrives, not at the user's next click
     @Test
     public void aFormArrivingAfterTheKeyboardsFormClosedTakesTheKeyboard() throws Exception {
-        Locator launcher = launcher(), keep = window("keep"), second = in(keep, "uiFormsWindowSecond");
-        hold("ExecuteNavigatorAction");
-        open(FOLDER, "UiFormsWindow.uiFormsWindowSecondIntoKeep");
-        // the placeholder the client shows for the open: without it the form would take the keyboard as any form does
-        assertThat(keep.locator(".loading-async-icon")).isVisible();
-        assertThat(second).hasCount(0);
-        action(launcher, "uiFormsWindowFirstIntoKeep").focus(); // the launcher takes the keyboard from the placeholder
-        close(launcher);
-        release();
-        assertThat(second).isVisible();
-        assertThat(second.locator(":focus")).hasCount(1);
+        String mode = pinMode();
+        try {
+            pinMode(ALL_PINNED); // the folder stays out as the launcher comes, so a second form opens beside it
+            Locator launcher = launcher(), keep = window("keep"), second = in(keep, "uiFormsWindowSecond");
+            assertThat(launcher).isVisible();
+            hold("ExecuteNavigatorAction");
+            open(FOLDER, "UiFormsWindow.uiFormsWindowSecondIntoKeep");
+            // the placeholder the client shows for the open: without it the form would take the keyboard as any form does
+            assertThat(keep.locator(".loading-async-icon")).isVisible();
+            assertThat(second).hasCount(0);
+            action(launcher, "uiFormsWindowFirstIntoKeep").focus(); // the launcher takes the keyboard from the placeholder
+            close(launcher);
+            release();
+            assertThat(second).isVisible();
+            assertThat(second.locator(":focus")).hasCount(1);
+        } finally {
+            release(); // a failure before the release above would hold the pin mode's request too
+            pinMode(mode);
+        }
     }
 
     // ---------------------------------------------------------------- a window a React component draws
