@@ -1337,6 +1337,8 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
                     int groupPageSize = getGroupPageSize();
                     if(keys.size() == groupPageSize && !BaseUtils.hashEquals(groupMode.groupProps, setGroupMode.groupProps)) // maximum number of groups and groups changed (removed) - update anyway
                         updateKeys = true;
+                    if (!updateKeys && propertiesUpdated(groupMode.groupProps.mapColValues(PropertyColumn::getGroupProperty), changedProps.result, reallyChanged, modifier, hidden, sThis)) // the rows can go to other groups (of the active mode: it can still group by a removed one)
+                        updateKeys = true;
                     if(!updateKeys) {
                         ImMap<PropertyDrawInstance, ImMap<ImMap<ObjectInstance, DataObject>, PropertyGroupType>> changedAggrProps = setGroupMode.aggrProps.removeEquals(groupMode.aggrProps);
                         if (!changedAggrProps.isEmpty()) {

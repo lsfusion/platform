@@ -83,6 +83,74 @@ testAGroupedPivotIsSentItsLastRows 'A pivot whose rows the server groups is sent
     };
 }
 
+// ... and the rows are grouped anew once the data they are grouped by change, also in a column that is not the current one
+// of its group, or another object they are read for becomes current, and not once only the values summed do. Before the fix they were not: the server sent the new kind of the
+// row that stands for a group, so that a group was lost and another one showed its sums, until the form was refreshed or
+// the view switched
+CLASS GpPeriod 'Period';
+gpPeriodNumber = DATA INTEGER (GpPeriod);
+gpMark 'Mark' = DATA LOCAL STRING[20] (GpItem, GpPeriod);
+
+FORM gpKindItems 'Items by kinds'
+    OBJECTS p = GpPeriod
+    ORDERS gpPeriodNumber(p)
+    OBJECTS i = GpItem PAGESIZE 3
+    PROPERTIES(i) READONLY kind = gpKind, quantity = gpQuantity
+    PROPERTIES(i, p) READONLY mark = gpMark COLUMNS (p), currentMark = gpMark
+;
+
+gpGroups () = GROUP SUM 1 IF shownInForm(GpItem i);
+
+testAGroupedPivotIsGroupedAnew 'A pivot whose rows the server groups has them grouped anew once the values it groups by change, and not once the values it sums do' () {
+    NEW i = GpItem { gpKind(i) <- 'Fruit'; gpQuantity(i) <- 1; }
+    NEW i = GpItem { gpKind(i) <- 'Fruit'; gpQuantity(i) <- 10; }
+    NEW i = GpItem { gpKind(i) <- 'Berry'; gpQuantity(i) <- 100; }
+    NEW p = GpPeriod { gpPeriodNumber(p) <- 1; }
+    NEW p = GpPeriod { gpPeriodNumber(p) <- 2; }
+    SHOW gpKindItems NOWAIT {
+        changeListView('i', 'PIVOT');
+        changePivotGroups('i', 'kind', 'quantity');
+        readShown();
+        assertEquals(gpGroups(), 2, 'the server did not group the rows of a pivot: the steps no longer reach what they test');
+
+        gpKind(GpItem i) <- 'Nut' WHERE gpQuantity(i) = 10;
+        readShown();
+        assertEquals(gpGroups(), 3, 'the rows of a pivot the server groups were not grouped anew once a row got another kind');
+        gpKind(GpItem i) <- 'Berry' WHERE i IS GpItem;
+        readShown();
+        assertEquals(gpGroups(), 1, 'the rows of a pivot the server groups were not grouped anew once they all got the same kind');
+
+        gpQuantity(GpItem i) <- gpQuantity(i) + 1 WHERE i IS GpItem;
+        readValuesSent();
+        assertTrue(valueSentInForm('quantity'), 'a pivot whose rows the server groups was not sent the changed values it sums');
+        assertFalse(valueSentInForm('kind'), 'the rows of a pivot the server groups were grouped anew for changed values it only sums');
+
+        changePivotGroups('i', 'mark', 'quantity');
+        readShown();
+        assertEquals(gpGroups(), 1, 'the server did not group the rows of a pivot by a property in columns: the steps no longer reach what they test');
+        gpMark(GpItem i, GpPeriod p) <- 'New' WHERE gpQuantity(i) = 2 AND gpPeriodNumber(p) = 1;
+        readShown();
+        assertEquals(gpGroups(), 2, 'the rows of a pivot the server groups were not grouped anew once a value of a column changed');
+        gpMark(GpItem i, GpPeriod p) <- 'New' WHERE gpQuantity(i) = 11 AND gpPeriodNumber(p) = 2;
+        readShown();
+        assertEquals(gpGroups(), 3, 'the rows of a pivot the server groups were not grouped anew once a value of another column changed');
+        SEEK LAST gpKindItems.p;
+        readValuesSent();
+        assertFalse(valueSentInForm('quantity'), 'the rows of a pivot the server groups were grouped anew for another current object of its columns');
+        gpMark(GpItem i, GpPeriod p) <- NULL;
+        readShown();
+        assertEquals(gpGroups(), 1, 'the rows of a pivot the server groups were not grouped anew once the values of its columns were cleared');
+
+        gpMark(GpItem i, GpPeriod p) <- 'New' WHERE gpQuantity(i) = 2 AND gpPeriodNumber(p) = 1;
+        changePivotGroups('i', 'currentMark', 'quantity');
+        readShown();
+        assertEquals(gpGroups(), 1, 'the server did not group the rows of a pivot by a property of the current period: the steps no longer reach what they test');
+        SEEK FIRST gpKindItems.p;
+        readShown();
+        assertEquals(gpGroups(), 2, 'the rows of a pivot the server groups were not grouped anew for another current object the property grouped by takes');
+    };
+}
+
 // a group opened as its pivot holds its rows back until the pivot has told what to group them by, but not the HEADERs, as
 // one switched to its pivot does not: the pivot is drawn without its rows first. Before the fix it was drawn under the
 // names of the form's design first and drawn again, renamed, once the rows came, and a web client still drawing it the
