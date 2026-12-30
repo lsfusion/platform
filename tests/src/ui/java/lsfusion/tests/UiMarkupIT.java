@@ -188,6 +188,41 @@ public class UiMarkupIT extends UiTest {
         assertLeadsTo(" Java\tScript:void((window.opener||window.parent).uiMarkupRan=1)", "about:blank", "about:blank");
     }
 
+    // a token name=value of a class and of an icon sets an attribute or a style of its element, but no handler of an event and
+    // no address that is a script - in each place that takes a class or an icon
+    @Test
+    public void anAttributeOfAClassRunsNoScript() throws Exception {
+        exec("UiMarkup.uiMarkupSeedOption", NAME);
+        // with no dot and no slash: an icon with one is a path of a file
+        exec("UiMarkup.uiMarkupSet", "bi bi-star data-kept=yes once=yes letter-spacing=3px onclick=uiMarkupRan++ OnMouseOver=uiMarkupRan++ href=JavaScript:uiMarkupRan++");
+        Locator form = openClassed("uiMarkupClasses");
+        Locator classed = form.locator("[data-kept='yes'].bi-star");
+        assertThat(classed).hasCount(7); // the component, caption, value and icon in the panel; the header, cell and footer in the table
+        for (Locator element : classed.all()) {
+            assertThat(element).hasCSS("letter-spacing", "3px");
+            assertThat(element).hasAttribute("once", "yes"); // begins as a handler does, but is none
+            assertThat(element).hasAttribute("href", "about:blank");
+            element.dispatchEvent("mouseover");
+            element.dispatchEvent("click");
+        }
+        assertNoScriptRan();
+    }
+
+    // which attributes run a script, a handler with no property of its own (onfocusin) and the page of a frame among them, the
+    // browser tells; in one that does not, the name does
+    @Test
+    public void theBrowserTellsWhichAttributesRunAScript() {
+        assertEquals("told by the browser", List.of("once", "title"), attributesSet());
+        page.evaluate("() => { Object.defineProperty(window, 'trustedTypes', { value: undefined, configurable: true }); }");
+        assertEquals("told by the name", List.of("title"), attributesSet());
+    }
+
+    private Object attributesSet() {
+        return page.evaluate("() => { const frame = document.createElement('iframe'); " +
+                "for (const name of ['onclick', 'OnFocusIn', 'once', 'srcdoc', 'title']) setAttributeOrStyle(frame, name, 'text'); " +
+                "return frame.getAttributeNames(); }");
+    }
+
     // a library takes none of its options from the attributes a class sets: a date picker no template
     @Test
     public void anAttributeOfAClassGivesADatePickerNoTemplate() throws Exception {

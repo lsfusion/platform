@@ -490,6 +490,19 @@ a `CUSTOM` view.
 
 Rich texts (`RICHTEXT`) and chat messages keep their own rule.
 
+### A class or an icon sets no attribute that runs a script
+
+A `name=value` token of a [CSS class](docs/language/en/CSS_view_styles.md#classes) or of an icon set any
+attribute of its element. Now an attribute that the browser runs as a script (`onclick`) or reads as a
+page (`srcdoc` of a frame) is not set, and a value that is a `javascript:` address is replaced with
+`about:blank`. In a browser without Trusted Types no attribute whose name begins with `on` is set. Styles
+are set as before.
+An input mask, a date picker and the dropdown lists of the Excel theme take no settings from the `data-...`
+attributes of their field, and a dropdown list takes no `data-ajax...` ones.
+
+What an upgrading application can notice: a handler given in a class no longer runs. Use an action of
+the form, `ON CHANGE` for example, or a `CUSTOM` view instead. Give an input mask by `pattern`.
+
 ### Field names of one table that differ only in letter case are now reported at startup
 
 Two stored properties of one table whose field names differ only in letter case - `fooBar` and

@@ -475,11 +475,19 @@ function requestPushNotificationPermissions() {
     }
 }
 
+// a handler of an event or the page of a frame (srcdoc), by the browser's own list: not each handler is a property of the
+// element (onfocusin); a browser with no Trusted Types is left with the name
+function isScriptAttribute(element, attribute) {
+    return window.trustedTypes?.getAttributeType ? trustedTypes.getAttributeType(element.localName, attribute, element.namespaceURI) != null
+        : /^(on|srcdoc$)/i.test(attribute);
+}
+
+// a class and an icon may come from data, so what they set runs no script, and an address is one a link may have
 function setAttributeOrStyle(element, attribute, value) {
     if (attribute in element.style)
         element.style.setProperty(attribute, value);
-    else
-        element.setAttribute(attribute, value)
+    else if (!isScriptAttribute(element, attribute))
+        element.setAttribute(attribute, sanitizeLinkUrl(value))
 
 }
 function removeAttributeOrStyle(element, attribute, value) {

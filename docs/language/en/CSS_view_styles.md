@@ -9,7 +9,7 @@ An application's CSS styles the HTML elements that the web client draws for form
 
 A class string can contain several CSS class names separated by spaces.
 
-Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass`, and the `CLASS` options in the table. The client sets an inline style if `name` is a property of the element's `style` object and sets an HTML attribute otherwise.
+Use `name=value` tokens with `class`, `captionClass`, `valueClass`, `footerClass`, and the `CLASS` options in the table. The client sets an inline style if `name` is a property of the element's `style` object and sets an HTML attribute otherwise. An attribute that the browser runs as a script (`onclick`) or reads as a page (`srcdoc` of a frame) is not set, and a `javascript:` address is replaced with `about:blank`. For an attribute of your own, use a name that begins with `data-`: a browser without Trusted Types gets none that begins with `on`. The same holds for the classes of a font icon.
 
 | Option | HTML element |
 |---|---|

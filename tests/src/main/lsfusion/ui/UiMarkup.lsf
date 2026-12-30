@@ -5,7 +5,7 @@ REQUIRE TestUtils, Chat;
 // one value the test sets, drawn as a rich text, as a chat message and the input of the next one; a rich text with a
 // link, edited; a name the test seeds, suggested by text inputs - of its string and of an html value - and offered
 // by a multi-select input; an address the test sets, as a link, as the pages of an html and of a pdf link and as the
-// address an action opens; inputs whose class sets an option of their library; and the value in the places that draw markup: html values, captions, comments, messages, the
+// address an action opens; inputs whose class sets an option of their library; the value as the classes and the icon of properties; and the value in the places that draw markup: html values, captions, comments, messages, the
 // texts of a map and of a calendar
 
 uiMarkupValue 'Value' = DATA TEXT ();
@@ -57,6 +57,17 @@ FORM uiMarkupAddresses 'Addresses'
     PROPERTIES() uiMarkupAddress, uiMarkupOpenAddress
     PROPERTIES htmlLink = HTMLLINK(uiMarkupAddress()), pdfLink = PDFLINK(uiMarkupAddress())
 ;
+
+FORM uiMarkupClasses 'Classes'
+    PROPERTIES() classed = uiMarkupSearch, iconed = uiMarkupOpenAddress IMAGE uiMarkupValue()
+    OBJECTS o = UiMarkupOption
+    PROPERTIES(o) READONLY name = uiMarkupOptionName FOOTER uiMarkupOptionName(o)
+;
+
+DESIGN uiMarkupClasses {
+    PROPERTY(classed) { alignCaption = FALSE; class = uiMarkupValue(); captionClass = uiMarkupValue(); valueClass = uiMarkupValue(); }
+    PROPERTY(name) { captionClass = uiMarkupValue(); valueClass = uiMarkupValue(); footerClass = uiMarkupValue(); }
+}
 
 uiMarkupDay = DATA LOCAL DATE ();
 uiMarkupScript () = STRING[20]('uiMarkupRan++');
@@ -151,6 +162,7 @@ NAVIGATOR {
         NEW uiMarkupDraft;
         NEW uiMarkupInputs;
         NEW uiMarkupAddresses;
+        NEW uiMarkupClasses;
         NEW uiMarkupLibraries;
         NEW uiMarkupClusters;
         NEW uiMarkupPlaces;
