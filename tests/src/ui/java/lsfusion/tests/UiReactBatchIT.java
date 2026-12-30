@@ -224,6 +224,8 @@ public class UiReactBatchIT extends UiTest {
         assertEquals("Apple" + stamp + "|Apricot" + stamp, view("board").eval(lookup));
         assertEquals("Apricot" + stamp + "|final", view("board").eval(lookup));
         assertEquals("Apricot" + stamp + "|final", view("board").eval(lookup.replace("controller.i.note.getValues('Ap')", "controller.form.getValues('i.note', 'Ap')")));
+        // the first lookup of another property still gives both answers
+        assertEquals(items[0] + "|" + items[0], view("board").eval(lookup.replace("controller.i.note.getValues('Ap')", "controller.form.getValues('i.name', " + js(items[0]) + ")")));
         saveAndCheckNotes(form, items, "Apricot" + stamp, "-", "-");
         close(form);
     }

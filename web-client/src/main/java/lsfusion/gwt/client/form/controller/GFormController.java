@@ -3870,7 +3870,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
     }
 
     private String editAsyncValuesSID;
-    private boolean editAsyncUsePessimistic; // optimimization
+    private EditContext editAsyncPessimisticContext; // optimization: a lookup of this editing got no answer beside the queue, its next ones are queued at once
 
     // synchronous call (with request indices, etc.)
     private void getPessimisticValues(int propertyID, GGroupObjectValue columnKey, String actionSID, String value, int index, int increaseValuesNeededCount, AsyncCallback<GAsyncResult> callback) {
@@ -3930,9 +3930,10 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
         GGroupObjectValue currentKey = getFullCurrentKey(property, columnKey);
 
         Runnable runPessimistic = () -> getPessimisticValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount, fCallback);
+        EditContext editing = editContext != null && editContext.getProperty() == property ? editContext : null; // the editing the lookup is of, if any
         // a row named by its key (GUnreadObject) the server finds among its group's rows under the form's lock, which
         // the optimistic request goes around (RemoteForm.getAsyncValues): such a lookup is queued at once
-        if (!editAsyncUsePessimistic && !currentKey.hasUnreadObject())
+        if ((editing == null || editing != editAsyncPessimisticContext) && !currentKey.hasUnreadObject())
             dispatcher.executePriority(new GetPriorityAsyncValues(property.ID, currentKey, actionSID, value, editIndex, increaseValuesNeededCount), new PriorityAsyncCallback<ListResult>() {
                 @Override
                 public void onFailure(Throwable caught) {
@@ -3942,7 +3943,8 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
                 @Override
                 public void onSuccess(ListResult result) {
                     if (result.value == null) { // optimistic request failed, running pessimistic one, with request indices, etc.
-                        editAsyncUsePessimistic = true;
+                        if (editing != null && editing == editContext) // not closed meanwhile
+                            editAsyncPessimisticContext = editing;
                         runPessimistic.run();
                     } else {
                         GAsyncResult asyncResult = AsyncLookup.convertResult(result);
@@ -4161,7 +4163,7 @@ public class GFormController implements EditManager, GReactFormData.Verbs, GReac
 
         EditContext editContext = this.editContext;
 //        this.editRequestIndex = -1; //it doesn't matter since it is not used when editContext / cellEditor is null
-        this.editAsyncUsePessimistic = false;
+        this.editAsyncPessimisticContext = null;
         this.editAsyncValuesSID = null;
 
         if(cellEditor instanceof RequestCellEditor)

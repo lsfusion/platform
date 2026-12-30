@@ -5131,10 +5131,10 @@ public class GFormControllerTest extends GWTTestCase {
         });
     }
 
-    // once an earlier lookup's optimistic answer fails (ListResult(null)), editAsyncUsePessimistic stays true until
-    // finishEditing; an INPUT ... LIST lookup (ServerResponse.INPUT) serves a paused invocation holding the form's lock
-    // (and the server asserts optimistic for it), so both a cell's and the dialog's INPUT ... LIST must still send
-    // GetPriorityAsyncValues, never the queued GetAsyncValues
+    // a lookup whose optimistic answer fails (ListResult(null)) is sent again as the queued GetAsyncValues; an
+    // INPUT ... LIST lookup (ServerResponse.INPUT) serves a paused invocation holding the form's lock (and the server
+    // asserts optimistic for it), so both a cell's and the dialog's INPUT ... LIST must still send
+    // GetPriorityAsyncValues, never the queued one
     public void testAnInputListAlwaysUsesPriorityAsyncValuesEvenAfterPessimisticFallback() {
         GStringType stringType = new GStringType(new GExtInt(50), false, false);
         RowsForm rows = new RowsForm();
@@ -5157,7 +5157,7 @@ public class GFormControllerTest extends GWTTestCase {
         FlowPanel host = new FlowPanel();
         RootPanel.get().add(host);
         try {
-            // 1. An optimistic lookup returning null flips editAsyncUsePessimistic = true and falls back to GetAsyncValues
+            // 1. An optimistic lookup returning null falls back to GetAsyncValues
             AsyncCallback<GFormController.GAsyncResult> noop = new AsyncCallback<GFormController.GAsyncResult>() {
                 @Override public void onFailure(Throwable caught) {}
                 @Override public void onSuccess(GFormController.GAsyncResult result) {}
@@ -5170,7 +5170,7 @@ public class GFormControllerTest extends GWTTestCase {
             assertTrue(inputServer.actions.get(1) instanceof GetAsyncValues);
             inputServer.callbacks.get(1).onSuccess(new ListResult(new ArrayList<>()));
 
-            // 2. The input dialog's INPUT ... LIST lookup while editAsyncUsePessimistic is true must use GetPriorityAsyncValues
+            // 2. The input dialog's INPUT ... LIST lookup after it must use GetPriorityAsyncValues
             call(controller.controller, "exec", "act");
             assertEquals(3, inputServer.actions.size());
             inputServer.answer(2, true, new GRequestUserInputAction(stringType, null, false, false, null,
