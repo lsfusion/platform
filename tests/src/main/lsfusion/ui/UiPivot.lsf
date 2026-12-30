@@ -7,7 +7,7 @@ REQUIRE System, SystemEvents, Time;
 // (UiPivot.js), the pivot of a group whose design hides the XLS export button, a pivot switched on before a row
 // change is answered, pivots with a PIVOT LAST quantity by a name, a number and a date-time, one with the three of
 // them under the same caption, ones with properties captioned alike, ones with a measure and no rows or columns, one
-// with a layout of its own, two whose rows the server groups, with a column per period and with a PIVOT LAST
+// with a layout of its own, three whose rows the server groups, with a column per period and with a PIVOT LAST
 // quantity, one with its measures in the rows, one with a date-time there, and ones of sales by their months, which have
 // a PIVOT ORDER -, and the actions it seeds the items, the periods and the sales with
 
@@ -121,6 +121,20 @@ FORM uiPivotLastRank 'PIVOT LAST by a number'
 FORM uiPivotLastDateTime 'PIVOT LAST by a date-time'
     OBJECTS i = UiPivotItem PIVOT
     PROPERTIES(i) READONLY uiPivotName, uiPivotQuantity PIVOT LAST (uiPivotDateTime(i))
+    FILTERS uiPivotShown(i)
+;
+
+// ... by a negative number, which the item of 200 has not, and by the name with DESC, which that of 300 has not: a row with
+// no value is before the others, and after them with DESC
+FORM uiPivotLastNull 'PIVOT LAST by an order with no value'
+    OBJECTS i = UiPivotItem PIVOT
+    PROPERTIES(i) READONLY uiPivotName, uiPivotQuantity PIVOT LAST (IF uiPivotQuantity(i) != 200 THEN -uiPivotRank(i))
+    FILTERS uiPivotShown(i)
+;
+
+FORM uiPivotLastNullDesc 'PIVOT LAST DESC by an order with no value'
+    OBJECTS i = UiPivotItem PIVOT
+    PROPERTIES(i) READONLY uiPivotName, uiPivotQuantity PIVOT LAST DESC (IF uiPivotQuantity(i) < 300 THEN uiPivotName(i))
     FILTERS uiPivotShown(i)
 ;
 
@@ -245,6 +259,15 @@ FORM uiPivotGroupedLast 'Grouped by the server, PIVOT LAST'
     PIVOT i ROWS uiPivotKind(i) MEASURES uiPivotQuantity(i)
 ;
 
+// ... taken from the last item by the name, which only the item of 100 has: the server picks it in the row of the low
+// items, the client between the rows for the total
+FORM uiPivotGroupedLastNull 'Grouped by the server, PIVOT LAST by an order with no value'
+    OBJECTS i = UiPivotItem PIVOT PAGESIZE 3
+    PROPERTIES(i) READONLY uiPivotKind, uiPivotQuantity PIVOT LAST (IF uiPivotQuantity(i) = 100 THEN uiPivotName(i))
+    FILTERS uiPivotShown(i)
+    PIVOT i ROWS uiPivotKind(i) MEASURES uiPivotQuantity(i)
+;
+
 // a pivot with its two measures in the rows
 FORM uiPivotMeasuresInRows 'Measures in the rows'
     OBJECTS i = UiPivotItem PIVOT
@@ -328,6 +351,8 @@ NAVIGATOR {
         NEW uiPivotLast;
         NEW uiPivotLastRank;
         NEW uiPivotLastDateTime;
+        NEW uiPivotLastNull;
+        NEW uiPivotLastNullDesc;
         NEW uiPivotSameCaption;
         NEW uiPivotSameCaptionSum;
         NEW uiPivotSameCaptionHidden;
@@ -336,6 +361,7 @@ NAVIGATOR {
         NEW uiPivotLayout;
         NEW uiPivotGrouped;
         NEW uiPivotGroupedLast;
+        NEW uiPivotGroupedLastNull;
         NEW uiPivotMeasuresInRows;
         NEW uiPivotDateTimes;
         NEW uiPivotZero;

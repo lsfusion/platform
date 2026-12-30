@@ -959,9 +959,10 @@ public class GPivot extends GStateTableView implements ColorThemeChangeListener,
 
         private static native int compare(JavaScriptObject firstArray, JavaScriptObject secondArray) /*-{
             for (var i = 0; i < firstArray.length; i++) {
-                if (firstArray[i] > secondArray[i])
+                var first = firstArray[i], second = secondArray[i];
+                if (first != null && (second == null || first > second)) // null is less than any value, as in the server's orders
                     return 1;
-                if (firstArray[i] < secondArray[i])
+                if (second != null && (first == null || first < second))
                     return -1;
             }
             return 0;

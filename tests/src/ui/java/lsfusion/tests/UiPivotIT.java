@@ -162,6 +162,14 @@ public class UiPivotIT extends UiTest {
         lastMeasureIs("UiPivot.uiPivotLastDateTime", "200");
     }
 
+    // ... and by an order one of the rows has no value of, that row the first, and the last with DESC, as the server orders
+    // rows: the client took no value for greater than a negative number, and for equal to any text, and summed both rows then
+    @Test
+    public void aLastMeasureTakesARowWithNoOrderForTheFirst() throws Exception {
+        lastMeasureIs("UiPivot.uiPivotLastNull", "300");
+        lastMeasureIs("UiPivot.uiPivotLastNullDesc", "300");
+    }
+
     // three PIVOT LAST quantities under the same caption are three attributes of the pivot, each named by its alias and
     // with its own value - 300, 200 and 200 -: they were one attribute, its value the sum of the quantities times three,
     // 1,800, of none of them (#1978)
@@ -321,6 +329,16 @@ public class UiPivotIT extends UiTest {
         assertLast(form, "100", "300", "100");
         action(form, "uiPivotAddLast").click();
         assertLast(form, "240", "300", "240");
+        close(form);
+    }
+
+    // ... and so it is with items that have no value of the order: the total is that of the low row, which has one, the
+    // server having picked its item by the same rule
+    @Test
+    public void aLastMeasureOfAPivotTheServerGroupsTakesARowWithNoOrderForTheFirst() throws Exception {
+        seed();
+        Locator form = open("UiPivot.uiPivot", "UiPivot.uiPivotGroupedLastNull");
+        assertLast(form, "100", "300", "100");
         close(form);
     }
 
