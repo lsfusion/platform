@@ -202,6 +202,8 @@ For each object group, user sorts are applied before fixed sorts, wherever they 
 
 After all the sorts, the object collections of a group are ordered by the objects of the group (see [orderings](../paradigm/Form_structure.md#sort)), so an object of the group does not need to be listed as the last sort to make the order unique.
 
+A sort has to use at least one object of the form: the value of a property or an expression that uses none is the same for all the rows, so such a sort is rejected.
+
 A sort for a property being added to the form can also be defined with the `ORDER` option in the [property and action block](Properties_and_actions_block.md).
 
 ### Parameters

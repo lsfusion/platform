@@ -684,6 +684,7 @@ public class ScriptingFormEntity {
 
         Boolean descending = options.getDescending();
         if(descending != null) {
+            checkOrder(property);
             if (nvl(options.getFixedOrder(), false)) {
                 if (!property.isStaticProperty()) // an action
                     LM.getErrLog().emitFixedActionError(LM.getParser(), property.getSID(), "order");
@@ -789,6 +790,15 @@ public class ScriptingFormEntity {
     public void checkScriptedOrder(ScriptingLogicsModule.PropertyDrawOrPropertyExpr property) throws ScriptingErrorLog.SemanticErrorException {
         if (nvl(property.fixed, false) && property.propertyDraw != null && !property.propertyDraw.isStaticProperty()) // an action on the form
             LM.getErrLog().emitFixedActionError(LM.getParser(), property.propertyDraw.getSID(), "order");
+        if (property.propertyDraw != null)
+            checkOrder(property.propertyDraw);
+        else if (property.mapping.isEmpty())
+            LM.getErrLog().emitOrderWithoutObjectsError(LM.getParser());
+    }
+
+    private void checkOrder(PropertyDrawEntity<?, ?> property) throws ScriptingErrorLog.SemanticErrorException {
+        if (property.getStaticActionOrProperty().getObjectInstances().isEmpty())
+            LM.getErrLog().emitOrderWithoutObjectsError(LM.getParser());
     }
 
     public void addScriptedFilters(List<ScriptingLogicsModule.PropertyDrawOrPropertyExpr> properties, Version version) throws ScriptingErrorLog.SemanticErrorException {

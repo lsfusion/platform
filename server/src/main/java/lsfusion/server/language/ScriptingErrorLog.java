@@ -986,6 +986,10 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, format("object '%s' is not a filter: a filter is a condition on the objects of the form, a property or an expression of them", objectName));
     }
 
+    public void emitOrderWithoutObjectsError(ScriptParser parser) throws SemanticErrorException {
+        emitSimpleError(parser, "an order that uses no object of the form orders nothing: its value is the same for all the rows; order by a property or an expression of the group's objects");
+    }
+
     public void emitActionNotOnFormError(ScriptParser parser, String action) throws SemanticErrorException {
         emitSimpleError(parser, format("action '%s' is not on the form: an action cannot be used in an expression, it can only be the name of an action on the form", action));
     }

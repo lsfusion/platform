@@ -912,6 +912,17 @@ of the same `ORDER` uses (`ORDER i, name[Item](i)`) are still taken. There is on
 has the ID `i`, an `i` that stands before the expression with it is this column now, not the parameter.
 There is no setting to switch the check off.
 
+### A sort that uses no object of the form is now reported at startup
+
+`ORDERS` and the `ORDER` option used to take a property or an expression that uses no object of the form, as in
+`PROPERTIES() total ORDERS total`. Its value is the same for all the rows, so the sort did nothing, and with
+`FIXED` the form failed with a `NullPointerException` when it was opened, while `EXPORT` and `PRINT` of it worked.
+Such a sort is now rejected when the logic loads: `an order that uses no object of the form orders nothing`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup. The fix is to
+remove the sort, which had no effect, or to sort by a property of the group's objects. There is no setting to
+switch the check off.
+
 ### A property that depends on itself is now reported at startup
 
 The check that looks for recursive properties used to start only from abstract properties, and it

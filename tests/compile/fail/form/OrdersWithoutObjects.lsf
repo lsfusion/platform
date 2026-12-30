@@ -1,0 +1,32 @@
+MODULE OrdersWithoutObjects;
+
+REQUIRE System;
+
+// an order by a value that is the same for all the rows orders nothing. A fixed one compiled, and the form failed with
+// a NullPointerException when it was opened; a user one was ignored without a word
+CLASS OrdersWithoutItem;
+ordersWithoutName = DATA STRING (OrdersWithoutItem);
+ordersWithoutCount = GROUP SUM 1 IF i IS OrdersWithoutItem;
+
+FORM ordersWithoutUser
+    OBJECTS i = OrdersWithoutItem
+    PROPERTIES(i) ordersWithoutName
+    PROPERTIES() total = ordersWithoutCount
+    ORDERS total, ordersWithoutName(i)
+;
+FORM ordersWithoutFixed
+    OBJECTS i = OrdersWithoutItem
+    PROPERTIES(i) ordersWithoutName
+    PROPERTIES() total = ordersWithoutCount
+    ORDERS total FIXED
+;
+FORM ordersWithoutExpression
+    OBJECTS i = OrdersWithoutItem
+    PROPERTIES(i) ordersWithoutName
+    ORDERS ordersWithoutCount() + 1 DESC
+;
+FORM ordersWithoutFixedOption
+    OBJECTS i = OrdersWithoutItem
+    PROPERTIES(i) ordersWithoutName
+    PROPERTIES() ordersWithoutCount ORDER FIXED DESC
+;
