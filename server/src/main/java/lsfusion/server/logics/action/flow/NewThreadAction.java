@@ -324,6 +324,14 @@ public class NewThreadAction extends AroundAspectAction {
     }
 
     @Override
+    protected ImMap<Property, Boolean> aspectChangeExtProps(ImSet<Action<?>> recursiveAbstracts) {
+        ImMap<Property, Boolean> result = super.aspectChangeExtProps(recursiveAbstracts);
+        if (notificationIdProp != null)
+            result = result.merge(getChangeProps(notificationIdProp.property), addValue);
+        return result;
+    }
+
+    @Override
     protected void fillDependProps(MSet<Property> depends) {
         if (periodProp != null)
             periodProp.mapFillDepends(depends);

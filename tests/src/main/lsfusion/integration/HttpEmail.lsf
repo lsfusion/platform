@@ -58,6 +58,26 @@ emlLists () {
     EMAIL FROM 'eml@example.com' SUBJECT 'lists' TO 'lists@example.com' ATTACH LIST first ATTACH LIST second NAME names ATTACH LIST third;
 } @@noauth;
 
+// an account of its own, with a folder for what it has sent : the record of the mail there is given back
+emlLastSent () {
+    NEW a = Account {
+        name(a) <- 'emlSent';
+        smtpHost(a) <- 'localhost';
+        smtpPort(a) <- GROUP MAX smtpPort(Account eml) IF name(eml) = 'eml';
+        fromAddress(a) <- 'emlSent@example.com';
+        NEW f = Folder {
+            account(f) <- a;
+            id(f) <- 'sent';
+            sentFolder(a) <- f;
+        }
+    }
+    APPLY;
+    NEWSESSION NESTED LOCAL {
+        EMAIL FROM 'emlSent@example.com' SUBJECT 'kept' TO 'kept@example.com' BODY 'text';
+    }
+    RETURN subject(lastSentEmail());
+} @@noauth;
+
 // the event that sends the mail goes before the one that writes the address it is sent to by all but what it reads : by
 // its name, which is what the events are sorted by first, and by its place
 CLASS EmlOrder;

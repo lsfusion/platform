@@ -297,6 +297,11 @@ public class SendEmailAction extends SystemAction {
     }
 
     @Override
+    protected ImMap<Property, Boolean> aspectChangeExtProps(ImSet<Action<?>> recursiveAbstracts) {
+        return getChangeProps(getBusinessLogics().emailLM.lastSentEmail.property);
+    }
+
+    @Override
     protected void fillDependProps(MSet<Property> depends) {
         if (fromAddress != null)
             fromAddress.mapFillDepends(depends);

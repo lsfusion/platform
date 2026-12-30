@@ -44,6 +44,13 @@ public class EmailIT {
         Assert.assertTrue(mail, mail.contains("[localListName.json") && mail.contains("local list"));
     }
 
+    // and gives back only the locals the action uses or changes : the record of the mail sent was lost
+    @Test
+    public void theLastSentMailGetsOutToTheOuterSession() throws Exception {
+        Assert.assertEquals("kept", call("emlLastSent"));
+        mails.take("kept@example.com");
+    }
+
     // an event that sends a mail runs after the one that changes what the mail reads, wherever each is declared
     @Test
     public void anEventMailsWhatAnotherEventWrites() throws Exception {
@@ -69,8 +76,9 @@ public class EmailIT {
         mails.awaitQuit("closed@example.com");
     }
 
-    private static void call(String action) throws Exception {
+    private static String call(String action) throws Exception {
         HttpResponse<String> response = TestServer.post(DefaultApiIT.httpPort, "/exec?action=HttpEmail." + action, "", "text/plain");
         Assert.assertEquals(action + ": " + response.body(), 200, response.statusCode());
+        return response.body();
     }
 }

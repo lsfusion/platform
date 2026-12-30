@@ -218,3 +218,12 @@ testNewThreadScheduleLocal 'SCHEDULE of NEWTHREAD sees a local of the outer sess
     } CATCH error() <- javaStackTraceCaughtException();
     assertTrue(error() LIKE '%SCHEDULE PERIOD must be > 0, got -1%', 'NEWTHREAD took a negative period');
 }
+
+// ... and gives back only those its action uses or changes : the id was lost
+testNewThreadClientLocal 'The id of NEWTHREAD ... CLIENT gets out to the outer session' () {
+    LOCAL id = INTEGER ();
+    NEWSESSION NESTED LOCAL {
+        NEWTHREAD { } CLIENT id;
+    }
+    assertNotNull(id(), 'NEWTHREAD ... CLIENT gave no id');
+}
