@@ -1,7 +1,6 @@
 package lsfusion.http.authentication;
 
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.logout.SimpleUrlLogoutSuccessHandler;
 
 import javax.servlet.ServletException;
@@ -24,7 +23,7 @@ public class LSFSimpleUrlLogoutSuccessHandler extends SimpleUrlLogoutSuccessHand
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         // to pass exceptions created in createNavigator() to login page after logout. "invalidate-session" in applicationContext-security is supposed to be set to "false". 
         HttpSession session = request.getSession();
-        AuthenticationException authenticationException = (AuthenticationException) session.getAttribute(AUTHENTICATION_EXCEPTION);
+        Object authenticationException = session.getAttribute(AUTHENTICATION_EXCEPTION);
         session.invalidate();
         
         if (authenticationException != null) {
