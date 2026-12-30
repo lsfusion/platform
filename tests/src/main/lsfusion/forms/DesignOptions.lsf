@@ -140,6 +140,15 @@ testDesignFormCaption 'The caption DESIGN gives the form replaces the property c
     dopAssertOptions('DesignOptions.dopItems', 'BOX', 'stringBox', 'caption');
 }
 
+testDesignGridInItsFilters 'A grid can be moved into the container of its filters, which it is not inside of' () {
+    messageCaughtException() <- NULL;
+    TRY {
+        EVAL 'FORM dopInFilters OBJECTS i = DesignOptions.DopItem PROPERTIES DesignOptions.dopName(i); DESIGN dopInFilters \{ FILTERS(i) \{ MOVE GRID(i); \} \} run() \{ SHOW dopInFilters NOWAIT; \}';
+    } CATCH {
+    }
+    assertNull(messageCaughtException(), 'The form failed with ' + messageCaughtException());
+}
+
 // the caption and the image FORM gives come after the design of the form it extends
 FORM dopTitled 'Items'
     OBJECTS i = DopItem

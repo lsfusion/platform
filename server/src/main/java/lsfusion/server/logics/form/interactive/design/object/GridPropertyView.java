@@ -57,7 +57,6 @@ public abstract class GridPropertyView<This extends GridPropertyView<This, AddPa
         super.finalizeChanges();
 
         toolbarSystem.finalizeAroundInit();
-        filtersContainer.finalizeAroundInit();
         filterControls.finalizeAroundInit();
         orders.finalizeAroundInit();
         for (FilterView filter : getFiltersIt()) {
