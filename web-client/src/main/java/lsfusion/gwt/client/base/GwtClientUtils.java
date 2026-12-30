@@ -2671,11 +2671,8 @@ public class GwtClientUtils {
         return $wnd.containsHtmlTag(value) != null;
     }-*/;
 
-    // the address to open by a value: in place of a script, an empty page
     public static native String sanitizeLinkUrl(String value) /*-{
-        var link = $doc.createElement('a');
-        link.href = value;
-        return link.protocol === 'javascript:' ? 'about:blank' : value;
+        return $wnd.sanitizeLinkUrl(value);
     }-*/;
 
 

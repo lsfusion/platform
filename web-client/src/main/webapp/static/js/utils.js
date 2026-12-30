@@ -730,6 +730,13 @@ function sanitizeHtmlUrl(value, image, ownFolders = []) {
     return web || url.protocol === 'mailto:' || url.protocol === 'tel:' || url.protocol === 'sms:' ? value : null;
 }
 
+// the address to open by a value: in place of a script, an empty page
+function sanitizeLinkUrl(value) {
+    let link = document.createElement('a');
+    link.href = value;
+    return link.protocol === 'javascript:' ? 'about:blank' : value;
+}
+
 // Quill makes the images of a value anew, with the attributes of its own only
 function askQuillImageWithNoReferrer() {
     let image = Quill.import('formats/image');
