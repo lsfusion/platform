@@ -94,7 +94,7 @@ The `SHOW` operator creates an action that opens the specified form. The `OBJECT
 
 - `filterExpr1, ..., filterExprM`
 
-    Non-empty list of expressions that define additional filters applied to the form. Each expression can use both the calling context parameters and the form's own objects.
+    Non-empty list of expressions that define additional filters applied to the form. Each expression can use both the calling context parameters and the form's own objects. It has to use at least one object of the form. If a parameter of the calling context has the same name as an object of the form, the name means the parameter.
 
 - `syncType`
 

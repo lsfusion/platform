@@ -1,0 +1,4 @@
+OperatorFiltersHiddenObject:20:116 a filter that uses no object of the form has no object group to filter
+'i' here is the parameter, which hides the object of the form with the same name: rename the parameter
+OperatorFiltersHiddenObject:21:121 a filter that uses no object of the form has no object group to filter
+'object' here is the parameter, which hides the object of the form with the same name: rename the parameter

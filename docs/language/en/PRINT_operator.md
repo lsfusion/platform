@@ -100,7 +100,7 @@ The operator has two top-level modes — the *interactive mode* (a preview windo
 
 - `fexpr1, ..., fexprM`
 
-    Filter expressions added to the form.
+    Filter expressions added to the form. Each expression has to use at least one object of the form. If a parameter of the calling context has the same name as an object of the form, the name means the parameter.
 
 #### Message mode options
 

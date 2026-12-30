@@ -1003,6 +1003,14 @@ public class ScriptingErrorLog {
         emitSimpleError(parser, "an order that uses no object of the form orders nothing: its value is the same for all the rows; order by a property or an expression of the group's objects");
     }
 
+    // a fixed filter - of a form or of the operator that opens it - is applied to the lowest object group among those it uses
+    public void emitFixedFilterWithoutObjectsError(ScriptParser parser, String hidingParam) throws SemanticErrorException {
+        emitSimpleError(parser, "a filter that uses no object of the form has no object group to filter; " +
+                (hidingParam != null ? format("'%s' here is the parameter, which hides the object of the form with the same name: rename the parameter", hidingParam) :
+                        "use an object of the group, as in 'condition AND o IS Class'") +
+                ", or check the condition with IF where the form is used");
+    }
+
     public void emitActionNotOnFormError(ScriptParser parser, String action) throws SemanticErrorException {
         emitSimpleError(parser, format("action '%s' is not on the form: an action cannot be used in an expression, it can only be the name of an action on the form", action));
     }

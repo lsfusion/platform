@@ -4027,8 +4027,17 @@ contextFiltersClause[List<TypedParameter> oldContext, ActionStatementContext act
                 context.addAll(objectsContext);
             }
         }
-        decl=propertyExpression[context, actions, true] { contextFilters.add($decl.property); }
-        (',' decl=propertyExpression[context, actions, true] { contextFilters.add($decl.property); })*
+        decl=contextFilter[context, actions, oldContext, objectsContext] { contextFilters.add($decl.property); }
+        (',' decl=contextFilter[context, actions, oldContext, objectsContext] { contextFilters.add($decl.property); })*
+    ;
+
+contextFilter[List<TypedParameter> context, ActionStatementContext actions, List<TypedParameter> oldContext, List<TypedParameter> objectsContext] returns [LPWithParams property]
+    :   decl=propertyExpression[context, actions, false]
+        {
+            $property = $decl.property;
+            if(inMainParseState())
+                self.getChecks().checkContextFilter($property, oldContext, objectsContext);
+        }
     ;
 
 exportSourceFormat [List<TypedParameter> context, ActionStatementContext actions, boolean dynamic] returns [FormIntegrationType format, LPWithParams separator, Boolean hasHeader, boolean noEscape, LPWithParams charset, LPWithParams sheetName, LPWithParams root, LPWithParams tag, boolean attr]

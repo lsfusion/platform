@@ -34,4 +34,4 @@ It is worth noting that passing objects in the interactive view is basically the
 
 ### Additional filters {#contextFilters}
 
-In addition to passing object values, you can attach to an open-form action a list of *additional filters* — properties that further restrict which object collections appear on the form. These filters are added on top of the filters [defined on the form itself](Form_structure.md#filters) and apply to every view that displays the form (interactive, print, structured export, but not form import).
+In addition to passing object values, you can attach to an open-form action a list of *additional filters* — properties that further restrict which object collections appear on the form. These filters are added on top of the filters [defined on the form itself](Form_structure.md#filters) and apply to every view that displays the form (interactive, print, structured export, but not form import). As the filters of the form, each of them has to use at least one object of the form. A condition on the calling context alone is checked where the form is opened, with the `IF` operator.

@@ -713,6 +713,22 @@ public class ScriptingLogicsModuleChecks {
         }
     }
 
+    // FILTERS of an operator that opens a form : its parameters are those of the operator, then the objects of the form
+    public void checkContextFilter(LPWithParams filter, List<TypedParameter> params, List<TypedParameter> objects) throws ScriptingErrorLog.SemanticErrorException {
+        String hidingParam = null;
+        for (int param : filter.usedParams) {
+            if (param >= params.size()) {
+                if (filter.getLP() == null) // a bare object
+                    errLog.emitObjectFilterError(parser, objects.get(param - params.size()).paramName);
+                return;
+            }
+            String name = params.get(param).paramName;
+            if (objects.stream().anyMatch(object -> object.paramName.equals(name)))
+                hidingParam = name;
+        }
+        errLog.emitFixedFilterWithoutObjectsError(parser, hidingParam);
+    }
+
     public void checkAbstractTypes(boolean isCase, boolean implIsCase) throws ScriptingErrorLog.SemanticErrorException {
         if (isCase && !implIsCase) {
             errLog.emitAbstractCaseImplError(parser);

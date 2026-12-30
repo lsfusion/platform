@@ -12,7 +12,7 @@ As a rule, structured view is used to load data into other information systems, 
 
 ### Empty object group {#empty}
 
-In static view, any form has a predefined *empty* object group, which is considered to be the first object group on the form, does not contain any objects and is considered to be the [display group](Form_structure.md#drawgroup) for properties/filters without parameters. Accordingly, in this display group there is always a maximum of one empty object collection (exactly one, if there are no filters without parameters).
+In static view, any form has a predefined *empty* object group, which is considered to be the first object group on the form, does not contain any objects and is considered to be the [display group](Form_structure.md#drawgroup) for properties without parameters. Accordingly, in this display group there is always a maximum of one empty object collection. In a [structured view](Structured_view.md#objects) and in `PRINT ... MESSAGE`, where the groups that have all their objects passed are ignored, the filters that use only objects of these groups belong to it too: if one of them is not met, the group has no object collection, and the form no data.
 
 ### Object group hierarchy {#hierarchy}
 

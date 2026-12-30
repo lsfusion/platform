@@ -1,0 +1,21 @@
+MODULE OperatorFiltersHiddenObject;
+
+REQUIRE System;
+
+// the parameter of the action hides the object of the form with the same name, so the filter uses no object : the error
+// says it. A form of a class names its object 'object'
+CLASS OperatorHiddenItem;
+operatorHiddenName = DATA STRING (OperatorHiddenItem);
+
+FORM operatorHiddenItems
+    OBJECTS i = OperatorHiddenItem
+    PROPERTIES(i) operatorHiddenName
+;
+FORM operatorHiddenItem
+    OBJECTS e = OperatorHiddenItem
+    PROPERTIES(e) operatorHiddenName
+    EDIT OperatorHiddenItem OBJECT e
+;
+
+operatorHiddenExport (OperatorHiddenItem i) { EXPORT operatorHiddenItems OBJECTS i = i FILTERS operatorHiddenName(i); }
+operatorHiddenJson (OperatorHiddenItem object) = JSON(EDIT OperatorHiddenItem = object FILTERS operatorHiddenName(object));

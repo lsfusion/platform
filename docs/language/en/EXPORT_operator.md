@@ -11,7 +11,9 @@ The `EXPORT` operator: creates an [action](../paradigm/Actions.md) that exports 
 EXPORT [exportFormat] FROM [columnId1 =] propertyExpr1, ..., [columnIdN = ] propertyExprN 
   [WHERE whereExpr] [ORDER orderExpr1 [DESC], ..., orderExprL [DESC]]
   [TOP topExpr] [OFFSET offsetExpr] [TO propertyId]
-EXPORT formName [OBJECTS objName1 = expr1, ..., objNameK = exprK] [exportFormat] 
+EXPORT formName [OBJECTS objName1 = expr1, ..., objNameK = exprK]
+  [FILTERS filterExpr1, ..., filterExprP]
+  [exportFormat] 
   [TOP topSelect]
   [OFFSET offsetSelect]
   [TO exportTo]
@@ -89,6 +91,10 @@ When exporting to **JSON**, a value of the `JSON` or `JSONTEXT` class is [embedd
 - `expr1 ... exprK`
 
     [Expressions](Expression.md) whose values determine the filtered (fixed) values for form objects.
+
+- `filterExpr1, ..., filterExprP`
+
+    A list of [expressions](Expression.md) used as extra filters added to the form. Each expression has to use at least one object of the form. If a parameter of the calling context has the same name as an object of the form, the name means the parameter.
 
 - `propertyExpr1, ..., propertyExprN`
 

@@ -1,0 +1,22 @@
+MODULE FiltersWithoutObjects;
+
+REQUIRE System;
+
+// a filter that uses no object of the form has no object group to filter : the open form ignored it without a word. The
+// filter beside it, which uses an object as well, is fine
+CLASS FiltersWithoutItem;
+filtersWithoutName = DATA STRING (FiltersWithoutItem);
+filtersWithoutAllowed = DATA BOOLEAN ();
+
+FORM filtersWithoutExpression
+    OBJECTS i = FiltersWithoutItem
+    PROPERTIES(i) filtersWithoutName
+    FILTERS filtersWithoutAllowed() AND i IS FiltersWithoutItem, filtersWithoutAllowed()
+;
+
+FORM filtersWithoutProperty
+    OBJECTS i = FiltersWithoutItem
+    PROPERTIES(i) filtersWithoutName
+    PROPERTIES() allowed = filtersWithoutAllowed
+    FILTERS allowed
+;

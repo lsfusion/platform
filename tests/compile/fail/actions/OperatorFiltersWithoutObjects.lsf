@@ -1,0 +1,22 @@
+MODULE OperatorFiltersWithoutObjects;
+
+REQUIRE System;
+
+// FILTERS of an operator that opens a form, using none of the form's objects : a condition without parameters, one on
+// the parameters of the action, a parameter itself, and a parameter that hides the object with the same name. The open
+// form ignored it, EXPORT, JSON and PRINT gave an empty result
+CLASS OperatorFiltersItem;
+operatorFiltersName = DATA STRING (OperatorFiltersItem);
+operatorFiltersAllowed = DATA BOOLEAN ();
+
+FORM operatorFiltersItems
+    OBJECTS i = OperatorFiltersItem
+    PROPERTIES(i) operatorFiltersName
+;
+
+operatorFiltersFine (OperatorFiltersItem p) { EXPORT operatorFiltersItems OBJECTS i = p FILTERS operatorFiltersName(i), operatorFiltersAllowed() AND i = p; }
+
+operatorFiltersExport () { EXPORT operatorFiltersItems FILTERS operatorFiltersAllowed(); }
+operatorFiltersPrint () { PRINT operatorFiltersItems FILTERS operatorFiltersAllowed(); }
+operatorFiltersShow (OperatorFiltersItem p) { SHOW operatorFiltersItems FILTERS operatorFiltersName(p); }
+operatorFiltersDialog (BOOLEAN b) { DIALOG operatorFiltersItems OBJECTS i INPUT FILTERS b DO { } }

@@ -16,28 +16,42 @@ a `NAMEDFILE` as `IMG_1.jpg`. Where another system needs the extension in upper 
 under an exact name: `WRITE RAWFILE(f) TO 'IMG_1.JPG'`. A file saved before the upgrade keeps its
 extension as it was written.
 
-### A filter without parameters or only on passed objects is applied by `EXPORT`, `JSON` and `PRINT`
+### A filter that uses no object of the form is now reported at startup
 
-`EXPORT` and the `JSON` and `JSONTEXT` operators skipped a filter that takes no object of the groups
-they output: one without parameters - `FILTERS allowed()` - and one only on objects passed to the
-form, if all the objects of their groups are passed
+`FILTERS` of a form, and of `SHOW`, `DIALOG`, `EXPORT`, `PRINT`, `JSON` and `JSONTEXT` of a form, used to
+take a condition that uses no object of the form: one without parameters, `FILTERS allowed()`, or one only
+on the parameters of the action. Such a condition has no object group to filter, and in 6.x it was skipped
+without a word. Now it is rejected when the logic loads: `a filter that uses no object of the form has no object
+group to filter`.
+
+What an upgrading application can notice: logic that used to start can now be rejected at startup. The
+filter had no effect in 6.x, so removing it keeps what the form gave there. To filter an object group by the condition,
+add an object of the group, `FILTERS allowed() AND o IS Order`; not to open or export the form at all,
+write `IF allowed() THEN` before the operator. The rows, or the whole form, are then hidden where the
+condition is not met. A parameter of the action hides the object of the form with the same name: in
+`EXPORT invoice OBJECTS i = i FILTERS posted(i)` the filter uses the parameter, so rename the parameter,
+and an export where the filter is not met has no data, or write `IF posted(i) THEN`, and there is no export. A new parameter in `FILTERS` of an operator, `FILTERS active(Item x)`, is
+rejected too: it has no value, and could be taken for the object of the form. There is no setting to switch the check off.
+
+### A filter only on passed objects is applied by `EXPORT`, `JSON` and `PRINT ... MESSAGE`
+
+`EXPORT`, the `JSON` and `JSONTEXT` operators and `PRINT ... MESSAGE` skipped a filter only on objects
+passed to the form, if all the objects of their groups are passed
 ([#2085](https://github.com/lsfusion/platform/issues/2085)). So
 `EXPORT invoice OBJECTS i = invoice() FILTERS posted(i)` exported an invoice that is not posted. It
-made no difference whether the filter was the form's own or given in the operator.
-`PRINT ... MESSAGE` skipped both kinds too, a report - any other `PRINT` - only the first one.
-`EXPORT FROM` and `JSON FROM` skipped their `WHERE` if they introduce no parameters of their own:
+made no difference whether the filter was the form's own or given in the operator. `EXPORT FROM` and
+`JSON FROM` skipped their `WHERE` if they introduce no parameters of their own:
 `EXPORT JSON FROM name = name(o) WHERE active(o)` in a loop over `o`.
 
 Now all of them are applied, as the [documentation](docs/paradigm/en/Static_view.md#empty)
-describes. When such a filter is not met, there is no data at all: neither the properties without
+describes. When such a condition is not met, there is no data at all: neither the properties without
 parameters and the properties of the passed objects nor the object groups of the form.
 
-What an upgrading application can notice: an export, a request to an external system or a report
-that had data comes out empty, with no error. `EXPORT` to JSON gives the document it gives when
-nothing is found (`{"lines":[]}`), the `JSON` operator gives `NULL`, a file of a flat format has no
-rows, a report is blank. It happens only where such a condition is not met; a condition that is
-never met, one on a property nobody sets, say, had no effect before and could stay unnoticed. The
-fix is to correct the condition or to remove it.
+What an upgrading application can notice: an export or a request to an external system that had data
+comes out empty, with no error. `EXPORT` to JSON gives the document it gives when nothing is found
+(`{"lines":[]}`), the `JSON` operator gives `NULL`, a file of a flat format has no rows,
+`PRINT ... MESSAGE` shows neither values nor rows. It happens only where such a condition is not met; a condition that is never met, one on a property nobody sets,
+say, had no effect before and could stay unnoticed. The fix is to correct the condition or to remove it.
 
 A `MATERIALIZED` property whose value the `JSON` operator builds from such a form keeps the values
 stored before the upgrade until it is

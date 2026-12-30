@@ -1,0 +1,3 @@
+OperatorFiltersNotCondition:15:54 object 'i' is not a filter
+OperatorFiltersNotCondition:16:99 parameter 'typo' is not declared earlier
+OperatorFiltersNotCondition:17:89

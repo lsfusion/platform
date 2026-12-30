@@ -1,0 +1,17 @@
+MODULE OperatorFiltersNotCondition;
+
+REQUIRE System;
+
+// FILTERS of an operator that opens a form take a condition on its objects : the object itself crashed the compiler with
+// a NullPointerException, and a new parameter, which has no value, was taken for the object of the form
+CLASS OperatorNotItem;
+operatorNotActive = DATA BOOLEAN (OperatorNotItem);
+
+FORM operatorNotItems
+    OBJECTS i = OperatorNotItem
+    PROPERTIES(i) operatorNotActive
+;
+
+operatorNotObject () { SHOW operatorNotItems FILTERS i; }
+operatorNotParameter () { EXPORT operatorNotItems FILTERS operatorNotActive(i), operatorNotActive(typo); }
+operatorNotTyped () { EXPORT operatorNotItems FILTERS operatorNotActive(OperatorNotItem typo); }

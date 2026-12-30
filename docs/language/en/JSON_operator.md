@@ -99,7 +99,7 @@ When building JSON from a form, the `OBJECTS` block fixes form objects to given 
 
 - `filterExpr1, ..., filterExprP`
 
-    A list of [expressions](Expression.md) used as extra filters added to the form before the build.
+    A list of [expressions](Expression.md) used as extra filters added to the form before the build. Each expression has to use at least one object of the form. If a parameter of the calling context has the same name as an object of the form, the name means the parameter.
 
 - `topExpr`
 

@@ -784,6 +784,8 @@ public class ScriptingFormEntity {
                     LM.getErrLog().emitFixedActionError(LM.getParser(), property.propertyDraw.getSID(), "filter");
             } else if (property.propertyExpr.getLP() == null) // a bare object
                 LM.getErrLog().emitObjectFilterError(LM.getParser(), property.mapping.single());
+            if (property.propertyDraw != null ? property.propertyDraw.getStaticActionOrProperty().mapping.isEmpty() : property.mapping.isEmpty())
+                LM.getErrLog().emitFixedFilterWithoutObjectsError(LM.getParser(), null);
         }
     }
 

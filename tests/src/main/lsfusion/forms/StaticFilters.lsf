@@ -2,10 +2,10 @@ MODULE StaticFilters;
 
 REQUIRE TestUtils, Utils;
 
-// a filter that takes no object of the form's hierarchy - one without parameters, or one only on passed objects, whose
-// groups a structured view leaves out of the hierarchy - is a filter of the empty group, the root: where it is not met,
+// a filter only on passed objects, whose groups a structured view leaves out of the hierarchy, is a filter of the empty
+// group, the root, and so is the WHERE of EXPORT FROM and JSON FROM without parameters of their own: where it is not met,
 // neither the properties of the root nor the groups under it have any data. EXPORT and JSON skipped such a filter and gave
-// out what it is to hide, without a word; so did PRINT with one without parameters
+// out what it is to hide, without a word
 
 CLASS SflOrder;
 CLASS SflLine;
@@ -16,6 +16,7 @@ sflNote 'Note' = DATA LOCAL STRING[20] ();
 sflTitle 'Title' () = 'title';
 sflComment 'Comment' = DATA LOCAL STRING[20] (SflOrder);
 sflAllowed = DATA LOCAL BOOLEAN ();
+sflOpen (INTEGER p) = sflAllowed() AND p = 1;
 
 sflOrderByName (STRING[20] name) = GROUP MAX SflOrder o IF sflName(o) = name;
 
@@ -44,6 +45,7 @@ FORM sflSecondOrderLines 'The lines of the second order only'
 ;
 
 FORM sflNotedOrders 'A note and the orders'
+    OBJECTS p = INTEGER
     PROPERTIES() note = sflNote
     OBJECTS o = SflOrder
     PROPERTIES(o) name = sflName
@@ -53,6 +55,7 @@ FORM sflNotedOrders 'A note and the orders'
 GROUP sflBox;
 
 FORM sflKeptNotes 'Notes written without a value too'
+    OBJECTS p = INTEGER
     PROPERTIES() note = sflNote EXTNULL, title = sflTitle
     PROPERTIES() boxed = sflNote EXTNULL IN sflBox
     OBJECTS o = SflOrder
@@ -128,37 +131,37 @@ testSflNestedGroup 'a filter on a passed object hides the groups under it' () {
     assertEquals((GROUP SUM 1 IF sflSecondOrder(SflOrder o)), 1, 'JSON of all the orders at once does not apply the form\'s own filter');
 }
 
-testSflWithoutParameters 'EXPORT and JSON apply a filter without parameters' () {
+testSflRootProperties 'EXPORT and JSON apply a filter on a passed object to the properties of the root' () {
     sflSeed();
 
-    EXPORT sflNotedOrders FILTERS sflAllowed() JSON TO sflFile;
-    sflAssertExported(r'{"o":[]}', 'a form with a filter without parameters that is not met');
-    assertNull(JSON(sflNotedOrders FILTERS sflAllowed()), 'JSON gives a form with a filter without parameters that is not met');
-    EXPORT sflNotedOrders FILTERS sflAllowed() XML TO sflFile;
-    sflAssertHidden('the export to XML of a form with a filter without parameters that is not met');
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) JSON TO sflFile;
+    sflAssertExported(r'{"o":[]}', 'a form with a filter on a passed object that is not met');
+    assertNull(JSON(sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p)), 'JSON gives a form with a filter on a passed object that is not met');
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) XML TO sflFile;
+    sflAssertHidden('the export to XML of a form with a filter on a passed object that is not met');
 
     sflAllowed() <- TRUE;
-    EXPORT sflNotedOrders FILTERS sflAllowed() JSON TO sflFile;
-    sflAssertExported(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}', 'a form with a filter without parameters that is met');
-    assertEquals(STRING(JSON(sflNotedOrders FILTERS sflAllowed())), STRING(JSON(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}')),
-                 'JSON does not give a form with a filter without parameters that is met');
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) JSON TO sflFile;
+    sflAssertExported(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}', 'a form with a filter on a passed object that is met');
+    assertEquals(STRING(JSON(sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p))), STRING(JSON(r'{"note":"a note","o":[{"name":"first"},{"name":"second"}]}')),
+                 'JSON does not give a form with a filter on a passed object that is met');
 }
 
 testSflExtNull 'EXPORT leaves out the properties of a root the filter hides, those with EXTNULL too' () {
     sflSeed();
     sflNote() <- NULL;
 
-    EXPORT sflKeptNotes FILTERS sflAllowed() JSON TO sflFile;
-    sflAssertExported(r'{"o":[]}', 'a form with EXTNULL and a filter without parameters that is not met');
-    EXPORT sflKeptNotes FILTERS sflAllowed() XML TO sflFile;
+    EXPORT sflKeptNotes OBJECTS p = 1 FILTERS sflOpen(p) JSON TO sflFile;
+    sflAssertExported(r'{"o":[]}', 'a form with EXTNULL and a filter on a passed object that is not met');
+    EXPORT sflKeptNotes OBJECTS p = 1 FILTERS sflOpen(p) XML TO sflFile;
     resultString() <- NULL;
     fileToString(sflFile());
-    assertNotNull(resultString(), 'the export to XML of a form with EXTNULL and a filter without parameters that is not met gives no file');
-    assertFalse(resultString() LIKE '%<note%' OR resultString() LIKE '%<sflBox%', 'a form with EXTNULL and a filter without parameters that is not met is exported to XML as ' + resultString());
+    assertNotNull(resultString(), 'the export to XML of a form with EXTNULL and a filter on a passed object that is not met gives no file');
+    assertFalse(resultString() LIKE '%<note%' OR resultString() LIKE '%<sflBox%', 'a form with EXTNULL and a filter on a passed object that is not met is exported to XML as ' + resultString());
 
     sflAllowed() <- TRUE;
-    EXPORT sflKeptNotes FILTERS sflAllowed() JSON TO sflFile;
-    sflAssertExported(r'{"note":null,"title":"title","sflBox":{"boxed":null},"o":[{"name":"first","comment":null},{"name":"second","comment":null}]}', 'a form with EXTNULL and a filter without parameters that is met');
+    EXPORT sflKeptNotes OBJECTS p = 1 FILTERS sflOpen(p) JSON TO sflFile;
+    sflAssertExported(r'{"note":null,"title":"title","sflBox":{"boxed":null},"o":[{"name":"first","comment":null},{"name":"second","comment":null}]}', 'a form with EXTNULL and a filter on a passed object that is met');
 }
 
 // what a file of a flat format holds, read back: the number of its rows and their values, one file after another
@@ -177,28 +180,28 @@ sflKeep (STRING[10] format) {
 sflAssertFlatFormats (STRING expected) {
     sflHeld(STRING[10] format) <- NULL;
 
-    EXPORT sflNotedOrders FILTERS sflAllowed() CSV HEADER TO o = sflFile;
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) CSV HEADER TO o = sflFile;
     IMPORT CSV HEADER FROM sflFile() TO sflRead = name;
     sflKeep('CSV');
     EXPORT CSV HEADER FROM note = sflNote() WHERE sflAllowed() TO sflFile;
     IMPORT CSV HEADER FROM sflFile() TO sflRead = note;
     sflKeep('CSV');
 
-    EXPORT sflNotedOrders FILTERS sflAllowed() XLSX HEADER TO o = sflFile;
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) XLSX HEADER TO o = sflFile;
     IMPORT XLS HEADER FROM sflFile() TO sflRead = name;
     sflKeep('XLSX');
     EXPORT XLSX HEADER FROM note = sflNote() WHERE sflAllowed() TO sflFile;
     IMPORT XLS HEADER FROM sflFile() TO sflRead = note;
     sflKeep('XLSX');
 
-    EXPORT sflNotedOrders FILTERS sflAllowed() DBF TO o = sflFile;
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) DBF TO o = sflFile;
     IMPORT DBF FROM sflFile() TO sflRead = name;
     sflKeep('DBF');
     EXPORT DBF FROM note = sflNote() WHERE sflAllowed() TO sflFile;
     IMPORT DBF FROM sflFile() TO sflRead = note;
     sflKeep('DBF');
 
-    EXPORT sflNotedOrders FILTERS sflAllowed() TABLE TO o = sflFile;
+    EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) TABLE TO o = sflFile;
     IMPORT TABLE FROM sflFile() TO sflRead = name;
     sflKeep('TABLE');
     EXPORT TABLE FROM note = sflNote() WHERE sflAllowed() TO sflFile;
@@ -209,7 +212,7 @@ sflAssertFlatFormats (STRING expected) {
                  CONCAT ' ', 'expected', expected, 'in the files of each format, there is', (GROUP CONCAT sflHeld(STRING[10] format) + ' in ' + format, ', ' ORDER format));
 }
 
-testSflFlatFormats 'the flat formats apply a filter without parameters' () {
+testSflFlatFormats 'the flat formats apply a filter on a passed object' () {
     sflSeed();
     sflAssertFlatFormats('0; 0');
     sflAllowed() <- TRUE;
@@ -222,6 +225,10 @@ testSflProperties 'EXPORT FROM and JSON FROM without parameters of their own app
     EXPORT JSON FROM note = sflNote() WHERE sflAllowed() TO sflFile;
     sflAssertExported(r'{}', 'a WHERE without parameters that is not met');
     assertNull((JSON FROM note = sflNote() WHERE sflAllowed()), 'JSON FROM gives a WHERE without parameters that is not met');
+    sflAllowed() <- TRUE;
+    EXPORT JSON FROM note = sflNote() WHERE sflAllowed() TO sflFile;
+    sflAssertExported(r'{"note":"a note"}', 'a WHERE without parameters that is met');
+    assertEquals(STRING((JSON FROM note = sflNote() WHERE sflAllowed())), STRING(JSON(r'{"note":"a note"}')), 'JSON FROM does not give a WHERE without parameters that is met');
 
     FOR sflName(SflOrder o) = 'first' DO {
         EXPORT JSON FROM name = sflName(o) WHERE sflName(o) = 'second' TO sflFile;
@@ -239,38 +246,31 @@ sflReadPrinted (STRING what) {
     sflFile() <- NULL;
 }
 
-testSflPrint 'PRINT applies a filter without parameters and one on a passed object' () {
+testSflPrint 'PRINT applies a filter on a passed object' () {
     sflSeed();
 
-    PRINT sflNotedOrders FILTERS sflAllowed() HTML TO sflFile;
-    sflAssertHidden('the report in HTML with a filter without parameters that is not met');
-    PRINT sflNotedOrders FILTERS sflAllowed() XLSX TO sflFile;
-    sflReadPrinted('the report in Excel with a filter without parameters that is not met');
-    assertFalse(sflPrinted('a note') OR sflPrinted('first') OR sflPrinted('second'), 'printed to Excel with a filter without parameters that is not met');
-    PRINT sflNotedOrders FILTERS sflAllowed() MESSAGE;
-
+    PRINT sflOrderLines OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'second' HTML TO sflFile;
+    sflAssertHidden('the report in HTML on a passed order the filter does not let through');
     PRINT sflOrderLines OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'second' XLSX TO sflFile;
     sflReadPrinted('the report in Excel on a passed order the filter does not let through');
     assertFalse(sflPrinted('first') OR sflPrinted('ink') OR sflPrinted('pen'), 'printed to Excel a passed order the filter does not let through');
 
+    PRINT sflOrderLines OBJECTS o = sflOrderByName('first') FILTERS sflName(o) = 'first' XLSX TO sflFile;
+    sflReadPrinted('the report in Excel on a passed order the filter lets through');
+    assertTrue(sflPrinted('first') AND sflPrinted('ink') AND sflPrinted('pen'), 'not printed to Excel a passed order the filter lets through');
+
+    // the message has no row of the root where the filter is not met
+    PRINT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) MESSAGE;
     sflAllowed() <- TRUE;
-    PRINT sflNotedOrders FILTERS sflAllowed() XLSX TO sflFile;
-    sflReadPrinted('the report in Excel with a filter without parameters that is met');
-    assertTrue(sflPrinted('a note') AND sflPrinted('first') AND sflPrinted('second'), 'not printed to Excel with a filter without parameters that is met');
-    PRINT sflNotedOrders FILTERS sflAllowed() MESSAGE;
+    PRINT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) MESSAGE;
 }
 
-testSflPrintColumns 'PRINT filters a property in columns by their group and by a filter without parameters' () {
+testSflPrintColumns 'PRINT filters a property in columns by their group' () {
     sflSeed();
 
-    PRINT sflNoteByOrders FILTERS sflAllowed(), sflName(c) = 'first' XLSX TO sflFile;
-    sflReadPrinted('the report with columns and a filter without parameters that is not met');
-    assertFalse(sflPrinted('a note') OR sflPrinted('first') OR sflPrinted('second'), 'printed in columns with a filter without parameters that is not met');
-
-    sflAllowed() <- TRUE;
-    PRINT sflNoteByOrders FILTERS sflAllowed(), sflName(c) = 'first' XLSX TO sflFile;
-    sflReadPrinted('the report with columns and a filter without parameters that is met');
-    assertTrue(sflPrinted('a note') AND sflPrinted('first'), 'not printed in columns with a filter without parameters that is met');
+    PRINT sflNoteByOrders FILTERS sflName(c) = 'first' XLSX TO sflFile;
+    sflReadPrinted('the report with columns and a filter of their group');
+    assertTrue(sflPrinted('a note') AND sflPrinted('first'), 'not printed in columns with a filter of their group');
     assertNull(sflPrinted('second'), 'printed a column the filter of its group does not let through');
 }
 
@@ -318,26 +318,25 @@ testSflExportLocal 'FILTERS of EXPORT see a local of the outer session' () {
     sflAllowed() <- TRUE;
 
     NEWSESSION NESTED LOCAL {
-        EXPORT sflNotedOrders FILTERS sflAllowed() JSON TO sflFile;
+        EXPORT sflNotedOrders OBJECTS p = 1 FILTERS sflOpen(p) JSON TO sflFile;
     }
     sflAssertExported(r'{"note":"a note","o":[]}', 'a form with a filter by a local that is met');
 }
 
-// a report without rows is empty with the filter met as well
-FORM sflNotedNumber 'A note and a number'
-    PROPERTIES() note = sflNote
+sflRowName (INTEGER i) = 'row ' + i;
+
+FORM sflNumber 'A number'
     OBJECTS i = INTEGER
-    PROPERTIES(i) VALUE
+    PROPERTIES(i) name = sflRowName
     FILTERS iterate(i, 1, 1)
 ;
 
 testSflPrintLocal 'FILTERS of PRINT see a local of the outer session' () {
-    sflNote() <- 'a note';
     sflAllowed() <- TRUE;
 
     NEWSESSION NESTED LOCAL {
-        PRINT sflNotedNumber FILTERS sflAllowed() XLSX TO sflFile;
+        PRINT sflNumber FILTERS sflOpen(i) XLSX TO sflFile;
     }
     sflReadPrinted('the report in Excel with a filter by a local that is met');
-    assertNotNull(sflPrinted('a note'), 'not printed to Excel with a filter by a local that is met');
+    assertNotNull(sflPrinted('row 1'), 'not printed to Excel with a filter by a local that is met');
 }
