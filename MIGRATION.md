@@ -710,6 +710,11 @@ from `$2` now gets the second value there; it has to take the first one from `$1
 bound by name are not affected, and neither is the code passed in the query string, in an
 `application/x-www-form-urlencoded` body or as the whole body. There is no setting to go back.
 
+### A resource is found by its exact absolute path
+
+A resource named by an absolute path, in `readResource`, `INTERNAL CLIENT`, `$R{}`, an image or a report, is found
+only by its exact path: one with `/../`, `/./`, `//` or `\` in it finds nothing, on a disk as in a jar.
+
 ### A messenger webhook call is taken only with the secret of its address
 
 The `Telegram`, `Viber` and `Whatsapp` modules now give the messenger a secret with the delivery

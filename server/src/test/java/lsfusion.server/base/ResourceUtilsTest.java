@@ -36,6 +36,13 @@ public class ResourceUtilsTest {
         assertNull(ResourceUtils.findResourcePath("system/Utils.[lsf", true, true, null));
     }
 
+    // a file on a disk is opened by any of these (by the last one on Windows), a file in a jar by none
+    @Test
+    public void anAbsolutePathIsExact() {
+        for (String path : new String[]{"/system/../system/Utils.lsf", "/system/./Utils.lsf", "/system//Utils.lsf", "/system/Utils.lsf/", "/system\\Utils.lsf"})
+            assertNull(path, ResourceUtils.findResourcePath(path, true, true, null));
+    }
+
     @Test
     public void aFolderIsNoResource() {
         for (String folder : new String[]{"/system", "/org/junit"}) { // on a disk, in a jar

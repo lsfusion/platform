@@ -304,10 +304,12 @@ public class ResourceUtils {
 
     public static String findResourcePath(String fileName, boolean nullIfNotExists, boolean multipleUsages, String optimisticFolder) {
         if(fileName.startsWith("/")) {
-            //absolute path
-            URL resource = ResourceUtils.getResource(fileName);
-            if(resource != null && !isFolder(resource))
-                return fileName;
+            //absolute path, as it is written in the project : with .. it would lead out of a folder, and with . or // to a file that is already in the cache
+            if(fileName.equals(FilenameUtils.normalizeNoEndSeparator(fileName, true))) {
+                URL resource = ResourceUtils.getResource(fileName);
+                if(resource != null && !isFolder(resource))
+                    return fileName;
+            }
         } else {
             // we can't use optimistic folder, since it will break the classpath precedence
 //            if(optimisticFolder != null) {
