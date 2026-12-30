@@ -29,6 +29,25 @@ psiSeedViews () {
     }
 }
 
+psiHiddenHead = DATA LOCAL BOOLEAN (PsiItem);
+psiHiddenRows = DATA LOCAL BOOLEAN (PsiItem);
+
+// the views of an item stand under it. SHOWIF by the item is read in the first row, and hides for the whole report
+FORM psiHeadedViews 'Views'
+    OBJECTS i = PsiItem
+    PROPERTIES item 'Item' = psiName(i) SHOWIF NOT psiHiddenHead(i)
+    OBJECTS v = PsiView
+    PROPERTIES view 'View' = psiView(v) SHOWIF NOT psiHiddenRows(i), full 'Full' = psiName(i) + ' ' + psiView(v) SHOWIF NOT psiHiddenRows(i)
+    FILTERS psiName(i), psiViewItem(v) = i
+    ORDERS item, view
+;
+
+// ... each item has one
+psiSeedHeadedViews () {
+    psiSeedViews();
+    psiViewItem(PsiView v) <- (GROUP MAX PsiItem i IF psiName(i) = 'ball') WHERE psiView(v) = 'side';
+}
+
 // each item has columns of its own. SHOWIF of a column was read in the first row alone, so what the first item has no column
 // for was hidden for all of them
 FORM psiOwnViews 'Own views'
@@ -53,4 +72,51 @@ testPsiOwnColumns 'A column the first row does not have is exported by its own S
     PRINT psiOwnViews XLSX TO psiFile;
     readExcel(psiFile());
     assertEquals(psiRow(2), '0 cube | 1 cube', 'the second item is exported with nothing shown in columns as ' + psiRow(2));
+}
+
+// the views under their items with two properties more, and with none of them
+FORM psiNotedViews 'Views'
+    OBJECTS i = PsiItem
+    PROPERTIES item 'Item' = psiName(i), note 'Note' = psiName(i) SHOWIF NOT psiHidden()
+    OBJECTS v = PsiView
+    PROPERTIES view 'View' = psiView(v), full 'Full' = psiName(i) + ' ' + psiView(v) SHOWIF NOT psiHidden()
+    FILTERS psiName(i), psiViewItem(v) = i
+    ORDERS item, view
+;
+FORM psiPlainViews 'Views'
+    OBJECTS i = PsiItem
+    PROPERTIES item 'Item' = psiName(i)
+    OBJECTS v = PsiView
+    PROPERTIES view 'View' = psiView(v)
+    FILTERS psiName(i), psiViewItem(v) = i
+    ORDERS item, view
+;
+
+testPsiLeftOut 'A report is laid out as if the form had no property hidden in all its rows' () {
+    psiSeedHeadedViews();
+    LOCAL plain = TEXT ();
+    PRINT psiPlainViews HTML TO psiFile; // the texts, the widths, the heights of the rows
+    fileToString(psiFile());
+    plain() <- resultString();
+    assertTrue(plain() LIKE '%ball%side%cube%front%', 'the views are not printed: ' + plain());
+
+    psiHidden() <- TRUE;
+    PRINT psiNotedViews HTML TO psiFile;
+    fileToString(psiFile());
+    assertEquals(resultString(), plain(), 'the views are printed as ' + resultString() + ', and without the hidden properties as ' + plain());
+
+    // ... a group with nothing shown in it takes no place, with its caption
+    psiHiddenHead(PsiItem i) <- TRUE WHERE psiName(i);
+    PRINT psiHeadedViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertEquals(psiRow(1), '0 side | 1 ball side', 'the first view is exported with nothing shown over it as ' + psiRow(1));
+    assertEquals(psiRow(2), '0 front | 1 cube front', 'the second view is exported with nothing shown over it as ' + psiRow(2));
+
+    // ... nor does a row
+    psiHiddenHead(PsiItem i) <- NULL;
+    psiHiddenRows(PsiItem i) <- TRUE WHERE psiName(i);
+    PRINT psiHeadedViews XLSX TO psiFile;
+    readExcel(psiFile());
+    assertEquals(psiRow(0), '0 Item | 1 ball', 'the first item is exported with nothing shown under it as ' + psiRow(0));
+    assertEquals(psiRow(1), '0 Item | 1 cube', 'the second item is exported with nothing shown under it as ' + psiRow(1));
 }

@@ -1,6 +1,7 @@
 package lsfusion.server.logics.form.stat.print.design;
 
 import lsfusion.base.BaseUtils;
+import lsfusion.base.col.SetFact;
 import lsfusion.base.col.interfaces.immutable.ImList;
 import lsfusion.base.col.interfaces.immutable.ImMap;
 import lsfusion.base.col.interfaces.immutable.ImOrderMap;
@@ -21,6 +22,7 @@ import lsfusion.server.logics.form.struct.object.GroupObjectEntity;
 import lsfusion.server.logics.form.struct.object.ObjectEntity;
 import lsfusion.server.logics.form.struct.property.PropertyDrawEntity;
 import lsfusion.server.logics.form.struct.property.PropertyReaderEntity;
+import lsfusion.server.physics.admin.Settings;
 import lsfusion.server.physics.admin.log.ServerLoggers;
 import net.sf.jasperreports.engine.*;
 import net.sf.jasperreports.engine.design.*;
@@ -153,7 +155,7 @@ public class ReportDesignGenerator {
     }
 
     private ImList<ReportDrawField> getReportDrawFields(GroupObjectEntity group, StaticDataGenerator.Hierarchy hierarchy) {
-        return formInterface.getUserOrder(group, hierarchy.getProperties(group)).mapListValues((PropertyDrawEntity prop) -> {
+        return formInterface.getUserOrder(group, hierarchy.getProperties(group)).filterOrder(this::isShown).mapListValues((PropertyDrawEntity prop) -> {
             ReportDrawField reportField = formView.get(prop).getReportDrawField(charWidth, getPropGroupColumnsCount(prop), propData != null ? propData.types.get(prop) : prop.getReaderType());
 
             Integer widthUser = formInterface.getUserWidth(prop);
@@ -166,6 +168,16 @@ public class ReportDesignGenerator {
 
             return reportField;
         }).filterList(reportField -> reportField.scale > 0); // a property in COLUMNS with no column in the data : ReportGenerator would remove the texts of its fields only, not its constant caption or its band
+    }
+
+    // not hidden by SHOWIF in all the rows and columns : ReportGenerator hides after the layout, and the texts of the fields only
+    private boolean isShown(PropertyDrawEntity property) {
+        PropertyReaderEntity showIf = property.getShowIfProp();
+        if(showIf == null || propData == null || !Settings.get().isUseShowIfInReports())
+            return true;
+
+        ImMap<ImMap<ObjectEntity, Object>, Object> values = propData.data.get(showIf);
+        return values.isEmpty() || !SetFact.onlyNulls(values.valueIt());
     }
 
     private static ImList<ReportDrawField> setupColumnGroups(ImList<ReportDrawField> fields) {
