@@ -36,6 +36,16 @@ FORM uiGridPictures 'Pictures'
     PROPERTIES(i) READONLY uiGridPicture FOOTER IMAGEFILE(FILE('a footer'))
 ;
 
+// a file as the image of a property, which an action changes to a file of another kind
+uiGridFile 'File' = DATA LOCAL FILE ();
+uiGridFileNote 'Note' = DATA LOCAL STRING[20] ();
+uiGridFileToPicture 'To a picture' () { uiGridFile() <- file(RAWFILE(TEXTFILE('<svg xmlns="http://www.w3.org/2000/svg"/>')), 'svg'); }
+
+FORM uiGridFileImage 'File image'
+    PROPERTIES() uiGridFileNote IMAGE uiGridFile(), uiGridFileToPicture
+    EVENTS ON INIT { uiGridFile() <- file(RAWFILE(TEXTFILE('<p>a page</p>')), 'html'); }
+;
+
 // a column of images whose footers are of other types - a text file, a string, a link to an image, a logical -, and a
 // column of logicals with a string footer, which the grid draws as values of their own types
 uiGridPhoto 'Photo' = DATA IMAGEFILE (UiGridItem);
@@ -153,6 +163,7 @@ NAVIGATOR {
         NEW uiGridSelection;
         NEW uiGridPaste;
         NEW uiGridPictures;
+        NEW uiGridFileImage;
         NEW uiGridFooters;
         NEW uiGridPatterns;
         NEW uiGridPatternChanged;

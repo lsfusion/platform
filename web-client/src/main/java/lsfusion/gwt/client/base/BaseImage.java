@@ -70,9 +70,8 @@ public interface BaseImage extends Serializable {
     }
 
     default boolean updateImageSrc(Element element) {
-        boolean useIcon = element.getTagName().equalsIgnoreCase("i");
-        boolean needIcon = useIcon();
-        if(useIcon != needIcon)
+        boolean useIcon = useIcon();
+        if(!element.getTagName().equalsIgnoreCase(useIcon ? "i" : getTag()))
             return false;
 
         if (useIcon)

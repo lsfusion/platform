@@ -89,6 +89,18 @@ public class UiGridIT extends UiTest {
         close(form);
     }
 
+    // a file as an image is drawn by what it is: a page in a frame, a picture as an image. A picture that came after a page
+    // was put into the page's frame
+    @Test
+    public void aFileImageIsDrawnByItsExtension() {
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridFileImage");
+        assertThat(form.locator("iframe.wrap-text-img")).hasCount(1);
+        action(form, "uiGridFileToPicture").click();
+        assertThat(form.locator("img.wrap-text-img")).hasCount(1);
+        assertThat(form.locator("iframe.wrap-text-img")).hasCount(0);
+        close(form);
+    }
+
     // a footer of another type than its column's is drawn as a value of its own type, as its element too: under a column
     // of images a text file as a file's icon, a string as a text, a link to an image as the image, a logical as a checked
     // box, and under a column of logicals a string as a text, not in the column's input. The grid drew such a footer with
