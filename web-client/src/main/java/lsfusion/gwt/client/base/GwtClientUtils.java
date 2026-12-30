@@ -2706,6 +2706,7 @@ public class GwtClientUtils {
     }-*/;
 
     public static native void setMask(Element element, JavaScriptObject options)/*-{
+        options.importDataAttributes = false; // a class from data may set the element's attributes
         $wnd.$(element).inputmask(options);
     }-*/;
 

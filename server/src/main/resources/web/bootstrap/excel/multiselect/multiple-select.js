@@ -4741,7 +4741,7 @@
     this.each(function (i, el) {
       var $this = $$e(el);
       var data = $this.data('multipleSelect');
-      var options = $$e.extend({}, $this.data(), _typeof(option) === 'object' && option);
+      var options = $$e.extend({}, _typeof(option) === 'object' && option); // !!! PATCHED. no options by data attributes, a class from data may set them
       if (!data) {
         data = new MultipleSelect($this, options);
         $this.data('multipleSelect', data);

@@ -92,9 +92,8 @@
         if (typeof options !== 'object' || options === null)
             options = {};
 
-        //allow setting options with data attributes
-        //data-api options will be overwritten with custom javascript options
-        options = $.extend(this.element.data(), options);
+        // PATCHED: no options by data attributes, a class from data may set them
+        options = $.extend({}, options);
 
         //html template for the picker UI
         if (typeof options.template !== 'string' && !(options.template instanceof $))

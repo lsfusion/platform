@@ -5406,7 +5406,7 @@ S2.define('select2/options',[
   }
 
   Options.prototype.fromElement = function ($e) {
-    var excludedData = ['select2'];
+    var excludedData = ['select2', 'ajax']; // !!! PATCHED. ajax: a class from data may set the attributes
 
     if (this.options.multiple == null) {
       this.options.multiple = $e.prop('multiple');

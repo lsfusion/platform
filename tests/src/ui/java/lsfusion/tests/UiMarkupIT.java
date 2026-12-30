@@ -188,6 +188,55 @@ public class UiMarkupIT extends UiTest {
         assertLeadsTo(" Java\tScript:void((window.opener||window.parent).uiMarkupRan=1)", "about:blank", "about:blank");
     }
 
+    // a library takes none of its options from the attributes a class sets: a date picker no template
+    @Test
+    public void anAttributeOfAClassGivesADatePickerNoTemplate() throws Exception {
+        Locator form = openClassed("uiMarkupLibraries");
+        form.locator("[lsfusion-container='PROPERTY(day)'] input[data-template]").click();
+        assertThat(page.locator(".daterangepicker:visible")).hasCount(1);
+        assertNoScriptRan();
+        press("Escape");
+    }
+
+    // ... an input mask no function
+    @Test
+    public void anAttributeOfAClassGivesAMaskNoFunction() throws Exception {
+        Locator form = openClassed("uiMarkupLibraries");
+        form.locator("[lsfusion-container='PROPERTY(masked)'] input[data-inputmask-onbeforemask]").click();
+        page.waitForFunction("() => !!document.activeElement.inputmask");
+        assertNoScriptRan();
+        press("Escape");
+    }
+
+    // ... a dropdown list no address of its options
+    @Test
+    public void anAttributeOfAClassGivesAListNoAddress() {
+        assertEquals("the address", null, listOption("data-ajax--url", "uiMarkupOptions", "select2", "list.options.get('ajax')"));
+    }
+
+    // ... and one of the excel theme no placeholder
+    @Test
+    public void anAttributeOfAClassGivesAListNoPlaceholderInExcel() throws Exception {
+        inExcel(() -> assertEquals("the placeholder", "", listOption("data-placeholder", "<script>uiMarkupRan++</script>", "multipleSelect", "list.options.placeholder")));
+    }
+
+    // an option of the library's list made of a select with an attribute set as a class sets it
+    private Object listOption(String attribute, String value, String library, String option) {
+        return page.evaluate("([attribute, value, library]) => { const select = document.body.appendChild(document.createElement('select')); " +
+                "setAttributeOrStyle(select, attribute, value); " +
+                "try { const list = $(select)[library]({}).data(library); return " + option + " ?? null; } finally { $(select)[library]('destroy').remove(); } }",
+                List.of(attribute, value, library));
+    }
+
+    private Locator openClassed(String form) {
+        page.evaluate("() => { window.uiMarkupRan = 0; }"); // the scripts of the classes count themselves
+        return open("UiMarkup.uiMarkup", "UiMarkup." + form);
+    }
+
+    private void assertNoScriptRan() {
+        assertEquals("the scripts of the class that ran", 0, page.evaluate("() => window.uiMarkupRan"));
+    }
+
     private void assertLeadsTo(String value, String address, String opened) throws Exception {
         exec("UiMarkup.uiMarkupSetAddress", value);
         Locator form = open("UiMarkup.uiMarkup", "UiMarkup.uiMarkupAddresses");
