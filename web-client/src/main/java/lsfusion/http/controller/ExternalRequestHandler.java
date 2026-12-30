@@ -104,7 +104,7 @@ public abstract class ExternalRequestHandler extends LogicsRequestHandler implem
     }
 
     // copy of ExternalHTTPServer.sendResponse
-    protected void sendResponse(HttpServletResponse response, HttpServletRequest request, ExternalUtils.ExternalResponse responseHttpEntity) throws IOException {
+    public static void sendResponse(HttpServletResponse response, HttpServletRequest request, ExternalUtils.ExternalResponse responseHttpEntity) throws IOException {
         if(responseHttpEntity instanceof ExternalUtils.ResultExternalResponse)
             sendResponse(response, (ExternalUtils.ResultExternalResponse) responseHttpEntity);
         else if(responseHttpEntity instanceof ExternalUtils.RedirectExternalResponse) {
@@ -118,7 +118,7 @@ public abstract class ExternalRequestHandler extends LogicsRequestHandler implem
 
     private static final List<String> REDIRECT_PARAMS = BaseUtils.addList(GwtSharedUtils.NOTIFICATION_PARAM, ExternalUtils.PARAMS);
 
-    protected void sendResponse(HttpServletResponse response, ExternalUtils.ResultExternalResponse responseHttpEntity) throws IOException {
+    protected static void sendResponse(HttpServletResponse response, ExternalUtils.ResultExternalResponse responseHttpEntity) throws IOException {
         HttpEntity responseEntity = responseHttpEntity.response;
         String contentType = responseEntity.getContentType();
         String contentDisposition = responseHttpEntity.contentDisposition;
