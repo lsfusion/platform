@@ -30,6 +30,7 @@ The `(ISTRING path, ...)` actions run on the server by default. The `isClient = 
 | `fileToString[FILE, STRING]` → `resultString[]`           | read a `FILE` as a string                                                    |
 | `linkToString[LINK]` / `richTextToString[RICHTEXT]`       | cast a link / rich-text value to `STRING`                                    |
 | `readResource[STRING, BOOLEAN]` → `resource[]`            | read a resource from the classpath                                           |
+| `getWebFile[STRING]`                                      | return a file of the folder _web_ of the resources by its path there; declared `@@noauth`: the web client calls it for an address `file/<path>` of a page |
 | `readResourcePaths[STRING, BOOLEAN]` → `resourcePaths`    | list resources matching a pattern                                            |
 | `readProperties[RAWFILE]` → `properties[STRING]`          | parse a `.properties` file into a lookup property                            |
 | `encode[…, STRING]` / `decode[STRING, STRING]`            | encode binary data into a `STRING` and decode it back into a `RAWFILE`; the second argument is the encoding format (`base64`, `hex`, `escape`); PG `encode($1,$2)` / `decode($1,$2)` |

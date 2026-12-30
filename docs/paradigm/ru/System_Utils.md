@@ -30,6 +30,7 @@ title: 'Utils'
 | `fileToString[FILE, STRING]` → `resultString[]`           | прочитать `FILE` как строку                                                |
 | `linkToString[LINK]` / `richTextToString[RICHTEXT]`       | приведение ссылочного / форматированного текста к `STRING`                 |
 | `readResource[STRING, BOOLEAN]` → `resource[]`            | прочитать ресурс из classpath                                              |
+| `getWebFile[STRING]`                                      | вернуть файл из папки _web_ ресурсов по пути внутри неё; объявлено `@@noauth`: веб-клиент вызывает его для адреса `file/<путь>` на странице |
 | `readResourcePaths[STRING, BOOLEAN]` → `resourcePaths`    | список ресурсов, попадающих под шаблон                                     |
 | `readProperties[RAWFILE]` → `properties[STRING]`          | разобрать `.properties`-файл в свойство-словарь                            |
 | `encode[…, STRING]` / `decode[STRING, STRING]`            | кодирование двоичных данных в `STRING` и обратно в `RAWFILE`; второй аргумент — способ кодирования (`base64`, `hex`, `escape`); PG `encode($1,$2)` / `decode($1,$2)` |

@@ -389,7 +389,7 @@ public class WrittenFilesTest {
 
         Response response = new Response();
         // through the request firewall every request to the web server passes
-        new DownloadFileRequestHandler().handleRequest(new StrictHttpFirewall().getFirewalledRequest(request("/" + path, pathInfo, parameters, null, null)), response.proxy());
+        new DownloadFileRequestHandler(null).handleRequest(new StrictHttpFirewall().getFirewalledRequest(request("/" + path, pathInfo, parameters, null, null)), response.proxy());
         return response;
     }
 

@@ -1,0 +1,28 @@
+MODULE UiWebFile;
+
+REQUIRE SystemEvents;
+
+// a picture of the folder web, resources/web/ui/star.png, which UiWebFileIT looks for where its address, file/ui/star.png, is
+// written: in a React component (UiWebFile.js), in the HTML of a value and, by its name alone, in a stylesheet that is loaded
+// by its own address
+uiWfName 'Name' () = 'star';
+uiWfHtml 'HTML' () = HTML('<img src="file/ui/star.png">');
+
+FORM uiWfForm 'Web files'
+    PROPERTIES() READONLY uiWfName, uiWfHtml
+;
+
+DESIGN uiWfForm {
+    NEW uiWfBoard FIRST { custom = 'UiWebFileBoard'; MOVE PROPERTY(uiWfName()); }
+}
+
+NAVIGATOR {
+    NEW FOLDER uiWebFile 'UI web file' WINDOW toolbar {
+        NEW uiWfForm;
+    }
+}
+
+onWebClientInit() + {
+    onWebClientInit('UiWebFile.js') <- 1;
+    onWebClientInit('file/ui/star.css') <- 1;
+}

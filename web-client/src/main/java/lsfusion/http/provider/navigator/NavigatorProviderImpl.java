@@ -134,7 +134,7 @@ public class NavigatorProviderImpl implements NavigatorProvider, DisposableBean 
         return false;
     }
 
-    // required for correct Jasper report generation
+    // of the page opened last : required for correct Jasper report generation and for the files of the application
     private RemoteLogicsInterface remoteLogics;
 
     @Override

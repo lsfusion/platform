@@ -612,7 +612,7 @@ const htmlFormatAttributes = new Set(('href src role title dir lang align valign
     + 'cx cy r rx ry x y x1 y1 x2 y2 points transform opacity').split(' '));
 const loadsFile = /(url|src|image|set|cross-fade)\(|\\/i; // a name written by escapes included
 const htmlFormat = {
-    ownFolders: ['static/', 'file/static/', 'file/dev/', 'file/temp/'],
+    ownFolders: ['static/', 'file/'],
     tags: { [xhtmlNamespace]: htmlFormatTags, [svgNamespace]: svgFormatTags },
     keepsClass: Boolean,
     // the parts of a shorthand with var() have no values of their own

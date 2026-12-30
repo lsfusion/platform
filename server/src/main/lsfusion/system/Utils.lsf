@@ -91,6 +91,9 @@ getResource(STRING path) {
     headersTo('Content-Disposition') <- 'inline';
 }
 
+// a file of the folder web by its path there, which a page shows by the address file/<path>
+getWebFile(STRING path) { getResource('/web/' + path); } @@noauth;
+
 resourcePaths = DATA LOCAL STRING (STRING);
 readResourcePaths (STRING pattern, BOOLEAN fullPaths)  INTERNAL  'lsfusion.server.physics.dev.integration.external.to.file.ReadResourcePathsAction';
 readResourcePaths (STRING pattern) { readResourcePaths(pattern, NULL); }

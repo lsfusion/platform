@@ -41,7 +41,7 @@ public class ReadResourceAction extends InternalAction {
                 path = resourcePath;
             } else {
                 Result<String> fullPath = new Result<>();
-                rawFileData = ResourceUtils.findResourceAsFileData(resourcePath, true, true, fullPath, null);
+                rawFileData = resourcePath != null ? ResourceUtils.findResourceAsFileData(resourcePath, true, true, fullPath, null) : null;
                 extension = BaseUtils.getFileExtension(fullPath.result);
                 path = fullPath.result;
             }

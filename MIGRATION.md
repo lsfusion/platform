@@ -419,7 +419,7 @@ captions, tooltips and messages only what shows and formats, and draws it inside
 What an upgrading application can notice: scripts, event attributes (`onclick`), frames, input
 fields and buttons, the `id` and `name` attributes and styles that load a file are gone from such
 markup, and so is an image from the application's own server that is not a file of the application
-(`static/...`, `file/static/...`).
+(`static/...`, `file/...`).
 What is drawn is clipped by its element, also where `valueOverflowHorz` or `valueOverflowVert` is
 `visible`, and an `absolute` or a `fixed` position in it counts from that element.
 A caption is clipped by its label or its button, with `captionEllipsis = FALSE` too.
@@ -714,6 +714,27 @@ bound by name are not affected, and neither is the code passed in the query stri
 
 A resource named by an absolute path, in `readResource`, `INTERNAL CLIENT`, `$R{}`, an image or a report, is found
 only by its exact path: one with `/../`, `/./`, `//` or `\` in it finds nothing, on a disk as in a jar.
+
+### `/file/<path>` gives the files of the folder `web`
+
+An address `/file/<path>` outside the web server's own stores (`/file/static/`, `/file/temp/`,
+`/file/dev/`) gives the file `web/<path>` of the resources of the application, and is answered `404` when
+there is none. In 6.x it was redirected to the action `Utils.getResource`, which gave any resource of the
+application. The action itself is still there.
+
+What an upgrading application can notice: a link of its own to such an address. The path is now counted from
+the folder `web` and is written in full: `/file/web/icons/star.png`, as well as `/file/star.png` that found this
+file by its name, becomes `/file/icons/star.png`. A resource of another folder has to be moved into `web`, or
+needs an address of another kind - see
+[Images and other files](docs/language/en/Client_JavaScript_modules.md#files). The addresses the platform makes
+are not affected.
+
+A file of `web/static`, `web/temp` or `web/dev` has no such address: `/file/static/`, `/file/temp/` and
+`/file/dev/` are the web server's own. To have one, it has to be moved to another folder of `web`.
+
+Any file of `web` can be read by its path, whether `onWebClientInit` registers it or not and whatever `enableAPI`
+is: by its address for whom the web client shows its pages to, and by a call of the action `Utils.getWebFile`
+without signing in. A file only some may see has to be moved out of the folder. There is no setting to go back.
 
 ### A messenger webhook call is taken only with the secret of its address
 

@@ -40,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,7 +120,7 @@ public class ExternalApiDisabledIT {
             HttpResponse<String> anonymous = post("Authentication.getAuthToken", "");
             Assert.assertEquals(anonymous.body(), 401, anonymous.statusCode());
             // actions that are not opened to the API, for the same user : one of the test logics, one with @@nopolicy, which
-            // opens nothing alone, and the one a link /file/<name> outside the web server's own files is sent to
+            // opens nothing alone, and the one that gives any resource
             for (String action : new String[]{"HttpRegistration.hrNotOpened", "HttpRoleSettings.hrsNoPolicy", "Utils.getResource&p=HttpRegistration.lsf"}) {
                 HttpResponse<String> closed = post(action, "", "Authorization", "Bearer " + token);
                 Assert.assertTrue(action + ": " + closed.statusCode() + " " + closed.body(), closed.statusCode() == 403 && closed.body().contains("Api is disabled"));
@@ -127,6 +128,33 @@ public class ExternalApiDisabledIT {
         } finally {
             noauth("HttpRegistration.hrDisable", "");
         }
+    }
+
+    // what the web client asks for a page's address file/<path> : a file of the folder web, and nothing outside of it
+    @Test
+    public void onlyAFileOfTheFolderWebIsGiven() throws Exception {
+        String file = "react/react.production.min.js", session = "&session=eadWebFile";
+        for (String path : new String[]{"", "react/missing.js", "react.production.min.js", "HttpRegistration.lsf", "../integration/HttpRegistration.lsf", "./ui/star.css", "ui//star.css",
+                "ui", "react"}) { // folders, on a disk and in a jar
+            HttpResponse<String> given = webFile(file + session);
+            Assert.assertEquals(given.body(), 200, given.statusCode());
+            Assert.assertTrue(given.body(), given.body().contains("React"));
+            Assert.assertEquals(Collections.singletonList("public, max-age=86400"), given.headers().allValues("Cache-Control"));
+            Assert.assertEquals(Collections.singletonList("inline"), given.headers().allValues("Content-Disposition"));
+
+            // nor the file of the call before in the same session
+            for (String refusedPath : new String[]{path, path + session}) {
+                HttpResponse<String> refused = webFile(refusedPath);
+                Assert.assertEquals(refusedPath, 200, refused.statusCode());
+                Assert.assertEquals(refusedPath, "", refused.body());
+            }
+        }
+        webFile(file + session + "_close");
+        Assert.assertTrue(webFile("ui/star.css").body().contains("star.png")); // in a folder, not in a jar
+    }
+
+    private static HttpResponse<String> webFile(String path) throws Exception {
+        return post("Utils.getWebFile&path=" + path, "");
     }
 
     // the web client logs a user of an OAuth provider in by the server's authenticateUser : the first login of such a user

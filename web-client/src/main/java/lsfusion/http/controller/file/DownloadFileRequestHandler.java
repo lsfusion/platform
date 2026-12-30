@@ -3,8 +3,14 @@ package lsfusion.http.controller.file;
 import com.google.common.io.ByteStreams;
 import lsfusion.base.BaseUtils;
 import lsfusion.gwt.server.FileUtils;
-import lsfusion.http.controller.MainController;
+import lsfusion.http.authentication.LSFAuthenticationToken;
+import lsfusion.http.controller.ExternalRequestHandler;
+import lsfusion.http.controller.RequestUtils;
+import lsfusion.http.provider.navigator.NavigatorProvider;
+import lsfusion.interop.logics.remote.RemoteLogicsInterface;
+import lsfusion.interop.session.ExternalRequest;
 import lsfusion.interop.session.ExternalUtils;
+import lsfusion.interop.session.ResultExternalResponse;
 import org.apache.hc.core5.http.ContentType;
 import org.springframework.web.HttpRequestHandler;
 
@@ -16,7 +22,11 @@ import java.nio.charset.Charset;
 
 public class DownloadFileRequestHandler implements HttpRequestHandler {
 
-    public DownloadFileRequestHandler() {}
+    public DownloadFileRequestHandler(NavigatorProvider navigatorProvider) {
+        this.navigatorProvider = navigatorProvider;
+    }
+
+    private final NavigatorProvider navigatorProvider;
 
     // a type a browser opens as a page that may run script: HTML, XHTML, SVG, any XML (a browser drops the spaces around a type)
     private static boolean isPage(String mimeType) {
@@ -42,8 +52,7 @@ public class DownloadFileRequestHandler implements HttpRequestHandler {
             staticFile = true;
             storeSubdir = FileUtils.DEV_PATH;
         } else {
-            response.setStatus(HttpServletResponse.SC_MOVED_PERMANENTLY);
-            response.setHeader("Location", MainController.getDirectUrl("/exec?action=getResource&p=" + pathInfo.replaceFirst("/", ""), request));
+            sendWebFile(request, response, pathInfo.substring(1));
             return;
         }
         String fileName = pathInfo.substring(prefix.length());
@@ -114,6 +123,24 @@ public class DownloadFileRequestHandler implements HttpRequestHandler {
             response.setHeader("Cache-Control", "no-store"); // not cached as the files are (urlrewrite.xml): a file may be saved under this URL later
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
         }
+    }
+
+    // a file of the application, by its path in the folder web : an action gives it, as the settings of the web client are given
+    private void sendWebFile(HttpServletRequest request, HttpServletResponse response, String path) throws IOException {
+        RemoteLogicsInterface remoteLogics = navigatorProvider.getRemoteLogics();
+        if(remoteLogics == null) { // no page has been opened in the session
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        ExternalRequest externalRequest = new ExternalRequest(new ExternalRequest.Param[]{ExternalRequest.getSystemParam(path)}); // the path alone, without the address's own parameters
+        ResultExternalResponse result = (ResultExternalResponse) remoteLogics.exec(LSFAuthenticationToken.getAppServerToken(), RequestUtils.getConnectionInfo(request), "Utils.getWebFile[STRING]", externalRequest);
+        if(result.results[0].fileName == null) { // no file
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        ExternalRequestHandler.sendResponse(response, request, ExternalUtils.getExternalResponse(result, null, value -> value));
     }
 
     /**
