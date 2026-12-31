@@ -10,6 +10,8 @@ import lsfusion.gwt.client.form.property.cell.view.RenderContext;
 import lsfusion.gwt.client.form.property.cell.view.RendererType;
 import lsfusion.gwt.client.form.property.cell.view.UpdateContext;
 
+import java.util.Objects;
+
 // actually extends TextBasedCellRenderer for optimization purposes, when there are no images
 public class ActionCellRenderer extends CellRenderer {
 
@@ -68,7 +70,10 @@ public class ActionCellRenderer extends CellRenderer {
         return hasImage(updateContext) && property.isLoadingReplaceImage();
     }
     @Override
-    protected BaseImage getExtraValue(UpdateContext updateContext) {
+    protected Object getExtraValue(UpdateContext updateContext) {
+        return new ExtraValue(getImage(updateContext), updateContext.getCaption());
+    }
+    private BaseImage getImage(UpdateContext updateContext) {
         if(hasImage(updateContext)) {
             if(updateContext.isLoading() && property.isLoadingReplaceImage())
                 return StaticImage.LOADING_IMAGE_PATH;
@@ -84,8 +89,11 @@ public class ActionCellRenderer extends CellRenderer {
 
     @Override
     public boolean updateContent(Element element, PValue value, Object extraValue, UpdateContext updateContext) {
-        if(extraValue != null)
-            BaseImage.updateImage((BaseImage) extraValue, element);
+        BaseImage image = ((ExtraValue) extraValue).image;
+        if(image != null)
+            BaseImage.updateImage(image, element);
+        if(!updateContext.globalCaptionIsDrawn())
+            BaseImage.updateText(element, ((ExtraValue) extraValue).caption);
 
 //        boolean enabled = !updateContext.isPropertyReadOnly() && getActionValue(value);
 //        element.setPropertyBoolean("disabled", !enabled);
@@ -100,5 +108,27 @@ public class ActionCellRenderer extends CellRenderer {
 
     private boolean getActionValue(PValue value) {
         return PValue.getBooleanValue(value);
+    }
+
+    private static class ExtraValue {
+        public final BaseImage image;
+        public final String caption;
+
+        public ExtraValue(BaseImage image, String caption) {
+            this.image = image;
+            this.caption = caption;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof ExtraValue
+                    && GwtClientUtils.nullEquals(image, ((ExtraValue) o).image)
+                    && GwtClientUtils.nullEquals(caption, ((ExtraValue) o).caption);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(image, caption);
+        }
     }
 }

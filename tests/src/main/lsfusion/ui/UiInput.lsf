@@ -128,9 +128,26 @@ FORM uiInputDialog 'Input dialog'
         uiInputNumber ON CHANGE uiInputColor()
 ;
 
+// actions whose button has a caption that changes, and which draw something else in its place: an input, a form
+uiInputSuffix 'Suffix' = DATA LOCAL STRING[20] ();
+uiInputSetSuffix 'Set suffix' () { uiInputSuffix() <- 'two'; }
+uiInputAskSuffix 'Ask' () { INPUT s = STRING[20] DO uiInputSuffix() <- s; }
+
+FORM uiInputEmbedded 'Embedded'
+    PROPERTIES() embeddedSuffix = uiInputSuffix
+;
+uiInputShowEmbedded 'Show' () { SHOW uiInputEmbedded EMBEDDED; }
+
+FORM uiInputCaption 'Input caption'
+    PROPERTIES() uiInputSetSuffix NOWAIT
+    PROPERTIES() uiInputAskSuffix HEADER 'Ask ' + (OVERRIDE uiInputSuffix(), 'none'),
+                 uiInputShowEmbedded HEADER 'Show ' + (OVERRIDE uiInputSuffix(), 'none')
+;
+
 NAVIGATOR {
     NEW FOLDER uiInput 'UI input' WINDOW toolbar {
         NEW uiInputDialog;
+        NEW uiInputCaption;
     }
 }
 

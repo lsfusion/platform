@@ -412,7 +412,7 @@ public abstract class CellRenderer {
 
         boolean cleared = false;
         PValue value = updateContext.getValue();
-        Object extraValue = getExtraValue(updateContext); // in action we also use isLoading and getImage
+        Object extraValue = getExtraValue(updateContext); // in action we also use isLoading, getImage and getCaption
         if(isNew || !equalsDynamicState(renderedState, value, extraValue, MainFrame.colorTheme)) {
             // there might be stack overflow, if this is done after renderDynamicContent, and this is a custom cell render, which calls changeProperty in its update method
             // setting value earlier breaks the recursion

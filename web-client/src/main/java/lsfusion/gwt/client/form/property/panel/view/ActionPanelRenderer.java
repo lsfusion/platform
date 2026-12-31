@@ -1,6 +1,5 @@
 package lsfusion.gwt.client.form.property.panel.view;
 
-import lsfusion.gwt.client.base.BaseImage;
 import lsfusion.gwt.client.base.view.SizedWidget;
 import lsfusion.gwt.client.form.controller.GFormController;
 import lsfusion.gwt.client.form.design.view.ComponentViewWidget;
@@ -27,15 +26,10 @@ public class ActionPanelRenderer extends PanelRenderer {
         return sizedView.view;
     }
 
-    // hack, assert that render element is rendered with ActionCellRenderer
+    // the caption is inside the element, so what renders the element draws it (ActionCellRenderer), as it does the image
     @Override
     protected void setLabelText(String text) {
-        BaseImage.updateText(value.getRenderElement(), text);
-    }
-
-    @Override
-    public void stopEditing() { // after editing someone should restore the text (because caption is rendered inside the element)
-        updateCaption();
+        value.setCaption(text);
     }
 
     @Override

@@ -120,7 +120,7 @@ public abstract class PanelRenderer {
         }
     }
 
-    public void updateCaption() {
+    private void updateCaption() {
         setLabelText(property.getPanelCaption(caption, changeKey, changeMouse));
     }
 
@@ -192,6 +192,7 @@ public abstract class PanelRenderer {
     public void stopEditing() {
         if (getTooltipWidget() == value && tippy != null) {
             GwtClientUtils.enableTippy(tippy);
+            TooltipManager.updateContent(tippy, tooltipHelper, tooltip); // a change while editing has left it with no content
         }
     }
 

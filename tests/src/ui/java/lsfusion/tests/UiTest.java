@@ -603,10 +603,18 @@ public abstract class UiTest {
         page.waitForCondition(() -> held.stream().anyMatch(route -> carries(route.request().postData(), action)));
         List<Route> released = new ArrayList<>(); // taken out first: a request held while one is answered joins held
         held.removeIf(route -> carries(route.request().postData(), action) && released.add(route));
-        for (Route route : released) {
-            String body = route.request().postData();
-            page.waitForResponse(response -> body.equals(response.request().postData()), route::resume);
-        }
+        released.forEach(this::resumeAndWait);
+    }
+
+    // ... only the first of the held requests, the ones after it not sent to the server yet as it answers
+    protected void releaseFirst() {
+        page.waitForCondition(() -> !held.isEmpty());
+        resumeAndWait(held.remove(0));
+    }
+
+    private void resumeAndWait(Route route) {
+        String body = route.request().postData();
+        page.waitForResponse(response -> body.equals(response.request().postData()), route::resume);
     }
 
     protected List<String> consoleErrors() {

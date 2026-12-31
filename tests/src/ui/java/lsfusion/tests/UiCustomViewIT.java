@@ -1029,6 +1029,23 @@ public class UiCustomViewIT extends UiTest {
         close(form);
     }
 
+    // an action on the panel is drawn by its CUSTOM alone - the form writes no caption into what it draws -, whose button
+    // runs the action; one whose CUSTOM is found nowhere says so in its place, and the form works
+    @Test
+    public void anActionOnThePanelIsDrawnByItsCustom() throws Exception {
+        Locator form = open(FOLDER, "UiCustomView.uiCustomViewActions");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(classicAdd)']")).hasText("classic");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(reactAdd)']")).hasText("react");
+        assertThat(form.locator("[lsfusion-container='PROPERTY(unknownAdd)']"))
+                .hasText("lsFusion: 'uiCustomViewUnknown' is not a registered component");
+        Locator buttons = form.locator(".ui-custom-action");
+        buttons.nth(0).click();
+        assertThat(value(form, "uiCustomViewCount")).hasText("1");
+        buttons.nth(1).click();
+        assertThat(value(form, "uiCustomViewCount")).hasText("2");
+        close(form);
+    }
+
     // the focus that comes to the table of a group's classic CUSTOM goes on to the element its render names, whatever
     // the render draws it comes to - a button beside that element as well, as it always did (a React CUSTOM's button
     // keeps it: reactCustomGroupScrollsWithTheKeys)

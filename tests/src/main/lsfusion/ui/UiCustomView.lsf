@@ -347,6 +347,17 @@ FORM uiCustomViewUnknownCells 'Cells of a wrong name'
     ORDERS uiCustomViewName(i)
 ;
 
+// an action on the panel whose CUSTOM draws a button of its own, which runs the action: a classic render function
+// (UiCustomViewAction) and a React component (UiCustomViewReactAction); and one whose CUSTOM is found nowhere
+uiCustomViewAdd 'Add' () { uiCustomViewCount() <- uiCustomViewCount() (+) 1; }
+
+FORM uiCustomViewActions 'Actions'
+    PROPERTIES() READONLY uiCustomViewCount
+    PROPERTIES() classicAdd = uiCustomViewAdd CUSTOM 'UiCustomViewAction',
+                 reactAdd = uiCustomViewAdd CUSTOM 'UiCustomViewReactAction',
+                 unknownAdd = uiCustomViewAdd CUSTOM 'uiCustomViewUnknown'
+;
+
 // a CUSTOM that draws a field, which gives what is typed in it as the focus leaves it, and an action whose key takes it
 // from there: of a property, in the grid and on the panel (UiCustomViewCellDraft), and of a group, a classic render
 // function (UiCustomViewClassicDraft) and a React component (UiCustomViewReactDraft)
@@ -475,6 +486,7 @@ NAVIGATOR {
         NEW uiCustomViewClassicFocus;
         NEW uiCustomViewBrokenGroup;
         NEW uiCustomViewUnknownCells;
+        NEW uiCustomViewActions;
         NEW uiCustomViewCellDraft;
         NEW uiCustomViewClassicDraft;
         NEW uiCustomViewReactDraft;

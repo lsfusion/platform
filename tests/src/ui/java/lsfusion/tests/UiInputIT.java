@@ -28,6 +28,43 @@ public class UiInputIT extends UiTest {
         close(form);
     }
 
+    // the button an input was open in place of is drawn again after it: with its caption as the input is canceled, with
+    // the one the answer has changed as it is given
+    @Test
+    public void theButtonIsBackAfterItsInput() throws Exception {
+        Locator form = open("UiInput.uiInput", "UiInput.uiInputCaption");
+        Locator ask = form.locator("[lsfusion-container='PROPERTY(uiInputAskSuffix())']"), input = ask.locator("input");
+        assertThat(ask).hasText("Ask none");
+        ask.click();
+        input.press("Escape");
+        assertThat(input).hasCount(0);
+        assertThat(ask).hasText("Ask none");
+        ask.click();
+        input.fill("one");
+        input.press("Enter");
+        assertThat(ask).hasText("Ask one");
+        close(form);
+    }
+
+    // the caption of a button changed by an earlier request while a form is open in place of it: the button has it once
+    // the form is closed
+    @Test
+    public void theCaptionChangesWhileAFormIsInPlaceOfTheButton() throws Exception {
+        Locator form = open("UiInput.uiInput", "UiInput.uiInputCaption");
+        Locator show = form.locator("[lsfusion-container='PROPERTY(uiInputShowEmbedded())']");
+        assertThat(show).hasText("Show none");
+        hold("ExecuteEventAction"); // the form is in place of the button at once, the answers come after it
+        action(form, "uiInputSetSuffix").click();
+        show.click();
+        assertThat(show).not().hasText("Show none");
+        releaseFirst(); // alone: with a request after it on the server, the changes of the form come with that one's answer
+        release();
+        assertThat(show.locator("[lsfusion-container='PROPERTY(embeddedSuffix)']").first()).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(show).hasText("Show two");
+        close(form);
+    }
+
     // ... and so does the object picked in a dialog whose form, customized by a code, was made again while it was open:
     // it was asked of the new form by an object of the old one, a copy with objects of its own, and the pick failed
     @Test

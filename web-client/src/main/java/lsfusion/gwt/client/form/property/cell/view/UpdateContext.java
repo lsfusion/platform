@@ -44,6 +44,9 @@ public interface UpdateContext {
 
     default AppBaseImage getImage() { return null; }
 
+    // the text of an action drawn inside it, as its image is
+    default String getCaption() { return null; }
+
     boolean isSelectedRow();
     default boolean isSelectedLink() { return isSelectedRow(); }
 

@@ -126,6 +126,17 @@ public class ActionOrPropertyPanelValue extends ActionOrPropertyValue implements
         return super.isLoading() || forceLoading;
     }
 
+    private String caption;
+
+    public void setCaption(String caption) { // the update that follows draws it
+        this.caption = caption;
+    }
+
+    @Override
+    public String getCaption() {
+        return caption;
+    }
+
     private boolean forceSetFocus;
     @Override
     public Object forceSetFocus() {

@@ -313,6 +313,22 @@ window.UiCustomViewClassicFocus = function () {
     };
 };
 
+// the CUSTOM of the actions of uiCustomViewActions: a button of its own, whose press runs the action - of a classic
+// render function by the platform, as in any cell, of a React component by its own call
+window.UiCustomViewAction = function () {
+    return {
+        render: function (element) {
+            const button = document.createElement('button');
+            button.className = 'ui-custom-action';
+            button.textContent = 'classic';
+            element.append(button);
+        },
+        update: function () { }
+    };
+};
+lsfusion.custom.register('UiCustomViewReactAction', ({controller}) =>
+    React.createElement('button', {className: 'ui-custom-action', onClick: () => controller.exec()}, 'react'), 'reactView');
+
 // the custom cell renderer of uiCustomViewCellDraft: a field, given to the form as the focus leaves it
 window.UiCustomViewCellDraft = function () {
     return {
