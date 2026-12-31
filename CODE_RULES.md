@@ -171,8 +171,9 @@ plain where it is called, hardly counts.
   a check repeated in sibling paths moves up to where they meet; a question asked in several places is one predicate —
   a boolean twin of a throwing check calls the check (as `canEvaluate` calls `checkAPIAccess`).
 - A method is extracted for a name — a whole unit, an index computation, a predicate, the part of a general method that
-  does one feature's work —, not to move a few lines out of their only caller; a helper that only forwards arguments or
-  lambdas is inlined, unless it is a kind's name (C1) or the main case's form of a call (X5).
+  does one feature's work —, not to move a few lines out of their only caller, unless sibling classes name that step
+  too (C3); a helper that only forwards arguments or lambdas is inlined, unless it is a kind's name (C1) or the main
+  case's form of a call (X5).
 - A value used twice is computed once, into a local (`Version version = getVersion();`). A lambda does not write out of
   itself, through a `Result` or an array, where its return value, or a plain loop in its place, would do.
 
@@ -464,9 +465,11 @@ kind (`GFormController`, `GPlatformPropertyController`, `GPlatformTableControlle
 Mechanisms of one family — orders and filters, the grid and the tree, every kind of React custom view, a navigator
 entity and a form entity — have the same structure, parts, names and public interface for the capabilities they share,
 even where one of them needs less today; an asymmetry is where the platform's own model differs (a panel has no user
-filters). A hook added for one kind is added for every kind with that capability. Two descriptions of one element for
-different readers — the form's state and a React view's projection — may differ in shape, each difference with its
-reason (T2), but a fact both give has one name and one rule, and one method writes it where they can share one. A rule
+filters). A hook added for one kind is added for every kind with that capability. A step that siblings name as a method
+is that method in each of them that takes the step, even with a single caller, unless their base holds it (C1). Two
+descriptions of one element for different readers — the form's state and a React view's projection — may differ in
+shape, each difference with its reason (T2), but a fact both give has one name and one rule, and one method writes it
+where they can share one. A rule
 both the server and the client apply, each to its own model — two code bases that share no class for it — is a pair of
 methods with the same name, one on each side; a decision that takes state only the server has, the server sends (W1).
 
@@ -477,7 +480,8 @@ rows became a part too (`RowsPart` beside `OrdersPart` and `FiltersPart`). `4841
 whether React keeps anything of a property became a method of its own with the name of its twin in the server's
 `FormView`. `05d2fd727a` — `changeType`, the kind of value a change takes where it is not the property's own, was given
 by the form's state alone; one method (`emitChangeFacts`) writes it for the state, a React view's entry and a cell
-component.
+component. `InputActionValueList.singleInterface()` has one caller, and a first version of a fix inlined it there; it
+stayed, as `InputContextAction`, `InputFilterEntity` and `InputOrderEntity` have it too.
 
 ### C4. One vocabulary, the platform's: few names, preferably short
 
