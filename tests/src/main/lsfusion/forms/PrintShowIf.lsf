@@ -133,7 +133,7 @@ testPsiLeftOut 'A report is laid out as if the form had no property hidden in al
     assertEquals(excelRow(1), '0 Item | 1 cube', 'the second item is exported with nothing shown under it as ' + excelRow(1));
 }
 
-// printed by PrintShowIf_psiItemViews.jrxml, where the views are in a subreport of the item. The report lost its subreports as soon as
+// printed by PrintShowIf_psiItemViews.jrxml, where the views are in a subreport of the item, under the note. The report lost its subreports as soon as
 // anything was cut out of it: their element has no width, as in the automatic design, and was taken for one the cut had left with none
 FORM psiItemViews 'Views of items'
     OBJECTS i = PsiItem
@@ -148,7 +148,18 @@ testPsiSubreport 'A template with a hidden property is exported with its subrepo
     psiSeedViews();
     psiHidden() <- TRUE;
     PRINT psiItemViews XLSX TO psiFile;
-    assertExcel(psiFile(), '0 ball / 0 cube / 0 front / 0 side');
+    assertExcel(psiFile(), '0 ball / 0 cube / 1 front / 1 side');
+}
+
+psiReadPageText INTERNAL 'lsfusion.tests.ReadPdfPageTextAction' (PDFFILE);
+
+// ... what is left was stretched to the width of the page, and the subreport, as wide as before, was moved with it off the page
+testPsiSubreportPlace 'A template with a hidden property is printed with its subreport on the page' () {
+    psiSeedViews();
+    psiHidden() <- TRUE;
+    PRINT psiItemViews PDF TO psiFile;
+    psiReadPageText(PDFFILE(psiFile()));
+    assertTrue(resultString() LIKE '%ball%cube%front%side%' AND NOT resultString() LIKE '%note%', 'the page is printed as ' + resultString());
 }
 
 // printed by PrintShowIf_psiPages.jrxml, each item on a page of its own. A page break is as wide as the page whatever width it is

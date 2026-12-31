@@ -399,7 +399,8 @@ public class ReportGenerator {
                 if (!elementsToHide.isEmpty()) {
                     int rightmostX = rightmostXCoord(elements);
                     cutSegments(elements, findCutSegments(elementsToHide));
-                    if (!ignorePagination) {
+                    // the report of a subreport is as wide as before the stretching, and moved by it could go off the page
+                    if (!ignorePagination && elements.stream().noneMatch(element -> element instanceof JRDesignSubreport && element.getX() > 0)) {
                         expandElements(elements, rightmostX);
                     }
                 }

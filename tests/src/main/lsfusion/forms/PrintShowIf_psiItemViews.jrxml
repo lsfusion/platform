@@ -19,7 +19,7 @@
 		</band>
 		<band height="50">
 			<subreport>
-				<reportElement x="0" y="0" width="0" height="50"/>
+				<reportElement x="100" y="0" width="0" height="50"/>
 				<parametersMapExpression><![CDATA[$P{v_params}]]></parametersMapExpression>
 				<dataSourceExpression><![CDATA[$P{v_source}]]></dataSourceExpression>
 				<subreportExpression><![CDATA[$P{v_report}]]></subreportExpression>
