@@ -1553,9 +1553,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         if(list instanceof InputActionValueList) {
             try(ExecContext execContext = contextSupplier.call()) {
                 ExecutionContext<?> context = execContext.getContext();
+                BaseLogicsModule lm = context.getBL().LM;
+                // the session may be the one of the form, with the values offered the last time
+                context.getSession().dropChanges((SessionDataProperty) lm.inputList.property);
+                context.getSession().dropChanges((SessionDataProperty) lm.displayInputList.property);
+
                 ((InputActionValueList<P>) list).execute(value, context);
 
-                BaseLogicsModule lm = context.getBL().LM;
                 ImOrderMap<ImMap<Integer, Object>, ImMap<Integer, Object>> asyncs = LP.readAll(new LP[]{lm.inputList, lm.displayInputList}, context.getEnv());
 
                 assert !asyncMode.isObjects();

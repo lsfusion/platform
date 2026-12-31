@@ -14,6 +14,7 @@ cvQuantity = DATA INTEGER (CvLot);
 cvKeepSession INTERNAL 'lsfusion.tests.KeepSessionAction' ();
 cvSessionClosed = DATA LOCAL BOOLEAN ();
 cvReadKeptSession INTERNAL 'lsfusion.tests.ReadKeptSessionAction' ();
+cvOffered = DATA LOCAL INTEGER ();
 
 FORM cvForm 'Change values'
     PROPERTIES() cvReadOnly = cvName READONLY, cvMessage = cvName ON CHANGE { MESSAGE 'changed'; },
@@ -31,6 +32,12 @@ FORM cvForm 'Change values'
                      INPUT s = STRING LIST {
                          inputList(1) <- 'first';
                          inputList(2) <- 'second';
+                     } DO cvName() <- s;
+                 },
+                 cvListedOffered = cvName ON CHANGE {
+                     INPUT s = STRING LIST {
+                         inputList(cvOffered()) <- s + STRING(cvOffered());
+                         displayInputList(cvOffered()) <- 'value ' + STRING(cvOffered());
                      } DO cvName() <- s;
                  }
 ;
@@ -84,6 +91,18 @@ testChangeValuesOfListByActionNotUsingText 'The action of an input\'s list may o
     SHOW cvForm NOWAIT {
         cvReadValues('cvListedAnyText', 'a', 'change');
         assertEquals(cvValues(), 'first\nsecond', 'the values made by an action that does not use the text were ' + cvValues());
+    };
+}
+
+// the action runs in the session of the form, as it reads a change made there: what it had offered before was offered again
+testChangeValuesOfListByActionInFormSession 'The values the action of an input\'s list offered before are not offered again' () {
+    SHOW cvForm NOWAIT {
+        cvOffered() <- 1;
+        cvReadValues('cvListedOffered', 'a', 'change');
+        assertEquals(cvValues(), 'value 1', 'the values first made in the session of the form were ' + cvValues());
+        cvOffered() <- 2;
+        cvReadValues('cvListedOffered', 'a', 'change');
+        assertEquals(cvValues(), 'value 2', 'the values then made in the session of the form were ' + cvValues());
     };
 }
 
