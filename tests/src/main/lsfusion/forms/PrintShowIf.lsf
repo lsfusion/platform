@@ -268,3 +268,22 @@ testPsiTemplate 'A template hides what it makes of hidden properties only, an im
     PRINT psiCards XLSX TO psiFile;
     assertExcel(psiFile(), '0 ball | 1 ball, ball | 2 1. ball | 3 [edit] | 4 hidden | 5 $F\{note\}');
 }
+
+// printed by PrintShowIf_psiStamped.jrxml: the note, a stamp and the views are in the background of the page, and in the rows the note is
+// over the place of the stamp. The report did not hide in the background, and failed to print a property in columns there
+FORM psiStamped 'Stamped'
+    OBJECTS i = PsiItem, v = PsiView
+    PROPERTIES name = psiName(i), note = 'note of ' + psiName(i) SHOWIF NOT psiHidden(), view = psiName(i) + ' ' + psiView(v) COLUMNS (v)
+    FILTERS psiName(i), psiView(v)
+    ORDERS psiView(v)
+;
+
+testPsiBackground 'A hidden property leaves the background of a page, and what is left there keeps its place' () {
+    psiSeed();
+    PRINT psiStamped XLSX TO psiFile;
+    assertExcel(psiFile(), '0 ball | 1 note of ball / 0 note of ball | 1 stamp | 2 ball front | 3 ball side');
+
+    psiHidden() <- TRUE;
+    PRINT psiStamped XLSX TO psiFile;
+    assertExcel(psiFile(), '0 ball / 1 stamp | 2 ball front | 3 ball side');
+}

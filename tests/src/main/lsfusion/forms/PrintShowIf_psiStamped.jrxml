@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="PrintShowIf_psiStamped" pageWidth="400" pageHeight="600" columnWidth="400" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+	<field name="name" class="java.lang.String"/>
+	<field name="note" class="java.lang.String"/>
+	<field name="note.showif" class="java.lang.Boolean"/>
+	<field name="view" class="java.lang.String"/>
+	<background>
+		<band height="600">
+			<textField>
+				<reportElement x="0" y="500" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{note}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="100" y="500" width="100" height="50"/>
+				<text><![CDATA[stamp]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="200" y="500" width="200" height="50"/>
+				<textFieldExpression><![CDATA[$F{view}]]></textFieldExpression>
+			</textField>
+		</band>
+	</background>
+	<detail>
+		<band height="50">
+			<textField>
+				<reportElement x="0" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{name}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="100" y="0" width="100" height="50"/>
+				<textFieldExpression><![CDATA[$F{note}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

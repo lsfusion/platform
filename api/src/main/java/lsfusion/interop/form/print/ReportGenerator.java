@@ -389,6 +389,8 @@ public class ReportGenerator {
         for (JRBand band : design.getAllBands()) {
             transformBand(design, band, ignorePagination, transformedStyleNames, subreportID);
         }
+        JRBand background = design.getBackground(); // is not among the bands
+        transformBand(design, background, ignorePagination, transformedStyleNames, subreportID);
         
         if (generationData.useShowIf) {
             Set<String> hidingFieldsNames = getHidingFieldsNames(design, subreportID);
@@ -403,6 +405,11 @@ public class ReportGenerator {
                     if (!ignorePagination && elements.stream().noneMatch(element -> element instanceof JRDesignSubreport && element.getX() > 0)) {
                         expandElements(elements, rightmostX);
                     }
+                }
+            }
+            if (background != null) { // what is left there keeps its place: it is not laid out by the columns of the bands
+                for (JRElement element : findElementsToHide(Arrays.asList(background.getElements()), hidingFieldsNames)) {
+                    getElementGroup((JRDesignElement) element).removeElement((JRDesignElement) element);
                 }
             }
         }
