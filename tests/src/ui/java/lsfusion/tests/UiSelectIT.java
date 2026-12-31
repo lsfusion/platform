@@ -1096,6 +1096,52 @@ public class UiSelectIT extends UiTest {
         close(form);
     }
 
+    // a click on an input of several values from another one, its list open, in the same row of a table and in another:
+    // its cell becomes the current one, its list opens and stays, and the focus is in it - what is typed is looked up there
+    @Test
+    public void fromOneInputToAnotherInATable() throws Exception {
+        String[] tasks = seedTasks();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectHtmlGrid");
+        Locator first = row(form, "number", tasks[0]), second = row(form, "number", tasks[1]);
+        Locator[] cells = {cell(first, "tagsHtmlInput"), cell(first, "tagsInput"), cell(second, "tagsHtmlInput"),
+                cell(second, "tagsInput"), cell(first, "tagsInput"), cell(first, "tagsHtmlInput")};
+        for (int i = 0; i < cells.length; i++) {
+            Locator search = cells[i].locator(".selectize-input input");
+            click(search);
+            assertThat(cells[i]).containsClass("focused-cell");
+            assertThat(lookedUp()).hasText(i == 2 || i == 3 ? new String[] {"red", "green", "blue"} : new String[] {"green", "blue"});
+            assertThat(search).isFocused();
+            page.keyboard().type("gr");
+            assertThat(search).hasValue("gr");
+            assertThat(lookedUp()).hasText(new String[] {"green"});
+        }
+        press("Escape");
+        close(form);
+    }
+
+    // a dialog opened when the server has already made another row the current one, the focus left in the old one: closed, it
+    // returns the focus to the current cell, not to the one it took it from, where the keys would change the old row
+    @Test
+    public void afterADialogTheFocusIsInTheCurrentRow() throws Exception {
+        String[] tasks = seedTasks();
+        Locator form = open("UiSelect.uiSelect", "UiSelect.uiSelectHtmlGrid");
+        Locator first = cell(row(form, "number", tasks[0]), "tagsInput"), second = cell(row(form, "number", tasks[1]), "tagsInput");
+        click(first.locator(".selectize-input input"));
+        page.keyboard().type("gr");
+        assertThat(lookedUp()).hasText(new String[] {"green"});
+        press("Enter"); // a change, for the form to ask before it closes
+        items(first, "green", "red");
+        press("Escape"); // the list
+        press("Control+End");
+        assertThat(second).containsClass("focused-cell");
+        press("Escape");
+        answerDialog("close the form without applying the changes", "No");
+        assertThat(second).containsClass("focused-cell");
+        assertThat(second.locator(".selectize-input input")).isFocused();
+        save(form);
+        close(form);
+    }
+
     // an element read-only: drawn so - the options marked, not disabled -, attempts to pick, drop and type changing
     // nothing on the server, of every element kind; disabled: its controls disabled. select2's drop-down list, read-only
     // or disabled, opens no list (it did, taking a pick the server did not)

@@ -251,7 +251,8 @@ FORM uiSelectHtmlGrid 'HTML grid'
                   phase 'Phase' = uiSelectTaskPhase SELECT 'dropdown',
                   statusHtmlValue 'Status, HTML, to the INPUT' = uiSelectTaskHtmlStatus SELECT 'button' ON CHANGE uiSelectChangeHtmlStatus(t),
                   tagsHtmlDropdown 'Tags, HTML, dropdown' = uiSelectTaskHtmlTags SELECT 'dropdown',
-                  tagsHtmlInput 'Tags, HTML, input' = uiSelectTaskHtmlTags SELECT 'input'
+                  tagsHtmlInput 'Tags, HTML, input' = uiSelectTaskHtmlTags SELECT 'input',
+                  tagsInput 'Tags, input' = uiSelectTaskTags SELECT 'input'
     FILTERS uiSelectTaskShown(t)
     ORDERS number
 ;

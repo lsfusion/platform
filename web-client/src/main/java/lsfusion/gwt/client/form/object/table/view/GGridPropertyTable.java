@@ -1276,7 +1276,9 @@ protected Double getUserFlex(int i) {
     public void focusedChanged(Element target) {
         super.focusedChanged(target);
 
-        checkFocusElement(null, target);
+        // the focus that comes to the table's box, or has a reason (the platform gives it), goes on to the current cell; what takes it by itself keeps it, as a control pressed before the table gets the press that makes its cell current
+        if(target == getTableDataFocusElement() || FocusUtils.getFocusReason(target) != null)
+            checkFocusElement(null, target);
     }
 
     private boolean checkFocusElement(FocusUtils.Reason reason, Element target) {
