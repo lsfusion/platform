@@ -1150,10 +1150,9 @@ public abstract class LogicsModule {
 
     public <T extends PropertyInterface, V extends PropertyInterface> LA<?> addDataInputAProp(DataClass valueClass, LP targetProp, boolean hasOldValue, Property<V> valueProperty,
                                                                                               ImOrderSet<T> orderInterfaces, InputListEntity<?, T, ?> contextList,
-                                                                                              InputFilterEntity<?, T> contextFilter, FormSessionScope contextScope,
+                                                                                              FormSessionScope contextScope,
                                                                                               ImList<InputContextAction<?, T>> contextActions, String customEditorFunction, boolean notNull) {
         InputContextSelector<T> contextSelector = null;
-        assert contextList != null || contextFilter == null;
         if(contextList == null) {
             if(valueProperty != null && Property.isDefaultWYSInput(valueClass) && !valueProperty.disableInputList && !valueProperty.isExplicitNull()) { // && // if string and not disabled
                 contextList = new InputPropertyListEntity<>(valueProperty, MapFact.EMPTYREV());
@@ -1171,8 +1170,6 @@ public abstract class LogicsModule {
                     }
                 };
             }
-        } else if(contextFilter != null) {
-            contextSelector = new InputActionContextSelector<>(contextFilter);
         }
 
         return addInputAProp(valueClass, targetProp, hasOldValue, null, orderInterfaces, contextList, contextScope, contextSelector, contextActions, customEditorFunction, notNull);

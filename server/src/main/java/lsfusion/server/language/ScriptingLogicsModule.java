@@ -96,7 +96,6 @@ import lsfusion.server.logics.form.interactive.action.screenshot.ScreenShotActio
 import lsfusion.server.logics.form.interactive.action.focus.ActivateAction;
 import lsfusion.server.logics.form.interactive.action.focus.IsActiveFormAction;
 import lsfusion.server.logics.form.interactive.action.input.InputContextAction;
-import lsfusion.server.logics.form.interactive.action.input.InputFilterEntity;
 import lsfusion.server.logics.form.interactive.action.input.InputListEntity;
 import lsfusion.server.logics.form.interactive.action.input.InputPropertyListEntity;
 import lsfusion.server.logics.form.interactive.action.lifecycle.CloseFormAction;
@@ -2489,51 +2488,6 @@ public class ScriptingLogicsModule extends LogicsModule {
         return requestValueClass;
     }
 
-    // similar to Context Filter Entity
-    private static class ILEWithParams {
-        public final ImOrderSet<Integer> usedParams;
-        public final ImOrderSet<PropertyInterface> orderInterfaces;
-        public final InputListEntity<?, PropertyInterface, ?> list;
-        public final InputFilterEntity<?, PropertyInterface> where;
-        public final ImList<InputContextAction<?, PropertyInterface>> contextActions;
-
-        public ILEWithParams(ImOrderSet<Integer> usedParams, ImOrderSet<PropertyInterface> orderInterfaces,
-                             InputListEntity<?, PropertyInterface, ?> list, InputFilterEntity<?, PropertyInterface> where, ImList<InputContextAction<?, PropertyInterface>> contextActions) {
-            this.usedParams = usedParams;
-            this.orderInterfaces = orderInterfaces;
-            assert usedParams.size() == orderInterfaces.size();
-            this.list = list;
-            this.where = where;
-            this.contextActions = contextActions;
-        }
-    }
-    private ScriptingLogicsModule.ILEWithParams getContextListEntity(int contextSize, ScriptingLogicsModule.LAPWithParams list, ScriptingLogicsModule.LPWithParams where,
-                                                                     List<String> actionImages, List<String> keyStrokes, List<List<QuickAccess>> quickAccesses, List<LAWithParams> actions) {
-//        if(list == null) // optimization
-//            return new ILEWithParams(SetFact.EMPTYORDER(), SetFact.EMPTYORDER(), null, null, ListFact.EMPTY());
-
-        List<LAPWithParams> props = new ArrayList<>();
-        if(list != null)
-            props.add(list);
-        if(where != null)
-            props.add(where);
-        props.addAll(actions);
-
-        // actually list / where and actions parameters are different (however it's not that important)
-        ImOrderSet<Integer> usedContextParams = SetFact.fromJavaOrderSet(getResultInterfaces(contextSize, mergeAllParams(props)));
-        ImOrderSet<PropertyInterface> orderInterfaces = genInterfaces(usedContextParams.size());
-        ImRevMap<Integer, PropertyInterface> usedInterfaces = usedContextParams.mapSet(orderInterfaces);
-
-        return new ScriptingLogicsModule.ILEWithParams(usedContextParams, orderInterfaces,
-                list != null ? getInputListEntity(contextSize, list, usedInterfaces) : null,
-                where != null ? getInputFilterEntity(contextSize, where, usedInterfaces) : null,
-                getInputContextActions(contextSize, actionImages, keyStrokes, quickAccesses, actions, usedInterfaces));
-    }
-
-    private InputFilterEntity<?, PropertyInterface> getInputFilterEntity(int contextSize, LPWithParams where, ImRevMap<Integer, PropertyInterface> usedInterfaces) {
-        return splitParams(where, contextSize, usedInterfaces, value -> 0, (property, mapValues, mapExternal) -> new InputFilterEntity<>(property, mapValues));
-    }
-
     private InputListEntity<?, PropertyInterface, ?> getInputListEntity(int contextSize, LAPWithParams list, ImRevMap<Integer, PropertyInterface> usedInterfaces) {
         return splitAPParams(list, contextSize, usedInterfaces, value -> value, (property, mapValues, mapExternal) -> InputListEntity.create(property, mapValues));
     }
@@ -2633,11 +2587,16 @@ public class ScriptingLogicsModule extends LogicsModule {
             if (oldValue != null && requestValueClass instanceof FileClass)
                 oldValue = null;
 
-            ILEWithParams contextEntity = getContextListEntity(oldContext.size(), listProp, whereProp, actionImages, keyStrokes, quickAccesses, actions);
-            usedParams = contextEntity.usedParams;
+            // the list may have several parameters, and a filter has only one, so the condition, which is read only with the list, becomes a part of the list, which is a property then, see checkInputWhere
+            if (whereProp != null)
+                listProp = addScriptedIfProp(asList((LPWithParams) listProp, whereProp));
+
+            CFEWithParams<?> contextEntities = getContextFilterAndListAndActionsEntities(oldContext.size(), SetFact.EMPTYORDER(),
+                    ListFact.EMPTY(), listProp, ListFact.EMPTY(), actionImages, keyStrokes, quickAccesses, actions);
+            usedParams = contextEntities.usedParams;
 
             // a parameter as the initial value (INPUT i = (n)) has no property to offer its values from
-            action = addDataInputAProp((DataClass) requestValueClass, tprop, oldValue != null, oldValue != null && oldValue.getLP() != null ? oldValue.getLP().getActionOrProperty() : null, contextEntity.orderInterfaces, contextEntity.list, contextEntity.where, listScope, contextEntity.contextActions, customEditorFunction, notNull);
+            action = addDataInputAProp((DataClass) requestValueClass, tprop, oldValue != null, oldValue != null && oldValue.getLP() != null ? oldValue.getLP().getActionOrProperty() : null, contextEntities.orderInterfaces, contextEntities.list, listScope, contextEntities.contextActions, customEditorFunction, notNull);
         }
         
         List<LPWithParams> mapping = new ArrayList<>();

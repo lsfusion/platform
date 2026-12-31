@@ -94,7 +94,10 @@ public class InputAction extends SystemExplicitAction {
     private InputContextListEntity<?, ClassPropertyInterface> mergeFullContextList() {
         if(contextList instanceof InputPropertyListEntity) {
             InputPropertyListEntity<?, ClassPropertyInterface> propertyList = (InputPropertyListEntity<?, ClassPropertyInterface>) contextList;
-            return contextSelector != null ? propertyList.merge(contextSelector.getFilterAndOrders()) : new InputContextPropertyListEntity<>(propertyList);
+            InputContextPropertyListEntity<?, ClassPropertyInterface> list = contextSelector != null ? propertyList.merge(contextSelector.getFilterAndOrders()) : new InputContextPropertyListEntity<>(propertyList);
+            // a filter is over exactly one parameter, the object of an object input, which has one always, by its class at least; the list of a data input may have any number of them
+            assert list == null || (list.filter != null) == isStrict();
+            return list;
         }
 
         return (InputActionListEntity<?, ClassPropertyInterface>) contextList;

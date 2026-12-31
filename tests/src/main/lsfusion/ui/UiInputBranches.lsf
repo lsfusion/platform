@@ -1,0 +1,62 @@
+MODULE UiInputBranches;
+
+REQUIRE TestUtils;
+
+// the forms UiInputBranchesIT works on in the browser - inputs of a string whose list of values has a condition, alone
+// and in the branches of an IF -, and the action it seeds their values with
+
+uiInputBranchesTest = DATA BOOLEAN ();
+
+// the hosts a list offers in the test mode and out of it
+CLASS UiInputBranchesServer 'Server';
+uiInputBranchesName = DATA STRING[50] (UiInputBranchesServer);
+uiInputBranchesIsTest = DATA BOOLEAN (UiInputBranchesServer);
+uiInputBranchesAlias = DATA STRING[50] (UiInputBranchesServer, INTEGER);
+uiInputBranchesPicked = DATA STRING[50] ();
+
+// a list with a condition that is the same for every value in one branch, a list with a WHERE by the value in the other
+FORM uiInputBranchesConditions 'Conditions'
+    PROPERTIES() host = uiInputBranchesPicked ON CHANGE {
+        IF uiInputBranchesTest() THEN {
+            INPUT s = STRING[50] LIST (uiInputBranchesName(UiInputBranchesServer v) IF uiInputBranchesTest()) DO
+                uiInputBranchesPicked() <- s;
+        } ELSE {
+            INPUT s = STRING[50] LIST uiInputBranchesName(UiInputBranchesServer v) WHERE uiInputBranchesIsTest(v) DO
+                uiInputBranchesPicked() <- s;
+        }
+    }
+;
+
+// a list over two parameters with a WHERE by one of them
+FORM uiInputBranchesAliases 'Aliases'
+    PROPERTIES() alias = uiInputBranchesPicked ON CHANGE {
+        INPUT s = STRING[50] LIST uiInputBranchesAlias(UiInputBranchesServer v, INTEGER n) WHERE uiInputBranchesIsTest(v) DO
+            uiInputBranchesPicked() <- s;
+    }
+;
+
+NAVIGATOR {
+    NEW FOLDER uiInputBranches 'UI input branches' WINDOW toolbar {
+        NEW uiInputBranchesConditions;
+        NEW uiInputBranchesAliases;
+    }
+}
+
+// one server of the test mode and one out of it, every value ending with the name given; the mode is on when mode is
+// 'test'
+uiInputBranchesSeed (STRING[30] name, STRING[5] mode) {
+    DELETE UiInputBranchesServer s WHERE s IS UiInputBranchesServer;
+    NEW s = UiInputBranchesServer {
+        uiInputBranchesName(s) <- 'first ' + name;
+        uiInputBranchesIsTest(s) <- TRUE;
+        uiInputBranchesAlias(s, 1) <- 'first alias 1 ' + name;
+        uiInputBranchesAlias(s, 2) <- 'first alias 2 ' + name;
+    }
+    NEW s = UiInputBranchesServer {
+        uiInputBranchesName(s) <- 'second ' + name;
+        uiInputBranchesAlias(s, 1) <- 'second alias 1 ' + name;
+    }
+    uiInputBranchesTest() <- TRUE IF mode = 'test';
+    uiInputBranchesPicked() <- NULL;
+    APPLY;
+}

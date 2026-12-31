@@ -2215,7 +2215,7 @@ public abstract class Property<T extends PropertyInterface> extends ActionOrProp
             } else {
                 // INPUT valueCLass
                 action = lm.addDataInputAProp((DataClass) valueClass, targetProp, false, this, SetFact.EMPTYORDER(),
-                        null, null, ChangeEventScope.getScope(defaultChangeEventScope, PropertyDrawEntity.DEFAULT_DATACHANGE_EVENTSCOPE), ListFact.EMPTY(), customChangeFunction, notNull).getImplement();
+                        null, ChangeEventScope.getScope(defaultChangeEventScope, PropertyDrawEntity.DEFAULT_DATACHANGE_EVENTSCOPE), ListFact.EMPTY(), customChangeFunction, notNull).getImplement();
             }
 
             // APPLY (commit-on-edit): wrap the WRITE in its (new) session + APPLY. the requested value (target) is nested (LocalNestedType.REQUESTED = ALL)
