@@ -344,33 +344,6 @@ public class ReportGenerator {
         return styleNames;
     } 
     
-    private List<JRBand> getBands(JRSection section) {
-        if (section instanceof JRDesignSection) {
-            return ((JRDesignSection) section).getBandsList();
-        } else {
-            return Collections.emptyList();
-        }
-    }
-    
-    private List<JRBand> getBands(JasperDesign design) {
-        List<JRBand> bands = new ArrayList<>();
-        bands.add(design.getTitle());
-        bands.add(design.getPageHeader());
-        bands.add(design.getColumnHeader());
-        bands.add(design.getColumnFooter());
-        bands.add(design.getPageFooter());
-        bands.add(design.getLastPageFooter());
-        bands.add(design.getSummary());
-        
-        bands.addAll(getBands(design.getDetailSection()));
-        
-        for (JRGroup group : design.getGroups()) {
-            bands.addAll(getBands(group.getGroupHeaderSection()));
-            bands.addAll(getBands(group.getGroupFooterSection()));
-        }
-        return bands;
-    }
-    
     private void transformFields(JasperDesign design, String subreportID) throws JRException {
         for (JRField f : design.getFields()) {
             if (f instanceof JRDesignField) {
@@ -432,7 +405,7 @@ public class ReportGenerator {
     private void transformDesign(JasperDesign design, String subreportID, boolean ignorePagination) throws JRException {
         Set<String> transformedStyleNames = transformColumnDependentStyles(design, subreportID);
         transformFields(design, subreportID);
-        for (JRBand band : getBands(design)) {
+        for (JRBand band : design.getAllBands()) {
             transformBand(design, band, ignorePagination, transformedStyleNames, subreportID);
         }
         
