@@ -383,25 +383,6 @@ public class ReportGenerator {
         } 
     }
 
-    public static class FieldXBorder implements Comparable<FieldXBorder> {
-        public int x;
-        public boolean isLeft;
-
-        public FieldXBorder(int x, boolean isLeft) {
-            this.x = x;
-            this.isLeft = isLeft;
-        }
-
-        @Override
-        public int compareTo(FieldXBorder o) {
-            if (x < o.x) return -1;
-            if (x > o.x) return 1;
-            if (isLeft && !o.isLeft) return -1;
-            if (!isLeft && o.isLeft) return 1;
-            return 0;
-        }
-    }
-
     private void transformDesign(JasperDesign design, String subreportID, boolean ignorePagination) throws JRException {
         Set<String> transformedStyleNames = transformColumnDependentStyles(design, subreportID);
         transformFields(design, subreportID);
@@ -414,7 +395,7 @@ public class ReportGenerator {
             // the rows of the automatic design apart (see ReportLayout.layoutRows), all the other elements together: what is hidden in
             // one row would be cut out of the cells of another one, leaving them too narrow for a text
             for (Collection<JRElement> elements : BaseUtils.group(element -> BaseUtils.nvl(element.getPropertiesMap().getProperty(rowPropertyName), ""), getDesignElements(design)).values()) {
-                Collection<JRElement> elementsToHide = findElementsToHide(elements, hidingFieldsNames);
+                List<JRElement> elementsToHide = findElementsToHide(elements, hidingFieldsNames);
                 if (!elementsToHide.isEmpty()) {
                     int rightmostX = rightmostXCoord(elements);
                     cutSegments(elements, findCutSegments(elementsToHide));
@@ -445,37 +426,16 @@ public class ReportGenerator {
         }
     }
     
-    private List<Segment> findCutSegments(Collection<JRElement> elementsToHide) {
-        List<FieldXBorder> fieldsBorders = createSortedFieldsBordersList(elementsToHide);
-        return findCutSegments(fieldsBorders);
-    }
-
-    private List<FieldXBorder> createSortedFieldsBordersList(Collection<JRElement> elementsToHide) {
-        List<FieldXBorder> borders = new ArrayList<>();
-        for (JRElement element : elementsToHide) {
-            borders.add(new FieldXBorder(element.getX(), true));
-            borders.add(new FieldXBorder(element.getX() + element.getWidth(), false));
-        }
-        Collections.sort(borders);
-        return borders;
-    }
-    
-    private List<Segment> findCutSegments(List<FieldXBorder> borders) {
+    // the places the elements take, those that meet as one
+    private List<Segment> findCutSegments(List<JRElement> elementsToHide) {
+        elementsToHide.sort(Comparator.comparingInt(JRElement::getX));
         List<Segment> segments = new ArrayList<>();
-        int openedSegments = 0;
-        int curLeft = 0;
-        for (FieldXBorder ie : borders) {
-            if (ie.isLeft) {
-                ++openedSegments;
-                if (openedSegments == 1) {
-                    curLeft = ie.x;
-                }
-            } else {
-                --openedSegments;
-                if (openedSegments == 0) {
-                    segments.add(new Segment(curLeft, ie.x));
-                }
-            }
+        for (JRElement element : elementsToHide) {
+            Segment last = BaseUtils.last(segments);
+            if (last == null || element.getX() > last.right)
+                segments.add(new Segment(element.getX(), getRightX(element)));
+            else
+                last.right = Math.max(last.right, getRightX(element));
         }
         return segments;
     }
