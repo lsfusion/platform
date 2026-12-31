@@ -83,8 +83,7 @@ public class InputAction extends SystemExplicitAction {
 
         this.contextInterfaces = mapContextInterfaces.valuesSet();
         assert valueClass instanceof DataClass || ((InputPropertyListEntity<?, C>)contextList).singleInterface() != null;
-        assert (contextList == null) == (contextSelector == null);
-        assert !(contextList instanceof InputActionListEntity && contextSelector.getFilterAndOrders().first != null);
+        assert contextSelector == null || contextList instanceof InputPropertyListEntity; // the filter and the orders a selector gives are only for a list of a property
         this.contextList = contextList != null ? contextList.map(mapContextInterfaces) : null;
         this.contextSelector = contextSelector != null ? contextSelector.map(mapContextInterfaces) : null;
         
@@ -93,8 +92,10 @@ public class InputAction extends SystemExplicitAction {
 
     @IdentityInstanceLazy
     private InputContextListEntity<?, ClassPropertyInterface> mergeFullContextList() {
-        if(contextList instanceof InputPropertyListEntity)
-            return ((InputPropertyListEntity<?, ClassPropertyInterface>) contextList).merge(contextSelector.getFilterAndOrders());
+        if(contextList instanceof InputPropertyListEntity) {
+            InputPropertyListEntity<?, ClassPropertyInterface> propertyList = (InputPropertyListEntity<?, ClassPropertyInterface>) contextList;
+            return contextSelector != null ? propertyList.merge(contextSelector.getFilterAndOrders()) : new InputContextPropertyListEntity<>(propertyList);
+        }
 
         return (InputActionListEntity<?, ClassPropertyInterface>) contextList;
     }
@@ -104,7 +105,6 @@ public class InputAction extends SystemExplicitAction {
             return null;
         }
 
-        assert contextSelector != null;
         return mergeFullContextList();
     }
 

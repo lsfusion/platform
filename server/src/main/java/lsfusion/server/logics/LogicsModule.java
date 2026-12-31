@@ -1171,7 +1171,7 @@ public abstract class LogicsModule {
                     }
                 };
             }
-        } else {
+        } else if(contextFilter != null) {
             contextSelector = new InputActionContextSelector<>(contextFilter);
         }
 
