@@ -1,5 +1,7 @@
 # Code rules — lsFusion platform
 
+The rules for the code of the platform itself; those for the applications written on it are in `docs/rules/`.
+
 The rules the platform's code is written and reviewed by: the checklist names them all, the sections below say each in
 full. Keep to them while writing; review by the sections the diff touches. Examples come from the platform's history
 (`git show <hash>`); "a first version" is one a review sent back before the commit.
