@@ -1218,6 +1218,14 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
         void onSelectChanged() throws SQLException, SQLHandledException;
     }
 
+    // unlike the filters and the orders, whose changed upper objects also move the current row (updateObjects)
+    private static boolean propertiesUpdated(Iterable<? extends PropertyObjectInstance> properties, ChangedData changedProps, ReallyChanged reallyChanged, Modifier modifier, boolean hidden, ImSet<GroupObjectInstance> gridGroups) throws SQLException, SQLHandledException {
+        for (PropertyObjectInstance<?> property : properties)
+            if (property.objectUpdated(gridGroups) || property.dataUpdated(changedProps, reallyChanged, modifier, hidden, gridGroups))
+                return true;
+        return false;
+    }
+
     @StackMessage("{message.form.update.group.keys}")
     @ThisMessage
     public ImMap<ObjectInstance, DataObject> updateKeys(SQLSession sql, QueryEnvironment env, final FormInstance.FormModifier modifier, IncrementChangeProps environmentIncrement, ExecutionEnvironment execEnv, BaseClass baseClass, boolean hidden, boolean refresh, MFormChanges result, MSet<PropertyDrawInstance> mChangedDrawProps, Result<ChangedData> changedProps, ReallyChanged reallyChanged, ChangeEvents changeEvents) throws SQLException, SQLHandledException {
@@ -1315,20 +1323,8 @@ public class GroupObjectInstance implements MapKeysInterface<ObjectInstance>, Pr
             if (parent != null) {
                 if (!updateKeys && (updated & UPDATED_EXPANDS) != 0)
                     updateKeys = true;
-                if (!updateKeys) {
-                    for (PropertyObjectInstance parentProp : parent.valueIt()) {
-                        if (parentProp.objectUpdated(sThis)) {
-                            updateKeys = true;
-                            break;
-                        }
-                    }
-                    for (PropertyObjectInstance parentProp : parent.valueIt()) {
-                        if (parentProp.dataUpdated(changedProps.result, reallyChanged, modifier, hidden, sThis)) {
-                            updateKeys = true;
-                            break;
-                        }
-                    }
-                }
+                if (!updateKeys && propertiesUpdated(parent.valueIt(), changedProps.result, reallyChanged, modifier, hidden, sThis))
+                    updateKeys = true;
             }
         } else {
             if (setGroupMode != null) {
