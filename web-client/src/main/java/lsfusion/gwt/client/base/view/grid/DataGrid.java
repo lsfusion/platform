@@ -2176,7 +2176,10 @@ public abstract class DataGrid<T> implements TableComponent, ColorThemeChangeLis
         GwtClientUtils.addClassName(button, "btn-sm");
         GwtClientUtils.addClassName(button, "arrow");
         button.appendChild(bottom ? StaticImage.CHEVRON_DOWN.createImage() : StaticImage.CHEVRON_UP.createImage());
-        GwtClientUtils.setOnClick(button, event -> scrollToEnd(bottom, FocusUtils.Reason.MOUSENAVIGATE, event));
+        GwtClientUtils.setOnClick(button, event -> {
+            focus(FocusUtils.Reason.MOUSENAVIGATE); // the press has moved it to the button, which passes no keys to the rows
+            scrollToEnd(bottom, FocusUtils.Reason.MOUSENAVIGATE, event);
+        });
 
         Element arrowTH = Document.get().createElement("th");
         GwtClientUtils.addClassName(arrowTH, "arrow-th");

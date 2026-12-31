@@ -231,4 +231,23 @@ public class UiGridIT extends UiTest {
         assertThat(selectedCells).hasCount(60);
         close(form);
     }
+
+    // the arrow that scrolls a table to its end leaves the keys to the cells: the current one moves to the next column
+    @Test
+    public void theKeysMoveByTheCellsAfterTheScrollArrow() throws Exception {
+        exec("UiGrid.uiGridSeedLines", "100");
+        Locator form = open("UiGrid.uiGrid", "UiGrid.uiGridSelection");
+        Locator current = form.locator("tr.table-active");
+        click(form.locator("td[lsfusion-container='PROPERTY(qty)']").nth(1));
+        assertThat(current).containsText("line 2");
+        page.mouse().wheel(0, 50);
+        assertThat(form.locator("table.scrolled-up")).isVisible();
+        // the arrow is shown for a while after a scroll, but not under automation (RecentlyEventClassHandler)
+        form.locator("table.scrolled-up").evaluate("table => table.classList.add('was-scrolled-recently')");
+        form.locator(".bottom-arrow button").click();
+        assertThat(current).containsText("line 100");
+        press("ArrowLeft");
+        assertThat(current.locator("td[lsfusion-container='PROPERTY(name)']")).containsClass("focused-cell");
+        close(form);
+    }
 }
