@@ -70,8 +70,11 @@ public class ReportDrawField implements AbstractRowLayoutElement {
         this.charWidth = charWidth;
     }
 
+    // a header is repeated for each of the columns, and so is the caption of alternating ones (see ReportDesignGenerator.addReportFieldToLayout):
+    // each of these gets the place of one letter at least
     public int getCaptionWidth() {
-        return caption.length() * charWidth;
+        boolean repeated = hasExtraType(ReportFieldExtraType.HEADER) || columnGroupName != null;
+        return Math.max(caption.length(), repeated ? scale : 0) * charWidth;
     }
 
     public int getMinimumWidth() {

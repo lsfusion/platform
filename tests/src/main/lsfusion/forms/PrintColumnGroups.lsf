@@ -169,6 +169,38 @@ testPgReportCaptions 'Each of the alternating columns has its caption before its
     assertEquals(excelRow(0), '0 View | 1 front | 2 front total | 3 5 | 4 View | 5 side | 6 side total | 7 7', 'the views are exported as ' + excelRow(0));
 }
 
+// ... and has its own place there: the place of one caption is divided by the columns it is repeated for. With three of them the
+// caption of a letter lay over the value, and Excel, which keeps one of the two, lost it
+
+FORM pgShort 'Views'
+    OBJECTS v = PgView, i = PgItem
+    PROPERTIES view 'V' = pgView(v) COLUMNS 'view' (v), total 'T' = pgTotal(v) COLUMNS 'view' (v)
+    PROPERTIES(i) pgName
+    FILTERS pgName(i), pgView(v)
+    ORDERS pgView(v)
+;
+
+FORM pgShortHeader 'Views'
+    OBJECTS v = PgView, i = PgItem
+    PROPERTIES total 'T' = pgTotal(v) COLUMNS (v) HEADER 'of ' + pgView(v)
+    PROPERTIES(i) pgName
+    FILTERS pgName(i), pgView(v)
+    ORDERS pgView(v)
+;
+
+testPgShortCaptions 'A caption of one letter is before its value at the top of a report with three columns too' () {
+    pgSeed();
+    pgSeedView('top', 9);
+
+    PRINT pgShort XLSX TO pgFile;
+    readExcel(pgFile());
+    assertEquals(excelRow(0), '0 V | 1 front | 2 T | 3 5 | 4 V | 5 side | 6 T | 7 7 | 8 V | 9 top | 10 T | 11 9', 'the views are exported as ' + excelRow(0));
+
+    PRINT pgShortHeader XLSX TO pgFile;
+    readExcel(pgFile());
+    assertEquals(excelRow(0), '0 of front | 1 of side | 2 of top | 3 5 | 4 7 | 5 9', 'the totals are exported as ' + excelRow(0));
+}
+
 // a footer stands under its column where another property of the alternating columns has none: the footers were laid out by
 // the place of the ones there are
 
