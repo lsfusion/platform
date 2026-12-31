@@ -38,6 +38,7 @@ All code:
 - **S2** Keep state minimal: no field without a need of its own, nothing stored that can be derived.
 - **S3** The empty case is the general case; what every instance has is created with it.
 - **S4** One representation per layer; no values glued into strings; a format has one writer and its reader.
+- **S5** One form of a value: brought to it where the value enters or is made, compared plainly inside.
 - **X1** No magic: a special case shows why it is there, or goes.
 - **X2** No code for what cannot happen: no guards, no shims for unreleased changes, no dead code; assertions are not
   caught.
@@ -313,6 +314,24 @@ each part's length or type to find where it ends. `0eb1ae4997`, `d37044934e` —
 names (`objectValues`) beside its key, and a WebMCP call can name a row by them. `3596f77f5c`, `f9aab2d4a9` — each
 non-null value of a composite key is written and read by its object's type (`GType.formatKeyValue` / `parseKeyValue`);
 before, the writer chose its shape by the value's class.
+
+### S5. One form of a value
+
+Where several forms of a value mean the same thing for its type — `10.0` and `10.00` of a `NUMERIC[10,2]`, a file's
+extension in upper or lower case —, one of them is chosen, and values are brought to it at the few points they all pass
+where they enter or are made: the type's reader, a constructor, the parser of a request. Inside, the code relies on it:
+plain `equals`, a hash key, a `switch`. A comparison inside that makes up for a difference of form (`equalsIgnoreCase`,
+`trim`, `stripTrailingZeros`) is a sign of an entry that let the other form through: that entry is fixed (P3), not the
+comparison, unless it is there for values stored before, of which the change says what becomes. A difference that means
+something, to the type or to its users, is no difference of form and is kept.
+
+*Why:* the entries are few, the comparisons many and growing; where one of them forgets the allowance, a value that is
+there is not found, and no error tells of it.
+
+*Example:* `b1dbae1c18` — a file takes its extension in lower case where it is made; a first version changed each of the
+seven places that compare it. `NumericClass.read` gives a number the scale of its class, so the `10.0` of a client equals
+the `10.00` of the database; `NUMERIC` without a precision keeps the scale it came with, which means something there: in
+SQL `10.00 / 4` gives `2.5`, `10 / 4` gives `2`.
 
 ## Special cases
 
