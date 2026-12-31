@@ -148,8 +148,12 @@ hrsNoPolicy () {
     RETURN 'nopolicy';
 } @@nopolicy;
 
-// a form whose controller is called, shown to every logged-in user, as it is and READONLY
-FORM hrsForm;
+// a form whose controller is called, shown to every logged-in user, as it is and READONLY. It opens to its controller, under
+// names of its own too, an action and a property that are not opened to the API
+hrsFormProperty = DATA LOCAL INTEGER ();
+FORM hrsForm
+    CUSTOMS hrsFormPing = hrsPing, hrsFormChange = hrsFormProperty
+;
 hrsShow () {
     SHOW hrsForm NOWAIT;
 } @@api @@nopolicy;

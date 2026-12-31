@@ -1212,21 +1212,23 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     }
 
     // form API allow-list (issue #1650): an entry is reachable by its alias, or by any name that resolves to the
-    // entry's target canonical name; a matched entry skips the @api/enableAPI gate (formAuthorized). action selects
+    // entry's target canonical name; a matched entry skips the @api/enableAPI gate (controllerGate). action selects
     // the kind: exec needs an action entry, change a property entry (a wrong-kind local name is reported, not silently
     // resolved the other way).
     @Override
-    protected ControllerResolved resolveController(String name, boolean action) {
+    protected LAP<?, ?> resolveController(String name, boolean action) {
         FormEntity.FormAPIEntry entry = form.entity.getAPIByLocalName(name);
         if(entry != null) {
             if(entry.isAction() != action)
                 throw new RuntimeException("Form API entry '" + name + "' is " + (entry.isAction() ? "an action; use exec" : "a property; use change"));
-            return new ControllerResolved(entry.lap, true);
+            return entry.lap;
         }
-        ControllerResolved global = super.resolveController(name, action);
-        if(global.lap != null && form.entity.hasAPI(global.lap.getActionOrProperty()))
-            return new ControllerResolved(global.lap, true);
-        return global;
+        return super.resolveController(name, action);
+    }
+    @Override
+    protected void controllerGate(LAP<?, ?> resolved) {
+        if(!form.entity.hasAPI(resolved.getActionOrProperty()))
+            super.controllerGate(resolved);
     }
 
     // the controller runs in the form's PERSISTENT session (so the base drops the stale result before each run)

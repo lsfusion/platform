@@ -408,6 +408,35 @@ public class ExternalApiDisabledIT {
         Assert.assertNull(kind, change(controller, requestIndex, "HttpRoleSettings.hrsApiNoPolicyProperty[]"));
     }
 
+    // what a form lists in its CUSTOMS is opened by its controller alone, by the name it has there and by its own one, as what
+    // it is, an action or a property; what the form does not list is refused as everywhere
+    @Test
+    public void aFormsControllerRunsWhatTheFormOpens() throws Exception {
+        String token = noauth("HttpRoleSettings.hrsUser&p=eadFormUser", "");
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(token));
+        try {
+            RemoteFormInterface form = show(navigator, 0, "HttpRoleSettings.hrsShow[]");
+            for (RemoteRequestInterface controller : new RemoteRequestInterface[]{form, navigator}) {
+                boolean opened = controller == form;
+                long requestIndex = opened ? 0 : 1;
+                for (String action : new String[]{"hrsFormPing", "HttpRoleSettings.hrsPing[]"})
+                    assertOpened(action, opened, exec(controller, requestIndex++, action));
+                for (String property : new String[]{"hrsFormChange", "HttpRoleSettings.hrsFormProperty[]"})
+                    assertOpened(property, opened, change(controller, requestIndex++, property));
+            }
+            Assert.assertTrue(change(form, 4, "hrsFormPing").contains("use exec"));
+            Assert.assertTrue(exec(form, 5, "hrsFormChange").contains("use change"));
+            Assert.assertTrue(exec(form, 6, "HttpRoleSettings.hrsNoPolicy[]").contains("enableAPI"));
+        } finally {
+            navigator.close();
+        }
+    }
+
+    // a name of the form's own is not found elsewhere, that of the logics is refused
+    private static void assertOpened(String name, boolean opened, String error) {
+        Assert.assertTrue(name + " " + error, opened ? error == null : error != null && error.contains(name.contains(".") ? "enableAPI" : "was not found"));
+    }
+
     private static void assertLetIn(String kind, boolean letIn, String error) {
         Assert.assertTrue(kind + " " + error, letIn ? error == null : error != null && error.contains("Api is disabled") && error.contains("unless the user's roles forbid"));
     }

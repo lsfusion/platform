@@ -479,12 +479,12 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         return processPausableRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
             ClientAction terminal;
             try {
-                ControllerResolved resolved = resolveController(action, true); // form API allow-list first (RemoteForm), then global
-                if(resolved.lap == null) // a name of a navigator element - a form's, taken for the action that opens it - is said to be one
+                LAP<?, ?> resolved = resolveController(action, true); // form API allow-list first (RemoteForm), then global
+                if(resolved == null) // a name of a navigator element - a form's, taken for the action that opens it - is said to be one
                     throw new RuntimeException("Action was not found: " + action + (isNavigatorElement(action)
                             ? "; it names a navigator element, which the navigator's controller activates (activate)" : ""));
                 controllerGate(resolved);
-                terminal = runControllerAction((LA<?>) resolved.lap, params, options, stack);
+                terminal = runControllerAction((LA<?>) resolved, params, options, stack);
             } catch (Exception e) { // business/property/parse/gate -> onException; non-Exception throwables propagate to the normal request-failure path
                 terminal = new ControllerExceptionClientAction(controllerMessage(e), false);
             }
@@ -512,11 +512,11 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         return processPausableRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
             ClientAction terminal;
             try {
-                ControllerResolved resolved = resolveController(property, false); // form API allow-list first (RemoteForm), then global
-                if(resolved.lap == null)
+                LAP<?, ?> resolved = resolveController(property, false); // form API allow-list first (RemoteForm), then global
+                if(resolved == null)
                     throw new RuntimeException("Property was not found: " + property);
                 controllerGate(resolved);
-                terminal = runControllerChange((LP<?>) resolved.lap, params, value, stack);
+                terminal = runControllerChange((LP<?>) resolved, params, value, stack);
             } catch (Exception e) {
                 terminal = new ControllerExceptionClientAction(controllerMessage(e), false);
             }
@@ -524,9 +524,8 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         });
     }
 
-    private void controllerGate(ControllerResolved resolved) {
-        if(!resolved.formAuthorized) // an allow-listed form API entry skips the @api/enableAPI gate
-            controllerGate(getSecurityPolicy().checkAPIAnnotationPermission(resolved.lap.getActionOrProperty()));
+    protected void controllerGate(LAP<?, ?> resolved) {
+        controllerGate(getSecurityPolicy().checkAPIAnnotationPermission(resolved.getActionOrProperty()));
     }
 
     // hooks: form -> persistent form.session + FormInstanceContext; navigator -> fresh createSession() + connection context
@@ -545,17 +544,11 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
     }
 
     // controller exec/change resolution: by default a plain global resolve (by compound name, else external id, via
-    // getExternalLAPResolver), gated by @api/enableAPI (formAuthorized false). RemoteForm overrides this to consult the form
-    // API allow-list first and skip the gate when matched. action selects the kind (exec -> action, change ->
-    // property); lap is the resolved LA (action) or LP (property), narrowed at the run boundary in exec/change.
-    protected static class ControllerResolved {
-        public final LAP<?,?> lap; // null if unresolved; an LA when action, an LP otherwise
-        public final boolean formAuthorized;
-        public ControllerResolved(LAP<?,?> lap, boolean formAuthorized) { this.lap = lap; this.formAuthorized = formAuthorized; }
-    }
-    protected ControllerResolved resolveController(String name, boolean action) {
+    // getExternalLAPResolver). RemoteForm overrides this to consult the form API allow-list first. action selects the kind
+    // (exec -> action, change -> property), narrowed at the run boundary in exec/change; null if unresolved
+    protected LAP<?, ?> resolveController(String name, boolean action) {
         ExternalLAPResolver resolver = getExternalLAPResolver();
-        return new ControllerResolved(action ? resolver.findActionByName(name) : resolver.findPropertyByName(name), false);
+        return action ? resolver.findActionByName(name) : resolver.findPropertyByName(name);
     }
 
     // what a name a caller gives is looked for in : on a form, or in a connection, that a code customized, the code's
