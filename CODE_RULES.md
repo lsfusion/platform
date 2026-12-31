@@ -381,7 +381,8 @@ none; the form is now refused as it is built, the message naming the group, the 
 A bulky mechanism is a sign to look for a smaller design: where a design can be made significantly simpler at a small
 cost, the simpler one is taken — often one rule for every case, where each combination had a handling of its own — and
 the commit message names the cost; and nothing is optimized that is not shown to need it — no fast path, cache or
-special handling for a rare path. An optimization shows its gain as V2 measures a cost — its own commit against the
+special handling for a rare path. What follows a failed request is such a rare path: by default the smaller solution is
+taken there, with its tradeoff — the client may show what the server does not have until the next answer. An optimization shows its gain as V2 measures a cost — its own commit against the
 commit before, in its message —, with a profile of where the time goes; a cost the profile puts in one place is fixed
 there, not by a mechanism around it (laziness, a cache) where the local fix gives as much. Where the platform can
 neither tell a correct use from a wrong one cheaply nor refuse the wrong one (X3), it does one uniform thing and the
