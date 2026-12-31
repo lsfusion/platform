@@ -41,12 +41,24 @@ public class InputActionValueList<P extends PropertyInterface> extends InputValu
         return MapFact.EMPTYORDER();
     }
 
+    // input value
     public P singleInterface() {
-        return action.interfaces.removeIncl(mapValues.keys()).single();
+        ImSet<P> extendInterfaces = action.interfaces.removeIncl(mapValues.keys());
+        // as in InputContextAction, the action may not use the value; elsewhere there is no such check: a filter / order
+        // always has the parameter, a property list is asked for it only where there has to be exactly one
+        if(extendInterfaces.isEmpty())
+            return null;
+        return extendInterfaces.single();
     }
 
     // pretty similar to the InputContextAction.execute
     public void execute(String value, ExecutionContext<?> context) throws SQLException, SQLHandledException {
-        action.execute(context.override(MapFact.addExcl(mapValues, singleInterface(), new DataObject(value)), MapFact.EMPTY()));
+        ImMap<P, ObjectValue> values = mapValues;
+
+        P stringInterface = singleInterface();
+        if(stringInterface != null) // adding string param if it is used
+            values = values.addExcl(stringInterface, new DataObject(value));
+
+        action.execute(context.override(values, MapFact.EMPTY()));
     }
 }

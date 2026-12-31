@@ -26,6 +26,12 @@ FORM cvForm 'Change values'
                          inputList(1) <- s + '1';
                          inputList(2) <- s + '2';
                      } DO cvName() <- s;
+                 },
+                 cvListedAnyText = cvName ON CHANGE {
+                     INPUT s = STRING LIST {
+                         inputList(1) <- 'first';
+                         inputList(2) <- 'second';
+                     } DO cvName() <- s;
                  }
 ;
 
@@ -70,6 +76,14 @@ testChangeValuesOfListByAction 'The session the action of an input\'s list runs 
         assertEquals(cvValues(), 'a1\na2', 'the values made by the action of the list were ' + cvValues());
         cvReadKeptSession();
         assertTrue(cvSessionClosed(), 'the session of the action of the list was left open');
+    };
+}
+
+// the values failed to be read: the action has no parameter for the typed text it does not use
+testChangeValuesOfListByActionNotUsingText 'The action of an input\'s list may offer values whatever the typed text is' () {
+    SHOW cvForm NOWAIT {
+        cvReadValues('cvListedAnyText', 'a', 'change');
+        assertEquals(cvValues(), 'first\nsecond', 'the values made by an action that does not use the text were ' + cvValues());
     };
 }
 
