@@ -197,23 +197,7 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
         PValue propertyCustomOption = readAttribute(property.propertyCustomOptionsReader, rendererKey);
         PValue defaultValue = readAttribute(property.defaultValueReader, rendererKey);
 
-        renderer.update(values.get(rendererKey),
-                loadings != null && PValue.getBooleanValue(loadings.get(rendererKey)),
-                attributes.get(property.imageReader) != null ? PValue.getImageValue(readAttribute(property.imageReader, rendererKey)) : null,
-                valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass),
-                font == null ? property.font : PValue.getFontValue(font),
-                background == null ? property.getBackground() : PValue.getColorStringValue(background),
-                foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground),
-                attributes.get(property.readOnlyReader) == null ? null : PValue.get3SBooleanValue(readAttribute(property.readOnlyReader, rendererKey)),
-                placeholder == null ? property.placeholder : PValue.getStringValue(placeholder),
-                pattern == null ? property.getPattern() : PValue.getStringValue(pattern),
-                regexp == null ? property.regexp : PValue.getStringValue(regexp),
-                regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage),
-                valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip),
-                defaultValue == null ? property.defaultValue : PValue.getStringValue(defaultValue),
-                propertyCustomOption);
-
-        // these are SET only when the form sent the attribute: unlike the arguments above they have no static fallback
+        // these are SET only when the form sent the attribute: unlike the arguments of update they have no static fallback
         // here, so setting them from a missing one would clear what the design put there
         if (attributes.get(property.captionReader) != null)
             renderer.setCaption(GPropertyDraw.getDynamicCaption(readAttribute(property.captionReader, rendererKey)));
@@ -234,6 +218,22 @@ public class GPropertyPanelController implements ActionOrPropertyValueController
 
         if (attributes.get(property.tooltipReader) != null)
             renderer.setTooltip(GGridPropertyTable.getDynamicTooltip(readAttribute(property.tooltipReader, rendererKey)));
+
+        renderer.update(values.get(rendererKey),
+                loadings != null && PValue.getBooleanValue(loadings.get(rendererKey)),
+                attributes.get(property.imageReader) != null ? PValue.getImageValue(readAttribute(property.imageReader, rendererKey)) : null,
+                valueElementClass == null ? property.valueElementClass : PValue.getClassStringValue(valueElementClass),
+                font == null ? property.font : PValue.getFontValue(font),
+                background == null ? property.getBackground() : PValue.getColorStringValue(background),
+                foreground == null ? property.getForeground() : PValue.getColorStringValue(foreground),
+                attributes.get(property.readOnlyReader) == null ? null : PValue.get3SBooleanValue(readAttribute(property.readOnlyReader, rendererKey)),
+                placeholder == null ? property.placeholder : PValue.getStringValue(placeholder),
+                pattern == null ? property.getPattern() : PValue.getStringValue(pattern),
+                regexp == null ? property.regexp : PValue.getStringValue(regexp),
+                regexpMessage == null ? property.regexpMessage : PValue.getStringValue(regexpMessage),
+                valueTooltip == null ? property.valueTooltip : PValue.getStringValue(valueTooltip),
+                defaultValue == null ? property.defaultValue : PValue.getStringValue(defaultValue),
+                propertyCustomOption);
     }
 
     public boolean focus(FocusUtils.Reason reason) {
