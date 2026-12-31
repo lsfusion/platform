@@ -439,7 +439,7 @@ A batch is the form's, whichever controller begins it — a React view's `batch`
 
 A batch is no transaction either: its changes are made in the form's session, as a user's edits are, and on the server one after another — a change that fails stops the rest, those made before it staying in the session; they reach the database when the session is applied.
 
-When a change fails, the property values the batch changed are shown as they were before the batch, and those the server made before the failing change come with its next answer.
+When a change fails, the property values the batch changed and the rows it selected or deselected are shown as they were before the batch, and what the server made before the failing change comes with its next answer. Until then one value a view pastes (`paste`) into the rows shown as selected goes by the rows the server has selected, and into the current row alone if it has none selected.
 
 The rest of what the batch changed stays as the batch showed it, whether the server made it or not:
 

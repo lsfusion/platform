@@ -1259,7 +1259,10 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                 mvPasteRows.mapValue(j, new Pair<>(value, rawValues.get(j).get(i)));
             }
 
-            executePasteAction(property, columnKeys.get(i), mvPasteRows.immutableValueOrder(), forceGroupChange, stack, context);
+            // the client learns of a dropped selection from the answer, so it may paste into rows not selected any more,
+            // and a group change with none selected changes every row
+            boolean groupChange = forceGroupChange && groupObject.hasRowSelection();
+            executePasteAction(property, columnKeys.get(i), mvPasteRows.immutableValueOrder(), groupChange, stack, context);
         }
     }
 

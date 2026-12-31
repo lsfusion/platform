@@ -283,6 +283,43 @@ public class UiReactBatchIT extends UiTest {
         close(form);
     }
 
+    // the current row moved to the last one drops the rows selected, which the view learns from the answer alone, as the
+    // server finds that row: one value pasted before the answer goes into the last row, not into every row of the group
+    @Test
+    public void aPasteAtOnceAfterAMoveToTheLastRowChangesThatRowAlone() throws Exception {
+        String[] items = seed();
+        Locator form = openWithTwoSelected(items);
+        view("board").answer("(controller.i.change(controller.form.END), controller.i.paste('70'))");
+        saveAndCheckNotes(form, items, "-", "-", "70");
+        close(form);
+    }
+
+    // ... and so does one pasted after a batch that dropped them, by a range begun at the third item, and then failed: the
+    // view shows them selected again till the server's next answer
+    @Test
+    public void aPasteAfterABatchFailedHavingDroppedTheSelectionChangesTheCurrentRowAlone() throws Exception {
+        String[] items = seed();
+        Locator form = openWithTwoSelected(items);
+        view("board").eval("controller.batch(() => { controller.i.change(row(" + js(items[2]) + "), {selection: 'start'}); controller.crash.exec(); })"
+                + ".catch(() => controller.i.paste('70'))");
+        closeDialog("uiRbCrash: the action failed");
+        reported("uiRbCrash: the action failed");
+        view("board").waitFor("data.i.list.every(r => !r.selected)");
+        saveAndCheckNotes(form, items, "-", "-", "70");
+        close(form);
+    }
+
+    // the board with the first two of its three items selected, and the note's column
+    private Locator openWithTwoSelected(String[] items) {
+        Locator form = open(FOLDER, "UiReactBatch.uiRbShape");
+        view("board").waitFor("names() === '" + String.join(",", items) + "'");
+        view("board").answer("controller.batch(() => { controller.i.change(row(" + js(items[0]) + "), {selection: 'start'});"
+                + " controller.i.properties.change('note', {selection: 'start'}); })");
+        view("board").answer("controller.i.change(row(" + js(items[1]) + "), {selection: 'extend'})");
+        view("board").waitFor("data.i.list.map(r => !!r.selected).join() === 'true,true,false'");
+        return form;
+    }
+
     // a classic custom view's batch: the changeProperty calls made in it go in one request, so do the deprecated
     // changeProperties' and the calls of a batch begun in it, made in their order; a lookup in it is refused - its
     // failure callback called -, and a function returning a Promise is refused, what it made sent; a changeProperty
