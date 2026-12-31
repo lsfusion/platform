@@ -46,7 +46,7 @@ All code:
 - **X5** The main case keeps its shape: a rare case is added to it.
 - **C1** Abstract bases for families of kinds; what siblings share lives once.
 - **C2** No type without a meaning of its own.
-- **C3** Siblings are symmetric.
+- **C3** Siblings are symmetric; opposite operations stay in pairs.
 - **C4** One vocabulary, the platform's: few names, preferably short, related ones styled alike.
 - **C5** Override the step that varies: no override calls `super` with other arguments.
 - **H1** Comments say why.
@@ -343,8 +343,8 @@ a change that has not been released; code the change leaves unreached is deleted
 internal contracts; validate at the system's boundaries (user input, external APIs). What cannot happen gets at most an
 assertion, not a branch or a kind that does nothing. An assertion (`assert`, or `ServerLoggers.assertLog`, which logs
 without `-ea` too) is a development signal: it is never caught or bypassed to keep going, its cause is fixed. Error
-handling and recovery stay the simplest that is correct. What C3 asks of a sibling is no such guard, nor is the reader
-of a format a change writes (S4): it comes in the writer's commit, even before anything calls it.
+handling and recovery stay the simplest that is correct. What C3 asks of a sibling or a pair is no such code, nor is
+the reader of a format a change writes (S4): it comes in the writer's commit, even before anything calls it.
 
 *Why:* code for impossible cases is untested, hides real errors and blurs the contract.
 
@@ -462,7 +462,7 @@ implementor, which React neither calls nor implements; `4be1f02eca` names the pl
 kind (`GFormController`, `GPlatformPropertyController`, `GPlatformTableController`). The port
 `GGridController.Toolbar` stays (`b44ee83dc4`): React's grid part calls it, and the platform's toolbar implements it.
 
-### C3. Siblings are symmetric
+### C3. Siblings are symmetric; opposite operations stay in pairs
 
 Mechanisms of one family — orders and filters, the grid and the tree, every kind of React custom view, a navigator
 entity and a form entity — have the same structure, parts, names and public interface for the capabilities they share,
@@ -475,6 +475,10 @@ where they can share one. A rule
 both the server and the client apply, each to its own model — two code bases that share no class for it — is a pair of
 methods with the same name, one on each side; a decision that takes state only the server has, the server sends (W1).
 
+Opposite operations — enable and disable, start and stop, add and remove, render and clear — stay in pairs: neither is
+removed as unused while the other is used, and what one of them does is undone by the other, not by the side effect of
+some other call. Where the whole element is dropped, nothing of it has to be undone.
+
 *Why:* a reader understands a mechanism by its siblings; an asymmetry reads as a difference in meaning.
 
 *Example:* `788ee5111d` — a group's rows were a kind of its node, while its sortings and filters were parts of it; the
@@ -483,7 +487,9 @@ whether React keeps anything of a property became a method of its own with the n
 `FormView`. `05d2fd727a` — `changeType`, the kind of value a change takes where it is not the property's own, was given
 by the form's state alone; one method (`emitChangeFacts`) writes it for the state, a React view's entry and a cell
 component. `InputActionValueList.singleInterface()` has one caller, and a first version of a fix inlined it there; it
-stayed, as `InputContextAction`, `InputFilterEntity` and `InputOrderEntity` have it too.
+stayed, as `InputContextAction`, `InputFilterEntity` and `InputOrderEntity` have it too. `PanelRenderer.startEditing`
+disables the tooltip and `stopEditing` enables it, then gives it its content anew: a first version of a fix left the
+enabling to that new call, which does it too, and removed `enableTippy` as unused.
 
 ### C4. One vocabulary, the platform's: few names, preferably short
 
