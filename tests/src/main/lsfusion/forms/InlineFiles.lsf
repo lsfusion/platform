@@ -30,7 +30,7 @@ testInlineFilesScriptResource 'A resource a literal of a script names is read on
     assertEquals(inlineFilesRead(), 'resource inline/InlineFilesEval.txt', 'a resource a script names read ' + inlineFilesRead());
 }
 
-// /eval compiles a script before it checks the script's access
+// a script that is compiled may not run
 compileInlineFiles INTERNAL 'lsfusion.tests.CompileInlineFilesAction' (TEXT);
 testInlineFilesCompiledScriptResource 'A resource a literal of a script names is not found while the script is only compiled' () {
     compileInlineFiles('run() \{ inlineFilesEvaluated() <- \'a\$R\{inline/InlineFilesCompiled.txt\}b\'; \}');

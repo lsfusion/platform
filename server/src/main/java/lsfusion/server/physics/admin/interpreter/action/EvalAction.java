@@ -52,7 +52,8 @@ public class EvalAction<P extends PropertyInterface> extends SystemAction {
     protected FlowResult aspectExecute(ExecutionContext<PropertyInterface> context) throws SQLException, SQLHandledException {
         String script = getScript(context);
 
-        Pair<LA, ExecutionStack> evalResult = context.getBL().LM.evaluateRun(script, context.getEvalLM(), action, context.stack);
+        // no check of its own : the access is that of the action that runs the script
+        Pair<LA, ExecutionStack> evalResult = context.getBL().LM.evaluateRun(script, context.getEvalLM(), action, () -> {}, context.stack);
         return evalResult.first.execute(context.override(evalResult.second), getParams(context));
     }
     @Override

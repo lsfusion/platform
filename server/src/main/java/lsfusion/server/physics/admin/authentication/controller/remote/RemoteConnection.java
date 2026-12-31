@@ -510,7 +510,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
                         actionPathInfo = actionName.substring(lastSlash + 1);
                     }
                     if (action != null) {
-                        checkEnableApi(action, checkSignature("/exec", actionName, request), false, request);
+                        checkEnableApi("/exec", actionName, action, request);
                         return executeExternal(action, actionPathInfo, UnaryOperator.identity(), request);
                     } else {
                         throw new LSFStatusException(String.format("Action %s was not found", actionName), 404);
@@ -527,10 +527,9 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
 
         return logFromExternalSystemRequest(() -> {
             if (script != null) {
-                boolean signed = checkSignature(action ? "/eval/action" : "/eval", script, request);
-                Pair<LA, UnaryOperator<ExecutionStack>> run = businessLogics.LM.evaluateRun(script, getCustomizeLM(), action);
+                Pair<LA, UnaryOperator<ExecutionStack>> run = businessLogics.LM.evaluateRun(script, getCustomizeLM(), action,
+                        () -> checkEnableApi(action ? "/eval/action" : "/eval", script, null, request));
                 if(run.first != null) {
-                    checkEnableApi(run.first, signed, true, request);
                     return executeExternal(run.first, null, run.second, request);
                 } else {
                     throw new RuntimeException("Action with name 'run' was not found");
@@ -768,11 +767,14 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         return !StringUtils.startsWithIgnoreCase(authorization, "Basic ") && !StringUtils.startsWithIgnoreCase(authorization, "Bearer ");
     }
 
-    private void checkEnableApi(LA<?> property, boolean signed, boolean script, ExternalRequest request) {
-        boolean redirect = checkInteractive(property, request); // the UI refuses first
+    // namedAction : null for a script, whose annotations are written by the caller, not by the developer
+    private void checkEnableApi(String path, String actionParam, LA<?> namedAction, ExternalRequest request) {
+        boolean signed = checkSignature(path, actionParam, request); // for a @@noauth action too : it leaves only the signed parameters
+        // the UI refuses first. A script the API refuses is not led to the login page : the login of the web client's session
+        // does not run it
+        boolean redirect = namedAction != null && checkInteractive(namedAction, request);
 
-        // the annotations of a script's run are written by the caller, not by the developer
-        if(!script && property.action.hasAnnotation("noauth"))
+        if(namedAction != null && namedAction.action.hasAnnotation("noauth"))
             return;
 
         if(signed)
@@ -781,7 +783,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         if(authException != null)
             throw authException;
 
-        boolean api = !script && securityPolicy.checkAPIAnnotationPermission(property.action);
+        boolean api = namedAction != null && securityPolicy.checkAPIAnnotationPermission(namedAction.action);
         // a page may show an address another user wrote, so the login of its session opens no more than the developer did
         if(!api && isSessionLogin(request))
             throw new LSFStatusException("The login of the web client's session runs only a signed address or an action annotated @@api, unless the user's roles forbid it, or @@noauth", 403);

@@ -1,6 +1,7 @@
 package lsfusion.tests;
 
 import lsfusion.base.remote.RMIUtils;
+import lsfusion.interop.base.exception.AuthenticationException;
 import lsfusion.interop.base.exception.LoginException;
 import lsfusion.interop.base.exception.RemoteInternalException;
 import lsfusion.interop.connection.AuthenticationToken;
@@ -107,6 +108,21 @@ public class ExternalApiAccessIT {
         Assert.assertEquals(response.body(), 401, response.statusCode());
     }
 
+    // nothing of a refused script is compiled : the answer is the refusal, whatever the script is
+    @Test
+    public void aRefusedScriptIsNotCompiled() throws Exception {
+        HttpResponse<String> response = post("/eval", "run() { eaaNoAction(); }");
+        Assert.assertEquals(response.body(), 401, response.statusCode());
+    }
+
+    // the login of the web client's session does not run a script, so a refused interactive one is not led to the login page
+    @Test
+    public void aRefusedInteractiveScriptIsNotLedToTheLoginPage() {
+        AuthenticationException refusal = Assert.assertThrows(AuthenticationException.class, () -> logics.eval(AuthenticationToken.ANONYMOUS,
+                TestServer.connection(), false, ExternalRequest.getSystemParam("run() { MESSAGE 'interactive'; } @@ui;"), ExternalRequest.EMPTY));
+        Assert.assertFalse(refusal.redirect);
+    }
+
     // a request on the login of the web client's session - it has the id of the session and no login of its own - runs an action
     // the application opens to the API and a signed address, and neither another action nor a script, whatever the user may run
     // by a login of the request's own. The requests are passed as the web server passes them
@@ -126,6 +142,7 @@ public class ExternalApiAccessIT {
                 assertForbidden(() -> exec(session, "HttpRoleSettings.hrsPing", "", sessionLogin));
                 assertForbidden(() -> eval(session, script, sessionLogin));
             }
+            assertForbidden(() -> eval(session, "run() { RETURN '$I{inline/eaaNoFile.txt}'; }", "session")); // refused, not compiled
 
             String address = post("/exec?action=HttpSignedLink.hslLinkRun&p=1&p=2", "").body();
             Assert.assertEquals("1;2", exec(session, "HttpSignedLink.hslRun", address.substring(address.indexOf('?') + 1), "session"));
@@ -750,7 +767,7 @@ public class ExternalApiAccessIT {
     }
 
     // the entry of the eval log, written after from, that holds the text : from its logger's name to the text
-    private static String evalLogEntry(String text, int from) throws Exception {
+    static String evalLogEntry(String text, int from) throws Exception {
         long deadline = System.currentTimeMillis() + 10_000;
         while (true) {
             String log = evalLog();

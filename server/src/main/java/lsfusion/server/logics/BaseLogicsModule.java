@@ -1462,16 +1462,18 @@ public class BaseLogicsModule extends ScriptingLogicsModule {
     // every script run from text - by the EVAL operator, by a request (/eval, the navigator's) - is logged with who runs it
     // before it is compiled : the scripts that are refused or fail are there too. Every line of an entry but its first is
     // indented, so that nothing a client sends - a script, the name of its computer - reads as an entry of its own. It is
-    // out of the cache of evaluate, so a script run again is logged again
-    public Pair<LA, UnaryOperator<ExecutionStack>> evaluateRun(String script, EvalScriptingLogicsModule parentLM, boolean action) {
+    // out of the cache of evaluate, so a script run again is logged again. checkAccess : refuses a caller who may not run
+    // scripts, before anything of the script is compiled
+    public Pair<LA, UnaryOperator<ExecutionStack>> evaluateRun(String script, EvalScriptingLogicsModule parentLM, boolean action, Runnable checkAccess) {
         ServerLoggers.evalLogger.info(((action ? "EVAL ACTION" : "EVAL") + " - " + ThreadLocalContext.get().getLogInfo() + ":\n" + script).replaceAll("\\R", "\n\t"));
+        checkAccess.run();
         return EvalUtils.evaluateAndFindAction(BL, parentLM, script, action);
     }
 
     // the same, with the stack its run action runs in : a stack of the script's module over the given one, made only for
     // an action that is there to run
-    public Pair<LA, ExecutionStack> evaluateRun(String script, EvalScriptingLogicsModule parentLM, boolean action, ExecutionStack stack) {
-        Pair<LA, UnaryOperator<ExecutionStack>> run = evaluateRun(script, parentLM, action);
+    public Pair<LA, ExecutionStack> evaluateRun(String script, EvalScriptingLogicsModule parentLM, boolean action, Runnable checkAccess, ExecutionStack stack) {
+        Pair<LA, UnaryOperator<ExecutionStack>> run = evaluateRun(script, parentLM, action, checkAccess);
         return new Pair<>(run.first, run.first != null ? run.second.apply(stack) : null);
     }
 

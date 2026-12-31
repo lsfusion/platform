@@ -496,8 +496,7 @@ public abstract class RemoteRequestObject extends ContextAwarePendingRemoteObjec
         return processPausableRMIRequest(requestIndex, lastReceivedRequestIndex, stack -> {
             ClientAction terminal;
             try {
-                controllerGate(false); // gate BEFORE evaluateRun, no @api for a dynamic script
-                Pair<LA, ExecutionStack> run = getControllerBL().LM.evaluateRun(script, getCustomizeLM(), evalAction, stack); // evalAction: true -> wrap body into run(); false -> script defines its own run (typed params)
+                Pair<LA, ExecutionStack> run = getControllerBL().LM.evaluateRun(script, getCustomizeLM(), evalAction, () -> controllerGate(false), stack); // no @api for a dynamic script; evalAction: true -> wrap body into run(); false -> script defines its own run (typed params)
                 if(run.first == null)
                     throw new RuntimeException("Eval 'run' action was not found");
                 terminal = runControllerAction(run.first, params, options, run.second);

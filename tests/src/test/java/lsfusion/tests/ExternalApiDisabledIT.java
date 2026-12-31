@@ -44,6 +44,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.FutureTask;
 
 /** The calls the platform itself makes through the external API - its web client, its desktop client, the messengers'
@@ -365,6 +366,21 @@ public class ExternalApiDisabledIT {
         assertRole("permitted", changes, changes, false);
         assertRole("hidden", nothing, nothing, true);
         assertRole("interpreter", all, nothing, true);
+    }
+
+    // a script a controller sends is logged before its access is checked, as one sent to /eval, and is not compiled when refused
+    @Test
+    public void aRefusedScriptOfAControllerIsLogged() throws Exception {
+        String marker = "eadLogged" + UUID.randomUUID().toString().replace("-", "");
+        RemoteNavigatorInterface navigator = TestServer.navigator(rmiPort, new AuthenticationToken(noauth("HttpRoleSettings.hrsUser&p=eadScriptUser", "")));
+        try {
+            String refusal = controllerError(navigator.eval(0, -1, "run() { " + marker + "(); }", false, new Object[0], null));
+            Assert.assertTrue(refusal, refusal != null && refusal.contains("enableAPI"));
+        } finally {
+            navigator.close();
+        }
+        String entry = ExternalApiAccessIT.evalLogEntry(marker, 0);
+        Assert.assertTrue(entry, entry.startsWith("EVAL - User : eadScriptUser"));
     }
 
     // opened : what the kind of a role lets in, readonly - by the controller of a form shown READONLY, syncUsers - whether

@@ -237,7 +237,7 @@ Routing to a client is the only way an interactive action can open a form: the i
 On failure, the response uses a specific HTTP status code:
 
 -   `404` - the action specified via `?action=` or in the URL path was not found, or the path is not one the Action API defines.
--   `401` - authentication is required or has failed. On the web server, an anonymous [interactive](#interactive) request is redirected to `/login` instead.
+-   `401` - authentication is required or has failed. On the web server, an anonymous [interactive](#interactive) request is redirected to `/login` instead, unless it sends a script that the [`enableAPI`](Working_parameters.md) check refuses.
 -   `403` - the API is disabled by the [`enableAPI`](Working_parameters.md) setting, also for an action annotated `@@api` that the user's roles forbid, or the request has the session cookie of the web client, but the web server does not run it on that session, or the request to `/exec` or `/eval` runs on that session and is for neither a signed address nor an action opened to the user by `@@api` or `@@noauth` (see [Authentication](#authentication)).
 -   `500` - any other unhandled exception raised during request processing.
 
