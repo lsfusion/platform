@@ -2624,10 +2624,10 @@ public class ScriptingLogicsModule extends LogicsModule {
                 errLog.emitNotPrimitiveTypeInListError(parser);
             
             CFEWithParams<ClassFormSelector.VirtualObject> contextEntities = getContextFilterAndListAndActionsEntities(oldContext.size(), SetFact.singletonOrder(classForm.virtualObject),
-                    whereProp != null ? ListFact.singleton(whereProp) : ListFact.EMPTY(), (LPWithParams) listProp, cccfs, actionImages, keyStrokes, quickAccesses, actions);
+                    whereProp != null ? ListFact.singleton(whereProp) : ListFact.EMPTY(), listProp, cccfs, actionImages, keyStrokes, quickAccesses, actions);
             usedParams = contextEntities.usedParams;
 
-            action = addDialogInputAProp(classForm, tprop, classForm.virtualObject, oldValue != null, contextEntities.orderInterfaces, listScope, contextEntities.list, contextEntities.filters, contextEntities.contextActions, customEditorFunction, notNull);
+            action = addDialogInputAProp(classForm, tprop, classForm.virtualObject, oldValue != null, contextEntities.orderInterfaces, listScope, (InputPropertyListEntity<?, PropertyInterface>) contextEntities.list, contextEntities.filters, contextEntities.contextActions, customEditorFunction, notNull);
         } else {
             // optimization. we don't use files on client side (see also DefaultChangeAction.executeCustom())
             if (oldValue != null && requestValueClass instanceof FileClass)
@@ -4269,11 +4269,11 @@ public class ScriptingLogicsModule extends LogicsModule {
         public final ImOrderSet<Integer> usedParams;
         public final ImOrderSet<PropertyInterface> orderInterfaces;
         public final ImSet<ContextFilterSelector<PropertyInterface, O>> filters;
-        public final InputPropertyListEntity<?, PropertyInterface> list;
+        public final InputListEntity<?, PropertyInterface, ?> list;
         public final ImList<InputContextAction<?, PropertyInterface>> contextActions;
         public final ActionMapImplement<?, PropertyInterface> initAction;
 
-        public CFEWithParams(ImOrderSet<Integer> usedParams, ImOrderSet<PropertyInterface> orderInterfaces, ImSet<ContextFilterSelector<PropertyInterface, O>> filters, InputPropertyListEntity<?, PropertyInterface> list, ImList<InputContextAction<?, PropertyInterface>> contextActions, ActionMapImplement<?, PropertyInterface> initAction) {
+        public CFEWithParams(ImOrderSet<Integer> usedParams, ImOrderSet<PropertyInterface> orderInterfaces, ImSet<ContextFilterSelector<PropertyInterface, O>> filters, InputListEntity<?, PropertyInterface, ?> list, ImList<InputContextAction<?, PropertyInterface>> contextActions, ActionMapImplement<?, PropertyInterface> initAction) {
             this.usedParams = usedParams;
             this.orderInterfaces = orderInterfaces;
             assert usedParams.size() == orderInterfaces.size();
@@ -4325,11 +4325,11 @@ public class ScriptingLogicsModule extends LogicsModule {
     private <O extends ObjectSelector, T extends PropertyInterface, X extends PropertyInterface> CFEWithParams<O> getContextFilterAndListEntities(int contextSize, ImOrderSet<O> objectsContext, ImList<LPWithParams> contextFilters, LPWithParams list, ImList<CCCF<O>> cccfs, LAWithParams initAction) {
         return getContextFilterAndListAndActionsEntities(contextSize, objectsContext, contextFilters, list, cccfs, Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), initAction);
     }
-    private <O extends ObjectSelector, T extends PropertyInterface, X extends PropertyInterface> CFEWithParams<O> getContextFilterAndListAndActionsEntities(int contextSize, ImOrderSet<O> objectsContext, ImList<LPWithParams> contextFilters, LPWithParams list, ImList<CCCF<O>> cccfs,
+    private <O extends ObjectSelector, T extends PropertyInterface, X extends PropertyInterface> CFEWithParams<O> getContextFilterAndListAndActionsEntities(int contextSize, ImOrderSet<O> objectsContext, ImList<LPWithParams> contextFilters, LAPWithParams list, ImList<CCCF<O>> cccfs,
                                                                                                                                                   List<String> actionImages, List<String> keyStrokes, List<List<QuickAccess>> quickAccesses, List<LAWithParams> actions) {
         return getContextFilterAndListAndActionsEntities(contextSize, objectsContext, contextFilters, list, cccfs, actionImages, keyStrokes, quickAccesses, actions, null);
     }
-    private <O extends ObjectSelector, T extends PropertyInterface, X extends PropertyInterface> CFEWithParams<O> getContextFilterAndListAndActionsEntities(int contextSize, ImOrderSet<O> objectsContext, ImList<LPWithParams> contextFilters, LPWithParams list, ImList<CCCF<O>> cccfs,
+    private <O extends ObjectSelector, T extends PropertyInterface, X extends PropertyInterface> CFEWithParams<O> getContextFilterAndListAndActionsEntities(int contextSize, ImOrderSet<O> objectsContext, ImList<LPWithParams> contextFilters, LAPWithParams list, ImList<CCCF<O>> cccfs,
                                                                                                                                                   List<String> actionImages, List<String> keyStrokes, List<List<QuickAccess>> quickAccesses, List<LAWithParams> actions,
                                                                                                                                                   LAWithParams initAction) {
         List<LAPWithParams> props = new ArrayList<>();
@@ -4353,7 +4353,7 @@ public class ScriptingLogicsModule extends LogicsModule {
                 LP<X> lp = (LP<X>) cccf.change.getLP();
                 return new CCCContextFilterEntity<>(lp.getImplement(SetFact.fromJavaOrderSet(cccf.change.usedParams).mapOrder(usedInterfaces)), cccf.object);
             })).toOrderExclSet().getSet(),
-            list != null ? (InputPropertyListEntity<?, PropertyInterface>) getInputListEntity(contextSize, list, usedInterfaces) : null,
+            list != null ? getInputListEntity(contextSize, list, usedInterfaces) : null,
             getInputContextActions(contextSize, actionImages, keyStrokes, quickAccesses, actions, usedInterfaces),
                 initAction != null ? initAction.getLP().getImplement(SetFact.fromJavaOrderSet(initAction.usedParams).mapOrder(usedInterfaces)) : null);
     }
@@ -4439,7 +4439,7 @@ public class ScriptingLogicsModule extends LogicsModule {
         boolean syncType = doAction != null || elseAction != null; // optimization
 
         LA action = addDialogInputAProp(mapped.form, objects, mNulls.immutableList(),
-                                 inputObjects, inputProps, inputNulls, scope, contextEntities.list,
+                                 inputObjects, inputProps, inputNulls, scope, (InputPropertyListEntity<?, PropertyInterface>) contextEntities.list,
                                  manageSession, noCancel,
                                  contextEntities.orderInterfaces, contextEntities.filters,
                                  contextEntities.contextActions, syncType, windowType, checkOnOk,
