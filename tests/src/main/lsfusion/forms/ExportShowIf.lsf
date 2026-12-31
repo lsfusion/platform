@@ -56,6 +56,32 @@ testEsiList 'A hidden column of a property in COLUMNS is not exported to CSV' ()
     assertTrue(TEXT(exportedList()) LIKE '%plan 1 january%', 'the list with the column shown is exported as ' + TEXT(exportedList()));
 }
 
+// a list that shows nothing but actions, which are not exported, has the button of the export on its toolbar as any other
+esiOpen 'Open' (EsiNode n) { MESSAGE esiName(n); }
+
+FORM esiActions 'Actions'
+    OBJECTS n = EsiNode
+    PROPERTIES(n) GRID esiOpen
+    PROPERTIES(n) READONLY esiName SHOWIF esiShown()
+;
+
+testEsiNoColumns 'A list that shows actions only is exported to an empty file' () {
+    esiSeed();
+    SHOW esiActions NOWAIT { exportList('n'); };
+    assertNotNull(exportedList(), 'the actions are not exported to Excel');
+    readExcel(exportedList());
+    assertNull(excelSheet(), 'the actions are exported to Excel as ' + excelSheet());
+
+    SHOW esiActions NOWAIT { esiExportList(); };
+    assertNotNull(exportedList(), 'the actions are not exported to CSV');
+    assertFalse(TEXT(exportedList()) LIKE '%ball%', 'the actions are exported to CSV as ' + TEXT(exportedList()));
+
+    esiShown() <- TRUE;
+    SHOW esiActions NOWAIT { exportList('n'); };
+    readExcel(exportedList());
+    assertEquals(excelText(1, 0), 'ball', 'the list with the name shown is exported to Excel as ' + excelSheet());
+}
+
 esiHead = DATA LOCAL STRING[20] ();
 esiCode = DATA LOCAL STRING[20] ();
 esiLine = DATA LOCAL STRING[20] (INTEGER);

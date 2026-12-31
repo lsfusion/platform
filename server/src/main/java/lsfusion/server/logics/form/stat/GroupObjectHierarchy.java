@@ -128,7 +128,7 @@ public class GroupObjectHierarchy {
                     childNodes.add(childNode);
             }
 
-            if(childNodes.isEmpty() && group != null && shallowGroups.test(group))
+            if(childNodes.isEmpty() && shallowGroups.test(group))
                 return null;
 
             dependencies.put(thisNode, childNodes);
@@ -137,7 +137,7 @@ public class GroupObjectHierarchy {
 
         public ReportHierarchy(GroupObjectEntity rootGroup, Map<GroupObjectEntity, ImOrderSet<GroupObjectEntity>> dependencies, Predicate<GroupObjectEntity> shallowGroups) {
 
-            rootNode = createNode(rootGroup, dependencies, shallowGroups);
+            rootNode = createNode(rootGroup, dependencies, group -> group != rootGroup && shallowGroups.test(group)); // the root stays, with nothing in it too: null, or the group of an exported list
 
             squeeze(rootNode);
 
