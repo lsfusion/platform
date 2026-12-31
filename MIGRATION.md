@@ -219,6 +219,8 @@ What an upgrading application can notice:
   or `POPUP`, for example, hides `formOk`, `formApply`, `formCancel`, `formClose` and `formRefresh`. A
   script calls one there through an action of the application that runs it.
 - The filter panel suggests no values of a column a `SHOWIF` hides. A paste skips such columns.
+- A sorting, a filter or a pivot column a client sends is left out while a `SHOWIF` hides its column, a
+  filter set in the property's `FILTER` too.
 
 ### Default users and self-registration on an existing database
 

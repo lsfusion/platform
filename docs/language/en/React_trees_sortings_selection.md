@@ -271,7 +271,7 @@ An operation on a cell of a property grouped in columns requires its column. Pas
 its `objects` handle, its `key`, or its `objectValues` — the values of its objects, `{object: value}`. A column argument
 is refused for other properties.
 
-A [sorting](#orders), a [condition](React_filters_and_toolbar.md#filters) or a [view filter](React_filters_and_toolbar.md#view-filters) can be passed back to the controller while the form still has its column, even if hidden. Remove entries whose columns are gone before passing the list back. An empty `column` (`''`) refers to the current objects of the property's column groups, as in the form's `ORDERS`. Pass it back unchanged. A column whose `key` is empty too — of one string object whose value is empty — is listed by its `objectValues` instead.
+A [sorting](#orders), a [condition](React_filters_and_toolbar.md#filters) or a [view filter](React_filters_and_toolbar.md#view-filters) can be passed back to the controller while the form still has its column. One on a column a `SHOWIF` hides is [left out](../paradigm/Form_design.md#hidden); where the group's list is without it as it was before, the server does not report the list, and `orders` or `filters` keeps the entry. Remove entries whose columns are gone before passing the list back. An empty `column` (`''`) refers to the current objects of the property's column groups, as in the form's `ORDERS`. Pass it back unchanged. A column whose `key` is empty too — of one string object whose value is empty — is listed by its `objectValues` instead.
 
 A property's [key and mouse bindings](React_form_behavior.md#keys) run on the current row's cell in the first column
 the form shows, as in the platform's grid and panel, whether React or the platform draws it in the rows.

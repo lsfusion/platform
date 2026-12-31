@@ -136,6 +136,16 @@ public class UiReactColumnsIT extends UiTest {
         assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 5
         assertEquals(board.value("JSON.stringify([{property: 'qty', desc: true, column: data.i.qty.columns[0].key}])"),
                 board.value("JSON.stringify(" + items + ".orders)"));
+
+        // ... of a list the column hidden is left out, and the state follows
+        String both = "[0, 1].map(i => ({property: 'qty', column: " + items + ".properties.qty.columns[i].objectValues, %s}))";
+        String listed = "JSON.stringify(" + items + ".%s.map(entry => entry.column))", b = String.valueOf(board.value("JSON.stringify([data.i.qty.columns[0].key])"));
+        board.call("controller.form.changeOrders('i', " + String.format(both, "desc: false") + ")");
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-1", s + "-2"}); // by B: 5, 22
+        assertEquals(b, board.value(String.format(listed, "orders")));
+        board.call("controller.form.changeFilters('i', " + String.format(both, "compare: '>', value: 10") + ")");
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2"}); // by B: 22
+        assertEquals(b, board.value(String.format(listed, "filters")));
         close(form);
     }
 

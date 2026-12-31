@@ -10,7 +10,9 @@ import lsfusion.interop.action.ClientAction;
 import lsfusion.interop.action.ControllerExceptionClientAction;
 import lsfusion.interop.action.ServerResponse;
 import lsfusion.interop.form.object.table.grid.user.toolbar.StatisticsType;
+import lsfusion.interop.form.property.Compare;
 import lsfusion.interop.form.property.EventSource;
+import lsfusion.interop.form.property.PropertyGroupType;
 import lsfusion.interop.form.property.cell.UserInputResult;
 import lsfusion.interop.form.remote.BatchRequest;
 import lsfusion.server.data.sql.exception.SQLHandledException;
@@ -39,6 +41,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 // a call of the client of the open form the action runs in, sent as a client sends it: to a remote object of the form, what
 // it names and gives in bytes. The calls are told at siRequest (ShowIfCalls.lsf). The form of a test has no client, so the
@@ -68,7 +74,7 @@ public class CallAsClientAction extends InternalAction {
 
     private void call(RemoteForm<FormInstance> remoteForm, ExecutionContext<ClassPropertyInterface> context) throws IOException, SQLException, SQLHandledException, ScriptingErrorLog.SemanticErrorException {
         String call = (String) getParam(0, context), value = (String) getParam(3, context);
-        String[] names = ((String) getParam(1, context)).split(",");
+        String[] conditions = ((String) getParam(1, context)).split(","), names = String.join(",", conditions).replace("|", "").split(",");
         PropertyDrawInstance<?> property = remoteForm.form.getPropertyDraw(names[0]);
         int groupID = property.toDraw.getID(), propertyID = property.getID();
         List<byte[]> keys = getKeys(property, context);
@@ -122,10 +128,53 @@ public class CallAsClientAction extends InternalAction {
             case "input lookup":
                 answer = getText(remoteForm.getAsyncValues(-1, -1, propertyID, getBytes(out -> out.writeInt(0)), ServerResponse.INPUT, "", 0, 0));
                 break;
+            case "order":
+            case "filter":
+            case "view filter":
+            case "pivot":
+                GroupObjectInstance group = property.toDraw;
+                List<Integer> listed = new ArrayList<>();
+                for (String name : names)
+                    listed.add(remoteForm.form.getPropertyDraw(name).getID());
+                BatchRequest request;
+                if (call.equals("order"))
+                    request = new BatchRequest.SetPropertyOrders(Collections.singletonMap(groupID, listed.stream().map(id -> new BatchRequest.SetPropertyOrders.PropertyOrder(id, key, true)).collect(Collectors.toList())));
+                else if (call.equals("pivot"))
+                    request = new BatchRequest.ChangeMode(groupID, true, listed.stream().mapToInt(id -> id).toArray(), Collections.nCopies(names.length, key).toArray(new byte[0][]),
+                            names.length, PropertyGroupType.SUM, null, false, null, null);
+                else {
+                    byte[][] filters = IntStream.range(0, names.length).mapToObj(i -> getBytes(filter -> { // as RemoteForm.deserializeUserFilters reads it
+                        filter.writeInt(listed.get(i));
+                        filter.writeBoolean(true);
+                        filter.write(key);
+                        filter.writeBoolean(false);
+                        Compare.EQUALS.serialize(filter);
+                        BaseUtils.serializeObject(filter, value);
+                        filter.writeBoolean(!conditions[i].endsWith("|"));
+                    })).toArray(byte[][]::new);
+                    request = call.equals("filter") ? new BatchRequest.SetUserFilters(Collections.singletonMap(groupID, filters)) : new BatchRequest.SetViewFilters(groupID, filters, null);
+                }
+                checkRefused(remoteForm.executeBatch(0, -1, Collections.singletonList(request)));
+                if (call.equals("order"))
+                    answer = getNames(group.getUserOrders().keyOrderSet(), column -> column.property.getSID());
+                else if (call.equals("filter"))
+                    answer = getNames(group.getUserFilters(), filter -> filter.column.property.getSID() + (filter.junction ? "" : "|"));
+                else if (call.equals("pivot"))
+                    answer = Stream.of(getNames(group.setGroupMode.groupProps, column -> column.property.getSID()).split(",")).sorted().collect(Collectors.joining(","));
+                else
+                    answer = String.valueOf(group.getDynamicFilters(GroupObjectInstance.DynamicFilters.ALL).size());
+                break;
             default:
                 throw new UnsupportedOperationException(call);
         }
         findProperty("siAnswer[]").change(answer, context);
+    }
+
+    private static <T> String getNames(Iterable<T> listed, Function<T, String> name) {
+        List<String> names = new ArrayList<>();
+        for (T entry : listed)
+            names.add(name.apply(entry));
+        return names.isEmpty() ? "nothing" : String.join(",", names);
     }
 
     private static void checkRefused(ServerResponse response) {

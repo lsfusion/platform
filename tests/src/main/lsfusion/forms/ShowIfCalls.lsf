@@ -20,6 +20,10 @@ siItemMark = DATA STRING (SiItem, SiItem); // of an item, in a column for each o
 //   lookup - of the options the change would input: they are the answer; values - of the property's values so; optimistic
 //       lookup, optimistic values - the ones that run beside the form's other requests; input lookup - of the options of
 //       the input the server waits for
+//   order, filter, view filter - the whole list of the sortings, of the conditions `= value`, of the conditions of its view, of
+//       the group of the property, and of others named after a comma - `|` after a name: OR with the next one -;
+//       pivot - of the columns the group is grouped by: the answer is the names of the properties it has then, for a view
+//       filter the number of the filters set
 siRequest INTERNAL 'lsfusion.tests.CallAsClientAction' (STRING, STRING, Object, STRING) NULL;
 siAnswer = DATA LOCAL STRING ();
 // a second object the call names
@@ -52,7 +56,7 @@ siRun 'Run' (SiItem i) { siRan() <- i; }
 
 FORM siItems 'Items'
     OBJECTS i = SiItem
-    PROPERTIES(i) siAlways = siItemName, siName = siItemName SHOWIF siShown(), siAction = siRun SHOWIF siShown(),
+    PROPERTIES(i) siAlways = siItemName, siMarked = siOwn, siName = siItemName SHOWIF siShown(), siAction = siRun SHOWIF siShown(),
                   siRowName = siItemName SHOWIF siOwn(i), siBoxed = siItemName PANEL, siRemoved = siItemName PANEL, siRemovedShown = siItemName PANEL SHOWIF siShown(),
                   siOffered = siItemName SHOWIF siShown() ON CHANGE { INPUT c = SiItem LIST siItemName(c) DO siItemName(i) <- siItemName(c); }
 ;
@@ -211,6 +215,47 @@ testACallOfAColumnIsTakenAsSHOWIFShowsIt 'A call of a property in columns is tak
         siRead('copy', 'siMark', siOwnItem(), 'mark of own');
         siRequest('change', 'siMark', siOwnItem(), 'changed');
         assertEquals(siItemMark(siOwnItem(), siOwnItem()), 'changed', 'a shown column was not changed: ' + siItemMark(siOwnItem(), siOwnItem()));
+    };
+}
+
+siAssertList (STRING request, STRING property, Object object, STRING value, STRING names) {
+    siRequest(request, property, object, value);
+    assertEquals(siAnswer(), names, request + ' by ' + property + ' gave ' + siAnswer());
+}
+
+testAListIsOrderedFilteredAndGroupedByWhatSHOWIFShows 'A client orders, filters and groups a list by what a SHOWIF shows, the rest is left out' () {
+    siMakeItems();
+    SHOW siItems NOWAIT {
+        readShown();
+        siAssertList('order', 'siName,siMarked', NULL, NULL, 'siMarked');
+        // the conditions joined by OR up to the one left out end without it, those joined further go on
+        siAssertList('filter', 'siAlways|,siName,siAlways', NULL, 'own', 'siAlways,siAlways');
+        siAssertList('filter', 'siAlways|,siName|,siAlways', NULL, 'own', 'siAlways|,siAlways');
+        siAssertList('filter', 'siName', NULL, 'own', 'nothing');
+        siAssertList('view filter', 'siName', NULL, 'own', '0');
+        siAssertList('pivot', 'siName,siAlways', NULL, NULL, 'siAlways');
+
+        siShown() <- TRUE;
+        readShown();
+        siAssertList('order', 'siName,siMarked', NULL, NULL, 'siName,siMarked');
+        siAssertList('view filter', 'siName', NULL, 'own', '1');
+        siAssertList('filter', 'siName,siAlways', NULL, 'own', 'siName,siAlways');
+        siAssertList('pivot', 'siName,siAlways', NULL, NULL, 'siAlways,siName');
+    };
+    SHOW siMarks OBJECTS i = siOwnItem(), c = siOtherItem() NOWAIT {
+        readShown();
+        siAssertList('order', 'siMark', siOtherItem(), NULL, 'nothing');
+        siAssertList('filter', 'siMark', siOtherItem(), 'own', 'nothing');
+        siAssertList('order', 'siMark', siOwnItem(), NULL, 'siMark');
+        siAssertList('filter', 'siMark', siOwnItem(), 'own', 'siMark');
+        // ... with no column named, by the one of the current objects
+        siAssertList('order', 'siMark', NULL, NULL, 'nothing');
+        siAssertList('filter', 'siMark', NULL, 'own', 'nothing');
+    };
+    SHOW siMarks OBJECTS i = siOwnItem(), c = siOwnItem() NOWAIT {
+        readShown();
+        siAssertList('order', 'siMark', NULL, NULL, 'siMark');
+        siAssertList('filter', 'siMark', NULL, 'own', 'siMark');
     };
 }
 

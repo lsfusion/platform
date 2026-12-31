@@ -349,13 +349,14 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         return deserializeColumn(propertyID, new DataInputStream(new ByteArrayInputStream(columnKey)));
     }
     // a column of a list a client sends whole - of a group's sortings, its conditions, the columns its pivot is grouped by -,
-    // of the current objects with no key to read (inStream); null - of a property the security policy hides, not on the form
+    // of the current objects with no key to read (inStream): one a SHOWIF hides is left out of the list, as of a paste, and
+    // so is one of a property the security policy hides, not on the form; null then
     private PropertyColumn deserializeColumn(int propertyID, DataInputStream inStream) throws IOException {
         PropertyDrawInstance<?> propertyDraw = form.getPropertyDraw(propertyID);
         ImMap<ObjectInstance, DataObject> keys = inStream != null ? deserializeDataKeysValues(inStream) : MapFact.EMPTY();
-        return propertyDraw == null ? null : new PropertyColumn(propertyDraw, keys);
+        return propertyDraw == null || form.isShowIfHidden(propertyDraw, keys) ? null : new PropertyColumn(propertyDraw, keys);
     }
-    // the conditions of a group as a client sends them (ClientPropertyFilter.serialize)
+    // the conditions of a group as a client sends them (ClientPropertyFilter.serialize), without those on a column left out
     private ImList<UserFilterInstance> deserializeUserFilters(byte[][] states) throws IOException, SQLException, SQLHandledException {
         MList<UserFilterInstance> mFilters = ListFact.mList(states.length);
         for (byte[] state : states) {
@@ -365,7 +366,12 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             Compare compare = Compare.deserialize(inStream);
             Object value = BaseUtils.deserializeObject(inStream);
             boolean junction = inStream.readBoolean();
-            mFilters.add(new UserFilterInstance(column, negation, compare, form.session.getObjectValue(column.property.getFilterProperty().getFilterValueClass(compare), value), junction));
+            if (column != null)
+                mFilters.add(new UserFilterInstance(column, negation, compare, form.session.getObjectValue(column.property.getFilterProperty().getFilterValueClass(compare), value), junction));
+            else if (junction && mFilters.size() > 0) { // the conditions joined by OR up to the one left out end without it
+                UserFilterInstance last = mFilters.get(mFilters.size() - 1);
+                mFilters.set(mFilters.size() - 1, new UserFilterInstance(last.column, last.negation, last.compare, last.value, true));
+            }
         }
         return mFilters.immutableList();
     }
@@ -508,6 +514,8 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 MExclSet<PropertyColumn> mAggrProps = SetFact.mExclSet(request.propertyIDs.length);
                 for (int i = 0; i < request.propertyIDs.length; i++) {
                     PropertyColumn column = deserializeColumn(request.propertyIDs[i], request.columnKeys[i]);
+                    if (column == null)
+                        continue;
                     if (i >= request.aggrProps)
                         mAggrProps.exclAdd(column);
                     else
