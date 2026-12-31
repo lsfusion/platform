@@ -445,7 +445,7 @@ public class OAuthDispatcher {
      * deployment can flip {@code 0 → 1} for, say, a specific role without touching this
      * pre-gate). On the MCP side {@link lsfusion.server.physics.admin.mcp.MCPDispatcher}
      * gates {@code lsfusion_files_*} explicitly and {@code lsfusion_eval} inherits the
-     * gate through {@code RemoteLogics.eval → executeExternal → checkEnableApi}. Doc-search /
+     * gate through {@code RemoteLogics.eval → RemoteConnection.eval → checkEnableApi}. Doc-search /
      * validate-syntax / get-guidance / tools/list don't read app state, so no action gate.
      *
      * <p>What we DO enforce here, before the user is known, is the binary "should the

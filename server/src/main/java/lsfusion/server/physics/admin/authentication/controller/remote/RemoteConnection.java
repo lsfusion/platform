@@ -510,7 +510,8 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
                         actionPathInfo = actionName.substring(lastSlash + 1);
                     }
                     if (action != null) {
-                        return executeExternal(action, checkSignature("/exec", actionName, request), actionPathInfo, false, UnaryOperator.identity(), request);
+                        checkEnableApi(action, checkSignature("/exec", actionName, request), false, request);
+                        return executeExternal(action, actionPathInfo, UnaryOperator.identity(), request);
                     } else {
                         throw new LSFStatusException(String.format("Action %s was not found", actionName), 404);
                     }
@@ -529,7 +530,8 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
                 boolean signed = checkSignature(action ? "/eval/action" : "/eval", script, request);
                 Pair<LA, UnaryOperator<ExecutionStack>> run = businessLogics.LM.evaluateRun(script, getCustomizeLM(), action);
                 if(run.first != null) {
-                    return executeExternal(run.first, signed, null, true, run.second, request);
+                    checkEnableApi(run.first, signed, true, request);
+                    return executeExternal(run.first, null, run.second, request);
                 } else {
                     throw new RuntimeException("Action with name 'run' was not found");
                 }
@@ -622,8 +624,7 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         return null;
     }
 
-    // wrapStack : wraps the stack the action is run in - a script's code runs in a stack of its module over it
-    private ExternalResponse executeExternal(LA<?> property, boolean signed, String actionPathInfo, boolean script, UnaryOperator<ExecutionStack> wrapStack, ExternalRequest request) {
+    private boolean checkInteractive(LA<?> property, ExternalRequest request) {
         boolean isInteractive = !property.action.hasAnnotation("noui")
                 && (property.action.hasAnnotation("ui")
                 || request.isInteractiveClient && property.action.hasFlow(ChangeFlowType.INTERACTIVEAPI));
@@ -631,7 +632,12 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         if(isInteractive)
             RemoteNavigator.checkEnableUI(token);
 
-        checkEnableApi(property, signed, script, request, isInteractive);
+        return isInteractive;
+    }
+
+    // wrapStack : wraps the stack the action is run in - a script's code runs in a stack of its module over it
+    private ExternalResponse executeExternal(LA<?> property, String actionPathInfo, UnaryOperator<ExecutionStack> wrapStack, ExternalRequest request) {
+        boolean isInteractive = checkInteractive(property, request);
 
         if(request.needNotificationId || isInteractive) {
             int notificationId = RemoteNavigator.pushGlobalNotification(new RemoteNavigator.Notification() {
@@ -762,7 +768,9 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
         return !StringUtils.startsWithIgnoreCase(authorization, "Basic ") && !StringUtils.startsWithIgnoreCase(authorization, "Bearer ");
     }
 
-    private void checkEnableApi(LA<?> property, boolean signed, boolean script, ExternalRequest request, boolean redirect) {
+    private void checkEnableApi(LA<?> property, boolean signed, boolean script, ExternalRequest request) {
+        boolean redirect = checkInteractive(property, request); // the UI refuses first
+
         // the annotations of a script's run are written by the caller, not by the developer
         if(!script && property.action.hasAnnotation("noauth"))
             return;
