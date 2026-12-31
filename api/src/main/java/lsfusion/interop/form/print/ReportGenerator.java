@@ -525,7 +525,7 @@ public class ReportGenerator {
         }
     }
 
-    private int getRightX(JRElement element) {
+    private static int getRightX(JRElement element) {
         return element.getX() + element.getWidth();
     }
     
@@ -642,11 +642,11 @@ public class ReportGenerator {
                     continue;
                 if (first) {
                     minX = field.getX(); minY = field.getY();
-                    maxX = field.getX() + field.getWidth(); maxY = field.getY() + field.getHeight();
+                    maxX = getRightX(field); maxY = field.getY() + field.getHeight();
                     first = false;
                 } else {
                     minX = Math.min(minX, field.getX());
-                    maxX = Math.max(maxX, field.getX() + field.getWidth());
+                    maxX = Math.max(maxX, getRightX(field));
                     minY = Math.min(minY, field.getY());
                     maxY = Math.max(maxY, field.getY() + field.getHeight());
                 }
@@ -663,9 +663,9 @@ public class ReportGenerator {
         int baseX = (int) boundRect.getX();
         
         int xShift = (element.getX() - baseX) / cnt;
-        int xEndShift = (element.getX() + element.getWidth() - baseX) / cnt;
+        int xEndShift = (getRightX(element) - baseX) / cnt;
         int subWidth = (int)boundRect.getWidth() / cnt;
-        boolean rightmost = (element.getX() + element.getWidth() == boundRect.getX() + boundRect.getWidth());
+        boolean rightmost = (getRightX(element) == boundRect.getX() + boundRect.getWidth());
         
         for (int i = 0; i < cnt; ++i) {
             JRDesignElement subField = (JRDesignElement) element.clone();
