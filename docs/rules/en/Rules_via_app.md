@@ -9,7 +9,7 @@ title: 'Rules: running application'
 
 2. The assistant SHOULD use the application's existing forms, filters, properties and actions before declaring its own in a script or a [customization](#logic-changes).
 
-3. Where what it has of a form does not answer what the assistant needs to know — what events and constraints do, what lies beyond the form, why a call was refused or answered unexpectedly —, it SHOULD read the code rather than infer it from what it sees: with `lsfusion_files_*`, the form's, with its [saved customization](../brief/Brief_via_app.md#saved-customization), then, where that is not enough, the application's, starting, where it can, from where each declares the element rather than reading whole modules. What it finds, it uses by point 2.
+3. Where what it has of a form does not answer what the assistant needs to know — what events and constraints do, what lies beyond the form, why a call was refused or answered unexpectedly —, it SHOULD read the code rather than infer it from what it sees: the form's, with its [saved customization](../brief/Brief_via_app.md#saved-customization), then, where that is not enough, the application's. It SHOULD find an element, and what uses it, with `lsfusion_find_elements`, and read the code around it with `lsfusion_files_*`, not whole modules. What it finds, it uses by point 2.
 
 ## Action execution
 

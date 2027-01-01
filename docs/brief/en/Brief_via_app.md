@@ -5,7 +5,7 @@ title: 'Brief: running application'
 
 ## Running application
 
-An application's `/mcp` reaches its deployed source (`lsfusion_files_*`), data and actions (`lsfusion_eval`, `lsfusion_exec`). [Eval code](../paradigm/Eval_EVAL.md) can add local elements and call loaded ones but cannot change the project's persistent structure. Settings and [saved customization](#saved-customization) are stored data, changed in the running application. The logics' code among them changes that structure too, at the next start of the server. The project's source files change only by a source edit and a deployment, outside this kind.
+An application's `/mcp` reaches the elements of its logic (`lsfusion_find_elements`), its deployed source (`lsfusion_files_*`), data and actions (`lsfusion_eval`, `lsfusion_exec`). [Eval code](../paradigm/Eval_EVAL.md) can add local elements and call loaded ones but cannot change the project's persistent structure. Settings and [saved customization](#saved-customization) are stored data, changed in the running application. The logics' code among them changes that structure too, at the next start of the server. The project's source files change only by a source edit and a deployment, outside this kind.
 
 ## A call over `/mcp`
 
