@@ -640,6 +640,14 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
 
         if(request.needNotificationId || isInteractive) {
             int notificationId = RemoteNavigator.pushGlobalNotification(new RemoteNavigator.Notification() {
+                // read at the call: this session goes back to the pool
+                private final Long user = getCurrentUser();
+
+                @Override
+                protected boolean isFor(RemoteNavigator navigator) {
+                    return user.equals(navigator.getCurrentUser());
+                }
+
                 @Override
                 public void run(ExecutionEnvironment env, ExecutionStack stack, PushAsyncResult asyncResult) {
                     try {

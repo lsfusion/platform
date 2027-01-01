@@ -13,6 +13,13 @@ hnaApiRun () {
     hnaRun();
 } @@api;
 
+// gives the id of a notification of its own, run by any client that is given it
+hnaNotification () {
+    LOCAL id = INTEGER ();
+    NEWTHREAD { hnaRun(); } CLIENT id;
+    RETURN id();
+} @@noauth;
+
 hnaReadRuns () {
     RETURN OVERRIDE hnaRuns(), 0;
 } @@noauth;

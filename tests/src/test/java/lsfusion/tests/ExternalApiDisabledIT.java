@@ -626,6 +626,31 @@ public class ExternalApiDisabledIT {
         }
     }
 
+    // the notification a call of the API answers with the id of is run by a client of the call's user alone, the one the action
+    // makes itself by any client that is given its id
+    @Test
+    public void theNotificationOfACallIsRunByItsCallerAlone() throws Exception {
+        String caller = noauth("HttpRoleSettings.hrsUser&p=eadCaller", "");
+        RemoteNavigatorInterface client = TestServer.navigator(rmiPort, new AuthenticationToken(caller)),
+                other = TestServer.navigator(rmiPort, new AuthenticationToken(noauth("HttpRoleSettings.hrsUser&p=eadNotCaller", "")));
+        try {
+            String id = String.valueOf(handOut(caller));
+            assertRun(false, other, 0, id);
+            assertRun(true, client, 0, id);
+            assertRun(true, other, 1, noauth("HttpNavigatorAction.hnaNotification", ""));
+        } finally {
+            client.close();
+            other.close();
+        }
+    }
+
+    // whether the client, given the id of a notification that runs an action of HttpNavigatorAction, runs it
+    private static void assertRun(boolean run, RemoteNavigatorInterface client, long requestIndex, String id) throws Exception {
+        int runs = runs();
+        client.executeNavigatorAction(requestIndex, -1, id, 2, null);
+        Assert.assertEquals(runs + (run ? 1 : 0), runs());
+    }
+
     // how many times the actions of HttpNavigatorAction have run
     private static int runs() throws Exception {
         return Integer.parseInt(noauth("HttpNavigatorAction.hnaReadRuns", ""));

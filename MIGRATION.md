@@ -773,6 +773,24 @@ properties and actions. The fix is to set `Permit` in both statuses of the actio
 role of this user (`Administration > System > Security > Security policy`). To open an action to every
 authenticated user, as before, annotate it `@@api @@nopolicy`.
 
+### The notification of an API call is run only by a client of its user
+
+A call to `/exec`, `/eval` or `/eval/action` with the header `Need-Notification-Id`, or an interactive one
+a browser makes, creates a notification for a client to run. Only a client of the user the call runs as
+runs it now. Any other client skips it, with no error for the user, and the server's log says
+`Notification ... is not run`. A notification an action creates itself by `NEWTHREAD ... CLIENT` is run by
+any client that is given its id, as before.
+
+What an upgrading application can notice:
+
+- an external system that makes its calls under a login of its own, or without one, and hands the id to
+  the client of another user. The fix is to call the action without the header and to have the action
+  create the notification itself and return its id, or send it to the connection of the client by
+  `NEWEXECUTOR ... CLIENT`;
+- a notification whose action is an address (`action[STRING]`), run in a tab opened before the login has
+  expired: the browser requests the address without a login by then. The fix is to give the
+  notification an id (`action[INTEGER]`).
+
 ### Signed addresses have to be made again
 
 The signature of an address made by `EXTERNAL LSF` with an empty connection string covers the text of the address.

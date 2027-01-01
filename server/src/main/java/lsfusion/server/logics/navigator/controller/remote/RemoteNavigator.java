@@ -818,8 +818,9 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
         try {
             // Atomic claim BEFORE side effects: one-shot removed from map, periodic kept with
             // refreshed lease. Single synchronized call so concurrent sweep can't snatch the
-            // entry mid-claim. Null → entry already gone (swept / duplicate fire) → silent skip.
-            Notification notification = notificationsMap.claimNotification(idNotification);
+            // entry mid-claim. Null → entry already gone (swept / duplicate fire), or for a client
+            // of another user → silent skip.
+            Notification notification = notificationsMap.claimNotification(idNotification, this);
             if (notification == null) {
                 return;
             }
@@ -1054,6 +1055,11 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
             return null;
         }
 
+        /** Whether the client of the navigator, given the id, can claim the notification. */
+        protected boolean isFor(RemoteNavigator navigator) {
+            return true;
+        }
+
         public abstract void run(ExecutionEnvironment env, ExecutionStack stack, PushAsyncResult result);
 
         protected abstract Action<?> getAction();
@@ -1078,9 +1084,13 @@ public class RemoteNavigator extends RemoteConnection implements RemoteNavigator
 
         // Atomic claim for one-shot, sliding-lease refresh for periodic. Single synchronized
         // call so a concurrent sweep can't snatch the entry between get and remove.
-        private synchronized Notification claimNotification(int key) {
+        private synchronized Notification claimNotification(int key, RemoteNavigator navigator) {
             Notification n = notificationsMap.get(key);
             if (n == null) return null;
+            if (!n.isFor(navigator)) {
+                logger.info("Notification " + key + " is not run: the client is not of the user of the API call it is made by");
+                return null;
+            }
             if (n.periodic) {
                 n.refreshLease();
             } else {
