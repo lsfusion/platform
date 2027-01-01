@@ -165,6 +165,47 @@ public class ExternalApiAccessIT {
         }
     }
 
+    // an interactive call without a login is sent to the login page if the login that page gives, the one of the web client's session,
+    // runs the call. Any other one the API just refuses, whether the UI asks for a login too (enableUI=1) or not (2). The web server
+    // redirects by the mark of the refusal
+    @Test
+    public void aCallTheApiRefusesIsSentToTheLoginPageOnlyIfItsLoginRunsIt() throws Exception {
+        String action = signedQuery("hslLinkUI"), signedScript = signedQuery("hslLinkScriptUI");
+        String script = "run() { MESSAGE 'ui'; } @@ui @@api @@noauth;";
+        RemoteSessionInterface session = session(AuthenticationToken.ANONYMOUS.string);
+        try {
+            assertSentToLogin(true, () -> exec(session, "HttpSignedLink.hslUI", action, "session"));
+            assertSentToLogin(true, () -> session.eval(false, ExternalRequest.getUrlParam(URLDecoder.decode(signedScript.substring(signedScript.indexOf('=') + 1,
+                    signedScript.indexOf('&')), StandardCharsets.UTF_8), "UTF-8", "script"), sessionRequest(signedScript, "session")));
+            assertSentToLogin(true, () -> exec(session, "HttpRoleSettings.hrsNoauthUI", "", "session"));
+            for (String enableUI : new String[] {"1", "2"}) {
+                set("HttpClientSettings.hcsEnableUI&p=" + enableUI);
+                assertSentToLogin(true, () -> exec(session, "HttpRoleSettings.hrsApiUI", "", "session"));
+                assertSentToLogin(false, () -> exec(session, "HttpSignedLink.hslUI", "", "session"));
+                assertSentToLogin(false, () -> eval(session, script, "session"));
+            }
+            session.exec("HttpRoleSettings.hrsNoauthUI", sessionRequest("", "session")); // the UI is open now, so the API was what refused the calls
+        } finally {
+            session.close();
+            set("HttpClientSettings.hcsEnableUI");
+        }
+    }
+
+    private static String signedQuery(String link) throws Exception {
+        String address = post("/exec?action=HttpSignedLink." + link, "").body();
+        return address.substring(address.indexOf('?') + 1);
+    }
+
+    // setting : the action that sets it, with the value, or with none for the server's own one
+    private static void set(String setting) throws Exception {
+        HttpResponse<String> set = post("/exec?action=" + setting, "");
+        Assert.assertEquals(set.body(), 200, set.statusCode());
+    }
+
+    private static void assertSentToLogin(boolean sent, ThrowingRunnable call) {
+        Assert.assertEquals(sent, Assert.assertThrows(AuthenticationException.class, call).redirect);
+    }
+
     private static RemoteSessionInterface session(String token) throws Exception {
         return logics.createSession(new AuthenticationToken(token), new SessionInfo(TestServer.connection(), ExternalRequest.EMPTY));
     }

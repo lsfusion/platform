@@ -719,6 +719,9 @@ What an upgrading application can notice:
   instead, `controller.form.exec`, where the `CUSTOMS` block of the form opens it on that form alone;
 - a link or a `fetch` to `/eval`, at `enableAPI=1` or `2` as well. No annotation opens it: the
   fix is an action annotated `@@api`;
+- either of these links, if what it calls is interactive (opens a form, say, or is annotated `@@ui`), opened
+  without a login where the API requires one: it is answered `401` and no longer leads to the login page, as
+  it would not run after the login either. The fix is the same, an action annotated `@@api`;
 - a script of a page that calls the tool `lsfusion_eval`, or `lsfusion_exec` for an action without an
   annotation, by its own `fetch` to `/mcp`. The WebMCP tools of the page are not affected;
 - a notification whose action is an address (`action[STRING]`): the browser requests it on the
@@ -728,7 +731,7 @@ What an upgrading application can notice:
   session cookie. It has to send the header with each request.
 
 The controllers' own `exec` and `eval`, a request with a `Basic` or `Bearer` login of its own in the
-`Authorization` header, a request without a login and a request to the application server's own HTTP
+`Authorization` header, a request let in without a login and a request to the application server's own HTTP
 port are not under this rule. There is no setting to go back.
 
 ### The user's roles can forbid an action annotated `@@api`

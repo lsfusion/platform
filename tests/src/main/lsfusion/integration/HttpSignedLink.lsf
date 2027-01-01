@@ -26,3 +26,16 @@ hslLinkScriptAction (STRING first, STRING second) {
     EXTERNAL LSF '' EVAL ACTION 'RETURN TEXT(STRING($1) + \';\' + STRING($2));' PARAMS first, second TO hslLink;
     RETURN hslLink();
 } @@noauth;
+
+// an interactive action with no other annotation, its address and the one of an interactive script
+hslUI () { MESSAGE 'ui'; } @@ui;
+
+hslLinkUI () {
+    EXTERNAL LSF '' EXEC 'HttpSignedLink.hslUI' TO hslLink;
+    RETURN hslLink();
+} @@noauth;
+
+hslLinkScriptUI () {
+    EXTERNAL LSF '' EVAL 'run() \{ MESSAGE \'ui\'; \} @@ui;' TO hslLink;
+    RETURN hslLink();
+} @@noauth;

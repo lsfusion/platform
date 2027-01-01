@@ -770,15 +770,15 @@ public abstract class RemoteConnection extends RemoteRequestObject implements Re
     // namedAction : null for a script, whose annotations are written by the caller, not by the developer
     private void checkEnableApi(String path, String actionParam, LA<?> namedAction, ExternalRequest request) {
         boolean signed = checkSignature(path, actionParam, request); // for a @@noauth action too : it leaves only the signed parameters
-        // the UI refuses first. A script the API refuses is not led to the login page : the login of the web client's session
-        // does not run it
-        boolean redirect = namedAction != null && checkInteractive(namedAction, request);
-
         if(namedAction != null && namedAction.action.hasAnnotation("noauth"))
             return;
 
         if(signed)
             return;
+
+        // of the rest the login of the web client's session runs only an action annotated @@api : the UI refuses it first, and it alone
+        // is led to the login page. The annotation itself is asked : the roles that may forbid it are not known before the login
+        boolean redirect = namedAction != null && namedAction.action.hasAnnotation("api") && checkInteractive(namedAction, request);
 
         if(authException != null)
             throw authException;
