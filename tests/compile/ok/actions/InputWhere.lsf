@@ -8,6 +8,7 @@ CLASS InputWhereItem;
 inputWhereName = DATA STRING (InputWhereItem);
 inputWhereActive = DATA BOOLEAN (InputWhereItem);
 inputWhereTest = DATA BOOLEAN ();
+inputWhereAlias = DATA STRING (InputWhereItem, INTEGER);
 
 inputWhereObjects(InputWhereItem p) {
     INPUT v1 = InputWhereItem LIST inputWhereName(v1) WHERE inputWhereActive(v1) AND inputWhereTest();
@@ -18,4 +19,5 @@ inputWhereObjects(InputWhereItem p) {
 inputWhereValues() {
     INPUT s1 = STRING LIST inputWhereName(InputWhereItem v) WHERE inputWhereActive(v);
     INPUT s2 = STRING LIST inputWhereName(InputWhereItem v) IF inputWhereTest();
+    INPUT s3 = STRING LIST inputWhereName(InputWhereItem v) WHERE (GROUP MAX inputWhereAlias(v, INTEGER n));
 }

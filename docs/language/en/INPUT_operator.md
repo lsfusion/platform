@@ -97,7 +97,7 @@ Interactive input of a built-in class value is performed in the editor of the fo
 
 - `condition`
 
-    An expression that narrows the offered candidates to those for which its value is not `NULL`. When inputting a value of a custom class, it has to use the result of the input, and not by itself (for example, `active(s)`). When inputting a value of a built-in class, it is specified only together with `listExpr` and has to use one of the parameters `listExpr` declares, and not by itself either: `LIST name(Customer c) WHERE active(c)`. A condition that is the same for all the candidates is written in the list itself, `LIST name(Customer c) IF allowed()`, or checked before the input.
+    An expression that narrows the offered candidates to those for which its value is not `NULL`. When inputting a value of a custom class, it has to use the result of the input, and not by itself (for example, `active(s)`). When inputting a value of a built-in class, it is specified only together with `listExpr` and has to use one of the parameters `listExpr` declares, and not by itself either: `LIST name(Customer c) WHERE active(c)`. New local parameters cannot be declared in the condition: that a customer has any phone is written as `WHERE (GROUP MAX phone(c, INTEGER i))`. A condition that is the same for all the candidates is written in the list itself, `LIST name(Customer c) IF allowed()`, or checked before the input.
 
 - `image`
 

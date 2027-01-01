@@ -43,14 +43,18 @@ allowed()`, or one with an action in `LIST`. With an expression in `LIST` of a b
 `INPUT s = STRING LIST name(Customer c) WHERE allowed()`, the list was empty whether the condition
 was met or not. Now each is rejected when the logic loads: `WHERE is no condition on 'o', the object
 being chosen`, `WHERE is no condition on a parameter of the expression in LIST` or `WHERE chooses
-among the values of the expression in LIST, and this INPUT has no such expression`.
+among the values of the expression in LIST, and this INPUT has no such expression`. A new parameter in
+`WHERE` of a built-in class, `LIST name(Customer c) WHERE phone(c, INTEGER i)`, which left the list
+empty, is rejected too, as it is in `WHERE` of `CHANGE` and `DELETE`: `parameter 'i' is not declared
+earlier, and a new parameter cannot be introduced here`.
 
 What an upgrading application can notice: logic that used to start can now be rejected at startup.
 Removing the condition keeps what an input of an object, or one without an expression in `LIST`,
 gave. To offer nothing unless the condition is met, add the object, `WHERE allowed() AND o IS
 Order`, or write the condition in the list of a built-in class, `LIST name(Customer c) IF
-allowed()`; not to ask for the value at all, write `IF allowed() THEN` before `INPUT`. There is no
-setting to switch the check off.
+allowed()`; not to ask for the value at all, write `IF allowed() THEN` before `INPUT`. Instead of a
+new parameter, write its value, `WHERE phone(c, 1)`, or an aggregate over it, `WHERE (GROUP MAX
+phone(c, INTEGER i))`. There is no setting to switch the check off.
 
 ### A filter only on passed objects is applied by `EXPORT`, `JSON` and `PRINT ... MESSAGE`
 

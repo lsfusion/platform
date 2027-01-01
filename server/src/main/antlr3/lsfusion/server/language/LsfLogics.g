@@ -4695,7 +4695,7 @@ inputActionDefinitionBody[List<TypedParameter> context, ActionStatementContext a
                 }
             )
         )?
-        ('WHERE' whereExpr=propertyExpression[newListContext, actions, listDynamic] {
+        ('WHERE' whereExpr=propertyExpression[newListContext, actions, false] { // no need to use dynamic context, because params should be either on global context or declared in LIST
             whereProp = $whereExpr.property;
             if(inMainParseState())
                 self.getChecks().checkInputWhere(whereProp, listProp, newListContext, context.size(), listDynamic);

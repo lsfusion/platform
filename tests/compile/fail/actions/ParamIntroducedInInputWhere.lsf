@@ -1,0 +1,13 @@
+MODULE ParamIntroducedInInputWhere;
+
+REQUIRE System;
+
+// the WHERE of an input cannot introduce a new parameter: the parameters are the ones of the expression in LIST, and
+// the WHERE only chooses among them
+CLASS ParamIntroducedItem;
+paramIntroducedName = DATA STRING (ParamIntroducedItem);
+paramIntroducedAlias = DATA STRING (ParamIntroducedItem, INTEGER);
+
+paramIntroducedInput() {
+    INPUT s = STRING LIST paramIntroducedName(ParamIntroducedItem v) WHERE paramIntroducedAlias(v, INTEGER n) AND n = 2;
+}
