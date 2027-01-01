@@ -443,7 +443,7 @@ public class MCPDispatcher {
                 .put("additionalProperties", false);
         return new JSONObject()
                 .put("name", TOOL_FILES_SEARCH)
-                .put("description", "Grep server classpath: `regex` matches content per line, `pathPattern` (glob) selects which files to scan. Returns `hits[]` of `{path,line,excerpt}` + `scannedFiles` / `candidates` / `truncated` / `timedOut`.")
+                .put("description", "Grep server classpath: `regex` matches content per line, `pathPattern` (glob) selects which files to scan. For an element, or what uses it, call `" + TOOL_FIND_ELEMENTS + "`. Returns `hits[]` of `{path,line,excerpt}` + `scannedFiles` / `candidates` / `truncated` / `timedOut`.")
                 .put("inputSchema", input)
                 .put("annotations", readOnly());
     }
@@ -471,7 +471,7 @@ public class MCPDispatcher {
         for (MCPElement.Type type : MCPElement.Type.values())
             types.put(type.name);
         return new JSONObject()
-                .put("names", arrProp(new JSONObject().put("type", "string"), "Names; an element matching any of them is found. A word (`sum`) is a part of the element's own name, in any case; a name with its namespace (`Sale.sum`, `Sale.Order`) the whole canonical name — of a property or an action with its signature (`Sale.sum[Sale.Order]`) or without; anything else a `java.util.regex` found in the element's own name (`^sum`, `sum|total`). A search whose regexes take over " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds fails."))
+                .put("names", arrProp(new JSONObject().put("type", "string"), "Names; an element matching any of them is found. A word (`sum`) is a part of the element's own name, in any case; a name with its namespace (`Sale.sum`, `Sale.Order`) the whole canonical name — of a property or an action with its signature (`Sale.sum[Sale.Order]`) or without; anything else a `java.util.regex` found in the element's own name (`^sum`, `sum|total`). For an exact name, give `Sale.sum` or `^sum$`. A search whose regexes take over " + ClasspathFileTools.DEFAULT_SEARCH_TIMEOUT_SECS + " seconds fails."))
                 .put("captions", arrProp(new JSONObject().put("type", "string"), "Texts; an element whose `caption` has any of them, in any case, is found — a text is a part of the caption as it is, no regex. An element that has no caption is not found."))
                 .put("contains", arrProp(new JSONObject().put("type", "string"), "Texts; an element is found if its `code`, or that of a statement extending it, has any of them — the whole code, of what `modules` shows. A word (`posted`) is a part of the code, in any case; anything else a `java.util.regex` found in it (`GROUP\\s+SUM`), under the time limit of `names`."))
                 .put("elementTypes", arrProp(new JSONObject().put("type", "string").put("enum", types), "The types of the elements to find; a name is taken in any case. Omitted ⇒ every type."))
