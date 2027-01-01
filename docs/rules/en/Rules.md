@@ -42,7 +42,7 @@ the name in the first column.
 
 ## The access kinds — what to read and when
 
-1. The first answer carries only the articles of the kind of the connection that answered. Before working through another kind's tools, the assistant MUST read the missing articles of that kind and of its ancestor, in both `brief` and `rules`, by name through any connection. With the IntelliJ plugin's tools (`lsfusion_find_elements`, under any client prefix) these are `via_dev` and `via_idedev`; with the `lsfusion-ai-skills` skills, `via_dev`.
+1. The first answer carries only the articles of the kind of the connection that answered. Before working through another kind's tools, the assistant MUST read the missing articles of that kind and of its ancestor, in both `brief` and `rules`, by name through any connection. With the IntelliJ plugin's tools (`lsfusion_set_meta_visibility`, under any client prefix) these are `via_dev` and `via_idedev`; with the `lsfusion-ai-skills` skills, `via_dev`.
 
 | name | extends | read it when |
 |---|---|---|
