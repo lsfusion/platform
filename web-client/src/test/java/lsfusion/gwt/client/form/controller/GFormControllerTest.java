@@ -131,6 +131,8 @@ import lsfusion.gwt.client.form.event.GInputBindingEvent;
 import lsfusion.gwt.client.form.event.GKeyInputEvent;
 import lsfusion.gwt.client.form.event.GKeyStroke;
 import lsfusion.gwt.client.form.event.GMouseInputEvent;
+import lsfusion.gwt.client.form.filter.GRegularFilter;
+import lsfusion.gwt.client.form.filter.GRegularFilterGroup;
 import lsfusion.gwt.client.form.filter.user.GCompare;
 import lsfusion.gwt.client.form.filter.user.GFilter;
 import lsfusion.gwt.client.form.filter.user.GPropertyFilter;
@@ -1128,16 +1130,14 @@ public class GFormControllerTest extends GWTTestCase {
     }
 
     // THE STATE HAS WHAT A REACT VIEW IS GIVEN of a group - its rows and its columns, its user filters and what a
-    // condition can be on, a FILTER with its condition, its filter controls and its toolbar, each part where a view
-    // draws it -: every field of each view's node is the state's, under the state's name, with the same value, or one
-    // the state leaves out, for the reason said (drift) - so what a view is given anew is the state's too, or said not
-    // to be -, and each of those parts is drawn, so none is let through for want of a view that draws it
+    // condition can be on, a FILTER with its condition, its filter controls, its filter group and its toolbar, each part
+    // where a view draws it -, and says no more: every field of each view's node is the state's, under the state's name,
+    // with the same value, and every field of the state's is a view's, but what one of them leaves out, for the reason
+    // said (drift) - so what either is given anew is the other's too, or said not to be -, and each of those parts is
+    // drawn, so none is let through for want of a view that draws it
     public void testTheStateHasWhatAReactViewIsGiven() {
         FiltersForm filters = new FiltersForm(true);
-        filters.boxInBoard();
-        filters.controlsInBoard();
-        GGrid grid = filters.group.grid;
-        filters.toolbarIn(filters.board); // TOOLBARSYSTEM(items) in the board too
+        filters.partsInBoard();
         for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity)) // as the server gives them
             column.cellType = column.valueType;
         filters.quantity.echoSymbols = true; // a fact of the property the agent reads too
@@ -1145,14 +1145,14 @@ public class GFormControllerTest extends GWTTestCase {
         GFormController controller = filters.controller();
         filters.change(controller, "price", 5.0); // a FILTER with a condition: its value, and the list of conditions
         JavaScriptObject state = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
-        JavaScriptObject nodes = viewNodes(controller, grid, filters.view(controller));
+        JavaScriptObject nodes = viewNodes(controller, filters.group.grid, filters.view(controller));
         // what the views draw, as the fixture makes it, so that nothing is left out by both sides at once: the two
         // columns, in two rows with a cell of each, and the FILTER of price with its condition
         assertEquals("[[\"price\",\"quantity\"],2,true,true]", drawn(nodes));
         JavaScriptObject row = GwtClientUtils.jsArrayGet(field(GwtClientUtils.jsArrayGet(nodes, 0), "list"), 0);
         assertEquals("2", jsonStringify(field(field(row, "quantity"), "value"))); // a view is given a password, which it draws
         assertEquals("", drift(state, nodes,
-                "list,viewFilters,orders,orderProperties,filter,filters,filterProperties,filtersManual,filtersPending,filterControlsVisible,manual,updatePending,listView,listViews"));
+                "list,viewFilters,orders,orderProperties,filter,filters,filterProperties,filtersManual,filtersPending,filterControlsVisible,manual,updatePending,listView,listViews,stock"));
     }
     // the form's state says which entry of its group a property's is, as a React view's entry says it - a column of
     // the group's rows here -; an action's says it is one, with no kind of a value, as it has none, but the kind of the
@@ -2123,13 +2123,14 @@ public class GFormControllerTest extends GWTTestCase {
     public void testTheStateHasWhatAReactViewIsGivenOfAPropertyInColumns() {
         // (pending, captions, colors delivered: deliverColumns)
         FiltersForm filters = new FiltersForm(false);
+        filters.partsInBoard();
         filters.inColumns(true);
         for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity))
             column.cellType = column.valueType;
         for (GPropertyDraw inColumns : Arrays.asList(filters.perKind, filters.limit)) { // a change, which a view's member
             inColumns.hasChangeAction = true;                                            // makes, and the agent
             inColumns.asyncExecMap = Collections.emptyMap();
-            inColumns.externalChangeType = GIntegerType.instance;
+            inColumns.externalChangeType = new GStringType(GExtInt.UNLIMITED, false, false); // no kind of its value's
             inColumns.askConfirm = true;
             inColumns.askConfirmMessage = "Sure?";
         }
@@ -2140,16 +2141,17 @@ public class GFormControllerTest extends GWTTestCase {
         JavaScriptObject state = field(field((JavaScriptObject) call(controller.controller, "state"), "groups"), "items");
         JavaScriptObject nodes = viewNodes(controller, filters.group.grid, filters.view(controller));
         assertEquals("[2,2]", columnsDrawn(nodes));
-        assertEquals("[\"input\",\"input\"]", changesDrawn(nodes));
+        assertEquals("[\"input\",\"string\",\"input\",\"string\"]", changesDrawn(nodes));
         assertEquals("", drift(state, nodes, "list"));
     }
     // ... what the views draw of it: the columns of perKind's entry, of limit's
     private static native String columnsDrawn(JavaScriptObject nodes) /*-{
         return JSON.stringify([nodes[0].perKind.columns.length, nodes[1].limit.columns.length]);
     }-*/;
-    // ... and what a change of each is
+    // ... and what a change of each is, and the kind of the value it takes
     private static native String changesDrawn(JavaScriptObject nodes) /*-{
-        return JSON.stringify([nodes[0].perKind.change, nodes[1].limit.change]);
+        var perKind = nodes[0].perKind, limit = nodes[1].limit;
+        return JSON.stringify([perKind.change, perKind.changeType, limit.change, limit.changeType]);
     }-*/;
 
     // the nodes of a group in the views that draw its parts: the rows' view, and the board
@@ -2167,11 +2169,11 @@ public class GFormControllerTest extends GWTTestCase {
         return JSON.stringify([rows.properties, rows.list.length,
                 rows.list.every(function (row) { return 'price' in row && 'quantity' in row; }), nodes[1].filter.price.active]);
     }-*/;
-    // what each view's node of a group says that the form's state of it does not, one line each - none where it says
-    // all of it: a node's field under the state's name - its property entries under `properties`, its rows (`list`)
-    // under `rows`, a row's cells under `cells`, a filter group under `filterGroups` -, with the same value, of an
-    // entry, a row and a cell field by field, but what the state leaves out, for the reason said; and a line for each
-    // of the parts named that no view drew
+    // what each view's node of a group says that the form's state of it does not, and what the state says that no view's
+    // node does, one line each - none where they say the same: a node's field under the state's name - its property
+    // entries under `properties`, its rows (`list`) under `rows`, a row's cells under `cells`, a filter group under
+    // `filterGroups` -, with the same value, of an entry, a row, a cell and a filter group field by field, but what one
+    // of them leaves out, for the reason said; and a line for each of the parts named that no view drew
     private static native String drift(JavaScriptObject state, JavaScriptObject nodes, String parts) /*-{
         var nodeOnly = { // what the state leaves out of a group's node, and why
             byKey: "the rows by their keys: the state's rows carry their keys",
@@ -2192,6 +2194,24 @@ public class GFormControllerTest extends GWTTestCase {
         var rowOnly = { objects: "the row's handle, no JSON: its key names it" };
         var cellOnly = { loading: "a value the server is reading: the state is read once a call's answer is in" };
         var echoCellOnly = Object.assign({ value: "a password, which a view is to hide as the platform does: the state has what the user sees" }, cellOnly);
+        var stateOnly = { // the fields the state alone has, and why: a view says it another way, or is not given it
+            group: {
+                rows: "a view's `list`",
+                filterGroups: "each is on a view's node under its own name",
+                rowCount: "how many rows there are: the state may be asked for some of them, a view has them all",
+                current: "the current row, which the rows asked for may leave out: a view's is marked in its `list`"
+            },
+            // ... an entry of its kind (`kind`)
+            panel: { debugInfo: "where the code declares the property, for an agent that reads the code" },
+            column: {
+                debugInfo: "the same",
+                readOnly: "whether its cells can be changed where their READONLYIF says nothing: a view reads it of a cell"
+            },
+            row: { cells: "on a view's row, each under its property's name" },
+            // ... a cell, of a row or of a panel's column
+            cell: { pending: "a value the server holds back: a view reads it of the property's entry, an agent may read a row alone" },
+            filterGroup: { conditions: "each filter's as the code writes it, for an agent that reads the code" }
+        };
         var drift = [], drawn = {};
         // a value as JSON, an object's fields in the order of their names - which writer wrote one first is no
         // difference, and a handle (`objects`, rowOnly) left out -, an array's items in theirs
@@ -2212,23 +2232,31 @@ public class GFormControllerTest extends GWTTestCase {
             if (a !== b)
                 drift.push(what + ": " + a + " in a view, " + b + " in the state");
         };
-        var entry = function (what, view, state, only) { // an entry, a cell: each field of a view's
+        var stateAlone = function (what, state, view, only) { // each field of the state's that is no view's
+            for (var field in state)
+                if (!(field in view) && !(only && field in only))
+                    drift.push(what + field + ": none in a view");
+        };
+        var entry = function (what, view, state, only, alone) { // an entry, a cell: each field of a view's, and of the state's
             if (!state)
                 return drift.push(what + ": none in the state");
             for (var field in view)
-                if (field === 'columns') // ... of a property grouped in COLUMNS, each column an entry of its own
+                if (field === 'columns') { // ... of a property grouped in COLUMNS, each column an entry of its own
+                    same(what + ".columns, how many", view.columns.length, state.columns && state.columns.length);
                     view.columns.forEach(function (column, i) {
-                        entry(what + ".columns[" + i + "]", column, (state.columns || [])[i], Object.assign({}, columnOnly, rowOnly));
+                        entry(what + ".columns[" + i + "]", column, (state.columns || [])[i], Object.assign({}, columnOnly, rowOnly),
+                                view.kind === 'panel' ? stateOnly.cell : alone);
                     });
-                else if (!(field in only))
+                } else if (!(field in only) || field in state)
                     same(what + "." + field, view[field], state[field]);
+            stateAlone(what + ".", state, view, alone);
         };
         nodes.forEach(function (node) {
             var names = node.properties || [];
             for (var field in node) {
                 var value = node[field];
                 drawn[field] = true;
-                if (field in nodeOnly)
+                if (field in nodeOnly && !(field in state))
                     continue;
                 if (field === 'properties')
                     names.forEach(function (name) {
@@ -2245,28 +2273,35 @@ public class GFormControllerTest extends GWTTestCase {
                             if (names.indexOf(rowField) >= 0) {
                                 var what = "rows[" + i + "]." + rowField, cell = row[rowField], other = stated.cells[rowField];
                                 var only = node[rowField].echoSymbols ? echoCellOnly : cellOnly;
-                                if (node[rowField].columns) // a column key may itself be a cell field, even 'loading'
+                                if (node[rowField].columns) { // a column key may itself be a cell field, even 'loading'
                                     for (var key in cell)
-                                        entry(what + "." + key, cell[key], other && other[key], only);
-                                else
-                                    entry(what, cell, other, only);
+                                        entry(what + "." + key, cell[key], other && other[key], only, stateOnly.cell);
+                                    stateAlone(what + ".", other, cell);
+                                } else
+                                    entry(what, cell, other, only, stateOnly.cell);
                             } else
                                 same("rows[" + i + "]." + rowField, row[rowField], stated[rowField]);
                         }
+                        stateAlone("rows[" + i + "].", stated, row, stateOnly.row);
+                        stateAlone("rows[" + i + "].", stated.cells, row);
                     });
                 } else if (names.indexOf(field) >= 0)
-                    entry(field, value, state.properties[field], columnOnly);
+                    entry(field, value, state.properties[field], columnOnly, stateOnly[value.kind]);
                 else if (field in state.filterGroups)
-                    same(field, value, state.filterGroups[field]);
+                    entry(field, value, state.filterGroups[field], {}, stateOnly.filterGroup);
                 else if (field === 'filter') {
                     for (var name in value)
                         entry("filter." + name, value[name], state.filter && state.filter[name], {});
+                    stateAlone("filter.", state.filter, value);
                 } else if (field in state)
                     same(field, value, state[field]);
                 else
                     drift.push(field + ": none in the state");
             }
         });
+        stateAlone("", state, drawn, stateOnly.group);
+        stateAlone("", state.properties, drawn);
+        stateAlone("", state.filterGroups, drawn);
         parts.split(",").forEach(function (part) {
             if (!drawn[part])
                 drift.push(part + ": no view drew it");
@@ -10867,6 +10902,26 @@ public class GFormControllerTest extends GWTTestCase {
             toolbar.nativeSID = "c" + toolbar.ID;
             layout(toolbar);
             parent.add(toolbar);
+        }
+        // ... and FILTERGROUP(stock), of one filter, drawn by the board too
+        void filterGroupInBoard() {
+            GRegularFilter inStock = new GRegularFilter();
+            inStock.ID = 41; inStock.caption = "In stock"; inStock.script = "quantity(i) > 0";
+            GRegularFilterGroup stock = new GRegularFilterGroup();
+            stock.ID = 16; stock.nativeSID = "c16"; stock.sID = "FILTERGROUP(stock)"; stock.name = "stock";
+            stock.groupObject = group;
+            stock.filters.add(inStock);
+            layout(stock);
+            board.add(stock);
+            form.regularFilterGroups.add(stock);
+        }
+        // ... and all four drawn by the board, the FILTER it places too: all of the group the rows' view does not draw
+        void partsInBoard() {
+            boxInBoard();
+            controlsInBoard();
+            toolbarIn(board);
+            filterGroupInBoard();
+            placed.platformDrawn = false;
         }
         // ... and the rows the platform's - GRID(items) with no view of its own, shown as a grid, its cells drawn -: a
         // grid that takes the table's keys
