@@ -386,7 +386,8 @@ same for all of them), or it fails or gives a wrong result in every case. Then i
 and not left to a warning in the log: whoever wrote it meant something else. What has a clear meaning and is lost by the
 platform is not such code: that is a defect to fix, not a reason to refuse it. Code that somebody can want is not
 refused, however unusual it is and however often it is written by mistake: a likely mistake is met by the documentation,
-or by a message where the code fails.
+or by a message where the code fails. The sibling operators come before this: what they refuse in the same place is
+refused, though it has a meaning (P1) — a new parameter in the `WHERE` of `INPUT`, as in the one of `CHANGE` and `DELETE`.
 
 *Why:* a refusal keeps the contract narrow and the code simple; a half-support is a behaviour nobody specified. A refusal
 of code with a meaning takes that meaning away from those who want it, and makes a rule of the language depend on a guess.
