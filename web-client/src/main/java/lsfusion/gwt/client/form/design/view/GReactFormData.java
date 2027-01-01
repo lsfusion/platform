@@ -4365,8 +4365,7 @@ public class GReactFormData {
         return runTableReport(surface, readTable(controllerPrefix(surface), name));
     }
     // ... a property's suggestion list, the property named as the classic changeProperty names one
-    // (readFormProperty) - one the form hides too, as changeProperty changes it: no view of the form's controller's
-    // shows it -, its column, where it is grouped in COLUMNS (readColumnKey), the row - a data row, its `objects` handle -
+    // (readFormProperty), its column, where it is grouped in COLUMNS (readColumnKey), the row - a data row, its `objects` handle -
     // of the property's group, narrowed to the group's row, the cell's key (readFormRow), none for the current objects,
     // and none at all for a property of the form level, which has no rows
     private JavaScriptObject getValues(String surface, String name, String value, JavaScriptObject options) {
@@ -5389,8 +5388,7 @@ public class GReactFormData {
     // ... and as the classic changeProperty itself takes it: by the name, or by {property, column}, as a grid's column
     // is named (readGridColumn). A property grouped in COLUMNS is one cell per (row, column), and that call names the
     // row and guesses which of its arguments is one, so the column is named with the property, never among those
-    // arguments, by the rule every call names one by (readColumnKey), among the columns the form has of the property -
-    // those its SHOWIF hides too, as the call changes a property the form hides
+    // arguments, by the rule every call names one by (readColumnKey), among the columns the form has of the property
     public Column readClassicProperty(String errorPrefix, JavaScriptObject target) {
         GPropertyDraw property = readFormProperty(form, errorPrefix, readColumnName(errorPrefix, target, "a property"));
         return new Column(property, readColumnKey(errorPrefix, property, verbs.getColumnKeys(property), getNamedColumn(target)));

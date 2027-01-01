@@ -201,6 +201,25 @@ JSON: `"12"` as the number 12. A `null` is read as `NULL`. To write the text of 
 which `IMPORT` does read back, add the
 [`:escapeInnerJSON`](docs/paradigm/en/Structured_view.md#extid) postfix to the name of the column.
 
+### A property or an action a `SHOWIF` hides takes no calls of a client
+
+While a `SHOWIF` hides a property or an action of a form - its own one or one of a container it is
+in - the server refuses a client's call of it: a change, a run, a paste, a lookup of its values or
+of its input's options, statistics, a grouping, a copy. A property in `COLUMNS` is taken by column,
+a `SHOWIF` over the rows of a table by the current row, as in the display. What counts is what the
+form has shown its client last: a call sent together with the change that shows the property is refused.
+
+What an upgrading application can notice:
+
+- A custom view, or another script of the page, that calls such a property by its name gets an error
+  saying the form does not show the property now. To keep a property out of the page and still call it,
+  give it no `SHOWIF` and remove it in the design, `REMOVE PROPERTY(name)`; a column of a table is not
+  removed so, draw it in the `PANEL` first.
+- The form's own buttons have such conditions too, by the way the form is opened. One shown `EMBEDDED`
+  or `POPUP`, for example, hides `formOk`, `formApply`, `formCancel`, `formClose` and `formRefresh`. A
+  script calls one there through an action of the application that runs it.
+- The filter panel suggests no values of a column a `SHOWIF` hides. A paste skips such columns.
+
 ### Default users and self-registration on an existing database
 
 A database created by an earlier platform version keeps its users and roles as they are:

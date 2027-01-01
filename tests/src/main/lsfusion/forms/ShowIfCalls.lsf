@@ -1,0 +1,260 @@
+MODULE ShowIfCalls;
+
+REQUIRE TestUtils;
+
+// a call a client makes of a property or an action its SHOWIF, or a SHOWIF of a container it is in, hides is refused: it is
+// neither run, nor changed, nor are its values given. One the design removes is not hidden by a SHOWIF: a call of it is taken
+
+CLASS SiItem 'Item';
+siItemName 'Name' = DATA STRING (SiItem);
+siOwn 'Own' = DATA BOOLEAN (SiItem);
+siItemMark = DATA STRING (SiItem, SiItem); // of an item, in a column for each of them
+
+// a call of the client of the open form the action runs in, sent as a client sends it: one of the calls below, of a property,
+// by its name in the form, at an object of its columns or, where it has none, of its rows - NULL: the current row -, with a
+// value. One the form refuses is an error a test catches, with what the client is told
+//   change - of the property, its input answered with the value; group change - of it for all the rows
+//   paste - of the value into the cells of the rows; paste table - of a table of two rows of it, from the current row on; of
+//       another property too, named after a comma, its values being the value + ' into ' + its name
+//   statistics, group, copy - of all the rows, by the columns: the answer is the values
+//   lookup - of the options the change would input: they are the answer; values - of the property's values so; optimistic
+//       lookup, optimistic values - the ones that run beside the form's other requests; input lookup - of the options of
+//       the input the server waits for
+siRequest INTERNAL 'lsfusion.tests.CallAsClientAction' (STRING, STRING, Object, STRING) NULL;
+siAnswer = DATA LOCAL STRING ();
+// a second object the call names
+siAlso = DATA LOCAL Object ();
+// the object the call names where it is a number
+siNumber = DATA LOCAL DOUBLE ();
+
+// a call refused, with what is told after `prefix`: one that changes something is answered with the refusal, one that reads
+// fails with it and nothing around it, which the client would show as an error of the server
+siAssertRefused (STRING request, STRING property, Object object, STRING prefix) {
+    LOCAL told = STRING ();
+    told() <- prefix + 'the form does not show \'' + property + '\' now';
+    TRY { siRequest(request, property, object, 'changed'); } CATCH { }
+    assertTrue(messageCaughtException() LIKE told() + '%', request + ' failed with ' + (OVERRIDE messageCaughtException(), 'nothing'));
+    messageCaughtException() <- NULL;
+}
+
+// an item of its own and another one
+siOwnItem = DATA LOCAL SiItem ();
+siOtherItem = DATA LOCAL SiItem ();
+siMakeItems () {
+    NEW i = SiItem { siItemName(i) <- 'own'; siOwn(i) <- TRUE; siOwnItem() <- i; }
+    NEW i = SiItem { siItemName(i) <- 'other'; siOtherItem() <- i; }
+}
+
+siShown = DATA LOCAL BOOLEAN ();
+siOuterHidden = DATA LOCAL BOOLEAN ();
+siRan = DATA LOCAL SiItem ();
+siRun 'Run' (SiItem i) { siRan() <- i; }
+
+FORM siItems 'Items'
+    OBJECTS i = SiItem
+    PROPERTIES(i) siAlways = siItemName, siName = siItemName SHOWIF siShown(), siAction = siRun SHOWIF siShown(),
+                  siRowName = siItemName SHOWIF siOwn(i), siBoxed = siItemName PANEL, siRemoved = siItemName PANEL, siRemovedShown = siItemName PANEL SHOWIF siShown(),
+                  siOffered = siItemName SHOWIF siShown() ON CHANGE { INPUT c = SiItem LIST siItemName(c) DO siItemName(i) <- siItemName(c); }
+;
+
+DESIGN siItems {
+    NEW siOuterBox {
+        showIf = NOT siOuterHidden();
+        NEW siBox {
+            showIf = siShown();
+            MOVE PROPERTY(siBoxed);
+        }
+    }
+    REMOVE PROPERTY(siRemoved);
+    REMOVE PROPERTY(siRemovedShown);
+}
+
+siRefuse (STRING request, STRING property, Object object) {
+    siAssertRefused(request, property, object, 'java.lang.RuntimeException: refused: ');
+}
+siRefuseRead (STRING request, STRING property, Object object) {
+    siAssertRefused(request, property, object, 'lsfusion.interop.base.exception.RemoteMessageException: ');
+}
+siRead (STRING request, STRING property, Object object, STRING value) {
+    siRequest(request, property, object, NULL);
+    assertTrue(siAnswer() LIKE '%' + value + '%', request + ' of a shown property gave ' + siAnswer());
+}
+
+testACallRunsAndChangesOnlyWhatSHOWIFShows 'An action is run, a property is changed and pasted into for a client only while its SHOWIF shows it' () {
+    siMakeItems();
+    SHOW siItems NOWAIT {
+        readShown();
+        siRefuse('change', 'siAction', siOwnItem());
+        assertNull(siRan(), 'a hidden action was run');
+        siRequest('paste', 'siName', siOwnItem(), 'pasted');
+        siShown() <- TRUE; // goes by what the form has told its client, which the answer to this call tells
+        siRefuse('change', 'siName', siOwnItem());
+        assertEquals(siItemName(siOwnItem()), 'own', 'a hidden property was changed: ' + siItemName(siOwnItem()));
+
+        siRequest('change', 'siAction', siOwnItem(), NULL);
+        assertEquals(siRan(), siOwnItem(), 'a shown action was not run');
+        siRequest('change', 'siName', siOwnItem(), 'changed');
+        assertEquals(siItemName(siOwnItem()), 'changed', 'a shown property was not changed: ' + siItemName(siOwnItem()));
+        siRequest('paste', 'siName', siOwnItem(), 'pasted');
+        assertEquals(siItemName(siOwnItem()), 'pasted', 'a shown property was not pasted into: ' + siItemName(siOwnItem()));
+    };
+}
+
+testACallReadsOnlyWhatSHOWIFShows 'Statistics, a grouping, a copy, a lookup give a client the values of a property only while its SHOWIF shows it' () {
+    NEW i = SiItem { siItemName(i) <- 'own'; siOwnItem() <- i; }
+    SHOW siItems NOWAIT {
+        readShown();
+        siRefuseRead('statistics', 'siName', NULL);
+        siRefuseRead('group', 'siName', NULL);
+        siRefuseRead('copy', 'siName', NULL);
+        siRefuseRead('lookup', 'siOffered', siOwnItem());
+        siRefuseRead('optimistic lookup', 'siOffered', siOwnItem());
+
+        siShown() <- TRUE;
+        readShown();
+        siRead('statistics', 'siName', NULL, 'own');
+        siRead('group', 'siName', NULL, 'own');
+        siRead('copy', 'siName', NULL, 'own');
+        siRead('optimistic lookup', 'siOffered', siOwnItem(), 'RECHECK'); // answered beside the form's other requests, to be rechecked with its changes
+        siRead('lookup', 'siOffered', siOwnItem(), 'own');
+    };
+}
+
+testACallGoesByTheCurrentRowAsTheColumnIsShown 'A call of a property whose SHOWIF depends on the row goes by the current one, as the form shows the column, whatever row it names' () {
+    siMakeItems();
+    SHOW siItems OBJECTS i = siOwnItem() NOWAIT { // shown
+        readShown();
+        siRequest('change', 'siRowName', siOtherItem(), 'changed');
+        assertEquals(siItemName(siOtherItem()), 'changed', 'a property shown was not changed: ' + siItemName(siOtherItem()));
+        siRead('values', 'siRowName', siOtherItem(), 'own');
+        siAlso() <- siOwnItem();
+        siRequest('paste', 'siRowName', siOtherItem(), 'pasted');
+        siAlso() <- NULL;
+        assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('pasted'), 2, 'a property shown was not pasted into');
+        siRequest('paste table', 'siRowName', NULL, 'of a table');
+        assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('of a table'), 2, 'a table was not pasted into a property shown');
+        siRead('statistics', 'siRowName', NULL, 'of a table');
+        siRequest('group change', 'siRowName', siOtherItem(), 'of a group');
+        assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('of a group'), 2, 'a property shown was not changed for all the rows');
+    };
+    SHOW siItems OBJECTS i = siOtherItem() NOWAIT { // hidden
+        readShown();
+        siRefuse('change', 'siRowName', siOwnItem());
+        siRefuse('group change', 'siRowName', siOwnItem());
+        siRefuseRead('lookup', 'siRowName', siOwnItem());
+        siRefuseRead('values', 'siRowName', siOwnItem());
+        siRefuseRead('statistics', 'siRowName', NULL);
+        // a paste skips the column hidden, with no rows added for it
+        LOCAL items = INTEGER ();
+        items() <- [GROUP SUM 1 IF i IS SiItem]();
+        siRequest('paste', 'siRowName', siOwnItem(), 'pasted');
+        siRequest('paste table', 'siRowName', NULL, 'pasted');
+        assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('of a group'), 2, 'a property hidden was changed');
+        assertEquals([GROUP SUM 1 IF i IS SiItem](), items(), 'rows were added for a hidden column');
+        // ... and pastes into the next one its own values
+        siRequest('paste table', 'siRowName,siAlways', NULL, 'pasted');
+        assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('pasted into siAlways'), 2, 'the column after the hidden one was not pasted into as it is given');
+    };
+}
+
+testACallIsTakenInAContainerAsItsSHOWIFShowsIt 'A call of a property in a container a SHOWIF hides is refused, one of a property the design removes is taken' () {
+    siMakeItems();
+    SHOW siItems OBJECTS i = siOwnItem() NOWAIT {
+        readShown();
+        siRefuse('change', 'siBoxed', NULL);
+        siRefuseRead('statistics', 'siBoxed', NULL);
+        assertEquals(siItemName(siOwnItem()), 'own', 'a property in a hidden container was changed: ' + siItemName(siOwnItem()));
+        siRequest('change', 'siRemoved', NULL, 'removed');
+        assertEquals(siItemName(siOwnItem()), 'removed', 'a property the design removes was not changed: ' + siItemName(siOwnItem()));
+
+        siShown() <- TRUE;
+        readShown();
+        siRefuse('change', 'siRemovedShown', NULL); // its SHOWIF is not read
+        siRequest('change', 'siBoxed', NULL, 'changed');
+        assertEquals(siItemName(siOwnItem()), 'changed', 'a property in a shown container was not changed: ' + siItemName(siOwnItem()));
+        siOuterHidden() <- TRUE;
+        readShown();
+        siRefuse('change', 'siBoxed', NULL);
+    };
+}
+
+FORM siMarks 'Items in columns'
+    OBJECTS i = SiItem, c = SiItem
+    PROPERTIES(i, c) siMark = siItemMark COLUMNS (c) SHOWIF siOwn(c),
+                     siMarkOffered = siItemMark COLUMNS (c) SHOWIF siOwn(c) ON CHANGE { INPUT t = SiItem LIST siItemName(t); }
+;
+
+testACallOfAColumnIsTakenAsSHOWIFShowsIt 'A call of a property in columns is taken by the column it names: one its SHOWIF shows' () {
+    siMakeItems();
+    siItemMark(siOwnItem(), siOwnItem()) <- 'mark of own';
+    siItemMark(siOwnItem(), siOtherItem()) <- 'mark of other';
+    SHOW siMarks OBJECTS i = siOwnItem(), c = siOtherItem() NOWAIT {
+        readShown();
+        // ... the current one of its objects too, by which the form shows no column
+        siRefuseRead('optimistic values', 'siMark', siOtherItem());
+        siRefuseRead('lookup', 'siMarkOffered', siOtherItem());
+        siRead('lookup', 'siMarkOffered', siOwnItem(), 'own'); // its action does not work with the column
+        siRequest('input lookup', 'siMarkOffered', siOwnItem(), NULL); // names no column
+        siRefuse('change', 'siMark', siOtherItem());
+        assertEquals(siItemMark(siOwnItem(), siOtherItem()), 'mark of other', 'a hidden column was changed: ' + siItemMark(siOwnItem(), siOtherItem()));
+        siRefuseRead('statistics', 'siMark', siOtherItem());
+        siRefuseRead('group', 'siMark', siOtherItem());
+        siRefuseRead('copy', 'siMark', siOtherItem());
+        // ... also along with a column shown
+        siAlso() <- siOtherItem();
+        siRefuseRead('group', 'siMark', siOwnItem());
+        siRefuseRead('copy', 'siMark', siOwnItem());
+        siAlso() <- NULL;
+
+        siRead('statistics', 'siMark', siOwnItem(), 'mark of own');
+        siRead('group', 'siMark', siOwnItem(), 'mark of own');
+        siRead('copy', 'siMark', siOwnItem(), 'mark of own');
+        siRequest('change', 'siMark', siOwnItem(), 'changed');
+        assertEquals(siItemMark(siOwnItem(), siOwnItem()), 'changed', 'a shown column was not changed: ' + siItemMark(siOwnItem(), siOwnItem()));
+    };
+}
+
+FORM siBoxedList 'Items in a container'
+    OBJECTS b = SiItem
+    PROPERTIES(b) siListOffered = siItemName ON CHANGE { INPUT t = SiItem LIST siItemName(t); }
+;
+DESIGN siBoxedList { NEW siListBox { showIf = siOwn(b); MOVE BOX(b); } }
+
+testALookupIsTakenInAContainerAsItsSHOWIFShowsIt 'A lookup in a container goes by the current row where the SHOWIF of the container depends on it' () {
+    siMakeItems();
+    SHOW siBoxedList OBJECTS b = siOwnItem() NOWAIT {
+        readShown();
+        siRead('optimistic lookup', 'siListOffered', siOwnItem(), 'RECHECK');
+        siRead('lookup', 'siListOffered', siOwnItem(), 'own');
+    };
+    SHOW siBoxedList OBJECTS b = siOtherItem() NOWAIT {
+        readShown();
+        siRefuseRead('lookup', 'siListOffered', siOwnItem());
+    };
+}
+
+siSizeMark = DATA STRING (SiItem, NUMERIC[10,2]);
+siSizeListed = DATA BOOLEAN (NUMERIC[10,2]);
+siSizeShown = DATA BOOLEAN (NUMERIC[10,2]);
+
+FORM siSizes 'Items in columns of numbers'
+    OBJECTS i = SiItem, s = NUMERIC[10,2]
+    PROPERTIES(i, s) siSize = siSizeMark COLUMNS (s) SHOWIF siSizeShown(s)
+    FILTERS siSizeListed(s)
+;
+
+testACallNamesAColumnOfNumbersAsItsClientGivesThem 'A call of a column of numbers is taken by the number, though a client gives it with other zeros at its end' () {
+    siMakeItems();
+    siSizeListed(10.00) <- TRUE;
+    siSizeShown(10.00) <- TRUE;
+    siSizeListed(11.00) <- TRUE;
+    SHOW siSizes OBJECTS i = siOwnItem() NOWAIT {
+        readShown();
+        siNumber() <- 10.0d;
+        siRequest('change', 'siSize', NULL, 'changed');
+        assertEquals(siSizeMark(siOwnItem(), 10.0), 'changed', 'a shown column was not changed');
+        siNumber() <- 11.0d;
+        siRefuse('change', 'siSize', NULL);
+        assertNull(siSizeMark(siOwnItem(), 11.0), 'a hidden column was changed');
+    };
+}

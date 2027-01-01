@@ -269,9 +269,11 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     // "закэшированная" проверка присутствия в интерфейсе, отличается от кэша тем что по сути функция от mutable объекта
-    protected Set<PropertyDrawInstance> isShown = new HashSet<>();
+    // ... with the columns its own SHOWIF shows the property in, by the values of their objects - one of no objects where it is not
+    // in COLUMNS, none where no SHOWIF of it has been read -; replaced whole: the lookups read it beside the form's queue
+    private volatile Map<PropertyDrawInstance, ImSet<ImMap<ObjectInstance, Object>>> isShown = new HashMap<>();
     protected Set<PropertyDrawInstance> isStaticShown = new HashSet<>();
-    protected Set<ComponentView> isComponentHidden = new HashSet<>();
+    protected Set<ComponentView> isComponentHidden = ConcurrentHashMap.newKeySet(); // the lookups read it beside the form's queue
     protected Set<ComponentView> isBaseComponentHidden = new HashSet<>();
     private static <T> boolean addShownHidden(Set<T> isShownHidden, T property, boolean shownHidden) {
         if(shownHidden)
@@ -1239,7 +1241,9 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return groupObject.getOrderGroupObjectValue(session.sql, getQueryEnv(), getModifier(), BL.LM.baseClass, this);
     }
 
-    public void pasteExternalTable(List<PropertyDrawInstance> properties, List<ImMap<ObjectInstance, DataObject>> columnKeys, List<List<byte[]>> values, ArrayList<ArrayList<String>> rawValues, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, IOException, SQLHandledException {
+    public void pasteExternalTable(List<PropertyDrawInstance> properties, List<ImMap<ObjectInstance, ObjectValue>> columnKeys, List<List<byte[]>> values, ArrayList<ArrayList<String>> rawValues, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, IOException, SQLHandledException {
+        if (columnKeys.stream().allMatch(key -> key == null)) // no column the form shows: no rows are added either
+            return;
         GroupObjectInstance groupObject = properties.get(0).toDraw;
         ImOrderSet<ImMap<ObjectInstance, DataObject>> executeList = groupObject != null ? getOrderGroupObjectValue(groupObject).executeOrders(session.sql, getQueryEnv(), getModifier(), BL.LM.baseClass, values.size(), true, this).keyOrderSet() :
                 SetFact.singletonOrder(MapFact.EMPTY()); // a property without objects is drawn in the panel, so its single value is pasted with no keys
@@ -1251,6 +1255,8 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         }
 
         for (int i = 0; i < properties.size(); i++) {
+            if (columnKeys.get(i) == null) // a column the form does not show
+                continue;
             PropertyDrawInstance property = properties.get(i);
 
             ImOrderValueMap<ImMap<ObjectInstance, DataObject>, Pair<Object, String>> mvPasteRows = executeList.mapItOrderValues();
@@ -1345,7 +1351,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return InputResult.singleValue(value, concreteClass);
     }
 
-    private void executePasteAction(PropertyDrawInstance<?> property, ImMap<ObjectInstance, DataObject> columnKey, ImOrderMap<? extends ImMap<ObjectInstance, ? extends ObjectValue>, Pair<Object, String>> pasteRows, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
+    private void executePasteAction(PropertyDrawInstance<?> property, ImMap<ObjectInstance, ObjectValue> columnKey, ImOrderMap<? extends ImMap<ObjectInstance, ? extends ObjectValue>, Pair<Object, String>> pasteRows, boolean forceGroupChange, ExecutionStack stack, FormInstanceContext context) throws SQLException, SQLHandledException {
         if (!pasteRows.isEmpty()) {
             String actionSID = forceGroupChange ? GROUP_CHANGE : CHANGE;
             for (int i = 0, size = pasteRows.size(); i < size; i++) {
@@ -2310,6 +2316,18 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
         return isShowIfHidden(showIfHidableContainer.getHiddenContainer());
     }
 
+    // whether a SHOWIF, its own or a container's, hides the property in the column the keys name, by what the form read last,
+    // for its client: nothing is read here. Where they name none, in the column of the current objects
+    public boolean isShowIfHidden(PropertyDrawInstance<?> property, ImMap<ObjectInstance, ? extends ObjectValue> keys) {
+        ComponentView drawComponent = getDrawComponent(property);
+        if (!isStaticHidden(drawComponent) && isShowIfHidden(drawComponent))
+            return true;
+        if (property.isDefinitelyShown())
+            return false;
+        ImSet<ImMap<ObjectInstance, Object>> columns = isShown.get(property);
+        return columns == null || !columns.contains(ObjectValue.getMapValues(property.getColumnObjectsInGrid().mapValues(ObjectInstance::getObjectValue).overrideIncl(keys)));
+    }
+
     private boolean isUserHidden(ComponentView component) {
         ComponentView userHidableContainer = component.getUserHidableContainer();
         if(userHidableContainer == null)
@@ -2411,12 +2429,12 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
     public ImOrderSet<PropertyDrawEntity> getPropertyEntitiesShownInGroups(ImSet<GroupObjectInstance> groups) {
         return properties.filterList(property -> {
-            return isShown.contains(property) && property.isProperty(context) && property.isList() && groups.contains(property.toDraw); // toDraw and not getApplyObject to get WYSIWYG
+            return isShown.containsKey(property) && property.isProperty(context) && property.isList() && groups.contains(property.toDraw); // toDraw and not getApplyObject to get WYSIWYG
         }).toOrderExclSet().mapOrderSetValues(value -> ((PropertyDrawInstance<?>)value).entity);
     }
 
     public boolean isShown(PropertyDrawEntity<?, ?> property) {
-        return isShown.contains(instanceFactory.getInstance(property));
+        return isShown.containsKey(instanceFactory.getInstance(property));
     }
 
     // should be the same as GridTable.getOrderedVisibleProperties 
@@ -2779,14 +2797,14 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
     }
 
     @StackMessage("{message.getting.visible.properties}")
-    private Set<PropertyDrawInstance> readShowIfs(ChangedData changedProps, MFormChanges result) throws SQLException, SQLHandledException {
+    private Map<PropertyDrawInstance, ImSet<ImMap<ObjectInstance, Object>>> readShowIfs(ChangedData changedProps, MFormChanges result) throws SQLException, SQLHandledException {
         updateBaseComponentsShowIfs(result);
 
         return updatePropertiesShowIfs(changedProps, result);
     }
 
-    private Set<PropertyDrawInstance> updatePropertiesShowIfs(ChangedData changedProps, MFormChanges result) throws SQLException, SQLHandledException {
-        Set<PropertyDrawInstance> newShown = new HashSet<>();
+    private Map<PropertyDrawInstance, ImSet<ImMap<ObjectInstance, Object>>> updatePropertiesShowIfs(ChangedData changedProps, MFormChanges result) throws SQLException, SQLHandledException {
+        Map<PropertyDrawInstance, ImSet<ImMap<ObjectInstance, Object>>> newShown = new HashMap<>();
 
         MAddSet<ComponentView> hiddenButDefinitelyShownSet = SetFact.mAddSet(); // не ComponentDownSet для оптимизации
         MAddExclMap<PropertyReaderInstance, ComponentView> hiddenNotSureShown = MapFact.mAddExclMap();
@@ -2800,7 +2818,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             boolean oldStaticShown = addShownHidden(isStaticShown, drawProperty, newStaticShown);
 
             if (newStaticShown) {
-                newShown.add(drawProperty);
+                newShown.put(drawProperty, isShown.getOrDefault(drawProperty, SetFact.EMPTY())); // the columns shown before, till its SHOWIF is read
 
                 boolean hidden = isUserHidden(drawProperty);
                 ComponentView userHidableContainer = drawComponent.getUserHidableContainer(); // у tab container'а по сравнению с containerShowIfs есть разница, так как они оптимизированы на изменение видимости без перезапроса данных
@@ -2821,7 +2839,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
                             hiddenNotSureShown.exclAdd(showIfReader, userHidableContainer);
                     } else {
                         // nor static / nor dynamic visibility changed, reading from cache
-                        boolean oldShown = isShown.contains(drawProperty);
+                        boolean oldShown = isShown.containsKey(drawProperty);
                         if(!oldShown)
                             newShown.remove(drawProperty);
                         isDefinitelyShown = oldShown;
@@ -2868,18 +2886,13 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
             PropertyDrawInstance.ShowIfReaderInstance key = showIfValues.getKey(i);
             ImMap<ImMap<ObjectInstance, DataObject>, ObjectValue> values = showIfValues.getValue(i);
 
-            boolean allNull = true;
-            for (ObjectValue val : values.valueIt()) {
-                if (val.getValue() != null) {
-                    allNull = false;
-                    break;
-                }
-            }
+            ImSet<ImMap<ObjectInstance, DataObject>> columns = values.filterFnValues(value -> !value.isNull()).keys();
 
-            if (allNull) {
+            if (columns.isEmpty()) {
                 newShown.remove(key.getPropertyDraw());
             } else {
-                assert newShown.contains(key.getPropertyDraw());
+                assert newShown.containsKey(key.getPropertyDraw());
+                newShown.put(key.getPropertyDraw(), columns.mapSetValues(DataObject::getMapDataValues));
                 result.properties.exclAdd(key, values);
             }
         }
@@ -2986,9 +2999,10 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
     @StackMessage("{message.getting.changed.property.values}")
     private void fillChangedDrawProps(FormInstanceContext context, MFormChanges result, ImSet<PropertyDrawInstance> changedDrawProps, ChangedData changedProps) throws SQLException, SQLHandledException {
-        Set<PropertyDrawInstance> newShown = readShowIfs(changedProps, result);
+        Map<PropertyDrawInstance, ImSet<ImMap<ObjectInstance, Object>>> newShown = readShowIfs(changedProps, result);
 
-        ImMap<PropertyReaderInstance, ImSet<GroupObjectInstance>> readProperties = getChangedDrawProps(context, newShown, changedDrawProps, changedProps, result);
+        ImMap<PropertyReaderInstance, ImSet<GroupObjectInstance>> readProperties = getChangedDrawProps(context, newShown.keySet(), changedDrawProps, changedProps, result);
+        isShown = newShown;
 
         ImMap<ImSet<GroupObjectInstance>, ImSet<PropertyReaderInstance>> groupReadProps = readProperties.groupValues();
         for (int i = 0, size = groupReadProps.size(); i < size; i++) {
@@ -3002,7 +3016,7 @@ public class FormInstance extends ExecutionEnvironment implements ReallyChanged,
 
         for (PropertyDrawInstance<?> drawProperty : properties) {
             boolean newPropIsShown = newShown.contains(drawProperty);
-            boolean oldPropIsShown = addShownHidden(isShown, drawProperty, newPropIsShown);
+            boolean oldPropIsShown = isShown.containsKey(drawProperty);
 
             if (newPropIsShown) {
                 GroupObjectInstance toDraw = drawProperty.toDraw;

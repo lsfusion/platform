@@ -288,9 +288,6 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     private ImMap<ObjectInstance, DataObject> deserializeDataKeysValues(byte[] keysArray) throws IOException {
         return deserializeDataKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)));
     }
-    private ImMap<ObjectInstance, ObjectValue> deserializeKeysValues(byte[] keysArray) throws IOException {
-        return deserializeKeysValues(new DataInputStream(new ByteArrayInputStream(keysArray)));
-    }
     private ImMap<ObjectInstance, DataObject> deserializeDataKeysValues(DataInputStream inStream) throws IOException {
         return DataObject.assertDataObjects(deserializeKeysValues(inStream));
     }
@@ -299,7 +296,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     // (GFormController.readRow): an object of a custom class by its id, of a built-in class by the value itself -, the
     // objects its group's list has now (FormInstance.readGroupObjectRow), read in the request that takes it, under the
     // form's lock; where the list has none, the call refused, with what says so
-    private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValues(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
+    private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValues(byte[] keysArray, PropertyDrawInstance<?> propertyDraw) throws IOException, SQLException, SQLHandledException {
         DataInputStream inStream = new DataInputStream(new ByteArrayInputStream(keysArray));
         MExclMap<ObjectInstance, ObjectValue> mMapValues = MapFact.mExclMap();
         MExclMap<ObjectInstance, Object> mValues = MapFact.mExclMap();
@@ -319,17 +316,34 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                 throw new RemoteMessageException("the call names no row of group '" + group.getSID() + "' the form shows: its list, as its filters leave it, has no such row, or the form does not show the list now");
             mMapValues.exclAddAll(row);
         }
-        return mMapValues.immutable();
+        return checkShown(mMapValues.immutable(), propertyDraw);
     }
     // ... in a request that changes - the current object, a property -: the call refused as a controller's call is
     // (ControllerExceptionClientAction), no failure of the request, which the user would be shown - null then
-    private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValuesOrRefuse(byte[] keysArray) throws IOException, SQLException, SQLHandledException {
+    private ImMap<ObjectInstance, ObjectValue> deserializeRowKeysValuesOrRefuse(byte[] keysArray, PropertyDrawInstance<?> propertyDraw, EventSource eventSource) throws IOException, SQLException, SQLHandledException {
+        ImMap<ObjectInstance, ObjectValue> keys;
         try {
-            return deserializeRowKeysValues(keysArray);
+            keys = deserializeRowKeysValues(keysArray, null);
         } catch (RemoteMessageException e) {
             delayUserInteraction(new ControllerExceptionClientAction(e.getMessage(), false));
             return null;
         }
+        try {
+            return checkShown(keys, propertyDraw);
+        } catch (RemoteMessageException e) { // cancelled, as where the property is read-only (FormInstance.executeEventAction)
+            FormInstance.delayNotAllowed(e.getMessage(), eventSource);
+            return null;
+        }
+    }
+    // ... a call that reads a column of the property
+    private ImMap<ObjectInstance, DataObject> deserializeDataKeysValues(byte[] keysArray, PropertyDrawInstance<?> propertyDraw) throws IOException {
+        return checkShown(deserializeDataKeysValues(keysArray), propertyDraw);
+    }
+    // a call is refused of a column a SHOWIF hides; null - it names no property
+    private <V extends ObjectValue> ImMap<ObjectInstance, V> checkShown(ImMap<ObjectInstance, V> keys, PropertyDrawInstance<?> propertyDraw) {
+        if (propertyDraw != null && form.isShowIfHidden(propertyDraw, keys))
+            throw new RemoteMessageException("the form does not show '" + propertyDraw.getSID() + "' now: a SHOWIF hides it");
+        return keys;
     }
     private PropertyColumn deserializeColumn(int propertyID, byte[] columnKey) throws IOException {
         return deserializeColumn(propertyID, new DataInputStream(new ByteArrayInputStream(columnKey)));
@@ -380,7 +394,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     public void changeGroupObject(ExecutionStack stack, BatchRequest.ChangeGroupObject request) throws IOException, SQLException, SQLHandledException {
         GroupObjectInstance groupObject = form.getGroupObjectInstance(request.groupID);
 
-        ImMap<ObjectInstance, ? extends ObjectValue> valueToSet = deserializeRowKeysValuesOrRefuse(request.value);
+        ImMap<ObjectInstance, ? extends ObjectValue> valueToSet = deserializeRowKeysValuesOrRefuse(request.value, null, null);
         if(valueToSet == null)
             return;
 
@@ -520,11 +534,11 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
     public ServerResponse pasteExternalTable(long requestIndex, long lastReceivedRequestIndex, final ArrayList<Integer> propertyIDs, final List<byte[]> columnKeys, final List<List<byte[]>> values, ArrayList<ArrayList<String>> rawValues, boolean forceGroupChange) throws RemoteException {
         return processPausableRMIContextRequest(requestIndex, lastReceivedRequestIndex, (stack, context) -> {
             List<PropertyDrawInstance> properties = new ArrayList<>();
-            List<ImMap<ObjectInstance, DataObject>> keys = new ArrayList<>();
+            List<ImMap<ObjectInstance, ObjectValue>> keys = new ArrayList<>();
             for (int i =0; i < propertyIDs.size(); i++) {
                 PropertyDrawInstance<?> property = form.getPropertyDraw(propertyIDs.get(i));
                 properties.add(property);
-                keys.add(deserializeDataKeysValues(columnKeys.get(i)));
+                keys.add(deserializeRowKeysValuesOrRefuse(columnKeys.get(i), property, EventSource.PASTE));
             }
 
             if (logger.isDebugEnabled()) {
@@ -561,7 +575,9 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                         logger.debug(String.format("propertyDraw: %s", propertyDraw.getSID()));
 
                     // with the current objects of the other groups (getFullCurrentKey on client), none in an empty one
-                    propKeys.add(deserializeKeysValues(bkey), propValue);
+                    ImMap<ObjectInstance, ObjectValue> keys = deserializeRowKeysValuesOrRefuse(bkey, propertyDraw, EventSource.PASTE);
+                    if (keys != null)
+                        propKeys.add(keys, propValue);
                 }
 
                 keysValues.put(propertyDraw, propKeys.immutableOrder());
@@ -578,7 +594,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             for (int i = 0; i < propertyIDs.size(); i++) {
                 PropertyDrawInstance<?> property = form.getPropertyDraw(propertyIDs.get(i));
                 properties.add(property);
-                keys.add(deserializeDataKeysValues(columnKeys.get(i)));
+                keys.add(deserializeDataKeysValues(columnKeys.get(i), property));
             }
 
             if (logger.isDebugEnabled()) {
@@ -627,7 +643,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
             GroupObjectInstance groupObject = form.getGroupObjectInstance(groupObjectID);
             PropertyDrawInstance<?> propertyDraw = propertyID != null ? form.getPropertyDraw(propertyID) : null;
 
-            ColumnStatistics result = form.getStatistics(groupObject, type, propertyDraw, deserializeKeysValues(columnKeys));
+            ColumnStatistics result = form.getStatistics(groupObject, type, propertyDraw, deserializeDataKeysValues(columnKeys, propertyDraw));
 
             if (logger.isDebugEnabled()) {
                 logger.debug(String.format("getStatistics Action. GroupObjectID: %s. Type: %s. propertyDrawID: %s. Rows: %s. Filled: %s. Sum: %s", groupObject.getID(), type, propertyDraw != null ? propertyDraw.getSID() : null, result.rows, result.filled, result.sum));
@@ -649,7 +665,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
                     MList<ImMap<ObjectInstance, DataObject>> mList = ListFact.mList();
                     if (propertyDraw != null) {
                         for (byte[] columnKeys : oneEntry.getValue()) {
-                            mList.add(deserializeDataKeysValues(columnKeys));
+                            mList.add(deserializeDataKeysValues(columnKeys, propertyDraw));
                         }
                         mOutMap.exclAdd(propertyDraw, mList.immutableList());
                     } else
@@ -895,7 +911,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         FormInstanceContext context = getRemoteContext();
         for (int j = 0; j < request.propertyIDs.length; j++) {
             PropertyDrawInstance propertyDraw = form.getPropertyDraw(request.propertyIDs[j]);
-            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValuesOrRefuse(request.fullKeys[j]);
+            ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValuesOrRefuse(request.fullKeys[j], propertyDraw, request.eventSources[j]);
             if(keys == null)
                 continue;
 
@@ -934,7 +950,7 @@ public class RemoteForm<F extends FormInstance> extends RemoteRequestObject impl
         // a row named by its objects' values - a custom class's by its id - comes in the queued lookup only, under the
         // form's lock (GFormController.getAsyncValues): refused with what says so, which the lookup's catch lets through to
         // the client
-        ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValues(fullKey);
+        ImMap<ObjectInstance, ? extends ObjectValue> keys = deserializeRowKeysValues(fullKey, actionSID.equals(ServerResponse.INPUT) ? null : propertyDraw); // the options of an input the server waits for are asked of no column
 
         int neededCount = Settings.get().getAsyncValuesNeededCount();
 

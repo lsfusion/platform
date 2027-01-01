@@ -155,7 +155,7 @@ To access design components, you can use their names or address property compone
 |`panelCaptionAlignment`|**deprecated since version 6, use `captionAlignmentHorz`**|Alignment type|`START`|`STRETCH`|
 |`captionAlignmentHorz`|Component caption horizontal alignment. Acceptable values: `START` (at the beginning), `CENTER` (in the center), `END` (at the end), `STRETCH` (stretched).|Alignment type|`START`|`STRETCH`|
 |`captionAlignmentVert`|Component caption alignment. Acceptable values: `START` (at the beginning), `CENTER` (in the center), `END` (at the end), `STRETCH` (stretched).|Alignment type|`CENTER`|`STRETCH`|
-|`showIf`|Specifies a condition under which the component will be displayed.|Expression (logical value)|`NULL`|`isLeapYear(date)`<br/>`hasComplexity(a, b)`|
+|`showIf`|Specifies a condition under which the component will be displayed. While it is not met, a client's calls of the properties and actions it hides are [refused](../paradigm/Form_design.md#hidden).|Expression (logical value)|`NULL`|`isLeapYear(date)`<br/>`hasComplexity(a, b)`|
 
 ### Container properties {#containerprops}
 

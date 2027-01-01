@@ -162,6 +162,10 @@ public class PropertyDrawInstance<P extends PropertyInterface> implements AggrRe
         return getColumnGroupObjects().filterFn(element -> element.viewType.isList());
     }
     @IdentityLazy
+    public ImSet<ObjectInstance> getColumnObjectsInGrid() { // the objects a column is named by
+        return GroupObjectInstance.getObjects(GroupObjectInstance.getUpTreeGroups(getColumnGroupObjectsInGrid()));
+    }
+    @IdentityLazy
     public ImSet<GroupObjectInstance> getGroupObjectsInGrid() {
         ImSet<GroupObjectInstance> result = getColumnGroupObjectsInGrid();
         if(isList())

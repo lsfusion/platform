@@ -154,7 +154,7 @@ TREE treeSelector
 |`panelCaptionAlignment`|**deprecated since version 6, используйте `captionAlignmentHorz`**|Тип выравнивания|`START`|`STRETCH`|
 |`captionAlignmentHorz`|Способ выравнивания заголовка компонента по горизонтали. Допустимые значения: `START` (В начале), `CENTER` (В центре), `END` (В конце), `STRETCH` (Растянуть).|Тип выравнивания|`START`|`STRETCH`|
 |`captionAlignmentVert`|Способ выравнивания заголовка компонента по вертикали. Допустимые значения: `START` (В начале), `CENTER` (В центре), `END` (В конце), `STRETCH` (Растянуть).|Тип выравнивания|`CENTER`|`STRETCH`|
-|`showIf`|Указание условия, при котором компонент будет отображаться|Выражение (логическое значение)|`NULL`|`isLeapYear(date)`<br/>`hasComplexity(a, b)`|
+|`showIf`|Указание условия, при котором компонент будет отображаться. Пока оно не выполнено, вызовы скрытых им свойств и действий от клиента [отклоняются](../paradigm/Form_design.md#hidden).|Выражение (логическое значение)|`NULL`|`isLeapYear(date)`<br/>`hasComplexity(a, b)`|
 
 ### Свойства контейнеров {#containerprops}
 

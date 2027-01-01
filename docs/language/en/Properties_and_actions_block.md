@@ -166,7 +166,7 @@ In the current platform implementation, `=` is required before an expression or 
 
 - `SHOWIF propertyExpression`
 
-    Specifies a property that determines visibility of the property or action being added to the form. If the value of this property is `NULL`, then the property (action) being added will not be displayed. For a property (action) with the `COLUMNS` option the visibility is determined for each column separately: an expression over the column objects hides individual columns. The option can be combined with the `HEADER` option.
+    Specifies a property that determines visibility of the property or action being added to the form. If the value of this property is `NULL`, then the property (action) being added will not be displayed. For a property (action) with the `COLUMNS` option the visibility is determined for each column separately: an expression over the column objects hides individual columns. While the condition hides it, a client's calls of it are [refused](../paradigm/Form_design.md#hidden). The option can be combined with the `HEADER` option.
 
     When the form is exported to JSON or XML, or converted to JSON by the `JSON` and `JSONTEXT` operators, the property is written if the value of `propertyExpression` is not `NULL`, even when the value of the property itself is `NULL`. A property with neither `SHOWIF` nor `EXTNULL` is written if its own value is not `NULL`.
 

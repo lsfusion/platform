@@ -119,10 +119,21 @@ public class UiReactColumnsIT extends UiTest {
         assertEquals("true,|,22", board.value("(state => [state.properties.qty.columns.map(column => column.hidden).join(),"
                 + " state.properties.qty.columns.map(column => state.rows[1].cells.qty[column.key].value).join()].join('|'))(" + items + ")"));
 
+        // ... no call takes the column hidden, while one of the other column is taken
+        String cell = "controller.form.changeProperty({property: 'i.qty', column: " + items + ".properties.qty.columns[%d].key}, " + items + ".rows[0].key, 5)";
+        String refusal = "the form does not show 'qty' now: a SHOWIF hides it";
+        assertEquals(refusal, board.rejection(String.format(cell, 0)));
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-A", "11");
+        assertEquals(refusal, board.rejection("controller.form.getStatistics('i', 'sum', 'qty', " + items + ".properties.qty.columns[0].key)"));
+        closeDialog(refusal);
+        reported(refusal);
+        assertEquals("undefined", board.answer(String.format(cell, 1)));
+        check("UiReactColumns.uiRcCheckQty", s + "-1", s + "-B", "5");
+
         // ... and a call names a column by its objects' values, as the state gives them: a sorting by B, which the state
         // lists with B's key
         board.call("controller.form.changeOrders('i', [{property: 'qty', column: " + items + ".properties.qty.columns[1].objectValues, desc: true}])");
-        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 12
+        assertThat(form.locator(".ui-rc-name")).hasText(new String[] {s + "-2", s + "-1"}); // by B: 22, 5
         assertEquals(board.value("JSON.stringify([{property: 'qty', desc: true, column: data.i.qty.columns[0].key}])"),
                 board.value("JSON.stringify(" + items + ".orders)"));
         close(form);

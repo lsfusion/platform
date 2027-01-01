@@ -205,11 +205,13 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 
 A name with no group that several object groups have, and the empty group does not, is refused. A name with a dot is always read as one with its group. Another module can extend the form: a property of the same name added to a second object group makes a call by that name refused, and one added to the empty group is the one the call then names.
 
+`changeProperty`, `getValues` and `getStatistics` are refused for a property the form [hides](../paradigm/Form_design.md#hidden) by a `SHOWIF`.
+
 `changeFilter` is refused if the design removes the property's `FILTER` component or a container holding it. `changeFilters` can still state a condition on that property.
 
 In `changeProperty(property, x)` a key alone identifies the [row](#row-identity-contract) for an action and supplies the value for a property. To set a property's value for a specific row, use `changeProperty(property, row, value)`. Given three arguments, `changeProperty` takes the second for the row whatever the third is — none runs the change event in that row.
 
-A property grouped in columns has a cell in each row and column, so `changeProperty` takes its [column](React_trees_sortings_selection.md#columns) with its name, `{property, column}`. From the [form state](#state), pass its `key` or `objectValues`. The column is one the form has of the property, including one its `SHOWIF` hides; the arguments after it are read as with a name. The value of a [selection](React_projection.md#select) is refused in a column the form does not show, its options not being on the page.
+A property grouped in columns has a cell in each row and column, so `changeProperty` takes its [column](React_trees_sortings_selection.md#columns) with its name, `{property, column}`. From the [form state](#state), pass its `key` or `objectValues`. The column is one the form has of the property; the arguments after it are read as with a name. The value of a [selection](React_projection.md#select) is refused in a column the form does not show, its options not being on the page.
 
 ```js
 const items = controller.form.state().groups.i, column = items.properties.qty.columns[1];
@@ -217,7 +219,7 @@ controller.form.changeProperty({property: 'i.qty', column: column.key}, items.ro
 controller.form.changeProperty({property: 'i.qty', column: column.objectValues}, 5);            // the same column, the current row
 ```
 
-If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`. It rejects the same way when the change or the action is not allowed: the property or action is read-only there, the user has no permission for it, or the property is not defined for that object's class.
+If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`. It rejects the same way when the change or the action is not allowed: the property or action is read-only there, the one `changeProperty` names is hidden by a `SHOWIF`, the user has no permission for it, or the property is not defined for that object's class.
 
 A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`. A group's name can contain dots, so the names of several groups, each followed by a dot, can start such a name. The longest of them is the group: `i.u.x` is the property `x` of the group `i.u`, not the property `u.x` of the group `i`. `changeFilter` reads its `<group>.<property>` in the same way.
 
@@ -275,7 +277,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count, colum
 ```
 
 - `value` — the typed query to match against, a string. Numbers and dates are not searched by it: where the list consists of them, a query that is not empty rejects the `Promise`, and the group's rows with a given number or date are found with a [filter](React_filters_and_toolbar.md#filters).
-- `row` — the optional [row](#row-identity-contract) to restrict the lookup to. A list property's member and the form controller use the current object if it is omitted. A property of the empty group takes no row. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
+- `row` — the optional [row](#row-identity-contract) to restrict the lookup to. A list property's member and the form controller use the current object if it is omitted. A property of the empty group takes no row.
 - `mode` — one of:
 
   | `mode` | result | `item.objects` | `item.key` |
