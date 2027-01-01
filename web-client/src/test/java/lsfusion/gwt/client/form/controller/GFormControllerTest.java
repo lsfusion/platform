@@ -1137,10 +1137,7 @@ public class GFormControllerTest extends GWTTestCase {
         filters.boxInBoard();
         filters.controlsInBoard();
         GGrid grid = filters.group.grid;
-        grid.toolbar.visible = true; // TOOLBARSYSTEM(items) in the board too
-        grid.toolbar.nativeSID = "c12";
-        layout(grid.toolbar);
-        filters.board.add(grid.toolbar);
+        filters.toolbarIn(filters.board); // TOOLBARSYSTEM(items) in the board too
         for (GPropertyDraw column : Arrays.asList(filters.price, filters.quantity)) // as the server gives them
             column.cellType = column.valueType;
         filters.quantity.echoSymbols = true; // a fact of the property the agent reads too
@@ -10488,10 +10485,7 @@ public class GFormControllerTest extends GWTTestCase {
                 FiltersForm filters = new FiltersForm(true);
                 filters.noFilters();
                 GGrid grid = filters.group.grid;
-                grid.toolbar.visible = true;
-                grid.toolbar.nativeSID = "c12";
-                layout(grid.toolbar);
-                filters.form.mainContainer.add(grid.toolbar);
+                filters.toolbarIn(filters.form.mainContainer);
                 GFilter filter = filterIn(28, filters.price, grid.filtersContainer, grid);
                 GContainer holder = grid.filtersContainer;
                 if (removed.equals("FILTERBOX(items)")) {
@@ -10865,6 +10859,14 @@ public class GFormControllerTest extends GWTTestCase {
             GFilterControls controls = group.grid.filterControls;
             form.mainContainer.children.remove(controls);
             controls.container = board; board.children.add(controls);
+        }
+        // ... and TOOLBARSYSTEM(items), shown, in a container
+        void toolbarIn(GContainer parent) {
+            GToolbar toolbar = group.grid.toolbar;
+            toolbar.visible = true;
+            toolbar.nativeSID = "c" + toolbar.ID;
+            layout(toolbar);
+            parent.add(toolbar);
         }
         // ... and the rows the platform's - GRID(items) with no view of its own, shown as a grid, its cells drawn -: a
         // grid that takes the table's keys
