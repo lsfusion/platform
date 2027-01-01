@@ -27,14 +27,11 @@ import lsfusion.server.logics.form.interactive.instance.FormInstance;
 import lsfusion.server.logics.form.interactive.instance.object.GroupObjectInstance;
 import lsfusion.server.logics.form.interactive.instance.object.ObjectInstance;
 import lsfusion.server.logics.form.interactive.instance.property.PropertyDrawInstance;
-import lsfusion.server.logics.form.interactive.listener.RemoteFormListener;
 import lsfusion.server.logics.property.classes.ClassPropertyInterface;
-import lsfusion.server.physics.dev.integration.internal.to.InternalAction;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
@@ -47,32 +44,16 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 // a call of the client of the open form the action runs in, sent as a client sends it: to a remote object of the form, what
-// it names and gives in bytes. The calls are told at siRequest (ShowIfCalls.lsf). The form of a test has no client, so the
-// remote object is made for the call. One the form refuses fails the action, with what the client is told
-public class CallAsClientAction extends InternalAction {
-
-    private static final RemoteFormListener NO_LISTENER = (RemoteFormListener) Proxy.newProxyInstance(RemoteFormListener.class.getClassLoader(),
-            new Class[]{RemoteFormListener.class}, (proxy, method, args) -> null);
+// it names and gives in bytes. The calls are told at siRequest (ShowIfCalls.lsf). One the form refuses fails the action, with
+// what the client is told
+public class CallAsClientAction extends RemoteFormAction {
 
     public CallAsClientAction(ScriptingLogicsModule LM, ValueClass... classes) {
         super(LM, classes);
     }
 
     @Override
-    public void executeInternal(ExecutionContext<ClassPropertyInterface> context) throws SQLException, SQLHandledException {
-        try {
-            RemoteForm<FormInstance> remoteForm = new RemoteForm<>(context.getFormInstance(false, true), context.getRmiManager().getPort(), NO_LISTENER, context.stack);
-            try {
-                call(remoteForm, context);
-            } finally {
-                remoteForm.deactivate();
-            }
-        } catch (IOException | ScriptingErrorLog.SemanticErrorException e) {
-            throw Throwables.propagate(e);
-        }
-    }
-
-    private void call(RemoteForm<FormInstance> remoteForm, ExecutionContext<ClassPropertyInterface> context) throws IOException, SQLException, SQLHandledException, ScriptingErrorLog.SemanticErrorException {
+    protected void request(RemoteForm<FormInstance> remoteForm, ExecutionContext<ClassPropertyInterface> context) throws IOException, SQLException, SQLHandledException, ScriptingErrorLog.SemanticErrorException {
         String call = (String) getParam(0, context), value = (String) getParam(3, context);
         String[] conditions = ((String) getParam(1, context)).split(","), names = String.join(",", conditions).replace("|", "").split(",");
         PropertyDrawInstance<?> property = remoteForm.form.getPropertyDraw(names[0]);

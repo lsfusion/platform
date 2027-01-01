@@ -158,6 +158,8 @@ testACallGoesByTheCurrentRowAsTheColumnIsShown 'A call of a property whose SHOWI
         // ... and pastes into the next one its own values
         siRequest('paste table', 'siRowName,siAlways', NULL, 'pasted');
         assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('pasted into siAlways'), 2, 'the column after the hidden one was not pasted into as it is given');
+        siRequest('paste table', 'siAlways,siRowName', NULL, 'pasted again');
+        assertEquals([GROUP SUM 1 IF i IS SiItem BY siItemName(i)]('pasted again'), 2, 'a hidden column was pasted into after the one shown');
     };
 }
 
