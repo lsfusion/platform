@@ -189,12 +189,12 @@ public class NavigatorsManager extends LogicsManager implements InitializingBean
         synchronized (navigators) {
             for (Iterator<PendingNotification> iterator = pendingNotifications.iterator(); iterator.hasNext(); ) {
                 PendingNotification pendingNotification = iterator.next();
-                if (pendingNotification.check.apply(navigator) > 0) {
+                if (System.currentTimeMillis() - pendingNotification.started > 600000)
+                    iterator.remove();
+                else if (pendingNotification.check.apply(navigator) > 0) {
                     runNotifications.add(pendingNotification.run);
                     iterator.remove();
                 }
-                if (System.currentTimeMillis() - pendingNotification.started > 600000)
-                    iterator.remove();
             }
         }
         for (Consumer<RemoteNavigator> runNotification : runNotifications)
