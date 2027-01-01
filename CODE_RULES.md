@@ -731,8 +731,8 @@ reasons, and any other difference, on either side, fails it.
 
 *Why:* two structures kept in step by hand drift apart at the first part added to one of them, and nothing else notices.
 
-*Example:* `4aa4131753`, `d8722887c0` — the form's state is checked against what a React view is given of a group, value
-by value, so far from the view's fields only, its exceptions listed with their reasons.
+*Example:* `4aa4131753`, `d8722887c0`, `d35d581290` — the form's state is checked against what a React view is given of
+a group, value by value, from both sides, its exceptions listed with their reasons.
 
 ## Commits
 
